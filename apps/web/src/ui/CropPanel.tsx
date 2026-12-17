@@ -7,8 +7,8 @@ import {
   type PointerEvent,
   type ReactNode,
   type RefObject,
-} from 'react';
-import { createPortal } from 'react-dom';
+} from "react";
+import { createPortal } from "react-dom";
 import {
   centreFree,
   clampCrop,
@@ -17,14 +17,13 @@ import {
   zoomCrop,
   zoomRange,
   type Crop,
-} from '@/lib/image-crop';
-import { GUIDE_COLORS } from '@/lib/palette';
-import { Button } from './Button';
-import { Icon } from './Icon';
-import { IconButton } from './IconButton';
-import { SidePanel, SidePanelHeader } from './SidePanel';
-import { useDismiss } from './hooks/useDismiss';
-import { useFocusLoop } from './hooks/useFocusLoop';
+} from "@/lib/image-crop";
+import { GUIDE_COLORS } from "@/lib/palette";
+import { Button } from "./Button";
+import { Icon } from "./Icon";
+import { IconButton } from "./IconButton";
+import { PopoverScope } from "./Popover";
+import { SidePanel, SidePanelHeader } from "./SidePanel";
 
 /** The picture as `crop` shows it, filling its (clipping) frame – the stage's and every preview's. */
 function CropView({ image, crop }: { image: HTMLImageElement; crop: Crop }) {
@@ -87,7 +86,12 @@ export function CropPanel({
   const range = zoomRange(width, height, cover);
   const panelRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; side: number; from: Crop } | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    side: number;
+    from: Crop;
+  } | null>(null);
   // The middles the dragged picture is caught on: their lines show while it is.
   const [caught, setCaught] = useState({ x: false, y: false });
   const filling = startCrop(width, height);
@@ -98,8 +102,6 @@ export function CropPanel({
     returnFocusTo.current?.focus();
     onClose();
   };
-  useDismiss({ open: true, onDismiss: onClose, refs: [panelRef], returnFocusTo });
-  useFocusLoop(panelRef);
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true });
   }, []);
@@ -117,11 +119,18 @@ export function CropPanel({
         y: (event.clientY - rect.top) / rect.height - 0.5,
       };
       setCrop((now) =>
-        zoomCrop(width, height, now, now.zoom * Math.exp(-event.deltaY * 0.002), cover, at),
+        zoomCrop(
+          width,
+          height,
+          now,
+          now.zoom * Math.exp(-event.deltaY * 0.002),
+          cover,
+          at,
+        ),
       );
     };
-    stage.addEventListener('wheel', onWheel, { passive: false });
-    return () => stage.removeEventListener('wheel', onWheel);
+    stage.addEventListener("wheel", onWheel, { passive: false });
+    return () => stage.removeEventListener("wheel", onWheel);
   }, [width, height, cover]);
 
   const move = (x: number, y: number, from = crop) =>
@@ -160,104 +169,126 @@ export function CropPanel({
     };
     const arrow = arrows[event.key];
     if (arrow) move(crop.x + arrow[0], crop.y + arrow[1]);
-    else if (event.key === '+' || event.key === '=')
+    else if (event.key === "+" || event.key === "=")
       setCrop(zoomCrop(width, height, crop, crop.zoom * 1.1, cover));
-    else if (event.key === '-') setCrop(zoomCrop(width, height, crop, crop.zoom / 1.1, cover));
+    else if (event.key === "-")
+      setCrop(zoomCrop(width, height, crop, crop.zoom / 1.1, cover));
     else return;
     event.preventDefault();
   };
 
   return createPortal(
-    <SidePanel ref={panelRef} aria-labelledby={titleId} data-crop-panel>
-      <SidePanelHeader gap="sm">
-        <div className="flex items-center gap-2">
-          <Icon name="crop" size={20} className="shrink-0 text-fg-muted" />
-          <h2 id={titleId} className="min-w-0 flex-1 truncate text-base font-semibold text-fg">
-            {title}
-          </h2>
-          <IconButton icon="close" label="Schließen (Esc)" size="sm" onClick={close} />
-        </div>
-        <p className="text-xs leading-4 text-fg-subtle">
-          Bild ziehen, mit dem Mausrad oder dem Regler zoomen.
-        </p>
-      </SidePanelHeader>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 pt-4 pb-6">
-        <div
-          ref={stageRef}
-          role="img"
-          aria-label="Ausschnitt – Pfeiltasten verschieben, + und − zoomen"
-          tabIndex={0}
-          className="relative aspect-square w-full cursor-grab touch-none overflow-hidden bg-surface-3 outline-none focus-visible:ring-2 focus-visible:ring-focus active:cursor-grabbing"
-          style={{ borderRadius: round ? '50%' : '18.75%' }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={letGo}
-          onPointerCancel={letGo}
-          onKeyDown={onKeyDown}
-        >
-          <CropView image={image} crop={crop} />
-          {caught.x && (
-            <span
-              data-caught-line="x"
-              className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
-              style={{ background: GUIDE_COLORS.guide }}
+    // Escape and a press beside it close it, nothing kept; Tab goes round in it (React Aria).
+    <PopoverScope
+      popover={{ isOpen: true, onClose: close, returnFocus: false }}
+    >
+      <SidePanel ref={panelRef} aria-labelledby={titleId} data-crop-panel>
+        <SidePanelHeader gap="sm">
+          <div className="flex items-center gap-2">
+            <Icon name="crop" size={20} className="shrink-0 text-fg-muted" />
+            <h2
+              id={titleId}
+              className="min-w-0 flex-1 truncate text-base font-semibold text-fg"
+            >
+              {title}
+            </h2>
+            <IconButton
+              icon="close"
+              label="Schließen (Esc)"
+              size="sm"
+              onClick={close}
             />
-          )}
-          {caught.y && (
-            <span
-              data-caught-line="y"
-              className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
-              style={{ background: GUIDE_COLORS.guide }}
-            />
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          <label className="flex min-w-0 flex-1 items-center gap-3 text-sm text-fg">
-            Zoom
-            <input
-              type="range"
-              min={range.min}
-              max={range.max}
-              step="any"
-              value={crop.zoom}
-              onChange={(event) =>
-                setCrop(zoomCrop(width, height, crop, Number(event.target.value), cover))
-              }
-              className="min-w-0 flex-1 accent-fg"
-            />
-          </label>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={filled}
-            title="Füllt den Rahmen, mittig"
-            onClick={() => setCrop(filling)}
-          >
-            Füllen
-          </Button>
-        </div>
-        <section className="flex flex-col gap-2" aria-label="Vorschau">
-          <h3 className="text-xs font-medium text-fg-subtle">Vorschau</h3>
-          <div className="flex items-center gap-4">
-            {preview(<CropView image={image} crop={crop} />)}
           </div>
-        </section>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={close}>
-            Abbrechen
-          </Button>
-          <Button
-            icon="check"
-            onClick={() => {
-              returnFocusTo.current?.focus();
-              onApply(crop);
-            }}
+          <p className="text-xs leading-4 text-fg-subtle">
+            Bild ziehen, mit dem Mausrad oder dem Regler zoomen.
+          </p>
+        </SidePanelHeader>
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 pt-4 pb-6">
+          <div
+            ref={stageRef}
+            role="img"
+            aria-label="Ausschnitt – Pfeiltasten verschieben, + und − zoomen"
+            tabIndex={0}
+            className="relative aspect-square w-full cursor-grab touch-none overflow-hidden bg-surface-3 outline-none focus-visible:ring-2 focus-visible:ring-focus active:cursor-grabbing"
+            style={{ borderRadius: round ? "50%" : "18.75%" }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={letGo}
+            onPointerCancel={letGo}
+            onKeyDown={onKeyDown}
           >
-            Übernehmen
-          </Button>
+            <CropView image={image} crop={crop} />
+            {caught.x && (
+              <span
+                data-caught-line="x"
+                className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
+                style={{ background: GUIDE_COLORS.guide }}
+              />
+            )}
+            {caught.y && (
+              <span
+                data-caught-line="y"
+                className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
+                style={{ background: GUIDE_COLORS.guide }}
+              />
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <label className="flex min-w-0 flex-1 items-center gap-3 text-sm text-fg">
+              Zoom
+              <input
+                type="range"
+                min={range.min}
+                max={range.max}
+                step="any"
+                value={crop.zoom}
+                onChange={(event) =>
+                  setCrop(
+                    zoomCrop(
+                      width,
+                      height,
+                      crop,
+                      Number(event.target.value),
+                      cover,
+                    ),
+                  )
+                }
+                className="min-w-0 flex-1 accent-fg"
+              />
+            </label>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={filled}
+              title="Füllt den Rahmen, mittig"
+              onClick={() => setCrop(filling)}
+            >
+              Füllen
+            </Button>
+          </div>
+          <section className="flex flex-col gap-2" aria-label="Vorschau">
+            <h3 className="text-xs font-medium text-fg-subtle">Vorschau</h3>
+            <div className="flex items-center gap-4">
+              {preview(<CropView image={image} crop={crop} />)}
+            </div>
+          </section>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={close}>
+              Abbrechen
+            </Button>
+            <Button
+              icon="check"
+              onClick={() => {
+                returnFocusTo.current?.focus();
+                onApply(crop);
+              }}
+            >
+              Übernehmen
+            </Button>
+          </div>
         </div>
-      </div>
-    </SidePanel>,
+      </SidePanel>
+    </PopoverScope>,
     document.body,
   );
 }

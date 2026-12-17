@@ -114,7 +114,7 @@ export const GapDivider = memo(function GapDivider({
 
 /** The gap's ⊕ on an editable deck: opens „Folie einfügen“ beside it. */
 function InsertSlideButton({ afterSlideId, tight }: { afterSlideId: string; tight: boolean }) {
-  const { open, close, triggerProps, triggerRef, panelRef, panelId } = usePopover({
+  const { open, close, triggerProps, popoverProps } = usePopover({
     hasPopup: 'dialog',
   });
   return (
@@ -134,9 +134,7 @@ function InsertSlideButton({ afterSlideId, tight }: { afterSlideId: string; tigh
       </button>
       {open && (
         <SlideInsertPicker
-          anchorRef={triggerRef}
-          panelRef={panelRef}
-          panelId={panelId}
+          popoverProps={popoverProps}
           afterSlideId={afterSlideId}
           onClose={close}
         />
@@ -159,7 +157,7 @@ function TransitionButton({
   tight: boolean;
 }) {
   const transitionOf = useTransitionOf();
-  const { open, close, triggerProps, triggerRef, panelRef, panelId } = usePopover({
+  const { open, close, triggerProps, popoverProps } = usePopover({
     hasPopup: 'dialog',
   });
   const transition = transitionOf(slideId) ?? 'none';
@@ -182,9 +180,7 @@ function TransitionButton({
       </button>
       {open && (
         <SlideTransitionPicker
-          anchorRef={triggerRef}
-          panelRef={panelRef}
-          panelId={panelId}
+          popoverProps={popoverProps}
           afterSlideId={afterSlideId}
           slideId={slideId}
           onClose={close}

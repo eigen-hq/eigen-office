@@ -1,8 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Slide, SlideTransition } from '@slider/shared';
-import { cn, IconButton } from '@/ui';
-import { placePopover, type Placement } from '../../lib/geometry';
+import { cn, IconButton, PopoverPanel, type PopoverControl } from '@/ui';
 import { useViewerData } from '../../state/viewer-data';
 import { useViewerToast } from '../../state/viewer-toast';
 import { useEditing } from '../editing-context';
@@ -22,16 +20,13 @@ const REPLAY_MS = 1600;
  * Rendered into the body: the track's scroller would clip it.
  */
 export function SlideTransitionPicker({
-  anchorRef,
-  panelRef,
-  panelId,
+  popoverProps,
   afterSlideId,
   slideId,
   onClose,
 }: {
-  anchorRef: RefObject<HTMLElement | null>;
-  panelRef: RefObject<HTMLElement | null>;
-  panelId: string;
+  /** `usePopover`'s, for the panel: its id, ref and open state. */
+  popoverProps: { id: string; ref: RefObject<HTMLElement | null>; popover: PopoverControl };
   /** The slide before the gap; `null`: the gap before the first slide. */
   afterSlideId: string | null;
   /** The slide that comes in with the transition. */
@@ -42,39 +37,11 @@ export function SlideTransitionPicker({
   const editing = useEditing();
   const toast = useViewerToast();
   const transitionOf = useTransitionOf();
-  const [placement, setPlacement] = useState<Placement | null>(null);
   const editSlide = editing.state?.slides.find((slide) => slide.slideId === slideId);
   const current = transitionOf(slideId);
   const incoming = slides.find((slide) => slide.id === slideId);
   const outgoing = afterSlideId ? slides.find((slide) => slide.id === afterSlideId) : undefined;
   const number = incoming ? slides.indexOf(incoming) + 1 : null;
-
-  // Beside the gap, measured once it is laid out (as „Folie einfügen“).
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    const anchor = anchorRef.current;
-    if (!panel || !anchor) return;
-    const place = () => {
-      const box = (anchor.parentElement ?? anchor).getBoundingClientRect();
-      setPlacement(
-        placePopover(
-          box,
-          { width: panel.offsetWidth, height: panel.offsetHeight },
-          { width: window.innerWidth, height: window.innerHeight },
-          12,
-          MARGIN,
-        ),
-      );
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(panel);
-    window.addEventListener('resize', place);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', place);
-    };
-  }, [anchorRef, panelRef]);
 
   const pick = (transition: SlideTransition) => {
     onClose();
@@ -88,21 +55,18 @@ export function SlideTransitionPicker({
 
   const disabled = !editing.available || !editSlide;
 
-  return createPortal(
-    <section
-      ref={panelRef}
-      id={panelId}
-      role="dialog"
+  return (
+    // Beside the gap's button, the side with room (React Aria); in the body – the track's scroller
+    // would clip it.
+    <PopoverPanel
+      {...popoverProps}
+      as="section"
       aria-label="Übergang"
-      className={cn(
-        'glass-elevated fixed z-(--z-popover) flex max-h-[min(640px,80vh)] animate-pop-in flex-col gap-3 rounded-panel p-3',
-        !placement && 'invisible',
-      )}
-      style={{
-        width: `min(${PANEL_WIDTH}px, calc(100vw - ${2 * MARGIN}px))`,
-        left: placement?.left ?? 0,
-        top: placement?.top ?? 0,
-      }}
+      placement="right top"
+      offset="lg"
+      padding="lg"
+      className="max-h-[min(640px,80vh)] gap-3"
+      style={{ width: `min(${PANEL_WIDTH}px, calc(100vw - ${2 * MARGIN}px))` }}
     >
       <header className="flex items-center gap-3">
         <h2 className="pl-1 text-sm font-medium text-fg">
@@ -138,8 +102,7 @@ export function SlideTransitionPicker({
           />
         ))}
       </div>
-    </section>,
-    document.body,
+    </PopoverPanel>
   );
 }
 

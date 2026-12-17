@@ -42,7 +42,7 @@ export function TableBorders({
   shown: 'all' | 'outer' | 'none';
   onLines: (which: TableLinesWhich, line: TableLine, coalesce?: string) => void;
 }) {
-  const { open, triggerProps, triggerRef, wrapperRef, panelRef, panelId } = usePopover({
+  const { open, triggerProps, wrapperRef, popoverProps } = usePopover({
     hasPopup: 'dialog',
   });
   // The look picked before a side takes it (the cells showing none yet).
@@ -63,13 +63,7 @@ export function TableBorders({
         expanded={open}
       />
       {open && (
-        <FloatingPanel
-          anchorRef={triggerRef}
-          panelRef={panelRef}
-          panelId={panelId}
-          label={label}
-          className="w-64"
-        >
+        <FloatingPanel {...popoverProps} label={label} className="w-64">
           <div className="flex flex-col gap-2" data-table-borders>
             <Line label="Linie">
               <SegmentedControl<Dash>

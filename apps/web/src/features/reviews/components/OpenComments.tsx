@@ -17,6 +17,7 @@ import {
   PopoverPanel,
   TextLink,
   usePopover,
+  type PopoverControl,
   type ShowToast,
 } from '@/ui';
 import {
@@ -70,7 +71,7 @@ export function OpenCommentsButton({
 }) {
   // The `card` and `row` list is portalled out of the wrapper; as the panel it still counts as
   // inside.
-  const { open, close, wrapperRef, panelRef, panelId, triggerProps } = usePopover({
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({
     onOpenChange,
   });
   const count = deck.openCommentCount;
@@ -113,8 +114,7 @@ export function OpenCommentsButton({
           // hundred; the list scrolls inside.
           <DeckPanelFrame kind={kind} closing={presence.closing} onClosed={presence.onClosed}>
             <OpenCommentsPopover
-              ref={panelRef}
-              id={panelId}
+              {...popoverProps}
               deck={deck}
               onClose={close}
               onNotify={onNotify}
@@ -127,7 +127,7 @@ export function OpenCommentsButton({
         )}
       {open && placement === 'above' && (
         <OpenCommentsPopover
-          id={panelId}
+          {...popoverProps}
           deck={deck}
           onClose={close}
           onNotify={onNotify}
@@ -141,6 +141,7 @@ export function OpenCommentsButton({
 function OpenCommentsPopover({
   ref,
   id,
+  popover,
   deck,
   onClose,
   onNotify,
@@ -150,6 +151,8 @@ function OpenCommentsPopover({
 }: {
   ref?: Ref<HTMLElement>;
   id: string;
+  /** Its open state and closing (`usePopover`): Escape, a press outside. */
+  popover: PopoverControl;
   deck: Deck;
   onClose: () => void;
   onNotify?: ShowToast;
@@ -190,6 +193,7 @@ function OpenCommentsPopover({
       as="section"
       ref={ref}
       id={id}
+      popover={popover}
       aria-labelledby={headingId}
       side="top"
       position={position}

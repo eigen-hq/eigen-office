@@ -7,16 +7,15 @@ import {
   useState,
   type RefObject,
 } from 'react';
-import { useDismiss, type DismissRef } from './useDismiss';
-import { useFocusLoop } from './useFocusLoop';
+import type { PopoverControl } from '../Popover';
 
 export interface UsePopoverOptions {
-  /** Further elements that count as inside (besides the wrapper and the panel). */
-  extraRefs?: readonly DismissRef[];
-  /** Escape hands the focus back to the trigger (default). */
+  /** Closing hands the focus back to the trigger (default). */
   returnFocus?: boolean;
-  /** Tab goes round in the panel once the focus is in it (default; `useFocusLoop`). */
+  /** Tab goes round in the panel once the focus is in it (default). */
   loopFocus?: boolean;
+  /** The focus goes into the panel as it opens (default); off: it stays where it is (a field). */
+  autoFocus?: boolean;
   /** `aria-haspopup` of the trigger; omitted by default (a plain disclosure). */
   hasPopup?: 'menu' | 'dialog' | 'listbox' | true;
   /** Called with the open state after every change (and once on mount). */
@@ -29,10 +28,9 @@ export interface UsePopover {
   setOpen: (open: boolean | ((open: boolean) => boolean)) => void;
   toggle: () => void;
   close: () => void;
-  /** Around trigger and (unportalled) panel – a press outside of it closes. */
+  /** Around the trigger: the panel opens at it (else at the trigger), a press in it doesn't close. */
   wrapperRef: RefObject<HTMLDivElement | null>;
   triggerRef: RefObject<HTMLButtonElement | null>;
-  /** For a panel rendered elsewhere (portal): it then still counts as inside. */
   panelRef: RefObject<HTMLElement | null>;
   panelId: string;
   /** Spread onto the trigger `<button>`: ref, aria-expanded/-controls/-haspopup, onClick. */
@@ -43,20 +41,25 @@ export interface UsePopover {
     'aria-haspopup'?: 'menu' | 'dialog' | 'listbox' | true;
     onClick: () => void;
   };
+  /** For `PopoverScope` (a panel of one's own) or `PopoverPanel`'s `popover`. */
+  popover: PopoverControl;
+  /** Spread onto `PopoverPanel`: its id, ref and `popover`. */
+  popoverProps: { id: string; ref: RefObject<HTMLElement | null>; popover: PopoverControl };
 }
 
 /**
- * Trigger + floating panel wiring (header popovers, the open-comments list, colour pickers):
- * open state, ids for aria-controls, and `useDismiss` (Escape / press outside closes, Escape
- * returns focus to the trigger). Render the panel with `PopoverPanel`.
+ * Trigger + popover wiring (header popovers, the open-comments list, colour pickers): open state,
+ * ids for aria-controls, and what the panel needs (`popoverProps` for `PopoverPanel`, `popover`
+ * for `PopoverScope`) – React Aria then closes it on Escape or a press outside, takes the focus
+ * in, round and back to the trigger.
  *
  * Destructure the result (`const { open, triggerProps, … } = usePopover()`): the React
  * compiler lint treats a whole object that holds refs as a ref and rejects reading it in render.
  */
 export function usePopover({
-  extraRefs = [],
   returnFocus = true,
   loopFocus = true,
+  autoFocus = true,
   hasPopup,
   onOpenChange,
   initialOpen = false,
@@ -66,6 +69,12 @@ export function usePopover({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  // What the panel opens at: the wrapper (with what stands before the trigger), else the trigger.
+  const [anchorRef] = useState<RefObject<HTMLElement | null>>(() => ({
+    get current() {
+      return wrapperRef.current ?? triggerRef.current;
+    },
+  }));
   const close = useCallback(() => setOpen(false), []);
   const toggle = useCallback(() => setOpen((value) => !value), []);
 
@@ -73,15 +82,15 @@ export function usePopover({
   const reportOpen = useEffectEvent((value: boolean) => onOpenChange?.(value));
   useEffect(() => reportOpen(open), [open]);
 
-  useDismiss({
-    open,
-    onDismiss: close,
-    refs: [wrapperRef, panelRef, ...extraRefs],
-    returnFocusTo: returnFocus ? triggerRef : undefined,
-  });
-  // The panel by its ref, else by its id (panels in the wrapper often carry only the id).
-  useFocusLoop(() => panelRef.current ?? document.getElementById(panelId), open && loopFocus);
-
+  const popover: PopoverControl = {
+    isOpen: open,
+    onClose: close,
+    anchorRef,
+    insideRefs: [wrapperRef, triggerRef],
+    returnFocus,
+    containFocus: loopFocus,
+    autoFocus,
+  };
   return {
     open,
     setOpen,
@@ -98,5 +107,7 @@ export function usePopover({
       ...(hasPopup !== undefined && { 'aria-haspopup': hasPopup }),
       onClick: toggle,
     },
+    popover,
+    popoverProps: { id: panelId, ref: panelRef, popover },
   };
 }

@@ -207,7 +207,7 @@ function AvatarColorPicker({
   const toggleFilter = () => dispatch({ type: 'personFilterToggled', authorId: author.id });
   // Opened by a right click, Shift+F10 / the menu key or a long press; a plain click filters, so
   // the trigger takes no `triggerProps`.
-  const { open, setOpen, close, wrapperRef, triggerRef, panelRef } = usePopover();
+  const { open, setOpen, close, wrapperRef, triggerRef, panelRef, popoverProps } = usePopover();
   const titleId = useId();
   const hasPicker = !fixedColor || liveIndex !== undefined || !!voice;
   // Opened from the keyboard: the focus moves into the picker.
@@ -223,12 +223,16 @@ function AvatarColorPicker({
   useEffect(() => {
     if (!open || !focusPicker.current) return;
     focusPicker.current = false;
-    const panel = panelRef.current;
-    // The current colour, else the first control (a PowerPoint author's jump).
-    (
-      panel?.querySelector<HTMLElement>('[aria-checked="true"]') ??
-      panel?.querySelector<HTMLElement>('button:not(:disabled)')
-    )?.focus();
+    // A frame later: the popover stands on its layer then, its own focus taken.
+    const frame = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      // The current colour, else the first control (a PowerPoint author's jump).
+      (
+        panel?.querySelector<HTMLElement>('[aria-checked="true"]') ??
+        panel?.querySelector<HTMLElement>('button:not(:disabled)')
+      )?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [open, panelRef]);
 
   const overridden = !self && author.id in overrides;
@@ -373,8 +377,7 @@ function AvatarColorPicker({
 
       {open && (
         <PopoverPanel
-          ref={panelRef}
-          role="dialog"
+          {...popoverProps}
           aria-labelledby={titleId}
           side="top"
           align="end"

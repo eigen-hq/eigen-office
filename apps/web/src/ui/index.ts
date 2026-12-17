@@ -75,8 +75,10 @@ export { PageHeader, type PageHeaderProps } from './PageHeader';
 export {
   FloatingPanel,
   PopoverPanel,
+  PopoverScope,
   type FloatingPanelProps,
   type PopoverAlign,
+  type PopoverControl,
   type PopoverPanelProps,
   type PopoverSide,
 } from './Popover';
@@ -126,7 +128,6 @@ export { Toolbar, ToolbarDivider, type ToolbarDividerProps, type ToolbarProps } 
 export { Tooltip, type TooltipProps } from './Tooltip';
 export { useCopyToClipboard } from './hooks/useCopyToClipboard';
 export { useDebounced } from './hooks/useDebounced';
-export { useDismiss, type DismissRef } from './hooks/useDismiss';
 export { useDragSort } from './hooks/useDragSort';
 export { useFileDrop } from './hooks/useFileDrop';
 export { useFocusLoop } from './hooks/useFocusLoop';

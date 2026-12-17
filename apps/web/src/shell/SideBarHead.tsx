@@ -8,7 +8,7 @@ import {
   useActiveWorkspace,
   WorkspaceMenu,
 } from '@/features/workspaces';
-import { cn, Icon, Tooltip, useMediaQuery, usePopover } from '@/ui';
+import { cn, Icon, PopoverScope, Tooltip, useMediaQuery, usePopover } from '@/ui';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 
@@ -93,7 +93,7 @@ export function SideBarFoot({
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
   const navigate = useNavigate();
-  const { open, close, wrapperRef, panelRef, panelId, triggerProps } = usePopover();
+  const { open, close, wrapperRef, panelRef, panelId, triggerProps, popover } = usePopover();
   // A row picked in it (the day, the storage) goes to its page: the rows close behind it.
   const { pathname } = useLocation();
   useEffect(close, [pathname, close]);
@@ -128,64 +128,68 @@ export function SideBarFoot({
             <WorkspaceMenu row="foot" />
           </span>
         )}
-        {open &&
-          (folded ? (
-            // Folded: the rest as rows of the bar's icons over the arrow – no wide menu, no panel
-            // of its own: no ground, no border, only a blur for what may lie under it, so it
-            // reads as the bar itself (the user, 2026-12-16). A menu opened in it takes the blur.
-            <div
-              id={panelId}
-              ref={panelRef as Ref<HTMLDivElement>}
-              className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-9 origin-bottom flex-col items-center gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
-            >
-              <Tooltip label="Suchen" align="start">
-                <button
-                  type="button"
-                  aria-label="Suchen"
-                  className={FOOT_ICON}
-                  onClick={() => {
-                    close();
-                    onSearch();
-                  }}
-                >
-                  <Icon name="search" size={18} />
-                </button>
-              </Tooltip>
-              <Tooltip label="Kalender öffnen" align="start">
-                <button
-                  type="button"
-                  aria-label="Kalender öffnen"
-                  className={FOOT_ICON}
-                  onClick={() => {
-                    close();
-                    void navigate(routes.cloudCalendar(workspace.id));
-                  }}
-                >
-                  <Icon name="event" size={18} />
-                </button>
-              </Tooltip>
-              {children}
-              <AccountMenu row="folded" />
-              <WorkspaceMenu row="foot" footAlign="left" />
-            </div>
-          ) : (
-            // Open: the same rows of the bar over the arrow, as wide as the bar – the day first
-            // (its month opens beside), the storage under it; no ground, no border, only the
-            // blur (the user, 2026-12-16).
-            <div
-              id={panelId}
-              ref={panelRef as Ref<HTMLDivElement>}
-              className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-0.5 flex origin-bottom flex-col gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
-            >
-              <div className="flex items-center justify-end gap-1 empty:hidden">
-                <OnlineMembers />
+        {open && (
+          // Escape and a press beside it close the rows, the focus goes in (React Aria).
+          <PopoverScope popover={popover}>
+            {folded ? (
+              // Folded: the rest as rows of the bar's icons over the arrow – no wide menu, no panel
+              // of its own: no ground, no border, only a blur for what may lie under it, so it
+              // reads as the bar itself (the user, 2026-12-16). A menu opened in it takes the blur.
+              <div
+                id={panelId}
+                ref={panelRef as Ref<HTMLDivElement>}
+                className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-9 origin-bottom flex-col items-center gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+              >
+                <Tooltip label="Suchen" align="start">
+                  <button
+                    type="button"
+                    aria-label="Suchen"
+                    className={FOOT_ICON}
+                    onClick={() => {
+                      close();
+                      onSearch();
+                    }}
+                  >
+                    <Icon name="search" size={18} />
+                  </button>
+                </Tooltip>
+                <Tooltip label="Kalender öffnen" align="start">
+                  <button
+                    type="button"
+                    aria-label="Kalender öffnen"
+                    className={FOOT_ICON}
+                    onClick={() => {
+                      close();
+                      void navigate(routes.cloudCalendar(workspace.id));
+                    }}
+                  >
+                    <Icon name="event" size={18} />
+                  </button>
+                </Tooltip>
+                {children}
+                <AccountMenu row="folded" />
+                <WorkspaceMenu row="foot" footAlign="left" />
               </div>
-              <div className="flex">
-                <DateButton workspaceId={workspace.id} row />
+            ) : (
+              // Open: the same rows of the bar over the arrow, as wide as the bar – the day first
+              // (its month opens beside), the storage under it; no ground, no border, only the
+              // blur (the user, 2026-12-16).
+              <div
+                id={panelId}
+                ref={panelRef as Ref<HTMLDivElement>}
+                className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-0.5 flex origin-bottom flex-col gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+              >
+                <div className="flex items-center justify-end gap-1 empty:hidden">
+                  <OnlineMembers />
+                </div>
+                <div className="flex">
+                  <DateButton workspaceId={workspace.id} row />
+                </div>
+                {children && <div className="flex flex-col">{children}</div>}
               </div>
-              {children && <div className="flex flex-col">{children}</div>}
-            </div>
-          ))}
+            )}
+          </PopoverScope>
+        )}
       </div>
     </div>
   );

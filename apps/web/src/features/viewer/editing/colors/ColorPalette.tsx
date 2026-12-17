@@ -1,8 +1,6 @@
 import type { TemplateColor } from '@slider/shared';
-import { useId, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
-import { cn, ColorMixer, Icon, usePopover } from '@/ui';
-import { placeBelowOrAbove, type Placement } from '../../lib/geometry';
+import { useId, type ReactNode, type RefObject } from 'react';
+import { cn, ColorMixer, Icon, PopoverPanel, usePopover, type PopoverControl } from '@/ui';
 import { TEXT_TOOLBAR_ATTR } from '../live/model';
 import { withOpacity } from './hsv';
 import { sameColor, useDeckColors } from './useDeckColors';
@@ -117,20 +115,22 @@ export function ColorPalette({
   );
 }
 
-/** A panel in the body beside `anchorRef`: the panels and lists it sits in would clip it. */
+/**
+ * The editor's popover (a colour, a table's lines or design, a list to try on): the kit's
+ * `PopoverPanel` – shadcn's popover on React Aria, in the body under its trigger, so the panels and
+ * lists it sits in don't clip it. Spread `usePopover`'s `popoverProps` onto it.
+ */
 export function FloatingPanel({
-  anchorRef,
-  panelRef,
-  panelId,
   label,
   className,
   flush = false,
   matchWidth = false,
   children,
+  ...popoverProps
 }: {
-  anchorRef: RefObject<HTMLElement | null>;
-  panelRef: RefObject<HTMLElement | null>;
-  panelId: string;
+  id: string;
+  ref: RefObject<HTMLElement | null>;
+  popover: PopoverControl;
   label: string;
   className?: string;
   /** No padding: a list that fills it. */
@@ -139,51 +139,19 @@ export function FloatingPanel({
   matchWidth?: boolean;
   children: ReactNode;
 }) {
-  const [placement, setPlacement] = useState<Placement | null>(null);
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    const anchor = anchorRef.current;
-    if (!panel || !anchor) return;
-    const place = () => {
-      if (matchWidth) panel.style.width = `${anchor.offsetWidth}px`;
-      setPlacement(
-        placeBelowOrAbove(
-          anchor.getBoundingClientRect(),
-          { width: panel.offsetWidth, height: panel.offsetHeight },
-          { width: window.innerWidth, height: window.innerHeight },
-          8,
-        ),
-      );
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(panel);
-    if (matchWidth) observer.observe(anchor);
-    window.addEventListener('resize', place);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', place);
-    };
-  }, [anchorRef, panelRef, matchWidth]);
-  return createPortal(
-    <section
-      ref={panelRef}
-      id={panelId}
-      role="dialog"
+  return (
+    <PopoverPanel
+      {...popoverProps}
       aria-label={label}
       // Part of the format bar: typing on the slide goes on while one picks here.
       {...{ [TEXT_TOOLBAR_ATTR]: '' }}
-      className={cn(
-        'glass-elevated fixed z-(--z-popover) flex animate-pop-in flex-col rounded-panel',
-        !flush && 'p-3',
-        !placement && 'invisible',
-        className,
-      )}
-      style={{ left: placement?.left ?? 0, top: placement?.top ?? 0 }}
+      placement={matchWidth ? 'bottom start' : 'bottom'}
+      padding={flush ? 'none' : 'lg'}
+      matchWidth={matchWidth}
+      className={className}
     >
       {children}
-    </section>,
-    document.body,
+    </PopoverPanel>
   );
 }
 
@@ -226,7 +194,7 @@ export function ColorField({
   onOpacity?: (opacity: number) => void;
   size?: 'sm' | 'md';
 }) {
-  const { open, triggerProps, triggerRef, wrapperRef, panelRef, panelId } = usePopover({
+  const { open, triggerProps, wrapperRef, popoverProps } = usePopover({
     hasPopup: 'dialog',
   });
   return (
@@ -245,13 +213,7 @@ export function ColorField({
         <ColorDot color={value} opacity={opacity} className="size-full" />
       </button>
       {open && (
-        <FloatingPanel
-          anchorRef={triggerRef}
-          panelRef={panelRef}
-          panelId={panelId}
-          label={label}
-          className="w-64"
-        >
+        <FloatingPanel {...popoverProps} label={label} className="w-64">
           <ColorPalette value={value} onChange={onChange} opacity={opacity} onOpacity={onOpacity} />
         </FloatingPanel>
       )}

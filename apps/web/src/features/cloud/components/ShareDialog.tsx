@@ -17,6 +17,7 @@ import {
   IconButton,
   MenuItem,
   PopoverPanel,
+  PopoverScope,
   Select,
   TextField,
   useCopyToClipboard,
@@ -73,7 +74,8 @@ export function ShareDialog({
     close: closePicker,
     wrapperRef: pickerRef,
     panelId: pickerId,
-  } = usePopover({ returnFocus: false });
+    popover: picker,
+  } = usePopover({ returnFocus: false, loopFocus: false, autoFocus: false });
 
   const shares = detail.data?.shares ?? [];
   const link = shares.find((share) => share.kind === 'link') ?? null;
@@ -164,57 +166,60 @@ export function ShareDialog({
     >
       <div className="flex flex-col gap-5">
         {/* A person and what they may do. */}
-        <div ref={pickerRef} className="relative">
-          <TextField
-            aria-label="Person aus dem Workspace"
-            placeholder="Name oder E-Mail"
-            icon="personAdd"
-            autoFocus
-            autoComplete="off"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPickerOpen(true);
-            }}
-            onFocus={() => setPickerOpen(true)}
-            onKeyDown={(event) => {
-              const first = candidates[0];
-              // Only for a name typed: Enter in the empty field shares with nobody.
-              if (event.key === 'Enter' && first && query.trim()) {
-                event.preventDefault();
-                share(first);
+        {/* The field keeps the focus; Escape or a press beside it closes the names first. */}
+        <PopoverScope popover={{ ...picker, isOpen: pickerOpen && candidates.length > 0 }}>
+          <div ref={pickerRef} className="relative">
+            <TextField
+              aria-label="Person aus dem Workspace"
+              placeholder="Name oder E-Mail"
+              icon="personAdd"
+              autoFocus
+              autoComplete="off"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPickerOpen(true);
+              }}
+              onFocus={() => setPickerOpen(true)}
+              onKeyDown={(event) => {
+                const first = candidates[0];
+                // Only for a name typed: Enter in the empty field shares with nobody.
+                if (event.key === 'Enter' && first && query.trim()) {
+                  event.preventDefault();
+                  share(first);
+                }
+              }}
+              trailing={
+                <Select
+                  aria-label="Was die Person darf"
+                  size="sm"
+                  value={role}
+                  onChange={setRole}
+                  options={ROLES}
+                />
               }
-            }}
-            trailing={
-              <Select
-                aria-label="Was die Person darf"
-                size="sm"
-                value={role}
-                onChange={setRole}
-                options={ROLES}
-              />
-            }
-          />
-          {pickerOpen && candidates.length > 0 && (
-            <PopoverPanel id={pickerId} padding="sm" className="w-full" offset="sm">
-              <ul className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
-                {candidates.map((person) => (
-                  <li key={person.id}>
-                    <MenuItem
-                      size="md"
-                      icon={<Avatar author={person} size={24} nativeTitle={false} />}
-                      onClick={() => share(person)}
-                      truncate
-                    >
-                      <span className="truncate">{person.name}</span>
-                      <span className="truncate text-xs text-fg-subtle">{person.email}</span>
-                    </MenuItem>
-                  </li>
-                ))}
-              </ul>
-            </PopoverPanel>
-          )}
-        </div>
+            />
+            {pickerOpen && candidates.length > 0 && (
+              <PopoverPanel id={pickerId} padding="sm" className="w-full" offset="sm">
+                <ul className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+                  {candidates.map((person) => (
+                    <li key={person.id}>
+                      <MenuItem
+                        size="md"
+                        icon={<Avatar author={person} size={24} nativeTitle={false} />}
+                        onClick={() => share(person)}
+                        truncate
+                      >
+                        <span className="truncate">{person.name}</span>
+                        <span className="truncate text-xs text-fg-subtle">{person.email}</span>
+                      </MenuItem>
+                    </li>
+                  ))}
+                </ul>
+              </PopoverPanel>
+            )}
+          </div>
+        </PopoverScope>
 
         <section aria-label="Zugriff" className="flex flex-col gap-1">
           <h3 className="pb-1 text-caption font-semibold tracking-wider text-fg-subtle uppercase">

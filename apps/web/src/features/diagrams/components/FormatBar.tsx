@@ -26,7 +26,6 @@ import { rectIn, updateArrows, updateBoxes } from '../lib/edit';
 import { SHAPE_LABEL, tintSwatch } from '../lib/labels';
 import { ShapeIcon } from './ShapeOutline';
 
-
 const TINT_LABEL: Record<DiagramTint, string> = {
   gray: 'Grau',
   blue: 'Blau',
@@ -36,7 +35,6 @@ const TINT_LABEL: Record<DiagramTint, string> = {
   red: 'Rot',
   violet: 'Violett',
 };
-
 
 const OUTLINES = DIAGRAM_SHAPES.filter((shape) => shape !== 'frame' && shape !== 'text');
 
@@ -84,8 +82,14 @@ function Choice({
   );
 }
 
-function ShapePicker({ value, onPick }: { value: DiagramShape | null; onPick: (shape: DiagramShape) => void }) {
-  const { open, close, wrapperRef, triggerProps, panelRef, panelId } = usePopover({ hasPopup: true });
+function ShapePicker({
+  value,
+  onPick,
+}: {
+  value: DiagramShape | null;
+  onPick: (shape: DiagramShape) => void;
+}) {
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({ hasPopup: true });
   return (
     <div ref={wrapperRef} className="relative">
       <button
@@ -99,7 +103,12 @@ function ShapePicker({ value, onPick }: { value: DiagramShape | null; onPick: (s
         <Icon name="expandMore" size={14} />
       </button>
       {open && (
-        <PopoverPanel ref={panelRef} id={panelId} padding="sm" aria-label="Form" className="grid w-max grid-cols-5 gap-0.5">
+        <PopoverPanel
+          {...popoverProps}
+          padding="sm"
+          aria-label="Form"
+          className="grid w-max grid-cols-5 gap-0.5"
+        >
           {OUTLINES.map((shape) => (
             <button
               key={shape}
@@ -136,7 +145,7 @@ function ColorPicker({
   onMix: (color: string) => void;
   onEnd: () => void;
 }) {
-  const { open, wrapperRef, triggerProps, panelRef, panelId } = usePopover({
+  const { open, wrapperRef, triggerProps, popoverProps } = usePopover({
     hasPopup: true,
     onOpenChange: (isOpen) => {
       if (!isOpen) onEnd();
@@ -158,12 +167,18 @@ function ColorPicker({
         />
       </button>
       {open && (
-        <PopoverPanel ref={panelRef} id={panelId} padding="lg" aria-label="Farbe" className="flex w-60 flex-col gap-3">
+        <PopoverPanel
+          {...popoverProps}
+          padding="lg"
+          aria-label="Farbe"
+          className="flex w-60 flex-col gap-3"
+        >
           <section className="flex flex-col gap-1.5">
             <h3 className="text-xs text-fg-subtle">Farben</h3>
             <div className="-m-0.5 flex flex-wrap gap-2 p-0.5">
               {DIAGRAM_TINTS.map((tint) => {
-                const picked = (value ?? 'gray') === tint || (tint === 'gray' && value === undefined);
+                const picked =
+                  (value ?? 'gray') === tint || (tint === 'gray' && value === undefined);
                 return (
                   <button
                     key={tint}
@@ -244,7 +259,10 @@ export function FormatBar({ diagram, selected, onChange, onEnd, onDelete, onFram
     x: (Math.min(...rects.map((r) => r.x)) + Math.max(...rects.map((r) => r.x + r.width))) / 2,
     y: Math.min(...rects.map((r) => r.y)),
   });
-  const bottom = flow.flowToScreenPosition({ x: 0, y: Math.max(...rects.map((r) => r.y + r.height)) });
+  const bottom = flow.flowToScreenPosition({
+    x: 0,
+    y: Math.max(...rects.map((r) => r.y + r.height)),
+  });
   // Clear of the ports around a picked box (22 px out, 9 px round).
   const gap = 40;
   const above = top.y - size.height - gap;
@@ -284,7 +302,7 @@ export function FormatBar({ diagram, selected, onChange, onEnd, onDelete, onFram
           />
         )}
         <ColorPicker
-          value={color === null && (boxes.length + arrows.length > 1) ? null : (color ?? undefined)}
+          value={color === null && boxes.length + arrows.length > 1 ? null : (color ?? undefined)}
           onPick={(next) => setColor(next)}
           onMix={(next) => setColor(next, true)}
           onEnd={onEnd}
@@ -304,7 +322,13 @@ export function FormatBar({ diagram, selected, onChange, onEnd, onDelete, onFram
                   })
                 }
               >
-                <span className={each === 's' ? 'text-xs' : each === 'l' ? 'text-base font-semibold' : ''}>A</span>
+                <span
+                  className={
+                    each === 's' ? 'text-xs' : each === 'l' ? 'text-base font-semibold' : ''
+                  }
+                >
+                  A
+                </span>
               </Choice>
             ))}
           </>
@@ -315,7 +339,9 @@ export function FormatBar({ diagram, selected, onChange, onEnd, onDelete, onFram
             {(['solid', 'dashed', 'dotted'] as const).map((each) => (
               <Choice
                 key={each}
-                icon={each === 'solid' ? 'lineSolid' : each === 'dashed' ? 'lineDashed' : 'lineDotted'}
+                icon={
+                  each === 'solid' ? 'lineSolid' : each === 'dashed' ? 'lineDashed' : 'lineDotted'
+                }
                 label={{ solid: 'Durchgezogen', dashed: 'Gestrichelt', dotted: 'Gepunktet' }[each]}
                 active={line === each}
                 onClick={() =>
@@ -369,9 +395,21 @@ export function FormatBar({ diagram, selected, onChange, onEnd, onDelete, onFram
         )}
         <ToolbarDivider />
         {boxes.length > 0 && (
-          <IconButton icon="group" label="In Rahmen setzen" title={`In Rahmen setzen (${mod})`} size="sm" onClick={onFrame} />
+          <IconButton
+            icon="group"
+            label="In Rahmen setzen"
+            title={`In Rahmen setzen (${mod})`}
+            size="sm"
+            onClick={onFrame}
+          />
         )}
-        <IconButton icon="delete" label="Löschen" title="Löschen (Entf)" size="sm" onClick={onDelete} />
+        <IconButton
+          icon="delete"
+          label="Löschen"
+          title="Löschen (Entf)"
+          size="sm"
+          onClick={onDelete}
+        />
       </Toolbar>
     </div>
   );
@@ -384,10 +422,21 @@ function withColor<T extends { color?: string }>(item: T, color: string | undefi
 
 function RouteIcon({ route }: { route: 'elbow' | 'curve' | 'straight' }) {
   const d =
-    route === 'elbow' ? 'M3 15 H10 V5 H17' : route === 'curve' ? 'M3 15 C10 15 10 5 17 5' : 'M3 15 L17 5';
+    route === 'elbow'
+      ? 'M3 15 H10 V5 H17'
+      : route === 'curve'
+        ? 'M3 15 C10 15 10 5 17 5'
+        : 'M3 15 L17 5';
   return (
     <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden>
-      <path d={d} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d={d}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

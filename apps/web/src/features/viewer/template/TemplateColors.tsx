@@ -12,7 +12,7 @@ import { useTemplate } from './useTemplate';
  */
 export function TemplateColors() {
   const { template, update } = useTemplate();
-  const { open, triggerProps, triggerRef, wrapperRef, panelRef, panelId } = usePopover({
+  const { open, triggerProps, wrapperRef, popoverProps } = usePopover({
     hasPopup: 'dialog',
   });
   /** The colour whose picker is open. */
@@ -71,13 +71,7 @@ export function TemplateColors() {
         )}
       </Button>
       {open && (
-        <FloatingPanel
-          anchorRef={triggerRef}
-          panelRef={panelRef}
-          panelId={panelId}
-          label="Farben der Vorlage"
-          className="w-80 gap-3"
-        >
+        <FloatingPanel {...popoverProps} label="Farben der Vorlage" className="w-80 gap-3">
           <header className="flex flex-col gap-1">
             <div className="flex items-center gap-1">
               <h2 className="mr-auto text-sm font-medium text-fg">Farben der Vorlage</h2>

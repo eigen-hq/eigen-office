@@ -42,7 +42,7 @@ export function AgentRepeat({
 }) {
   const ui = useCloud();
   const save = useRepeatCloudAgent(ui.workspace.id, agent.id);
-  const { open, close, wrapperRef, triggerProps, panelRef, panelId } = usePopover({
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({
     hasPopup: 'dialog',
   });
   const titleId = useId();
@@ -77,8 +77,7 @@ export function AgentRepeat({
       </Tooltip>
       {open && (
         <PopoverPanel
-          ref={panelRef}
-          id={panelId}
+          {...popoverProps}
           as="section"
           role="dialog"
           aria-labelledby={titleId}

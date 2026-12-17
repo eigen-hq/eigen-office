@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Deck, DeckStorage } from '@slider/shared';
 import { formatFileSize, pluralize } from '@/lib/format';
@@ -15,7 +15,6 @@ import {
   Notice,
   PopoverPanel,
   RowList,
-  useDismiss,
 } from '@/ui';
 import { DECK_PANEL, type DeckPanelKind, type DeckPanelSlot } from '../lib/deck-panel';
 import { DeckPanelFrame } from './DeckPanelFrame';
@@ -141,12 +140,11 @@ export function StoragePanel({
   children: ReactNode;
 }) {
   const headingId = useId();
-  const ref = useRef<HTMLElement>(null);
-  useDismiss({ open: true, onDismiss: onClose, refs: [ref] });
   return (
     <PopoverPanel
       as="section"
-      ref={ref}
+      // Escape and a press outside close it, the focus goes in (React Aria).
+      popover={{ isOpen: true, onClose }}
       aria-labelledby={headingId}
       position="none"
       tone={DECK_PANEL[kind].tone}

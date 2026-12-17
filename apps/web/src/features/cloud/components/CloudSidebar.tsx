@@ -53,10 +53,10 @@ import {
 import {
   cn,
   ContextMenu,
-  FloatingPanel,
   Icon,
   IconButton,
   MenuPopover,
+  PopoverPanel,
   Tooltip,
   useMenuButton,
   usePopover,
@@ -428,7 +428,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
   const colorLabel = useId();
   const rowRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { open, close, triggerProps, triggerRef, panelRef, panelId } = usePopover({
+  const { open, close, triggerProps, panelRef, popoverProps } = usePopover({
     hasPopup: 'dialog',
   });
   // Seen where it stands, the list scrolled to it.
@@ -515,10 +515,8 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         />
       </span>
       {open && (
-        <FloatingPanel
-          ref={panelRef}
-          id={panelId}
-          anchor={triggerRef}
+        <PopoverPanel
+          {...popoverProps}
           role="dialog"
           aria-labelledby={colorLabel}
           padding="md"
@@ -537,7 +535,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
             }}
             labelledBy={colorLabel}
           />
-        </FloatingPanel>
+        </PopoverPanel>
       )}
     </div>
   );

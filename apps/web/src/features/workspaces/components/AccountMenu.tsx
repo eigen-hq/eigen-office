@@ -22,6 +22,7 @@ import {
   MenuDivider,
   MenuItem,
   PasskeyMark,
+  PopoverScope,
   type Segment,
   SegmentedControl,
   SidePanel,
@@ -104,6 +105,7 @@ export function AccountMenu({
     panelRef,
     panelId,
     triggerProps,
+    popover,
   } = usePopover();
   const titleId = useId();
   // Focus back on the avatar before the panel (and its focused row) goes: a dialog a row opens
@@ -154,265 +156,267 @@ export function AccountMenu({
       {/* On <body>: the header's glass would hold a `fixed` panel inside it. */}
       {open &&
         createPortal(
-          // `data-floating-menu`: opened from inside another popover (the folded side bar's foot),
-          // a press in it must not close that one – which would take this menu, and the press,
-          // with it (`useDismiss`).
-          <SidePanel
-            ref={panelRef}
-            id={panelId}
-            aria-labelledby={titleId}
-            data-account-panel
-            data-floating-menu
-          >
-            <SidePanelHeader gap="sm">
-              <div className="flex items-center gap-3">
-                <Avatar author={me.viewer.author} size={32} nativeTitle={false} />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <h2 id={titleId} className="truncate text-base font-semibold text-fg">
-                    {cloudAccount?.name ?? user.name}
-                  </h2>
-                  <span className="truncate text-xs text-fg-subtle">
-                    {!desktop
-                      ? user.email
-                      : cloudAccount
-                        ? (cloudAccount.email ?? new URL(cloud.data!.server).host)
-                        : 'Nicht angemeldet'}
-                  </span>
+          // Escape and a press beside it close it, the focus goes round in it and back (React
+          // Aria). `data-floating-menu`: opened from inside another popover (the folded side
+          // bar's foot), a press in it must not close that one.
+          <PopoverScope popover={popover}>
+            <SidePanel
+              ref={panelRef}
+              id={panelId}
+              aria-labelledby={titleId}
+              data-account-panel
+              data-floating-menu
+            >
+              <SidePanelHeader gap="sm">
+                <div className="flex items-center gap-3">
+                  <Avatar author={me.viewer.author} size={32} nativeTitle={false} />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <h2 id={titleId} className="truncate text-base font-semibold text-fg">
+                      {cloudAccount?.name ?? user.name}
+                    </h2>
+                    <span className="truncate text-xs text-fg-subtle">
+                      {!desktop
+                        ? user.email
+                        : cloudAccount
+                          ? (cloudAccount.email ?? new URL(cloud.data!.server).host)
+                          : 'Nicht angemeldet'}
+                    </span>
+                  </div>
+                  <IconButton icon="close" label="Schließen (Esc)" size="sm" onClick={close} />
                 </div>
-                <IconButton icon="close" label="Schließen (Esc)" size="sm" onClick={close} />
-              </div>
-            </SidePanelHeader>
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
-              {passkeyHint && (
-                <AccountHint
-                  mark={<PasskeyMark size={18} className="mt-0.5 text-fg-muted" />}
-                  title="Schneller anmelden"
-                  detail="Passkey hinzufügen"
-                  onPick={() => {
+              </SidePanelHeader>
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
+                {passkeyHint && (
+                  <AccountHint
+                    mark={<PasskeyMark size={18} className="mt-0.5 text-fg-muted" />}
+                    title="Schneller anmelden"
+                    detail="Passkey hinzufügen"
+                    onPick={() => {
+                      close();
+                      void navigate(routes.account());
+                    }}
+                    onDismiss={() => {
+                      dismissPasskeyHint();
+                      setHintWanted(false);
+                    }}
+                  />
+                )}
+                {notifyHint && (
+                  // Allowed at a click only – the browser asks; once answered the card goes.
+                  <AccountHint
+                    mark={<Icon name="notifications" size={18} className="mt-0.5 text-fg-muted" />}
+                    title="Nichts verpassen"
+                    detail="Benachrichtigungen einschalten"
+                    about={NOTIFY_ABOUT}
+                    onPick={() => void askToNotify()}
+                    onDismiss={() => notify.setLater(true)}
+                  />
+                )}
+                {accountsList && (
+                  <>
+                    {hints && <MenuDivider />}
+                    {others.map((other) => (
+                      // As a workspace's row: its own button over the right edge – here „Abmelden“.
+                      <div key={other.user.id} className="group relative">
+                        <MenuItem
+                          size="md"
+                          icon={
+                            <Avatar
+                              author={{ ...other.user, type: 'owner' }}
+                              size={20}
+                              nativeTitle={false}
+                            />
+                          }
+                          title={`Zu ${other.user.name} wechseln`}
+                          disabled={accounts.busy}
+                          dimDisabled={false}
+                          className="pr-10"
+                          onClick={() => accounts.switchTo(other.user.id)}
+                        >
+                          <span className="flex min-w-0 flex-col">
+                            <span className="truncate">{other.user.name}</span>
+                            <span className="truncate text-xs text-fg-subtle">
+                              {other.user.email}
+                            </span>
+                          </span>
+                        </MenuItem>
+                        {/* Not the desktop app's own account: that goes with its copies („Von allen
+                        Konten abmelden“). */}
+                        {other.user.email !== desktopState?.account?.email && (
+                          <IconButton
+                            icon="logout"
+                            label={`${other.user.email} abmelden`}
+                            variant="subtle"
+                            size="compact"
+                            className="absolute top-1/2 right-1 -translate-y-1/2"
+                            disabled={signOutOther.isPending}
+                            onClick={() => signOutOther.mutate(other.user.id)}
+                          />
+                        )}
+                      </div>
+                    ))}
+                    {!addable ? null : others.length < MAX_OTHER_ACCOUNTS ? (
+                      <MenuItem
+                        size="md"
+                        icon="personAdd"
+                        disabled={accounts.busy}
+                        onClick={() => {
+                          // In the desktop app the browser comes to the front for it.
+                          if (bridge) close();
+                          accounts.addAccount();
+                        }}
+                      >
+                        Weiteres Konto hinzufügen
+                      </MenuItem>
+                    ) : (
+                      // One more would push the oldest out unseen.
+                      <p className="px-3 py-1.5 text-xs text-fg-subtle">
+                        Mehr als fünf Konten gehen hier nicht. Melde zuerst eins ab.
+                      </p>
+                    )}
+                    {accountError && (
+                      <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
+                        {accountError}
+                      </ErrorText>
+                    )}
+                    {offlineAccount && (
+                      <p className="px-3 pt-0.5 pb-1.5 text-xs text-fg-subtle">
+                        Offline verfügbar: nur Präsentationen von{' '}
+                        {offlineAccount.email ?? offlineAccount.name}
+                      </p>
+                    )}
+                  </>
+                )}
+                {/* A line only between groups – none under the header with nothing above it. */}
+                {(hints || accountsList) && <MenuDivider />}
+                <MenuItem
+                  size="md"
+                  icon="person"
+                  onClick={() => {
                     close();
                     void navigate(routes.account());
                   }}
-                  onDismiss={() => {
-                    dismissPasskeyHint();
-                    setHintWanted(false);
-                  }}
-                />
-              )}
-              {notifyHint && (
-                // Allowed at a click only – the browser asks; once answered the card goes.
-                <AccountHint
-                  mark={<Icon name="notifications" size={18} className="mt-0.5 text-fg-muted" />}
-                  title="Nichts verpassen"
-                  detail="Benachrichtigungen einschalten"
-                  about={NOTIFY_ABOUT}
-                  onPick={() => void askToNotify()}
-                  onDismiss={() => notify.setLater(true)}
-                />
-              )}
-              {accountsList && (
-                <>
-                  {hints && <MenuDivider />}
-                  {others.map((other) => (
-                    // As a workspace's row: its own button over the right edge – here „Abmelden“.
-                    <div key={other.user.id} className="group relative">
-                      <MenuItem
-                        size="md"
-                        icon={
-                          <Avatar
-                            author={{ ...other.user, type: 'owner' }}
-                            size={20}
-                            nativeTitle={false}
-                          />
-                        }
-                        title={`Zu ${other.user.name} wechseln`}
-                        disabled={accounts.busy}
-                        dimDisabled={false}
-                        className="pr-10"
-                        onClick={() => accounts.switchTo(other.user.id)}
-                      >
-                        <span className="flex min-w-0 flex-col">
-                          <span className="truncate">{other.user.name}</span>
-                          <span className="truncate text-xs text-fg-subtle">
-                            {other.user.email}
-                          </span>
-                        </span>
-                      </MenuItem>
-                      {/* Not the desktop app's own account: that goes with its copies („Von allen
-                        Konten abmelden“). */}
-                      {other.user.email !== desktopState?.account?.email && (
-                        <IconButton
-                          icon="logout"
-                          label={`${other.user.email} abmelden`}
-                          variant="subtle"
-                          size="compact"
-                          className="absolute top-1/2 right-1 -translate-y-1/2"
-                          disabled={signOutOther.isPending}
-                          onClick={() => signOutOther.mutate(other.user.id)}
-                        />
-                      )}
-                    </div>
-                  ))}
-                  {!addable ? null : others.length < MAX_OTHER_ACCOUNTS ? (
-                    <MenuItem
-                      size="md"
-                      icon="personAdd"
-                      disabled={accounts.busy}
-                      onClick={() => {
-                        // In the desktop app the browser comes to the front for it.
-                        if (bridge) close();
-                        accounts.addAccount();
-                      }}
-                    >
-                      Weiteres Konto hinzufügen
-                    </MenuItem>
-                  ) : (
-                    // One more would push the oldest out unseen.
-                    <p className="px-3 py-1.5 text-xs text-fg-subtle">
-                      Mehr als fünf Konten gehen hier nicht. Melde zuerst eins ab.
-                    </p>
-                  )}
-                  {accountError && (
-                    <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
-                      {accountError}
-                    </ErrorText>
-                  )}
-                  {offlineAccount && (
-                    <p className="px-3 pt-0.5 pb-1.5 text-xs text-fg-subtle">
-                      Offline verfügbar: nur Präsentationen von{' '}
-                      {offlineAccount.email ?? offlineAccount.name}
-                    </p>
-                  )}
-                </>
-              )}
-              {/* A line only between groups – none under the header with nothing above it. */}
-              {(hints || accountsList) && <MenuDivider />}
-              <MenuItem
-                size="md"
-                icon="person"
-                onClick={() => {
-                  close();
-                  void navigate(routes.account());
-                }}
-              >
-                Konto & Anmeldung
-              </MenuItem>
-              {trash && (
+                >
+                  Konto & Anmeldung
+                </MenuItem>
+                {trash && (
+                  <MenuItem
+                    size="md"
+                    icon="delete"
+                    onClick={() => {
+                      close();
+                      void navigate(routes.cloudTrash(trash.id));
+                    }}
+                  >
+                    Papierkorb
+                  </MenuItem>
+                )}
                 <MenuItem
                   size="md"
-                  icon="delete"
+                  icon="settings"
                   onClick={() => {
                     close();
-                    void navigate(routes.cloudTrash(trash.id));
+                    void navigate(routes.preferences());
                   }}
                 >
-                  Papierkorb
+                  Einstellungen
                 </MenuItem>
-              )}
-              <MenuItem
-                size="md"
-                icon="settings"
-                onClick={() => {
-                  close();
-                  void navigate(routes.preferences());
-                }}
-              >
-                Einstellungen
-              </MenuItem>
-              {/* The theme and signing out stand at the panel's foot (the user, 2026-12-16). */}
-              <div className="mt-auto pt-2">
-                <div className="px-2 pt-2 pb-1">
-                  <SegmentedControl
-                    label="Darstellung"
-                    segments={THEMES}
-                    value={theme}
-                    onChange={setTheme}
-                    fill
-                  />
-                </div>
-                {desktop && (
-                  <>
-                    <MenuDivider />
-                    {cloudAccount ? (
-                      <>
-                        {syncTrouble(cloud.data?.sync ?? null) && (
-                          <p className="px-3 pt-0.5 pb-1.5 text-xs text-fg-subtle">
-                            {syncTrouble(cloud.data?.sync ?? null)}
-                          </p>
-                        )}
+                {/* The theme and signing out stand at the panel's foot (the user, 2026-12-16). */}
+                <div className="mt-auto pt-2">
+                  <div className="px-2 pt-2 pb-1">
+                    <SegmentedControl
+                      label="Darstellung"
+                      segments={THEMES}
+                      value={theme}
+                      onChange={setTheme}
+                      fill
+                    />
+                  </div>
+                  {desktop && (
+                    <>
+                      <MenuDivider />
+                      {cloudAccount ? (
+                        <>
+                          {syncTrouble(cloud.data?.sync ?? null) && (
+                            <p className="px-3 pt-0.5 pb-1.5 text-xs text-fg-subtle">
+                              {syncTrouble(cloud.data?.sync ?? null)}
+                            </p>
+                          )}
+                          <MenuItem
+                            size="md"
+                            icon="logout"
+                            onClick={() => {
+                              close();
+                              askCloudSignOut();
+                            }}
+                          >
+                            Abmelden
+                          </MenuItem>
+                        </>
+                      ) : (
+                        <MenuItem
+                          size="md"
+                          icon="person"
+                          onClick={() => startCloud.mutate(undefined, { onSuccess: close })}
+                        >
+                          {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
+                          <span className="flex min-w-0 flex-col">
+                            <span>Anmelden</span>
+                            {cloud.data && (
+                              <span className="truncate text-xs text-fg-subtle">
+                                {new URL(cloud.data.server).host}
+                              </span>
+                            )}
+                          </span>
+                        </MenuItem>
+                      )}
+                      {startCloud.isError && (
+                        <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
+                          {startCloud.error.message}
+                        </ErrorText>
+                      )}
+                    </>
+                  )}
+                  {!desktop && (
+                    <>
+                      <MenuDivider />
+                      {/* Only this account; the next one signed in here takes over. In the desktop app
+                    its own account goes with its copies – „Von allen Konten abmelden“ there. */}
+                      {signsOutOne && (
                         <MenuItem
                           size="md"
                           icon="logout"
-                          onClick={() => {
-                            close();
-                            askCloudSignOut();
-                          }}
+                          disabled={accounts.busy}
+                          onClick={accounts.signOut}
                         >
                           Abmelden
                         </MenuItem>
-                      </>
-                    ) : (
+                      )}
                       <MenuItem
                         size="md"
-                        icon="person"
-                        onClick={() => startCloud.mutate(undefined, { onSuccess: close })}
+                        icon={
+                          signingOut ? (
+                            <Spinner size={18} />
+                          ) : (
+                            <Icon name="logout" size={18} className="text-fg-subtle" />
+                          )
+                        }
+                        onClick={() => signOutAll(close)}
                       >
-                        {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
-                        <span className="flex min-w-0 flex-col">
-                          <span>Anmelden</span>
-                          {cloud.data && (
-                            <span className="truncate text-xs text-fg-subtle">
-                              {new URL(cloud.data.server).host}
-                            </span>
-                          )}
-                        </span>
+                        {/* Every account on this browser goes: a shared computer is left clean. */}
+                        {allLabel}
                       </MenuItem>
-                    )}
-                    {startCloud.isError && (
-                      <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
-                        {startCloud.error.message}
-                      </ErrorText>
-                    )}
-                  </>
-                )}
-                {!desktop && (
-                  <>
-                    <MenuDivider />
-                    {/* Only this account; the next one signed in here takes over. In the desktop app
-                    its own account goes with its copies – „Von allen Konten abmelden“ there. */}
-                    {signsOutOne && (
-                      <MenuItem
-                        size="md"
-                        icon="logout"
-                        disabled={accounts.busy}
-                        onClick={accounts.signOut}
-                      >
-                        Abmelden
-                      </MenuItem>
-                    )}
-                    <MenuItem
-                      size="md"
-                      icon={
-                        signingOut ? (
-                          <Spinner size={18} />
-                        ) : (
-                          <Icon name="logout" size={18} className="text-fg-subtle" />
-                        )
-                      }
-                      onClick={() => signOutAll(close)}
-                    >
-                      {/* Every account on this browser goes: a shared computer is left clean. */}
-                      {allLabel}
-                    </MenuItem>
-                    {logoutFailed && (
-                      <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
-                        Abmelden hat nicht geklappt. Bitte erneut versuchen.
-                      </ErrorText>
-                    )}
-                  </>
-                )}
+                      {logoutFailed && (
+                        <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
+                          Abmelden hat nicht geklappt. Bitte erneut versuchen.
+                        </ErrorText>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          </SidePanel>,
+            </SidePanel>
+          </PopoverScope>,
           document.body,
         )}
       {signOutDialog}

@@ -84,7 +84,7 @@ function FormatPicker({
   /** The format takes the look of what is selected, everywhere in the document. */
   onMatch: () => void;
 }) {
-  const { open, close, wrapperRef, triggerProps, panelRef, panelId } = usePopover({
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({
     hasPopup: true,
     returnFocus: false,
   });
@@ -112,8 +112,7 @@ function FormatPicker({
       </button>
       {open && (
         <PopoverPanel
-          ref={panelRef}
-          id={panelId}
+          {...popoverProps}
           padding="sm"
           aria-label="Absatzformat"
           className="max-h-[min(28rem,70vh)] w-64 overflow-y-auto"
@@ -226,7 +225,7 @@ function BarPopover({
   swatch?: string;
   children: (close: () => void) => ReactNode;
 }) {
-  const { open, close, wrapperRef, triggerProps, panelRef, panelId } = usePopover({
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({
     hasPopup: true,
     returnFocus: false,
   });
@@ -257,7 +256,7 @@ function BarPopover({
         />
       )}
       {open && (
-        <PopoverPanel ref={panelRef} id={panelId} padding="lg" aria-label={label} className="w-64">
+        <PopoverPanel {...popoverProps} padding="lg" aria-label={label} className="w-64">
           {children(close)}
         </PopoverPanel>
       )}

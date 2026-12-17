@@ -1,17 +1,17 @@
-import {
-  Fragment,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from 'react';
-import { createPortal } from 'react-dom';
+import { Fragment, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import type { SlideOperation, WorkspaceMaster } from '@slider/shared';
 import { useDeckLayouts, useSliderTemplates, useWorkspaceMasters } from '@/lib/api';
 import { pluralize } from '@/lib/format';
-import { Button, cn, EmptyState, Icon, IconButton, SegmentedControl } from '@/ui';
-import { placePopover, type Placement } from '../lib/geometry';
+import {
+  Button,
+  cn,
+  EmptyState,
+  Icon,
+  IconButton,
+  PopoverPanel,
+  SegmentedControl,
+  type PopoverControl,
+} from '@/ui';
 import { useViewerData } from '../state/viewer-data';
 import { useViewerToast } from '../state/viewer-toast';
 import { useEditing } from './editing-context';
@@ -53,15 +53,12 @@ const MARGIN = 12;
  * way. Rendered into the body: the track's scroller would clip it.
  */
 export function SlideInsertPicker({
-  anchorRef,
-  panelRef,
-  panelId,
+  popoverProps,
   afterSlideId,
   onClose,
 }: {
-  anchorRef: RefObject<HTMLElement | null>;
-  panelRef: RefObject<HTMLElement | null>;
-  panelId: string;
+  /** `usePopover`'s, for the panel: its id, ref and open state. */
+  popoverProps: { id: string; ref: RefObject<HTMLElement | null>; popover: PopoverControl };
   /** The new slide goes right after this one. */
   afterSlideId: string;
   onClose: () => void;
@@ -71,41 +68,12 @@ export function SlideInsertPicker({
   const toast = useViewerToast();
   const layouts = useDeckLayouts(deck.id);
   const [source, setSource] = useState<Source>('deck');
-  const [placement, setPlacement] = useState<Placement | null>(null);
 
   /** The slides' page ids (what operations name them by) by slide id. */
   const pageIds = useMemo(
     () => new Map((editing.state?.slides ?? []).map((slide) => [slide.slideId, slide.pageId])),
     [editing.state],
   );
-
-  // Beside the gap, measured once it is laid out; again when its content changes height.
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    const anchor = anchorRef.current;
-    if (!panel || !anchor) return;
-    const place = () => {
-      // The gap's whole column of buttons: below it the panel leaves the comment button free.
-      const box = (anchor.parentElement ?? anchor).getBoundingClientRect();
-      setPlacement(
-        placePopover(
-          box,
-          { width: panel.offsetWidth, height: panel.offsetHeight },
-          { width: window.innerWidth, height: window.innerHeight },
-          12,
-          MARGIN,
-        ),
-      );
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(panel);
-    window.addEventListener('resize', place);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', place);
-    };
-  }, [anchorRef, panelRef]);
 
   const aspectRatio =
     slides.find((slide) => slide.id === afterSlideId)?.aspectRatio ??
@@ -142,22 +110,18 @@ export function SlideInsertPicker({
   const disabled = !editing.available;
   const tile = () => ({ aspectRatio, disabled });
 
-  return createPortal(
-    <section
-      ref={panelRef}
-      id={panelId}
-      role="dialog"
+  return (
+    // Beside the gap's button, the side with room (React Aria); in the body – the track's scroller
+    // would clip it.
+    <PopoverPanel
+      {...popoverProps}
+      as="section"
       aria-label="Folie einfügen"
-      className={cn(
-        'glass-elevated fixed z-(--z-popover) flex max-h-[min(640px,80vh)] animate-pop-in flex-col gap-3 rounded-panel p-3',
-        // Hidden until placed, so it never flashes at the corner.
-        !placement && 'invisible',
-      )}
-      style={{
-        width: `min(${PANEL_WIDTH}px, calc(100vw - ${2 * MARGIN}px))`,
-        left: placement?.left ?? 0,
-        top: placement?.top ?? 0,
-      }}
+      placement="right top"
+      offset="lg"
+      padding="lg"
+      className="max-h-[min(640px,80vh)] gap-3"
+      style={{ width: `min(${PANEL_WIDTH}px, calc(100vw - ${2 * MARGIN}px))` }}
     >
       <header className="flex items-center gap-3">
         <h2 className="pl-1 text-sm font-medium text-fg">Folie einfügen</h2>
@@ -253,8 +217,7 @@ export function SlideInsertPicker({
           />
         )}
       </div>
-    </section>,
-    document.body,
+    </PopoverPanel>
   );
 }
 

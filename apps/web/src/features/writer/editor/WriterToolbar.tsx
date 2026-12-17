@@ -55,7 +55,7 @@ function Flyout({
   disabled?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
-  const { open, close, wrapperRef, triggerProps, panelRef, panelId } = usePopover({
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({
     hasPopup: true,
   });
   return (
@@ -70,12 +70,12 @@ function Flyout({
       />
       {open && (
         <PopoverPanel
-          ref={panelRef}
-          id={panelId}
-          position="none"
+          {...popoverProps}
+          placement="left"
+          offset="lg"
           padding="sm"
           aria-label={label}
-          className="absolute top-1/2 right-full mr-3 min-w-44 origin-right -translate-y-1/2"
+          className="min-w-44"
         >
           {children(close)}
         </PopoverPanel>
@@ -98,7 +98,7 @@ const PAGE_CHOICES: readonly { value: WriterPages; label: string; icon: IconName
  */
 function GuideButtons({ crossed }: { crossed: boolean }) {
   const { guides, grid, gridPanel, layout, layers } = usePageGuides();
-  const { open, setOpen, wrapperRef, triggerProps, panelRef, panelId } = usePopover({
+  const { open, setOpen, wrapperRef, triggerProps, popoverProps } = usePopover({
     hasPopup: true,
     onOpenChange: (next) => {
       if (next !== gridPanel) pageGuides.setGridPanel(next);
@@ -181,12 +181,12 @@ function GuideButtons({ crossed }: { crossed: boolean }) {
         />
         {open && (
           <PopoverPanel
-            ref={panelRef}
-            id={panelId}
-            position="none"
-            padding="sm"
+            {...popoverProps}
+            placement="left"
+            offset="lg"
+            padding="lg"
             aria-label="Layout-Ansicht"
-            className="absolute top-1/2 right-full mr-3 flex w-56 origin-right -translate-y-1/2 flex-col gap-3 p-3"
+            className="w-56 gap-3"
           >
             {axis('columns', 'Spalten')}
             {axis('rows', 'Zeilen')}

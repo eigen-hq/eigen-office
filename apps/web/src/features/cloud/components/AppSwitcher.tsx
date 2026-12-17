@@ -240,7 +240,7 @@ export function AppSwitcher({
       // Folded the same rows as marks alone: a column under the mark, as narrow as the bar, as
       // the folded foot's workspace menu (the user, 2026-12-16).
       {...(row
-        ? { panelTone: 'bare' as const, panelClassName: 'w-full' }
+        ? { panelTone: 'bare' as const, panelClassName: 'w-(--trigger-width)' }
         : compact
           ? { panelTone: 'bare' as const, panelClassName: 'w-9 items-center' }
           : { panelClassName: 'w-[min(280px,calc(100vw-32px))]' })}

@@ -1415,7 +1415,7 @@ export function Picker({
   className?: string;
   children: (close: () => void) => ReactNode;
 }) {
-  const { open, close, wrapperRef, panelId, triggerProps } = usePopover({
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({
     hasPopup: calendar ? 'dialog' : 'menu',
   });
   const look = useContext(PickerLook);
@@ -1448,11 +1448,11 @@ export function Picker({
       </button>
       {open && (
         <PopoverPanel
-          id={panelId}
+          {...popoverProps}
           padding="md"
           side={look === 'card' ? 'top' : 'bottom'}
-          role={calendar ? 'dialog' : 'menu'}
-          aria-label={calendar ? label : undefined}
+          // A dialog (React Aria's popover), named as its button.
+          aria-label={label}
           className={calendar ? 'w-72' : wide ? 'w-64' : 'w-52'}
         >
           {children(close)}

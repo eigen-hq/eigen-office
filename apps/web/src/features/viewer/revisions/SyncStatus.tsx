@@ -61,7 +61,7 @@ export function SyncStatus() {
 
 function SyncErrorStatus({ error }: { error: SyncError }) {
   const { revisionNumber } = useRevisionData();
-  const { open, wrapperRef, triggerProps, panelRef, panelId } = usePopover({ hasPopup: 'dialog' });
+  const { open, wrapperRef, triggerProps, popoverProps } = usePopover({ hasPopup: 'dialog' });
   const titleId = useId();
 
   const icon: IconName =
@@ -86,8 +86,7 @@ function SyncErrorStatus({ error }: { error: SyncError }) {
 
       {open && (
         <PopoverPanel
-          ref={panelRef}
-          id={panelId}
+          {...popoverProps}
           as="section"
           role="dialog"
           aria-labelledby={titleId}

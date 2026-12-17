@@ -15,8 +15,6 @@ import {
 import { SHAPE_LABEL, TOOL_KEYS, type Tool } from '../lib/labels';
 import { ShapeIcon } from './ShapeOutline';
 
-
-
 const keyOf = (tool: Tool) => Object.entries(TOOL_KEYS).find(([, each]) => each === tool)?.[0];
 
 const MORE: DiagramShape[] = ['rect', 'pill', 'cylinder', 'hexagon', 'parallelogram', 'document'];
@@ -53,7 +51,7 @@ function ToolButton({
 }
 
 function MoreShapes({ current, onPick }: { current: Tool; onPick: (tool: Tool) => void }) {
-  const { open, close, wrapperRef, triggerProps, panelRef, panelId } = usePopover({ hasPopup: true });
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({ hasPopup: true });
   const picked = MORE.includes(current as DiagramShape) ? (current as DiagramShape) : null;
   return (
     <div ref={wrapperRef} className="relative">
@@ -71,7 +69,13 @@ function MoreShapes({ current, onPick }: { current: Tool; onPick: (tool: Tool) =
         <Icon name="expandLess" size={14} />
       </button>
       {open && (
-        <PopoverPanel ref={panelRef} id={panelId} side="top" padding="sm" aria-label="Weitere Formen" className="w-48">
+        <PopoverPanel
+          {...popoverProps}
+          side="top"
+          padding="sm"
+          aria-label="Weitere Formen"
+          className="w-48"
+        >
           {MORE.map((shape) => (
             <button
               key={shape}
@@ -139,8 +143,21 @@ export function Tools({
         <Icon name="frameWide" size={20} />
       </ToolButton>
       <ToolbarDivider />
-      <IconButton icon="autoFixHigh" label="Aufräumen" title="Aufräumen: alles neu anordnen" size="md" onClick={onTidy} />
-      <IconButton icon={AI_ICON} label="Mit KI ändern" title="Mit KI ändern" size="md" active={asking} onClick={onAsk} />
+      <IconButton
+        icon="autoFixHigh"
+        label="Aufräumen"
+        title="Aufräumen: alles neu anordnen"
+        size="md"
+        onClick={onTidy}
+      />
+      <IconButton
+        icon={AI_ICON}
+        label="Mit KI ändern"
+        title="Mit KI ändern"
+        size="md"
+        active={asking}
+        onClick={onAsk}
+      />
     </Toolbar>
   );
 }
@@ -174,7 +191,10 @@ export function AskBar({
     }
   };
   return (
-    <form onSubmit={(event) => void submit(event)} className="glass-elevated flex w-[min(560px,calc(100vw-32px))] flex-col rounded-panel p-1.5">
+    <form
+      onSubmit={(event) => void submit(event)}
+      className="glass-elevated flex w-[min(560px,calc(100vw-32px))] flex-col rounded-panel p-1.5"
+    >
       <div className="flex items-center gap-1.5">
         <span className="flex size-8 shrink-0 items-center justify-center text-fg-subtle">
           {pending ? <Spinner size={16} /> : <Icon name={AI_ICON} size={18} />}
@@ -191,10 +211,18 @@ export function AskBar({
             }
           }}
           aria-label="Was soll sich ändern?"
-          placeholder={picked > 0 ? 'Was soll sich am Ausgewählten ändern?' : 'Was soll sich ändern?'}
+          placeholder={
+            picked > 0 ? 'Was soll sich am Ausgewählten ändern?' : 'Was soll sich ändern?'
+          }
           className="h-8 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
         />
-        <IconButton icon="send" label="Senden" size="sm" type="submit" disabled={pending || !prompt.trim()} />
+        <IconButton
+          icon="send"
+          label="Senden"
+          size="sm"
+          type="submit"
+          disabled={pending || !prompt.trim()}
+        />
         <IconButton icon="close" label="Schließen" size="sm" onClick={onClose} />
       </div>
       {note && <p className="px-2.5 pt-1 pb-1.5 text-caption text-fg-muted">{note}</p>}
@@ -208,7 +236,13 @@ export function ZoomControls() {
   const { zoom } = useViewport();
   return (
     <Toolbar label="Ansicht">
-      <IconButton icon="remove" label="Verkleinern" title="Verkleinern (⌘−)" size="sm" onClick={() => void flow.zoomOut({ duration: 150 })} />
+      <IconButton
+        icon="remove"
+        label="Verkleinern"
+        title="Verkleinern (⌘−)"
+        size="sm"
+        onClick={() => void flow.zoomOut({ duration: 150 })}
+      />
       <button
         type="button"
         title="Auf 100 % (⇧0)"
@@ -217,7 +251,13 @@ export function ZoomControls() {
       >
         {Math.round(zoom * 100)} %
       </button>
-      <IconButton icon="add" label="Vergrößern" title="Vergrößern (⌘+)" size="sm" onClick={() => void flow.zoomIn({ duration: 150 })} />
+      <IconButton
+        icon="add"
+        label="Vergrößern"
+        title="Vergrößern (⌘+)"
+        size="sm"
+        onClick={() => void flow.zoomIn({ duration: 150 })}
+      />
       <IconButton
         icon="fitSize"
         label="Alles zeigen"

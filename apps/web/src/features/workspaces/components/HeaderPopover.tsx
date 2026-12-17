@@ -2,8 +2,8 @@ import { useId, type ReactNode } from 'react';
 import { cn, PopoverPanel, usePopover } from '@/ui';
 
 /**
- * Header dropdown (workspace switcher, app switcher): a trigger button and a glass panel below
- * it. Escape, a click outside or `close` closes it and hands focus back to the trigger. Fill it with
+ * Header dropdown (workspace switcher, app switcher): a trigger button and shadcn's popover below
+ * it (React Aria). Escape, a click outside or `close` closes it and hands focus back to the trigger. Fill it with
  * `MenuItem` / `MenuDivider` / `MenuHeading` rows (`inset={6}`, the default).
  */
 export function HeaderPopover({
@@ -31,7 +31,10 @@ export function HeaderPopover({
   align?: 'left' | 'right';
   /** `top`: over the trigger – at a side bar's foot. */
   side?: 'top' | 'bottom';
-  /** `none`: placed by `panelClassName` alone (beside the trigger, a folded side bar's foot). */
+  /**
+   * `none`: in place, placed by `panelClassName` alone (beside the trigger, a folded side bar's
+   * foot); else a popover at the wrapper (`--trigger-width` is its width).
+   */
   panelPosition?: 'anchored' | 'none';
   panelClassName?: string;
   /** `bare`: rows of a side bar's foot – no ground, no padding, close over the trigger. */
@@ -39,7 +42,7 @@ export function HeaderPopover({
   onOpenChange?: (open: boolean) => void;
   children: (close: () => void) => ReactNode;
 }) {
-  const { open, close, wrapperRef, panelId, triggerProps } = usePopover({ onOpenChange });
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({ onOpenChange });
   const triggerId = useId();
   // Focus back on the trigger before the panel (and the focused item) unmounts: a dialog the
   // item opens remembers the trigger, not <body>, and hands the focus back there when it closes.
@@ -63,7 +66,7 @@ export function HeaderPopover({
       </button>
       {open && (
         <PopoverPanel
-          id={panelId}
+          {...popoverProps}
           align={align === 'left' ? 'start' : 'end'}
           side={side}
           position={panelPosition}

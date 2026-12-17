@@ -1,7 +1,7 @@
 import { notesText } from '@slider/shared';
 import { memo, useEffect, useRef, useState } from 'react';
 import { useAiProposals, useResolveProposal } from '@/lib/api';
-import { Avatar, cn, Icon, IconButton, Spinner, usePopover } from '@/ui';
+import { Avatar, cn, Icon, IconButton, PopoverScope, Spinner, usePopover } from '@/ui';
 import { AiProposalCard } from '../comments/AiProposalCard';
 import { Divider } from '../editing/StyleControls';
 import { useEditing } from '../editing/editing-context';
@@ -241,7 +241,7 @@ export const VariantGhost = memo(function VariantGhost({
   const copy = useVariantCopy();
   const request = useVariantRequest(slideId);
   const ask = useVariantAsk(slideId);
-  const { open, setOpen, close, wrapperRef, triggerProps, panelId } = usePopover({
+  const { open, setOpen, close, wrapperRef, triggerProps, panelId, popover } = usePopover({
     hasPopup: 'dialog',
   });
   const working = !!request || ask.pending;
@@ -356,34 +356,37 @@ export const VariantGhost = memo(function VariantGhost({
         </div>
       )}
       {open && (
-        <div
-          id={panelId}
-          role="dialog"
-          aria-label="Variante erstellen"
-          data-variant-prompt={slideId}
-          className="absolute inset-0 z-(--z-overlay) flex animate-fade-in flex-col overflow-y-auto rounded-panel bg-glass-solid p-3"
-        >
-          <VariantGround slideId={slideId} />
-          {card && h >= 220 && (
-            <div className="glass-dark absolute top-3 left-3 rounded-chip px-2.5 py-1.5 text-xs text-fg">
-              {name}
-            </div>
-          )}
-          {/* At the slide's foot, where the AI's card and its answer will lie – the slide stays in
+        // Escape and a press beside it close it, the focus goes in and back (React Aria).
+        <PopoverScope popover={popover}>
+          <div
+            id={panelId}
+            role="dialog"
+            aria-label="Variante erstellen"
+            data-variant-prompt={slideId}
+            className="absolute inset-0 z-(--z-overlay) flex animate-fade-in flex-col overflow-y-auto rounded-panel bg-glass-solid p-3"
+          >
+            <VariantGround slideId={slideId} />
+            {card && h >= 220 && (
+              <div className="glass-dark absolute top-3 left-3 rounded-chip px-2.5 py-1.5 text-xs text-fg">
+                {name}
+              </div>
+            )}
+            {/* At the slide's foot, where the AI's card and its answer will lie – the slide stays in
               sight above it; scrolled from its top once the tile is too small for it. */}
-          <div className="relative mx-auto mt-auto w-full max-w-130">
-            <VariantComposer
-              panel
-              ask={ask}
-              onSubmit={submit}
-              onCopy={() => {
-                close();
-                copy(slideId);
-              }}
-              ideas={w >= 320 && h >= 220}
-            />
+            <div className="relative mx-auto mt-auto w-full max-w-130">
+              <VariantComposer
+                panel
+                ask={ask}
+                onSubmit={submit}
+                onCopy={() => {
+                  close();
+                  copy(slideId);
+                }}
+                ideas={w >= 320 && h >= 220}
+              />
+            </div>
           </div>
-        </div>
+        </PopoverScope>
       )}
     </div>
   );

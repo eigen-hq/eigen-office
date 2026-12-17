@@ -88,7 +88,7 @@ export function TableDesigns({
   apply: (operations: SlideOperation[]) => void;
 }) {
   const { colors, fromTemplate } = useDeckColors();
-  const { open, triggerProps, triggerRef, wrapperRef, panelRef, panelId } = usePopover({
+  const { open, triggerProps, wrapperRef, popoverProps } = usePopover({
     hasPopup: 'dialog',
   });
   const options = tableOptionsOf(table);
@@ -128,13 +128,7 @@ export function TableDesigns({
         <DesignPicture design={current} options={options} className="h-6 w-9" />
       </button>
       {open && (
-        <FloatingPanel
-          anchorRef={triggerRef}
-          panelRef={panelRef}
-          panelId={panelId}
-          label={label}
-          className="w-72"
-        >
+        <FloatingPanel {...popoverProps} label={label} className="w-72">
           <div className="flex flex-col gap-3" data-table-designs>
             <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
               {OPTIONS.map(({ key, label: name }) => (

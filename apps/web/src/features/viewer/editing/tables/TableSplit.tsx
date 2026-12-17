@@ -18,7 +18,7 @@ export function TableSplit({
   canSplit: (rows: number, cols: number) => boolean;
   onSplit: (rows: number, cols: number) => void;
 }) {
-  const { open, close, triggerProps, triggerRef, wrapperRef, panelRef, panelId } = usePopover({
+  const { open, close, triggerProps, wrapperRef, popoverProps } = usePopover({
     hasPopup: 'dialog',
   });
   const [rows, setRows] = useState(1);
@@ -37,13 +37,7 @@ export function TableSplit({
         expanded={open}
       />
       {open && !disabled && (
-        <FloatingPanel
-          anchorRef={triggerRef}
-          panelRef={panelRef}
-          panelId={panelId}
-          label={label}
-          className="w-56"
-        >
+        <FloatingPanel {...popoverProps} label={label} className="w-56">
           <form
             className="flex flex-col gap-2"
             data-table-split

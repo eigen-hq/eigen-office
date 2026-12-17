@@ -58,7 +58,7 @@ export function useTryList<T>({
   useLayoutEffect(() => {
     latest.current = onTry;
   });
-  const { open, setOpen, triggerProps, triggerRef, wrapperRef, panelRef, panelId } = usePopover({
+  const { open, setOpen, triggerProps, triggerRef, wrapperRef, popoverProps } = usePopover({
     hasPopup: 'listbox',
     // Tab takes the choice and goes on, like a menu's.
     loopFocus: false,
@@ -155,14 +155,7 @@ export function useTryList<T>({
   };
 
   const panel = open && (
-    <FloatingPanel
-      anchorRef={wrapperRef}
-      panelRef={panelRef}
-      panelId={panelId}
-      label={label}
-      flush
-      matchWidth
-    >
+    <FloatingPanel {...popoverProps} label={label} flush matchWidth>
       <ul
         ref={listRef}
         role="listbox"

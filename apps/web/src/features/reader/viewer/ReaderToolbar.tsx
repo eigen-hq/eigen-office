@@ -32,7 +32,7 @@ function Flyout({
   align?: 'left' | 'right';
   children: (close: () => void) => ReactNode;
 }) {
-  const { open, close, wrapperRef, triggerProps, panelRef, panelId } = usePopover({
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({
     hasPopup: true,
   });
   return (
@@ -47,16 +47,13 @@ function Flyout({
       />
       {open && (
         <PopoverPanel
-          ref={panelRef}
-          id={panelId}
-          position="none"
+          {...popoverProps}
+          side="top"
+          align={align === 'left' ? 'start' : 'end'}
+          offset="lg"
           padding="sm"
           aria-label={label}
-          className={
-            align === 'left'
-              ? 'absolute bottom-full left-0 mb-3 min-w-44 origin-bottom-left'
-              : 'absolute right-0 bottom-full mb-3 min-w-44 origin-bottom-right'
-          }
+          className="min-w-44"
         >
           {children(close)}
         </PopoverPanel>
