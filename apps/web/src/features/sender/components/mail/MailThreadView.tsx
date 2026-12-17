@@ -77,14 +77,13 @@ import { MessageList } from '../MessageList';
 import { MailAside, MailAsideButton } from './MailAside';
 import { LinkedText } from '../LinkedText';
 import { MailAvatar } from './MailAvatar';
+import { dateTimeOf } from '../../lib/time';
 import { MailHtml } from './MailHtml';
 import { MailOutboxLine } from './MailOutboxLine';
 import { MailUploads } from './MailUploads';
 import { ReplyRecipients } from './ReplyRecipients';
 import { SpamMark } from './SpamMark';
 
-const mailDay = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' });
-const mailTime = new Intl.DateTimeFormat('de-DE', { timeStyle: 'short' });
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 /** The AI's column beside the mail; from this width of the mail's body both stand side by side. */
 const ASIDE_WIDTH = 320;
@@ -300,8 +299,8 @@ function MailCards({
   // the rest of the frame, a mail's own sheet (its HTML) to the frame's edges and foot. The reply
   // stands under the frame: one line beside it in the column, grown under it (the column scrolls).
   // In the list's rows (36px, 2px apart – the user, 2026-12-17): the frame from the row under the
-  // subject, in it who wrote and to whom a row each, the words from the third, two lines (19px)
-  // a row, so a paragraph after a blank line starts on the next; under the frame „An …“ a row and
+  // subject, in it who wrote, to whom and when in one row, the words from the second, two lines
+  // (19px) a row, so a paragraph after a blank line starts on the next; under the frame „An …“ a row and
   // the reply a row.
   return (
     <div
@@ -356,25 +355,26 @@ function MailCards({
                         />
                       )}
                     </span>
+                    {/* One row, as a mail in the list: who, from where, to whom – and when. */}
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="flex h-9 min-w-0 items-baseline gap-2 leading-9">
-                        <span className="truncate text-sm font-semibold text-fg">
+                      <span className="flex h-9 min-w-0 items-baseline gap-2">
+                        <span className="max-w-[50%] shrink-0 truncate text-sm/9 font-semibold text-fg">
                           {nameOf(message)}
                         </span>
                         {!message.outgoing && (
-                          <span className="truncate text-xs text-fg-subtle">
+                          <span className="min-w-0 truncate text-xs/9 text-fg-subtle">
                             {message.from.address}
                           </span>
                         )}
+                        {to.length > 0 && (
+                          <span
+                            className="min-w-0 truncate text-xs/9 text-fg-muted"
+                            title={to.join(', ')}
+                          >
+                            an {to.join(', ')}
+                          </span>
+                        )}
                       </span>
-                      {to.length > 0 && (
-                        <span
-                          className="h-9 truncate text-xs leading-9 text-fg-muted"
-                          title={to.join(', ')}
-                        >
-                          an {to.join(', ')}
-                        </span>
-                      )}
                       {message.outbox && (
                         <MailOutboxLine
                           outbox={message.outbox}
@@ -388,20 +388,17 @@ function MailCards({
                         <Icon name="report" size={16} className="text-danger" />
                       </span>
                     )}
-                    {/* The day over its time, as the name over its address beside it. */}
+                    {/* As the list's „Datum“: „16. Dez 26 20:16“. */}
                     <time
                       dateTime={message.sentAt}
                       title={formatDateTime(message.sentAt)}
-                      className="flex shrink-0 flex-col items-end gap-0.5 text-xs leading-9 text-fg-subtle tabular-nums"
+                      className="shrink-0 text-xs/9 whitespace-nowrap text-fg-subtle tabular-nums"
                     >
-                      {isPendingMail(message) ? (
-                        'Wird gesendet …'
-                      ) : message.outbox ? null : (
-                        <>
-                          <span>{mailDay.format(new Date(message.sentAt))}</span>
-                          <span>{mailTime.format(new Date(message.sentAt))}</span>
-                        </>
-                      )}
+                      {isPendingMail(message)
+                        ? 'Wird gesendet …'
+                        : message.outbox
+                          ? null
+                          : dateTimeOf(message.sentAt)}
                     </time>
                   </div>
                   {message.html ? (
@@ -418,7 +415,7 @@ function MailCards({
                     </>
                   ) : (
                     // The words from the left edge, flush with the picture above them.
-                    // Its first line in the middle of the third row.
+                    // Its first line in the middle of the second row.
                     <div className="mt-0.5 min-w-0 pt-[8.5px]">
                       <MailText text={message.text} />
                       <Attachments threadId={thread.id} attachments={message.attachments} />
