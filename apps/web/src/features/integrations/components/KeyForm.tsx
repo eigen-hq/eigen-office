@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   addIntegrationKeyInputSchema,
   INTEGRATION_PROVIDERS,
@@ -12,7 +12,7 @@ import {
   type IntegrationProvider,
 } from '@slider/shared';
 import { useAddIntegrationKey } from '@/lib/api';
-import { Button, cn, TextField, TextLink } from '@/ui';
+import { Button, RadioCard, RadioGroup, TextField, TextLink } from '@/ui';
 import { KEY_PAGES, KEY_PLACEHOLDERS } from '../lib/providers';
 import { ProviderLogo } from './ProviderLogo';
 
@@ -36,6 +36,7 @@ export function KeyForm({
   const save = useAddIntegrationKey(workspaceId);
   const providers = INTEGRATION_PROVIDERS[kind];
   const [provider, setProvider] = useState<IntegrationProvider>(providers[0]);
+  const providerLabel = useId();
   const [apiKey, setApiKey] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [errors, setErrors] = useState<{ apiKey?: string; baseUrl?: string }>({});
@@ -83,32 +84,29 @@ export function KeyForm({
         });
       }}
     >
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-sm font-medium text-fg">Anbieter</legend>
-        <div role="radiogroup" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="flex flex-col gap-1.5">
+        <span id={providerLabel} className="mb-1.5 text-sm font-medium text-fg">
+          Anbieter
+        </span>
+        <RadioGroup
+          aria-labelledby={providerLabel}
+          value={provider}
+          onChange={(option) => {
+            setProvider(option);
+            setErrors({});
+          }}
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
           {providers.map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={option === provider}
-              onClick={() => {
-                setProvider(option);
-                setErrors({});
-              }}
-              className={cn(
-                'flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-control border px-2 py-2.5 text-center text-xs text-fg-muted transition-colors',
-                option === provider
-                  ? 'border-border-focus bg-selected text-fg'
-                  : 'border-hairline hover:bg-hover hover:text-fg',
-              )}
-            >
-              <ProviderLogo provider={option} size={22} className="text-fg" />
-              {PROVIDER_LABELS[option]}
-            </button>
+            <RadioCard key={option} value={option} className="min-h-16 items-center">
+              <span className="flex flex-col items-center gap-1.5 text-center text-xs text-fg-muted group-data-selected/radio-group-card:text-fg">
+                <ProviderLogo provider={option} size={22} className="text-fg" />
+                {PROVIDER_LABELS[option]}
+              </span>
+            </RadioCard>
           ))}
-        </div>
-      </fieldset>
+        </RadioGroup>
+      </div>
       {address !== 'none' && (
         <TextField
           label={address === 'required' ? 'Adresse des Dienstes' : 'Adresse (optional)'}
