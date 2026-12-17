@@ -146,6 +146,8 @@ export {
   Autocomplete,
   ListBox,
   ListBoxItem,
+  ListBoxSection,
+  ListBoxSeparator,
   Tag,
   TagGroup,
   type ListBoxItemProps,

@@ -8,7 +8,14 @@ import {
   type ListBoxItemProps as RacListBoxItemProps,
   type ListBoxProps as RacListBoxProps,
 } from 'react-aria-components';
-import { ComboboxChip, ComboboxItem, ComboboxList } from './shadcn/combobox';
+import {
+  ComboboxChip,
+  ComboboxGroup,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxSeparator,
+} from './shadcn/combobox';
 import { cn } from './shadcn/utils';
 
 /*
@@ -36,6 +43,29 @@ export interface ListBoxItemProps<T extends object> extends Omit<
 /** shadcn's combobox item: a ListBox option, ticked while selected. */
 export function ListBoxItem<T extends object>({ className, ...props }: ListBoxItemProps<T>) {
   return <ComboboxItem {...props} className={className as string | undefined} />;
+}
+
+/** A group of a list's options under its heading (a calendar's mailbox): shadcn's combobox group. */
+export function ListBoxSection({
+  title,
+  className,
+  children,
+}: {
+  title?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <ComboboxGroup className={className}>
+      {title && <ComboboxLabel className="truncate">{title}</ComboboxLabel>}
+      {children}
+    </ComboboxGroup>
+  );
+}
+
+/** A line between a list's options: shadcn's combobox separator. */
+export function ListBoxSeparator() {
+  return <ComboboxSeparator />;
 }
 
 /**
