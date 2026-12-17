@@ -6,6 +6,8 @@ test.use({ allowConsoleErrors: [/ERR_NETWORK_IO_SUSPENDED/] });
 
 // To the end of the line: ⌘→ on a Mac, End elsewhere (CI runs on Linux, where ⌘→ does nothing).
 const LINE_END = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End';
+// One long walk through pages, areas and notes (two browsers among it): more than the default minute.
+test.describe.configure({ timeout: 240_000 });
 
 test('a page opens in Ansehen, Schreiben writes back only what changed; areas open on their Startseite, one’s own are Notizen', async ({
   page,
