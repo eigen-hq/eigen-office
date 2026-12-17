@@ -7,8 +7,8 @@ import {
   type PointerEvent,
   type ReactNode,
   type RefObject,
-} from "react";
-import { createPortal } from "react-dom";
+} from 'react';
+import { createPortal } from 'react-dom';
 import {
   centreFree,
   clampCrop,
@@ -17,13 +17,13 @@ import {
   zoomCrop,
   zoomRange,
   type Crop,
-} from "@/lib/image-crop";
-import { GUIDE_COLORS } from "@/lib/palette";
-import { Button } from "./Button";
-import { Icon } from "./Icon";
-import { IconButton } from "./IconButton";
-import { PopoverScope } from "./Popover";
-import { SidePanel, SidePanelHeader } from "./SidePanel";
+} from '@/lib/image-crop';
+import { GUIDE_COLORS } from '@/lib/palette';
+import { Button } from './Button';
+import { Icon } from './Icon';
+import { IconButton } from './IconButton';
+import { PopoverScope } from './Popover';
+import { SidePanel, SidePanelHeader } from './SidePanel';
 
 /** The picture as `crop` shows it, filling its (clipping) frame – the stage's and every preview's. */
 function CropView({ image, crop }: { image: HTMLImageElement; crop: Crop }) {
@@ -119,18 +119,11 @@ export function CropPanel({
         y: (event.clientY - rect.top) / rect.height - 0.5,
       };
       setCrop((now) =>
-        zoomCrop(
-          width,
-          height,
-          now,
-          now.zoom * Math.exp(-event.deltaY * 0.002),
-          cover,
-          at,
-        ),
+        zoomCrop(width, height, now, now.zoom * Math.exp(-event.deltaY * 0.002), cover, at),
       );
     };
-    stage.addEventListener("wheel", onWheel, { passive: false });
-    return () => stage.removeEventListener("wheel", onWheel);
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onWheel);
   }, [width, height, cover]);
 
   const move = (x: number, y: number, from = crop) =>
@@ -169,35 +162,24 @@ export function CropPanel({
     };
     const arrow = arrows[event.key];
     if (arrow) move(crop.x + arrow[0], crop.y + arrow[1]);
-    else if (event.key === "+" || event.key === "=")
+    else if (event.key === '+' || event.key === '=')
       setCrop(zoomCrop(width, height, crop, crop.zoom * 1.1, cover));
-    else if (event.key === "-")
-      setCrop(zoomCrop(width, height, crop, crop.zoom / 1.1, cover));
+    else if (event.key === '-') setCrop(zoomCrop(width, height, crop, crop.zoom / 1.1, cover));
     else return;
     event.preventDefault();
   };
 
   return createPortal(
     // Escape and a press beside it close it, nothing kept; Tab goes round in it (React Aria).
-    <PopoverScope
-      popover={{ isOpen: true, onClose: close, returnFocus: false }}
-    >
+    <PopoverScope popover={{ isOpen: true, onClose: close, returnFocus: false }}>
       <SidePanel ref={panelRef} aria-labelledby={titleId} data-crop-panel>
         <SidePanelHeader gap="sm">
           <div className="flex items-center gap-2">
             <Icon name="crop" size={20} className="shrink-0 text-fg-muted" />
-            <h2
-              id={titleId}
-              className="min-w-0 flex-1 truncate text-base font-semibold text-fg"
-            >
+            <h2 id={titleId} className="min-w-0 flex-1 truncate text-base font-semibold text-fg">
               {title}
             </h2>
-            <IconButton
-              icon="close"
-              label="Schließen (Esc)"
-              size="sm"
-              onClick={close}
-            />
+            <IconButton icon="close" label="Schließen (Esc)" size="sm" onClick={close} />
           </div>
           <p className="text-xs leading-4 text-fg-subtle">
             Bild ziehen, mit dem Mausrad oder dem Regler zoomen.
@@ -210,7 +192,7 @@ export function CropPanel({
             aria-label="Ausschnitt – Pfeiltasten verschieben, + und − zoomen"
             tabIndex={0}
             className="relative aspect-square w-full cursor-grab touch-none overflow-hidden bg-surface-3 outline-none focus-visible:ring-2 focus-visible:ring-focus active:cursor-grabbing"
-            style={{ borderRadius: round ? "50%" : "18.75%" }}
+            style={{ borderRadius: round ? '50%' : '18.75%' }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={letGo}
@@ -243,15 +225,7 @@ export function CropPanel({
                 step="any"
                 value={crop.zoom}
                 onChange={(event) =>
-                  setCrop(
-                    zoomCrop(
-                      width,
-                      height,
-                      crop,
-                      Number(event.target.value),
-                      cover,
-                    ),
-                  )
+                  setCrop(zoomCrop(width, height, crop, Number(event.target.value), cover))
                 }
                 className="min-w-0 flex-1 accent-fg"
               />
