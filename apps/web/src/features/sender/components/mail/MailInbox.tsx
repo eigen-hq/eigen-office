@@ -82,8 +82,15 @@ const ONE_LINE = {
   subject: 'w-64 min-w-0 shrink',
   words: 'min-w-0 flex-1',
   // „17. Dez 26 14:32“ (`dateTimeOf`): date and time, not „vor 3 Std.“ – right, one under the other.
-  time: 'w-28 shrink-0 text-right tabular-nums',
+  // As wide as it (about 93px), no room left of it beyond the gap (the user, 2026-12-17).
+  time: 'w-24 shrink-0 text-right tabular-nums',
 } as const;
+/**
+ * „Absender“ over the picture too – it is the sender's (the user, 2026-12-17): the sender's 192px
+ * and the picture's 24px with its 12px gap, shrinking as the rows' 192px do (192 / 228) – so it
+ * stays over its column as the list narrows.
+ */
+const SENDER_HEAD = 'w-57 min-w-0 shrink-[0.8421]';
 
 /** The words under the subject: one line in two rows; in one, beside it in their column. */
 const WORD_LINES: Record<MailLines, string> = {
@@ -401,10 +408,9 @@ export function MailInbox({
   // One line: the columns' names – over the scroller where it has a place for them, so they
   // stay as the rows scroll.
   const columnNames = look.lines === 1 && shown.length > 0 && (
-    // Over the rows' columns, as wide as they are: the picture's 24px, then theirs.
+    // Over the rows' columns, as wide as they are: the sender's with its picture, then theirs.
     <ListHeader className="flex gap-3">
-      <span aria-hidden className="w-6 shrink-0" />
-      <ColumnLabel label="Absender" className={ONE_LINE.sender} />
+      <ColumnLabel label="Absender" className={SENDER_HEAD} />
       <ColumnLabel label="Betreff" className={ONE_LINE.subject} />
       <ColumnLabel label="Inhalt" className={ONE_LINE.words} />
       <span className="flex shrink-0 gap-2">
