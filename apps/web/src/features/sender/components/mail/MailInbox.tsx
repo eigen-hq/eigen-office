@@ -375,8 +375,9 @@ export function MailInbox({ view }: { view: MailViewState }) {
           const open = thread.id === view.threadId;
           // Who it is with, as the conversation knows them: a colleague's id, signed or not.
           const on = thread.people.find((each) => each.address === thread.person.address);
-          // Unread: all its words in `fg` (the user, 2026-12-17) – read, a step back each.
-          const subjectClass = unread ? 'font-medium text-fg' : '';
+          // Unread: all its words in `fg`, its subject bold (the user, 2026-12-17) – read, a step
+          // back each. The name is medium either way.
+          const subjectClass = unread ? 'font-semibold text-fg' : '';
           const snippetClass = unread ? 'text-fg' : '';
           // The same in its „…“ menu and at the pointer: pin it first, as a presentation's.
           const actions: MenuAction[] = [
@@ -425,7 +426,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
                 open && 'bg-surface-2',
                 selection?.selected.has(thread.id) && selectedRowClass,
               )}
-              titleWeight={unread ? 'medium' : 'normal'}
+              titleWeight="medium"
               titleTone={unread ? 'fg' : 'muted'}
               leading={
                 // 24px as every row's mark (an area's, an agent's, a person's – `SIDEBAR_MARK`), its
@@ -459,7 +460,6 @@ export function MailInbox({ view }: { view: MailViewState }) {
                       look.lines === 1
                         ? 'inline-block max-w-48 truncate align-top'
                         : 'inline-block h-[29px] max-w-full truncate align-top leading-9',
-                      unread && 'font-semibold',
                     )}
                   >
                     {name}
