@@ -33,6 +33,17 @@ facts go there, not into private agent memory.
   (docs/testing.md).
 - Visual work is not done until you have looked at it (screenshot or parity script).
 
+## Never build what a library already has
+
+- UI comes from shadcn (on React Aria) through the kit `apps/web/src/ui/` – never a hand-made button, field,
+  list, menu, dialog, popover, picker or any other component that shadcn or React Aria has. Missing in the kit:
+  add shadcn's component (`ui/shadcn/`) and a thin facade, not an own one. Restyling an own component with
+  shadcn classes does not count.
+- Same for everything else (behaviour, parsing, dates, drag & drop, state, server parts): first look for the
+  established library or the platform's own way; build it yourself only if none fits, and say so to the user
+  before you start.
+- Our own design (spacing, radius, glass) is applied on top of shadcn's components, never instead of them.
+
 ## Product rules
 
 - One behaviour everywhere: before building a menu/dialog/shortcut/route, copy how Präsentationen
