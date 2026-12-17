@@ -49,12 +49,6 @@ function companyName(deps: Pick<AppDeps, 'config'>, founderEmail: string): strin
 export const managedLoginOnly = (label: string) =>
   new ApiError(403, 'managed_login', `Hier meldest du dich nur mit „${label}“ an.`);
 
-/** Refuses the request unless Eigen Office runs its own accounts. */
-export function assertOwnAccounts(deps: Pick<AppDeps, 'config'>): void {
-  const { managed, oidc } = deps.config.auth;
-  if (managed) throw managedLoginOnly(oidc?.label ?? 'SSO');
-}
-
 /**
  * The provider's groups of a token: `null` when it sent no `groups` claim at all – never read
  * as „in no group“, which would demote every admin on a token from a client without the mapper.

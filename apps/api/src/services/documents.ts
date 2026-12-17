@@ -3,7 +3,6 @@ import { and, eq, inArray, isNotNull, lt, max } from 'drizzle-orm';
 import { MarkdownDocument, OdtDocument, OdtError } from '@slider/odt';
 import {
   cloudAccessAtLeast,
-  cloudNameSchema,
   isWriterMarkdown,
   movedAnchor,
   WRITER_MARKDOWN_MIME,
@@ -37,17 +36,14 @@ import {
   type CloudVersionRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { ApiError, badRequest, fileTooLarge, forbidden, notFound } from '../http/errors';
+import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import { isDeckKey } from './cloud/blobs';
 import {
-  cloudContext,
-  looksOnly,
   loadNode,
   nodeDto,
   recordEvent,
-  storeUpload,
   toNodeDtos,
   touchRecent,
   type CloudCtx,
@@ -296,19 +292,6 @@ async function documentDto(
   });
   const node = withPlace ?? (await nodeDto(deps, ctx, row, access));
   return toDocument(ctx, node, await commentCounts(deps, [row.id]));
-}
-
-async function* once(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
-  yield bytes;
-}
-
-/**
- * Where a new file goes: a folder or an area's top when made from inside one, else its maker's
- * own files („Meine Dateien“) – there only they see it until they move or share it.
- */
-export interface NewFilePlace {
-  parentId?: string;
-  areaId?: string;
 }
 
 async function seqOf(deps: DocumentDeps, documentId: string): Promise<number> {

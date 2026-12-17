@@ -1409,13 +1409,6 @@ const FAST_MODELS = /claude-(opus-5-5|opus-5(?!-\d)|opus-4-8)/;
 /** Keys and models whose fast mode was refused (not open to the key): asked no more. */
 const noFastMode = new Set<string>();
 
-/** A message that changes how hard the model thinks from the next turn with new input on. */
-export const effortMessage = (effort: Effort): Message => ({
-  role: 'system',
-  content: [],
-  output_config: { effort },
-});
-
 /** An effort-only message – kept where the model reads it, left out elsewhere. */
 const isEffortMessage = (message: Message) =>
   message.role === 'system' && Array.isArray(message.content) && message.content.length === 0;

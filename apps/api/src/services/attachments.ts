@@ -211,42 +211,6 @@ export async function claimAttachments(
   });
 }
 
-/**
- * The writer's waiting files with their bytes, not taken – for what uses them up at once (the
- * pictures a generated one goes after): deleted once used, still waiting when it was refused.
- */
-export async function waitingFiles(
-  deps: Pick<AppDeps, 'db' | 'storage'>,
-  userId: string,
-  workspaceId: string,
-  ids: readonly string[],
-): Promise<(Attachment & { bytes: Uint8Array })[]> {
-  const wanted = [...new Set(ids)];
-  if (wanted.length === 0) return [];
-  const rows = await deps.db
-    .select()
-    .from(attachments)
-    .where(
-      and(
-        inArray(attachments.id, wanted),
-        eq(attachments.userId, userId),
-        eq(attachments.workspaceId, workspaceId),
-        isNull(attachments.takenAt),
-      ),
-    );
-  const files = await Promise.all(
-    wanted.map(async (id) => {
-      const row = rows.find((one) => one.id === id);
-      const bytes = row && (await deps.storage.get(row.key));
-      if (!row || !bytes) {
-        throw badRequest('Eine Datei ist nicht mehr da – häng sie bitte noch einmal an.');
-      }
-      return { ...asAttachment(row), bytes };
-    }),
-  );
-  return files;
-}
-
 /** Files that were on something now deleted: gone, bytes and all (what was pointed to in Cloud stays). */
 export async function deleteAttachments(
   deps: BlobDeletionDeps,

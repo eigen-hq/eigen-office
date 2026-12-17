@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { DeckFolder } from '@slider/shared';
 import type { Executor } from '../db/client';
 import { deckFolders, type DeckFolderRow } from '../db/schema';
@@ -47,20 +47,6 @@ export async function createFolder(
     .returning();
   if (!row) throw new Error('Folder insert returned nothing');
   return toFolderDto(row);
-}
-
-/** The folder, if it belongs to that workspace – for moving a deck into it. */
-export async function findFolder(
-  db: Executor,
-  workspaceId: string,
-  folderId: string,
-): Promise<DeckFolderRow> {
-  const [row] = await db
-    .select()
-    .from(deckFolders)
-    .where(and(eq(deckFolders.id, folderId), eq(deckFolders.workspaceId, workspaceId)));
-  if (!row) throw folderNotFound();
-  return row;
 }
 
 async function requireFolder(db: Executor, userId: string, folderId: string) {

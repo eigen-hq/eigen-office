@@ -24,7 +24,7 @@ import { requireOwner } from '../auth/access';
 import { resolveViewer, viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
-import { ApiError, badRequest, fileTooLarge } from '../http/errors';
+import { ApiError } from '../http/errors';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import {
@@ -50,34 +50,6 @@ import {
 export const DOCUMENT_EVENT = 'document';
 const HEARTBEAT_MS = 15_000;
 const ACCESS_CHECK_MS = 30_000;
-
-/** The body whole, refused past `max` before it is held. */
-export async function bodyBytes(request: Request, max: number): Promise<Uint8Array> {
-  const declared = Number(request.headers.get('content-length'));
-  if (Number.isFinite(declared) && declared > max) throw fileTooLarge(max);
-  const reader = request.body?.getReader();
-  if (!reader) throw badRequest('Die Datei kam nicht an.');
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > max) {
-      await reader.cancel().catch(() => {});
-      throw fileTooLarge(max);
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(size);
-  let at = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, at);
-    at += chunk.byteLength;
-  }
-  if (size === 0) throw badRequest('Die Datei ist ohne Inhalt.');
-  return bytes;
-}
 
 /** The pages open on this server (one per app), written and kept when it stops. */
 const openPages = new Set<PageLive>();

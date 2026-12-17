@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { DeckPermissions, WorkspaceRole } from '@slider/shared';
 import type { Executor } from '../../db/client';
 import { workspaceMembers, workspaces } from '../../db/schema';
@@ -73,16 +73,6 @@ export async function getRole(
   userId: string,
 ): Promise<WorkspaceRole | null> {
   return (await membership(db, workspaceId, userId))?.role ?? null;
-}
-
-/** Memberships of a user in workspaces that are not blocked, by workspace id: what they can open. */
-export async function rolesOf(db: Executor, userId: string): Promise<Map<string, WorkspaceRole>> {
-  const rows = await db
-    .select({ workspaceId: workspaceMembers.workspaceId, role: workspaceMembers.role })
-    .from(workspaceMembers)
-    .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
-    .where(and(eq(workspaceMembers.userId, userId), isNull(workspaces.blockedAt)));
-  return new Map(rows.map((row) => [row.workspaceId, row.role]));
 }
 
 /**

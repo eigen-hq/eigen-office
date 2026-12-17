@@ -6,18 +6,6 @@ import type { Guide, Rect, SlideTransition } from '@slider/shared';
  * All geometry is normalised to the slide size (0–1).
  */
 
-export interface ParsedPresentation {
-  /** Slide size in EMU. */
-  size: { cx: number; cy: number };
-  /** Slides in presentation order, including hidden ones. */
-  slides: ParsedSlide[];
-  /**
-   * Who last saved the file, else who created it (its document properties); `null` if neither is set.
-   * Usually the colleague who sent it – they need no Slider account to be shown.
-   */
-  author: string | null;
-}
-
 export interface ParsedSlide {
   /** 0-based position in the deck. */
   index: number;
@@ -113,15 +101,6 @@ export class DeckFileError extends Error {
     this.name = 'DeckFileError';
   }
 }
-
-/** A deck file opened for the import: its slides, and an SVG preview of each. */
-export interface DeckDocument {
-  presentation: ParsedPresentation;
-  renderSlideSvg(slide: ParsedSlide): Promise<string>;
-}
-
-/** Opens a deck file (`openDeckFile`); injected where tests read made-up files. */
-export type OpenDeck = (bytes: Uint8Array) => Promise<DeckDocument>;
 
 const FNV_OFFSET_BASIS = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;

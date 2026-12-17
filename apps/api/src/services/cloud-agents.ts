@@ -2576,16 +2576,6 @@ function refuse(run: ToolRun, name: string, input: unknown) {
     throw new ToolChatError(
       "Not now: comments go under the person's name – only on their message, not in a run started by itself.",
     );
-  // Who may open a presentation shows it to others, as sharing does: told always, changed only so.
-  const access = input as { restricted?: unknown; people?: unknown } | null;
-  if (
-    name === 'set_access' &&
-    (access?.restricted !== undefined || access?.people !== undefined) &&
-    !mailRun(run)
-  )
-    throw new ToolChatError(
-      "Not here: who may open a presentation is changed only in the person's own private agent, on their own message – here you may only tell who has access.",
-    );
   // Its memory everyone who works with it reads: written only on a person's own message, never
   // in a run it started by itself or on others' words – those must not plant what it then follows.
   if (name === 'memory' && !memoryReads(input) && (run.unattended || run.foreign))

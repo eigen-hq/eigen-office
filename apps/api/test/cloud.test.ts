@@ -48,6 +48,7 @@ import {
   cloudShares,
   cloudVersions,
   attachments,
+  decks,
   blobDeletions,
   documentComments,
   senderChannels,
@@ -71,7 +72,13 @@ import { messageCloudAgent, runDueCloudAgents, summaryOf } from '../src/services
 import { workspaceStorageUsage } from '../src/services/workspace-storage';
 import { sendDueScheduled } from '../src/services/sender-scheduled';
 import type { FetchLike } from '../src/sources/safe-fetch';
-import { createTestContext, offlineFetch, signedInUser, type TestContext } from './helpers';
+import {
+  createReadyDeck,
+  createTestContext,
+  offlineFetch,
+  signedInUser,
+  type TestContext,
+} from './helpers';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -1232,7 +1239,6 @@ describe('Cloud – the workspace’s files', () => {
           call('mark_read', { conversation: channelId, read: true }),
           call('open_direct', { person: 'Vera' }),
           call('delete_message', { message: ownPost }),
-          call('set_access', { presentation: 'Pitch', restricted: false }),
         ],
       }),
       (body) => {
@@ -1249,7 +1255,6 @@ describe('Cloud – the workspace’s files', () => {
     expect(seen.slice(1, 4)).toEqual(['Changed.', 'Reacted.', 'Marked read.']);
     expect(seen[4]).toMatch(/^ERROR Not here: groups and direct conversations/);
     expect(seen[5]).toMatch(/^Not done yet/);
-    expect(seen[6]).toMatch(/^ERROR Not here: who may open a presentation/);
     const tidiedSender = (await (
       await ctx.request(`/api/sender/channels/${channelId}/messages`, { cookie: anna.cookie })
     ).json()) as SenderMessagePage;
@@ -1344,7 +1349,6 @@ describe('Cloud – the workspace’s files', () => {
             call('rename', { item: plan.node.id, name: 'Planung' }),
             call('delete', { items: [reportNode?.id] }),
             call('change_file', { file: plan.node.id, content: 'vom Agenten' }),
-            call('edit_slides', { presentation: 'x', slide: 1, instruction: 'y' }),
             call('move', { items: [plan.node.id], folder: 'nope' }),
           ],
         };
@@ -1364,7 +1368,6 @@ describe('Cloud – the workspace’s files', () => {
       false,
       false,
       false,
-      true,
       true,
     ]);
     expect((await agentOf(agentId, anna.cookie)).title).toBe('Ablage ordnen');
@@ -1717,9 +1720,9 @@ describe('Cloud – the workspace’s files', () => {
       agentId,
       chatId: (await agentOf(agentId, anna.cookie)).chats[0]?.id ?? '',
       userId: anna.user.id,
-      tool: 'delete_presentation',
-      input: { presentation: 'Pitch', _pin: 'what it meant then' },
-      text: 'Die Präsentation „Pitch“ löschen?',
+      tool: 'delete_milestone',
+      input: { milestone: 'Pitch', _pin: 'what it meant then' },
+      text: 'Den Meilenstein „Pitch“ löschen?',
       unattended: false,
       foreign: false,
       createdAt: new Date(),
@@ -3749,6 +3752,16 @@ describe('Cloud – the workspace’s files', () => {
     const offers = await folder('Angebote', { areaId: sales.id });
     const old = await uploaded('Alt.pdf', '%PDF-alt', { parentId: offers.id });
     const keep = await uploaded('Bleibt.txt', 'bleibt', { areaId: sales.id });
+    // A presentation made in Slider stays bound to its file: it goes to „Gelöscht“ and back with
+    // it, and only its owner and the admins take it out of its place.
+    const deck = await createReadyDeck(ctx, { title: 'Alt' });
+    await ctx.deps.db
+      .update(decks)
+      .set({ cloudNodeId: old.node.id })
+      .where(eq(decks.id, deck.deckId));
+    const deckDeleted = async () =>
+      (await ctx.deps.db.select().from(decks).where(eq(decks.id, deck.deckId)))[0]?.deletedAt ??
+      null;
     const [version] = await ctx.deps.db
       .select()
       .from(cloudVersions)
@@ -3798,6 +3811,11 @@ describe('Cloud – the workspace’s files', () => {
         .status,
     ).toBe(200);
 
+    const ben = await member('Ben', 'member');
+    const refused = (await (
+      await post('/cloud/nodes/trash', { ids: [offers.id] }, ben.cookie)
+    ).json()) as CloudBatchResult;
+    expect(refused.skipped[0]?.reason).toContain('Präsentation');
     // Deleting the folder takes what is in it along – as one thing in „Gelöscht“.
     const trashed = (await (
       await post('/cloud/nodes/trash', { ids: [offers.id, old.node.id] })
@@ -3805,6 +3823,7 @@ describe('Cloud – the workspace’s files', () => {
     expect(trashed.nodes).toMatchObject([
       { name: 'Angebote', deleted: { daysLeft: CLOUD_TRASH_DAYS } },
     ]);
+    expect(await deckDeleted()).not.toBeNull();
     expect(names(await list({ area: sales.id }))).toEqual(['Bleibt.txt']);
     expect((await content(old.node.id)).status).toBe(404);
     // Deleted is gone from the copy, with what was in it.
@@ -3833,6 +3852,7 @@ describe('Cloud – the workspace’s files', () => {
     ).json()) as CloudBatchResult;
     expect(restored.nodes).toMatchObject([{ name: 'Angebote 2', deleted: null, fileCount: 1 }]);
     expect((await content(old.node.id)).status).toBe(200);
+    expect(await deckDeleted()).toBeNull();
 
     // A file whose folder is gone for good comes back at the top of its area.
     // A file put on a comment on it goes when it does for good – in „Gelöscht“ it stays.

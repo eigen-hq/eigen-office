@@ -392,8 +392,6 @@ export const isDeckBytes = (bytes: Uint8Array): boolean => isOdpBytes(bytes) || 
 
 /** Media types of the two deck files, as cloud sources name them. */
 export const ODP_MIME = 'application/vnd.oasis.opendocument.presentation';
-export const PDF_MIME = 'application/pdf';
-
 /** A deck file by its name: `.odp` or `.pdf`. */
 export const isDeckName = (name: string): boolean => /\.(odp|pdf)$/i.test(name);
 

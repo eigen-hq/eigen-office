@@ -1,14 +1,9 @@
-import { and, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { DeckPermissions, Viewer, WorkspaceRole } from '@slider/shared';
 import type { Executor } from '../db/client';
 import { deckAccessGrants, decks, type DeckRow } from '../db/schema';
 import { forbidden, notFound } from '../http/errors';
-import {
-  deckPermissions,
-  membership,
-  rolesOf,
-  workspaceBlocked,
-} from '../services/workspaces/roles';
+import { deckPermissions, membership, workspaceBlocked } from '../services/workspaces/roles';
 
 /**
  * `view` ⊂ `comment` ⊂ `edit` (the slides, by hand and with the AI: members on every deck they may
@@ -20,25 +15,6 @@ export const VIEWER_COMMENT_MESSAGE =
   'Als Betrachter kannst du nur ansehen. Zum Kommentieren braucht es eine andere Rolle im Workspace.';
 
 export const deckNotFound = () => notFound('Diese Präsentation gibt es nicht (mehr).');
-
-/** What the caller may do with decks, for `Deck.permissions` in lists. */
-export type DeckViewerAccess = {
-  kind: 'user';
-  userId: string;
-  roles: ReadonlyMap<string, WorkspaceRole>;
-};
-
-export async function viewerAccess(db: Executor, viewer: Viewer): Promise<DeckViewerAccess> {
-  return { kind: 'user', userId: viewer.author.id, roles: await rolesOf(db, viewer.author.id) };
-}
-
-export function permissionsFor(
-  access: DeckViewerAccess | undefined,
-  deck: Pick<DeckRow, 'workspaceId' | 'ownerId' | 'isTemplate'>,
-): DeckPermissions {
-  if (!access) return { canManage: false, canEdit: false, canComment: false };
-  return deckPermissions(access.roles.get(deck.workspaceId) ?? null, deck, access.userId);
-}
 
 /**
  * Whether a deck restricted to selected accounts (`decks.restricted_at`) lets `userId` in: its
@@ -57,24 +33,6 @@ async function passesRestriction(
     .from(deckAccessGrants)
     .where(and(eq(deckAccessGrants.deckId, deck.id), eq(deckAccessGrants.userId, userId)));
   return grant !== undefined;
-}
-
-/**
- * The decks a restriction doesn't keep from the caller, as a condition on `decks` – what
- * {@link deckAccess} decides per deck, for lists in one query. Membership is checked apart.
- */
-export function openToViewer(access: DeckViewerAccess): SQL {
-  const adminOf = [...access.roles].flatMap(([id, role]) => (role === 'admin' ? [id] : []));
-  // Deleted ones are in the trash, in no list.
-  return and(
-    isNull(decks.deletedAt),
-    or(
-      isNull(decks.restrictedAt),
-      eq(decks.ownerId, access.userId),
-      adminOf.length > 0 ? inArray(decks.workspaceId, adminOf) : undefined,
-      sql`exists (select 1 from ${deckAccessGrants} where ${deckAccessGrants.deckId} = ${decks.id} and ${deckAccessGrants.userId} = ${access.userId})`,
-    ),
-  )!;
 }
 
 /** What a deck access check reads. */

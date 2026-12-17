@@ -7,13 +7,10 @@ import {
   generateImage,
   isProviderError,
   keyProblem,
-  MAX_IMAGE_REFERENCES,
   refusesKey,
   type ImageReference,
   type ImageShape,
 } from './ai-providers';
-import { deleteAttachments, waitingFiles } from './attachments';
-import { imageMediaType } from './image-type';
 import { markKeyRefused, workspaceImageConnection } from './integration-keys';
 
 /*
@@ -83,43 +80,4 @@ export async function generatePicture(
     throw new ApiError(502, 'source_unreachable', problem ?? failureMessage(error, connection));
   }
   return cutTo(bytes, aspect);
-}
-
-/** Media types the image models take as pictures to go after. */
-const REFERENCE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
-const MAX_REFERENCE_BYTES = 10_000_000;
-
-/**
- * Generates with the pictures put on the description (pasted, by the clip) to go after: the
- * writer's waiting ones, looked at first; gone once the picture is made, still waiting – put back
- * into the field – when it was refused.
- */
-export async function withReferences<T>(
-  deps: AppDeps,
-  userId: string,
-  workspaceId: string,
-  ids: readonly string[] | undefined,
-  generate: (references: ImageReference[]) => Promise<T>,
-): Promise<T> {
-  if (!ids?.length) return generate([]);
-  if (ids.length > MAX_IMAGE_REFERENCES) {
-    throw badRequest(`Höchstens ${MAX_IMAGE_REFERENCES} Bilder als Vorlage.`);
-  }
-  const files = await waitingFiles(deps, userId, workspaceId, ids);
-  const references = files.map((file): ImageReference => {
-    const mediaType = imageMediaType(file.bytes);
-    if (
-      !mediaType ||
-      !REFERENCE_TYPES.has(mediaType) ||
-      file.bytes.byteLength > MAX_REFERENCE_BYTES
-    ) {
-      throw badRequest(
-        `„${file.name}“ geht nicht als Vorlage – ein Bild als PNG, JPEG oder WebP bis 10 MB.`,
-      );
-    }
-    return { bytes: file.bytes, mediaType };
-  });
-  const made = await generate(references);
-  await deleteAttachments(deps, files, { waiting: true });
-  return made;
 }

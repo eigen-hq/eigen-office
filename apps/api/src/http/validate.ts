@@ -8,9 +8,6 @@ import { ApiError, badRequest } from './errors';
  * the server buffer hundreds of MB. Uploads are multipart and have their own `bodyLimit`.
  */
 export const MAX_JSON_BODY_BYTES = 1024 * 1024;
-/** Comments carry drawings: up to 50 strokes of 2000 points each. */
-export const MAX_COMMENT_BODY_BYTES = 8 * 1024 * 1024;
-
 const bodyTooLarge = () => new ApiError(413, 'bad_request', 'Die Anfrage ist zu groß.');
 
 /** The body as text, read no further than `maxBytes` (also without or with a false Content-Length). */

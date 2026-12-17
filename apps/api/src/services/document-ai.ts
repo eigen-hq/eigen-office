@@ -569,11 +569,6 @@ export function planChanges(
 
 const running = new Map<string, { userId: string; controller: AbortController }>();
 const work = new Set<Promise<void>>();
-/** All requests at work are through – for tests. */
-export const documentAiIdle = async (): Promise<void> => {
-  while (work.size > 0) await Promise.all(work);
-};
-
 const INTERRUPTED = 'Der Auftrag wurde unterbrochen. Bitte nochmal versuchen.';
 
 async function toDtos(

@@ -386,7 +386,7 @@ export async function askText(
 
 /**
  * What the card stands for, fixed when it is asked: the mail as it is then (who it goes to,
- * subject, words, attachments), the presentation, milestone or person a name meant then. At the
+ * subject, words, attachments), the milestone or person a name meant then. At the
  * click it is looked at again – changed in between (the draft rewritten, another thing called
  * so), nothing is done: one confirms what one read, not what came after.
  */

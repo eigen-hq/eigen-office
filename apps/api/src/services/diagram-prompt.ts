@@ -31,7 +31,3 @@ export const DIAGRAM_FILE_NOTE = [
   "page in the page's own folder or area, so whoever sees the page sees it too. Never write",
   'Mermaid for a new diagram.',
 ].join(' ');
-
-/** The line that shows a diagram on a page – the page reads it as the diagram, drawn. */
-export const diagramLine = (id: string, fileName: string) =>
-  `[[file:${id}|${fileName.replace(/[\]}\n]/g, ' ')}]]`;

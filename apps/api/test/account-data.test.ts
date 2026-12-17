@@ -62,6 +62,7 @@ import { encryptToken } from '../src/auth/token-crypto';
 import { ensurePersonalWorkspace } from '../src/services/workspaces';
 import { RecordingMailer } from '../src/mail/mailer';
 import { deleteAccount } from '../src/services/account-deletion';
+import { deleteDeck, restoreDeck, trashDeck } from '../src/services/decks';
 import { sweepUnusedAccounts } from '../src/services/unused-accounts';
 import { setUnusedDeletionSince, unusedDeletionSince } from '../src/services/unused-deletion';
 import { blobKeys } from '../src/storage/blob-storage';
@@ -2018,24 +2019,21 @@ describe('deleting a deck (BER-143)', () => {
     await comment(deck.deckId, deck.slideIds[1] ?? '', 'Und damit');
     await recording(deck.deckId, commentId, ctx.ownerId);
 
-    // „Löschen“ puts it into the trash: in no list, not to be opened, yet whole – and back as
-    // it was when restored. Only out of the trash it is gone.
-    const listed = async (path: string) =>
-      ((await (await ctx.request(path)).json()) as { id: string }[]).map((each) => each.id);
-    expect((await ctx.request(`/api/decks/${deck.deckId}`, { method: 'DELETE' })).status).toBe(204);
-    expect(await listed('/api/decks/trash')).toEqual([deck.deckId]);
-    expect((await ctx.request(`/api/decks/${deck.deckId}`, { method: 'DELETE' })).status).toBe(404);
-    expect(
-      (await ctx.request(`/api/decks/${deck.deckId}/restore`, { method: 'POST' })).status,
-    ).toBe(204);
-    expect(await listed('/api/decks/trash')).toEqual([]);
-    expect(
-      (await ctx.request(`/api/decks/${deck.deckId}/trash`, { method: 'DELETE' })).status,
-    ).toBe(404);
-    expect((await ctx.request(`/api/decks/${deck.deckId}`, { method: 'DELETE' })).status).toBe(204);
-    expect(
-      (await ctx.request(`/api/decks/${deck.deckId}/trash`, { method: 'DELETE' })).status,
-    ).toBe(204);
+    // „Löschen“ puts it into the trash, yet whole – and back as it was when restored. Only out of
+    // the trash it is gone.
+    const deletedAt = async () =>
+      (
+        await ctx.deps.db
+          .select({ at: decks.deletedAt })
+          .from(decks)
+          .where(eq(decks.id, deck.deckId))
+      )[0]?.at ?? null;
+    await trashDeck(ctx.deps, deck.deckId, ctx.ownerId);
+    expect(await deletedAt()).not.toBeNull();
+    await restoreDeck(ctx.deps, deck.deckId);
+    expect(await deletedAt()).toBeNull();
+    await trashDeck(ctx.deps, deck.deckId, ctx.ownerId);
+    expect(await deleteDeck(ctx.deps, deck.deckId)).toBe(true);
 
     const { db } = ctx.deps;
     for (const [name, rows] of [

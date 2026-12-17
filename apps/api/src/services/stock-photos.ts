@@ -1,6 +1,5 @@
 import {
   PROVIDER_LABELS,
-  stockPhotoUrl,
   type PhotoProvider,
   type StockOrientation,
   type StockPhoto,
@@ -47,8 +46,6 @@ export interface StockPhotoSource {
 
 const API = 'https://api.unsplash.com';
 const IMAGE_HOST = 'images.unsplash.com';
-/** How wide a photo goes into the file: sharp on a projector, small enough for the file. */
-const PICTURE_WIDTH = 1920;
 const MAX_PICTURE_BYTES = 15 * 1024 ** 2;
 const SEARCH_TTL_MS = 15 * 60_000;
 const MAX_CACHED = 500;
@@ -479,24 +476,6 @@ export async function findPhoto(
   if (!photo) throw notFound('Dieses Foto gibt es nicht (mehr).');
   remember(source.provider, [photo]);
   return photo;
-}
-
-/**
- * A photo fetched for a slide – cut to `aspect` (the frame's width / height) when given – and
- * kept as an edit picture of the deck with its credit, ready for `replaceImage`.
- */
-/** A photo's picture, as wide as the editor puts it in, cut to `aspect` if given. */
-export function photoBytes(
-  deps: AppDeps,
-  photo: StockPhotoRecord,
-  aspect: number | null,
-  width = PICTURE_WIDTH,
-): Promise<Uint8Array> {
-  const url = stockPhotoUrl(photo, width, aspect);
-  // From the image host of the service it came from – whichever the workspace uses now.
-  return deps.stockPhotos
-    ? deps.stockPhotos.picture(url)
-    : fetchPicture(url, photo.credit.source === 'pexels' ? PEXELS_IMAGE_HOST : IMAGE_HOST);
 }
 
 /**

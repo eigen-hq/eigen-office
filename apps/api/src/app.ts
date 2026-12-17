@@ -23,7 +23,6 @@ import { authRoutes } from './routes/auth';
 import { scimRoutes } from './routes/scim';
 import { desktopCloudRoutes } from './routes/desktop-cloud';
 import { desktopLoginRoutes } from './routes/desktop-login';
-import { decksRoutes } from './routes/decks';
 import { filesRoutes } from './routes/files';
 import { dataRequestsRoutes } from './routes/data-requests';
 import { contactRoutes } from './routes/contact';
@@ -140,7 +139,6 @@ export function createApp(appDeps: AppDeps) {
     .route('/', contactRoutes(deps))
     .route('/', instanceAdminRoutes(deps))
     .route('/', scimRoutes(deps))
-    .route('/', decksRoutes(deps))
     .route('/', integrationsRoutes(deps))
     .route('/', appConnectionsRoutes(deps, documentLive))
     .route('/', workspacesRoutes(deps, presence))

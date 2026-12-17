@@ -13,7 +13,6 @@ import {
   type CloudVersion,
 } from '@slider/shared';
 import { advisoryXactLock } from '../../db/client';
-import { runLater } from '../../background-work';
 import {
   cloudNodes,
   cloudVersions,
@@ -291,11 +290,9 @@ async function storeComing(
         if (current && current.sha256 === sha256 && current.sizeBytes === size) {
           return { row: fresh, created: false, stored: false };
         }
-        // A presentation's file is the presentation: there is one of it, changed in Slider.
+        // A presentation's file points at the presentation's own: it is not changed here.
         if (current && isDeckKey(current.storageKey)) {
-          throw badRequest(
-            'Diese Datei ist eine Präsentation in Slider. Öffne sie dort, um sie zu ändern.',
-          );
+          throw badRequest('Diese Datei ist eine Präsentation und lässt sich hier nicht ändern.');
         }
         if (input.ifVersion !== undefined && fresh.currentVersionId !== input.ifVersion) {
           throw changedMeanwhile();
@@ -592,16 +589,10 @@ async function versionCount(deps: Pick<CloudDeps, 'db'>, nodeId: string): Promis
 
 // ── A presentation's file ───────────────────────────────────────────────────
 /*
- * A presentation has one file, Slider's (`revisions.file_key`, a new one with every step). Its
- * file in Cloud holds no bytes of its own: its version points at that file. `followDeckFile`
- * moves the pointer when the presentation changed – a while after each step
- * (`scheduleDeckFile`) and whenever the file is read (`versionToServe`) – and `standAlone` gives
- * the file bytes of its own where the two part (the presentation deleted, the file taken into
- * someone else's own files).
+ * A presentation made in Slider has one file, Slider's (`revisions.file_key`). Its file in Cloud
+ * holds no bytes of its own: its version points at that file. `followDeckFile` moves the pointer
+ * to the presentation's last step when the file is read (`versionToServe`).
  */
-
-const DECK_FILE_DELAY_MS = 3000;
-const deckFileDue = new Map<string, symbol>();
 
 type FileDeps = Pick<CloudDeps, 'db' | 'storage' | 'clock' | 'log'>;
 
@@ -671,59 +662,6 @@ export async function followDeckFile(
   );
   const [row] = await deps.db.select().from(cloudVersions).where(eq(cloudVersions.id, id));
   return row ?? current;
-}
-
-/** {@link followDeckFile} a while after the presentation's last step, with a new small picture. */
-export function scheduleDeckFile(
-  deps: FileDeps & Partial<Pick<CloudDeps, 'config' | 'background'>>,
-  deckId: string,
-): void {
-  const turn = Symbol(deckId);
-  deckFileDue.set(deckId, turn);
-  runLater(deps, DECK_FILE_DELAY_MS, async () => {
-    if (deckFileDue.get(deckId) !== turn) return;
-    deckFileDue.delete(deckId);
-    try {
-      const [deck] = await deps.db
-        .select({ nodeId: decks.cloudNodeId })
-        .from(decks)
-        .where(eq(decks.id, deckId));
-      if (!deck?.nodeId) return;
-      const before = await deps.db
-        .select({ id: cloudNodes.currentVersionId })
-        .from(cloudNodes)
-        .where(eq(cloudNodes.id, deck.nodeId));
-      const version = await followDeckFile(deps, deck.nodeId);
-      // The importer runs without the server's settings: the picture comes with the next step.
-      if (version && version.id !== before[0]?.id && deps.config) {
-        scheduleThumbnail({ ...deps, config: deps.config }, deck.nodeId);
-      }
-    } catch (error) {
-      deps.log.warn(`Cloud file of presentation ${deckId} not brought along`, error);
-    }
-  });
-}
-
-/**
- * The file and its presentation part: what pointed at the presentation's file gets bytes of its
- * own (the same ones), and is a file like any other from then on.
- */
-export async function standAlone(deps: FileDeps, nodeId: string): Promise<void> {
-  const versions = await deps.db
-    .select()
-    .from(cloudVersions)
-    .where(eq(cloudVersions.nodeId, nodeId));
-  for (const version of versions) {
-    if (!isDeckKey(version.storageKey)) continue;
-    const bytes = await deps.storage.get(version.storageKey);
-    if (!bytes) continue;
-    const key = blobKeys.cloudVersion(version.workspaceId, nodeId, version.id);
-    await deps.storage.put(key, bytes);
-    await deps.db
-      .update(cloudVersions)
-      .set({ storageKey: key })
-      .where(eq(cloudVersions.id, version.id));
-  }
 }
 
 /** The version to serve: the one asked for, or the file's current one. */
