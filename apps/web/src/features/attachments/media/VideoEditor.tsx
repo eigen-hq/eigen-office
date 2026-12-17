@@ -48,6 +48,10 @@ const TIME_READ: Intl.NumberFormatOptions = {
   unitDisplay: 'long',
   maximumFractionDigits: 0,
 };
+/** Read out: where start and end stand, in per cent of the take. */
+const SHARE_READ: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 0 };
+/** Start and end move by a thousandth of the take. */
+const TRIM_STEP = 0.001;
 /** A drag shorter than this (px) is a click: it seeks. */
 const CLICK_PX = 4;
 
@@ -201,18 +205,23 @@ export function VideoEditor({
       seek(now.from);
     }
   };
-  // Start and end drawn in (React Aria's thumbs): half a second apart at least, the video shows
-  // the frame where the one moved stands.
-  const onTrim = ([start = trim.start, end = trim.end]: number[]) => {
-    if (start !== trim.start) {
-      const next = Math.min(start, trim.end - 0.5);
-      setTrim({ start: next, end: trim.end });
-      seek(next);
-    } else if (end !== trim.end) {
-      const next = Math.max(end, trim.start + 0.5);
-      setTrim({ start: trim.start, end: next });
-      seek(next);
-    }
+  // Start and end drawn in (React Aria's thumbs, a thousandth of the take apart – so the end
+  // reaches the take's end exactly): half a second apart at least, the video shows the frame
+  // where the one moved stands.
+  const startThumb = useRef<HTMLInputElement>(null);
+  const endThumb = useRef<HTMLInputElement>(null);
+  const share = (time: number) => (duration > 0 ? Math.round((time / duration) * 1000) / 1000 : 0);
+  const trimTo = (edge: 'start' | 'end', time: number) => {
+    const next =
+      edge === 'start'
+        ? Math.max(0, Math.min(time, trim.end - 0.5))
+        : Math.min(duration, Math.max(time, trim.start + 0.5));
+    setTrim((old) => ({ ...old, [edge]: next }));
+    seek(next);
+  };
+  const onTrim = ([start = 0, end = 1]: number[]) => {
+    if (Math.abs(start - share(trim.start)) > TRIM_STEP / 2) trimTo('start', start * duration);
+    else if (Math.abs(end - share(trim.end)) > TRIM_STEP / 2) trimTo('end', end * duration);
   };
 
   const cutSelection = () => {
@@ -222,18 +231,22 @@ export function VideoEditor({
   };
   const restore = (cut: Cut) => setCuts((old) => old.filter((one) => one !== cut));
 
+  // The timeline's keys, on its thumbs (not on a cut's ✕): ← → move the playhead or the edge
+  // picked by a second (⇧ five), Space plays, ⌫ cuts the part marked, Esc lets go of it.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const thumb = event.target;
+    if (thumb !== playhead.current && thumb !== startThumb.current && thumb !== endThumb.current)
+      return;
     if (event.key === 'Backspace' || event.key === 'Delete') {
       if (!selection) return;
       cutSelection();
     } else if (event.key === 'Escape' && selection) {
       setSelection(null);
-    } else if (
-      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
-      event.target === playhead.current
-    ) {
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       const step = (event.shiftKey ? 5 : 1) * (event.key === 'ArrowLeft' ? -1 : 1);
-      seek(Math.min(duration, Math.max(0, at + step)));
+      if (thumb === startThumb.current) trimTo('start', trim.start + step);
+      else if (thumb === endThumb.current) trimTo('end', trim.end + step);
+      else seek(Math.min(duration, Math.max(0, at + step)));
     } else if (event.key === ' ') {
       const video = videoRef.current;
       if (video?.paused) void video.play().catch(() => undefined);
@@ -400,12 +413,12 @@ export function VideoEditor({
           </BareSlider>
           <BareSlider
             aria-label="Anfang und Ende"
-            value={[trim.start, trim.end]}
+            value={[share(trim.start), share(trim.end)]}
             onChange={onTrim}
             minValue={0}
-            maxValue={duration}
-            step={0.1}
-            formatOptions={TIME_READ}
+            maxValue={1}
+            step={TRIM_STEP}
+            formatOptions={SHARE_READ}
             isDisabled={progress !== null}
             className="pointer-events-none absolute inset-0"
           >
@@ -414,6 +427,7 @@ export function VideoEditor({
                 <BareSliderThumb
                   key={edge}
                   index={index}
+                  inputRef={edge === 'start' ? startThumb : endThumb}
                   aria-label={edge === 'start' ? 'Anfang' : 'Ende'}
                   className={cn(
                     'pointer-events-auto top-1/2 flex h-full w-3 cursor-ew-resize items-center justify-center rounded-control-sm bg-fg outline-none data-focus-visible:ring-2 data-focus-visible:ring-focus',
