@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { cloudFileType } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
-import { cn, Icon, IconButton, ProgressBar } from '@/ui';
+import { cn, Icon, IconButton, ProgressBar, TextLink } from '@/ui';
 import type { Uploads } from '../hooks/useUploads';
 import { FileIcon } from './FileIcon';
 
@@ -95,13 +95,13 @@ export function UploadTray({
               <FileIcon kind="file" type={cloudFileType(item.name)} size={32} />
               <div className="flex min-w-0 flex-1 flex-col">
                 {item.node ? (
-                  <button
-                    type="button"
-                    className="truncate text-left text-body text-fg"
+                  <TextLink
+                    size="body"
+                    className="truncate text-left text-fg"
                     onClick={() => item.node && onOpen(item.node.id)}
                   >
                     {item.node.name}
-                  </button>
+                  </TextLink>
                 ) : (
                   <span className="truncate text-body text-fg">{item.name}</span>
                 )}

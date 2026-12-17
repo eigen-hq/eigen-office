@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cloudBaseName, cloudNameSchema, type CloudNode } from '@slider/shared';
-import { cn } from '@/ui';
+import { cn, TextField } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 
 /**
@@ -60,7 +60,7 @@ export function NodeNameInput({
   };
 
   return (
-    <input
+    <TextField
       ref={ref}
       value={name}
       onChange={(event) => setName(event.target.value)}
@@ -86,11 +86,9 @@ export function NodeNameInput({
       maxLength={200}
       placeholder={fresh ? node.name : undefined}
       aria-label={node.kind === 'folder' ? 'Name des Ordners' : 'Name der Datei'}
-      className={cn(
-        'relative z-(--z-raised) -mx-1 w-full min-w-0 rounded-badge bg-surface-1 px-1 text-fg',
-        'ring-2 ring-focus outline-none',
-        className,
-      )}
+      className={cn('relative z-(--z-raised) -mx-1 w-full min-w-0', className)}
+      // In the line of the name it replaces, in its type: as tall as the name, ringed.
+      inputClassName="h-auto rounded-badge border-0 bg-surface-1 px-1 py-0 text-[length:inherit] text-fg ring-2 ring-focus md:text-[length:inherit] dark:bg-surface-1"
     />
   );
 }

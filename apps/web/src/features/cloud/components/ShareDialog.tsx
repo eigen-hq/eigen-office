@@ -20,6 +20,7 @@ import {
   PopoverScope,
   Select,
   TextField,
+  TextLink,
   useCopyToClipboard,
   usePopover,
 } from '@/ui';
@@ -274,13 +275,14 @@ export function ShareDialog({
             ) : detail.isLoadingError ? (
               <p className="flex min-h-8 items-center justify-between gap-3 text-body text-fg-muted">
                 <span className="min-w-0">{detail.error.message}</span>
-                <button
-                  type="button"
-                  className="shrink-0 text-body text-fg underline"
+                <TextLink
+                  variant="inline"
+                  size="body"
+                  className="shrink-0"
                   onClick={() => void detail.refetch()}
                 >
                   Erneut versuchen
-                </button>
+                </TextLink>
               </p>
             ) : (
               <div className="flex items-center gap-3">

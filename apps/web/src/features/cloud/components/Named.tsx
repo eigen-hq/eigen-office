@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
 import { cloudFileType } from '@slider/shared';
-import { Icon, type IconName } from '@/ui';
+import { Icon, TextLink, type IconName } from '@/ui';
 import { NAMED, namedHref, type Named, type NamedKind } from '../lib/named';
 import { FileIcon } from './FileIcon';
 
@@ -20,7 +19,7 @@ export function NamedIcon({ named, size = 20 }: { named: Named; size?: 20 | 32 }
 }
 
 const LINK =
-  'rounded-chip font-medium text-fg underline decoration-fg-subtle underline-offset-2 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
+  'rounded-chip decoration-fg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
 
 /**
  * A run of an answer's text, what it names as links: `onOpen` decides where (Cloud: a file's
@@ -43,13 +42,25 @@ export function WithNamed({
     const named: Named = { kind: match[1] as NamedKind, id: match[2]!, name: match[3]!.trim() };
     parts.push(
       onOpen ? (
-        <button key={match.index} type="button" onClick={() => onOpen(named)} className={LINK}>
+        <TextLink
+          key={match.index}
+          variant="inline"
+          weight="medium"
+          onClick={() => onOpen(named)}
+          className={LINK}
+        >
           {named.name}
-        </button>
+        </TextLink>
       ) : (
-        <Link key={match.index} to={namedHref(workspaceId, named)} className={LINK}>
+        <TextLink
+          key={match.index}
+          variant="inline"
+          weight="medium"
+          to={namedHref(workspaceId, named)}
+          className={LINK}
+        >
           {named.name}
-        </Link>
+        </TextLink>
       ),
     );
   }

@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { CloudArea } from '@slider/shared';
 import { useCloudPeople, useSetCloudAreaMembers } from '@/lib/api';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Avatar, Button, cn, Dialog, Icon, TextField } from '@/ui';
+import { Avatar, Button, Checkbox, cn, Dialog, TextField } from '@/ui';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung
@@ -22,6 +22,7 @@ export function AreaPeopleDialog({
   const people = useCloudPeople(workspaceId);
   const save = useSetCloudAreaMembers(workspaceId);
   const [query, setQuery] = useState('');
+  const rowId = useId();
   const [picked, setPicked] = useState(
     () => new Map(area.members.map((member) => [member.id, member.title ?? ''])),
   );
@@ -115,22 +116,17 @@ export function AreaPeopleDialog({
                   inArea ? 'bg-surface-1' : '',
                 )}
               >
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={inArea}
+                <Checkbox
+                  id={`${rowId}-${person.id}`}
+                  checked={inArea}
+                  onChange={() => toggle(person.id)}
                   aria-label={`${person.name} gehört dazu`}
-                  onClick={() => toggle(person.id)}
-                  className="flex min-w-0 flex-1 items-center gap-3 py-1.5 text-left"
+                />
+                {/* The person beside the box ticks it too. */}
+                <label
+                  htmlFor={`${rowId}-${person.id}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 py-1.5"
                 >
-                  <span
-                    className={cn(
-                      'flex size-4.5 shrink-0 items-center justify-center rounded-thumb',
-                      inArea ? 'bg-primary text-on-primary' : 'ring-hairline-strong',
-                    )}
-                  >
-                    {inArea && <Icon name="check" size={14} />}
-                  </span>
                   <Avatar author={person} size={28} nativeTitle={false} />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-body font-medium text-fg">{person.name}</span>
@@ -138,9 +134,9 @@ export function AreaPeopleDialog({
                       {ROLE_LABELS[person.role]}
                     </span>
                   </span>
-                </button>
+                </label>
                 {inArea && (
-                  <input
+                  <TextField
                     aria-label={`Was ${person.name} im Bereich macht`}
                     placeholder="Aufgabe, z. B. Leitung"
                     maxLength={80}
@@ -148,7 +144,7 @@ export function AreaPeopleDialog({
                     onChange={(event) =>
                       setPicked((current) => new Map(current).set(person.id, event.target.value))
                     }
-                    className="focus-field h-8 w-44 shrink-0 rounded-chip bg-surface-2 px-2.5 text-body text-fg placeholder:text-fg-subtle"
+                    className="w-44 shrink-0"
                   />
                 )}
               </li>

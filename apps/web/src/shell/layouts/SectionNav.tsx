@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { cn, Icon, type IconName } from '@/ui';
+import { Button, cn, Icon, type IconName } from '@/ui';
 import { useActiveSection } from './useActiveSection';
 
 /** Height of one entry – the highlight moves by it. */
@@ -60,14 +60,14 @@ export function SectionNav({
             const current = section.id === active;
             return (
               <li key={section.id}>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   aria-current={current ? 'location' : undefined}
                   onClick={() => go(section.id)}
                   style={{ height: ITEM_PX }}
                   className={cn(
-                    'group relative flex w-full items-center gap-2 rounded-control px-2.5 text-left text-body',
-                    current ? 'font-semibold text-fg' : 'text-fg-subtle',
+                    'relative w-full justify-start gap-2 px-2.5 text-left text-body',
+                    current ? 'font-semibold text-fg' : 'font-normal text-fg-subtle',
                   )}
                 >
                   <Icon
@@ -76,7 +76,7 @@ export function SectionNav({
                     className={cn('shrink-0', current ? 'scale-110 text-fg' : '')}
                   />
                   {section.title}
-                </button>
+                </Button>
               </li>
             );
           })}

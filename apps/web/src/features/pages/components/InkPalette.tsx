@@ -5,6 +5,7 @@ import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
 import {
+  Button,
   cn,
   ColorSwatches,
   IconButton,
@@ -210,13 +211,14 @@ export function InkPalette({ editor }: { editor: Editor }) {
       {colorShown && (
         <>
           <ToolbarDivider />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             aria-label="Farbe Text"
             title="Farbe Text"
             aria-pressed={color === 'text'}
             onClick={() => pickColor('text')}
-            className="flex size-7 shrink-0 items-center justify-center rounded-full"
+            className="size-7 rounded-full px-0"
           >
             <span
               className={cn(
@@ -224,7 +226,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
                 color === 'text' && 'ring-2 ring-fg ring-offset-2 ring-offset-placeholder',
               )}
             />
-          </button>
+          </Button>
           <ColorSwatches
             variant="dot"
             label="Farben"
@@ -252,25 +254,24 @@ export function InkPalette({ editor }: { editor: Editor }) {
       {(tool === 'pen' || tool === 'marker') && (
         <>
           <ToolbarDivider />
-          {sizes.map((each, n) => (
-            <button
-              key={each}
-              type="button"
-              aria-label={SIZE_NAMES[n]}
-              title={SIZE_NAMES[n]}
-              aria-pressed={size === each}
-              onClick={() => pickSize(each)}
-              className={cn(
-                'flex size-7 shrink-0 items-center justify-center rounded-full',
-                size === each && 'bg-selected',
-              )}
-            >
-              <span
-                className="rounded-full bg-fg"
-                style={{ width: 4 + n * 3, height: 4 + n * 3 }}
-              />
-            </button>
-          ))}
+          <SegmentedControl
+            bare
+            size="sm"
+            iconOnly
+            label="Stärke"
+            segments={sizes.map((each, n) => ({
+              value: String(each),
+              label: SIZE_NAMES[n] ?? String(each),
+              lead: (
+                <span
+                  className="rounded-full bg-fg"
+                  style={{ width: 4 + n * 3, height: 4 + n * 3 }}
+                />
+              ),
+            }))}
+            value={String(size)}
+            onChange={(next) => pickSize(Number(next))}
+          />
         </>
       )}
       {tool === 'lasso' && (

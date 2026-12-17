@@ -3,7 +3,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { cn, IconButton, Toolbar, ToolbarDivider, type IconName } from '@/ui';
+import { cn, IconButton, TextField, Toolbar, ToolbarDivider, type IconName } from '@/ui';
 
 /** How far above the selected words the bar floats. */
 const GAP = 10;
@@ -164,12 +164,13 @@ function PageFormatToolbar({
           } else chain().extendMarkRange('link').setLink({ href: url }).run();
         }}
       >
-        <input
+        <TextField
           autoFocus
           value={linking}
           placeholder="https://"
           aria-label="Adresse des Links"
-          className="h-7 w-56 rounded-control bg-surface-1 px-2 text-body text-fg outline-none"
+          className="w-56"
+          inputClassName="h-7"
           onChange={(event) => setLinking(event.target.value)}
           onKeyDown={(event) => {
             event.stopPropagation();

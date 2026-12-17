@@ -5,7 +5,7 @@ import { useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
-import { LoadingState, Menu, type MenuAction } from '@/ui';
+import { LoadingState, Menu, TextField, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { usePageCover } from '../hooks/usePageCover';
 import { FoldForPage } from '../lib/page-fold';
@@ -132,12 +132,14 @@ export function PageScreen({
   const heading =
     title ??
     (writing && canEdit ? (
-      <input
+      <TextField
         key={name}
         defaultValue={name}
         aria-label="Titel"
         placeholder="Ohne Titel"
-        className="w-full min-w-0 bg-transparent outline-none placeholder:text-fg-faint"
+        className="w-full min-w-0"
+        // The heading itself, typed into: no box of its own, the heading's type.
+        inputClassName="h-auto rounded-none border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit] shadow-none placeholder:text-fg-faint focus-visible:ring-0 md:text-[length:inherit] dark:bg-transparent"
         onBlur={(event) => commitName(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === 'Escape') {

@@ -4,7 +4,7 @@ import { HeaderPopover } from '@/features/workspaces';
 import { BRAND_NAME } from '@slider/shared';
 import { APP_NAMES, desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
 import { routes } from '@/lib/routes';
-import { Badge, cn, Icon, MenuHeading, MenuItem } from '@/ui';
+import { Badge, Button, cn, Icon, MenuHeading, MenuItem } from '@/ui';
 import cloudMark from '../assets/cloud-mark.svg';
 import senderMark from '../assets/sender-mark.svg';
 
@@ -230,16 +230,13 @@ export function AppSwitcher({
       {(close) =>
         compact ? (
           apps.map((each) => (
-            <button
+            <Button
               key={each.id}
-              type="button"
+              variant="ghost"
               aria-label={each.name}
               aria-current={each.id === app ? 'page' : undefined}
               title={each.stage ? `${each.name} | ${each.stage}` : each.name}
-              className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-chip',
-                each.id === app && 'bg-hover',
-              )}
+              className={cn('w-9 px-0', each.id === app && 'bg-muted')}
               onClick={() => {
                 close();
                 openApp(each);
@@ -250,7 +247,7 @@ export function AppSwitcher({
               ) : (
                 each.mark
               )}
-            </button>
+            </Button>
           ))
         ) : (
           <>

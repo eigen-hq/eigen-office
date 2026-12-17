@@ -271,17 +271,19 @@ function NewAreaField() {
       leading={
         // Its wrapper counts as inside: a click on the open trigger closes it, not reopens.
         <div ref={wrapperRef} className="relative flex shrink-0">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             {...triggerProps}
             aria-label={`Farbe des neuen Bereichs: ${colorName}`}
             title="Farbe"
-            className="flex h-7 items-center gap-1.5 rounded-control-sm px-1.5 text-sm aria-expanded:bg-hover"
+            trailingIcon="expandMore"
+            iconSize={16}
+            className="px-1.5"
           >
             <AreaDot color={color} size="md" />
             <span className="text-fg-muted">{colorName}</span>
-            <Icon name="expandMore" size={16} className="text-fg-subtle" />
-          </button>
+          </Button>
           {open && (
             <PopoverPanel
               {...popoverProps}

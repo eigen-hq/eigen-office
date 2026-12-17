@@ -8,7 +8,7 @@ import {
   useActiveWorkspace,
   WorkspaceMenu,
 } from '@/features/workspaces';
-import { cn, Icon, PopoverScope, Tooltip, useMediaQuery, usePopover } from '@/ui';
+import { cn, IconButton, PopoverScope, Tooltip, useMediaQuery, usePopover } from '@/ui';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 
@@ -22,7 +22,7 @@ import { SideBarFoldButton, useSideBarFolded } from './SideBar';
  */
 
 /** A folded foot's row: as the bar's folded rows – 36px, its column's width, no ground. */
-const FOOT_ICON = 'flex h-9 w-9 items-center justify-center rounded-control text-fg-muted';
+const FOOT_ICON = { variant: 'subtle', size: 'lg', iconSize: 18 } as const;
 
 /**
  * Where the side bar is a panel over the page and the header stays (`CloudLayout`): a phone or a
@@ -99,17 +99,15 @@ export function SideBarFoot({
   useEffect(close, [pathname, close]);
   if (!workspace) return null;
   const more = (
-    <button
-      type="button"
-      aria-label={open ? 'Weniger zeigen' : 'Mehr zeigen'}
+    <IconButton
+      icon={open ? 'expandMore' : 'expandLess'}
+      label={open ? 'Weniger zeigen' : 'Mehr zeigen'}
+      title={false}
+      variant="subtle"
+      size="lg"
       {...triggerProps}
-      className={cn(
-        'flex h-9 items-center justify-center rounded-control text-fg-muted aria-expanded:bg-hover aria-expanded:text-fg',
-        folded ? 'w-9' : 'min-w-0 flex-1',
-      )}
-    >
-      <Icon name={open ? 'expandMore' : 'expandLess'} size={20} />
-    </button>
+      className={cn(!folded && 'w-auto min-w-0 flex-1')}
+    />
   );
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-4">
@@ -141,30 +139,28 @@ export function SideBarFoot({
                 className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-9 origin-bottom flex-col items-center gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
               >
                 <Tooltip label="Suchen" align="start">
-                  <button
-                    type="button"
-                    aria-label="Suchen"
-                    className={FOOT_ICON}
+                  <IconButton
+                    icon="search"
+                    label="Suchen"
+                    title={false}
+                    {...FOOT_ICON}
                     onClick={() => {
                       close();
                       onSearch();
                     }}
-                  >
-                    <Icon name="search" size={18} />
-                  </button>
+                  />
                 </Tooltip>
                 <Tooltip label="Kalender öffnen" align="start">
-                  <button
-                    type="button"
-                    aria-label="Kalender öffnen"
-                    className={FOOT_ICON}
+                  <IconButton
+                    icon="event"
+                    label="Kalender öffnen"
+                    title={false}
+                    {...FOOT_ICON}
                     onClick={() => {
                       close();
                       void navigate(routes.cloudCalendar(workspace.id));
                     }}
-                  >
-                    <Icon name="event" size={18} />
-                  </button>
+                  />
                 </Tooltip>
                 {children}
                 <AccountMenu row="folded" />

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { isSearchKey } from '@/lib/keyboard';
 import { searchKeyLabel } from '@/lib/platform';
 import { routes } from '@/lib/routes';
-import { cn, Icon, IconButton, Kbd } from '@/ui';
+import { Button, cn, IconButton, Kbd } from '@/ui';
 import { overlayOpen } from '@/lib/overlays';
 
 export const SEARCH_LABEL = 'Dateien, Bereiche, Chats, Personen und Mails suchen';
@@ -36,21 +36,18 @@ export function SearchOpener({
       />
     );
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
       aria-label={SEARCH_LABEL}
       aria-pressed={active}
       onClick={onOpen}
+      trailingIcon="search"
+      iconSize={20}
       // At the row's end, the shortcut before the magnifier – no word (the user, 2026-12-16).
-      className={cn(
-        'ml-auto flex h-9 shrink-0 items-center gap-2 rounded-control px-2 text-fg-subtle outline-none',
-        'focus-visible:ring-2 focus-visible:ring-focus',
-        active && 'text-fg',
-      )}
+      className={cn('ml-auto gap-2 px-2 text-fg-subtle', active && 'text-fg')}
     >
       <Kbd>{searchKeyLabel('main')}</Kbd>
-      <Icon name="search" size={20} className="shrink-0" />
-    </button>
+    </Button>
   );
 }
 

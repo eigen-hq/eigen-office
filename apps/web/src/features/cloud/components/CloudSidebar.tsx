@@ -51,12 +51,14 @@ import {
   useWorkspaceDrafts,
 } from '@/features/sender';
 import {
+  Button,
   cn,
   ContextMenu,
   Icon,
   IconButton,
   MenuPopover,
   PopoverPanel,
+  TextField,
   Tooltip,
   useMenuButton,
   usePopover,
@@ -385,19 +387,22 @@ function AreaRow({
         </span>
       )}
       {toggles && (
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-label={
-            open
-              ? `Unterbereiche von ${area.name} einklappen`
-              : `Unterbereiche von ${area.name} ausklappen`
-          }
-          onClick={onToggle}
-          className="absolute top-1.5 right-1 flex size-6 items-center justify-center rounded-chip text-fg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-        >
-          <Icon name={open ? 'expandMore' : 'chevronRight'} size={16} />
-        </button>
+        <span className="absolute top-1.5 right-1 flex">
+          <IconButton
+            icon={open ? 'expandMore' : 'chevronRight'}
+            label={
+              open
+                ? `Unterbereiche von ${area.name} einklappen`
+                : `Unterbereiche von ${area.name} ausklappen`
+            }
+            title={false}
+            aria-expanded={open}
+            size="xs"
+            iconSize={16}
+            variant="subtle"
+            onClick={onToggle}
+          />
+        </span>
       )}
       {menuAt && (
         <ContextMenu
@@ -468,20 +473,17 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         if (!open) save();
       }}
     >
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="xs"
         {...triggerProps}
         aria-label="Farbe des Bereichs"
         title="Farbe"
-        className={cn(
-          sideBarMarkClass,
-          'rounded-badge focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
-        )}
-        style={{ width: MARK_SIZE, height: MARK_SIZE }}
+        className={cn(sideBarMarkClass, 'size-6 rounded-badge px-0')}
       >
         <AreaAvatar area={{ name: name.trim() || '?', color }} size={24} />
-      </button>
-      <input
+      </Button>
+      <TextField
         ref={inputRef}
         autoFocus
         aria-label={label}
@@ -490,6 +492,8 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         autoComplete="off"
         value={name}
         disabled={create.isPending}
+        className="min-w-0 flex-1"
+        inputClassName="h-7"
         onChange={(event) => setName(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
@@ -501,7 +505,6 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
             ui.endAreaDraft();
           }
         }}
-        className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
       />
       <span className="absolute top-1.5 right-1 flex">
         <IconButton

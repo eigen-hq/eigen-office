@@ -1,4 +1,5 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
+import { Radio, RadioGroup } from 'react-aria-components';
 import {
   BRAND_COLORS,
   freeBrandColor,
@@ -7,6 +8,7 @@ import {
 } from '@slider/shared';
 import { ACCENT_COLOR_NAMES, onAccentClass } from '@/lib/accent';
 import { cn, ColorMixer, Icon, IconButton } from '@/ui';
+import { usePickAgain } from '@/ui/hooks/usePickAgain';
 import { areaColor } from './AreaDot';
 
 /** The colours on offer: the brand's four (`BRAND_COLORS`), then one's own. */
@@ -25,7 +27,13 @@ function onFill(color: CloudAreaColor): string {
   return 0.299 * (r ?? 0) + 0.587 * (g ?? 0) + 0.114 * (b ?? 0) > 160 ? 'text-black' : 'text-white';
 }
 
-const SWATCH = 'flex size-7 items-center justify-center rounded-full outline-offset-2';
+/** React Aria's Radio: a label round its hidden input – the swatch; its ring where the focus is. */
+const SWATCH =
+  'flex size-7 items-center justify-center rounded-full data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
+const SWATCH_FACE = 'flex size-full items-center justify-center';
+/** The swatches' values besides the colours: none of its own, one's own. */
+const NONE = 'none';
+const OWN = 'own';
 const PICKED = 'ring-2 ring-fg ring-offset-2 ring-offset-glass-solid';
 
 /**
@@ -56,49 +64,41 @@ export function AreaColorPicker({
    */
   onDone?: () => void;
 }) {
-  const group = useRef<HTMLDivElement>(null);
   const [mixing, setMixing] = useState(false);
   const own = value !== null && !AREA_COLORS.some((each) => each.color === value);
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step =
-      event.key === 'ArrowRight' || event.key === 'ArrowDown'
-        ? 1
-        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-          ? -1
-          : 0;
-    if (!step) return;
-    const stops = [...(group.current?.querySelectorAll<HTMLElement>('[data-swatch]') ?? [])];
-    const at = stops.findIndex((stop) => stop === document.activeElement);
-    const next = stops[(at + step + stops.length) % stops.length];
-    if (!next) return;
-    event.preventDefault();
-    next.focus();
-    // The own colour is mixed under the row, not picked by walking past it.
-    if (next.dataset.swatch !== 'own') next.click();
+  const pickedKey = value === null ? NONE : own ? OWN : value;
+  const take = (key: string) => {
+    if (key === OWN) {
+      setMixing(true);
+      if (!own) onChange(START);
+      return;
+    }
+    setMixing(false);
+    onChange(key === NONE ? null : (key as CloudAreaColor));
+    onDone?.();
   };
+  // A press on the one already picked closes the panel too (`onDone`) – not one's own: it mixes.
+  const { picked, pickAgain } = usePickAgain((element) => {
+    if (element.dataset.swatch !== OWN) onDone?.();
+  });
   return (
     <div className="flex flex-col gap-3">
-      <div
-        ref={group}
-        role="radiogroup"
+      <RadioGroup
         aria-labelledby={labelledBy}
-        onKeyDown={onKeyDown}
+        orientation="horizontal"
+        value={pickedKey}
+        onChange={(key) => {
+          picked();
+          take(key);
+        }}
         className="flex flex-wrap items-center gap-3 p-0.5"
+        {...pickAgain}
       >
         {none && (
-          <button
-            type="button"
-            role="radio"
-            data-swatch="none"
-            aria-checked={value === null}
+          <Radio
+            value={NONE}
+            data-swatch={NONE}
             aria-label={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'}
-            title={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'}
-            tabIndex={value === null ? 0 : -1}
-            onClick={() => {
-              setMixing(false);
-              onChange(null);
-              onDone?.();
-            }}
             className={cn(
               SWATCH,
               !noneColor && 'bg-surface-3 text-fg inset-ring inset-ring-border',
@@ -106,51 +106,36 @@ export function AreaColorPicker({
             )}
             style={noneColor ? { backgroundColor: areaColor(noneColor) } : undefined}
           >
-            {value === null && (
-              <Icon name="check" size={14} className={noneColor ? onFill(noneColor) : undefined} />
-            )}
-          </button>
+            <span title={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'} className={SWATCH_FACE}>
+              {value === null && (
+                <Icon
+                  name="check"
+                  size={14}
+                  className={noneColor ? onFill(noneColor) : undefined}
+                />
+              )}
+            </span>
+          </Radio>
         )}
-        {AREA_COLORS.map(({ color, name }) => {
-          const picked = color === value;
-          return (
-            <button
-              key={color}
-              type="button"
-              role="radio"
-              data-swatch={color}
-              aria-checked={picked}
-              aria-label={name}
-              title={name}
-              tabIndex={
-                picked || (value === null && !none && color === AREA_COLORS[0]?.color) ? 0 : -1
-              }
-              onClick={() => {
-                setMixing(false);
-                onChange(color);
-                onDone?.();
-              }}
-              className={cn(SWATCH, picked && PICKED)}
-              style={{ backgroundColor: areaColor(color) }}
-            >
-              {picked && <Icon name="check" size={14} className={onFill(color)} />}
-            </button>
-          );
-        })}
+        {AREA_COLORS.map(({ color, name }) => (
+          <Radio
+            key={color}
+            value={color}
+            data-swatch={color}
+            aria-label={name}
+            className={cn(SWATCH, color === value && PICKED)}
+            style={{ backgroundColor: areaColor(color) }}
+          >
+            <span title={name} className={SWATCH_FACE}>
+              {color === value && <Icon name="check" size={14} className={onFill(color)} />}
+            </span>
+          </Radio>
+        ))}
         {/* One's own colour: the swatch opens the mixer under the row – the same one as in Slider. */}
-        <button
-          type="button"
-          role="radio"
-          data-swatch="own"
-          aria-checked={own}
-          aria-expanded={mixing || own}
+        <Radio
+          value={OWN}
+          data-swatch={OWN}
           aria-label="Eigene Farbe"
-          title={own ? `Eigene Farbe ${value}` : 'Eigene Farbe'}
-          tabIndex={own ? 0 : -1}
-          onClick={() => {
-            setMixing(true);
-            if (!own) onChange(START);
-          }}
           className={cn(SWATCH, own && PICKED)}
           style={{
             // An accent no longer on offer (cyan, violet) shows as one's own, in its own tone.
@@ -159,13 +144,15 @@ export function AreaColorPicker({
               : 'conic-gradient(from 90deg, #ef4444, #f59e0b, #84cc16, #06b6d4, #6366f1, #ec4899, #ef4444)',
           }}
         >
-          {own && value ? (
-            <Icon name="check" size={14} className={onFill(value)} />
-          ) : (
-            <Icon name="add" size={16} className="text-white" />
-          )}
-        </button>
-      </div>
+          <span title={own ? `Eigene Farbe ${value}` : 'Eigene Farbe'} className={SWATCH_FACE}>
+            {own && value ? (
+              <Icon name="check" size={14} className={onFill(value)} />
+            ) : (
+              <Icon name="add" size={16} className="text-white" />
+            )}
+          </span>
+        </Radio>
+      </RadioGroup>
       {(mixing || own) && (
         <div className="w-64 max-w-full rounded-panel bg-surface-1 p-3">
           <ColorMixer

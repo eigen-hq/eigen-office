@@ -1,6 +1,6 @@
 import type { CloudEvent } from '@slider/shared';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
-import { Avatar, cn } from '@/ui';
+import { Avatar, cn, TextLink } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
 
@@ -114,9 +114,9 @@ export function ActivityFeed({
                   <span className="font-medium text-fg">{you ? 'Du' : event.actor.name}</span>{' '}
                   {you ? before.replace(/^hat /, 'hast ') : before}
                   {opens ? (
-                    <button
-                      type="button"
-                      className="font-medium text-fg"
+                    <TextLink
+                      weight="medium"
+                      className="text-fg"
                       onClick={() =>
                         event.nodeId &&
                         (event.nodeKind === 'folder'
@@ -125,7 +125,7 @@ export function ActivityFeed({
                       }
                     >
                       {shown(event.name)}
-                    </button>
+                    </TextLink>
                   ) : (
                     <span className="font-medium text-fg">{shown(event.name)}</span>
                   )}

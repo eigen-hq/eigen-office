@@ -7,6 +7,7 @@ import {
 } from '@slider/shared';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { GridList, GridListItem } from 'react-aria-components';
 import type { PhotoPages } from '@/lib/api';
 import { isModKey } from '@/lib/keyboard';
 import { cn, Spinner, TextField } from '@/ui';
@@ -58,39 +59,33 @@ export function PhotoGrid({
       ([entry]) => {
         if (entry?.isIntersecting) void fetchNextPage();
       },
-      { root: slots ? null : gridRef.current, rootMargin: '600px 0px' },
+      { root: slots ? null : scrollRef.current, rootMargin: '600px 0px' },
     );
     observer.observe(end);
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, slots, photos.length]);
   // The service the photos came from – what was asked, until there are some.
   const shownSource = photos[0]?.credit.source ?? source;
-  // The photo the arrows are on – the photos' one stop for Tab; back to the first for a new search.
-  const [cursor, setCursor] = useState({ term, index: 0 });
-  const current = cursor.term === term ? Math.min(cursor.index, photos.length - 1) : 0;
+  // The photos: React Aria's grid list, its arrows walk them (one stop for Tab); the one it is on
+  // comes back when the grid is focused again.
   const gridRef = useRef<HTMLDivElement>(null);
-  const focusPhoto = (index: number) => {
-    const next = Math.max(0, Math.min(photos.length - 1, index));
-    setCursor({ term, index: next });
-    gridRef.current?.querySelectorAll<HTMLButtonElement>('button[data-photo]')[next]?.focus();
-  };
-  const onGridKeyDown = (event: ReactKeyboardEvent) => {
-    if (isModKey(event) || event.altKey) return;
-    const step: Record<string, number> = {
-      ArrowLeft: -1,
-      ArrowRight: 1,
-      ArrowUp: -columns,
-      ArrowDown: columns,
-      Home: -photos.length,
-      End: photos.length,
-    };
-    const by = step[event.key];
-    if (by === undefined) return;
-    // Not the viewer's: ← → and Home/End would turn the slides.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const focusPhotos = () => gridRef.current?.focus();
+  // ↑ on the first row: back to the field (before the grid list has its turn).
+  const onUpToField = (event: ReactKeyboardEvent) => {
+    if (event.key !== 'ArrowUp' || isModKey(event) || event.altKey) return;
+    const at = [...(gridRef.current?.querySelectorAll('[role="row"]') ?? [])].indexOf(
+      document.activeElement as Element,
+    );
+    if (at < 0 || at >= columns) return;
     event.preventDefault();
     event.stopPropagation();
-    if (event.key === 'ArrowUp' && current < columns) fieldRef.current?.focus();
-    else focusPhoto(current + by);
+    fieldRef.current?.focus();
+  };
+  // Not the editor's: the walking keys stay with the photos.
+  const onGridKeyDown = (event: ReactKeyboardEvent) => {
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key))
+      event.stopPropagation();
   };
 
   // Opened by hand, focus outside a field: typing writes the search, Tab and ↓ go into the
@@ -107,7 +102,7 @@ export function PhotoGrid({
     if (!intoPhotos) return false;
     event.preventDefault();
     event.stopPropagation();
-    focusPhoto(current);
+    focusPhotos();
     return true;
   });
   // Typed already: the caret after it.
@@ -141,7 +136,7 @@ export function PhotoGrid({
       onKeyDown={(event) => {
         if (event.key !== 'ArrowDown' || photos.length === 0) return;
         event.preventDefault();
-        focusPhoto(current);
+        focusPhotos();
       }}
       trailing={search.isFetching && !isFetchingNextPage ? <Spinner size="sm" /> : undefined}
     />
@@ -176,65 +171,70 @@ export function PhotoGrid({
       )}
       {photos.length > 0 && (
         <div
-          ref={gridRef}
+          ref={scrollRef}
           data-stock-results=""
+          onKeyDownCapture={onUpToField}
           onKeyDown={onGridKeyDown}
-          style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
           className={cn(
-            'grid content-start gap-2',
             !slots && 'overflow-y-auto pr-0.5',
             !slots && (large ? 'max-h-[min(560px,60vh)]' : 'max-h-80'),
           )}
         >
-          {photos.map((photo, index) => (
-            <div
-              key={photo.id}
-              // 4:3 by its padding, not `aspect-ratio`: in the scrolling grid that gave way and
-              // the tiles slid over each other.
-              className="group relative h-0 overflow-hidden rounded-thumb pb-[75%]"
-              style={{ backgroundColor: photo.color ?? undefined }}
-            >
-              <button
-                type="button"
-                data-photo=""
-                tabIndex={index === current ? 0 : -1}
-                onFocus={() => setCursor({ term, index })}
-                title={photo.description ?? `Foto von ${photo.credit.name}`}
+          <GridList
+            ref={gridRef}
+            aria-label="Fotos"
+            layout="grid"
+            items={photos}
+            onAction={(key) => {
+              const photo = photos.find((each) => each.id === key);
+              if (photo) void pick(photo);
+            }}
+            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+            className="grid content-start gap-2 outline-none"
+          >
+            {(photo) => (
+              <GridListItem
+                id={photo.id}
+                textValue={photo.credit.name}
                 aria-label={`Foto von ${photo.credit.name} nehmen`}
-                disabled={picking !== null}
-                onClick={() => void pick(photo)}
-                className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-fg/60 focus-visible:ring-inset"
+                // 4:3 by its padding, not `aspect-ratio`: in the scrolling grid that gave way and
+                // the tiles slid over each other.
+                className="group relative h-0 cursor-default overflow-hidden rounded-thumb pb-[75%] outline-none data-focus-visible:ring-2 data-focus-visible:ring-fg/60 data-focus-visible:ring-inset"
+                style={{ backgroundColor: photo.color ?? undefined }}
               >
                 <img
                   src={photo.thumbUrl}
                   alt=""
+                  title={photo.description ?? `Foto von ${photo.credit.name}`}
                   loading="lazy"
                   draggable={false}
                   className={cn(
-                    'size-full object-cover transition-opacity',
+                    'absolute inset-0 size-full object-cover transition-opacity',
                     picking && picking !== photo.id && 'opacity-40',
                   )}
                 />
-              </button>
-              {/* Who took it, linked – on hover, like Unsplash itself shows it. */}
-              <a
-                href={stockLink(photo.credit.profileUrl, photo.credit.source)}
-                // The arrows walk the photos; the credit is for the pointer.
-                tabIndex={-1}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="absolute inset-x-0 bottom-0 truncate bg-scrim dark-ink px-1.5 py-0.5 text-tiny leading-4 text-fg opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
-              >
-                {photo.credit.name}
-              </a>
-              {picking === photo.id && (
-                <span className="absolute inset-0 flex items-center justify-center bg-scrim">
-                  <Spinner size="sm" label="Foto wird geholt" />
-                </span>
-              )}
-            </div>
-          ))}
-          {hasNextPage && <div ref={endRef} aria-hidden className="col-span-full h-px" />}
+                {/* Who took it, linked – on hover, like Unsplash itself shows it. */}
+                <a
+                  href={stockLink(photo.credit.profileUrl, photo.credit.source)}
+                  // The arrows walk the photos; the credit is for the pointer – its press is not
+                  // the photo's.
+                  tabIndex={-1}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onPointerDown={(event) => event.stopPropagation()}
+                  className="absolute inset-x-0 bottom-0 truncate bg-scrim dark-ink px-1.5 py-0.5 text-tiny leading-4 text-fg opacity-0 transition-opacity group-hover:opacity-100 group-data-focus-visible:opacity-100"
+                >
+                  {photo.credit.name}
+                </a>
+                {picking === photo.id && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-scrim">
+                    <Spinner size="sm" label="Foto wird geholt" />
+                  </span>
+                )}
+              </GridListItem>
+            )}
+          </GridList>
+          {hasNextPage && <div ref={endRef} aria-hidden className="h-px" />}
         </div>
       )}
       {slots ? slots.credit && createPortal(credit, slots.credit) : credit}

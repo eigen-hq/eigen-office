@@ -87,13 +87,13 @@ function Row({
           <FileIcon kind={node.kind} type={node.fileType} size={20} />
         )}
       </span>
-      <button
-        type="button"
+      <TextLink
         onClick={() => onOpen(node)}
-        className="min-w-0 flex-1 truncate text-left text-sm text-fg outline-none after:absolute after:inset-0"
+        size="sm"
+        className="block min-w-0 flex-1 truncate text-left text-fg outline-none after:absolute after:inset-0"
       >
         {node.name}
-      </button>
+      </TextLink>
       <span className="text-body text-fg-subtle max-sm:hidden">
         {formatRelativeTime(node.updatedAt)}
       </span>

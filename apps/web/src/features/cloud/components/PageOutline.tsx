@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { cn } from '@/ui';
+import { Button, cn } from '@/ui';
 import { scrollerOf, usePageChanges } from '../lib/page-watch';
 
 /*
@@ -195,19 +195,20 @@ export function PageOutline({ root }: { root: HTMLElement | null }) {
               const current = index === outline.picked;
               return (
                 <li key={index}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     title={head.label}
                     aria-current={current ? 'location' : undefined}
                     onClick={() => outline.go(index)}
                     style={{ paddingLeft: 10 + head.depth * INDENT }}
                     className={cn(
-                      'flex h-8 w-full items-center rounded-control pr-2.5 text-left text-body',
-                      current ? 'bg-selected font-semibold text-fg' : 'text-fg-subtle',
+                      'w-full justify-start pr-2.5 text-left text-body',
+                      current ? 'bg-muted font-semibold text-fg' : 'font-normal text-fg-subtle',
                     )}
                   >
                     <span className="truncate">{head.label}</span>
-                  </button>
+                  </Button>
                 </li>
               );
             })}

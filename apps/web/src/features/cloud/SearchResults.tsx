@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import {
   DELETED_ACCOUNT_NAME,
   type AccountAuthor,
@@ -22,7 +22,7 @@ import {
 import { SELECT_ID } from '@/lib/collection-selection';
 import { isModKey } from '@/lib/keyboard';
 import { useSearchKey } from '@/shell/SearchOpener';
-import { Avatar, cn, Icon, Select, useDebounced } from '@/ui';
+import { Avatar, Button, ButtonLink, cn, Icon, Select, TextField, useDebounced } from '@/ui';
 import { AgentAvatar } from './components/AgentAvatar';
 import { AreaMark } from './components/AreaMark';
 import { CloudPage } from './components/CloudPage';
@@ -30,8 +30,8 @@ import { FileBrowser, FileBrowserSkeleton } from './components/FileBrowser';
 import { useBarSearch, type SearchPlace } from './hooks/useBarSearch';
 import { useCloud } from './hooks/useCloud';
 
-const rowClass =
-  'flex h-14 w-full items-center gap-3 rounded-control px-3 text-left focus-visible:-outline-offset-2';
+/** A hit: shadcn's ghost button (or link) as a row of the page. */
+const rowClass = 'h-14 w-full justify-start gap-3 px-3 text-left font-normal';
 
 function Section({
   title,
@@ -86,7 +86,7 @@ function SearchField({
   return (
     // `data-bar-search`: where ↑ on the first hit comes back to (`toSearchField`).
     <span data-bar-search="" className="flex min-w-0 flex-1">
-      <input
+      <TextField
         ref={field}
         type="search"
         aria-label="Dateien, Bereiche, Chats, Personen und Mails suchen"
@@ -106,7 +106,9 @@ function SearchField({
           if (query !== '') onQuery('');
           else onClose();
         }}
-        className="min-w-0 flex-1 bg-transparent text-body text-fg outline-none placeholder:text-fg-subtle [&::-webkit-search-cancel-button]:hidden"
+        className="min-w-0 flex-1"
+        // Typed where the path stands: the line of the head, no box of its own.
+        inputClassName="h-auto rounded-none border-0 bg-transparent p-0 text-body shadow-none focus-visible:ring-0 md:text-body dark:bg-transparent [&::-webkit-search-cancel-button]:hidden"
       />
     </span>
   );
@@ -311,8 +313,9 @@ export function SearchResults() {
             <Section title="Bereiche" count={areas.length}>
               <div className="flex flex-col">
                 {areas.map((area) => (
-                  <Link
+                  <ButtonLink
                     key={area.id}
+                    variant="ghost"
                     {...{ [HIT]: '' }}
                     to={routes.cloudArea(ui.workspace.id, area.id)}
                     className={rowClass}
@@ -321,7 +324,7 @@ export function SearchResults() {
                       <AreaMark area={area} size="lg" />
                     </span>
                     <Lines title={area.name} note={area.description || undefined} />
-                  </Link>
+                  </ButtonLink>
                 ))}
               </div>
             </Section>
@@ -332,10 +335,10 @@ export function SearchResults() {
                 {mails.threads.map((thread) => {
                   const name = thread.person.name.trim() || thread.person.address;
                   return (
-                    <button
+                    <Button
                       key={thread.id}
+                      variant="ghost"
                       {...{ [HIT]: '' }}
-                      type="button"
                       onClick={() => go(routes.cloudMailThread(ui.workspace.id, thread.id))}
                       className={rowClass}
                     >
@@ -346,7 +349,7 @@ export function SearchResults() {
                         title={thread.subject || name}
                         note={`${name} | ${formatRelativeTime(thread.updatedAt)} | ${thread.snippet}`}
                       />
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -356,10 +359,10 @@ export function SearchResults() {
             <Section title="Nachrichten" count={messages.length}>
               <div className="flex flex-col">
                 {messages.map(({ hit, channel }) => (
-                  <button
+                  <Button
                     key={hit.messageId}
+                    variant="ghost"
                     {...{ [HIT]: '' }}
-                    type="button"
                     // The conversation opens with the words searched there.
                     onClick={() =>
                       void navigate(sender.pathOf(channel), { state: { find: settled.trim() } })
@@ -373,7 +376,7 @@ export function SearchResults() {
                       title={markupPlain(hit.text)}
                       note={`${channel.name} | ${hit.name ?? DELETED_ACCOUNT_NAME}`}
                     />
-                  </button>
+                  </Button>
                 ))}
               </div>
             </Section>
@@ -383,22 +386,22 @@ export function SearchResults() {
               <div className="flex flex-col">
                 {chats.map((chat) =>
                   'type' in chat ? (
-                    <button
+                    <Button
                       key={chat.id}
+                      variant="ghost"
                       {...{ [HIT]: '' }}
-                      type="button"
                       aria-busy={starting === chat.id}
                       onClick={() => start(chat)}
-                      className={cn(rowClass, starting === chat.id && 'bg-hover')}
+                      className={cn(rowClass, starting === chat.id && 'bg-muted')}
                     >
                       <Avatar author={chat} size={32} />
                       <Lines title={chat.name} note="Noch kein Chat – ein Klick beginnt ihn" />
-                    </button>
+                    </Button>
                   ) : (
-                    <button
+                    <Button
                       key={chat.id}
+                      variant="ghost"
                       {...{ [HIT]: '' }}
-                      type="button"
                       onClick={() =>
                         go('title' in chat ? sender.agentPath(chat.id) : sender.pathOf(chat))
                       }
@@ -417,7 +420,7 @@ export function SearchResults() {
                         }
                         note={noteOf(chat)}
                       />
-                    </button>
+                    </Button>
                   ),
                 )}
               </div>
