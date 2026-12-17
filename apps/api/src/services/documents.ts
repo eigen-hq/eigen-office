@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
 import { and, eq, inArray, isNotNull, lt, max } from 'drizzle-orm';
-import { blankOdt, MarkdownDocument, OdtDocument, OdtError } from '@slider/odt';
+import { MarkdownDocument, OdtDocument, OdtError } from '@slider/odt';
 import {
   cloudAccessAtLeast,
   cloudNameSchema,
   isWriterMarkdown,
   movedAnchor,
-  WRITER_EXTENSION,
   WRITER_MARKDOWN_MIME,
   WRITER_MIME,
   WRITER_OPENS,
@@ -14,7 +13,6 @@ import {
   type Author,
   type CloudAccess,
   type CloudNode,
-  type CreateWriterDocumentInput,
   type WriterBlock,
   type WriterContent,
   type WriterDocument,
@@ -311,42 +309,6 @@ async function* once(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
 export interface NewFilePlace {
   parentId?: string;
   areaId?: string;
-}
-
-async function store(
-  deps: DocumentDeps,
-  userId: string,
-  workspaceId: string,
-  name: string,
-  bytes: Uint8Array,
-  place: NewFilePlace = {},
-  mimeType = WRITER_MIME,
-): Promise<WriterDocument> {
-  const ctx = await cloudContext(deps.db, workspaceId, userId);
-  if (!place.parentId && !place.areaId && looksOnly(ctx.role)) {
-    throw forbidden('Neue Dokumente legen Mitglieder und Admins des Workspace an.');
-  }
-  const result = await storeUpload(
-    deps,
-    userId,
-    workspaceId,
-    { name: cloudNameSchema.parse(name), keepBoth: true, ...place },
-    { data: once(bytes), size: bytes.byteLength, mimeType },
-  );
-  const [row] = await deps.db.select().from(cloudNodes).where(eq(cloudNodes.id, result.node.id));
-  if (!row) throw documentNotFound();
-  return documentDto(deps, ctx, row, result.node.access);
-}
-
-export async function createDocument(
-  deps: DocumentDeps,
-  userId: string,
-  input: CreateWriterDocumentInput,
-  place: NewFilePlace = {},
-): Promise<WriterDocument> {
-  const title = input.title ?? 'Neues Dokument';
-  const bytes = await blankOdt(deps.clock.now(), { title, template: input.template ?? 'plain' });
-  return store(deps, userId, input.workspaceId, `${title}.${WRITER_EXTENSION}`, bytes, place);
 }
 
 async function seqOf(deps: DocumentDeps, documentId: string): Promise<number> {

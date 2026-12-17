@@ -53,6 +53,8 @@ import {
   workspaces,
   userKept,
   attachments as attachmentRows,
+  userWords,
+  workspaceWords,
 } from '../src/db/schema';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
 import { hashToken } from '../src/auth/session';
@@ -585,23 +587,11 @@ describe('data export (BER-145)', () => {
       name: 'Vorstand.md',
       content: '# Vorstand',
     });
-    // The spell check's own words: the account's go into the export, the workspace's stay there.
-    const words = (path: string, init: { method?: string; json?: unknown } = {}) =>
-      ctx.request(path, { cookie: person.cookie, ...init });
-    const teach = (path: string, word: string) => words(path, { method: 'POST', json: { word } });
-    expect((await teach('/api/me/words', 'Slider-Deck')).status).toBe(200);
-    expect(await (await teach('/api/me/words', 'Slider-Deck')).json()).toEqual([
-      { word: 'Slider-Deck', createdAt: expect.any(String), addedBy: null },
-    ]);
-    expect((await teach('/api/me/words', 'zwei Wörter')).status).toBe(400);
-    const teamWords = `/api/workspaces/${ctx.workspaceId}/words`;
-    expect(await (await teach(teamWords, 'Quartalsziel')).json()).toEqual([
-      expect.objectContaining({ word: 'Quartalsziel', addedBy: 'Anna Schmidt' }),
-    ]);
-    expect(
-      await (await words(`${teamWords}?word=Quartalsziel`, { method: 'DELETE' })).json(),
-    ).toEqual([]);
-    expect((await teach(teamWords, 'Umsatzziel')).status).toBe(200);
+    // Own spelling words (from before): the account's go into the export, the workspace's stay there.
+    await ctx.deps.db.insert(userWords).values({ userId: person.user.id, word: 'Slider-Deck' });
+    await ctx.deps.db
+      .insert(workspaceWords)
+      .values({ workspaceId: ctx.workspaceId, word: 'Umsatzziel', addedById: person.user.id });
 
     // A call with Robert in their direct conversation, written down, with its notes.
     const turn = (userId: string, name: string, text: string) => ({

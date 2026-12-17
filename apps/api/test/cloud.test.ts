@@ -1,14 +1,13 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { HeadCovers, PageCover } from '@slider/shared/page';
+import { blankOdt } from '@slider/odt';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import JSZip from 'jszip';
 import {
-  applyDiagramChanges,
-  emptyDiagram,
   CHAT_FILES_FOLDER,
   CLOUD_TRASH_DAYS,
   CLOUD_TUS_PATH,
@@ -21,7 +20,6 @@ import {
   cloudNodeDetailSchema,
   cloudOverviewSchema,
   cloudPublicSchema,
-  writerDocumentSchema,
   type CloudArea,
   type CloudBatchResult,
   type CloudAgentDetail,
@@ -34,11 +32,6 @@ import {
   type CloudNodeDetail,
   type CloudShare,
   type CloudUploadResult,
-  type Diagram,
-  type DiagramAnswer,
-  type DiagramFile,
-  type DiagramOpened,
-  type DiagramSaved,
   type SenderChannel,
   type SenderHome,
   type SenderMessagePage,
@@ -57,10 +50,6 @@ import {
   attachments,
   blobDeletions,
   documentComments,
-  deckAccessGrants,
-  deckFolders,
-  decks,
-  instanceSettings,
   senderChannels,
   senderFiles,
   senderMessages,
@@ -71,10 +60,8 @@ import {
 import { sealText } from '../src/crypto/content-crypto';
 import { moveAgentChats } from '../src/db/move-agent-chats';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
-import { standAlone } from '../src/services/cloud/files';
 import { backfillPageNodes } from '../src/services/cloud/pages-backfill';
 import { createNote } from '../src/services/notes';
-import { placeOlderDecks } from '../src/services/deck-places';
 import { sweepCloud } from '../src/services/cloud';
 import { nextRun } from '../src/services/cloud-agent-repeat';
 import { askText, mustAsk, NEEDS_OK } from '../src/services/cloud-agent-asks';
@@ -465,11 +452,6 @@ describe('Cloud – the workspace’s files', () => {
         .map((node) => node.name)
         .sort(),
     ).toEqual(['Nord.pdf', 'Quartalsbericht.txt']);
-    // A PowerPoint file stays a plain file: not opened as a presentation, told what to do.
-    const powerPoint = await uploaded('Alt.pptx', new Uint8Array([0x50, 0x4b, 3, 4]));
-    const refusedDeck = await post(`/cloud/nodes/${powerPoint.node.id}/present`, {});
-    expect(refusedDeck.status).toBe(400);
-    expect(await refusedDeck.text()).toContain('als ODP (OpenDocument-Präsentation) oder PDF');
     expect(recent.nodes.every((node) => node.kind === 'file')).toBe(true);
     // The activity names what happened, a burst of uploads folded into one line.
     const activity = (await (
@@ -487,97 +469,8 @@ describe('Cloud – the workspace’s files', () => {
     );
     expect(activity.some((event) => event.kind === 'uploaded' && event.more > 0)).toBe(true);
 
-    // A diagram: a file of its own kind, drawn on and saved whole – drawing on a while is one
-    // version, two drawing at once both keep what they drew.
-    const madeDiagram = await post('/diagrams', {
-      workspaceId: ctx.workspaceId,
-      title: 'Ablauf',
-    });
-    expect(madeDiagram.status).toBe(201);
-    const drawing = (await madeDiagram.json()) as DiagramFile;
-    expect(drawing).toMatchObject({ fileName: 'Ablauf.diagram', title: 'Ablauf', canEdit: true });
-    const diagramNode = async () => (await list()).nodes.find((node) => node.id === drawing.id)!;
-    expect(await diagramNode()).toMatchObject({ fileType: 'diagram', versionCount: 1 });
-    // Its bytes are no page of ours: loaded, never shown.
-    expect((await content(drawing.id)).headers.get('Content-Disposition')).toMatch(/^attachment/);
-    expect((await ctx.request(`/api/diagrams/${first.node.id}`)).status).toBe(404);
-    const save = async (diagram: Diagram, baseVersionId: string | null, clientId = 'tab') => {
-      const res = await ctx.request(`/api/diagrams/${drawing.id}`, {
-        method: 'PUT',
-        json: { diagram, baseVersionId, clientId },
-      });
-      expect(res.status).toBe(200);
-      return (await res.json()) as DiagramSaved;
-    };
-    const one = applyDiagramChanges(emptyDiagram(), [
-      { type: 'add_box', id: 'ask', text: 'Anfrage' },
-    ]).diagram;
-    const two = applyDiagramChanges(one, [
-      { type: 'add_box', id: 'offer', text: 'Angebot' },
-      { type: 'connect', from: 'ask', to: 'offer' },
-    ]).diagram;
-    const firstSave = await save(one, drawing.versionId);
-    const drawnOn = await save(two, firstSave.versionId);
-    expect(drawnOn.joined).toBe(false);
-    expect(await diagramNode()).toMatchObject({ versionCount: 2 });
-    const openedDiagram = (await (
-      await ctx.request(`/api/diagrams/${drawing.id}`)
-    ).json()) as DiagramOpened;
-    expect(openedDiagram.diagram.nodes.map((node) => node.id)).toEqual(['ask', 'offer']);
-    expect(openedDiagram.file.versionId).toBe(drawnOn.versionId);
-    // Made with what it starts with (a diagram turned into a file): that is its first version.
-    const madeWith = (await (
-      await post('/diagrams', { workspaceId: ctx.workspaceId, title: 'Kopie', diagram: two })
-    ).json()) as DiagramFile;
-    const openedWith = (await (
-      await ctx.request(`/api/diagrams/${madeWith.id}`)
-    ).json()) as DiagramOpened;
-    expect(openedWith.diagram.edges).toHaveLength(1);
-    // Later, two at once on the same version: one adds a box, the other renames one.
-    ctx.clock.advance(11 * 60_000);
-    const added = applyDiagramChanges(two, [{ type: 'add_box', id: 'bill', text: 'Rechnung' }]);
-    await save(added.diagram, drawnOn.versionId, 'left');
-    const renamedBox = applyDiagramChanges(two, [
-      { type: 'change_box', id: 'ask', text: 'Anfrage per Mail' },
-    ]);
-    const joinedSave = await save(renamedBox.diagram, drawnOn.versionId, 'right');
-    expect(joinedSave.joined).toBe(true);
-    expect(joinedSave.diagram.nodes.map((node) => [node.id, node.text])).toEqual([
-      ['ask', 'Anfrage per Mail'],
-      ['offer', 'Angebot'],
-      ['bill', 'Rechnung'],
-    ]);
-    // „Was soll sich ändern?“: the AI's changes come back for the editor to apply as one step.
-    await post(`/workspaces/${ctx.workspaceId}/integrations/keys`, {
-      kind: 'ai',
-      provider: 'anthropic',
-      apiKey: 'sk-ant-api03-cloud-test-key-0000000000',
-    });
-    answers = [
-      () => ({
-        stop_reason: 'tool_use',
-        content: [
-          call('change_diagram', {
-            changes: [
-              { type: 'add_box', id: 'paid', text: 'Bezahlt?', shape: 'rhombus' },
-              { type: 'connect', from: 'bill', to: 'paid' },
-              { type: 'add_box', text: 'ohne id' },
-            ],
-            tidy: false,
-            note: 'Prüfung ergänzt.',
-          }),
-        ],
-      }),
-    ];
-    const asked = await ctx.request(`/api/diagrams/${drawing.id}/ask`, {
-      method: 'POST',
-      json: { prompt: 'Prüfe, ob bezahlt ist', diagram: joinedSave.diagram },
-    });
-    expect(asked.status).toBe(200);
-    const answer = (await asked.json()) as DiagramAnswer;
-    expect(answer).toMatchObject({ tidy: false, note: 'Prüfung ergänzt.' });
-    // The change without an id is left out; the rest stands.
-    expect(answer.changes.map((change) => change.type)).toEqual(['add_box', 'connect']);
+    // A diagram drawn in Cloud (a file of its own kind, kept as it is).
+    const drawing = (await uploaded('Ablauf.diagram', '{}')).node;
 
     // Pages from before „Seiten“ owned them get the mark once: a Startseite where the app made
     // one (an area's top), the page beside it – also one in the Papierkorb – and the diagram it
@@ -586,13 +479,7 @@ describe('Cloud – the workspace’s files', () => {
     // workspace alone once it has pages.
     const wiki = await area('Wiki');
     const sketches = await folder('Skizzen', { areaId: wiki.id });
-    const wikiDrawing = (await (
-      await post('/diagrams', {
-        workspaceId: ctx.workspaceId,
-        title: 'Ablauf',
-        parentId: sketches.id,
-      })
-    ).json()) as DiagramFile;
+    const wikiDrawing = (await uploaded('Ablauf.diagram', '{}', { parentId: sketches.id })).node;
     const oldHome = await uploaded(
       'Startseite.md',
       `Plan\n[[file:${wikiDrawing.id}|Ablauf.diagram]]\n[[file:${drawing.id}|Ablauf.diagram]]`,
@@ -647,13 +534,9 @@ describe('Cloud – the workspace’s files', () => {
     expect(home.node.app).toBe('pages');
     // A file never goes into „Seiten“'s folder, where nothing of the files would show it.
     expect((await upload('Rechnung.pdf', '%PDF', { path: 'Notizen' })).status).toBe(409);
-    const onPage = await post('/diagrams', {
-      workspaceId: ctx.workspaceId,
-      title: 'Skizze',
-      parentId: home.node.parentId,
-      app: 'pages',
-    });
-    const sketch = (await onPage.json()) as DiagramFile;
+    const sketch = (
+      await uploaded('Skizze.diagram', '{}', { parentId: home.node.parentId!, app: 'pages' })
+    ).node;
     const filesTop = await list();
     expect(names(filesTop)).not.toContain('Notizen');
     expect(names(await list({ app: 'pages' }))).toEqual(expect.arrayContaining(['Notizen']));
@@ -967,9 +850,6 @@ describe('Cloud – the workspace’s files', () => {
           call('delete', { items: [pitch.node.id] }),
           call('read_file', { file: note.node.id }),
           call('list_folder', { folder: made }),
-          // Slider's tools: she reads presentations, and changes none.
-          call('list_presentations', {}),
-          call('edit_slides', { presentation: 'any', instruction: 'Alles neu' }),
           // A whole plan is a change like each of its steps; the tree she sees, at any depth.
           call('apply_plan', { renames: [{ item: pitch.node.id, name: 'Meins.odp' }] }),
           call('list_tree', { area: sales.id }),
@@ -988,10 +868,8 @@ describe('Cloud – the workspace’s files', () => {
     expect(seen[2]).toMatch(/^ERROR /);
     expect(seen[3]).toContain('Pitch.odp');
     expect(seen.at(-1)).toMatch(/^ERROR /);
-    expect(seen[4]).not.toMatch(/^ERROR /);
-    expect(seen[5]).toContain('looks (and may comment)');
-    expect(seen[6]).toContain('looks (and may comment)');
-    expect(seen[7]).toMatch(
+    expect(seen[4]).toContain('looks (and may comment)');
+    expect(seen[5]).toMatch(
       /^Area „Vertrieb“, everything below \(2 folders and files\):\nfolder \S+ „Angebote“\n {2}file \S+ „Pitch\.odp“$/,
     );
     expect(names(await list({ folder: made }, anna.cookie))).toEqual(['Pitch.odp']);
@@ -1004,132 +882,20 @@ describe('Cloud – the workspace’s files', () => {
           call('move', { items: [pitch.node.id] }),
           call('move', { items: [pitch.node.id], area: sales.id }),
           call('delete', { items: [made, note.node.id] }),
-          // Presentations are made and changed through Slider, as the person – asked for in
-          // an area, made there.
-          call('create_presentation', { title: 'Aus dem Chat', area: sales.id }),
         ],
       }),
       (body) => {
         seen = results(body);
-        // A presentation is moved by its own id: its file moves (here: where it already is).
-        const made = /\(id ([^)\s]+)\)/.exec(seen[3] ?? '')?.[1] ?? '';
-        return {
-          stop_reason: 'tool_use',
-          content: [call('move', { items: [made], area: sales.id })],
-        };
-      },
-      (body) => {
-        movedDeck = results(body);
         // An answer the limit cut off says so.
         return { stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Zurück' }] };
       },
     ];
-    let movedDeck: string[] = [];
     const back = await chat('Zurück damit', {}, anna.cookie);
-    expect(movedDeck.at(-1)).toBe('Moved: 1.');
-    expect(names(await list({ area: sales.id }, anna.cookie))).toContain('Aus dem Chat.odp');
     expect(back.text).toBe('Zurück\n\n(Antwort wurde abgeschnitten)');
     expect(seen[0]).toMatch(/^ERROR Say where to/);
     expect(seen[1]).toBe('Moved: 1.');
-    expect(seen[3]).toMatch(/Aus dem Chat.*\(id .*It lies where it was to go\./s);
-    // What it does in Slider is told as such: the page shows Slider's mark beside it.
-    expect(
-      back.events.filter((event) => event.type === 'reading').map((event) => event.app),
-    ).toEqual([undefined, undefined, undefined, 'slider', undefined]);
-    // The AI on Slider's start runs the same way, with Slider's own tools held to the workspace:
-    // it lists, and tells the page what its list should show.
-    // Her own agent's „Anweisungen“ and memory go with her AI into the apps.
-    const annaOwn = (await (
-      await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/agents/own`, {
-        method: 'POST',
-        cookie: anna.cookie,
-      })
-    ).json()) as CloudAgentDetail;
-    await ctx.request(`/api/cloud/agents/${annaOwn.id}/instructions`, {
-      method: 'PUT',
-      json: { instructions: 'Kurz bitte.' },
-      cookie: anna.cookie,
-    });
-    let homeSystem = '';
-    answers = [
-      (body) => {
-        homeSystem = JSON.stringify(body.system);
-        return {
-          stop_reason: 'tool_use',
-          content: [
-            call('list_presentations', {}),
-            call('show_in_list', { query: 'Pitch' }),
-            call('list_folder', {}),
-            // The person's to-dos as in Cloud's panel.
-            call('list_todos', {}),
-            call('memory', { command: 'create', path: '/memories/start.md', file_text: 'Pitch' }),
-          ],
-        };
-      },
-      (body) => {
-        seen = results(body);
-        return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Gefunden.' }] };
-      },
-    ];
-    const start = await ctx.request(`/api/workspaces/${ctx.workspaceId}/chat`, {
-      method: 'POST',
-      json: { text: 'Zeig mir den Pitch' },
-      cookie: anna.cookie,
-    });
-    expect(start.status).toBe(200);
-    const told = await start.text();
-    expect(told).toContain('{"type":"filter","query":"Pitch"}');
-    expect(told).toContain('Gefunden.');
-    expect(seen[0]).not.toMatch(/^ERROR/);
-    expect(seen[1]).toBe('The list shows what matches „Pitch“.');
-    expect(seen[2]).toBe('ERROR No tool "list_folder".');
-    expect(seen[3]).toContain('Rechnung Müller prüfen');
-    expect(seen[4]).toBe('File created successfully at: /memories/start.md');
-    expect(homeSystem).toContain('<instructions>\\nKurz bitte.\\n</instructions>');
-    const ownNow = (await (
-      await ctx.request(`/api/cloud/agents/${annaOwn.id}`, { cookie: anna.cookie })
-    ).json()) as CloudAgentDetail;
-    expect(ownNow.memories.map((each) => each.path)).toEqual(['/memories/start.md']);
-    // Shared while her chat runs, its memory is no longer hers alone: refused from then on.
-    answers = [
-      async () => {
-        await ctx.request(`/api/cloud/agents/${annaOwn.id}`, {
-          method: 'PATCH',
-          json: { shared: true },
-          cookie: anna.cookie,
-        });
-        return {
-          stop_reason: 'tool_use',
-          content: [call('memory', { command: 'create', path: '/memories/x.md', file_text: 'X' })],
-        };
-      },
-      (body) => {
-        seen = results(body);
-        return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Gut.' }] };
-      },
-    ];
-    await (
-      await ctx.request(`/api/workspaces/${ctx.workspaceId}/chat`, {
-        method: 'POST',
-        json: { text: 'Merk dir X' },
-        cookie: anna.cookie,
-      })
-    ).text();
-    expect(seen).toEqual([
-      expect.stringMatching(/^ERROR Not now: the person’s own agent was shared/),
-    ]);
     // (A new minute for the orders that follow: the AI's limit per minute.)
     ctx.clock.advance(60_000);
-    await ctx.request(`/api/cloud/agents/${annaOwn.id}`, { method: 'DELETE', cookie: anna.cookie });
-    expect(
-      (
-        await ctx.request(`/api/workspaces/${crypto.randomUUID()}/chat`, {
-          method: 'POST',
-          json: { text: 'Hallo' },
-          cookie: anna.cookie,
-        })
-      ).status,
-    ).toBe(404);
     // „Agenten“: an order worked on in the background, as the person who gave it. What it writes
     // lies on its desk – the files stay as they are until that person takes it over. Everyone in
     // the workspace reads along; only she writes on and takes over.
@@ -1145,7 +911,6 @@ describe('Cloud – the workspace’s files', () => {
           call('change_file', { file: plan.node.id, content: 'neu' }),
           call('write_file', { name: 'Bild.png', content: 'x', own: true }),
           call('change_file', { file: pitch.node.id, content: 'x' }),
-          call('list_presentations', {}),
           call('list_desk', {}),
         ],
       }),
@@ -1160,8 +925,7 @@ describe('Cloud – the workspace’s files', () => {
     await ctx.deps.background?.idle();
     expect(seen[2]).toMatch(/^ERROR Only text files/);
     expect(seen[3]).toMatch(/^ERROR Only text files/);
-    expect(seen[4]).not.toMatch(/^ERROR/);
-    expect(seen[5]).toContain('Bericht.md');
+    expect(seen[4]).toContain('Bericht.md');
     // What is sent to an agent lies in Cloud too – an area's agent's in the area's „Chat-Dateien“.
     const chatArea = await area('Chatablage', { visibility: 'members' }, anna.cookie);
     const form = new FormData();
@@ -1365,21 +1129,7 @@ describe('Cloud – the workspace’s files', () => {
     expect(read.chats.map((each) => [each.id, each.title, each.startedBy.name])).toEqual([
       [agentId, 'Schreib einen Bericht', 'Anna'],
     ]);
-    // What it works on says so in the files, to all who see the agent: a file it changed, and a
-    // presentation's file (here as from before, when it worked on a copy).
-    const [worked] = await ctx.deps.db
-      .select()
-      .from(decks)
-      .where(and(eq(decks.workspaceId, ctx.workspaceId), isNotNull(decks.cloudNodeId)));
-    await ctx.deps.db.insert(cloudAgentFiles).values({
-      id: 'desk-copy',
-      agentId,
-      kind: 'deck-change',
-      name: 'Kopie',
-      content: '',
-      deckId: worked?.id,
-      originalDeckId: worked?.id,
-    });
+    // What it works on says so in the files, to all who see the agent: a file it changed.
     const agentsOn = async (nodeId: string | null | undefined, cookie: string) =>
       (
         (await (
@@ -1399,13 +1149,8 @@ describe('Cloud – the workspace’s files', () => {
       text: '',
       waiting: [],
     });
-    expect([
-      await agentsOn(plan.node.id, anna.cookie),
-      await agentsOn(worked?.cloudNodeId, anna.cookie),
-      await agentsOn(worked?.cloudNodeId, vera.cookie),
-    ]).toEqual([[working], [working], [working]]);
+    expect(await agentsOn(plan.node.id, anna.cookie)).toEqual([working]);
     runs.delete(agentId);
-    await ctx.deps.db.delete(cloudAgentFiles).where(eq(cloudAgentFiles.id, 'desk-copy'));
     expect(
       read.chats[0]?.messages.map((each) => [each.role, each.text, each.state, each.author?.name]),
     ).toEqual([
@@ -2296,19 +2041,16 @@ describe('Cloud – the workspace’s files', () => {
       { label: 'Liest die Nachrichten', app: 'sender', failed: false },
     ]);
     let toldBefore = '';
-    // Writer: a document of Anna's it changes, one it writes itself.
-    const protocol = writerDocumentSchema.parse(
-      await (
-        await ctx.request('/api/documents', {
-          method: 'POST',
-          json: { workspaceId: ctx.workspaceId, title: 'Protokoll' },
-          cookie: anna.cookie,
-        })
-      ).json(),
-    );
-    let notiz = '';
+    // A document of Anna's it changes.
+    const protocol = (
+      await uploaded(
+        'Protokoll.odt',
+        await blankOdt(new Date(), { title: 'Protokoll' }),
+        {},
+        anna.cookie,
+      )
+    ).node;
     let wrote: string[] = [];
-    let drew: string[] = [];
     const paragraph = (read = '') => /<p id="([^"]+)"/.exec(read)?.[1] ?? '';
     let toolsSent: { name: string; type?: string; defer_loading?: boolean }[] = [];
     answers = [
@@ -2333,55 +2075,17 @@ describe('Cloud – the workspace’s files', () => {
         byItself = results(body);
         return {
           stop_reason: 'tool_use',
-          content: [
-            call('create_document', { title: 'Notiz', text: 'Erste Zeile' }),
-            call('read_document', { document: protocol.id }),
-            call('create_diagram', {
-              title: 'Ablauf',
-              changes: [
-                { type: 'add_box', id: 'ask', text: 'Anfrage' },
-                { type: 'add_box', id: 'offer', text: 'Angebot', shape: 'pill' },
-                { type: 'connect', from: 'ask', to: 'offer', label: 'passt' },
-                { type: 'connect', from: 'ask', to: 'ghost' },
-              ],
-            }),
-          ],
+          content: [call('read_document', { document: protocol.id })],
         };
       },
       (body) => {
-        const [made, read, drawn] = results(body);
-        notiz = /\(document id ([^)\s]+)\)/.exec(made ?? '')?.[1] ?? '';
-        const diagram = /\(diagram id ([^)\s]+)\)/.exec(drawn ?? '')?.[1] ?? '';
-        drew = [drawn ?? ''];
+        const [read] = results(body);
         return {
           stop_reason: 'tool_use',
           content: [
-            call('read_document', { document: notiz }),
             call('edit_document', {
               document: protocol.id,
               changes: [{ action: 'replace', id: paragraph(read), text: 'Vom Agenten' }],
-            }),
-            call('edit_diagram', {
-              diagram,
-              changes: [{ type: 'change_box', id: 'ask', text: 'Kundenanfrage' }],
-            }),
-            call('edit_diagram', {
-              diagram,
-              changes: [{ type: 'delete_box', id: 'nobody' }],
-            }),
-            call('read_diagram', { diagram }),
-          ],
-        };
-      },
-      (body) => {
-        const [read, , ...diagramSaid] = results(body);
-        drew = [...drew, ...diagramSaid];
-        return {
-          stop_reason: 'tool_use',
-          content: [
-            call('edit_document', {
-              document: notiz,
-              changes: [{ action: 'replace', id: paragraph(read), text: 'Zweite Zeile' }],
             }),
           ],
         };
@@ -2417,28 +2121,14 @@ describe('Cloud – the workspace’s files', () => {
     expect([
       toolNamed('create_todo')?.defer_loading,
       toolNamed('read_conversation')?.defer_loading,
-      toolNamed('create_diagram')?.defer_loading,
-    ]).toEqual([true, true, true]);
-    // Writer documents like files: what it wrote or changed is on its desk, taken back from there –
-    // a new one into the trash, a changed one to its version from before.
-    expect(wrote).toEqual([expect.stringMatching(/^Written into „Notiz“/)]);
-    // Diagrams the same: drawn at once with what could be drawn (what could not is said), the
-    // line that shows it on a page given; a change that changes nothing makes no version.
-    const drawnId = /\(diagram id ([^)\s]+)\)/.exec(drew[0] ?? '')?.[1];
-    expect(drew).toEqual([
-      expect.stringMatching(/^Created „Ablauf“ .* with 2 boxes and 1 arrows/),
-      expect.stringMatching(/^Changed „Ablauf“ – 2 boxes and 1 arrows now/),
-      expect.stringMatching(/^Nothing changed in „Ablauf“\.\nNot done: /),
-      expect.stringContaining('Kundenanfrage'),
-    ]);
-    expect(drew[0]).toContain(`[[file:${drawnId}|Ablauf.diagram]]`);
-    expect(drew[0]).toMatch(/Not done: .*ghost/);
+    ]).toEqual([true, true]);
+    // Documents like files: what it changed is on its desk, taken back from there – to its
+    // version from before.
+    expect(wrote).toEqual([expect.stringMatching(/^Written into „Protokoll“/)]);
     const writerDesk = (await agentOf(agentId, anna.cookie)).files.filter((each) =>
-      /\.(odt|diagram)$/.test(each.name),
+      /\.odt$/.test(each.name),
     );
-    expect(writerDesk.map((each) => [each.name, each.kind, each.undoable]).sort()).toEqual([
-      ['Ablauf.diagram', 'new', true],
-      ['Notiz.odt', 'new', true],
+    expect(writerDesk.map((each) => [each.name, each.kind, each.undoable])).toEqual([
       ['Protokoll.odt', 'change', true],
     ]);
     for (const each of writerDesk)
@@ -3229,10 +2919,7 @@ describe('Cloud – the workspace’s files', () => {
       (await ctx.request(`/api/cloud/agents/${agentId}`, { cookie: outsider.cookie })).status,
     ).toBe(404);
     expect((await ctx.request(`/api${agentsUrl}`, { cookie: outsider.cookie })).status).toBe(404);
-    expect(names(await list({ area: sales.id }, anna.cookie))).toEqual([
-      'Aus dem Chat.odp',
-      'Pitch.odp',
-    ]);
+    expect(names(await list({ area: sales.id }, anna.cookie))).toEqual(['Pitch.odp']);
     expect((await content(pitch.node.id, { cookie: vera.cookie })).status).toBe(200);
     expect(
       (
@@ -3243,67 +2930,13 @@ describe('Cloud – the workspace’s files', () => {
         })
       ).status,
     ).toBe(403);
-    // Opened in Slider it is a presentation the area's people see – and only its owner once the
-    // file lies in her own files, until it is back.
-    const shown = (await (
-      await post(`/cloud/nodes/${pitch.node.id}/present`, {}, anna.cookie)
-    ).json()) as { id: string; restricted: boolean };
-    const seenByVera = async () =>
-      (await ctx.request(`/api/decks/${shown.id}`, { cookie: vera.cookie })).status;
-    expect([shown.restricted, await seenByVera()]).toEqual([false, 200]);
-    // „Verschieben …“ in Slider moves that file.
-    const placed = await ctx.request(`/api/decks/${shown.id}/place`, {
-      method: 'PUT',
-      json: { areaId: null },
-      cookie: anna.cookie,
-    });
-    expect([placed.status, await seenByVera()]).toEqual([200, 404]);
-    expect((await list({}, anna.cookie)).nodes.map((node) => node.id)).toContain(pitch.node.id);
-    await post('/cloud/nodes/move', { ids: [pitch.node.id], areaId: sales.id }, anna.cookie);
-    expect(await seenByVera()).toBe(200);
-    // „Zugriff einschränken“ in Slider says where it lies, too: only oneself – one's own files;
-    // chosen people – there, shared with them; everyone – the workspace's own area.
-    const restrict = (restricted: boolean) =>
-      ctx.request(`/api/decks/${shown.id}/access`, {
-        method: 'PUT',
-        json: { restricted, userIds: [] },
-        cookie: anna.cookie,
-      });
-    expect([(await restrict(true)).status, await seenByVera()]).toEqual([200, 404]);
-    const placeOf = async () =>
-      (
-        await ctx.deps.db
-          .select({ areaId: cloudNodes.areaId, ownerId: cloudNodes.ownerId })
-          .from(cloudNodes)
-          .where(eq(cloudNodes.id, pitch.node.id))
-      )[0];
-    expect(await placeOf()).toEqual({ areaId: null, ownerId: anna.user.id });
-    const withVera = await ctx.request(`/api/decks/${shown.id}/access`, {
-      method: 'PUT',
-      json: { restricted: true, userIds: [vera.user.id] },
-      cookie: anna.cookie,
-    });
-    expect([withVera.status, await seenByVera()]).toEqual([200, 200]);
-    expect((await placeOf())?.areaId).toBeNull();
-    expect(names(await list({ scope: 'shared' }, vera.cookie))).toContain('Pitch.odp');
-    // Unsharing the file in Cloud closes the presentation again.
-    const [toVera] = await ctx.deps.db
-      .select({ id: cloudShares.id })
-      .from(cloudShares)
-      .where(eq(cloudShares.nodeId, pitch.node.id));
-    await ctx.request(`/api/cloud/shares/${toVera?.id}`, { method: 'DELETE', cookie: anna.cookie });
-    expect(await seenByVera()).toBe(404);
-    expect([(await restrict(false)).status, await seenByVera()]).toEqual([200, 200]);
     // The workspace itself is an area too: called as it is, everyone in it its people; not
     // deleted, not renamed, nobody named for it – and an area under it stands at the top.
     const cloudNow = async () =>
       (await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`)).json()) as CloudHome;
     const rootArea = (await cloudNow()).areas.find((area) => area.root);
-    // Open to everyone, it lies in the workspace's own area – no „Entwürfe“ besides it.
-    expect([
-      (await placeOf())?.areaId,
-      (await cloudNow()).areas.some((area) => area.name === 'Entwürfe'),
-    ]).toEqual([rootArea?.id, false]);
+    // No „Entwürfe“ besides it.
+    expect((await cloudNow()).areas.some((area) => area.name === 'Entwürfe')).toBe(false);
     const [workspaceRow] = await ctx.deps.db
       .select({ name: workspaces.name })
       .from(workspaces)
@@ -3350,190 +2983,6 @@ describe('Cloud – the workspace’s files', () => {
       .set({ name: workspaceRow?.name ?? '' })
       .where(eq(workspaces.id, ctx.workspaceId));
     await post('/cloud/nodes/move', { ids: [pitch.node.id], areaId: sales.id }, anna.cookie);
-    expect(await seenByVera()).toBe(200);
-    // Ben may change the area, not Anna's presentation: he sorts it into a folder there, but
-    // takes it nowhere else – not into an area for his people, not into the workspace's – and
-    // deletes it not, not even with his folder. As in Slider, that is Anna's and the admins'.
-    const skippedOf = async (res: Response) =>
-      ((await res.json()) as CloudBatchResult).skipped.map((each) => each.reason);
-    const bensOnly = await area('Nur Ben', { visibility: 'members' }, ben.cookie);
-    const bensBox = await folder('Bens Mappe', { areaId: sales.id }, ben.cookie);
-    const refused = [
-      ...(await skippedOf(
-        await post('/cloud/nodes/move', { ids: [pitch.node.id], areaId: bensOnly.id }, ben.cookie),
-      )),
-      ...(await skippedOf(
-        await post('/cloud/nodes/move', { ids: [pitch.node.id], areaId: rootArea?.id }, ben.cookie),
-      )),
-      ...(await skippedOf(await post('/cloud/nodes/trash', { ids: [pitch.node.id] }, ben.cookie))),
-    ];
-    expect(refused).toEqual([
-      expect.stringMatching(/^„Pitch.odp“ verschieben oder löschen nur die Person/),
-      expect.stringMatching(/^„Pitch.odp“ verschieben/),
-      expect.stringMatching(/^„Pitch.odp“ verschieben/),
-    ]);
-    expect(
-      await skippedOf(
-        await post('/cloud/nodes/move', { ids: [pitch.node.id], parentId: bensBox.id }, ben.cookie),
-      ),
-    ).toEqual([]);
-    expect(
-      await skippedOf(await post('/cloud/nodes/trash', { ids: [bensBox.id] }, ben.cookie)),
-    ).toEqual([expect.stringMatching(/^In „Bens Mappe“ liegt eine Präsentation/)]);
-    // In Slider's trash already, it holds his folder up no more – it comes back from there on
-    // its own. Gone for good it would go along: that stays Anna's.
-    const deckDelete = (method: 'DELETE' | 'POST') =>
-      ctx.request(`/api/decks/${shown.id}${method === 'POST' ? '/restore' : ''}`, {
-        method,
-        cookie: anna.cookie,
-      });
-    await deckDelete('DELETE');
-    expect([
-      await skippedOf(await post('/cloud/nodes/trash', { ids: [bensBox.id] }, ben.cookie)),
-      await skippedOf(await post('/cloud/nodes/purge', { ids: [bensBox.id] }, ben.cookie)),
-    ]).toEqual([[], [expect.stringMatching(/^In „Bens Mappe“ liegt eine Präsentation/)]]);
-    await deckDelete('POST');
-    await post('/cloud/nodes/move', { ids: [pitch.node.id], areaId: sales.id }, anna.cookie);
-    // Deleted by Anna in an area Ben manages: gone for good only by her or an admin.
-    const bensShelf = await area('Bens Regal', {}, ben.cookie);
-    await post('/cloud/nodes/move', { ids: [pitch.node.id], areaId: bensShelf.id }, anna.cookie);
-    await post('/cloud/nodes/trash', { ids: [pitch.node.id] }, anna.cookie);
-    expect(
-      await skippedOf(await post('/cloud/nodes/purge', { ids: [pitch.node.id] }, ben.cookie)),
-    ).toEqual([expect.stringMatching(/^„Pitch.odp“ verschieben oder löschen nur/)]);
-    // Emptying the trash, he leaves it there – and is told so.
-    expect(
-      await (await post(`/workspaces/${ctx.workspaceId}/cloud/trash/empty`, {}, ben.cookie)).json(),
-    ).toMatchObject({
-      purged: 1,
-      skipped: [
-        { name: 'Pitch.odp', reason: expect.stringMatching(/verschieben oder löschen nur/) },
-      ],
-    });
-    await post('/cloud/nodes/restore', { ids: [pitch.node.id] }, anna.cookie);
-    await post('/cloud/nodes/move', { ids: [pitch.node.id], areaId: sales.id }, anna.cookie);
-    expect([await seenByVera(), (await placeOf())?.areaId]).toEqual([200, sales.id]);
-    for (const each of [bensOnly, bensShelf])
-      await ctx.request(`/api/cloud/areas/${each.id}`, { method: 'DELETE', cookie: ben.cookie });
-    // The area for its people only from now on: so is the presentation; open again, open again.
-    const visibility = (value: string) =>
-      ctx.request(`/api/cloud/areas/${sales.id}`, { method: 'PATCH', json: { visibility: value } });
-    const restricted = async () =>
-      ((await (await ctx.request(`/api/decks/${shown.id}`)).json()) as { restricted: boolean })
-        .restricted;
-    expect([(await visibility('members')).status, await restricted()]).toEqual([200, true]);
-    expect([(await visibility('workspace')).status, await restricted()]).toEqual([200, false]);
-    // One trash for both apps. Deleted in Slider, its file lies in „Gelöscht“; brought back
-    // there, the presentation is back – and the other way round.
-    const deckSeen = async () =>
-      (await ctx.request(`/api/decks/${shown.id}`, { cookie: anna.cookie })).status;
-    const fileSeen = async () => (await content(pitch.node.id, { cookie: anna.cookie })).status;
-    expect(
-      (await ctx.request(`/api/decks/${shown.id}`, { method: 'DELETE', cookie: anna.cookie }))
-        .status,
-    ).toBeLessThan(300);
-    expect([await deckSeen(), await fileSeen()]).toEqual([404, 404]);
-    expect(names(await list({ scope: 'trash' }, anna.cookie))).toContain('Pitch.odp');
-    await post('/cloud/nodes/restore', { ids: [pitch.node.id] }, anna.cookie);
-    expect([await deckSeen(), await fileSeen()]).toEqual([200, 200]);
-    await post('/cloud/nodes/trash', { ids: [pitch.node.id] }, anna.cookie);
-    expect([await deckSeen(), await fileSeen()]).toEqual([404, 404]);
-    await ctx.request(`/api/decks/${shown.id}/restore`, { method: 'POST', cookie: anna.cookie });
-    expect([await deckSeen(), await fileSeen()]).toEqual([200, 200]);
-    const anew = { id: shown.id };
-    // Restricted by an admin, not its owner: its file leaves the area all the same – into its
-    // owner's own files.
-    const byAdmin = (restricted: boolean) =>
-      ctx.request(`/api/decks/${anew.id}/access`, {
-        method: 'PUT',
-        json: { restricted, userIds: [] },
-      });
-    const pitchPlace = async () => {
-      const [node] = await ctx.deps.db
-        .select()
-        .from(cloudNodes)
-        .where(eq(cloudNodes.id, pitch.node.id));
-      return [node?.areaId ?? null, node?.ownerId];
-    };
-    expect([(await byAdmin(true)).status, await pitchPlace()]).toEqual([200, [null, anna.user.id]]);
-    await byAdmin(false);
-    await post('/cloud/nodes/move', { ids: [pitch.node.id], areaId: sales.id }, anna.cookie);
-    // A presentation from before Cloud, in one of Slider's own folders of then: at the server's
-    // start it gets its place once – open to all in the workspace's area, restricted in its owner's own
-    // files, shared with whom it is open to –, in a folder named as its was.
-    await ctx.deps.db.insert(deckFolders).values({
-      id: 'old-folder',
-      workspaceId: ctx.workspaceId,
-      name: 'Kunden',
-    });
-    const asBefore = (restrictedAt: Date | null) =>
-      ctx.deps.db
-        .update(decks)
-        .set({ cloudNodeId: null, folderId: 'old-folder', restrictedAt })
-        .where(eq(decks.id, anew.id));
-    const oldPlaces: string[] = [];
-    const olderPlace = async () => {
-      const [deck] = await ctx.deps.db.select().from(decks).where(eq(decks.id, anew.id));
-      const [node] = await ctx.deps.db
-        .select()
-        .from(cloudNodes)
-        .where(eq(cloudNodes.id, deck?.cloudNodeId ?? ''));
-      const [parent] = await ctx.deps.db
-        .select()
-        .from(cloudNodes)
-        .where(eq(cloudNodes.id, node?.parentId ?? ''));
-      oldPlaces.push(node?.id ?? '', parent?.id ?? '');
-      // One file, the presentation's: its place points at it – no copy, nothing counted twice –
-      // and reads as it.
-      const [version] = await ctx.deps.db
-        .select()
-        .from(cloudVersions)
-        .where(eq(cloudVersions.id, node?.currentVersionId ?? ''));
-      expect([
-        version?.storageKey.startsWith(`decks/${anew.id}/`),
-        (await content(node?.id ?? '', { cookie: anna.cookie })).status,
-      ]).toEqual([true, 200]);
-      return [
-        node?.areaId ?? null,
-        node?.ownerId ?? null,
-        parent?.name,
-        deck?.restrictedAt !== null,
-      ];
-    };
-    await asBefore(null);
-    await ctx.deps.background?.idle();
-    const usedBefore = await workspaceStorageUsage(ctx.deps.db, ctx.workspaceId);
-    expect([await placeOlderDecks(ctx.deps), await placeOlderDecks(ctx.deps)]).toEqual([1, 0]);
-    expect(await olderPlace()).toEqual([rootArea?.id, anna.user.id, 'Kunden', false]);
-    expect(await workspaceStorageUsage(ctx.deps.db, ctx.workspaceId)).toEqual(usedBefore);
-    await ctx.deps.db.delete(instanceSettings);
-    await asBefore(new Date());
-    await ctx.deps.db
-      .insert(deckAccessGrants)
-      .values({ deckId: anew.id, workspaceId: ctx.workspaceId, userId: vera.user.id });
-    const seenAnew = async () =>
-      (await ctx.request(`/api/decks/${anew.id}`, { cookie: vera.cookie })).status;
-    expect([await placeOlderDecks(ctx.deps), await seenAnew()]).toEqual([1, 200]);
-    expect(await olderPlace()).toEqual([null, anna.user.id, 'Kunden', true]);
-    expect(names(await list({ scope: 'shared' }, vera.cookie))).toContain('Pitch.odp');
-    // Back to where it stood, for what follows.
-    await ctx.deps.db.delete(deckAccessGrants).where(eq(deckAccessGrants.deckId, anew.id));
-    await ctx.deps.db
-      .update(decks)
-      .set({ cloudNodeId: pitch.node.id, folderId: null, restrictedAt: null })
-      .where(eq(decks.id, anew.id));
-    // Parted from its presentation the file stands alone: its own bytes, the same ones.
-    const parted = oldPlaces.at(-2) ?? '';
-    await standAlone(ctx.deps, parted);
-    const own = await ctx.deps.db
-      .select()
-      .from(cloudVersions)
-      .where(eq(cloudVersions.nodeId, parted));
-    expect([
-      own.length > 0 && own.every((each) => !each.storageKey.startsWith('decks/')),
-      (await content(parted, { cookie: anna.cookie })).status,
-    ]).toEqual([true, 200]);
-    await ctx.deps.db.delete(cloudNodes).where(inArray(cloudNodes.id, oldPlaces));
 
     // An area only for its people: the others don't even learn it exists.
     const board = await area('Geschäftsführung', { visibility: 'members', color: 'yellow' });

@@ -3,11 +3,9 @@ import { createMiddleware } from 'hono/factory';
 import { streamSSE } from 'hono/streaming';
 import {
   createWriterAiProposalInputSchema,
-  createWriterDocumentInputSchema,
   stockOrientationSchema,
   type WriterAiAsk,
   type WriterAiProposal,
-  type WriterDocument,
   type WriterOpened,
   type WriterTools,
 } from '@slider/shared';
@@ -42,7 +40,6 @@ import { stockPageOf } from '../services/stock-photos';
 import {
   documentTools,
   searchDocumentPhotos,
-  createDocument,
   documentOf,
   documentPicture,
   DocumentLive,
@@ -138,11 +135,6 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
 
   return (
     new Hono<ViewerEnv>()
-      .post('/documents', viewer, async (c) => {
-        const input = await readJson(c, createWriterDocumentInputSchema);
-        const place = { parentId: input.parentId, areaId: input.areaId };
-        return c.json<WriterDocument>(await createDocument(deps, user(c), input, place), 201);
-      })
       .get('/documents/:documentId', viewer, async (c) => {
         c.header('Cache-Control', 'private, no-store');
         return c.json<WriterOpened>(await openDocument(deps, user(c), c.req.param('documentId')));
