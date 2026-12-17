@@ -238,11 +238,13 @@ export function InkPalette({ editor }: { editor: Editor }) {
           />
         </>
       )}
+      {/* The eraser's ways and the sizes in 28px segments as the tools': the row stays 36 high
+          whatever tool is picked, the page under it stays put. */}
       {tool === 'eraser' && (
         <>
           <ToolbarDivider />
           <SegmentedControl
-            bare
+            bare="pill"
             size="sm"
             label="Radieren"
             segments={ERASER_MODES}
@@ -255,7 +257,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
         <>
           <ToolbarDivider />
           <SegmentedControl
-            bare
+            bare="pill"
             size="sm"
             iconOnly
             label="Stärke"
