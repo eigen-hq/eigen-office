@@ -138,9 +138,15 @@ export {
   GridListDragHandle,
   GridListDropIndicator,
   GridListItem,
+  gridSelectionProps,
+  SELECT_ID,
   useDragAndDrop,
+  useGridSelection,
+  type DropItem,
   type GridListItemProps,
   type GridListProps,
+  type GridSelection,
+  type Selection,
 } from './GridList';
 export {
   Autocomplete,
