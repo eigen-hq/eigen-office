@@ -27,7 +27,9 @@ import {
   type TodoChange,
   type TodoInput,
   type TodoMilestone,
+  type TodoPriority,
   type TodoProject,
+  type TodoStatus,
 } from '@slider/shared';
 import {
   createContext,
@@ -84,6 +86,7 @@ import { Composer, ROW_MENU_CLASS, useRowMenu, useSenderOrNull } from '@/feature
 import { RichText } from '../chat/rich-text';
 import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces';
 import {
+  Autocomplete,
   AutosizeTextarea,
   Avatar,
   Button,
@@ -93,10 +96,13 @@ import {
   GlassPanel,
   Icon,
   IconButton,
+  type IconName,
   LoadingState,
+  ListBox,
+  ListBoxItem,
+  ListBoxSection,
+  ListBoxSeparator,
   MenuDivider,
-  MenuHeading,
-  MenuItem,
   PopoverPanel,
   SegmentedControl,
   SidePanel,
@@ -617,25 +623,27 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
       )}
     >
       {(close) => (
-        <div className="-m-1 flex max-h-80 flex-col overflow-y-auto p-1">
-          <MenuItem icon="flag" selected={!name} onClick={() => pick(null, close)}>
-            Alle Meilensteine
-          </MenuItem>
-          <MenuDivider />
+        <PickList
+          label="Meilensteine"
+          picked={[filter.milestone?.id ?? (filter.without ? NO_MILESTONE : NONE)]}
+          onPick={(id) => pick(id === NONE ? null : id, close)}
+        >
+          <PickItem id={NONE} label="Alle Meilensteine" icon="flag" />
+          <ListBoxSeparator />
           {places.map((place) => {
             const here = milestones.filter((milestone) => placeOf(milestone) === place);
             return (
-              <div key={place} className="flex flex-col">
-                {places.length > 1 && here[0] && (
-                  <MenuHeading className="truncate normal-case">{titleOf(here[0])}</MenuHeading>
-                )}
+              <ListBoxSection
+                key={place}
+                title={places.length > 1 && here[0] ? titleOf(here[0]) : undefined}
+              >
                 {here.map((milestone) => (
-                  <MenuItem
+                  <PickItem
                     key={milestone.id}
-                    icon="flag"
-                    selected={filter.milestone?.id === milestone.id}
-                    truncate
+                    id={milestone.id}
+                    label={milestone.name}
                     title={milestone.name}
+                    icon="flag"
                     trailing={
                       milestone.dueOn && (
                         <span className="text-xs text-fg-subtle tabular-nums">
@@ -643,19 +651,14 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
                         </span>
                       )
                     }
-                    onClick={() => pick(milestone.id, close)}
-                  >
-                    {milestone.name}
-                  </MenuItem>
+                  />
                 ))}
-              </div>
+              </ListBoxSection>
             );
           })}
-          <MenuDivider />
-          <MenuItem icon="flag" selected={filter.without} onClick={() => pick(NO_MILESTONE, close)}>
-            Ohne Meilenstein
-          </MenuItem>
-        </div>
+          <ListBoxSeparator />
+          <PickItem id={NO_MILESTONE} label="Ohne Meilenstein" icon="flag" />
+        </PickList>
       )}
     </HeaderPopover>
   );
@@ -848,23 +851,24 @@ function AppTaskRow({
           className="relative z-(--z-raised)"
           trigger={<StatusMark status={status} />}
         >
-          {(close) =>
-            APP_TASK_STATUSES.map((each) => (
-              <MenuItem
-                key={each}
-                role="menuitemradio"
-                aria-checked={status === each}
-                icon={<StatusMark status={each} />}
-                selected={status === each}
-                onClick={() => {
-                  close();
-                  if (each !== status) onProgress(each);
-                }}
-              >
-                {TODO_STATUS_LABELS[each]}
-              </MenuItem>
-            ))
-          }
+          {(close) => (
+            <PickList
+              label="Status"
+              picked={[status]}
+              onPick={pickOne(close, status, (each) =>
+                onProgress(each as (typeof APP_TASK_STATUSES)[number]),
+              )}
+            >
+              {APP_TASK_STATUSES.map((each) => (
+                <PickItem
+                  key={each}
+                  id={each}
+                  label={TODO_STATUS_LABELS[each]}
+                  icon={<StatusMark status={each} />}
+                />
+              ))}
+            </PickList>
+          )}
         </Picker>
         <a
           href={task.url}
@@ -1088,23 +1092,24 @@ function QuickAdd({
             }
             className="px-1.5"
           >
-            {(close) =>
-              QUICK_STATUSES.map((each) => (
-                <MenuItem
-                  key={each}
-                  role="menuitemradio"
-                  aria-checked={status === each}
-                  icon={<StatusMark status={each} />}
-                  selected={status === each}
-                  onClick={() => {
-                    close();
-                    setStatus(each);
-                  }}
-                >
-                  {TODO_STATUS_LABELS[each]}
-                </MenuItem>
-              ))
-            }
+            {(close) => (
+              <PickList
+                label="Status neuer Aufgaben"
+                picked={[status]}
+                onPick={pickOne(close, status, (each) =>
+                  setStatus(each as (typeof QUICK_STATUSES)[number]),
+                )}
+              >
+                {QUICK_STATUSES.map((each) => (
+                  <PickItem
+                    key={each}
+                    id={each}
+                    label={TODO_STATUS_LABELS[each]}
+                    icon={<StatusMark status={each} />}
+                  />
+                ))}
+              </PickList>
+            )}
           </Picker>
         }
       />
@@ -1389,7 +1394,10 @@ function useChange(todo: Todo | null) {
 type PickerLookKind = 'plain' | 'chip' | 'row' | 'card';
 const PickerLook = createContext<PickerLookKind>('plain');
 
-/** A property's choice in a small panel beside it, closed on pick – Linear's pickers. */
+/**
+ * A property's choice in a small panel beside it (the kit's popover), closed on pick – Linear's
+ * pickers. The choices are a `PickList`; a day to pick (`calendar`) the kit's calendar.
+ */
 export function Picker({
   label,
   trigger,
@@ -1412,7 +1420,7 @@ export function Picker({
   children: (close: () => void) => ReactNode;
 }) {
   const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({
-    hasPopup: calendar ? 'dialog' : 'menu',
+    hasPopup: calendar ? 'dialog' : 'listbox',
   });
   const look = useContext(PickerLook);
   const across = look === 'row' || look === 'card';
@@ -1457,6 +1465,139 @@ export function Picker({
   );
 }
 
+/**
+ * A picker's choices: the kit's ListBox (React Aria) – ↑ ↓ move, ↵ picks, typed letters jump,
+ * the current one ticked and focused as it opens. A press closes the picker, on the current one
+ * too (it stays) – `onPick` hears which and whether it was picked. `actions` are no choice but
+ * something done („Neuer Agent“): never ticked, pressed they run.
+ * With `filter`, a field over them (React Aria's Autocomplete): typed into, ↑ ↓ still move, ↵
+ * takes the one moved to – none yet, `filter.onEnter` (the first).
+ */
+export function PickList({
+  label,
+  picked,
+  multiple = false,
+  actions,
+  onPick,
+  filter,
+  empty,
+  className,
+  children,
+}: {
+  label: string;
+  picked: readonly string[];
+  /** Several may be picked („Wartet auf“): a press adds one or takes it away. */
+  multiple?: boolean;
+  /** By the id of their `PickItem`. */
+  actions?: Readonly<Record<string, () => void>>;
+  onPick: (id: string, wasPicked: boolean) => void;
+  filter?: {
+    value: string;
+    onChange: (value: string) => void;
+    label: string;
+    placeholder: string;
+    onEnter: () => void;
+    onEscape: () => void;
+  };
+  /** Said where nothing is to pick (no hits). */
+  empty?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const list = (
+    <ListBox
+      aria-label={label}
+      selectionMode={multiple ? 'multiple' : 'single'}
+      selectedKeys={picked}
+      // Esc closes the picker; it never empties the choice.
+      escapeKeyBehavior="none"
+      autoFocus={!filter}
+      onSelectionChange={(keys) => {
+        if (keys === 'all') return;
+        const was = new Set(picked);
+        const added = [...keys].map(String).find((key) => !was.has(key));
+        const gone = picked.find((key) => !keys.has(key));
+        const action = added === undefined ? undefined : actions?.[added];
+        if (action) return action();
+        const id = added ?? gone;
+        if (id !== undefined) onPick(id, added === undefined);
+      }}
+      renderEmptyState={
+        empty ? () => <p className="px-2 py-1.5 text-sm text-fg-muted">{empty}</p> : undefined
+      }
+      className={cn('-m-1 max-h-80', className)}
+    >
+      {children}
+    </ListBox>
+  );
+  if (!filter) return list;
+  return (
+    <Autocomplete inputValue={filter.value} onInputChange={filter.onChange}>
+      <TextField
+        icon="search"
+        autoFocus
+        value={filter.value}
+        placeholder={filter.placeholder}
+        aria-label={filter.label}
+        onChange={(event) => filter.onChange(event.target.value)}
+        onKeyDownCapture={(event) => {
+          if (event.key === 'Escape') filter.onEscape();
+        }}
+        onKeyDown={(event) => {
+          // Moved to one (↑ ↓): the Autocomplete took it already.
+          if (event.key !== 'Enter' || event.defaultPrevented) return;
+          event.preventDefault();
+          filter.onEnter();
+        }}
+        className="mb-2"
+      />
+      {list}
+    </Autocomplete>
+  );
+}
+
+/** One choice of a `PickList`: its mark, its name cut short („…“), what stands after it. */
+export function PickItem({
+  id,
+  label,
+  icon,
+  trailing,
+  title,
+  children,
+}: {
+  id: string;
+  /** What it is called – typed letters find it by this; shown unless `children` are. */
+  label: string;
+  icon?: IconName | ReactNode;
+  trailing?: ReactNode;
+  title?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <ListBoxItem id={id} textValue={label} className="min-h-8">
+      {icon !== undefined && icon !== null && (
+        <span className="flex size-5 shrink-0 items-center justify-center">
+          {typeof icon === 'string' ? <Icon name={icon as IconName} size="sm" /> : icon}
+        </span>
+      )}
+      <span title={title} className="min-w-0 flex-1 truncate">
+        {children ?? label}
+      </span>
+      {trailing}
+    </ListBoxItem>
+  );
+}
+
+/** The choice of none in a `PickList` („Kein Meilenstein“, „Standard“) – no id of a thing. */
+const NONE = ':keiner';
+
+/** A choice of one: the panel closes, the property changes only to another. */
+const pickOne =
+  (close: () => void, current: string, change: (id: string) => void) => (id: string) => {
+    close();
+    if (id !== current) change(id);
+  };
+
 function StatusPicker({
   todo,
   onChange,
@@ -1477,23 +1618,24 @@ function StatusPicker({
         </>
       }
     >
-      {(close) =>
-        TODO_STATUSES.map((status) => (
-          <MenuItem
-            key={status}
-            role="menuitemradio"
-            aria-checked={todo.status === status}
-            icon={<StatusMark status={status} />}
-            selected={todo.status === status}
-            onClick={() => {
-              close();
-              if (status !== todo.status) onChange({ status });
-            }}
-          >
-            {TODO_STATUS_LABELS[status]}
-          </MenuItem>
-        ))
-      }
+      {(close) => (
+        <PickList
+          label="Status"
+          picked={[todo.status]}
+          onPick={pickOne(close, todo.status, (status) =>
+            onChange({ status: status as TodoStatus }),
+          )}
+        >
+          {TODO_STATUSES.map((status) => (
+            <PickItem
+              key={status}
+              id={status}
+              label={TODO_STATUS_LABELS[status]}
+              icon={<StatusMark status={status} />}
+            />
+          ))}
+        </PickList>
+      )}
     </Picker>
   );
 }
@@ -1519,23 +1661,24 @@ function PriorityPicker({
         </>
       }
     >
-      {(close) =>
-        TODO_PRIORITIES.map((priority) => (
-          <MenuItem
-            key={priority}
-            role="menuitemradio"
-            aria-checked={todo.priority === priority}
-            icon={<PriorityMark priority={priority} />}
-            selected={todo.priority === priority}
-            onClick={() => {
-              close();
-              if (priority !== todo.priority) onChange({ priority });
-            }}
-          >
-            {TODO_PRIORITY_LABELS[priority]}
-          </MenuItem>
-        ))
-      }
+      {(close) => (
+        <PickList
+          label="Priorität"
+          picked={[String(todo.priority)]}
+          onPick={pickOne(close, String(todo.priority), (priority) =>
+            onChange({ priority: Number(priority) as TodoPriority }),
+          )}
+        >
+          {TODO_PRIORITIES.map((priority) => (
+            <PickItem
+              key={priority}
+              id={String(priority)}
+              label={TODO_PRIORITY_LABELS[priority]}
+              icon={<PriorityMark priority={priority} />}
+            />
+          ))}
+        </PickList>
+      )}
     </Picker>
   );
 }
@@ -1609,6 +1752,12 @@ function SendAgentButton({ todo }: { todo: Todo }) {
   );
 }
 
+/** „Niemand“ among the people; the agent picker's actions – no agent's id. */
+const NOBODY = ':niemand';
+const NEW_AGENT = ':neuer-agent';
+const NO_AGENT = ':kein-agent';
+const SEND_AGENT = ':losschicken';
+
 /**
  * The one doing it – a person, an agent given it, or both; the agent's face pulses while it
  * works. Picking an agent only gives it the to-do; „Losschicken“ starts it. `part`: only the
@@ -1622,7 +1771,7 @@ function WhoPicker({
 }: {
   todo: Todo;
   onChange: (change: TodoChange) => void;
-  part?: 'person' | 'agent';
+  part: 'person' | 'agent';
 }) {
   const showPerson = part !== 'agent';
   const showAgent = part !== 'person';
@@ -1649,7 +1798,7 @@ function WhoPicker({
   if (part === 'agent' && !agentLine && !todo.assigneeAgent) return null;
   const nobody = part === 'agent' ? 'Kein Agent' : 'Zuständig';
   // In a row or tile only its mark; in the panel its name beside it.
-  const named = !!part && look !== 'plain';
+  const named = look !== 'plain';
   // Docked as a card: the agent's face larger, how it stands under its name.
   const card = look === 'card' && part === 'agent';
   const state = working
@@ -1665,7 +1814,7 @@ function WhoPicker({
       fluid={named}
       label={`${part === 'agent' ? 'Agent' : 'Zuständig'}: ${label || (part === 'agent' ? 'kein Agent' : 'niemand')}`}
       disabled={!todo.canEdit}
-      className={part && !label && !card ? 'text-fg-muted' : undefined}
+      className={!label && !card ? 'text-fg-muted' : undefined}
       trigger={
         card ? (
           <>
@@ -1718,111 +1867,71 @@ function WhoPicker({
         )
       }
     >
-      {(close) => (
-        <>
-          {showPerson && (
-            <>
-              {!part && <MenuHeading>Person</MenuHeading>}
-              <MenuItem
-                role="menuitemradio"
-                aria-checked={!todo.assignee}
-                selected={!todo.assignee}
-                icon="personRemove"
-                onClick={() => {
-                  close();
-                  if (todo.assignee) onChange({ assigneeId: null });
-                }}
-              >
-                Niemand
-              </MenuItem>
-              {candidates.map((person) => (
-                <MenuItem
-                  key={person.id}
-                  role="menuitemradio"
-                  aria-checked={todo.assignee?.id === person.id}
-                  selected={todo.assignee?.id === person.id}
-                  icon={<Avatar author={person} size={18} nativeTitle={false} />}
-                  truncate
-                  onClick={() => {
-                    close();
-                    if (todo.assignee?.id !== person.id) onChange({ assigneeId: person.id });
-                  }}
-                >
-                  {person.id === ui.userId ? `${person.name} (du)` : person.name}
-                </MenuItem>
-              ))}
-            </>
-          )}
-          {agentLine && (
-            <>
-              {!part && (
-                <>
-                  <MenuDivider />
-                  <MenuHeading>Agent</MenuHeading>
-                </>
-              )}
-              {makes && (
-                <MenuItem
-                  role="menuitem"
-                  icon="autoAwesome"
-                  onClick={() => {
-                    close();
-                    newAgent.mutate(todo.id, {
-                      onError: (error) => ui.notify(error.message, 'danger'),
-                    });
-                  }}
-                >
-                  Neuer Agent
-                </MenuItem>
-              )}
-              {todo.assigneeAgent && (
-                <MenuItem
-                  role="menuitem"
-                  icon="close"
-                  onClick={() => {
-                    close();
-                    onChange({ assigneeAgentId: null });
-                  }}
-                >
-                  Kein Agent
-                </MenuItem>
-              )}
-              {sendable.map((agent) => (
-                <MenuItem
+      {(close) =>
+        part === 'person' ? (
+          <PickList
+            label="Zuständig"
+            picked={[todo.assignee?.id ?? NOBODY]}
+            onPick={pickOne(close, todo.assignee?.id ?? NOBODY, (id) =>
+              onChange({ assigneeId: id === NOBODY ? null : id }),
+            )}
+          >
+            <PickItem id={NOBODY} label="Niemand" icon="personRemove" />
+            {candidates.map((person) => (
+              <PickItem
+                key={person.id}
+                id={person.id}
+                label={person.id === ui.userId ? `${person.name} (du)` : person.name}
+                icon={<Avatar author={person} size={18} nativeTitle={false} />}
+              />
+            ))}
+          </PickList>
+        ) : (
+          <PickList
+            label="Agent"
+            picked={todo.assigneeAgent ? [todo.assigneeAgent.id] : []}
+            actions={{
+              [NEW_AGENT]: () => {
+                close();
+                newAgent.mutate(todo.id, {
+                  onError: (error) => ui.notify(error.message, 'danger'),
+                });
+              },
+              [NO_AGENT]: () => {
+                close();
+                onChange({ assigneeAgentId: null });
+              },
+              [SEND_AGENT]: () => {
+                close();
+                send();
+              },
+            }}
+            onPick={pickOne(close, todo.assigneeAgent?.id ?? '', (id) =>
+              onChange({ assigneeAgentId: id }),
+            )}
+          >
+            {agentLine && makes && (
+              <PickItem id={NEW_AGENT} label="Neuer Agent" icon="autoAwesome" />
+            )}
+            {todo.assigneeAgent && <PickItem id={NO_AGENT} label="Kein Agent" icon="close" />}
+            {agentLine &&
+              sendable.map((agent) => (
+                <PickItem
                   key={agent.id}
-                  role="menuitemradio"
-                  aria-checked={todo.assigneeAgent?.id === agent.id}
-                  selected={todo.assigneeAgent?.id === agent.id}
+                  id={agent.id}
+                  label={agent.title}
                   icon={<AgentAvatar id={agent.id} size={18} />}
-                  truncate
-                  onClick={() => {
-                    close();
-                    if (todo.assigneeAgent?.id !== agent.id)
-                      onChange({ assigneeAgentId: agent.id });
-                  }}
-                >
-                  {agent.title}
-                </MenuItem>
+                />
               ))}
-              {canSend && (
-                <>
-                  <MenuDivider />
-                  <MenuItem
-                    role="menuitem"
-                    icon="send"
-                    onClick={() => {
-                      close();
-                      send();
-                    }}
-                  >
-                    Losschicken
-                  </MenuItem>
-                </>
-              )}
-            </>
-          )}
-        </>
-      )}
+            {agentLine && canSend && (
+              <>
+                <ListBoxSeparator />
+                <PickItem id={SEND_AGENT} label="Losschicken" icon="send" />
+              </>
+            )}
+          </PickList>
+        )
+      }
     </Picker>
   );
 }
@@ -1928,42 +2037,38 @@ function MilestonePicker({
     >
       {(close) => (
         <>
-          {todo.milestone && (
-            <MenuItem
-              onClick={() => {
-                close();
-                onChange({ milestoneId: null });
-              }}
-            >
-              Kein Meilenstein
-            </MenuItem>
+          {(todo.milestone || here.length > 0) && (
+            <>
+              <PickList
+                label="Meilenstein"
+                picked={[todo.milestone?.id ?? NONE]}
+                onPick={pickOne(close, todo.milestone?.id ?? NONE, (id) =>
+                  onChange({ milestoneId: id === NONE ? null : id }),
+                )}
+              >
+                {todo.milestone && <PickItem id={NONE} label="Kein Meilenstein" />}
+                {here.map((milestone) => (
+                  <PickItem
+                    key={milestone.id}
+                    id={milestone.id}
+                    label={milestone.name}
+                    icon="flag"
+                    trailing={
+                      milestone.dueOn && (
+                        <span className="text-xs text-fg-subtle tabular-nums">
+                          {dueLabel(milestone.dueOn)}
+                        </span>
+                      )
+                    }
+                  />
+                ))}
+              </PickList>
+              <MenuDivider />
+            </>
           )}
-          {here.map((milestone) => (
-            <MenuItem
-              key={milestone.id}
-              role="menuitemradio"
-              aria-checked={todo.milestone?.id === milestone.id}
-              selected={todo.milestone?.id === milestone.id}
-              icon="flag"
-              truncate
-              trailing={
-                milestone.dueOn && (
-                  <span className="text-xs text-fg-subtle tabular-nums">
-                    {dueLabel(milestone.dueOn)}
-                  </span>
-                )
-              }
-              onClick={() => {
-                close();
-                if (todo.milestone?.id !== milestone.id) onChange({ milestoneId: milestone.id });
-              }}
-            >
-              {milestone.name}
-            </MenuItem>
-          ))}
-          {(todo.milestone || here.length > 0) && <MenuDivider />}
           <TextField
             icon="add"
+            autoFocus={!todo.milestone && here.length === 0}
             value={name}
             maxLength={MAX_MILESTONE_NAME}
             placeholder="Neuer Meilenstein …"
@@ -2072,52 +2177,44 @@ function BlockedByPicker({
         }
       >
         {(close) => (
-          <>
-            {here.length > 9 && (
-              <TextField
-                icon="search"
-                autoFocus
-                value={query}
-                placeholder="Aufgabe suchen …"
-                aria-label="Aufgabe suchen"
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  // Typed letters stay in the field; Esc closes the picker, the arrows and ⇥
-                  // step into the hits as anywhere in it; Enter picks the first.
-                  if (!['Escape', 'ArrowDown', 'ArrowUp', 'Tab'].includes(event.key))
-                    event.stopPropagation();
-                  if (event.key !== 'Enter' || !offered[0]) return;
-                  event.preventDefault();
-                  pick(offered[0], close);
-                }}
-                className="mb-1"
+          <PickList
+            label="Aufgaben"
+            multiple
+            picked={todo.blockedBy}
+            onPick={(id) => {
+              const each = here.find((one) => one.id === id);
+              if (each) pick(each, close);
+            }}
+            empty={words.length ? 'Keine Treffer' : 'Keine andere offene Aufgabe hier'}
+            filter={
+              here.length > 9
+                ? {
+                    value: query,
+                    onChange: setQuery,
+                    label: 'Aufgabe suchen',
+                    placeholder: 'Aufgabe suchen …',
+                    onEnter: () => {
+                      if (offered[0]) pick(offered[0], close);
+                    },
+                    onEscape: () => {
+                      close();
+                      setQuery('');
+                    },
+                  }
+                : undefined
+            }
+          >
+            {offered.map((each) => (
+              <PickItem
+                key={each.id}
+                id={each.id}
+                label={each.title}
+                trailing={
+                  <span className="text-xs text-fg-faint tabular-nums">#{each.number}</span>
+                }
               />
-            )}
-            {offered.length === 0 ? (
-              <p className="px-2 py-1.5 text-sm text-fg-muted">
-                {words.length ? 'Keine Treffer' : 'Keine andere offene Aufgabe hier'}
-              </p>
-            ) : (
-              offered.map((each) => {
-                const picked = todo.blockedBy.includes(each.id);
-                return (
-                  <MenuItem
-                    key={each.id}
-                    role="menuitemcheckbox"
-                    aria-checked={picked}
-                    selected={picked}
-                    truncate
-                    trailing={
-                      <span className="text-xs text-fg-faint tabular-nums">#{each.number}</span>
-                    }
-                    onClick={() => pick(each, close)}
-                  >
-                    {each.title}
-                  </MenuItem>
-                );
-              })
-            )}
-          </>
+            ))}
+          </PickList>
         )}
       </Picker>
       {waitingOn.length > 0 && (
@@ -2400,34 +2497,18 @@ function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: Todo
     >
       {(close) => (
         <>
-          <MenuItem
-            role="menuitemradio"
-            aria-checked={!todo.project}
-            selected={!todo.project}
-            icon="dashboard"
-            onClick={() => {
-              close();
-              if (todo.project) onChange({ projectId: null });
-            }}
+          <PickList
+            label="Projekt"
+            picked={[todo.project?.id ?? NONE]}
+            onPick={pickOne(close, todo.project?.id ?? NONE, (id) =>
+              onChange({ projectId: id === NONE ? null : id }),
+            )}
           >
-            {DEFAULT_PROJECT_NAME}
-          </MenuItem>
-          {projects.map((each) => (
-            <MenuItem
-              key={each.id}
-              role="menuitemradio"
-              aria-checked={todo.project?.id === each.id}
-              selected={todo.project?.id === each.id}
-              icon="dashboard"
-              truncate
-              onClick={() => {
-                close();
-                if (todo.project?.id !== each.id) onChange({ projectId: each.id });
-              }}
-            >
-              {each.name}
-            </MenuItem>
-          ))}
+            <PickItem id={NONE} label={DEFAULT_PROJECT_NAME} icon="dashboard" />
+            {projects.map((each) => (
+              <PickItem key={each.id} id={each.id} label={each.name} icon="dashboard" />
+            ))}
+          </PickList>
           <MenuDivider />
           <TextField
             icon="add"
@@ -2516,36 +2597,23 @@ function PlacePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoCh
       }
     >
       {(close) => (
-        <>
-          <MenuItem
-            role="menuitemradio"
-            aria-checked={todo.areaId === null}
-            selected={todo.areaId === null}
-            icon={<MeAvatar />}
-            onClick={() => {
-              close();
-              if (todo.areaId !== null) onChange({ areaId: null });
-            }}
-          >
-            {MINE}
-          </MenuItem>
+        <PickList
+          label="Ort"
+          picked={[todo.areaId ?? NONE]}
+          onPick={pickOne(close, todo.areaId ?? NONE, (id) =>
+            onChange({ areaId: id === NONE ? null : id }),
+          )}
+        >
+          <PickItem id={NONE} label={MINE} icon={<MeAvatar />} />
           {areas.map((area) => (
-            <MenuItem
+            <PickItem
               key={area.id}
-              role="menuitemradio"
-              aria-checked={todo.areaId === area.id}
-              selected={todo.areaId === area.id}
+              id={area.id}
+              label={area.name}
               icon={<AreaDot color={area.color} />}
-              truncate
-              onClick={() => {
-                close();
-                if (todo.areaId !== area.id) onChange({ areaId: area.id });
-              }}
-            >
-              {area.name}
-            </MenuItem>
+            />
           ))}
-        </>
+        </PickList>
       )}
     </Picker>
   );

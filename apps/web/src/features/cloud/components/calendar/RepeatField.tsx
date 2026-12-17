@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import type { EventRepeat, EventScope } from '@slider/shared';
-import { Calendar, ConfirmDialog, Icon, MenuItem, RadioCard, RadioGroup } from '@/ui';
-import { Picker } from '../todos/TodoList';
+import {
+  Calendar,
+  cn,
+  ConfirmDialog,
+  Icon,
+  RadioCard,
+  RadioGroup,
+  Select,
+  textLinkClasses,
+} from '@/ui';
+import { Picker, PickItem, PickList } from '../todos/TodoList';
 import { at } from './days';
 
 /** What „Wiederholen“ offers – a series made elsewhere (every 3 weeks) is named as it is. */
@@ -14,6 +23,9 @@ const CHOICES: { label: string; repeat: Omit<EventRepeat, 'until'> | null }[] = 
   { label: 'Monatlich', repeat: { freq: 'monthly', interval: 1 } },
   { label: 'Jährlich', repeat: { freq: 'yearly', interval: 1 } },
 ];
+
+/** „Ohne Ende“ in its list, beside the calendar for the day it ends. */
+const NO_END = 'ohne-ende';
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const UNITS = { daily: 'Tage', weekly: 'Wochen', monthly: 'Monate', yearly: 'Jahre' } as const;
@@ -68,39 +80,30 @@ export function RepeatField({
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
       <Icon name="repeat" size="sm" className="shrink-0 text-fg-subtle" />
-      <Picker
-        label={`Wiederholen: ${repeatLabel(repeat)}`}
+      <Select
+        bare
+        aria-label="Wiederholen"
+        title={`Wiederholen: ${repeatLabel(repeat)}`}
         disabled={disabled}
-        trigger={
+        // A series made elsewhere („Alle 3 Wochen“) is none of them: nothing ticked.
+        value={repeatLabel(repeat)}
+        options={CHOICES.map((choice) => ({ value: choice.label, label: choice.label }))}
+        onChange={(label) => {
+          const choice = CHOICES.find((each) => each.label === label);
+          if (!choice || sameRule(choice.repeat, repeat)) return;
+          onChange(choice.repeat && { ...choice.repeat, until: repeat?.until ?? null });
+        }}
+        shown={
           <span className={repeat ? 'text-fg' : 'text-fg-faint'}>
             {repeat ? repeatLabel(repeat) : 'Nicht wiederholen'}
           </span>
         }
-      >
-        {(close) => (
-          <div className="-m-1 flex flex-col p-1">
-            {CHOICES.map((choice) => {
-              const picked = sameRule(choice.repeat, repeat);
-              return (
-                <MenuItem
-                  key={choice.label}
-                  role="menuitemradio"
-                  aria-checked={picked}
-                  selected={picked}
-                  onClick={() => {
-                    close();
-                    if (!picked) {
-                      onChange(choice.repeat && { ...choice.repeat, until: repeat?.until ?? null });
-                    }
-                  }}
-                >
-                  {choice.label}
-                </MenuItem>
-              );
-            })}
-          </div>
+        // As the pickers beside it (`Picker`): words in a small field that lights while open.
+        triggerClassName={cn(
+          textLinkClasses(),
+          'flex h-7 items-center gap-1.5 rounded-control-sm px-1 text-sm aria-expanded:bg-hover data-disabled:cursor-default',
         )}
-      </Picker>
+      />
       {repeat && (
         <Picker
           label={`Endet: ${repeat.until ? dayLabel.format(at(repeat.until)) : 'nie'}`}
@@ -114,17 +117,16 @@ export function RepeatField({
         >
           {(close) => (
             <div className="flex flex-col gap-1">
-              <MenuItem
-                role="menuitemradio"
-                aria-checked={!repeat.until}
-                selected={!repeat.until}
-                onClick={() => {
+              <PickList
+                label="Endet"
+                picked={repeat.until ? [] : [NO_END]}
+                onPick={() => {
                   close();
                   if (repeat.until) onChange({ ...repeat, until: null });
                 }}
               >
-                Ohne Ende
-              </MenuItem>
+                <PickItem id={NO_END} label="Ohne Ende" />
+              </PickList>
               <Calendar
                 value={repeat.until ?? firstDay}
                 onPick={(day) => {

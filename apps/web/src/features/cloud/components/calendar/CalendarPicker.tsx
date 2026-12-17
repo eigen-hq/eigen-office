@@ -1,8 +1,8 @@
 import type { Calendar } from '@slider/shared';
-import { GoogleMark, Icon, MenuHeading, MenuItem, MicrosoftMark } from '@/ui';
+import { GoogleMark, Icon, ListBoxSection, MicrosoftMark } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
-import { MeAvatar, Picker } from '../todos/TodoList';
+import { MeAvatar, Picker, PickItem, PickList } from '../todos/TodoList';
 import { useCalendarAccounts } from './CalendarAccounts';
 import { colorOf } from './entries';
 
@@ -108,29 +108,27 @@ export function CalendarPicker({
       }
     >
       {(close) => (
-        <div className="-m-1 flex max-h-80 flex-col overflow-y-auto p-1">
+        <PickList
+          label="Kalender"
+          picked={[value]}
+          onPick={(id) => {
+            close();
+            if (id !== value) onPick(id);
+          }}
+        >
           {groups.map((group) => (
-            <div key={group.title} role="group" aria-label={group.title} className="flex flex-col">
-              <MenuHeading className="truncate normal-case">{group.title}</MenuHeading>
+            <ListBoxSection key={group.title} title={group.title}>
               {group.list.map(({ calendar }) => (
-                <MenuItem
+                <PickItem
                   key={calendar.id}
-                  role="menuitemradio"
-                  aria-checked={calendar.id === value}
-                  selected={calendar.id === value}
+                  id={calendar.id}
+                  label={calendar.name}
                   icon={<CalendarMark calendar={calendar} />}
-                  truncate
-                  onClick={() => {
-                    close();
-                    if (calendar.id !== value) onPick(calendar.id);
-                  }}
-                >
-                  {calendar.name}
-                </MenuItem>
+                />
               ))}
-            </div>
+            </ListBoxSection>
           ))}
-        </div>
+        </PickList>
       )}
     </Picker>
   );

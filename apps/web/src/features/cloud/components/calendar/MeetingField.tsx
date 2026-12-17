@@ -3,16 +3,20 @@ import { meetingUrlSchema } from '@slider/shared';
 import { useState } from 'react';
 import { useOpenSenderDirect, useSenderHome } from '@/lib/api';
 import { useCallsOrNull } from '@/features/calls';
-import { Avatar, Button, Icon, MenuDivider, MenuItem, TextField } from '@/ui';
+import { Avatar, Button, Icon, ListBoxSeparator, TextField } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
-import { Picker } from '../todos/TodoList';
+import { Picker, PickItem, PickList } from '../todos/TodoList';
 
 /** Where a meeting is held, as one says it: Sender's conversation by name, a link by its host. */
 export function meetingPlace(meeting: EventMeeting, channel: SenderChannel | undefined): string {
   if (meeting.kind === 'link') return hostOf(meeting.url);
   return channel ? `Anruf in ${channel.name}` : 'Anruf in Sender';
 }
+
+/** The meeting picker's „Kein Meeting“ and the link one has – no conversation's id (`c:…`). */
+const NONE = 'kein';
+const LINK = 'link';
 
 /** Hosts whose links are meetings: one typed or pasted into the place becomes the meeting. */
 const MEETING_HOSTS = [
@@ -238,103 +242,75 @@ export function MeetingField({
           }
         >
           {(close) => {
-            const pick = (next: EventMeeting | null) => {
+            const current =
+              meeting?.kind === 'call'
+                ? `c:${meeting.channelId}`
+                : meeting?.kind === 'link'
+                  ? LINK
+                  : NONE;
+            const channels = [
+              ...places.areas.map((each) => each.channel),
+              ...places.groups,
+              ...places.direct,
+            ].filter((each) => fits(each.name));
+            const pick = (id: string) => {
               close();
               setFilter('');
-              onChange(next);
+              if (id === current) return;
+              setTyping(null);
+              const person = others.find((each) => `p:${each.id}` === id);
+              if (person) void callWith(person);
+              else onChange(id === NONE ? null : { kind: 'call', channelId: id.slice(2) });
             };
+            const first = channels[0] ? `c:${channels[0].id}` : others[0] && `p:${others[0].id}`;
             return (
-              <div className="-m-1 flex max-h-96 flex-col overflow-y-auto p-1">
-                <MenuItem
-                  role="menuitemradio"
-                  aria-checked={!meeting}
-                  selected={!meeting}
-                  icon="close"
-                  onClick={() => {
-                    setTyping(null);
-                    if (meeting) pick(null);
-                    else close();
-                  }}
-                >
-                  Kein Meeting
-                </MenuItem>
-                {meeting?.kind === 'link' && (
-                  <MenuItem
-                    role="menuitemradio"
-                    aria-checked
-                    selected
-                    icon="link"
-                    truncate
-                    onClick={close}
-                  >
-                    {hostOf(meeting.url)}
-                  </MenuItem>
-                )}
-                {callsAllowed && (
-                  <>
-                    <MenuDivider />
-                    <TextField
-                      icon="search"
-                      value={filter}
-                      placeholder="Bereich, Gruppe oder Person …"
-                      aria-label="Wo angerufen wird"
-                      onChange={(event) => setFilter(event.target.value)}
-                      onKeyDown={(event) => {
-                        // Typed letters stay in the field; Esc closes the picker as anywhere.
-                        if (event.key !== 'Escape') event.stopPropagation();
-                      }}
-                      className="my-1"
-                    />
-                    {[
-                      ...places.areas.map((each) => each.channel),
-                      ...places.groups,
-                      ...places.direct,
-                    ]
-                      .filter((each) => fits(each.name))
-                      .map((each) => (
-                        <MenuItem
-                          key={each.id}
-                          role="menuitemradio"
-                          aria-checked={meeting?.kind === 'call' && meeting.channelId === each.id}
-                          selected={meeting?.kind === 'call' && meeting.channelId === each.id}
-                          icon={
-                            <span className="flex size-5 items-center justify-center">
-                              <PlaceMark channel={each} />
-                            </span>
-                          }
-                          truncate
-                          onClick={() => {
-                            setTyping(null);
-                            pick({ kind: 'call', channelId: each.id });
-                          }}
-                        >
-                          {each.name}
-                        </MenuItem>
-                      ))}
-                    {others.map((person) => (
-                      <MenuItem
-                        key={person.id}
-                        role="menuitemradio"
-                        aria-checked={false}
-                        icon={
-                          <span className="flex size-5 items-center justify-center">
-                            <Avatar author={person} size={18} nativeTitle={false} />
-                          </span>
-                        }
-                        truncate
-                        onClick={() => {
+              <PickList
+                label="Meeting"
+                picked={[current]}
+                onPick={pick}
+                className="max-h-96"
+                filter={
+                  callsAllowed
+                    ? {
+                        value: filter,
+                        onChange: setFilter,
+                        label: 'Wo angerufen wird',
+                        placeholder: 'Bereich, Gruppe oder Person …',
+                        onEnter: () => {
+                          if (first) pick(first);
+                        },
+                        onEscape: () => {
                           close();
                           setFilter('');
-                          setTyping(null);
-                          void callWith(person);
-                        }}
-                      >
-                        {person.name}
-                      </MenuItem>
-                    ))}
-                  </>
+                        },
+                      }
+                    : undefined
+                }
+              >
+                <PickItem id={NONE} label="Kein Meeting" icon="close" />
+                {meeting?.kind === 'link' && (
+                  <PickItem id={LINK} label={hostOf(meeting.url)} icon="link" />
                 )}
-              </div>
+                {callsAllowed && (channels.length > 0 || others.length > 0) && <ListBoxSeparator />}
+                {callsAllowed &&
+                  channels.map((each) => (
+                    <PickItem
+                      key={each.id}
+                      id={`c:${each.id}`}
+                      label={each.name}
+                      icon={<PlaceMark channel={each} />}
+                    />
+                  ))}
+                {callsAllowed &&
+                  others.map((person) => (
+                    <PickItem
+                      key={person.id}
+                      id={`p:${person.id}`}
+                      label={person.name}
+                      icon={<Avatar author={person} size={18} nativeTitle={false} />}
+                    />
+                  ))}
+              </PickList>
             );
           }}
         </Picker>
