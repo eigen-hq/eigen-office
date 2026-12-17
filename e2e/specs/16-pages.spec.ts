@@ -479,7 +479,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await shot(page, 'area-files');
   // „Neu“ › „Neues Diagramm“ makes one here and opens it; closed, it lies among the files.
   await page.getByRole('button', { name: 'Neu', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Neues Diagramm' }).click();
+  await page.getByRole('menuitem', { name: 'Neues Diagramm' }).click();
   await expect(page).toHaveURL(/\/diagramm\//);
   await expect(page.getByText('Wähle unten eine Form')).toBeVisible();
   await page.getByRole('button', { name: 'Diagramm schließen' }).click();
