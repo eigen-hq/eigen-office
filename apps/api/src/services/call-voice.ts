@@ -1,9 +1,6 @@
-import { createCanvas } from '@napi-rs/canvas';
-import type { CallOrder, Viewer } from '@slider/shared';
+import type { CallOrder } from '@slider/shared';
 import type { AppDeps } from '../deps';
-import { loadImage } from '../import/load-image';
 import { streamChat, type AiConnection, type ChatPart, type StreamTool } from './ai-providers';
-import { runMcpTool } from './mcp';
 import { PRODUCT_NAME } from '@slider/shared';
 
 /**
@@ -221,11 +218,6 @@ const askedWith = (turn: VoiceTurn): string | ChatPart[] =>
       ]
     : turn.asked;
 
-/** The picture's longer side for the voice: few tokens – its first word is waited for. */
-const PICTURE_SIDE = 768;
-/** Longer than this, the voice answers without the picture. */
-const PICTURE_WAIT_MS = 700;
-
 /**
  * The slide in front of who asks, by their page's line (`SliderHere`: „…, Folie n von m“, and
  * „(in der Datei Folie k)“ where hidden slides are out of sight).
@@ -237,50 +229,6 @@ export function slideInFront(text: string): { presentation: string; slide: numbe
     );
   // Hidden slides out of sight on the page: the number in the file, as `view_slide` counts.
   return found ? { presentation: found[1]!, slide: Number(found[3] ?? found[2]) } : null;
-}
-
-/**
- * The slide in front of who asks, as it looks – Slider's own render, read with their rights (the
- * agents' `view_slide`), made small. `null`: no slide in front, none to see, or not in time.
- */
-export async function slidePicture(
-  deps: AppDeps,
-  viewer: Viewer,
-  workspaceId: string,
-  here: string,
-): Promise<string | null> {
-  const front = slideInFront(here);
-  if (!front) return null;
-  const look = async () => {
-    const seen = await runMcpTool(deps, { viewer, workspaceId }, 'view_slide', {
-      presentation: front.presentation,
-      slide: front.slide,
-    });
-    const image = seen.isError ? null : seen.content.find((part) => part.type === 'image');
-    if (!image) return null;
-    const picture = await loadImage(Buffer.from(image.data, 'base64'));
-    const scale = Math.min(1, PICTURE_SIDE / Math.max(picture.width, picture.height));
-    const canvas = createCanvas(
-      Math.max(1, Math.round(picture.width * scale)),
-      Math.max(1, Math.round(picture.height * scale)),
-    );
-    canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
-    return `data:image/jpeg;base64,${(await canvas.encode('jpeg', 80)).toString('base64')}`;
-  };
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      look(),
-      new Promise<null>((resolve) => {
-        timer = setTimeout(() => resolve(null), PICTURE_WAIT_MS);
-      }),
-    ]);
-  } catch (error) {
-    deps.log.warn('Calls: the slide in front could not be seen', error);
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 /**

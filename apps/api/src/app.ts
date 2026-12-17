@@ -1,4 +1,3 @@
-import { showRunRoutes } from './routes/show-runs';
 import { Hono } from 'hono';
 import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
@@ -25,37 +24,21 @@ import { serveWebApp } from './http/static';
 import { authRoutes } from './routes/auth';
 import { scimRoutes } from './routes/scim';
 import { desktopCloudRoutes } from './routes/desktop-cloud';
-import { desktopFilesRoutes } from './routes/desktop-files';
 import { desktopLoginRoutes } from './routes/desktop-login';
-import { deckCreationRoutes } from './routes/deck-creation';
-import { commentsRoutes } from './routes/comments';
 import { decksRoutes } from './routes/decks';
-import { deckTusRoutes } from './routes/deck-tus';
 import { filesRoutes } from './routes/files';
-import { liveRoutes } from './routes/live';
-import { siteLiveRoutes } from './routes/site-live';
-import { SiteLive } from './realtime/site-live';
-import { mediaRoutes } from './routes/media';
-import { voiceRoutes } from './routes/voice';
 import { dataRequestsRoutes } from './routes/data-requests';
 import { contactRoutes } from './routes/contact';
 import { cspReportRoutes } from './routes/csp-report';
 import { instanceAdminRoutes } from './routes/instance-admin';
 import { meRoutes } from './routes/me';
-import { sliderTemplateRoutes } from './routes/slider-templates';
-import { spellingRoutes } from './routes/spelling';
 import { userPicturesRoutes } from './routes/user-pictures';
 import { passkeysRoutes } from './routes/passkeys';
-import { storageRoutes } from './routes/storage';
-import { syncRoutes } from './routes/sync';
-import { editsRoutes } from './routes/edits';
 import { integrationsRoutes } from './routes/integrations';
 import { workspacesRoutes } from './routes/workspaces';
 import { foldersRoutes } from './routes/folders';
 import { cloudRoutes } from './routes/cloud';
-import { diagramsRoutes } from './routes/diagrams';
 import { documentsRoutes } from './routes/documents';
-import { pdfsRoutes } from './routes/pdfs';
 import { cloudAgentRoutes } from './routes/cloud-agents';
 import { senderRoutes } from './routes/sender';
 import { callRoutes } from './routes/calls';
@@ -70,7 +53,6 @@ import { keepCall } from './services/call-records';
 import { runInBackground } from './background-work';
 import { cloudConnectionRoutes } from './routes/cloud-connections';
 import { cloudChatRoutes } from './routes/cloud-chat';
-import { homeChatRoutes } from './routes/home-chat';
 import { cloudTusRoutes } from './routes/cloud-tus';
 import { DocumentLive } from './services/documents';
 import { configureFileUrls } from './storage/file-urls';
@@ -82,8 +64,6 @@ export function createApp(appDeps: AppDeps) {
   const texts = appDeps.liveTexts ?? new LiveTexts(live);
   // Who has a document open: an app's change over MCP reaches them as one made in Writer.
   const documentLive = appDeps.documentLive ?? new DocumentLive();
-  // Live comments on the product website – in memory, apart from decks and accounts.
-  const site = new SiteLive();
   // Calls: who is in which, and the signals between their browsers – in memory.
   const calls = new CallHub(appDeps.config.calls?.iceServers ?? [], {
     // `deps` is made below; the hook runs only once a call is over.
@@ -159,33 +139,18 @@ export function createApp(appDeps: AppDeps) {
 
   const api = new Hono()
     .route('/', meRoutes(deps))
-    .route('/', spellingRoutes(deps))
     .route('/', userPicturesRoutes(deps))
-    .route('/', sliderTemplateRoutes(deps))
     .route('/', dataRequestsRoutes(deps))
     .route('/', contactRoutes(deps))
-    .route('/', siteLiveRoutes(site))
     .route('/', instanceAdminRoutes(deps))
     .route('/', scimRoutes(deps))
-    .route('/', deckTusRoutes(deps))
     .route('/', decksRoutes(deps))
-    .route('/', syncRoutes(deps))
-    .route('/', editsRoutes(deps))
     .route('/', integrationsRoutes(deps))
-    .route('/', storageRoutes(deps))
-    .route('/', commentsRoutes(deps))
     .route('/', appConnectionsRoutes(deps, documentLive))
-    .route('/', deckCreationRoutes(deps))
-    .route('/', showRunRoutes(deps))
-    .route('/', liveRoutes(deps, live, presence, texts))
-    .route('/', mediaRoutes(deps))
-    .route('/', voiceRoutes(deps, documentLive))
     .route('/', workspacesRoutes(deps, presence))
     .route('/', foldersRoutes(deps))
     .route('/', cloudTusRoutes(deps))
     .route('/', documentsRoutes(deps, documentLive))
-    .route('/', diagramsRoutes(deps, documentLive))
-    .route('/', pdfsRoutes(deps))
     .route('/', cloudRoutes(deps))
     .route('/', cloudChatRoutes(deps))
     .route('/', cloudAgentRoutes(deps))
@@ -197,11 +162,9 @@ export function createApp(appDeps: AppDeps) {
     .route('/', calendarRoutes(deps))
     .route('/', draftsRoutes(deps))
     .route('/', cloudConnectionRoutes(deps))
-    .route('/', homeChatRoutes(deps))
     .route('/', authRoutes(deps))
     .route('/', desktopLoginRoutes(deps))
     .route('/', desktopCloudRoutes(deps))
-    .route('/', desktopFilesRoutes(deps))
     .route('/', passkeysRoutes(deps));
 
   // Self-hosting: health check for Docker and uptime monitors, before any auth middleware.

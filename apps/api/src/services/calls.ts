@@ -26,15 +26,13 @@ import {
 import { and, eq } from 'drizzle-orm';
 import { ownerAuthor } from '../authors';
 import type { AppDeps } from '../deps';
-import { aiProposals, cloudAgents, decks, users, workspaceMembers, workspaces } from '../db/schema';
+import { cloudAgents, users, workspaceMembers, workspaces } from '../db/schema';
 import { aiLimits } from '../http/ai-limits';
 import { ApiError, badRequest, forbidden, notFound } from '../http/errors';
 import { prepareSpeech, speechStream, type AiConnection } from './ai-providers';
 import { hearAudiences } from './call-audience';
 import {
   SILENT,
-  slideInFront,
-  slidePicture,
   voiceAnswer,
   VOICE_HISTORY,
   type ProposedOrder,
@@ -51,7 +49,6 @@ import {
   ownCloudAgent,
 } from './cloud-agents';
 import { workspaceAiConnection, workspaceLiveConnection } from './integration-keys';
-import { askSliderAi } from './mcp';
 import { audienceOf, conversationForCall } from './sender';
 import type { CallSfu, SfuEvent } from './call-sfu';
 
@@ -1494,13 +1491,7 @@ export class CallHub {
     const here = () =>
       this.calls.has(call.id) && call.agent === agent && call.answering === controller;
     this.warm(deps, viewer, call);
-    // The slide in front of who asks, seen – only theirs, with their rights; meanwhile the rest.
-    const seeing =
-      voice.here && voice.here.userId === viewer.author.id
-        ? slidePicture(deps, viewer, call.workspaceId, voice.here.text)
-        : null;
     const about = call.voiceAbout ? await call.voiceAbout : null;
-    const picture = seeing ? await seeing : null;
     const turn: VoiceTurn = {
       name: agent.title,
       title: call.channelId ? call.title : '',
@@ -1512,7 +1503,6 @@ export class CallHub {
       asked: voice.asked,
       here: voice.here ?? null,
       overheard: quiet,
-      picture,
     };
     // Read out sentence by sentence as it is written: the first while the rest is still coming.
     const parts: string[] = [];
@@ -1699,24 +1689,19 @@ export class CallHub {
     await this.decide(deps, viewer, call, [orderId], input.send);
   }
 
-  /**
-   * One order as a Cloud agent of its own; then how far it got, while the call runs. One that
-   * changes the presentation in front of who sends it goes there instead ({@link toSlide}).
-   */
+  /** One order as a Cloud agent of its own; then how far it got, while the call runs. */
   private async dispatch(deps: AppDeps, viewer: Viewer, call: Call, order: CallOrder) {
     const day = call.startedAt.toLocaleDateString('de-DE');
     // What was in front of who asked for it – only when they send it, with their own rights.
     const here = call.orderHere.get(order.id);
     call.orderHere.delete(order.id);
-    const onSlide = call.orderOnSlide.delete(order.id);
+    call.orderOnSlide.delete(order.id);
     // Others' words: proposed with them there, others still in the call, or anyone but who sends
     // it heard in it (anyone may send it with ✓ – who proposed it may have left).
     const foreign =
       call.orderForeign.delete(order.id) ||
       peopleIn(call) > 1 ||
       call.record.some((turn) => turn.userId !== null && turn.userId !== viewer.author.id);
-    const front = onSlide && here?.userId === viewer.author.id ? slideInFront(here.text) : null;
-    if (front) return this.toSlide(deps, viewer, call, order, front);
     const text = [
       `${order.title}`,
       '',
@@ -1773,75 +1758,6 @@ export class CallHub {
       order.doing = state === 'running' ? doing : null;
       this.changed(call);
       if (state === 'done') return;
-    }
-  }
-
-  /**
-   * An order about the presentation in front of who sends it, done as they would in Slider: their
-   * comment on that slide with Slider's AI sent on it (`askSliderAi`, as `edit_slides`) – no agent
-   * of its own. The card says how far it got; a question back or a refusal is said in the call too
-   * (the card stands back while the call is in the side bar, comments may be closed).
-   */
-  private async toSlide(
-    deps: AppDeps,
-    viewer: Viewer,
-    call: Call,
-    order: CallOrder,
-    front: { presentation: string; slide: number },
-  ) {
-    const fail = async (error: string) => {
-      order.state = 'failed';
-      order.error = error;
-      if (!this.calls.has(call.id)) return;
-      this.changed(call);
-      await this.say(deps, call, `„${order.title}“ ging nicht: ${error}`).catch(() => null);
-    };
-    // An AI request as the comment's ✨ is – the same window per person.
-    if (!aiLimits(deps).aiRequests.hit(viewer.author.id).allowed)
-      return await fail('Gerade waren es sehr viele Anfragen an die KI – gleich noch mal.');
-    let proposalId: string;
-    try {
-      const [deck] = await deps.db.select().from(decks).where(eq(decks.id, front.presentation));
-      if (!deck) return await fail('Die Präsentation gibt es nicht mehr.');
-      // A comment under their name: links as names (`[[presentation:…|Budget]]` → Budget).
-      const instruction = order.text.replace(/\[\[[a-z]+:[^|\]]+\|([^\]]+)\]\]/g, '$1');
-      const { proposal } = await askSliderAi(deps, viewer, deck, front.slide, instruction);
-      proposalId = proposal.id;
-    } catch (error) {
-      if (!(error instanceof ApiError)) deps.log.warn('Calls: order on the slide not sent', error);
-      return await fail(
-        error instanceof ApiError ? error.message : 'Die KI ließ sich nicht an die Folie schicken.',
-      );
-    }
-    // Not „Folie n“: the number in the file, not always the one on the page (hidden slides).
-    order.doing = 'Die KI ändert die Folie';
-    if (this.calls.has(call.id)) this.changed(call);
-    while (this.calls.has(call.id)) {
-      await new Promise((done) => setTimeout(done, ORDER_POLL_MS));
-      if (!this.calls.has(call.id)) return;
-      const [row] = await deps.db
-        .select({
-          status: aiProposals.status,
-          summary: aiProposals.summary,
-          error: aiProposals.error,
-          asks: aiProposals.asks,
-        })
-        .from(aiProposals)
-        .where(eq(aiProposals.id, proposalId));
-      if (!row) return;
-      if (row.status === 'running') continue;
-      if (row.status === 'failed') return await fail(row.error ?? 'Die KI kam nicht durch.');
-      order.state = 'done';
-      // Done, what came of it where „Fertig“ says too little: a question, nothing changed.
-      order.doing = row.asks
-        ? 'Die KI fragt nach – im Kommentar'
-        : row.status === 'applied'
-          ? null
-          : 'Nichts geändert – im Kommentar';
-      this.changed(call);
-      if (row.asks && row.summary?.trim())
-        await this.say(deps, call, row.summary.trim()).catch(() => null);
-      return;
     }
   }
 

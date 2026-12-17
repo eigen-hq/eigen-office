@@ -32,7 +32,7 @@ import type { CallHub } from '../services/calls';
 import { CompanionHub } from '../services/companion';
 import { getCallRecord } from '../services/call-records';
 import { failureMessage, isProviderError } from '../services/ai-providers';
-import { liveTokenFor, SpeechProblem, transcribePiece } from '../services/voice/session';
+import { liveTokenFor, SpeechProblem, transcribePiece } from '../services/speech';
 
 /**
  * Bun notices a closed stream only when it writes to it: the ping is how a tab that vanished

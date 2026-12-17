@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-import { eq } from 'drizzle-orm';
 import { Hono, type Context } from 'hono';
 import { setPageCoverInputSchema, type PageCover } from '@slider/shared/page';
 import {
@@ -12,7 +11,6 @@ import {
   cloudFileType,
   cloudFolderInputSchema,
   cloudIdsInputSchema,
-  cloudPdfInputSchema,
   cloudListQuerySchema,
   cloudMoveInputSchema,
   cloudRenameInputSchema,
@@ -39,13 +37,12 @@ import {
   type CloudChanges,
   type CloudUploadResult,
 } from '@slider/shared';
-import { deckAccess, requireOwner } from '../auth/access';
+import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
-import { decks, type CloudNodeRow, type CloudVersionRow } from '../db/schema';
+import { type CloudNodeRow, type CloudVersionRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
-import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
-import { createUploadedDeck, existingDeckDto } from './decks';
+import { ApiError, badRequest, notFound } from '../http/errors';
 import { createNote } from '../services/notes';
 import { parseRange } from '../http/range';
 import { assertWithinLimit, fixedWindow, rateLimit } from '../http/rate-limit';
@@ -95,16 +92,7 @@ import {
   updateShare,
   versionToServe,
 } from '../services/cloud';
-import {
-  deckOfNode,
-  deckPlaces,
-  followArea,
-  followMoved,
-  followShares,
-  linkDeck,
-} from '../services/deck-places';
-import { updateDeckAccess } from '../services/deck-access';
-import { keepNodePdfs } from '../services/edits';
+import { deckPlaces, followArea, followMoved, followShares } from '../services/deck-places';
 import { blobKeys } from '../storage/blob-storage';
 
 /** A file's name for `Content-Disposition`: plain ASCII, and the real one for browsers that read it. */
@@ -444,12 +432,6 @@ export function cloudRoutes(deps: AppDeps) {
         await followMoved(deps, result.nodes, user(c), before);
         return c.json<CloudBatchResult>(result);
       })
-      // „Als PDF ablegen“: presentations (or other office files) each as a PDF beside it, its few
-      // (`CLOUD_PDF_BATCH`) one after another, each counted against the PDFs a minute.
-      .post('/cloud/nodes/pdf', viewer, async (c) => {
-        const { ids } = await readJson(c, cloudPdfInputSchema);
-        return c.json(await keepNodePdfs(deps, c.var.viewer, ids));
-      })
       .post('/cloud/nodes/copy', viewer, async (c) =>
         c.json<CloudBatchResult>(
           await copyNodes(deps, user(c), await readJson(c, cloudMoveInputSchema)),
@@ -515,51 +497,6 @@ export function cloudRoutes(deps: AppDeps) {
           await pagePicture(deps, node, version, page),
           `${version.id}-p${page}`,
         );
-      })
-      // A presentation (or anything Slider reads) opened in Slider: the presentation this file
-      // stands for (`services/deck-places`) – made of its current version the first time, as an
-      // upload of it would be, and the same one from then on.
-      .post('/cloud/nodes/:nodeId/present', viewer, async (c) => {
-        const { node, sharedRoot } = await loadNode(deps, user(c), c.req.param('nodeId'));
-        const placed = await deckOfNode(deps.db, node.id);
-        if (placed) {
-          // Seeing the file (a share) is not seeing the presentation: that has its own list.
-          await deckAccess(deps, c.var.viewer, placed.id, 'view');
-          return c.json(await existingDeckDto(deps, c.var.viewer, placed));
-        }
-        const version = await versionToServe(deps, node);
-        if (version.sizeBytes > deps.config.maxUploadBytes) {
-          throw fileTooLarge(deps.config.maxUploadBytes);
-        }
-        const original = await deps.storage.get(version.storageKey);
-        if (!original) throw notFound('Die Datei ist nicht mehr gespeichert.');
-        const { deck, created } = await createUploadedDeck(
-          deps,
-          c.var.viewer,
-          node.workspaceId,
-          { fileName: node.name, original },
-          // Its place is this file's, said below – never a copy of it in one's own files.
-          false,
-        );
-        // Only a presentation made just now gets this place: one that was there before (the
-        // same file uploaded earlier) stays open to whom it was.
-        if (created) {
-          const [row] = await deps.db.select().from(decks).where(eq(decks.id, deck.id));
-          // Reached through a share only, the file is not the caller's to stand a presentation
-          // on: the people of its place would open one that belongs to a guest.
-          if (row && sharedRoot === null && (await linkDeck(deps, row, node))) {
-            const [linked] = await deps.db.select().from(decks).where(eq(decks.id, deck.id));
-            return c.json(await existingDeckDto(deps, c.var.viewer, linked ?? row), 201);
-          }
-          // No place for it here (someone else's file, shared): made of a file not everyone
-          // sees, it is its maker's alone.
-          if (row) {
-            await updateDeckAccess(deps, row, { restricted: true, userIds: [] });
-            const [own] = await deps.db.select().from(decks).where(eq(decks.id, deck.id));
-            return c.json(await existingDeckDto(deps, c.var.viewer, own ?? row), 201);
-          }
-        }
-        return c.json(deck, created ? 201 : 200);
       })
       .post('/cloud/nodes/:nodeId/shares', viewer, async (c) => {
         const input = await readJson(c, cloudShareInputSchema);

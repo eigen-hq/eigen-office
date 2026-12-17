@@ -8,17 +8,7 @@
 
 /** The app a tool belongs to – its tools load together, and its mark shows while it works. */
 export type ToolApp =
-  | 'cloud'
-  | 'slider'
-  | 'writer'
-  | 'diagram'
-  | 'sender'
-  | 'todo'
-  | 'calendar'
-  | 'mail'
-  | 'connections'
-  | 'settings'
-  | 'agent';
+  'cloud' | 'sender' | 'todo' | 'calendar' | 'mail' | 'connections' | 'settings' | 'agent';
 
 export interface ToolCard {
   app: ToolApp;
@@ -37,8 +27,6 @@ export interface ToolCard {
    * must not speak for them where nothing shows an agent did.
    */
   inTheirName?: true;
-  /** It changes a presentation: it is then on the agent's desk. */
-  changesDeck?: true;
 }
 
 const reads = { reads: true } as const;
@@ -79,33 +67,9 @@ export const TOOL_CARDS: Readonly<Record<string, ToolCard>> = {
   label_version: { app: 'cloud', ...askedOnly },
   delete_version: { app: 'cloud', ok: 'Löschen', ...askedOnly },
   delete_area: { app: 'cloud', ok: 'Löschen', ...askedOnly },
-  // Slider: presentations.
-  list_presentations: { app: 'slider', ...reads },
-  search: { app: 'slider', ...reads },
-  get_presentation: { app: 'slider', ...reads },
-  list_comments: { app: 'slider', ...reads },
-  create_presentation: { app: 'slider' },
-  build_presentation: { app: 'slider', changesDeck: true },
-  edit_slides: { app: 'slider', changesDeck: true },
-  undo_edit: { app: 'slider' },
-  update_presentation: { app: 'slider', changesDeck: true },
-  add_comment: { app: 'slider', inTheirName: true },
-  resolve_comment: { app: 'slider', inTheirName: true },
-  set_access: { app: 'slider' },
-  delete_presentation: { app: 'slider', ok: 'Löschen' },
-  copy_presentation: { app: 'slider' },
-  // Writer: text documents (files in Cloud; a change is a version of its own – on the desk,
-  // taken back from there).
-  list_documents: { app: 'writer', ...reads },
-  read_document: { app: 'writer', ...reads },
-  create_document: { app: 'writer' },
-  edit_document: { app: 'writer' },
-  // Diagrams: drawings in Cloud (a change is a version of its own – on the desk, taken back
-  // from there, as a document's). An app of their own: the changes' guide is long, so they are
-  // found by tool search when something is to be drawn, not read each turn.
-  read_diagram: { app: 'diagram', ...reads },
-  create_diagram: { app: 'diagram' },
-  edit_diagram: { app: 'diagram' },
+  // Pages: a change is a version of its own – on the desk, taken back from there.
+  read_document: { app: 'cloud', ...reads },
+  edit_document: { app: 'cloud' },
   // Sender: conversations.
   list_conversations: { app: 'sender', ...reads },
   read_conversation: { app: 'sender', ...reads },

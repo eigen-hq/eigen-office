@@ -16,7 +16,7 @@ import { getEvent, listCalendars } from './calendars';
 import { cloudContext, loadNode, nodeDetail } from './cloud';
 import { ancestorsOf } from './cloud/context';
 import { theirThread } from './mail-agent-run';
-import { findDeck, memberNamed } from './mcp';
+import { memberNamed } from './mcp';
 import { listMilestones, todoByRef } from './todos';
 import { listMembers } from './workspaces/members';
 import { ToolChatError } from './tool-chat';
@@ -233,15 +233,6 @@ export async function askText(
         ? `Die Mail „${target.subject.trim()}“ an ${to} senden?`
         : `Die Mail an ${to} senden?`;
     }
-    case 'delete_presentation': {
-      const { presentation } = one('presentation').parse(input) as { presentation: string };
-      const deck = await findDeck(deps, { viewer, workspaceId }, presentation).catch(
-        (error: unknown) => {
-          throw new ToolChatError(error instanceof Error ? error.message : 'No such presentation.');
-        },
-      );
-      return `Die Präsentation „${deck.title}“ löschen?`;
-    }
     case 'share_link': {
       const { item } = one('item').parse(input) as { item: string };
       return `Einen Link für alle zu ${await nodeName(deps, viewer, item)} anlegen? Wer ihn hat, sieht es ohne Anmeldung.`;
@@ -430,11 +421,6 @@ export async function askPin(
       return createHash('sha256')
         .update(JSON.stringify([kept?.text ?? null, kept?.target ?? null]))
         .digest('hex');
-    }
-    case 'delete_presentation': {
-      const { presentation } = one('presentation').parse(input) as { presentation: string };
-      const deck = await findDeck(deps, { viewer, workspaceId }, presentation).catch(() => null);
-      return deck?.id ?? '';
     }
     case 'delete_milestone': {
       const { milestone } = one('milestone').parse(input) as { milestone: string };

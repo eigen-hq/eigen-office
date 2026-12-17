@@ -3,22 +3,13 @@ import { createMiddleware } from 'hono/factory';
 import { streamSSE } from 'hono/streaming';
 import {
   createWriterAiProposalInputSchema,
-  createWriterCommentInputSchema,
   createWriterDocumentInputSchema,
-  updateWriterCommentInputSchema,
-  setCommentReactionInputSchema,
-  writerEditInputSchema,
-  MAX_WRITER_PICTURE_BYTES,
-  generateEditImageInputSchema,
   stockOrientationSchema,
   type WriterAiAsk,
   type WriterAiProposal,
-  type WriterComment,
   type WriterDocument,
-  type WriterEditResult,
   type WriterOpened,
   type WriterTools,
-  writerPresenceInputSchema,
 } from '@slider/shared';
 import {
   MAX_PAGE_UPDATE_CHARS,
@@ -48,28 +39,14 @@ import {
 import { setPageCover } from '../services/page-cover';
 import { PageLive } from '../services/page-live';
 import { stockPageOf } from '../services/stock-photos';
-import { dispositionName } from './cloud';
 import {
-  addDocumentPicture,
-  generateDocumentPicture,
   documentTools,
-  pickDocumentPhoto,
   searchDocumentPhotos,
   createDocument,
-  createDocumentComment,
-  deleteDocumentComment,
   documentOf,
-  documentPdfFile,
   documentPicture,
   DocumentLive,
-  editDocument,
-  importDocument,
-  listDocumentComments,
-  listDocuments,
-  MAX_DOCUMENT_FILE_BYTES,
   openDocument,
-  setDocumentCommentReaction,
-  updateDocumentComment,
 } from '../services/documents';
 
 /** What a document's stream sends its events as. */
@@ -161,44 +138,14 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
 
   return (
     new Hono<ViewerEnv>()
-      .get('/workspaces/:id/documents', viewer, async (c) =>
-        c.json<WriterDocument[]>(
-          await listDocuments(
-            deps,
-            user(c),
-            c.req.param('id'),
-            c.req.query('scope') === 'trash' ? 'trash' : 'all',
-          ),
-        ),
-      )
       .post('/documents', viewer, async (c) => {
         const input = await readJson(c, createWriterDocumentInputSchema);
         const place = { parentId: input.parentId, areaId: input.areaId };
         return c.json<WriterDocument>(await createDocument(deps, user(c), input, place), 201);
       })
-      // A file made into a document: its bytes are the body, its name is in the address.
-      .post('/workspaces/:id/documents/import', viewer, async (c) => {
-        const userId = user(c);
-        const name = c.req.query('name')?.trim();
-        if (!name || name.length > 255) throw badRequest('Die Datei braucht einen Namen.');
-        const bytes = await bodyBytes(c.req.raw, MAX_DOCUMENT_FILE_BYTES);
-        return c.json<WriterDocument>(
-          await importDocument(deps, userId, c.req.param('id'), name, bytes),
-          201,
-        );
-      })
       .get('/documents/:documentId', viewer, async (c) => {
         c.header('Cache-Control', 'private, no-store');
         return c.json<WriterOpened>(await openDocument(deps, user(c), c.req.param('documentId')));
-      })
-      .get('/documents/:documentId/card', viewer, async (c) =>
-        c.json<WriterDocument>(await documentOf(deps, user(c), c.req.param('documentId'))),
-      )
-      .post('/documents/:documentId/edits', viewer, edits, async (c) => {
-        const input = await readJson(c, writerEditInputSchema);
-        return c.json<WriterEditResult>(
-          await editDocument(deps, live, user(c), c.req.param('documentId'), input),
-        );
       })
       .get('/documents/:documentId/pictures', viewer, async (c) => {
         const picture = await documentPicture(
@@ -214,48 +161,9 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
         c.header('Cache-Control', 'private, max-age=31536000, immutable');
         return c.body(picture.bytes as Uint8Array<ArrayBuffer>);
       })
-      // Its pages as a PDF, saved (Writer's „Als PDF herunterladen“).
-      .get('/documents/:documentId/pdf', viewer, async (c) => {
-        const pdf = await documentPdfFile(deps, user(c), c.req.param('documentId'));
-        c.header('Content-Type', 'application/pdf');
-        c.header('Content-Disposition', `attachment; ${dispositionName(pdf.name)}`);
-        c.header('X-Content-Type-Options', 'nosniff');
-        c.header('Cache-Control', 'private, no-store');
-        return c.body(pdf.bytes as Uint8Array<ArrayBuffer>);
-      })
-      .post('/documents/:documentId/pictures', viewer, edits, async (c) => {
-        const userId = user(c);
-        const type = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
-        const bytes = await bodyBytes(c.req.raw, MAX_WRITER_PICTURE_BYTES);
-        return c.json(
-          await addDocumentPicture(deps, userId, c.req.param('documentId'), type, bytes),
-          201,
-        );
-      })
       .get('/documents/:documentId/tools', viewer, async (c) =>
         c.json<WriterTools>(await documentTools(deps, user(c), c.req.param('documentId'))),
       )
-      // A picture made by the AI, as for a slide's (`/decks/:id/edit/images/generate`).
-      .post('/documents/:documentId/pictures/generate', viewer, async (c) => {
-        const userId = user(c);
-        assertWithinLimit(
-          c,
-          aiLimits(deps).aiRequests.hit(userId),
-          'Zu viele KI-Aufträge auf einmal. Bitte warte einen Moment.',
-        );
-        const input = await readJson(c, generateEditImageInputSchema);
-        return c.json(
-          await generateDocumentPicture(
-            deps,
-            userId,
-            c.req.param('documentId'),
-            input.prompt,
-            input.aspect ?? null,
-            input.references,
-          ),
-          201,
-        );
-      })
       // A photo of the workspace's photo service, as on a slide (`/decks/:id/stock/photos`).
       .get('/documents/:documentId/stock/photos', viewer, stockRequests, async (c) => {
         const orientation = stockOrientationSchema
@@ -278,50 +186,6 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
           cover: await setPageCover(deps, live, user(c), c.req.param('documentId'), input),
         });
       })
-      .post('/documents/:documentId/stock/photos/:photoId', viewer, edits, async (c) =>
-        c.json(
-          await pickDocumentPhoto(deps, user(c), c.req.param('documentId'), c.req.param('photoId')),
-          201,
-        ),
-      )
-      .get('/documents/:documentId/comments', viewer, async (c) =>
-        c.json<WriterComment[]>(
-          await listDocumentComments(deps, user(c), c.req.param('documentId')),
-        ),
-      )
-      .post('/documents/:documentId/comments', viewer, async (c) => {
-        const input = await readJson(c, createWriterCommentInputSchema);
-        return c.json<WriterComment>(
-          await createDocumentComment(deps, live, user(c), c.req.param('documentId'), input),
-          201,
-        );
-      })
-      .patch('/document-comments/:commentId', viewer, async (c) => {
-        const input = await readJson(c, updateWriterCommentInputSchema);
-        return c.json<WriterComment>(
-          await updateDocumentComment(deps, live, user(c), c.req.param('commentId'), input),
-        );
-      })
-      // One's own reaction (👍 / 👎 / egal), as on a slide's comment; `null` takes it back.
-      .put('/document-comments/:commentId/reaction', viewer, async (c) => {
-        user(c);
-        const input = await readJson(c, setCommentReactionInputSchema);
-        return c.json<WriterComment>(
-          await setDocumentCommentReaction(
-            deps,
-            live,
-            c.var.viewer.author,
-            c.req.param('commentId'),
-            input.kind,
-          ),
-        );
-      })
-      .delete('/document-comments/:commentId', viewer, async (c) => {
-        await deleteDocumentComment(deps, live, user(c), c.req.param('commentId'));
-        return c.body(null, 204);
-      })
-      // A comment handed to the AI (`services/document-ai`): on the workspace's AI key.
-      // One's own asks in the workspace, for the side bar's „Agenten“.
       .get('/workspaces/:workspaceId/document-ai-proposals', viewer, async (c) =>
         c.json<WriterAiAsk[]>(await listOwnDocumentAi(deps, user(c), c.req.param('workspaceId'))),
       )
@@ -433,14 +297,6 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
       .post('/documents/:documentId/page/adopt', viewer, async (c) => {
         const input = await readJson(c, pageAdoptInputSchema, pageBody);
         await pages.adopt(user(c), c.req.param('documentId'), input.lineage, input.state);
-        return c.body(null, 204);
-      })
-      /** Where my caret stands, told to the others who have it open (as a slide's text carets). */
-      .post('/documents/:documentId/presence', viewer, async (c) => {
-        const { sel } = await readJson(c, writerPresenceInputSchema);
-        const documentId = c.req.param('documentId');
-        await documentOf(deps, user(c), documentId);
-        live.publish(documentId, { type: 'cursor', author: c.var.viewer.author, sel });
         return c.body(null, 204);
       })
   );

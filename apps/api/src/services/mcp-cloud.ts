@@ -2,11 +2,6 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   freeBrandColor,
-  applyDiagramChanges,
-  DIAGRAM_DIRECTIONS,
-  describeDiagram,
-  emptyDiagram,
-  readDiagramChanges,
   cloudAgentInputSchema,
   MAX_SENDER_MESSAGE,
   senderPostSchema,
@@ -27,8 +22,6 @@ import {
   searchFold,
   TODO_STATUSES,
   type TodoPriority,
-  WRITER_TEMPLATES,
-  writerTemplateSchema,
   type CloudArea,
   type CloudNode,
   WRITER_KINDS,
@@ -99,14 +92,7 @@ import {
   planChanges,
   PlanError,
 } from './document-ai';
-import {
-  createDocument,
-  DocumentLive,
-  documentOf,
-  editDocument,
-  listDocuments,
-  openDocument,
-} from './documents';
+import { DocumentLive, documentOf, editDocument, openDocument } from './documents';
 import {
   findWorkspace,
   MCP_TOOLS,
@@ -122,9 +108,6 @@ import {
   type CalendarToolName,
 } from './calendar/agent-tool-defs';
 import { runCalendarTool } from './calendar/agent-tools';
-import { DIAGRAM_CHANGES_JSON, DIAGRAM_GUIDE } from './diagram-ai';
-import { DIAGRAM_FILE_NOTE, diagramLine } from './diagram-prompt';
-import { changeDiagram, createDiagram, loadDiagram } from './diagrams';
 import { ToolChatError } from './tool-chat';
 import { spokenOnMessages, withSpokenWords } from './video-digest';
 import { atLeast } from './workspaces/roles';
@@ -156,7 +139,7 @@ const TITLES: Record<string, string> = {
   search_files: 'Search the files by name',
   read_file: 'Read a file',
   create_folder: 'Create a folder',
-  move_files: 'Move files, folders and presentations',
+  move_files: 'Move files and folders',
   rename_file: 'Rename a file or folder',
   delete_files: 'Delete files and folders',
   write_file: 'Write a text file',
@@ -201,7 +184,7 @@ const CLOUD_MCP_TOOLS: McpTool[] = [
   {
     name: 'write_file',
     title: TITLES.write_file!,
-    description: `Files (Cloud): writes a new text file (${writable}) with \`content\` as its whole text into a folder (folder), to the top of an area (area) or to the top of the person's own files (own: true) – say exactly one of the three. A name taken there gets a number. Returns its id and link. A Markdown file (.md) opens in Cloud as a page – headings, lists, check lists, tables and diagrams. ${DIAGRAM_FILE_NOTE}`,
+    description: `Files (Cloud): writes a new text file (${writable}) with \`content\` as its whole text into a folder (folder), to the top of an area (area) or to the top of the person's own files (own: true) – say exactly one of the three. A name taken there gets a number. Returns its id and link. A Markdown file (.md) opens in Cloud as a page – headings, lists, check lists, tables.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -236,16 +219,9 @@ const peopleProperty = {
 /** A page's title: its file's name without „.md“. */
 const PAGE_TITLE_CHARS = 120;
 /** How a page is written: Markdown, as Cloud shows it (`@slider/shared/page`). */
-const PAGE_MARKDOWN = `Markdown as Cloud's pages show it: # headings, paragraphs, - bullets, 1. numbers, - [ ] check lists, > quotes, \`\`\` code, --- rules, | tables |, callouts (> [!NOTE], [!TIP], [!WARNING]), columns (<!-- columns --> … <!-- column --> … <!-- /columns -->), a link to a file, folder or area ([[file:<id>|<name>]], [[area:<id>|<name>]]), a web address alone on its line as a card, a diagram by the line create_diagram gives, and what lives elsewhere shown as it is now on a line of its own: {{unterseiten}} (the pages under this one), {{dateien}} (the files beside it), {{aufgaben}}, {{personen}}, {{termine}} (the area's to-dos, people, events)`;
+const PAGE_MARKDOWN = `Markdown as Cloud's pages show it: # headings, paragraphs, - bullets, 1. numbers, - [ ] check lists, > quotes, \`\`\` code, --- rules, | tables |, callouts (> [!NOTE], [!TIP], [!WARNING]), columns (<!-- columns --> … <!-- column --> … <!-- /columns -->), a link to a file, folder or area ([[file:<id>|<name>]], [[area:<id>|<name>]]), a web address alone on its line as a card, and what lives elsewhere shown as it is now on a line of its own: {{unterseiten}} (the pages under this one), {{dateien}} (the files beside it), {{aufgaben}}, {{personen}}, {{termine}} (the area's to-dos, people, events)`;
 /** As much of a document as one answer carries. */
 const DOCUMENT_CHARS = 100_000;
-/** A new document's text: as many paragraphs as one step writes. */
-const MAX_TEXT_CHARS = 60_000;
-/** Changes to a diagram in one call: a whole diagram of its size drawn at once. */
-const MAX_DIAGRAM_CHANGES = 400;
-const diagramChanges = z.array(z.unknown()).max(MAX_DIAGRAM_CHANGES);
-const diagramDirection = z.enum(DIAGRAM_DIRECTIONS).optional();
-
 const todoTitle = z.string().trim().min(1).max(MAX_TODO_TITLE);
 const todoInput = {
   description: z.string().max(MAX_TODO_DESCRIPTION).optional(),
@@ -348,28 +324,8 @@ const INPUTS = {
   label_version: z.object({ item: id, version: id, label: z.string().trim().max(80).nullable() }),
   delete_version: z.object({ item: id, version: id }),
   delete_area: z.object({ area: id }),
-  list_documents: z.object({ query: z.string().trim().max(200).optional() }),
   read_document: z.object({ document: id }),
-  create_document: z.object({
-    title: z.string().trim().min(1).max(200),
-    text: z.string().max(MAX_TEXT_CHARS).optional(),
-    template: writerTemplateSchema.optional(),
-    ...placeInput,
-  }),
   edit_document: z.object({ document: id, changes: z.array(changeSchema).min(1).max(MAX_CHANGES) }),
-  read_diagram: z.object({ diagram: id }),
-  create_diagram: z.object({
-    title: z.string().trim().min(1).max(200),
-    changes: diagramChanges.optional(),
-    direction: diagramDirection,
-    ...placeInput,
-  }),
-  edit_diagram: z.object({
-    diagram: id,
-    changes: diagramChanges.min(1),
-    tidy: z.boolean().optional(),
-    direction: diagramDirection,
-  }),
   list_todos: z.object({ area: id.optional(), open_only: z.boolean().optional() }),
   read_todo: z.object({ todo: id }),
   create_todo: z.object({ title: todoTitle, area: id.optional(), ...todoInput }),
@@ -457,7 +413,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'update_area',
     'Rename an area, say who sees it',
-    'Files (Cloud): renames an area (`name`), opens it to everyone in the workspace or keeps it to its people (`people_only`), or says who its people are (`members`: all of them at once – who is not named leaves; list_areas shows who is in it). Who sees an area sees the presentations in it. For whoever made the area, or an admin.',
+    'Files (Cloud): renames an area (`name`), opens it to everyone in the workspace or keeps it to its people (`people_only`), or says who its people are (`members`: all of them at once – who is not named leaves; list_areas shows who is in it). For whoever made the area, or an admin.',
     {
       area: { type: 'string', description: 'The area’s id.' },
       name: { type: 'string', maxLength: 60 },
@@ -477,7 +433,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'share_file',
     'Share a file or folder with a person',
-    'Files (Cloud): shares a file or folder with one person of the workspace – `role` view (default) or edit; they find it under „Geteilt“. Sharing again changes the role. A presentation’s file shared this way opens the presentation to them. Only when the person asked for it.',
+    'Files (Cloud): shares a file or folder with one person of the workspace – `role` view (default) or edit; they find it under „Geteilt“. Sharing again changes the role. Only when the person asked for it.',
     {
       item: { type: 'string', description: 'A file or folder id.' },
       person: { type: 'string', description: 'Name, e-mail address or id.' },
@@ -586,7 +542,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'restore_version',
     'Bring an earlier version back',
-    'Files (Cloud): makes an earlier version of a file its newest again (file_details lists a file’s versions). Nothing is overwritten: the one it replaces stays among the versions. Works for a text document and a presentation’s file too.',
+    'Files (Cloud): makes an earlier version of a file its newest again (file_details lists a file’s versions). Nothing is overwritten: the one it replaces stays among the versions. Works for a page too.',
     {
       item: { type: 'string', description: 'The file’s id.' },
       version: { type: 'string', description: 'The version’s id.' },
@@ -594,37 +550,17 @@ const MORE_TOOLS: McpTool[] = [
     ['item', 'version'],
   ),
   tool(
-    'list_documents',
-    'List text documents',
-    'Writer: the workspace’s text documents the person reaches, the last changed first – id, title, where it lies, comments. `query`: only those whose title holds it.',
-    { query: { type: 'string', maxLength: 200 } },
-    [],
-    read,
-  ),
-  tool(
     'read_document',
     'Read a text document',
-    'Writer: a document’s whole text, a paragraph a line – `<p id kind …>` with **bold**, *italic*, <u>underlined</u> and [links](…), tables with their cells. The ids are what edit_document names.',
+    'Pages and documents: a page’s whole text, a paragraph a line – `<p id kind …>` with **bold**, *italic*, <u>underlined</u> and [links](…), tables with their cells. The ids are what edit_document names.',
     { document: { type: 'string', description: 'The document’s id (list_documents).' } },
     ['document'],
     read,
   ),
   tool(
-    'create_document',
-    'Create a text document',
-    `Writer: makes a new text document and returns its id and link. \`text\`: what stands in it, a paragraph a line – \`# \` to \`###### \` before a line make it a heading, \`- \` a bullet, \`1. \` a numbered point; marks as read_document shows them. \`template\`: ${WRITER_TEMPLATES.join(', ')} (default plain). It lies in the person's own files („Meine Dateien“) unless a place is said: folder, area or own: true.`,
-    {
-      title: { type: 'string', maxLength: 200 },
-      text: { type: 'string', maxLength: MAX_TEXT_CHARS },
-      template: { type: 'string', enum: [...WRITER_TEMPLATES] },
-      ...placeProperties,
-    },
-    ['title'],
-  ),
-  tool(
     'edit_document',
     'Change a text document',
-    `Writer: changes a document’s text, all changes in one call, written at once as a version of its own – people who have it open see it, the version before stays (file_details, restore_version). Paragraphs are named by their id (read_document, read it first): "replace" gives one a new text, "insert" puts a new paragraph after the one named (or before it, \`before: true\`), "delete" removes one. Everything not named stays. A paragraph marked locked cannot be changed. In a Markdown file (.md) a paragraph is one line as written. ${DIAGRAM_FILE_NOTE}`,
+    `Pages and documents: changes a page’s text, all changes in one call, written at once as a version of its own – people who have it open see it, the version before stays (file_details, restore_version). Paragraphs are named by their id (read_document, read it first): "replace" gives one a new text, "insert" puts a new paragraph after the one named (or before it, \`before: true\`), "delete" removes one. Everything not named stays. A paragraph marked locked cannot be changed. In a Markdown file (.md) a paragraph is one line as written.`,
     {
       document: { type: 'string', description: 'The document’s id.' },
       changes: {
@@ -647,38 +583,6 @@ const MORE_TOOLS: McpTool[] = [
       },
     },
     ['document', 'changes'],
-  ),
-  tool(
-    'read_diagram',
-    'Read a diagram',
-    'Files (Cloud): a diagram (a .diagram file) as it stands – its boxes with their ids, texts, shapes, colours and frames, and its arrows (from → to, with their words) – and the line that shows it on a page. The ids are what edit_diagram names.',
-    { diagram: { type: 'string', description: 'The diagram’s file id.' } },
-    ['diagram'],
-    read,
-  ),
-  tool(
-    'create_diagram',
-    'Create a diagram',
-    `Files (Cloud): makes a new diagram – boxes and arrows on a canvas (a flow, dependencies, a structure, an org chart) that people open and change by hand – and returns its id, link and the line that shows it on a page. \`changes\`: what it is drawn with, laid out at once (\`direction\` TB top-down, the default, or LR left-right). It lies in the person's own files („Meine Dateien“) unless a place is said: folder, area or own: true – for a page, the page's own folder or area. ${DIAGRAM_GUIDE}`,
-    {
-      title: { type: 'string', maxLength: 200 },
-      changes: { ...DIAGRAM_CHANGES_JSON, maxItems: MAX_DIAGRAM_CHANGES },
-      direction: { type: 'string', enum: [...DIAGRAM_DIRECTIONS] },
-      ...placeProperties,
-    },
-    ['title'],
-  ),
-  tool(
-    'edit_diagram',
-    'Change a diagram',
-    `Files (Cloud): changes a diagram, all changes in one call, written at once as a version of its own – who has it open sees it, the version before stays (file_details, restore_version). Read it first (read_diagram): boxes are named by their ids; everything not named stays where people put it. ${DIAGRAM_GUIDE}`,
-    {
-      diagram: { type: 'string', description: 'The diagram’s file id.' },
-      changes: { ...DIAGRAM_CHANGES_JSON, minItems: 1, maxItems: MAX_DIAGRAM_CHANGES },
-      tidy: { type: 'boolean', description: 'Lay the whole diagram out anew afterwards.' },
-      direction: { type: 'string', enum: [...DIAGRAM_DIRECTIONS] },
-    },
-    ['diagram', 'changes'],
   ),
   tool(
     'list_todos',
@@ -918,7 +822,7 @@ const MAIL_NAMES = new Set<string>(Object.keys(MAIL_INPUTS));
 const SETTINGS_NAMES = new Set<string>(['read_settings']);
 const ALL_PERSON = new Set<string>(PERSON_TOOLS.map((each) => each.name));
 
-/** All an app gets: Slider's tools for presentations, Cloud's for the files, Writer's. */
+/** All an app gets: Cloud's tools for the files and pages, Sender's for messages and mail. */
 export const APP_TOOLS: McpTool[] = [
   ...MCP_TOOLS,
   ...CLOUD_MCP_TOOLS,
@@ -988,9 +892,6 @@ async function personNamed(call: Call, workspaceId: string, wanted: string) {
 const day = (iso: string) => iso.slice(0, 10);
 const areaLine = (area: CloudArea) =>
   `area ${area.id} „${area.name}“ – ${area.visibility === 'workspace' ? 'everyone in the workspace sees it' : 'only its people see it'}; people: ${area.members.map((each) => each.name).join(', ') || 'none named'}; ${area.fileCount} files; the person may ${area.access}`;
-const documentLink = (deps: AppDeps, documentId: string) =>
-  `${deps.config.webOrigin}/t/${documentId}`;
-
 /** An area the call may reach, as the person sees it. */
 async function areaOf(call: Call, areaId: string): Promise<CloudArea> {
   const workspaceId = call.held ?? (await call.workspaceId());
@@ -998,31 +899,6 @@ async function areaOf(call: Call, areaId: string): Promise<CloudArea> {
   const found = (await listAreas(call.deps, ctx)).find((each) => each.id === areaId);
   if (!found) throw new ToolChatError(`No area with id ${areaId} – list_areas shows them.`);
   return found;
-}
-
-/** A new document's text as the changes that write it: a paragraph a line. */
-function textChanges(text: string, firstId: string, replaceFirst: boolean) {
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  if (lines.length > MAX_CHANGES)
-    throw new ToolChatError(
-      `At most ${MAX_CHANGES} paragraphs at once – make it with the first ones and add the rest with edit_document.`,
-    );
-  return lines.map((line, index) => {
-    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-    const bullet = /^[-*•]\s+(.*)$/.exec(line);
-    const numbered = /^\d+[.)]\s+(.*)$/.exec(line);
-    return {
-      action: index === 0 && replaceFirst ? ('replace' as const) : ('insert' as const),
-      id: firstId,
-      text: heading?.[2] ?? bullet?.[1] ?? numbered?.[1] ?? line,
-      kind: heading ? ('heading' as const) : ('text' as const),
-      ...(heading && { level: heading[1]!.length }),
-      list: bullet ? ('bullet' as const) : numbered ? ('number' as const) : ('none' as const),
-    };
-  });
 }
 
 // ── Pages ────────────────────────────────────────────────────────────────────
@@ -1652,25 +1528,10 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
       const node = await restoreVersion(deps, userId, version);
       return `„${node.name}“: that version is its newest again.`;
     }
-    case 'list_documents': {
-      const { query } = INPUTS.list_documents.parse(raw);
-      const all = await listDocuments(deps, userId, await call.workspaceId(), 'all');
-      const needle = searchFold(query ?? '');
-      const found = needle ? all.filter((each) => searchFold(each.title).includes(needle)) : all;
-      return (
-        found
-          .slice(0, 100)
-          .map(
-            (each) =>
-              `document ${each.id} „${each.title}“ in ${each.place} – changed ${day(each.updatedAt)}${each.openComments ? `, ${each.openComments} open comments` : ''}${each.permissions.canEdit ? '' : ', read only'}: ${documentLink(deps, each.id)}`,
-          )
-          .join('\n') + (found.length > 100 ? `\n… and ${found.length - 100} more.` : '') ||
-        'No documents.'
-      );
-    }
     case 'read_document': {
       const { document } = INPUTS.read_document.parse(raw);
-      within(call, (await documentOf(deps, userId, document)).workspaceId, document);
+      const { workspaceId } = await documentOf(deps, userId, document);
+      within(call, workspaceId, document);
       const opened = await openDocument(deps, userId, document);
       // A Markdown page as the document AI reads it: its drawings' strokes left out.
       const whole = documentForPrompt(
@@ -1678,54 +1539,11 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
         isWriterMarkdown(opened.document.fileName),
       );
       return [
-        `„${opened.document.title}“ (document id ${opened.document.id}) in ${opened.document.place}${opened.document.permissions.canEdit ? '' : ', read only'}: ${documentLink(deps, document)}`,
+        `„${opened.document.title}“ (document id ${opened.document.id}) in ${opened.document.place}${opened.document.permissions.canEdit ? '' : ', read only'}: ${pageLink(deps, workspaceId, document)}`,
         whole.length > DOCUMENT_CHARS
           ? `${whole.slice(0, DOCUMENT_CHARS)}\n… the text goes on (${whole.length} characters in all).`
           : whole,
       ].join('\n\n');
-    }
-    case 'create_document': {
-      const input = INPUTS.create_document.parse(raw);
-      const workspaceId = await call.workspaceId();
-      const placed = input.folder ?? input.area ?? input.own;
-      const into = placed === undefined ? null : target(input);
-      if (input.folder) {
-        const { node } = await nodeOf(call, input.folder, 'edit');
-        if (node.workspaceId !== workspaceId || node.kind !== 'folder')
-          throw new ToolChatError(`No folder with id ${input.folder}.`);
-      }
-      // Made where it is to go – unless said, in the person's own files.
-      const made = await createDocument(
-        deps,
-        userId,
-        {
-          workspaceId,
-          title: input.title,
-          ...(input.template && { template: input.template }),
-        },
-        into ?? {},
-      );
-      const said = [
-        `Created „${made.title}“ (document id ${made.id}): ${documentLink(deps, made.id)}`,
-      ];
-      if (input.text?.trim()) {
-        const { content } = await openDocument(deps, userId, made.id);
-        const flat = content.blocks.flatMap((block) => (block.type === 'paragraph' ? [block] : []));
-        const plain = (input.template ?? 'plain') === 'plain';
-        // A plain one starts with its one empty line; a template's text stands, this follows it.
-        const at = plain ? flat[0] : flat.at(-1);
-        if (!at) said.push('Its text was not written: the document has no paragraph to start at.');
-        else {
-          const written = await writeChanges(call, made.id, textChanges(input.text, at.id, plain));
-          said.push(`Text written: ${written} paragraphs.`);
-        }
-      }
-      said.push(
-        into
-          ? 'It lies where it was to go.'
-          : "It lies in the person's own files („Meine Dateien“).",
-      );
-      return said.join('\n');
     }
     case 'edit_document': {
       const input = INPUTS.edit_document.parse(raw);
@@ -1736,76 +1554,10 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
       const written = await writeChanges(call, input.document, input.changes);
       return written === 0
         ? 'Nothing to change.'
-        : `Written into „${document.title}“: ${documentLink(deps, input.document)}`;
-    }
-    case 'read_diagram': {
-      const { diagram } = INPUTS.read_diagram.parse(raw);
-      const loaded = await loadDiagram(deps, userId, diagram);
-      within(call, loaded.node.workspaceId, diagram);
-      return [
-        `„${diagramTitle(loaded.node.name)}“ (diagram id ${loaded.node.id})${loaded.access === 'view' ? ', read only' : ''}: ${diagramLink(deps, loaded.node.id)}`,
-        `On a page: ${diagramLine(loaded.node.id, loaded.node.name)}`,
-        loaded.diagram.nodes.length > 0 ? describeDiagram(loaded.diagram) : 'It is empty.',
-      ].join('\n\n');
-    }
-    case 'create_diagram': {
-      const input = INPUTS.create_diagram.parse(raw);
-      const workspaceId = await call.workspaceId();
-      const placed = input.folder ?? input.area ?? input.own;
-      const into = placed === undefined ? null : target(input);
-      if (input.folder) {
-        const { node } = await nodeOf(call, input.folder, 'edit');
-        if (node.workspaceId !== workspaceId || node.kind !== 'folder')
-          throw new ToolChatError(`No folder with id ${input.folder}.`);
-      }
-      // Drawn before it is made: what it starts with is its first version, not a second one.
-      const read = readDiagramChanges(input.changes ?? []);
-      const drawn = applyDiagramChanges(emptyDiagram(), read.changes, {
-        tidy: true,
-        direction: input.direction,
-      });
-      const made = await createDiagram(
-        deps,
-        userId,
-        { workspaceId, title: input.title, ...(into ?? {}) },
-        drawn.diagram,
-      );
-      return [
-        `Created „${made.title}“ (diagram id ${made.id}) with ${drawn.diagram.nodes.length} boxes and ${drawn.diagram.edges.length} arrows: ${diagramLink(deps, made.id)}`,
-        `On a page it is shown by this line, alone on a line of its own: ${diagramLine(made.id, made.fileName)}`,
-        ...notDone([...read.problems, ...drawn.problems]),
-        into
-          ? 'It lies where it was to go.'
-          : "It lies in the person's own files („Meine Dateien“).",
-      ].join('\n');
-    }
-    case 'edit_diagram': {
-      const input = INPUTS.edit_diagram.parse(raw);
-      // Only one the call may reach: the change itself does not look at the workspace.
-      const loaded = await loadDiagram(deps, userId, input.diagram, 'edit');
-      within(call, loaded.node.workspaceId, input.diagram);
-      const changed = await changeDiagram(deps, call.live, userId, input.diagram, {
-        changes: input.changes,
-        ...(input.tidy !== undefined && { tidy: input.tidy }),
-        ...(input.direction && { direction: input.direction }),
-      });
-      const title = diagramTitle(changed.file.name);
-      return [
-        changed.changed
-          ? `Changed „${title}“ – ${changed.diagram.nodes.length} boxes and ${changed.diagram.edges.length} arrows now: ${diagramLink(deps, input.diagram)}`
-          : `Nothing changed in „${title}“.`,
-        ...notDone(changed.problems),
-      ].join('\n');
+        : `Written into „${document.title}“: ${pageLink(deps, document.workspaceId, input.document)}`;
     }
   }
 }
-
-const diagramTitle = (name: string) => name.replace(/\.diagram$/i, '');
-const diagramLink = (deps: AppDeps, diagramId: string) =>
-  `${deps.config.webOrigin}/diagramm/${diagramId}`;
-/** What of a diagram's changes could not be done – said, so the AI can do it right. */
-const notDone = (problems: string[]) =>
-  problems.length > 0 ? [`Not done: ${problems.slice(0, 20).join('; ')}.`] : [];
 
 async function writeFile(
   deps: AppDeps,
@@ -1996,14 +1748,14 @@ async function runPerson(
   }
 }
 
-/** Runs one of an app's tools for the caller – a presentation's or a file's. */
+/** Runs one of an app's tools for the caller. */
 export async function runAppTool(
   deps: AppDeps,
   caller: McpCaller,
   name: string,
   args: Record<string, unknown> = {},
   /**
-   * Who has a document or a diagram open hears a change through this (`routes/documents.ts`) –
+   * Who has a page open hears a change through this (`routes/documents.ts`) –
    * the app's own one, the Cloud chat's and the agents' the app-wide one.
    */
   live: DocumentLive = deps.documentLive ?? new DocumentLive(),

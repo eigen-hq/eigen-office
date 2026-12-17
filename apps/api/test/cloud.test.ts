@@ -2279,10 +2279,7 @@ describe('Cloud – the workspace’s files', () => {
       ),
     );
     expect(sorted(toolsWhere((card) => card.inTheirName === true))).toEqual(
-      sorted(['add_comment', 'resolve_comment', 'react_message', 'mark_read']),
-    );
-    expect(sorted(toolsWhere((card) => card.changesDeck === true))).toEqual(
-      sorted(['build_presentation', 'edit_slides', 'update_presentation']),
+      sorted(['react_message', 'mark_read']),
     );
     expect(Object.fromEntries([...NEEDS_OK].sort())).toEqual(
       Object.fromEntries(
@@ -2291,7 +2288,6 @@ describe('Cloud – the workspace’s files', () => {
           delete_event: 'Löschen',
           delete_mail: 'Löschen',
           send_mail: 'Senden',
-          delete_presentation: 'Löschen',
           delete_message: 'Löschen',
           remove_from_group: 'Entfernen',
           leave_group: 'Verlassen',
