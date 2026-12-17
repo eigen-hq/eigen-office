@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { cn } from './cn';
-import { Icon } from './Icon';
+import { Button } from './Button';
 
 /** How long the armed delete button waits for its second click. */
 const ARMED_MS = 3000;
@@ -29,8 +28,12 @@ export function DeleteButton({
     return () => window.clearTimeout(timer);
   }, [armed]);
   return (
-    <button
-      type="button"
+    // Armed it is the comment dialog's „Löschen“ (Button `danger`, `sm`); one node throughout, so
+    // the focus stays on it.
+    <Button
+      variant={armed ? 'danger' : 'ghost'}
+      size="sm"
+      icon="delete"
       aria-label={armed ? `Wirklich: ${label}` : label}
       title={armed ? 'Noch einmal klicken zum Löschen' : 'Löschen'}
       disabled={disabled}
@@ -39,21 +42,9 @@ export function DeleteButton({
         if (armed) onDelete();
         else setArmed(true);
       }}
-      // Armed it is the comment dialog's „Löschen“ (Button `danger`, `sm`).
-      className={cn(
-        'flex h-8 shrink-0 items-center overflow-hidden rounded-control-sm text-body font-medium disabled:pointer-events-none disabled:opacity-40',
-        armed ? 'bg-danger/15 px-3 text-danger' : 'px-[7px] text-fg-muted',
-      )}
+      className={armed ? undefined : 'w-8 px-0 text-muted-foreground'}
     >
-      <Icon name="delete" size={18} />
-      <span
-        className={cn(
-          'whitespace-nowrap',
-          armed ? 'ml-1.5 max-w-20 opacity-100' : 'max-w-0 opacity-0',
-        )}
-      >
-        Löschen
-      </span>
-    </button>
+      {armed && 'Löschen'}
+    </Button>
   );
 }

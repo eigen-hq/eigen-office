@@ -1,11 +1,9 @@
 import type { ButtonHTMLAttributes, Ref } from 'react';
-import { cn } from './shadcn/utils';
+import { ariaButtonProps } from './aria-native';
 import { Icon, type IconName, type IconSize } from './Icon';
-import {
-  ICON_BUTTON_ICON_PX,
-  iconButtonClasses,
-  type IconButtonStyle,
-} from './icon-button-classes';
+import { ICON_BUTTON_ICON_PX, iconButtonLook, type IconButtonStyle } from './icon-button-classes';
+import { Button as ShadcnButton } from './shadcn/button';
+import { cn } from './shadcn/utils';
 
 export type { IconButtonSize, IconButtonStyle, IconButtonVariant } from './icon-button-classes';
 
@@ -25,6 +23,7 @@ export interface IconButtonProps
   ref?: Ref<HTMLButtonElement>;
 }
 
+/** An icon-only button: shadcn's button (React Aria's) at an icon size, named by `label`. */
 export function IconButton({
   icon,
   label,
@@ -38,23 +37,25 @@ export function IconButton({
   disabledStyle,
   iconSize,
   className,
-  type = 'button',
+  ref,
   ...props
 }: IconButtonProps) {
+  const look = iconButtonLook({ variant, size, shape, active, iconTone, disabledStyle });
   return (
-    <button
-      type={type}
-      aria-label={label}
-      title={title === false ? undefined : (title ?? label)}
-      aria-pressed={active || undefined}
-      aria-expanded={expanded}
-      className={cn(
-        iconButtonClasses({ variant, size, shape, active, iconTone, disabledStyle }),
-        className,
-      )}
-      {...props}
+    <ShadcnButton
+      ref={ref}
+      variant={look.variant}
+      size={look.size}
+      className={cn(look.className, className)}
+      {...ariaButtonProps({
+        'aria-label': label,
+        title: title === false ? undefined : (title ?? label),
+        'aria-pressed': active || undefined,
+        'aria-expanded': expanded,
+        ...props,
+      })}
     >
       <Icon name={icon} size={iconSize ?? ICON_BUTTON_ICON_PX[size]} />
-    </button>
+    </ShadcnButton>
   );
 }

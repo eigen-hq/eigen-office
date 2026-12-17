@@ -1,7 +1,9 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
-import { BUTTON_ICON_PX, buttonClasses, type ButtonSize, type ButtonStyle } from './button-classes';
-import { cn } from './shadcn/utils';
+import { ariaButtonProps } from './aria-native';
+import { BUTTON_ICON_PX, buttonLook, type ButtonSize, type ButtonStyle } from './button-classes';
+import { Button as ShadcnButton } from './shadcn/button';
 import { Icon, type IconName, type IconSize } from './Icon';
+import { cn } from './shadcn/utils';
 import { Spinner } from './Spinner';
 
 export type { ButtonSize, ButtonStyle, ButtonTone, ButtonVariant } from './button-classes';
@@ -48,7 +50,10 @@ export function ButtonContent({
   );
 }
 
-/** UI kit "Button": Primary = white 90 % / black text, Secondary = glass-control, Ghost = text only. */
+/**
+ * UI kit "Button": shadcn's button (React Aria's) – primary, secondary (outline), soft
+ * (secondary), ghost, danger (destructive). Takes a native button's props (`ariaButtonProps`).
+ */
 export function Button({
   variant = 'primary',
   size = 'md',
@@ -63,17 +68,22 @@ export function Button({
   disabled,
   className,
   children,
-  type = 'button',
+  ref,
   ...props
 }: ButtonProps) {
+  const look = buttonLook({ variant, size, tone, weight, glow });
   return (
-    <button
-      type={type}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      aria-expanded={expanded}
-      className={cn(buttonClasses({ variant, size, tone, weight, glow }), className)}
-      {...props}
+    <ShadcnButton
+      ref={ref}
+      variant={look.variant}
+      size={look.size}
+      className={cn(look.className, className)}
+      {...ariaButtonProps({
+        ...props,
+        disabled: disabled || loading,
+        'aria-busy': loading || props['aria-busy'],
+        'aria-expanded': expanded ?? props['aria-expanded'],
+      })}
     >
       <ButtonContent
         size={size}
@@ -84,6 +94,6 @@ export function Button({
       >
         {children}
       </ButtonContent>
-    </button>
+    </ShadcnButton>
   );
 }

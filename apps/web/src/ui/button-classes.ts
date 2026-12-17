@@ -65,21 +65,30 @@ export const BUTTON_ICON_PX: Record<ButtonSize, number> = {
   toolbar: 18,
 };
 
-/** The Button look as a class string – for links (`ButtonLink`) and other non-`<button>`s. */
-export function buttonClasses({
+/** The Button on shadcn's: its variant and size, and what goes on top (`className`). */
+export function buttonLook({
   variant = 'primary',
   size = 'md',
   tone = 'default',
   weight,
   glow = false,
-}: ButtonStyle = {}): string {
+}: ButtonStyle = {}) {
   // shadcn: medium throughout, its segments too – as the choices beside it (`SegmentedControl`).
   const shown = weight ?? 'medium';
-  return cn(
-    buttonVariants({ variant: shadcnVariant[variant], size: shadcnSize[size] }),
-    sizeExtra[size],
-    glow && 'shadow-glow',
-    shown === 'normal' && 'font-normal',
-    toneClasses[tone],
-  );
+  return {
+    variant: shadcnVariant[variant],
+    size: shadcnSize[size],
+    className: cn(
+      sizeExtra[size],
+      glow && 'shadow-glow',
+      shown === 'normal' && 'font-normal',
+      toneClasses[tone],
+    ),
+  };
+}
+
+/** The Button look as a class string – for links and other non-`<button>`s. */
+export function buttonClasses(style: ButtonStyle = {}): string {
+  const { variant, size, className } = buttonLook(style);
+  return cn(buttonVariants({ variant, size }), className);
 }

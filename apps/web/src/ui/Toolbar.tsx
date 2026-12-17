@@ -1,6 +1,9 @@
-import type { ComponentPropsWithRef } from 'react';
-import { cn } from './cn';
+import type { ComponentPropsWithRef, KeyboardEvent } from 'react';
+import { Toolbar as ToolbarPrimitive } from 'react-aria-components';
+import { isTextTarget } from '@/lib/dom';
 import { GlassPanel, type GlassPanelTone } from './GlassPanel';
+import { ButtonGroupSeparator } from './shadcn/button-group';
+import { cn } from './shadcn/utils';
 
 export interface ToolbarProps extends Omit<ComponentPropsWithRef<'div'>, 'role'> {
   /** Accessible name, e.g. "Werkzeuge (Tab wechselt)" or "Ansicht". */
@@ -13,19 +16,77 @@ export interface ToolbarProps extends Omit<ComponentPropsWithRef<'div'>, 'role'>
   tone?: GlassPanelTone;
 }
 
+/** What steps with the arrows itself – the tool bar leaves its keys to it. */
+const OWN_ARROWS = [
+  'toolbar',
+  'group',
+  'radiogroup',
+  'tablist',
+  'listbox',
+  'menu',
+  'menubar',
+  'grid',
+  'tree',
+  'slider',
+  'spinbutton',
+  'combobox',
+  'dialog',
+]
+  .map((role) => `[role="${role}"]`)
+  .concat('[data-popover-panel]', '[data-row-arrows]', 'select')
+  .join(', ');
+
 /**
- * Glass control pill holding a row of controls (`p-1`, `gap-1`). Children are `h-8` controls
- * with `rounded-control` (16 − 4), separated by `ToolbarDivider`. Other props (e.g. an
- * `onMouseDown` that keeps the focus off the tools) pass through.
+ * Glass control pill holding a row of controls (`p-1`, `gap-1`), separated by `ToolbarDivider`.
+ * `role="toolbar"` is React Aria's Toolbar: ← → (↑ ↓ in a `flex-col` one) step through its
+ * buttons. Only there: not in a field or a control that steps by itself, not with a modifier
+ * (shortcuts), and Tab goes on through every control as before (React Aria's Tab would jump past
+ * the bar; the editor's „Tab wechselt“ tool bars). `group`/`false` stay a plain pill. Other props
+ * (e.g. an `onMouseDown` that keeps the focus off the tools) pass through.
  */
-export function Toolbar({ label, role = 'toolbar', tone, className, ...props }: ToolbarProps) {
+export function Toolbar({ label, role = 'toolbar', tone, className, ref, ...props }: ToolbarProps) {
+  const classes = cn('flex items-center gap-1 p-1', className);
+  if (role !== 'toolbar') {
+    return (
+      <GlassPanel
+        ref={ref}
+        role={role === false ? undefined : role}
+        aria-label={label}
+        tone={tone}
+        className={classes}
+        {...props}
+      />
+    );
+  }
   return (
-    <GlassPanel
-      role={role === false ? undefined : role}
+    <ToolbarPrimitive
+      ref={ref}
       aria-label={label}
-      tone={tone}
-      className={cn('flex items-center gap-1 p-1', className)}
-      {...props}
+      orientation={/(^|\s)flex-col(\s|$)/.test(className ?? '') ? 'vertical' : 'horizontal'}
+      // React Aria's focus memory (back to the last tool on Tab) goes with its Tab: dropped.
+      render={({ onKeyDownCapture, onFocusCapture: _focus, onBlurCapture: _blur, ...aria }) => (
+        <GlassPanel
+          {...aria}
+          {...props}
+          tone={tone}
+          className={classes}
+          onKeyDownCapture={(event: KeyboardEvent<HTMLDivElement>) => {
+            props.onKeyDownCapture?.(event);
+            const target = event.target as Element;
+            if (
+              event.key === 'Tab' ||
+              event.altKey ||
+              event.ctrlKey ||
+              event.metaKey ||
+              event.shiftKey ||
+              isTextTarget(target) ||
+              target.closest(OWN_ARROWS) !== event.currentTarget
+            )
+              return;
+            onKeyDownCapture?.(event);
+          }}
+        />
+      )}
     />
   );
 }
@@ -40,7 +101,7 @@ export interface ToolbarDividerProps {
   className?: string;
 }
 
-/** The 1px vertical line between control groups. Decorative (`aria-hidden`), as before. */
+/** The 1px vertical line between control groups: shadcn's button-group separator. */
 export function ToolbarDivider({
   size = 'md',
   tone = 'strong',
@@ -48,12 +109,11 @@ export function ToolbarDivider({
   className,
 }: ToolbarDividerProps) {
   return (
-    <span
-      aria-hidden
+    <ButtonGroupSeparator
       className={cn(
-        'w-px shrink-0',
+        'aria-[orientation=vertical]:self-center',
         size === 'sm' ? 'h-4' : 'h-5',
-        tone === 'strong' ? 'bg-hairline-strong' : 'bg-hairline',
+        tone === 'subtle' && 'bg-border',
         spacing === 'sm' && 'mx-0.5',
         spacing === 'md' && 'mx-1',
         className,

@@ -47,28 +47,37 @@ export const ICON_BUTTON_ICON_PX: Record<IconButtonSize, number> = {
   md: 24,
 };
 
-/** The IconButton look as a class string – for triggers that cannot render `IconButton`. */
-export function iconButtonClasses({
+/** The IconButton on shadcn's: its variant and size, and what goes on top (`className`). */
+export function iconButtonLook({
   variant = 'ghost',
   size = 'md',
   shape = 'square',
   active = false,
   iconTone,
   disabledStyle = 'fade',
-}: IconButtonStyle = {}): string {
+}: IconButtonStyle = {}) {
   const selectable = variant === 'ghost' || variant === 'subtle';
-  return cn(
-    buttonVariants({ variant: shadcnVariant[variant], size: shadcnSize[size] }),
-    size === 'md' && 'size-10',
-    variant === 'subtle' && 'text-muted-foreground',
-    // Under 40px on a touch screen a finger hits 4px around it too (unseen) – no further, or it
-    // would take a tap meant for the button beside it. Positioned for it unless it already is.
-    size !== 'md' &&
-      "pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''] pointer-coarse:[&:not(.absolute,.fixed,.sticky)]:relative",
-    shape === 'round' && 'rounded-full',
-    disabledStyle === 'dim' &&
-      'disabled:pointer-events-auto disabled:cursor-default disabled:text-fg-faint disabled:opacity-100',
-    active && selectable && 'bg-muted text-foreground',
-    iconTone === 'success' && 'text-success',
-  );
+  return {
+    variant: shadcnVariant[variant],
+    size: shadcnSize[size],
+    className: cn(
+      size === 'md' && 'size-10',
+      variant === 'subtle' && 'text-muted-foreground',
+      // Under 40px on a touch screen a finger hits 4px around it too (unseen) – no further, or it
+      // would take a tap meant for the button beside it. Positioned for it unless it already is.
+      size !== 'md' &&
+        "pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''] pointer-coarse:[&:not(.absolute,.fixed,.sticky)]:relative",
+      shape === 'round' && 'rounded-full',
+      disabledStyle === 'dim' &&
+        'disabled:pointer-events-auto disabled:cursor-default disabled:text-fg-faint disabled:opacity-100',
+      active && selectable && 'bg-muted text-foreground',
+      iconTone === 'success' && 'text-success',
+    ),
+  };
+}
+
+/** The IconButton look as a class string – for triggers that cannot render `IconButton`. */
+export function iconButtonClasses(style: IconButtonStyle = {}): string {
+  const { variant, size, className } = iconButtonLook(style);
+  return cn(buttonVariants({ variant, size }), className);
 }
