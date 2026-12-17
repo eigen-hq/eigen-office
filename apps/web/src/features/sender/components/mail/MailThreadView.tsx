@@ -321,15 +321,16 @@ function MailCards({
             {thread.messages.map((message, index) => {
               const names = (people: readonly MailMessage['to'][number][]) =>
                 people.map(mailName).join(', ');
-              // „an Anna, Ben“ a line, „Cc Carla | Bcc Dora“ the next – however many.
+              // „Cc Carla | Bcc Dora“ a line, „an Anna, Ben“ the next – however many (the user,
+              // 2026-12-17: Cc first).
               const toLines = [
-                message.to.length > 0 ? `an ${names(message.to)}` : '',
                 [
                   message.cc.length > 0 && `Cc ${names(message.cc)}`,
                   (message.bcc ?? []).length > 0 && `Bcc ${names(message.bcc ?? [])}`,
                 ]
                   .filter(Boolean)
                   .join(' | '),
+                message.to.length > 0 ? `an ${names(message.to)}` : '',
               ].filter(Boolean);
               const to = toLines.join(' | ');
               return (
@@ -383,8 +384,8 @@ function MailCards({
                         </span>
                       ) : (
                         toLines.length > 1 && (
-                          // Two lines share the row and the gap over it (38px, 19px each): „an …“,
-                          // „Cc …“ under it (the user, 2026-12-17).
+                          // Two lines share the row and the gap over it (38px, 19px each): „Cc …“,
+                          // „an …“ under it (the user, 2026-12-17).
                           <span
                             title={to}
                             className="-mt-0.5 flex h-[38px] flex-col text-xs/[19px] text-fg-muted"
