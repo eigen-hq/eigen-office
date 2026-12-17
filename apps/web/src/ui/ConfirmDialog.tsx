@@ -93,7 +93,7 @@ export function ConfirmDialog({
     >
       {children}
       {hasError && (
-        <p role="alert" className="text-body text-danger">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
