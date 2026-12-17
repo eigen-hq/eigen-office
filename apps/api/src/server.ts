@@ -1,4 +1,5 @@
 import { serve } from '@hono/node-server';
+import { PRODUCT_NAME } from '@slider/shared';
 import { eq } from 'drizzle-orm';
 import { createApp } from './app';
 import { BackgroundWork } from './background-work';
@@ -49,7 +50,7 @@ async function main(): Promise<void> {
   // until this process is gone – a second service on the same data ends here.
   if (env['OFFICE_GUARD_PORT'] && !(await holdData(Number(env['OFFICE_GUARD_PORT'])))) {
     log.error(
-      `Slider already runs on this data (port ${env['OFFICE_GUARD_PORT']} is taken), not starting a second time.`,
+      `${PRODUCT_NAME} already runs on this data (port ${env['OFFICE_GUARD_PORT']} is taken), not starting a second time.`,
     );
     process.exit(GUARDED_EXIT_CODE);
   }
@@ -206,7 +207,7 @@ async function main(): Promise<void> {
     { fetch: app.fetch, port: config.port, ...(config.host && { hostname: config.host }) },
     (info) => {
       log.info(
-        `Slider API listening on http://${config.host ?? 'localhost'}:${info.port} (data: ${config.dataDir}, media: ${config.media.dir})`,
+        `${PRODUCT_NAME} API listening on http://${config.host ?? 'localhost'}:${info.port} (data: ${config.dataDir}, media: ${config.media.dir})`,
       );
     },
   );
@@ -265,6 +266,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  log.error('Failed to start the Slider API', error);
+  log.error(`Failed to start the ${PRODUCT_NAME} API`, error);
   process.exit(1);
 });

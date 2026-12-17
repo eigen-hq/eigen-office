@@ -8,6 +8,7 @@ import {
   HOSTED_URL,
   MAX_MEDIA_BYTES,
   MAX_UPLOAD_BYTES,
+  PRODUCT_NAME,
   SIGNUP_MODES,
   type CallIceServer,
   type SignupMode,
@@ -549,7 +550,7 @@ export function loadConfig(
     // Login cookies are `Secure` in production; a browser drops them on a plain-http address,
     // so nobody could ever sign in – and nothing else would say why.
     throw new Error(
-      `OFFICE_URL must start with https:// in production (got ${webOrigin}): login cookies are Secure and browsers drop them on http://. Put Slider behind HTTPS, e.g. with the Caddy setup in deploy/.`,
+      `OFFICE_URL must start with https:// in production (got ${webOrigin}): login cookies are Secure and browsers drop them on http://. Put ${PRODUCT_NAME} behind HTTPS, e.g. with the Caddy setup in deploy/.`,
     );
   }
   let secret = parsed.OFFICE_SECRET;
