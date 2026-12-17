@@ -1,27 +1,33 @@
 import {
   Fragment,
-  useEffect,
   useLayoutEffect,
-  useRef,
   useState,
-  type CSSProperties,
-  type KeyboardEvent,
-  type MouseEvent,
   type ReactNode,
   type RefObject,
   type SyntheticEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useOpenOverlay } from '@/lib/overlays';
+import type { Placement } from 'react-aria-components';
+import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 import { Button, type ButtonSize } from './Button';
-import { cn } from './cn';
-import type { IconName } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { IconButton, type IconButtonSize, type IconButtonVariant } from './IconButton';
-import { MenuDivider, MenuItem } from './MenuItem';
-import { anchoredMenuPosition } from './menu-position';
-import { PopoverPanel } from './Popover';
-import { useDismiss } from './hooks/useDismiss';
-import { usePopover } from './hooks/usePopover';
+import {
+  ContextMenu as ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+} from './shadcn/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from './shadcn/dropdown-menu';
+import { cn } from './shadcn/utils';
+import { useMenuButton } from './hooks/useMenuButton';
 
 export interface MenuAction {
   label: string;
@@ -36,7 +42,21 @@ export interface MenuAction {
   title?: string;
   /** A line above it: the start of another group (a call's agents, then its people). */
   divider?: boolean;
+  /** A caption over the group it starts (the first action, or one with `divider`). */
+  heading?: string;
 }
+
+const FOCUSABLE =
+  'button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/** Where Tab stops in `root`, in order (the open menu's own layer aside). */
+const tabStops = (root: Element) =>
+  [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (element) =>
+      element.tabIndex >= 0 &&
+      !element.closest('[hidden], [inert], [data-floating-menu]') &&
+      element.getClientRects().length > 0,
+  );
 
 /** A `position` utility without variant (`absolute`, `fixed`, `sticky`) among the classes. */
 const isPositioned = (className: string | undefined) =>
@@ -70,8 +90,8 @@ interface MenuProps {
 }
 
 /**
- * Icon-triggered action menu following the WAI-ARIA menu-button pattern:
- * Enter/Space/↓ opens and focuses the first item, ↑/↓/Home/End move, Escape/Tab close.
+ * Icon-triggered action menu (shadcn's dropdown menu on React Aria): Enter/Space/↓ opens and
+ * focuses the first item, ↑/↓/Home/End and the first letters move, Escape/Tab close.
  */
 export function Menu({
   label,
@@ -87,146 +107,44 @@ export function Menu({
   triggerLoading,
   pickFirst = false,
 }: MenuProps) {
-  // Only a keyboard-opened menu puts focus on its first item; a click shouldn't pre-select one.
-  const [openedByKeyboard, setOpenedByKeyboard] = useState(false);
-  // Tab leaves a menu (closing it), it does not go round in it – arrows walk the items.
-  const { open, setOpen, close, wrapperRef, triggerRef, panelRef, panelId } = usePopover({
-    loopFocus: false,
-  });
-  const triggerProps = {
-    // aria-expanded and the open look; a menu button is never `aria-pressed`.
-    expanded: open,
-    'aria-haspopup': 'menu' as const,
-    'aria-controls': open ? panelId : undefined,
-    onClick: (event: MouseEvent<HTMLButtonElement>) => {
-      // `detail` is 0 for Enter/Space, the click count for a pointer.
-      setOpenedByKeyboard(event.detail === 0);
-      setOpen((value) => !value);
-    },
-    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === 'ArrowDown' && !open) {
-        event.preventDefault();
-        setOpenedByKeyboard(true);
-        setOpen(true);
-      }
-    },
-    className: triggerClassName,
-  };
+  const { open, close, triggerRef, triggerProps, menuId, focusFirst } = useMenuButton();
 
   return (
-    // `relative` unless the caller places the wrapper itself (`absolute top-2 right-2` on a
-    // card): `cn` doesn't merge conflicting utilities, and `.relative` comes later in the CSS.
-    <div ref={wrapperRef} className={cn(!isPositioned(className) && 'relative', className)}>
+    // `relative` unless the caller places the wrapper itself (`absolute top-2 right-2` on a card).
+    <div className={cn(!isPositioned(className) && 'relative', className)}>
       {triggerText ? (
         <Button
-          ref={triggerRef}
           variant="secondary"
           size={triggerTextSize}
           icon={triggerIcon}
           trailingIcon="expandMore"
           loading={triggerLoading}
+          className={triggerClassName}
           {...triggerProps}
         >
           {triggerText}
         </Button>
       ) : (
         <IconButton
-          ref={triggerRef}
           icon={triggerIcon ?? 'moreVert'}
           label={label}
           shape={triggerShape}
           size={triggerSize}
           variant={triggerVariant}
+          className={triggerClassName}
           {...triggerProps}
         />
       )}
-      {open && (
-        <AnchoredMenu anchorRef={triggerRef} panelRef={panelRef}>
-          <MenuList
-            id={panelId}
-            label={label}
-            actions={actions}
-            onClose={close}
-            focusFirst={openedByKeyboard || pickFirst}
-            marked={pickFirst}
-            // Focus goes back to the trigger first, so a dialog opened by the action restores it on close.
-            returnFocusTo={triggerRef}
-          />
-        </AnchoredMenu>
-      )}
+      <MenuPopover
+        id={menuId}
+        label={label}
+        actions={actions}
+        open={open}
+        onClose={close}
+        triggerRef={triggerRef}
+        focusFirst={focusFirst || pickFirst}
+      />
     </div>
-  );
-}
-
-/**
- * Where menus are portalled: `<body>` – or, while something is fullscreen (the viewer, F), that
- * element, since the browser shows nothing outside it then.
- */
-const portalRoot = (): Element => document.fullscreenElement ?? document.body;
-
-/**
- * The `Menu` panel, portalled into `<body>` and placed from the trigger's rect. Inline it would
- * share the stacking context of the nearest `glass` card (backdrop-filter creates one), so the
- * next glass sibling – the reply or folder tile below – would paint over it and take its taps.
- */
-function AnchoredMenu({
-  anchorRef,
-  panelRef,
-  children,
-}: {
-  anchorRef: RefObject<HTMLElement | null>;
-  panelRef: RefObject<HTMLElement | null>;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  // Unseen until measured, so it never flashes at the top left corner – transparent, not
-  // `visibility: hidden`: the list focuses its first item before it is placed, and a hidden
-  // element takes no focus.
-  const [position, setPosition] = useState<CSSProperties>({
-    left: 0,
-    top: 0,
-    opacity: 0,
-    pointerEvents: 'none',
-  });
-
-  useLayoutEffect(() => {
-    const place = () => {
-      const trigger = anchorRef.current;
-      const menu = ref.current;
-      if (!trigger || !menu) return;
-      const { width, height } = menu.getBoundingClientRect();
-      setPosition(
-        anchoredMenuPosition(
-          trigger.getBoundingClientRect(),
-          { width, height },
-          { width: window.innerWidth, height: window.innerHeight },
-        ),
-      );
-    };
-    place();
-    // The trigger moves with its scroll container: follow it instead of drifting away.
-    window.addEventListener('scroll', place, true);
-    window.addEventListener('resize', place);
-    return () => {
-      window.removeEventListener('scroll', place, true);
-      window.removeEventListener('resize', place);
-    };
-  }, [anchorRef]);
-
-  return createPortal(
-    <div
-      ref={(element) => {
-        ref.current = element;
-        // Counts as inside for `useDismiss`, although it is no longer in the wrapper.
-        panelRef.current = element;
-      }}
-      data-floating-menu
-      className="fixed z-(--z-popover)"
-      style={position}
-    >
-      {children}
-    </div>,
-    portalRoot(),
   );
 }
 
@@ -240,178 +158,185 @@ interface ContextMenuProps {
 }
 
 /**
- * The same menu at the pointer, for a right click. Rendered into `<body>` so cards with
- * transforms or overflow cannot clip it, and moved back inside the viewport near the edges.
+ * The same menu at the pointer, for a right click (shadcn's context menu on React Aria). Mounted
+ * while open; moved back inside the viewport near the edges.
  */
 export function ContextMenu({ label, actions, at, onClose }: ContextMenuProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<CSSProperties>({ left: at.x, top: at.y });
+  return <MenuPopover label={label} actions={actions} open onClose={onClose} at={at} />;
+}
 
-  useDismiss({ open: true, onDismiss: onClose, refs: [ref] });
+interface MenuPopoverProps {
+  id?: string;
+  label: string;
+  actions: readonly MenuAction[];
+  open: boolean;
+  onClose: () => void;
+  /** The trigger it hangs from – focus goes back to it; without, `at` places it. */
+  triggerRef?: RefObject<HTMLElement | null>;
+  /** A viewport point instead of the trigger (a right click): shadcn's context menu. */
+  at?: { x: number; y: number };
+  /** Focus the first item (keyboard, `pickFirst`) or only the menu itself, so ↑/↓ still work. */
+  focusFirst?: boolean;
+  /** Under the trigger, right edges in line (default) – `bottom start` for left edges. */
+  placement?: Placement;
+  className?: string;
+}
 
-  // Closed, the focus is back where it was – unless the pick took it on (a dialog, a field).
-  useEffect(() => {
-    const before = document.activeElement;
-    return () => {
-      setTimeout(() => {
-        const lost = !document.activeElement || document.activeElement === document.body;
-        if (lost && before instanceof HTMLElement && before.isConnected) before.focus();
-      });
-    };
+/**
+ * The open menu, on a layer of its own in `<body>` – or in the open modal `<dialog>` (the rest of
+ * the page is inert then) or the element shown fullscreen (the viewer, F): nothing outside shows.
+ * The layer counts as an overlay (`inOverlay`) and as inside for `useDismiss` (`data-floating-menu`),
+ * the press that closes the menu outside included.
+ */
+export function MenuPopover({
+  id,
+  label,
+  actions,
+  open,
+  onClose,
+  triggerRef,
+  at,
+  focusFirst = false,
+  placement = 'bottom end',
+  className,
+}: MenuPopoverProps) {
+  // While open, the page's keys step back (`overlayOpen`).
+  useOpenOverlay(open, 'menu');
+  const [container, setContainer] = useState<Element | null>(null);
+  const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+  const atX = at?.x;
+  const atY = at?.y;
+  useLayoutEffect(() => {
+    if (!open) return;
+    const from =
+      atX !== undefined && atY !== undefined
+        ? (document.elementFromPoint(atX, atY) ?? document.activeElement)
+        : triggerRef?.current;
+    setContainer(from?.closest('dialog[open]') ?? document.fullscreenElement ?? document.body);
+  }, [open, atX, atY, triggerRef]);
+  // Kept once there (`container`), so the menu can play its way out.
+  if (!container) return null;
+
+  const context = at !== undefined;
+  const Content = context ? ContextMenuContent : DropdownMenu;
+  const Item = context ? ContextMenuItem : DropdownMenuItem;
+  const Separator = context ? ContextMenuSeparator : DropdownMenuSeparator;
+  const Group = context ? ContextMenuGroup : DropdownMenuGroup;
+  const Label = context ? ContextMenuLabel : DropdownMenuLabel;
+
+  const select = (action: MenuAction) => {
+    onClose();
+    // Focus goes back to the trigger first, so a dialog opened by the action restores it on close.
+    triggerRef?.current?.focus();
+    action.onSelect();
+  };
+
+  // A group starts at the first action and at each `divider`.
+  const groups = actions.reduce<MenuAction[][]>((all, action, index) => {
+    if (index === 0 || action.divider) all.push([]);
+    all[all.length - 1]!.push(action);
+    return all;
   }, []);
 
-  useLayoutEffect(() => {
-    const menu = ref.current;
-    if (!menu) return;
-    const margin = 8;
-    const { width, height } = menu.getBoundingClientRect();
-    setPosition({
-      left: Math.max(margin, Math.min(at.x, window.innerWidth - width - margin)),
-      top: Math.max(margin, Math.min(at.y, window.innerHeight - height - margin)),
-    });
-  }, [at.x, at.y]);
+  // A portal still bubbles React events to its owner: a press in a right click's menu must not
+  // also reach the slide it was opened on (and place a comment there).
+  const stop = (event: SyntheticEvent) => {
+    if (context) event.stopPropagation();
+  };
 
-  useEffect(() => {
-    // Scrolling or resizing moves the card away from the menu: close it.
-    window.addEventListener('scroll', onClose, true);
-    window.addEventListener('resize', onClose);
-    return () => {
-      window.removeEventListener('scroll', onClose, true);
-      window.removeEventListener('resize', onClose);
-    };
-  }, [onClose]);
-
-  // A portal still bubbles React events to its owner: a click on an item must not also reach the
-  // slide it was opened on (and place a comment there).
-  const stop = (event: SyntheticEvent) => event.stopPropagation();
   return createPortal(
     <div
-      ref={ref}
-      data-floating-menu
-      className="fixed z-(--z-popover)"
-      style={position}
+      ref={setLayer}
+      className="contents"
+      data-floating-menu=""
+      {...{ [OVERLAY_ATTR]: '' }}
       onClick={stop}
       onPointerDown={stop}
       onPointerUp={stop}
       onMouseDown={stop}
       onContextMenu={(event) => {
+        // No browser menu over the menu; a right click beside it closes it.
         event.preventDefault();
         event.stopPropagation();
+        if (!(event.target as Element).closest('[data-slot$="-menu-content"]')) onClose();
+      }}
+      onFocus={(event) => {
+        // React Aria focuses the menu itself before its first item and, opened without a pointer
+        // (a screen reader's click), drops the item's focus when the menu's came first.
+        const entered = !event.currentTarget.contains(event.relatedTarget as Node | null);
+        if (focusFirst && entered && event.target.getAttribute('role') === 'menu') {
+          event.target
+            .querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
+            ?.focus();
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return;
+        // Tab leaves the menu (it does not go round in it): on to the control after the trigger
+        // (Shift+Tab: before it), as if the menu had never been open.
+        event.preventDefault();
+        onClose();
+        const trigger = triggerRef?.current;
+        if (!trigger) return;
+        const step = event.shiftKey ? -1 : 1;
+        // Once closed: open, the page outside the menu is inert.
+        requestAnimationFrame(() => {
+          const stops = tabStops(trigger.closest('dialog[open]') ?? document.body);
+          (stops[stops.indexOf(trigger) + step] ?? trigger).focus();
+        });
       }}
     >
-      <MenuList label={label} actions={actions} onClose={onClose} focusFirst={false} />
+      {layer && (
+        <Content
+          id={id}
+          aria-label={label}
+          autoFocus={focusFirst ? 'first' : true}
+          placement={context ? 'bottom start' : placement}
+          // Wide as its longest item, not as the trigger (shadcn's `--trigger-width`).
+          className={cn('w-auto', className)}
+          popover={{
+            isOpen: open,
+            onOpenChange: (next) => {
+              if (!next) onClose();
+            },
+            UNSTABLE_portalContainer: layer,
+            ...(at
+              ? { triggerRef: { current: layer }, getTargetRect: () => new DOMRect(at.x, at.y) }
+              : { triggerRef: triggerRef! }),
+            ...{ 'data-popover-panel': '' },
+          }}
+          onClose={onClose}
+        >
+          {groups.map((group, index) => (
+            <Fragment key={group[0]!.key ?? group[0]!.label}>
+              {index > 0 && <Separator />}
+              <Group>
+                {group[0]!.heading && <Label>{group[0]!.heading}</Label>}
+                {group.map((action) => (
+                  <Item
+                    key={action.key ?? action.label}
+                    id={action.key ?? action.label}
+                    textValue={action.label}
+                    variant={action.tone === 'danger' ? 'destructive' : 'default'}
+                    isDisabled={action.disabled}
+                    // Disabled, it still takes the pointer: its `title` tells why.
+                    className="data-disabled:pointer-events-auto"
+                    onAction={() => select(action)}
+                  >
+                    {typeof action.icon === 'string' ? (
+                      <Icon name={action.icon as IconName} />
+                    ) : (
+                      action.icon
+                    )}
+                    <span title={action.title}>{action.label}</span>
+                  </Item>
+                ))}
+              </Group>
+            </Fragment>
+          ))}
+        </Content>
+      )}
     </div>,
-    portalRoot(),
-  );
-}
-
-interface MenuListProps {
-  id?: string;
-  label: string;
-  actions: readonly MenuAction[];
-  onClose: () => void;
-  returnFocusTo?: RefObject<HTMLElement | null>;
-  /** Focus the first item (keyboard) or only the menu itself (pointer), so ↑/↓ still work. */
-  focusFirst?: boolean;
-  /** The focused item is tinted for the pointer too (`pickFirst`): ↵ picks what is marked. */
-  marked?: boolean;
-}
-
-/** The open menu: ↑/↓/Home/End move between the enabled items, Tab closes. */
-function MenuList({
-  id,
-  label,
-  actions,
-  onClose,
-  returnFocusTo,
-  focusFirst = true,
-  marked = false,
-}: MenuListProps) {
-  const menuRef = useRef<HTMLElement>(null);
-  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  // Mounted only while open: the page's keys step back (`overlayOpen`).
-  useOpenOverlay(true, 'menu');
-  const enabled = actions.flatMap((action, index) => (action.disabled ? [] : [index]));
-
-  useEffect(() => {
-    const first = enabled[0];
-    if (focusFirst && first !== undefined) itemRefs.current[first]?.focus();
-    else menuRef.current?.focus();
-    // Only on open – later re-renders (e.g. a progress label) must not move the focus.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    const count = enabled.length;
-    // -1 while the menu itself has focus: ↓ goes to the first item, ↑ to the last.
-    const current = enabled.findIndex(
-      (index) => itemRefs.current[index] === document.activeElement,
-    );
-    const moves: Partial<Record<string, number>> = {
-      ArrowDown: current + 1,
-      ArrowUp: current === -1 ? count - 1 : current - 1,
-      Home: 0,
-      End: count - 1,
-    };
-    const target = moves[event.key];
-    if (target !== undefined) {
-      event.preventDefault();
-      if (count > 0) itemRefs.current[enabled[(target + count) % count]!]?.focus();
-    } else if (event.key === 'Tab') {
-      // The menu lives in `<body>`: from the trigger, Tab's default moves on to the control
-      // after (Shift+Tab: before) it, as if the menu had never been open.
-      returnFocusTo?.current?.focus();
-      onClose();
-    }
-  };
-
-  const select = (action: MenuAction) => {
-    if (action.disabled) return;
-    onClose();
-    returnFocusTo?.current?.focus();
-    action.onSelect();
-  };
-
-  return (
-    <PopoverPanel
-      ref={menuRef}
-      id={id}
-      role="menu"
-      aria-label={label}
-      tabIndex={-1}
-      onKeyDown={handleKeyDown}
-      position="none"
-      padding="sm"
-      className="min-w-48 outline-none"
-    >
-      {actions.map((action, index) => (
-        <Fragment key={action.key ?? action.label}>
-          {/* Only between groups: none over the first item. */}
-          {action.divider && index > 0 && <MenuDivider />}
-          <MenuItem
-            ref={(element: HTMLButtonElement | null) => {
-              itemRefs.current[index] = element;
-            }}
-            role="menuitem"
-            tabIndex={-1}
-            inset={4}
-            icon={action.icon}
-            tone={action.tone}
-            className={marked ? 'focus:bg-hover' : undefined}
-            disabled={action.disabled}
-            // Keeps its `title` (the reason) and stays a menuitem; the arrow keys skip it.
-            focusableWhenDisabled
-            title={action.title}
-            onClick={() => select(action)}
-            // The pointer moves the focus along, so hover and keyboard never mark two items.
-            onMouseEnter={(event: MouseEvent<HTMLButtonElement>) => {
-              if (!action.disabled) event.currentTarget.focus({ preventScroll: true });
-            }}
-          >
-            {action.label}
-          </MenuItem>
-        </Fragment>
-      ))}
-    </PopoverPanel>
+    container,
   );
 }

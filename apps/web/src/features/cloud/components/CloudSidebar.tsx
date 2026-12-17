@@ -1,13 +1,4 @@
-import {
-  Fragment,
-  use,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type DragEvent,
-  type ReactNode,
-} from 'react';
+import { use, useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   cloudAccessAtLeast,
@@ -23,7 +14,6 @@ import {
 import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
 import { useCreateCloudArea, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
-import { useOpenOverlay } from '@/lib/overlays';
 import { useSideBarMoves } from '@/lib/page-give';
 import { isSenderPath, routes } from '@/lib/routes';
 import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
@@ -66,10 +56,9 @@ import {
   FloatingPanel,
   Icon,
   IconButton,
-  MenuDivider,
-  MenuItem,
-  PopoverPanel,
+  MenuPopover,
   Tooltip,
+  useMenuButton,
   usePopover,
   type IconName,
   type MenuAction,
@@ -714,54 +703,37 @@ function HomeButton({ action }: { action?: ReactNode }) {
 function HomeWithNew() {
   const ui = useCloud();
   const actions = useCloudNewActions();
-  const { open, setOpen, close, wrapperRef, panelId, triggerProps } = usePopover({
-    hasPopup: 'menu',
-  });
-  // A menu of its own (`role="menu"`): the page's keys step back while it is open.
-  useOpenOverlay(open, 'menu');
+  const { open, show, close, triggerRef, triggerProps, menuId, focusFirst } = useMenuButton();
   const folded = use(Folded);
-  // Where the first group lands, under it – before the line to what is made.
+  // Where the first group lands, over it – before the line to what is made.
   const placeEnds = actions.findIndex((action) => action.divider);
+  const shown =
+    placeEnds > 0
+      ? actions.map((action, index) =>
+          index === 0 ? { ...action, heading: `Nach „${ui.place.name}“` } : action,
+        )
+      : actions;
   return (
     <div
-      ref={wrapperRef}
       className="relative flex min-w-0 flex-1"
       onContextMenu={(event) => {
         event.preventDefault();
-        setOpen(true);
+        show();
       }}
     >
       <HomeButton action={<BarStartAction {...triggerProps} icon="add" label="Neu" />} />
-      {open && (
-        // Open, out of its corner at the bar's right edge, as wide as the bar; folded, over the page.
-        <PopoverPanel
-          id={panelId}
-          padding="md"
-          align={folded ? 'start' : 'end'}
-          className="w-57"
-          role="menu"
-        >
-          {actions.map((action, index) => (
-            <Fragment key={action.key ?? action.label}>
-              {index === placeEnds && (
-                <p className="px-2.5 pt-1 pb-1 text-caption text-fg-subtle">
-                  Nach „{ui.place.name}“
-                </p>
-              )}
-              {action.divider && <MenuDivider />}
-              <MenuItem
-                icon={action.icon}
-                onClick={() => {
-                  close();
-                  action.onSelect();
-                }}
-              >
-                {action.label}
-              </MenuItem>
-            </Fragment>
-          ))}
-        </PopoverPanel>
-      )}
+      {/* Out of its corner at the bar's right edge, as wide as the bar; folded, over the page. */}
+      <MenuPopover
+        id={menuId}
+        label="Neu"
+        actions={shown}
+        open={open}
+        onClose={close}
+        triggerRef={triggerRef}
+        focusFirst={focusFirst}
+        placement={folded ? 'bottom start' : 'bottom end'}
+        className="w-57"
+      />
     </div>
   );
 }

@@ -64,7 +64,7 @@ export {
 export { LoadingState, type LoadingStateProps } from './LoadingState';
 export { Logo, LogoMark } from './Logo';
 export { LOGO_ANIMATIONS, type LogoAnimation } from './logo-animations';
-export { ContextMenu, Menu, type MenuAction } from './Menu';
+export { ContextMenu, Menu, MenuPopover, type MenuAction } from './Menu';
 export { MenuDivider, MenuHeading, MenuItem, type MenuItemProps } from './MenuItem';
 export { Notice, type NoticeProps, type NoticeTone, type NoticeVariant } from './Notice';
 export { PageHeader, type PageHeaderProps } from './PageHeader';
@@ -125,6 +125,7 @@ export { useFileDrop } from './hooks/useFileDrop';
 export { useFocusLoop } from './hooks/useFocusLoop';
 export { useFullscreen } from './hooks/useFullscreen';
 export { useIsNarrow, useMediaQuery } from './hooks/useMediaQuery';
+export { useMenuButton } from './hooks/useMenuButton';
 export { usePointerSpot } from './hooks/usePointerSpot';
 export { usePopover, type UsePopover, type UsePopoverOptions } from './hooks/usePopover';
 export { ROW_MENU_CLASS, useRowMenu } from './hooks/useRowMenu';

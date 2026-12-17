@@ -5,7 +5,7 @@ import type {
   MouseEvent,
   ReactNode,
 } from 'react';
-import { cn } from './cn';
+import { cn } from './shadcn/utils';
 import { Divider } from './Divider';
 import { Icon, type IconName } from './Icon';
 
@@ -19,7 +19,7 @@ interface MenuItemOwnProps<T extends ElementType> {
   icon?: IconName | ReactNode;
   /** Content at the end of the row: a check, a kbd hint, an arrow. */
   trailing?: ReactNode;
-  /** The current choice in a list (`bg-surface-2`, `aria-current` on buttons). */
+  /** The current choice in a list (`bg-accent`, `aria-current` on buttons). */
   selected?: boolean;
   tone?: 'default' | 'danger';
   /**
@@ -27,14 +27,11 @@ interface MenuItemOwnProps<T extends ElementType> {
    * (`sideBarRow`) – its icon, a mark's box and its name where the bar's rows have them.
    */
   size?: 'sm' | 'md' | 'bar';
-  /**
-   * Padding of the surrounding panel, for concentric corners: `4` → `rounded-control`
-   * (menus, `p-1`), `6` (default) → `rounded-control-sm` (header popovers, `p-1.5`).
-   */
+  /** Padding of the surrounding panel (`4` menus, `6` header popovers) – shadcn's `rounded-md` for both. */
   inset?: 4 | 6;
   /** Not selectable: no hover, clicks are swallowed, `aria-disabled`. */
   disabled?: boolean;
-  /** Disabled rows are dimmed to 40 % (default); `false` keeps full opacity (current location). */
+  /** Disabled rows are dimmed (default); `false` keeps full opacity (current location). */
   dimDisabled?: boolean;
   /**
    * A disabled `button` stays focusable (`aria-disabled` instead of `disabled`), e.g. menu items
@@ -49,10 +46,11 @@ interface MenuItemOwnProps<T extends ElementType> {
 export type MenuItemProps<T extends ElementType = 'button'> = MenuItemOwnProps<T> &
   Omit<ComponentPropsWithRef<T>, keyof MenuItemOwnProps<T>>;
 
+/** shadcn's menu item (`sm`), its list option (`md`); a side bar's row stays the bar's. */
 const sizeClasses = {
-  sm: 'min-h-9 gap-2.5 px-2.5 py-[5px] text-body',
-  md: 'min-h-9 gap-3 px-3 py-[7px] text-sm',
-  bar: 'min-h-9 gap-2.5 px-2.5 py-0 text-sm',
+  sm: "gap-1.5 rounded-md px-1.5 py-1 text-sm [&_svg:not([class*='size-'])]:size-4",
+  md: "gap-2 rounded-md px-2 py-1.5 text-sm [&_svg:not([class*='size-'])]:size-4",
+  bar: 'min-h-9 gap-2.5 rounded-chip border-y border-transparent bg-clip-padding px-2.5 py-0 text-sm',
 } as const;
 
 /**
@@ -66,7 +64,7 @@ export function MenuItem<T extends ElementType = 'button'>({
   selected = false,
   tone = 'default',
   size = 'sm',
-  inset = 6,
+  inset: _inset,
   disabled = false,
   dimDisabled = true,
   focusableWhenDisabled = false,
@@ -97,27 +95,43 @@ export function MenuItem<T extends ElementType = 'button'>({
       aria-current={(isButton && selected) || undefined}
       onClick={interactive ? handleClick : undefined}
       className={cn(
-        'flex w-full items-center text-left outline-none',
-        // 1px clear above and below the tint: two lit rows (the current one, the one under the
-        // pointer) stand 2px apart instead of touching; the padding gives the 1px back, so the row
-        // keeps its height.
-        'border-y border-transparent bg-clip-padding',
+        'flex w-full items-center text-left outline-hidden select-none [&_svg]:shrink-0',
         sizeClasses[size],
-        size === 'bar' ? 'rounded-chip' : inset === 4 ? 'rounded-control' : 'rounded-control-sm',
-        interactive &&
-          (disabled
-            ? 'cursor-default'
-            : // The tint alone is ~1.3:1 on glass: keyboard focus adds the inset mention ring.
-              'focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset'),
-        disabled && dimDisabled && 'opacity-40',
-        selected && 'bg-surface-2',
-        danger ? 'text-danger' : 'text-fg',
+        size === 'bar'
+          ? [
+              interactive &&
+                !disabled &&
+                // The tint alone is ~1.3:1 on glass: keyboard focus adds the inset mention ring.
+                'focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset',
+              disabled && dimDisabled && 'opacity-40',
+              selected && 'bg-surface-2',
+              danger ? 'text-danger' : 'text-fg',
+            ]
+          : [
+              interactive &&
+                !disabled &&
+                (danger
+                  ? 'hover:bg-destructive/10 focus-visible:bg-destructive/10 dark:hover:bg-destructive/20 dark:focus-visible:bg-destructive/20'
+                  : 'hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground'),
+              disabled && dimDisabled && 'opacity-50',
+              selected && 'bg-accent text-accent-foreground',
+              danger && 'text-destructive',
+            ],
+        interactive && disabled && 'cursor-default',
         className,
       )}
       {...props}
     >
       {typeof icon === 'string' ? (
-        <Icon name={icon as IconName} size={18} className={danger ? undefined : 'text-fg-subtle'} />
+        size === 'bar' ? (
+          <Icon
+            name={icon as IconName}
+            size={18}
+            className={danger ? undefined : 'text-fg-subtle'}
+          />
+        ) : (
+          <Icon name={icon as IconName} />
+        )
       ) : size === 'bar' && icon ? (
         // A mark (a workspace's, an app's) as large as an avatar, its middle on the icons' line.
         <span className="-mx-[3px] flex size-6 shrink-0 items-center justify-center">{icon}</span>
@@ -132,19 +146,16 @@ export function MenuItem<T extends ElementType = 'button'>({
   );
 }
 
-/** Hairline between groups of menu rows. */
+/** Hairline between groups of menu rows (shadcn's menu separator). */
 export function MenuDivider({ className }: { className?: string }) {
-  return <Divider className={cn('mx-2 my-1', className)} />;
+  return <Divider className={cn('-mx-1 my-1', className)} />;
 }
 
 /** Small uppercase caption above a group of rows ("Workspaces"). Give it an `id` to label a group. */
 export function MenuHeading({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn(
-        'px-2.5 pt-1.5 pb-1 text-caption font-medium tracking-wide text-fg-subtle uppercase',
-        className,
-      )}
+      className={cn('px-1.5 py-1 text-xs font-medium text-muted-foreground', className)}
       {...props}
     />
   );
