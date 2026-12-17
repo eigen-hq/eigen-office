@@ -9,6 +9,7 @@ export {
   type AvatarSize,
 } from './Avatar';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
+export { Checkbox } from './Checkbox';
 export { GoogleMark } from './brand/GoogleMark';
 export { GoogleSlidesMark } from './brand/GoogleSlidesMark';
 export { MicrosoftMark } from './brand/MicrosoftMark';
@@ -103,7 +104,9 @@ export {
   pageRowsClass,
   rowMarkClass,
 } from './page-row';
+export { RadioCard, RadioGroup, RadioTile } from './RadioGroup';
 export { Select, type SelectOption } from './Select';
+export { Slider } from './Slider';
 export { Spinner } from './Spinner';
 export {
   textLinkClasses,

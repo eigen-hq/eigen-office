@@ -1,6 +1,7 @@
 import {
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   type KeyboardEvent,
@@ -14,6 +15,7 @@ import {
   type WriterPage,
 } from '@slider/shared';
 import {
+  Checkbox,
   cn,
   IconButton,
   MenuItem,
@@ -237,6 +239,7 @@ function PageSetup() {
     ) ?? null;
   const set = (patch: Partial<WriterPage>) => engine.setPage({ ...page, ...patch });
   const row = 'flex items-center justify-between gap-4';
+  const numbersId = useId();
   const name = 'text-body text-fg-muted';
   return (
     <div className="flex w-60 flex-col gap-3 p-2">
@@ -296,15 +299,12 @@ function PageSetup() {
           ]}
         />
       </label>
-      <label className={cn(row, 'cursor-pointer')}>
-        <span className={name}>Seitenzahlen</span>
-        <input
-          type="checkbox"
-          className="size-4 accent-(--selection)"
-          checked={page.numbers}
-          onChange={(event) => set({ numbers: event.target.checked })}
-        />
-      </label>
+      <div className={row}>
+        <label htmlFor={numbersId} className={cn(name, 'flex-1 cursor-pointer')}>
+          Seitenzahlen
+        </label>
+        <Checkbox id={numbersId} checked={page.numbers} onChange={(numbers) => set({ numbers })} />
+      </div>
     </div>
   );
 }
