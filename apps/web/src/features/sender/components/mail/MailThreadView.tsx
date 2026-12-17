@@ -113,7 +113,7 @@ function MiddleName({ name }: { name: string }) {
   const head = stem.slice(0, stem.length - keep);
   const tail = name.slice(head.length);
   return (
-    <span className="flex min-w-0 font-medium">
+    <span className="flex min-w-0">
       <span className="min-w-0 truncate">{head}</span>
       <span className="shrink-0 whitespace-pre">{tail}</span>
     </span>

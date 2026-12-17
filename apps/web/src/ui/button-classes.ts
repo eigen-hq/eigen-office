@@ -15,7 +15,7 @@ export interface ButtonStyle {
   variant?: ButtonVariant | undefined;
   size?: ButtonSize | undefined;
   tone?: ButtonTone | undefined;
-  /** `normal` for quiet text actions in comment rows; buttons are medium by default. */
+  /** `normal` for quiet text actions in comment rows; buttons are medium by default, beside a row of choices (`toolbar`) normal. */
   weight?: ButtonWeight | undefined;
   /** Soft white halo, brighter on hover – the one main action of a start screen (login, links). */
   glow?: boolean | undefined;
@@ -74,13 +74,16 @@ export function buttonClasses({
   variant = 'primary',
   size = 'md',
   tone = 'default',
-  weight = 'medium',
+  weight,
   glow = false,
 }: ButtonStyle = {}): string {
+  // Beside a row of choices (`toolbar`) as light as its choices not picked (the user,
+  // 2026-12-17): only the pick there is medium. Elsewhere medium.
+  const shown = weight ?? (size === 'toolbar' ? 'normal' : 'medium');
   return cn(
     'inline-flex shrink-0 items-center justify-center whitespace-nowrap',
     glow ? 'shadow-glow' : '',
-    weight === 'medium' && 'font-medium',
+    shown === 'medium' && 'font-medium',
     'disabled:pointer-events-none disabled:opacity-40',
     toneClasses[variant]?.[tone] ?? variantClasses[variant],
     sizeClasses[size],
