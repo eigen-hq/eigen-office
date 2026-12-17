@@ -273,7 +273,7 @@ function NavRowBody({
   const folded = use(Folded);
   return (
     <BarRow drop={drop} title={label}>
-      <TreeLink className={barLinkClass(folded)}>
+      <TreeLink className={barLinkClass(folded)} aria-label={folded ? label : undefined}>
         <Icon name={icon} size={18} />
         <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
         <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
@@ -319,7 +319,7 @@ function PinRow({ pin }: { pin: CloudPin }) {
           setMenuAt({ x: event.clientX, y: event.clientY });
         }}
       >
-        <TreeLink className={barLinkClass(folded)}>
+        <TreeLink className={barLinkClass(folded)} aria-label={folded ? pin.name : undefined}>
           <Icon
             name="folder"
             size={18}
@@ -471,7 +471,7 @@ function AreaRow({
           setMenuAt({ x: event.clientX, y: event.clientY });
         }}
       >
-        <TreeLink className={barLinkClass(folded)}>
+        <TreeLink className={barLinkClass(folded)} aria-label={folded ? area.name : undefined}>
           <SideBarMark>
             <AreaMark area={area} size="md" />
           </SideBarMark>
@@ -782,8 +782,8 @@ function ChatRow({
   const count = conversation?.muted ? 0 : chat.unread;
   return (
     <>
-      <BarRow drop={drop} title={name} {...menu.props}>
-        <TreeLink className={barLinkClass(folded)}>
+      <BarRow drop={drop} title={name} {...menu.captureProps}>
+        <TreeLink className={barLinkClass(folded)} aria-label={folded ? name : undefined}>
           <SideBarMark>{mark}</SideBarMark>
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{name}</span>
           {chat.pinnedAt && <PinnedMark className={cn(folded && foldedHide)} />}

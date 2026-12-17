@@ -86,5 +86,19 @@ export function useRowMenu() {
       event.stopPropagation();
     },
   };
-  return { at, close, props };
+  /**
+   * The same on a box around a React Aria link or button (a tree's row): they stop the pointer on
+   * its way up, so the long press is taken on its way down.
+   */
+  const captureProps = {
+    'aria-keyshortcuts': props['aria-keyshortcuts'],
+    onContextMenu: props.onContextMenu,
+    onKeyDown: props.onKeyDown,
+    onPointerDownCapture: props.onPointerDown,
+    onPointerMoveCapture: props.onPointerMove,
+    onPointerUpCapture: props.onPointerUp,
+    onPointerCancelCapture: props.onPointerCancel,
+    onClickCapture: props.onClickCapture,
+  };
+  return { at, close, props, captureProps };
 }

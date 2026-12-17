@@ -207,7 +207,10 @@ export function SideBarPlaces({
   const shown = ordered.filter((each) => each.shown);
   return (
     <>
-      <div className={cn('flex flex-col gap-0.5', className)} {...(folded ? {} : menu.props)}>
+      <div
+        className={cn('flex flex-col gap-0.5', className)}
+        {...(folded ? {} : menu.captureProps)}
+      >
         {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
         {shown.length > 0 && (
           <Tree aria-label="Orte" selectedRoute={selectedRoute}>

@@ -37,8 +37,37 @@ export type TreeProps<T extends object> = Omit<NavigationTreeProps<T>, 'classNam
  * A field in a row (a name typed where it will stand) keeps its arrow keys: React Aria's row takes
  * them first (capture) to walk the tree. Stopped above it, they move the caret only.
  */
-const keepFieldKeys = (event: KeyboardEvent) => {
-  if (event.key.startsWith('Arrow') && isTextTarget(event.target)) event.stopPropagation();
+const keepFieldKeys = (event: KeyboardEvent<HTMLElement>) => {
+  if (
+    event.key.startsWith('Arrow') &&
+    isTextTarget(event.target) &&
+    // Not a field in what a row opens over the page (a menu, the colours): its keys bubble here too.
+    event.currentTarget.contains(event.target as Node)
+  )
+    event.stopPropagation();
+};
+
+/** The keys a row uses: the arrows walk and open, Enter follows, Tab steps on. */
+const ROW_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Tab']);
+
+/**
+ * Every other key (Esc, ⌘A, a page's shortcuts, Shift+F10 for a menu around the tree) goes on as
+ * from beside the tree: React Aria's row stops each key from what is in it – as React Aria does
+ * with ↑ ↓, a copy is sent from the tree's parent; a page that takes it takes the key.
+ */
+const passOn = (event: KeyboardEvent<HTMLElement>) => {
+  if (
+    event.defaultPrevented ||
+    ROW_KEYS.has(event.key) ||
+    isTextTarget(event.target) ||
+    !event.currentTarget.contains(event.target as Node)
+  )
+    return;
+  const beside = event.currentTarget.closest('[role="treegrid"]')?.parentElement;
+  if (!beside) return;
+  const copy = new globalThis.KeyboardEvent(event.type, event.nativeEvent);
+  beside.dispatchEvent(copy);
+  if (copy.defaultPrevented) event.preventDefault();
 };
 
 /** The tree: its rows in a column. */
@@ -78,7 +107,13 @@ export function TreeItem({ className, row, children, ...props }: TreeItemProps) 
         )
       }
     >
-      <NavigationTreeItemContent>{row}</NavigationTreeItemContent>
+      <NavigationTreeItemContent>
+        {(state) => (
+          <div className="contents" onKeyDown={passOn}>
+            {typeof row === 'function' ? row(state) : row}
+          </div>
+        )}
+      </NavigationTreeItemContent>
       {children}
     </NavigationTreeItem>
   );
