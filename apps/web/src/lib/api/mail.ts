@@ -15,6 +15,7 @@ import type {
   MailRuleAdded,
   MailRuleKind,
   MailRuleMatch,
+  MailSort,
   MailSync,
   MailThread,
   MailThreadSummary,
@@ -168,25 +169,39 @@ const folderQuery = (
   accountId: string,
   folder: string,
   limit = MAIL_LISTED,
-) => ({
-  queryKey:
-    limit > MAIL_LISTED
-      ? [...mailKeys.folder(workspaceId, accountId, folder), limit]
-      : mailKeys.folder(workspaceId, accountId, folder),
-  queryFn: () =>
-    api.get<MailThreadSummary[]>(
-      `/workspaces/${workspaceId}/mail/threads?folder=${encodeURIComponent(folder)}${accountParam(accountId)}${limit > MAIL_LISTED ? `&limit=${limit}` : ''}`,
-    ),
-});
+  order: MailOrder = NEWEST_FIRST,
+) => {
+  // By a column (Post's list): sorted on the server over the whole folder, under a key of its own.
+  const sorted = order.sort !== 'date' || order.reversed;
+  return {
+    queryKey: [
+      ...mailKeys.folder(workspaceId, accountId, folder),
+      ...(limit > MAIL_LISTED ? [limit] : []),
+      ...(sorted ? [order.sort, order.reversed] : []),
+    ],
+    queryFn: () =>
+      api.get<MailThreadSummary[]>(
+        `/workspaces/${workspaceId}/mail/threads?folder=${encodeURIComponent(folder)}${accountParam(accountId)}${limit > MAIL_LISTED ? `&limit=${limit}` : ''}${sorted ? `&sort=${order.sort}${order.reversed ? '&turn=reversed' : ''}` : ''}`,
+      ),
+  };
+};
+
+/** A mail list's order: by a column (`MAIL_SORTS`), turned round or not. */
+export interface MailOrder {
+  sort: MailSort;
+  reversed: boolean;
+}
+const NEWEST_FIRST: MailOrder = { sort: 'date', reversed: false };
 
 export const useMailFolder = (
   workspaceId: string,
   accountId: string,
   folder: string,
   limit = MAIL_LISTED,
+  order: MailOrder = NEWEST_FIRST,
 ) =>
   useQuery({
-    ...folderQuery(workspaceId, accountId, folder, limit),
+    ...folderQuery(workspaceId, accountId, folder, limit, order),
     enabled: accountId !== '',
     refetchInterval: THREADS_MS,
     // Scrolled further: the rows stand while the longer list comes (not another folder's).

@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import {
   and,
+  asc,
   desc,
   eq,
   inArray,
@@ -17,6 +18,8 @@ import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
 import {
   API_PREFIX,
   MAIL_OUTBOX,
+  sortMailThreads,
+  type MailSort,
   MAIL_SYNC_MINUTES,
   mailFolderList,
   MAX_MAIL_ATTACHED_BYTES,
@@ -1825,6 +1828,13 @@ export interface MailThreadFilter {
   inText?: boolean | undefined;
   /** How many, the newest – more as the list is scrolled down (`LISTED` at first). */
   limit?: number | undefined;
+  /**
+   * The list's order (Post's columns): by a column over the whole folder, then its first `limit`
+   * – not only over the newest (the user, 2026-12-17). `date` (the default) the newest first.
+   */
+  sort?: MailSort | undefined;
+  /** Turned round: Z–A, the oldest first. */
+  reversed?: boolean | undefined;
 }
 
 /** As many conversations as a list shows at once – the newest; scrolled down, more (`MAX_LISTED`). */
@@ -1976,14 +1986,23 @@ export async function listMailThreads(
           : folder === 'inbox'
             ? sql`(not ${mailThreads.spam} and ${has(arrivedOrSent)})`
             : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null`)})`;
+  const limit = Math.min(Math.max(filter.limit ?? LISTED, 1), MAX_LISTED);
+  const sort = filter.sort ?? 'date';
+  const oldestFirst = sort === 'date' && filter.reversed === true;
+  // By a column: its words are sealed (`encryptedText`), so the whole folder is read and sorted
+  // here, then cut to `limit`; by date the database cuts.
   const threads = await deps.db
     .select({ thread: mailThreads })
     .from(mailThreads)
     .innerJoin(mailAccounts, eq(mailAccounts.id, mailThreads.accountId))
     .where(and(mine, found ? inArray(mailThreads.id, found) : inFolder))
     // The same order however many: one as old as another stays where it was.
-    .orderBy(desc(mailThreads.lastAt), desc(mailThreads.id))
-    .limit(Math.min(Math.max(filter.limit ?? LISTED, 1), MAX_LISTED));
+    .orderBy(
+      ...(oldestFirst
+        ? [asc(mailThreads.lastAt), asc(mailThreads.id)]
+        : [desc(mailThreads.lastAt), desc(mailThreads.id)]),
+    )
+    .limit(sort === 'date' ? limit : MAX_LISTED);
   if (threads.length === 0) return [];
   const ids = threads.map((row) => row.thread.id);
   const latest = await deps.db
@@ -2041,7 +2060,7 @@ export async function listMailThreads(
     everyone,
   );
   const ownAddresses = new Set(own.map((row) => row.address.trim().toLowerCase()));
-  return threads.flatMap(({ thread }) => {
+  const summaries: MailThreadSummary[] = threads.flatMap(({ thread }) => {
     const last = byThread.get(thread.id);
     if (!last) return [];
     return [
@@ -2064,6 +2083,9 @@ export async function listMailThreads(
       },
     ];
   });
+  return sort === 'date'
+    ? summaries
+    : sortMailThreads(summaries, sort, filter.reversed === true).slice(0, limit);
 }
 
 /** A conversation and its mailbox, for its person alone (anyone else: 404). */

@@ -6,6 +6,7 @@ import {
   type MailRule,
   type MailRuleKind,
   type MailRuleMatch,
+  mailName,
   mailThreadKind,
   type AccountAuthor,
   type MailPerson,
@@ -19,9 +20,8 @@ import type { BadgeTone, IconName, MenuAction } from '@/ui';
 import { byLatest } from './direct';
 import { pinnedFirst } from './pins';
 
-/** What a person of a mail is called: their name, else their address. */
-export const mailName = (person: Pick<MailPerson, 'name' | 'address'>) =>
-  person.name.trim() || person.address;
+/** What a person of a mail is called, a group conversation's name – as the server sorts by. */
+export { mailGroupName, mailName } from '@slider/shared';
 
 /**
  * A person of a mail as an author, for their picture and name: a colleague as they are in the
@@ -68,10 +68,6 @@ export const unreadMailOf = (threads: readonly MailThreadSummary[] | undefined) 
   (threads ?? []).filter(
     (each) => !each.spam && each.unread > 0 && mailThreadKind(each.people) === 'mail',
   ).length;
-
-/** A group-like mail conversation's name: who is on it, by first name. */
-export const mailGroupName = (thread: Pick<MailThreadSummary, 'people' | 'subject'>) =>
-  thread.subject || thread.people.map((each) => mailName(each).split(/\s+/)[0]).join(', ');
 
 /**
  * A mail's own words and what it quotes below them („Am … schrieb …:“, „> …“) – the quote

@@ -2,7 +2,14 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ALL_MAILBOXES, mailThreadKind, type MailThreadSummary } from '@slider/shared';
+import {
+  ALL_MAILBOXES,
+  MAIL_SORTS,
+  mailThreadKind,
+  sortMailThreads,
+  type MailSort,
+  type MailThreadSummary,
+} from '@slider/shared';
 import {
   MAIL_LISTED,
   MAIL_LISTED_MAX,
@@ -65,28 +72,8 @@ const LINE_HEIGHTS: Record<MailLines, string> = {
  * first unless chosen, a name A to Z; clicked again the other way round. Pinned ones stay on top.
  * The tiles keep the newest first (they show no column to sort by).
  */
-const MAIL_SORTS = ['date', 'sender', 'subject', 'words'] as const;
-type MailSort = (typeof MAIL_SORTS)[number];
 const MAIL_TURNS = ['as-is', 'reversed'] as const;
 type MailTurn = (typeof MAIL_TURNS)[number];
-const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
-const senderOf = (thread: MailThreadSummary) =>
-  mailThreadKind(thread.people) === 'group' ? mailGroupName(thread) : mailName(thread.person);
-function sortThreads(
-  list: readonly MailThreadSummary[],
-  sort: MailSort,
-  turn: MailTurn,
-): MailThreadSummary[] {
-  const newest = (a: MailThreadSummary, b: MailThreadSummary) =>
-    b.updatedAt.localeCompare(a.updatedAt);
-  const ordered = (a: MailThreadSummary, b: MailThreadSummary) => {
-    if (sort === 'sender') return collator.compare(senderOf(a), senderOf(b)) || newest(a, b);
-    if (sort === 'subject') return collator.compare(a.subject, b.subject) || newest(a, b);
-    if (sort === 'words') return collator.compare(a.snippet, b.snippet) || newest(a, b);
-    return newest(a, b);
-  };
-  return [...list].sort((a, b) => (turn === 'reversed' ? ordered(b, a) : ordered(a, b)));
-}
 
 /**
  * One line (the user, 2026-12-17): columns as a table's, under their names (`ListHeader`) – the
@@ -244,7 +231,14 @@ export function MailInbox({
   const listKey = `${scope}|${folder}`;
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
-  const threads = useMailFolder(ui.workspace.id, scope, folder, limit);
+  // By a column (one line, `ListHeader`): the server sorts the whole folder, then hands its first.
+  const [sort, setSort] = useStoredChoice<MailSort>('slider.mail.sort', MAIL_SORTS, 'date');
+  const [turn, setTurn] = useStoredChoice<MailTurn>('slider.mail.sort-turn', MAIL_TURNS, 'as-is');
+  const order =
+    look.lines === 1
+      ? { sort, reversed: turn === 'reversed' }
+      : { sort: 'date' as const, reversed: false };
+  const threads = useMailFolder(ui.workspace.id, scope, folder, limit, order);
   // Searched (the toolbar's field): what the words find in this mailbox (in „Alle“ in every one),
   // whatever its folder – in what the mails say too.
   const query = useDebounced(view.query.trim(), 150);
@@ -300,8 +294,6 @@ export function MailInbox({
   const isSpam = folder === 'spam';
   // Marked spam or not, it moves at once (the server's list follows). In the Posteingang, one with
   // colleagues only on it stands among the chats, as a group.
-  const [sort, setSort] = useStoredChoice<MailSort>('slider.mail.sort', MAIL_SORTS, 'date');
-  const [turn, setTurn] = useStoredChoice<MailTurn>('slider.mail.sort-turn', MAIL_TURNS, 'as-is');
   const sortBy = (next: MailSort) => {
     setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
     setSort(next);
@@ -312,7 +304,7 @@ export function MailInbox({
     onSort: () => sortBy(by),
   });
   const shown = pinnedFirst(
-    sortThreads(
+    sortMailThreads(
       (listed ?? []).filter(
         (each) =>
           // Found: wherever it lies, spam too.
@@ -323,8 +315,8 @@ export function MailInbox({
               : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
           (!view.unread || each.unread > 0 || kept.ids.has(each.id)),
       ),
-      look.lines === 1 ? sort : 'date',
-      look.lines === 1 ? turn : 'as-is',
+      order.sort,
+      order.reversed,
     ),
   );
   const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(each.id));
