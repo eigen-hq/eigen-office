@@ -21,6 +21,7 @@ import {
 } from '@/ui';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { RoleModelSelect } from './RoleModelSelect';
+import { Autocomplete, ListBox, ListBoxItem } from '@/ui/ListBox';
 
 /**
  * The instance's rules of a kind: one for all workspaces, below it single workspaces treated
@@ -416,39 +417,48 @@ function PickWorkspace({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start gap-2">
-        <TextField
-          label="Workspace suchen"
-          value={q}
-          autoFocus
-          placeholder="Name"
-          onChange={(event) => setQ(event.target.value)}
-          className="min-w-0 flex-1"
-        />
-        <Button size="field" variant="ghost" className="mt-[22px]" onClick={onCancel}>
-          Abbrechen
-        </Button>
-      </div>
-      {list.isError && <ErrorText>{list.error.message}</ErrorText>}
-      {list.data && found.length === 0 && (
-        <p className="text-sm text-fg-subtle">Kein weiterer Workspace gefunden.</p>
-      )}
-      <ul className="flex flex-col">
-        {found.slice(0, 6).map((workspace) => (
-          <li key={workspace.id}>
-            <button
-              type="button"
-              className="w-full rounded-control px-3 py-2 text-left text-body text-fg transition-colors hover:bg-surface-1"
-              onClick={() => onPick(workspace)}
-            >
-              {workspace.name}
+      <Autocomplete inputValue={q} onInputChange={setQ}>
+        <div className="flex items-start gap-2">
+          <TextField
+            label="Workspace suchen"
+            autoFocus
+            placeholder="Name"
+            onKeyDown={(event) => {
+              // Moved to one (↑ ↓): the Autocomplete took it already.
+              if (event.key !== 'Enter' || event.defaultPrevented) return;
+              event.preventDefault();
+              const first = found[0];
+              if (first) onPick(first);
+            }}
+            className="min-w-0 flex-1"
+          />
+          <Button size="field" variant="ghost" className="mt-[22px]" onClick={onCancel}>
+            Abbrechen
+          </Button>
+        </div>
+        {list.isError && <ErrorText>{list.error.message}</ErrorText>}
+        {list.data && found.length === 0 && (
+          <p className="text-sm text-fg-subtle">Kein weiterer Workspace gefunden.</p>
+        )}
+        <ListBox
+          aria-label="Gefundene Workspaces"
+          items={found.slice(0, 6)}
+          onAction={(id) => {
+            const workspace = found.find((one) => one.id === id);
+            if (workspace) onPick(workspace);
+          }}
+          className="flex flex-col"
+        >
+          {(workspace) => (
+            <ListBoxItem id={workspace.id} textValue={workspace.name} className="px-3 py-2">
+              <span className="min-w-0 truncate text-body text-fg">{workspace.name}</span>
               {workspace.joinDomain && (
-                <span className="ml-2 text-sm text-fg-subtle">{workspace.joinDomain}</span>
+                <span className="text-sm text-fg-subtle">{workspace.joinDomain}</span>
               )}
-            </button>
-          </li>
-        ))}
-      </ul>
+            </ListBoxItem>
+          )}
+        </ListBox>
+      </Autocomplete>
     </div>
   );
 }
