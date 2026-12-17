@@ -42,9 +42,7 @@ export function SyncStatus() {
         <>
           <span className="block">Neue Version wird übernommen …</span>
           {sync.pendingSince && (
-            <span className="block text-fg-subtle">
-              Seit {formatRelativeTime(sync.pendingSince)}
-            </span>
+            <span className="block opacity-70">Seit {formatRelativeTime(sync.pendingSince)}</span>
           )}
         </>
       }

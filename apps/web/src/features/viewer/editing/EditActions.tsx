@@ -28,7 +28,7 @@ export function EditActions() {
               <span className="block">
                 {state} – {waiting}.
               </span>
-              <span className="block text-fg-subtle">
+              <span className="block opacity-70">
                 Sie bleiben in diesem Browser und werden gespeichert, sobald {until}.
               </span>
             </>

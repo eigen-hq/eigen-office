@@ -317,7 +317,7 @@ function AvatarColorPicker({
         label={
           <>
             <span>{name}</span>
-            {filtered && <span className="text-fg-muted">{filterState}</span>}
+            {filtered && <span className="opacity-70">{filterState}</span>}
           </>
         }
       >
