@@ -1,4 +1,4 @@
-import { cn } from './cn';
+import { cn } from './shadcn/utils';
 import { Spinner } from './Spinner';
 
 const PADDING = {
@@ -37,13 +37,13 @@ export function LoadingState({
         )}
         aria-busy
       >
-        <Spinner size={size ?? 28} className="text-fg-subtle" />
+        <Spinner size={size ?? 28} className="text-muted-foreground" />
       </main>
     );
   }
   return (
     <div className={cn('flex justify-center', PADDING[padding])} aria-busy>
-      <Spinner size={size ?? 20} className="text-fg-subtle" />
+      <Spinner size={size ?? 20} className="text-muted-foreground" />
     </div>
   );
 }

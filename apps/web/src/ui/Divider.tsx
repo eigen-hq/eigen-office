@@ -1,27 +1,46 @@
-import type { HTMLAttributes, ReactNode } from 'react';
-import { cn } from './cn';
+import type { ReactNode } from 'react';
+import { Separator } from './shadcn/separator';
+import { cn } from './shadcn/utils';
 
-export interface DividerProps extends HTMLAttributes<HTMLElement> {
+export interface DividerProps {
   /** A word in the line, e.g. "oder". Without it: a plain 1px hairline rule. */
   label?: ReactNode;
   /** Where the label sits: between two lines (`center`, default) or before one (`start`). */
   labelPosition?: 'center' | 'start';
+  /** Purely decorative (no separator read out). */
+  'aria-hidden'?: boolean;
+  className?: string;
 }
 
 /**
- * Horizontal rule. Without a label a `role="separator"` hairline; with one a text row
- * ("— oder —") whose lines are decorative, so the word itself is read.
+ * Horizontal rule – shadcn's separator (`ui/shadcn/separator.tsx`, React Aria's `Separator`).
+ * Without a label a `role="separator"` hairline; with one a text row ("— oder —") whose lines are
+ * decorative, so the word itself is read.
  */
-export function Divider({ label, labelPosition = 'center', className, ...props }: DividerProps) {
+export function Divider({
+  label,
+  labelPosition = 'center',
+  'aria-hidden': hidden,
+  className,
+}: DividerProps) {
   if (label === undefined || label === null || label === false) {
-    return <div role="separator" className={cn('h-px shrink-0 bg-border', className)} {...props} />;
+    const line = <Separator className={className} />;
+    // React Aria passes no `aria-hidden` on: hide the line from inside a box that takes no room.
+    return hidden ? (
+      <div aria-hidden className="contents">
+        {line}
+      </div>
+    ) : (
+      line
+    );
   }
-  const line = <span aria-hidden className="h-px flex-1 bg-border" />;
+  const line = (
+    <span aria-hidden className="contents">
+      <Separator elementType="span" className="h-px w-auto flex-1" />
+    </span>
+  );
   return (
-    <p
-      className={cn('flex items-center gap-3 text-xs text-muted-foreground', className)}
-      {...props}
-    >
+    <p className={cn('flex items-center gap-3 text-xs text-muted-foreground', className)}>
       {labelPosition === 'center' && line}
       {label}
       {line}

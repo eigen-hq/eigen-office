@@ -1,27 +1,25 @@
-import { cn } from './cn';
+import { Progress } from './shadcn/progress';
 
 interface ProgressBarProps {
   /** 0–1; `null` renders an indeterminate bar. */
   value: number | null;
   label: string;
+  /** On the whole bar (its width, `flex-1`). */
   className?: string;
 }
 
+/**
+ * shadcn's progress (`ui/shadcn/progress.tsx`) on React Aria's `ProgressBar`; indeterminate it
+ * shows the full bar, as shadcn's does.
+ */
 export function ProgressBar({ value, label, className }: ProgressBarProps) {
-  const percent = value === null ? null : Math.round(Math.min(1, Math.max(0, value)) * 100);
+  const indeterminate = value === null;
   return (
-    <div
-      role="progressbar"
+    <Progress
       aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percent ?? undefined}
-      className={cn('h-1 overflow-hidden rounded-full bg-hover', className)}
-    >
-      <div
-        className={cn('h-full rounded-full bg-fg', percent === null && 'skeleton w-full')}
-        style={percent === null ? undefined : { width: `${percent}%` }}
-      />
-    </div>
+      value={indeterminate ? undefined : Math.min(1, Math.max(0, value)) * 100}
+      isIndeterminate={indeterminate}
+      className={className}
+    />
   );
 }

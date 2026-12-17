@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useKeyHints } from '@/lib/preferences/key-hints';
-import { cn } from './cn';
+import { Kbd as ShadcnKbd } from './shadcn/kbd';
 
 /**
  * Keyboard shortcut hint, e.g. "⌘F" in the search field. Nothing while the hints are turned off
@@ -8,17 +8,8 @@ import { cn } from './cn';
  */
 export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
   if (!useKeyHints()) return null;
-  return (
-    <kbd
-      className={cn(
-        // shadcn's kbd (`ui/shadcn/kbd.tsx`)
-        'pointer-events-none inline-flex h-5 w-fit min-w-5 shrink-0 items-center justify-center gap-1 rounded-sm bg-muted px-1 font-sans text-xs font-medium text-muted-foreground select-none',
-        className,
-      )}
-    >
-      {children}
-    </kbd>
-  );
+  // shadcn's kbd (`ui/shadcn/kbd.tsx`, React Aria's `Keyboard`)
+  return <ShadcnKbd className={className}>{children}</ShadcnKbd>;
 }
 
 /** The return key (↵) as a glyph – the font's arrow sits too small and low next to ⌘. */
