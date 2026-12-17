@@ -543,10 +543,11 @@ export function MailBody({
                 : undefined
             }
             // As high as the page leaves in both apps: an empty state stands in the middle of it.
-            // The rows bleed 8px out (`RowList`): as much padding, so nothing scrolls sideways.
+            // The rows bleed 12px out (`MailInbox`, as a page's rows): as much padding, so their
+            // picked look keeps its round corners and nothing scrolls sideways.
             // Up to the toolbar: the list reaches into the 20px above it (`-mt-5`), as the chat.
             className={cn(
-              '-mx-2 -mt-5 flex min-h-0 flex-col overflow-y-auto overscroll-contain px-2 pt-5 pb-6',
+              '-mx-3 -mt-5 flex min-h-0 flex-col overflow-y-auto overscroll-contain px-3 pt-5 pb-6',
               open ? 'shrink-0' : 'min-w-0 flex-1',
             )}
           >

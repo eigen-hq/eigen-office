@@ -3787,9 +3787,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Mail list rows (`MailInbox`, `useMailListLook` › `lines`, picked in the list's own row as an icon `SegmentedControl` „Zeilen“ (`MailLinesPicker` in `MailToolbar`, not in Einstellungen), the
   user 2026-12-17): 1, 2 or 3 of the page's 36px rows with 2px between (as a note's two in
   `FileBrowser`), 2 unless chosen; „Abstand“ und „Vorschau“ are gone. The first row: the picture
-  36px with 12px corners (an icon button's frame, `*:rounded-control!` over `markRadius`), name
-  (20px) and subject (16px) beside it filling its height; the rows below: the words, 16px lines,
-  1 in two rows, 3 in three (a group's from under its name: 2 or 4), the rest of the last row free. One row: all in one line, the picture 20px with `markRadius` as every row's mark. The folder pill
+  20px with `markRadius` as every row's mark (an area's, an agent's) at any height, name (20px)
+  and subject (16px) beside it filling the row; the rows below: the words, 16px lines, 1 in two
+  rows, 3 in three (a group's from under its name: 2 or 4), the rest of the last row free. One
+  row: all in one line. The list's scroller pads 12px each side (`-mx-3 px-3`) for the rows'
+  bleed, else the picked look's round corners are cut. The folder pill
   (`MailFolderPicker`) and Aufgaben' projects are 12px round like every `SegmentedControl` pill
   (`rounded-control!` on their `GlassPanel`, which is `rounded-panel`).
 - Mail folders (`mail/servers.ts` `foldersToRead`, migration 0141): every selectable folder is
