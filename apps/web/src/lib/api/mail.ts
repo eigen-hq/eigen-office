@@ -15,7 +15,6 @@ import type {
   MailRuleAdded,
   MailRuleKind,
   MailRuleMatch,
-  MailSort,
   MailSync,
   MailThread,
   MailThreadSummary,
@@ -169,39 +168,29 @@ const folderQuery = (
   accountId: string,
   folder: string,
   limit = MAIL_LISTED,
-  order: MailOrder = NEWEST_FIRST,
-) => {
-  // By a column (Post's list): sorted on the server over the whole folder, under a key of its own.
-  const sorted = order.sort !== 'date' || order.reversed;
-  return {
-    queryKey: [
-      ...mailKeys.folder(workspaceId, accountId, folder),
-      ...(limit > MAIL_LISTED ? [limit] : []),
-      ...(sorted ? [order.sort, order.reversed] : []),
-    ],
-    queryFn: () =>
-      api.get<MailThreadSummary[]>(
-        `/workspaces/${workspaceId}/mail/threads?folder=${encodeURIComponent(folder)}${accountParam(accountId)}${limit > MAIL_LISTED ? `&limit=${limit}` : ''}${sorted ? `&sort=${order.sort}${order.reversed ? '&turn=reversed' : ''}` : ''}`,
-      ),
-  };
-};
-
-/** A mail list's order: by a column (`MAIL_SORTS`), turned round or not. */
-export interface MailOrder {
-  sort: MailSort;
-  reversed: boolean;
-}
-const NEWEST_FIRST: MailOrder = { sort: 'date', reversed: false };
+  oldestFirst = false,
+) => ({
+  // The oldest first (Post's „Datum“ clicked): from the server so, under a key of its own.
+  queryKey: [
+    ...mailKeys.folder(workspaceId, accountId, folder),
+    ...(limit > MAIL_LISTED ? [limit] : []),
+    ...(oldestFirst ? ['oldest'] : []),
+  ],
+  queryFn: () =>
+    api.get<MailThreadSummary[]>(
+      `/workspaces/${workspaceId}/mail/threads?folder=${encodeURIComponent(folder)}${accountParam(accountId)}${limit > MAIL_LISTED ? `&limit=${limit}` : ''}${oldestFirst ? '&turn=reversed' : ''}`,
+    ),
+});
 
 export const useMailFolder = (
   workspaceId: string,
   accountId: string,
   folder: string,
   limit = MAIL_LISTED,
-  order: MailOrder = NEWEST_FIRST,
+  oldestFirst = false,
 ) =>
   useQuery({
-    ...folderQuery(workspaceId, accountId, folder, limit, order),
+    ...folderQuery(workspaceId, accountId, folder, limit, oldestFirst),
     enabled: accountId !== '',
     refetchInterval: THREADS_MS,
     // Scrolled further: the rows stand while the longer list comes (not another folder's).

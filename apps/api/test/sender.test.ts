@@ -2492,13 +2492,13 @@ describe('Sender – the workspace’s messages', () => {
       'Angebot Messestand',
       'Gefälscht?',
     ]);
-    // By a column, turned round: over the whole folder first, then cut – the first of Z–A.
+    // „Datum“ turned round: the oldest first over the whole folder, then cut.
     expect(
       (
         await ok<MailThreadSummary[]>(
           send(
             'GET',
-            `/workspaces/${ctx.workspaceId}/mail/threads?account=${account.id}&folder=inbox&sort=subject&turn=reversed&limit=1`,
+            `/workspaces/${ctx.workspaceId}/mail/threads?account=${account.id}&folder=inbox&turn=reversed&limit=1`,
           ),
         )
       ).map((t) => t.subject),

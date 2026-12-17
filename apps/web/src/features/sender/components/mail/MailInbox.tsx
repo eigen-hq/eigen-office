@@ -2,14 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  ALL_MAILBOXES,
-  MAIL_SORTS,
-  mailThreadKind,
-  sortMailThreads,
-  type MailSort,
-  type MailThreadSummary,
-} from '@slider/shared';
+import { ALL_MAILBOXES, mailThreadKind, type MailThreadSummary } from '@slider/shared';
 import {
   MAIL_LISTED,
   MAIL_LISTED_MAX,
@@ -68,12 +61,16 @@ const LINE_HEIGHTS: Record<MailLines, string> = {
   2: 'h-[4.625rem]! py-0! items-start!',
 };
 /**
- * „Listenansicht“: its columns' names sort it (as Cloud's list, `FilesHeader`) – „Datum“ newest
- * first unless chosen, a name A to Z; clicked again the other way round. Pinned ones stay on top.
- * The tiles keep the newest first (they show no column to sort by).
+ * „Listenansicht“: only „Datum“ sorts it – newest first, clicked the oldest first (the user,
+ * 2026-12-17: by sender or subject is what the search is for). Pinned ones stay on top. The tiles
+ * keep the newest first (they show no column to sort by).
  */
 const MAIL_TURNS = ['as-is', 'reversed'] as const;
 type MailTurn = (typeof MAIL_TURNS)[number];
+const byDateOf = (list: readonly MailThreadSummary[], oldestFirst: boolean) =>
+  [...list].sort((a, b) =>
+    oldestFirst ? a.updatedAt.localeCompare(b.updatedAt) : b.updatedAt.localeCompare(a.updatedAt),
+  );
 
 /**
  * One line (the user, 2026-12-17): columns as a table's, under their names (`ListHeader`) – the
@@ -231,14 +228,10 @@ export function MailInbox({
   const listKey = `${scope}|${folder}`;
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
-  // By a column (one line, `ListHeader`): the server sorts the whole folder, then hands its first.
-  const [sort, setSort] = useStoredChoice<MailSort>('slider.mail.sort', MAIL_SORTS, 'date');
+  // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
   const [turn, setTurn] = useStoredChoice<MailTurn>('slider.mail.sort-turn', MAIL_TURNS, 'as-is');
-  const order =
-    look.lines === 1
-      ? { sort, reversed: turn === 'reversed' }
-      : { sort: 'date' as const, reversed: false };
-  const threads = useMailFolder(ui.workspace.id, scope, folder, limit, order);
+  const oldestFirst = look.lines === 1 && turn === 'reversed';
+  const threads = useMailFolder(ui.workspace.id, scope, folder, limit, oldestFirst);
   // Searched (the toolbar's field): what the words find in this mailbox (in „Alle“ in every one),
   // whatever its folder – in what the mails say too.
   const query = useDebounced(view.query.trim(), 150);
@@ -294,17 +287,13 @@ export function MailInbox({
   const isSpam = folder === 'spam';
   // Marked spam or not, it moves at once (the server's list follows). In the Posteingang, one with
   // colleagues only on it stands among the chats, as a group.
-  const sortBy = (next: MailSort) => {
-    setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
-    setSort(next);
+  const byDate = {
+    on: true,
+    reversed: oldestFirst,
+    onSort: () => setTurn(turn === 'as-is' ? 'reversed' : 'as-is'),
   };
-  const column = (by: MailSort) => ({
-    on: sort === by,
-    reversed: turn === 'reversed',
-    onSort: () => sortBy(by),
-  });
   const shown = pinnedFirst(
-    sortMailThreads(
+    byDateOf(
       (listed ?? []).filter(
         (each) =>
           // Found: wherever it lies, spam too.
@@ -315,8 +304,7 @@ export function MailInbox({
               : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
           (!view.unread || each.unread > 0 || kept.ids.has(each.id)),
       ),
-      order.sort,
-      order.reversed,
+      oldestFirst,
     ),
   );
   const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(each.id));
@@ -416,15 +404,11 @@ export function MailInbox({
     // Over the rows' columns, as wide as they are: the picture's 24px, then theirs.
     <ListHeader className="flex gap-3">
       <span aria-hidden className="w-6 shrink-0" />
-      <ColumnLabel label="Absender" sort={column('sender')} className={ONE_LINE.sender} />
-      <ColumnLabel label="Betreff" sort={column('subject')} className={ONE_LINE.subject} />
-      <ColumnLabel label="Inhalt" sort={column('words')} className={ONE_LINE.words} />
+      <ColumnLabel label="Absender" className={ONE_LINE.sender} />
+      <ColumnLabel label="Betreff" className={ONE_LINE.subject} />
+      <ColumnLabel label="Inhalt" className={ONE_LINE.words} />
       <span className="flex shrink-0 gap-2">
-        <ColumnLabel
-          label="Datum"
-          sort={column('date')}
-          className={cn(ONE_LINE.time, 'justify-end')}
-        />
+        <ColumnLabel label="Datum" sort={byDate} className={cn(ONE_LINE.time, 'justify-end')} />
         <span aria-hidden className="w-7" />
       </span>
     </ListHeader>

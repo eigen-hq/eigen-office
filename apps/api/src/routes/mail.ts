@@ -13,7 +13,6 @@ import {
   mailSpamSchema,
   mailUnsubscribeSchema,
   mailSyncSchema,
-  MAIL_SORTS,
   MAX_MAIL_UPLOAD_BYTES,
   type AccountAuthor,
 } from '@slider/shared';
@@ -211,9 +210,8 @@ export function mailRoutes(deps: AppDeps) {
           inText: c.req.query('in') === 'all',
           // `&limit=`: more of the newest, as the list is scrolled down.
           limit: Number(c.req.query('limit')) || undefined,
-          // `&sort=sender|subject|words` (`MAIL_SORTS`), `&turn=reversed`: Post's columns.
-          sort: MAIL_SORTS.find((each) => each === c.req.query('sort')),
-          reversed: c.req.query('turn') === 'reversed',
+          // `&turn=reversed`: the oldest first (Post's „Datum“ clicked).
+          oldestFirst: c.req.query('turn') === 'reversed',
         });
         // Pinned ones (`sender-pins.ts`) stand atop the list – the client puts them there.
         const pins = await pinnedAtOf(

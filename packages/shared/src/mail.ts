@@ -516,32 +516,6 @@ export const mailName = (person: Pick<MailPerson, 'name' | 'address'>) =>
 export const mailGroupName = (thread: Pick<MailThreadSummary, 'people' | 'subject'>) =>
   thread.subject || thread.people.map((each) => mailName(each).split(/\s+/)[0]).join(', ');
 
-/** What a mail list sorts by – its columns (`?sort=`); `date` the newest first. */
-export const MAIL_SORTS = ['date', 'sender', 'subject', 'words'] as const;
-export type MailSort = (typeof MAIL_SORTS)[number];
-
-const mailCollator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
-const mailSenderOf = (thread: Pick<MailThreadSummary, 'people' | 'subject' | 'person'>) =>
-  mailThreadKind(thread.people) === 'group' ? mailGroupName(thread) : mailName(thread.person);
-
-/**
- * Mail conversations in a list's order – the server's over the whole folder, the client's over
- * what it holds, alike: by a column A–Z (`reversed` Z–A), alike ones the newest first.
- */
-export function sortMailThreads<
-  T extends Pick<MailThreadSummary, 'people' | 'subject' | 'person' | 'snippet' | 'updatedAt'>,
->(list: readonly T[], sort: MailSort, reversed: boolean): T[] {
-  const newest = (a: T, b: T) => b.updatedAt.localeCompare(a.updatedAt);
-  const ordered = (a: T, b: T) => {
-    if (sort === 'sender')
-      return mailCollator.compare(mailSenderOf(a), mailSenderOf(b)) || newest(a, b);
-    if (sort === 'subject') return mailCollator.compare(a.subject, b.subject) || newest(a, b);
-    if (sort === 'words') return mailCollator.compare(a.snippet, b.snippet) || newest(a, b);
-    return newest(a, b);
-  };
-  return [...list].sort((a, b) => (reversed ? ordered(b, a) : ordered(a, b)));
-}
-
 export const MAX_MAIL_TEXT = 100_000;
 export const MAX_MAIL_SIGNATURE = 2000;
 
