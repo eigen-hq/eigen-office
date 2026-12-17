@@ -15,7 +15,7 @@ import {
   useReadMailThread,
   useUnreadMailThread,
 } from '@/lib/api';
-import { Empty, usePagePicks } from '@/features/cloud';
+import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
 import { selectableItemProps } from '@/lib/collection-selection';
 import { formatRelativeTime } from '@/lib/format';
 import {
@@ -58,6 +58,34 @@ const LINE_HEIGHTS: Record<MailLines, string> = {
   1: 'h-9! py-0!',
   2: 'h-[4.625rem]! py-0! items-start!',
 };
+/**
+ * „Listenansicht“: its columns' names sort it (as Cloud's list, `FilesHeader`) – „Datum“ newest
+ * first unless chosen, a name A to Z; clicked again the other way round. Pinned ones stay on top.
+ * The tiles keep the newest first (they show no column to sort by).
+ */
+const MAIL_SORTS = ['date', 'sender', 'subject', 'words'] as const;
+type MailSort = (typeof MAIL_SORTS)[number];
+const MAIL_TURNS = ['as-is', 'reversed'] as const;
+type MailTurn = (typeof MAIL_TURNS)[number];
+const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
+const senderOf = (thread: MailThreadSummary) =>
+  mailThreadKind(thread.people) === 'group' ? mailGroupName(thread) : mailName(thread.person);
+function sortThreads(
+  list: readonly MailThreadSummary[],
+  sort: MailSort,
+  turn: MailTurn,
+): MailThreadSummary[] {
+  const newest = (a: MailThreadSummary, b: MailThreadSummary) =>
+    b.updatedAt.localeCompare(a.updatedAt);
+  const ordered = (a: MailThreadSummary, b: MailThreadSummary) => {
+    if (sort === 'sender') return collator.compare(senderOf(a), senderOf(b)) || newest(a, b);
+    if (sort === 'subject') return collator.compare(a.subject, b.subject) || newest(a, b);
+    if (sort === 'words') return collator.compare(a.snippet, b.snippet) || newest(a, b);
+    return newest(a, b);
+  };
+  return [...list].sort((a, b) => (turn === 'reversed' ? ordered(b, a) : ordered(a, b)));
+}
+
 /**
  * One line (the user, 2026-12-17): columns as a table's, under their names (`ListHeader`) – the
  * sender and the subject each a width of their own, so a long one never pushes the rest; past it
@@ -263,16 +291,31 @@ export function MailInbox({ view }: { view: MailViewState }) {
   const isSpam = folder === 'spam';
   // Marked spam or not, it moves at once (the server's list follows). In the Posteingang, one with
   // colleagues only on it stands among the chats, as a group.
+  const [sort, setSort] = useStoredChoice<MailSort>('slider.mail.sort', MAIL_SORTS, 'date');
+  const [turn, setTurn] = useStoredChoice<MailTurn>('slider.mail.sort-turn', MAIL_TURNS, 'as-is');
+  const sortBy = (next: MailSort) => {
+    setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
+    setSort(next);
+  };
+  const column = (by: MailSort) => ({
+    on: sort === by,
+    reversed: turn === 'reversed',
+    onSort: () => sortBy(by),
+  });
   const shown = pinnedFirst(
-    (listed ?? []).filter(
-      (each) =>
-        // Found: wherever it lies, spam too.
-        (query
-          ? true
-          : isSpam
-            ? each.spam
-            : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
-        (!view.unread || each.unread > 0 || kept.ids.has(each.id)),
+    sortThreads(
+      (listed ?? []).filter(
+        (each) =>
+          // Found: wherever it lies, spam too.
+          (query
+            ? true
+            : isSpam
+              ? each.spam
+              : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
+          (!view.unread || each.unread > 0 || kept.ids.has(each.id)),
+      ),
+      look.lines === 1 ? sort : 'date',
+      look.lines === 1 ? turn : 'as-is',
     ),
   );
   const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(each.id));
@@ -372,11 +415,15 @@ export function MailInbox({ view }: { view: MailViewState }) {
         // Over the rows' columns, as wide as they are: the picture's 24px, then theirs.
         <ListHeader inset="pr-1 pl-1.5" className="flex gap-3">
           <span aria-hidden className="w-6 shrink-0" />
-          <ColumnLabel label="Absender" className={ONE_LINE.sender} />
-          <ColumnLabel label="Betreff" className={ONE_LINE.subject} />
-          <ColumnLabel label="Inhalt" className={ONE_LINE.words} />
+          <ColumnLabel label="Absender" sort={column('sender')} className={ONE_LINE.sender} />
+          <ColumnLabel label="Betreff" sort={column('subject')} className={ONE_LINE.subject} />
+          <ColumnLabel label="Inhalt" sort={column('words')} className={ONE_LINE.words} />
           <span className="flex shrink-0 gap-2">
-            <ColumnLabel label="Datum" className={cn(ONE_LINE.time, 'justify-end')} />
+            <ColumnLabel
+              label="Datum"
+              sort={column('date')}
+              className={cn(ONE_LINE.time, 'justify-end')}
+            />
             <span aria-hidden className="w-7" />
           </span>
         </ListHeader>
