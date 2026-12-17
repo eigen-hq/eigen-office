@@ -316,7 +316,6 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         className="ml-auto max-sm:order-last max-sm:ml-0"
       />
       <MailLinesPicker />
-      <FetchMailButton view={view} />
       {view.wide && <MailAsideButton disabled={!isMailThreadOpen(view.threadId)} />}
     </div>
   );
@@ -369,10 +368,11 @@ function useFetchMailboxes(view: MailViewState) {
 }
 
 /**
- * „Aktualisieren“ beside the search: as the list pulled down – one's mailboxes here read from
- * their servers now; its arrows turn meanwhile (the user, 2026-12-16).
+ * „Aktualisieren“ in the page's head between „Ungelesen“ and „Postfächer“ – it reads every one of
+ * one's mailboxes, not the open one only: as the list pulled down, from their servers now; its
+ * arrows turn meanwhile (the user, 2026-12-16, its place 2026-12-17).
  */
-function FetchMailButton({ view }: { view: MailViewState }) {
+export function FetchMailButton({ view }: { view: MailViewState }) {
   const fetching = useFetchMailboxes(view);
   if (!fetching.can) return null;
   return (

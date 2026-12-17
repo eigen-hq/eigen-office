@@ -1,6 +1,13 @@
 import { mailboxHead } from '@slider/shared/page';
 import { Outlet } from 'react-router';
-import { MailBody, MailboxTabs, MailToolbar, UnreadFilter, useMailView } from '@/features/sender';
+import {
+  FetchMailButton,
+  MailBody,
+  MailboxTabs,
+  MailToolbar,
+  UnreadFilter,
+  useMailView,
+} from '@/features/sender';
 import { routes } from '@/lib/routes';
 import { ButtonLink } from '@/ui';
 import { CloudPage } from './components/CloudPage';
@@ -21,10 +28,11 @@ export function Component() {
       head={view.account ? mailboxHead(view.account.id) : 'mail'}
       title={<MailboxTabs view={view} />}
       crumbs={[{ label: 'Post' }]}
-      // „Ungelesen“ beside „Postfächer“, as in Sender: on or off, for every mailbox.
+      // „Ungelesen“, „Aktualisieren“ and „Postfächer“: each for every mailbox at once.
       actions={
         <div className="flex items-center gap-2">
           <UnreadFilter view={view} />
+          <FetchMailButton view={view} />
           <ButtonLink
             to={routes.cloudMailAccounts(ui.workspace.id)}
             variant="ghost"
