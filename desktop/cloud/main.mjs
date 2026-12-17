@@ -23,8 +23,8 @@ import {
 } from '../session.mjs';
 import { createTabWindow } from '../tabs.mjs';
 
-/** As `DESKTOP_SCHEMES.cloud` (@slider/shared desktop.ts): `slider-cloud://auth?code=…&state=…`. */
-const SCHEME = 'slider-cloud';
+/** As `DESKTOP_SCHEMES.cloud` (@slider/shared desktop.ts): `eigen-cloud://auth?code=…&state=…`. */
+const SCHEME = 'eigen-cloud';
 const DEFAULT_SERVER = process.env.CLOUD_SERVER || HOSTED_SERVER;
 /** How often the Finder is told to ask the server for news. */
 const SIGNAL_EVERY_MS = 30_000;
@@ -375,7 +375,7 @@ const APP_PAGES = {
 };
 /** Where an app starts, and what it is called in the menus. */
 const APPS = {
-  sender: { label: 'Sender', start: '/sender', scheme: 'slider-sender' },
+  sender: { label: 'Sender', start: '/sender', scheme: 'eigen-sender' },
 };
 /** The app of that name is on this computer: something takes its links (`DESKTOP_SCHEMES`). */
 const installed = (name) => {

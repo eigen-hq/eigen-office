@@ -1,6 +1,6 @@
 {
-  "name": "slider-desktop",
-  "productName": "Slider",
+  "name": "eigen-office-desktop",
+  "productName": "Eigen Office",
   "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
@@ -33,9 +33,9 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "eigen.office.slider",
-    "productName": "Slider",
-    "artifactName": "Slider-${arch}.${ext}",
+    "appId": "eigen.office.desktop",
+    "productName": "Eigen Office",
+    "artifactName": "Eigen-Office-${arch}.${ext}",
     "directories": {
       "output": "dist"
     },
@@ -77,8 +77,8 @@
         "deb"
       ],
       "category": "Office",
-      "executableName": "slider",
-      "synopsis": "Presentations everyone gets a say in",
+      "executableName": "eigen-office",
+      "synopsis": "Files and messages of your workspace",
       "icon": "icon.png"
     },
     "publish": {
@@ -97,9 +97,9 @@
     "afterPack": "scripts/after-pack.cjs",
     "protocols": [
       {
-        "name": "Slider",
+        "name": "Eigen Office",
         "schemes": [
-          "slider"
+          "eigen-office"
         ]
       }
     ]

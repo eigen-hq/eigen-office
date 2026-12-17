@@ -56,11 +56,11 @@ const GUARDED_EXIT = 76;
 const HUNG_AFTER_MS = 60_000;
 
 /**
- * The folder every app of the family shares, under the system's app data: Slider's own, where
- * its data has always been – nothing moves, and the port (the page's origin, with its offline
- * outbox) stays.
+ * The folder every app of the family shares, under the system's app data: Eigen Office's own
+ * (package.json `productName`), so the data, the port (the page's origin, with its offline
+ * outbox) and the keys stay where the main app keeps them.
  */
-export const sharedFolder = (appData) => path.join(appData, 'Slider');
+export const sharedFolder = (appData) => path.join(appData, 'Eigen Office');
 
 export function servicePaths(root) {
   const service = path.join(root, 'service');

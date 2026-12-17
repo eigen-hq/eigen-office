@@ -18,7 +18,7 @@ const ONLY_FROM_THE_APP =
 /**
  * `/desktop-anmelden?challenge=…&state=…` – „Anmelden“ in the desktop app opens it in the
  * browser (BER-201). Signed in (the account gate sees to that), one click hands the app a
- * one-time code through `slider://auth`; never on opening, so no page can sign an app in
+ * one-time code through `eigen-office://auth`; never on opening, so no page can sign an app in
  * unasked.
  */
 export function Component() {

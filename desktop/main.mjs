@@ -36,13 +36,15 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const resources = app.isPackaged ? process.resourcesPath : path.join(here, 'build');
 const appRoot = path.join(resources, 'app');
 const bunBinary = path.join(resources, 'bin', 'bun');
+/** As `DESKTOP_SCHEMES.slider` (@slider/shared desktop.ts): `eigen-office://auth?code=…&state=…`. */
+const SCHEME = 'eigen-office';
 
 // Tests run on a data folder of their own (the e2e of the desktop app).
 if (process.env.OFFICE_USER_DATA) app.setPath('userData', process.env.OFFICE_USER_DATA);
 const userData = app.getPath('userData');
 /**
- * What the family's apps share – the service's data, logs, the port: Slider's own
- * data folder, so it is where it has always been.
+ * What the family's apps share – the service's data, logs, the port: Eigen Office's own
+ * data folder.
  */
 const service = servicePaths(
   process.env.OFFICE_USER_DATA ? userData : sharedFolder(app.getPath('appData')),
@@ -73,8 +75,8 @@ const firstInstance = app.requestSingleInstanceLock();
 if (!firstInstance) app.quit();
 
 app.on('second-instance', (_event, argv) => {
-  // Linux and Windows hand slider:// links over as an argument to a second start.
-  for (const arg of argv) if (arg.startsWith('slider://')) takeLink(arg);
+  // Linux and Windows hand eigen-office:// links over as an argument to a second start.
+  for (const arg of argv) if (arg.startsWith(`${SCHEME}://`)) takeLink(arg);
   toFront();
 });
 
@@ -85,12 +87,12 @@ function toFront() {
   mainWindow.focus();
 }
 
-// ── Signing in to a Slider server (BER-201) ──────────────────────────────────────────────────
+// ── Signing in to an Eigen Office server (BER-201) ───────────────────────────────────────────
 // „Anmelden“ opens the server's /desktop-anmelden in the browser; it comes back here as
-// slider://auth?code=…&state=…, and the local server trades the code for a session.
+// eigen-office://auth?code=…&state=…, and the local server trades the code for a session.
 
-if (app.isPackaged) app.setAsDefaultProtocolClient('slider');
-else app.setAsDefaultProtocolClient('slider', process.execPath, [path.resolve(process.argv[1])]);
+if (app.isPackaged) app.setAsDefaultProtocolClient(SCHEME);
+else app.setAsDefaultProtocolClient(SCHEME, process.execPath, [path.resolve(process.argv[1])]);
 
 /** Links that came before the API was up. */
 const linksWaiting = [];
@@ -104,8 +106,8 @@ app.on('open-url', (event, url) => {
   event.preventDefault();
   takeLink(url);
 });
-// On Linux a link that starts Slider comes as an argument.
-for (const arg of process.argv.slice(1)) if (arg.startsWith('slider://')) linksWaiting.push(arg);
+// On Linux a link that starts the app comes as an argument.
+for (const arg of process.argv.slice(1)) if (arg.startsWith(`${SCHEME}://`)) linksWaiting.push(arg);
 
 /** The local API as Electron: the app's secret proves it (the session). */
 function callApi(route, { method = 'GET', body, timeout } = {}) {
@@ -172,7 +174,7 @@ const SESSION_MAX_AGE_S = 90 * 24 * 60 * 60;
 /**
  * „Weiteres Konto hinzufügen“ on the server's pages: the browser signs in (logins like Google's
  * refuse an app's own window, and the browser knows the person's accounts) and hands a one-time
- * code back through `slider://auth`, as signing the app in does – only that the session goes to
+ * code back through `eigen-office://auth`, as signing the app in does – only that the session goes to
  * the pages' cookies, beside the accounts already there, not to this computer's sync.
  */
 ipcMain.handle('desktop:addAccount', (event) => {
@@ -346,7 +348,7 @@ async function followLink(link) {
   } catch {
     return;
   }
-  if (url.protocol !== 'slider:') return;
+  if (url.protocol !== `${SCHEME}:`) return;
   if (url.hostname !== 'auth') return;
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
@@ -511,8 +513,8 @@ async function loadKeys() {
 
 /** The service this app carries: started when none runs, or in place of an older one. */
 const ownService = () => ({
-  // The name shown when another app's service is newer („Bitte … aktualisieren“); the bundle,
-  // its data folder and keychain entry stay „Slider“ (package.json `productName`).
+  // The name shown when another app's service is newer („Bitte … aktualisieren“), as the
+  // bundle, its keychain entry (package.json `productName`) and the shared data folder.
   app: 'Eigen Office',
   // From the repo `getVersion` is Electron's own: a start from there is older than any release,
   // and among themselves the later stage is the newer.

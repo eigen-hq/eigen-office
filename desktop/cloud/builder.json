@@ -48,5 +48,5 @@
     "enableEmbeddedAsarIntegrityValidation": true,
     "resetAdHocDarwinSignature": true
   },
-  "protocols": [{ "name": "Cloud", "schemes": ["slider-cloud"] }]
+  "protocols": [{ "name": "Cloud", "schemes": ["eigen-cloud"] }]
 }

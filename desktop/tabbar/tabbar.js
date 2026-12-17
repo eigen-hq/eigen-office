@@ -3,15 +3,15 @@
 /* global tabs, document, location, URLSearchParams, setTimeout, clearTimeout */
 const nav = document.querySelector('nav');
 const actions = document.querySelector('.actions');
-// The theme Slider opens in, before the first state arrives.
+// The theme the app opens in, before the first state arrives.
 document.documentElement.dataset.theme =
   new URLSearchParams(location.search).get('theme') === 'light' ? 'light' : 'dark';
 // macOS leaves room for the traffic lights; Linux has its own window frame.
 document.documentElement.dataset.platform = new URLSearchParams(location.search).get('platform');
-/** Whose window this is (`app.name` in ../tabs.mjs): Slider's, Cloud's or Sender's. */
+/** Whose window this is (`app.name` in ../tabs.mjs): Eigen Office's, Cloud's or Sender's. */
 const APP = new URLSearchParams(location.search).get('app');
 
-// Slider's own icons (apps/web/src/ui/icon-paths.ts).
+// The app's own icons (apps/web/src/ui/icon-paths.ts).
 const ICONS = {
   // Two panes beside each other.
   split:
@@ -23,7 +23,7 @@ const ICONS = {
 };
 
 /**
- * Slider's mark (LogoMark in apps/web/src/ui/Logo.tsx) in its own colours, for home.
+ * Eigen's mark (LogoMark in apps/web/src/ui/Logo.tsx), in the text's colour, for home.
  * Static markup, no input in it.
  */
 function mark() {
@@ -37,13 +37,10 @@ function mark() {
     return image;
   }
   const template = document.createElement('template');
-  template.innerHTML = `<svg width="18" height="16.65" viewBox="0 0 24.05 22.25" fill="none" aria-hidden="true" class="mark">
-    <path d="M10.3774 12.6131L6.0917 21.6607M10.3774 12.6131L14.6631 21.6607M10.3774 12.6131L10.3774 20.7083" class="legs" stroke-width=".8333" stroke-linecap="round" />
-    <rect x="1.3298" y="1.4226" width="18.0952" height="18.3333" rx="1.1905" class="screen" />
-    <path d="M2.5202 4.0417h1.4286" class="title" stroke-width=".7143" stroke-linecap="round" />
-    <path d="M2.5202 13.0893h1.9048v5.4762H2.5202ZM5.1393 16.4226h1.9048v2.1429H5.1393ZM7.7583 10.9464h1.9048v7.619H7.7583ZM10.3774 15.2321h1.9048v3.3333h-1.9048ZM12.9964 17.1369h1.9048v1.4286h-1.9048ZM15.6155 9.5179h1.9048v9.0476h-1.9048Z" class="bars" />
-    <rect x=".3774" y=".2321" width="20" height="1.6667" rx=".8333" class="roll" />
-    <path d="M9.2726 2.6274h10.2857a4.1143 4.1143 0 0 1 4.1143 4.1143v3.3429a4.1143 4.1143 0 0 1-4.1143 4.1143H6.1869a1.0286 1.0286 0 0 1-1.0286-1.0286V6.7417a4.1143 4.1143 0 0 1 4.1143-4.1143Z" class="bubble" />
+  template.innerHTML = `<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true" class="mark">
+    <rect width="18" height="8" rx="1" />
+    <path d="M0 11a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1Z" />
+    <path d="M32 31a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 0 1-1V9a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1Z" />
   </svg>`;
   return template.content.firstElementChild;
 }

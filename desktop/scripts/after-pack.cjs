@@ -1,5 +1,5 @@
 // Copies the stage (scripts/stage.mjs) into the packaged app as it is: electron-builder's
-// extraResources leave out node_modules, which the API needs. macOS: Slider.app/Contents/Resources,
+// extraResources leave out node_modules, which the API needs. macOS: Eigen Office.app/Contents/Resources,
 // Linux: resources/ next to the binary.
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');

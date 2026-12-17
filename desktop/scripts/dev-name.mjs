@@ -1,6 +1,6 @@
 // Unpackaged, the Dock names the app after Electron's bundle folder ("Electron.app") – the
-// Info.plist alone is not enough. So the repo start runs a clone of it named Slider.app
-// (`node_modules/.slider-dev`, an APFS clone: no extra space), made again when Electron changes.
+// Info.plist alone is not enough. So the repo start runs a clone of it named Eigen Office.app
+// (`node_modules/.eigen-office-dev`, an APFS clone: no extra space), made again when Electron changes.
 // The executable inside stays "Electron", so `app.isPackaged` stays false. The packaged app gets
 // its name from electron-builder. Starts the app with the arguments given (`.`).
 import { execFileSync, spawn } from 'node:child_process';
@@ -12,29 +12,29 @@ const electron = createRequire(import.meta.url)('electron');
 
 /**
  * `--cloud` first: the clone is Cloud.app (`cloud/main.mjs`), with an id of its own so its
- * links (`slider-cloud://`) do not land in Slider's clone. `--sender`: Sender.app
- * (`sender/main.mjs`, `slider-sender://`) likewise.
+ * links (`eigen-cloud://`) do not land in Eigen Office's clone. `--sender`: Sender.app
+ * (`sender/main.mjs`, `eigen-sender://`) likewise.
  */
 const OTHER = {
   '--cloud': { name: 'Cloud', id: 'eigen.office.cloud.dev', folder: '../cloud/' },
   '--sender': { name: 'Sender', id: 'eigen.office.sender.dev', folder: '../sender/' },
 };
 const other = OTHER[process.argv[2]] ?? null;
-const NAME = other?.name ?? 'Slider';
+const NAME = other?.name ?? 'Eigen Office';
 /** Where the app's `main.mjs` and `icon.png` lie. */
 const FOLDER = other?.folder ?? '../';
-/** What the app starts with: Slider's `start.mjs` (package.json's `main`), the others' main. */
+/** What the app starts with: Eigen Office's `start.mjs` (package.json's `main`), the others' main. */
 const ENTRY = other ? 'main.mjs' : 'start.mjs';
 const args = process.argv.slice(other ? 3 : 2);
 
 /** Made anew when Electron changes – or how the clone is made (`+app`). */
 const stampOf = (version) => `${version}+entry`;
 
-function sliderApp() {
+function devApp() {
   const dist = fileURLToPath(new URL('../node_modules/electron/dist/', import.meta.url));
   const source = `${dist}Electron.app`;
   const dir = fileURLToPath(
-    new URL(`../node_modules/.${NAME.toLowerCase()}-dev/`, import.meta.url),
+    new URL(`../node_modules/.${NAME.toLowerCase().replaceAll(' ', '-')}-dev/`, import.meta.url),
   );
   const app = `${dir}${NAME}.app`;
   const version = readFileSync(`${dist}version`, 'utf8').trim();
@@ -72,7 +72,7 @@ function sliderApp() {
       `${app}/Contents/Resources/electron.icns`,
     ]);
     rmSync(iconset, { recursive: true, force: true });
-    // Started by the system – a `slider://` link from the other app, a click in the Dock – the
+    // Started by the system – an `eigen-office://` link from the other app, a click in the Dock – the
     // clone gets no path and would show Electron's own page: an app inside it leads to the repo's.
     const inside = `${app}/Contents/Resources/app`;
     const main = fileURLToPath(new URL(`${FOLDER}main.mjs`, import.meta.url));
@@ -95,7 +95,7 @@ await import(${JSON.stringify(new URL(`${FOLDER}${ENTRY}`, import.meta.url).href
   return `${app}/Contents/MacOS/Electron`;
 }
 
-const binary = process.platform === 'darwin' ? sliderApp() : electron;
+const binary = process.platform === 'darwin' ? devApp() : electron;
 // `--make`: the clone only (so the other app's links find it), nothing started.
 if (args[0] === '--make') process.exit(0);
 const child = spawn(binary, args, { stdio: 'inherit' });

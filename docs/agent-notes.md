@@ -1266,7 +1266,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   window on the server's `/cloud` in the shared tab window (`tabs.mjs` with `app`: home is the files, a
   folder a tab of its own, the tab follows into folders and closes on leaving them) plus the drive; no local API, nothing kept but the session
   (safeStorage). Signs in through `/desktop-anmelden`, with `app=cloud` so the code
-  comes back on its own scheme (`slider-cloud://`, `DESKTOP_SCHEMES`). From the repo:
+  comes back on its own scheme (`eigen-cloud://`, `DESKTOP_SCHEMES`). From the repo:
   `bun run --cwd desktop cloud` (`CLOUD_SERVER`, `CLOUD_USER_DATA`; `CLOUD_NO_BROWSER=1`
   prints the sign-in link instead of opening it). Packed: `cloud:app` (`cloud/builder.json`);
   its `after-pack.cjs` takes the drive from `desktop/build/drive` when built with
@@ -2023,7 +2023,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   arrive as the page's `sender:desktop` event (`useDesktopMenu` in `SenderLayout`). macOS shows
   the Dock count only once the app may send notifications – the unsigned dev clone may show
   none although `app.getBadgeCount()` is right. Icon from `scripts/app-icons.ts Sender`.
-  Checked: sign-in by `SENDER_NO_BROWSER` + Playwright on the link + the `slider-sender://` URL
+  Checked: sign-in by `SENDER_NO_BROWSER` + Playwright on the link + the `eigen-sender://` URL
   as a second start; CDP via `--remote-debugging-port` (passed through `dev-name.mjs`); menu
   clicks by System Events on the process (named „Electron“), windows counted with
   `CGWindowListCopyWindowInfo` (System Events' count is wrong for these windows).
@@ -3269,7 +3269,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   (`apps/api/src/supervisor.ts`) started with `NODE_ENV=production OFFICE_DESKTOP=true` – as a
   service of its own, see „One service per computer“ – and loads the web app it serves. Not a bun workspace: own `package.json`/`bun.lock`. From the root `bun run desktop` installs,
   stages and starts it (`bun run open` in `desktop/` starts the last stage without building).
-  Started from the repo it runs a clone of Electron.app named `node_modules/.slider-dev/Slider.app`
+  Started from the repo it runs a clone of Electron.app named `node_modules/.eigen-office-dev/Eigen Office.app`
   (`scripts/dev-name.mjs`): the Dock takes the bundle folder's name, the Info.plist alone is not enough.
 - `OFFICE_DESKTOP`: dev login allowed in production, `HOST` defaults to and must stay loopback,
   the owner is instance admin (AI keys via the normal Integrationen page), unused accounts never
@@ -3277,14 +3277,14 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   cwd, so testing the API from the repo root picks up the dev logins and turns dev login off.
 - Sign-in to a Slider server (BER-201, like Figma): „Anmelden“ → local `POST /desktop/cloud/start`
   (PKCE) → system browser on `<server>/desktop-anmelden` → `POST /auth/desktop/code` (signed,
-  5 min, taken once) → `slider://auth?code&state` → Electron `open-url` → local
+  5 min, taken once) → `eigen-office://auth?code&state` → Electron `open-url` → local
   `/desktop/cloud/finish` trades it at `<server>/api/auth/desktop/token` for a session token, kept
   sealed in `<dataDir>/cloud.json`. Server like Bitwarden: „Anmelden“ goes to the one signed in to
   last (kept in `cloud.json` after signing out, too), else `OFFICE_CLOUD_URL` (default
   `HOSTED_URL`); „Server ändern“ on /konto sends `{ server }` – origin only, https unless
   loopback, `/api/health` must answer `ok` – and it counts once the sign-in finished. Another
   server starts the links (`cloud-sync.json`) afresh. Dev: `OFFICE_CLOUD_URL=http://localhost:5173
-bun run desktop`, or type `http://localhost:5173` there. `slider://`
+bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
   from `electron .` registers the dev Electron; the real test is the packaged app.
 - Signed in, the account's workspaces live here as copies (`services/cloud-sync.ts`, a pass every
   15 s, after sign-in, on „Jetzt synchronisieren“ = `POST /desktop/cloud/sync`): workspaces
@@ -3369,14 +3369,14 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
   stage, the bun binary).
   electron-builder drops symlinks and `node_modules` from extraResources, so the stage is
   dereferenced (`cp -RL`) and copied in by `scripts/after-pack.cjs`. Output
-  `desktop/dist/mac-arm64/Slider.app`, unsigned, arm64 (`bun run app`/`dmg` pass
+  `desktop/dist/mac-arm64/Eigen Office.app`, unsigned, arm64 (`bun run app`/`dmg` pass
   `-c.mac.identity=null`; the config itself is set up for signing).
 - Release (release.yml job `desktop`, after a release's Publish run passed, beside the deploy;
   again by hand with its tag): `macos-14` builds the Mac (Apple Silicon only – no Intel build),
   `ubuntu-24.04` / `ubuntu-24.04-arm` Linux x64 / arm64 – never cross-build, `@napi-rs/canvas`
   and the staged bun are per platform. Artifact names are stable, so
-  `releases/latest/download/<name>` works: `Slider-arm64.dmg`/`.zip`, `Slider-x86_64.AppImage`,
-  `Slider-arm64.AppImage`, `Slider-amd64.deb`, `Slider-arm64.deb` (electron-builder turns
+  `releases/latest/download/<name>` works: `Eigen-Office-arm64.dmg`/`.zip`, `Eigen-Office-x86_64.AppImage`,
+  `Eigen-Office-arm64.AppImage`, `Eigen-Office-amd64.deb`, `Eigen-Office-arm64.deb` (electron-builder turns
   `${arch}` into x86_64 for AppImage, amd64 for deb). Each build brings its own feed
   (`latest-mac.yml`, `latest-linux.yml`, `latest-linux-arm64.yml`), no merging. The version
   comes from the tag (`-c.extraMetadata.version`). Linux is unsigned and always uploaded; the deb
@@ -3385,7 +3385,7 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
   set there: hardened runtime with `entitlements.mac.plist` (JIT for V8 and bun, library
   validation off for native addons), notarized, checked with codesign/spctl/stapler, uploaded.
   Without them the app is signed ad hoc (`codesign --sign -`, after a `--dir` build, the DMG then
-  from `--prepackaged`) and only `Slider-arm64.dmg` goes on the release – no feed, no zip: macOS
+  from `--prepackaged`) and only `Eigen-Office-arm64.dmg` goes on the release – no feed, no zip: macOS
   asks before the first start and installs no unsigned update. (`-c.mac.identity=-` does not do
   this: on a machine with any certificate electron-builder signs with that one.) A deb builds on
   the Mac too (`npx electron-builder --linux deb --x64`, binaries inside are the Mac's – only for
@@ -3414,7 +3414,7 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
   private on its first push – set it public once by hand. `deploy/docker-compose.image.yml`
   (Slider + Postgres, no Caddy) pulls it, for hosts doing HTTPS.
 - Linux: system window frame with the menu bar hidden (Alt shows it, „Datei“ in place of the app
-  menu). `slider://` links arrive as an argument (first start or `second-instance`), not
+  menu). `eigen-office://` links arrive as an argument (first start or `second-instance`), not
   `open-url`; the .desktop file registers `x-scheme-handler/slider`. electron-updater updates
   both: the AppImage in place, the deb through `dpkg` behind `pkexec` (asks for the admin
   password; it knows the kind from `resources/package-type`, which electron-builder writes).
@@ -3438,7 +3438,7 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
   curves and logo colours out of `apps/web/src/styles/index.css` into `generated/` – rename its
   markers there and the script fails loudly.
 - e2e of the shell: Playwright `_electron.launch` with `OFFICE_USER_DATA=<folder>` keeps tests out
-  of the real `~/Library/Application Support/Slider`. Its key presses go
+  of the real `~/Library/Application Support/Eigen Office`. Its key presses go
   through CDP, not the macOS menu – check ⌘C/⌘V/⌘Z by hand.
 - Desktop apps' sign-in (Cloud, Sender): the session/server code is one shared
   `desktop/session.mjs` (`readSession`, `keepSession`, `keepServer`, `lastServer`, `serverOf`,

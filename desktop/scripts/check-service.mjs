@@ -173,7 +173,7 @@ try {
     paths.lockFile,
     JSON.stringify({ pid: 999_999, started: 'Thu Jan  1 00:00:00 1970', token: 'left' }),
   );
-  const [a, b] = await Promise.all([startApp('Slider', '1.0.0'), startApp('Sender', '1.0.0')]);
+  const [a, b] = await Promise.all([startApp('Eigen Office', '1.0.0'), startApp('Sender', '1.0.0')]);
   const first = state();
   expect(
     'two apps starting at once over a lock left behind: one starts the service, both use it',
@@ -208,7 +208,7 @@ try {
   );
   expect('the app that was there before is served by the new one', await health(b.port));
 
-  const d = await startApp('Slider', '1.0.0');
+  const d = await startApp('Eigen Office', '1.0.0');
   expect(
     'an older app uses the newer service',
     !d.started && state().pid === newerOne.pid && state().version === '1.1.0',
@@ -255,7 +255,7 @@ try {
   // What a restart of the computer leaves: an app's file whose id now belongs to another
   // program. It must not count as an app – else the service would never end.
   const bystander = spawn('sleep', ['300']);
-  const e = await startApp('Slider', '1.1.0');
+  const e = await startApp('Eigen Office', '1.1.0');
   const third = state();
   writeFileSync(
     path.join(paths.appsDir, String(bystander.pid)),
@@ -270,7 +270,7 @@ try {
 
   // A process id used again by another program must never be signalled.
   writeFileSync(paths.stateFile, JSON.stringify({ ...third, pid: bystander.pid }));
-  const f = await startApp('Slider', '2.0.0');
+  const f = await startApp('Eigen Office', '2.0.0');
   expect(
     'a state naming another program: that one is left alone, the service starts',
     f.started && alive(bystander.pid) && state().pid !== bystander.pid,

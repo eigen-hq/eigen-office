@@ -221,10 +221,10 @@ jobs:
             node scripts/stage.mjs
             npx electron-builder --mac --dir --arm64 --publish never \
               -c.extraMetadata.version="${TAG#v}" -c.mac.identity=null
-            codesign --force --deep --sign - dist/mac-arm64/Slider.app
-            codesign --verify --deep --strict dist/mac-arm64/Slider.app
+            codesign --force --deep --sign - "dist/mac-arm64/Eigen Office.app"
+            codesign --verify --deep --strict "dist/mac-arm64/Eigen Office.app"
             npx electron-builder --mac dmg --arm64 --publish never \
-              --prepackaged dist/mac-arm64/Slider.app \
+              --prepackaged "dist/mac-arm64/Eigen Office.app" \
               -c.extraMetadata.version="${TAG#v}" -c.mac.identity=null
             rm -f dist/latest*.yml dist/*.zip dist/*.blockmap
             echo "publish=true" >> "$GITHUB_OUTPUT"
@@ -237,7 +237,7 @@ jobs:
         name: Check signature and notarization
         working-directory: desktop
         run: |
-          app=$(find dist -maxdepth 2 -name Slider.app | head -1)
+          app=$(find dist -maxdepth 2 -name 'Eigen Office.app' | head -1)
           codesign --verify --deep --strict "$app"
           spctl --assess --type execute --verbose "$app"
           xcrun stapler validate "$app"
@@ -250,12 +250,12 @@ jobs:
         # (An unsigned Mac has the DMG alone, no feed.)
         run: >-
           gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY"
-          $(ls dist/Slider-* dist/latest*.yml 2>/dev/null)
+          $(ls dist/Eigen-Office-* dist/latest*.yml 2>/dev/null)
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.os }}-${{ matrix.arch }}
           path: |
-            desktop/dist/Slider-*
+            desktop/dist/Eigen-Office-*
             desktop/dist/latest*.yml
             !desktop/dist/*.blockmap
           retention-days: 14

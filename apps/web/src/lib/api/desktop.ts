@@ -17,7 +17,7 @@ import { desktopBridge } from '../desktop-bridge';
 
 const cloudKey = ['desktop', 'cloud'] as const;
 
-/** On the server: the code for the app, then back to it through its scheme (`slider://auth`). */
+/** On the server: the code for the app, then back to it through its scheme (`eigen-office://auth`). */
 export async function handCodeToDesktop(
   challenge: string,
   state: string,

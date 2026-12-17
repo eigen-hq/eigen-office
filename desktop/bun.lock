@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "slider-desktop",
+      "name": "eigen-office-desktop",
       "dependencies": {
         "electron-updater": "6.8.11",
       },

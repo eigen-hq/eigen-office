@@ -2,14 +2,14 @@ import { z } from 'zod';
 import { accentColorSchema } from './model';
 
 /*
- * Signing the desktop app in to a Slider server (BER-201), the way Figma does: the app opens the
- * server's `/desktop-anmelden` in the system browser, the person signs in there and confirms,
- * the page hands a one-time code back through `slider://auth`. The app's local server trades it,
+ * Signing the desktop app in to an Eigen Office server (BER-201), the way Figma does: the app opens
+ * the server's `/desktop-anmelden` in the system browser, the person signs in there and confirms,
+ * the page hands a one-time code back through `eigen-office://auth`. The app's local server trades it,
  * with the PKCE verifier only it knows, for a session token of its own.
  */
 
-/** The app's custom URL scheme: `slider://auth?code=…&state=…`. */
-export const DESKTOP_SCHEME = 'slider';
+/** The app's custom URL scheme: `eigen-office://auth?code=…&state=…`. */
+export const DESKTOP_SCHEME = 'eigen-office';
 
 /**
  * Each desktop app has a scheme of its own, so the code lands in the one that asked:
@@ -19,10 +19,11 @@ export const DESKTOP_SCHEME = 'slider';
  */
 export const DESKTOP_SCHEMES = {
   slider: DESKTOP_SCHEME,
-  cloud: 'slider-cloud',
-  writer: 'slider-writer',
-  reader: 'slider-reader',
-  sender: 'slider-sender',
+  cloud: 'eigen-cloud',
+  writer: 'eigen-writer',
+  reader: 'eigen-reader',
+  sender: 'eigen-sender',
+  // The iPad and Android app (`mobile/`) still register the old name.
   tablet: 'slider-tablet',
 } as const;
 export type DesktopApp = keyof typeof DESKTOP_SCHEMES;
@@ -109,7 +110,7 @@ export interface CloudSignInStart {
   url: string;
 }
 
-/** `POST /desktop/cloud/finish` (the desktop app, from `slider://auth`). */
+/** `POST /desktop/cloud/finish` (the desktop app, from `eigen-office://auth`). */
 export const cloudFinishInputSchema = z.object({
   code: z.string().min(1).max(2000),
   state: z.string().min(1).max(200),

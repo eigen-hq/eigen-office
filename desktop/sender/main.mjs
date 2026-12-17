@@ -30,8 +30,8 @@ import {
 } from '../session.mjs';
 import { createTabWindow } from '../tabs.mjs';
 
-/** As `DESKTOP_SCHEMES.sender` (@slider/shared desktop.ts): `slider-sender://auth?code=…&state=…`. */
-const SCHEME = 'slider-sender';
+/** As `DESKTOP_SCHEMES.sender` (@slider/shared desktop.ts): `eigen-sender://auth?code=…&state=…`. */
+const SCHEME = 'eigen-sender';
 const DEFAULT_SERVER = process.env.SENDER_SERVER || HOSTED_SERVER;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -121,7 +121,7 @@ async function takeLink(link) {
     return;
   }
   if (url.protocol !== `${SCHEME}:`) return;
-  // `slider-sender://open?url=…`: a page of Sender's (a conversation) from another app. Shown
+  // `eigen-sender://open?url=…`: a page of Sender's (a conversation) from another app. Shown
   // here if it is this account's server; signed in nowhere the start page is the way; a page of
   // another server goes to the browser.
   if (url.hostname === 'open') {

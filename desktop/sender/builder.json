@@ -51,7 +51,7 @@
   "protocols": [
     {
       "name": "Sender",
-      "schemes": ["slider-sender"]
+      "schemes": ["eigen-sender"]
     }
   ]
 }

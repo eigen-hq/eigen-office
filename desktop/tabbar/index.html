@@ -8,7 +8,7 @@
     />
     <title>Eigen Office</title>
     <style>
-      /* Slider's tokens (apps/web/design-system.md), dark and light like the app. */
+      /* The web app's tokens (apps/web/design-system.md), dark and light like the app. */
       @font-face {
         font-family: 'Inter Variable';
         src: url('./inter.woff2') format('woff2');
@@ -21,11 +21,6 @@
         --fg-subtle: rgb(255 255 255 / 0.5);
         --hover: rgb(255 255 255 / 0.1);
         --selected: rgb(255 255 255 / 0.15);
-        --logo-legs: #9d3d2a;
-        --logo-roll: #cc4f37;
-        --logo-screen: #782f20;
-        --logo-bars: #b64631;
-        --logo-bubble: #e3583d;
         --hairline-strong: rgb(255 255 255 / 0.16);
         color-scheme: dark;
       }
@@ -36,11 +31,6 @@
         --fg-subtle: rgb(0 0 0 / 0.46);
         --hover: rgb(0 0 0 / 0.07);
         --selected: rgb(0 0 0 / 0.1);
-        --logo-legs: #f7cdc5;
-        --logo-roll: #e66950;
-        --logo-screen: #f1ac9e;
-        --logo-bars: #ed9281;
-        --logo-bubble: #e3583d;
         --hairline-strong: rgb(0 0 0 / 0.14);
         color-scheme: light;
       }
@@ -211,27 +201,9 @@
         background: var(--hover);
         color: var(--fg);
       }
-      /* The mark in its own colours, as the app's logo (--color-logo-*). */
-      .mark .roll {
-        fill: var(--logo-roll);
-      }
-      .mark .legs {
-        stroke: var(--logo-legs);
-      }
-      .mark .screen {
-        fill: var(--logo-screen);
-      }
-      .mark .bars {
-        fill: var(--logo-bars);
-      }
-      .mark .title {
-        stroke: var(--logo-bubble);
-      }
-      .mark .bubble {
-        fill: var(--logo-bubble);
-      }
+      /* Eigen's mark, in the text's colour (`LogoMark`). */
       .mark {
-        fill: none;
+        color: var(--fg);
       }
       svg {
         display: block;
