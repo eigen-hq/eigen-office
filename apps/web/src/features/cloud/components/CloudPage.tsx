@@ -16,9 +16,9 @@ import {
   type SetStateAction,
 } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import type { CloudNode } from '@slider/shared';
+import { PRODUCT_NAME, type CloudNode } from '@slider/shared';
 import { selectionStyle } from '@/lib/accent';
-import { usePageApp } from '@/lib/apps';
+import { APP_NAMES, usePageApp } from '@/lib/apps';
 import { SELECT_ID, useCollectionSelection } from '@/lib/collection-selection';
 import { isTextTarget, isTypingTarget } from '@/lib/dom';
 import { isModKey } from '@/lib/keyboard';
@@ -476,9 +476,9 @@ export function CloudPage({
   const [listPicks, setListPicks] = useState<CloudPicks | null>(null);
   const picks = ownPicks ?? (nodes.length === 0 ? listPicks : null) ?? undefined;
   const { user } = useAccount();
-  // A page shown in Slider too (its „Agenten“) carries that app's name, in Sender Sender's.
+  // The tab carries the app's name; on a page between the apps the product's.
   const pageApp = usePageApp();
-  const appName = pageApp === 'cloud' ? 'Cloud' : pageApp === 'sender' ? 'Sender' : 'Slider';
+  const appName = pageApp ? APP_NAMES[pageApp] : PRODUCT_NAME;
   // The window never scrolls: header, tabs and side bar stay, the content scrolls under them.
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);

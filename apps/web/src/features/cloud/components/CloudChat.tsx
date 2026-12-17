@@ -26,7 +26,7 @@ const STARTERS = [
 const WORKSPACE_STARTERS = [
   'Hilf mir, eine Datei zu finden',
   'Räum „Meine Dateien“ auf',
-  'Erstell eine Präsentation aus meinen Dateien',
+  'Fass eine Datei für mich zusammen',
 ];
 
 /**
@@ -152,7 +152,7 @@ function Panel({
       workspaceId={workspace.id}
       keep={`cloud:${workspace.id}`}
       panel={{ 'data-cloud-panel': true }}
-      intro={`${aiInSentence(workspace.aiName, true)} findet Dateien, liest hinein, benennt sie passend und räumt Ordner auf, baut und ändert Präsentationen in Slider, sieht und ändert dabei nur, was du darfst. Gelöschtes liegt ${CLOUD_TRASH_DAYS} Tage im Papierkorb.`}
+      intro={`${aiInSentence(workspace.aiName, true)} findet Dateien, liest hinein, benennt sie passend und räumt Ordner auf, sieht und ändert dabei nur, was du darfst. Gelöschtes liegt ${CLOUD_TRASH_DAYS} Tage im Papierkorb.`}
       starters={starters}
       sessions={<AiSessions workspaceId={workspace.id} onPicked={onClose} />}
       toast={notify}
