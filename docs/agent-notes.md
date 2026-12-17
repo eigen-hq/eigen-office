@@ -136,7 +136,7 @@ a scratch clone) plus Office's tests.
   reaches an OpenAI-compatible provider only through the **Responses API**, and llama.cpp
   b12921's Responses stream fails its parser (`missing field sequence_number` /
   `output_tokens_details`: Office gets an empty 200), its `tool_choice` shape a 400 (`key
-  'function' not found`). Chat Completions is translated for every provider: checked end to end
+'function' not found`). Chat Completions is translated for every provider: checked end to end
   against the cell's own model (llama.cpp b12921, Qwen3-4B-Instruct-2507 Q4_K_M, the platform's
   args) – text, a tool the model picks, a tool history, a forced tool call – and against an
   Anthropic stand-in behind the gateway (`/v1/messages`, the provider key swapped in, pictures in
@@ -383,7 +383,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   storage section, share links `…/s/<token>`, sync). Like Google Drive
   and OneDrive before: `retireFileConnections` (`services/retired-connections.ts`, at start, in
   the background) deletes each app password at its Nextcloud (`DELETE
-  /ocs/v2.php/core/apppassword` with the stored server URL, 401 = gone already; unreachable or
+/ocs/v2.php/core/apppassword` with the stored server URL, 401 = gone already; unreachable or
   5xx/429 stays for the next start), then the rows. Nextcloud identities and the
   saved `NEXTCLOUD_URL/_CLIENT_ID/_CLIENT_SECRET` settings are deleted too; who signed in only
   with Nextcloud comes back by mail code (needs SMTP) or another provider.
@@ -513,6 +513,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   before it acts. `edit_document` goes the AI's way (`planChanges` → `editDocument` `apart`) and
   needs the one `DocumentLive` of `app.ts`, handed to both `documentsRoutes` and
   `appConnectionsRoutes` – a second instance writes, but open editors hear nothing.
+
 ## Voice (`services/speech.ts`, `features/calls/lib/live-transcript.ts`)
 
 - Keys: kind `voice` separate from `speech` (falls back to it); user wants memos on self-hosted
@@ -588,6 +589,7 @@ Unsplash can revoke the key; production approval needs screenshots of credits.
 „Cloud und Sender sind … eine und dieselbe App“: what changes in one changes in the other. Sender
 has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mounts Cloud's
 `CloudLayout` with the same child routes (`cloudPages` in `app/router.tsx`).
+
 - `routes.cloud*` build the address under whichever app the page is in (`place()` in
   `lib/routes.ts`, `isSenderPath`): a link made in Sender stays in Sender. To leave on purpose:
   `routes.cloudApp`, `routes.messages`.
@@ -683,6 +685,7 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   field typed into before `close` came (a task after the focus), and a contenteditable caret while
   the focus is elsewhere – `addRange` there pulled the focus from a panel's `<select>` into the
   text.
+
 ## Liste / Kacheln on every page (`lib/view-choice.ts`)
 
 Every page with a rows/tiles switch keeps its own choice in this browser (localStorage, never the
@@ -3225,7 +3228,6 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   other address to the browser.
 
 ## Hosted instance
-
 
 - A new release reaches an app left open (an installed one, for days) by `lib/app-version.ts`:
   the page's release (first `version` seen, `/me` or `/api/health`) against the server's,
