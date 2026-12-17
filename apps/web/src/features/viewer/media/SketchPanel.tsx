@@ -18,6 +18,8 @@ import { useSheetEditor } from './hooks/useSheetEditor';
 import type { Recording } from './hooks/useRecorder';
 import { isModKey } from '@/lib/keyboard';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
+import { DialogOverlay } from '@/ui/shadcn/dialog';
+import { Dialog as AriaDialog, Modal } from 'react-aria-components';
 
 export interface Sketch {
   strokes: Stroke[];
@@ -296,10 +298,10 @@ export function SketchPanel({
 }
 
 /**
- * The big view: the sheet at about 80 % of the screen in the slide's format, centred on a dimmed
- * backdrop, the tools as a floating pill below. A modal <dialog> – on top of the reply dialog
- * too, Esc and a click beside the sheet close it. It stays a DOM child of the panel, so ⌘Z still
- * reaches the panel's key handler.
+ * The big view: the sheet at about 80 % of the screen in the slide's format, centred on shadcn's
+ * dialog overlay, the tools as a floating pill below. A React Aria modal – on top of the reply
+ * dialog too, Esc and a click beside the sheet close it. Its keys still reach the panel's key
+ * handler (React's events go up through the portal), so ⌘Z works in it.
  */
 function SketchFullscreen({
   aspect,
@@ -313,64 +315,47 @@ function SketchFullscreen({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    const returnFocus =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (!dialog.open) dialog.showModal();
-    // The dialog itself takes focus, not its first button (no focus ring on open).
-    dialog.focus();
-    return () => {
-      if (dialog.open) dialog.close();
-      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
-    };
-  }, []);
-
+  // The modal fills the screen: a press beside the sheet is a press on its own padding.
   const closeOnBackdrop = (event: MouseEvent) => {
     if (event.target === event.currentTarget) onClose();
   };
 
   return (
-    <dialog
-      ref={ref}
-      {...{ [OVERLAY_ATTR]: '' }}
-      tabIndex={-1}
-      aria-label="Skizze zeichnen"
-      onClose={(event) => {
-        // Not the reply dialog around it: its `onClose` would otherwise see this one close.
-        event.stopPropagation();
-        if (!event.currentTarget.open) onClose();
+    <DialogOverlay
+      isOpen
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
-      onClick={closeOnBackdrop}
-      className="m-0 size-full max-h-none max-w-none border-0 bg-transparent p-0 text-fg outline-none backdrop:bg-scrim-strong backdrop:backdrop-blur-md open:animate-fade-in"
     >
-      <div onClick={closeOnBackdrop} className="flex size-full items-center justify-center p-6">
-        {/* Header and tools take ~160px; the sheet gets the rest, at most 80 % of the screen. */}
-        <div
-          className="flex animate-pop-in flex-col items-center gap-3"
-          style={{ width: `min(80vw, calc(min(80dvh, 100dvh - 160px) * ${aspect}))` }}
-        >
-          <header className="flex w-full items-center justify-between gap-4">
-            <h2 className="text-sm font-medium text-fg">Skizze zeichnen</h2>
-            {actions ? (
-              <div className="flex items-center gap-1">{actions}</div>
-            ) : (
-              <IconButton
-                variant="glass"
-                shape="round"
-                icon="close"
-                label="Schließen (Esc)"
-                size="sm"
-                onClick={onClose}
-              />
-            )}
-          </header>
-          {children}
-        </div>
-      </div>
-    </dialog>
+      <Modal {...{ [OVERLAY_ATTR]: '' }} className="size-full outline-none">
+        {/* The dialog itself takes the focus, not its first button (no focus ring on open). */}
+        <AriaDialog aria-label="Skizze zeichnen" className="size-full text-fg outline-none">
+          <div onClick={closeOnBackdrop} className="flex size-full items-center justify-center p-6">
+            {/* Header and tools take ~160px; the sheet gets the rest, at most 80 % of the screen. */}
+            <div
+              className="flex animate-pop-in flex-col items-center gap-3"
+              style={{ width: `min(80vw, calc(min(80dvh, 100dvh - 160px) * ${aspect}))` }}
+            >
+              <header className="flex w-full items-center justify-between gap-4">
+                <h2 className="text-sm font-medium text-foreground">Skizze zeichnen</h2>
+                {actions ? (
+                  <div className="flex items-center gap-1">{actions}</div>
+                ) : (
+                  <IconButton
+                    variant="glass"
+                    shape="round"
+                    icon="close"
+                    label="Schließen (Esc)"
+                    size="sm"
+                    onClick={onClose}
+                  />
+                )}
+              </header>
+              {children}
+            </div>
+          </div>
+        </AriaDialog>
+      </Modal>
+    </DialogOverlay>
   );
 }
