@@ -1,5 +1,5 @@
 /**
- * The apps' icons – Slider, Cloud, Sender: the brand guide's „App Icon“ frames
+ * The apps' icons – Eigen Office, Cloud, Sender: the brand guide's „App Icon“ frames
  * (Figma, 256 units) as flat layers in an Icon Composer document (`brand/logo/icon/<App>.icon`),
  * which Apple's `ictool` turns into the 1024 px picture with the glass edges
  * (`brand/logo/icon/<app>-app-icon.png`). One source, one way, one frame: the tile, the comment
@@ -11,9 +11,9 @@
  *
  * From the pictures come the desktop apps' icons and the web apps' (192, 512) – all with the
  * margin of Apple's icon grid (the shape 824 of 1024), or one sits larger than the others in the
- * Dock. Slider's own are written by `logo-png.ts --app-only` after this. The Apple touch icon and
- * the manifest's `maskable` (every app's, Slider's too) stand edge to edge instead: iOS, Safari and
- * Chrome cut their own shape out of them.
+ * Dock. The Apple touch icon and the manifest's `maskable` (every app's) stand edge to edge
+ * instead: iOS, Safari and Chrome cut their own shape out of them. Eigen Office's (the whole
+ * product's: the desktop app, the site's root icons) is Eigen's mark on a dark tile.
  *
  * Needs Xcode (Icon Composer). Run from the repository root: `bun scripts/app-icons.ts [App]`
  * (one app only, by its name), then
@@ -78,75 +78,50 @@ interface Icon {
   outputs: [path: string, size: number][];
 }
 
-const SLIDER = '#e3583d';
+const EIGEN = '#000000';
 const CLOUD = '#6a3fc4';
 /** A blue the tiles' glass picks up. */
 const BLUE = '#003399';
 const SENDER = '#e8590c';
 const icons: Icon[] = [
   {
-    app: 'Slider',
-    file: 'slider-app-icon.png',
-    background: `${tile([SLIDER, '#009572', BLUE, CLOUD])}, ${SLIDER}`,
-    // a projection screen on a tripod, under its roll, a title and a bar chart on it („Zugband – Balken“)
+    app: 'Eigen',
+    file: 'eigen-app-icon.png',
+    background: `linear-gradient(180deg, #2b2b2b, ${EIGEN})`,
+    // Eigen's mark (`LogoMark`, 32 units), five times over in the tile's middle: the long bar, the
+    // block under it, the corner piece as glass
     layers: [
-      { name: 'Comment box', ...BOX, svg: box(SLIDER) },
       {
-        name: 'Chart',
-        x: 51,
-        y: 71,
-        w: 132,
-        h: 128,
-        // the bars are cut where the comment box lies over them: it lets what is under it shine through
-        svg:
-          `<path d="M54 74H66" stroke="${SLIDER}" stroke-width="6" stroke-linecap="round"/>` +
-          `<mask id="under-box"><rect x="51" y="71" width="132" height="128" fill="#fff"/><path d="${BOX_D}" stroke="#000" stroke-width="4"/></mask><g mask="url(#under-box)">` +
-          [
-            [54, 150],
-            [76, 178],
-            [98, 132],
-            [120, 168],
-            [142, 184],
-            [164, 120],
-          ]
-            .map(
-              ([x, top]) =>
-                `<rect x="${x}" y="${top}" width="16" height="${196 - top}" rx="4" fill="${SLIDER}"/>`,
-            )
-            .join('') +
-          '</g>',
+        name: 'Bar',
+        x: 48,
+        y: 48,
+        w: 90,
+        h: 40,
+        svg: `<rect x="48" y="48" width="90" height="40" rx="5" fill="#fff"/>`,
       },
       {
-        name: 'Roll',
-        x: 36,
-        y: 42,
-        w: 168,
-        h: 14,
-        svg: over('<rect x="36" y="42" width="168" height="14" rx="7"/>', SLIDER, 0.1),
+        name: 'Block',
+        x: 48,
+        y: 98,
+        w: 90,
+        h: 40,
+        svg: `<rect x="48" y="98" width="90" height="40" rx="5" fill="#fff" fill-opacity="0.85"/>`,
       },
       {
-        name: 'Screen',
-        x: 44,
-        y: 52,
-        w: 152,
-        h: 154,
+        name: 'Corner',
+        x: 88,
+        y: 88,
+        w: 120,
+        h: 120,
         glass: true,
-        svg: over('<rect x="44" y="52" width="152" height="154" rx="10"/>', SLIDER, 0.5),
-      },
-      {
-        name: 'Legs',
-        // only below the screen: the glass would show them through it
-        x: 80,
-        y: 206,
-        w: 80,
-        h: 20,
-        svg:
-          `<path d="M120 146L84 222M120 146L156 222M120 146V214" stroke="${SLIDER}" stroke-width="7" stroke-linecap="round"/>` +
-          `<path d="M120 146L84 222M120 146L156 222M120 146V214" stroke="#fff" stroke-opacity="0.7" stroke-width="7" stroke-linecap="round"/>`,
+        svg: `<path transform="translate(48 48) scale(5)" d="M32 31a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 0 1-1V9a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1Z" fill="#fff" fill-opacity="0.7"/>`,
       },
     ],
-    // the web and desktop icons are written by `logo-png.ts --app-only`
-    outputs: [],
+    outputs: [
+      ['desktop/icon.png', 1024],
+      ['apps/web/public/icon-512.png', 512],
+      ['apps/web/public/icon-192.png', 192],
+    ],
   },
   {
     app: 'Cloud',
@@ -235,7 +210,8 @@ const icons: Icon[] = [
 ];
 const only = process.argv[2];
 
-const browser = await chromium.launch();
+// Google Chrome, as the e2e run it (Playwright's own Chromium need not be there).
+const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();
 const shot = async (path: string, width: number, height: number, body: string) => {
   await page.setViewportSize({ width, height });
@@ -250,9 +226,9 @@ const shot = async (path: string, width: number, height: number, body: string) =
 const MAC_SHAPE = 824 / 1024;
 /** The web icons a platform puts its own shape on: Apple touch (180) and `maskable` (512). */
 const edgeToEdge = (app: string): [path: string, size: number][] => {
-  const prefix = app === 'Slider' ? '' : `${app.toLowerCase()}-`;
+  const prefix = app === 'Eigen' ? '' : `${app.toLowerCase()}-`;
   return [
-    [`apps/web/public/${app === 'Slider' ? 'apple-' : prefix}touch-icon.png`, 180],
+    [`apps/web/public/${app === 'Eigen' ? 'apple-' : prefix}touch-icon.png`, 180],
     [`apps/web/public/${prefix}icon-maskable-512.png`, 512],
   ];
 };
