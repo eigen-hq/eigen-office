@@ -7,10 +7,10 @@ import {
   useChatView,
   useSenderOrNull,
 } from '@/features/sender';
-import { SegmentedControl } from '@/ui';
+import { cn, SegmentedControl } from '@/ui';
 import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
-import { CloudPage } from './components/CloudPage';
+import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { useShownCall } from './components/CallPanel';
 import { useCloud } from './hooks/useCloud';
 import { usePlaceCover } from './hooks/usePageCover';
@@ -92,7 +92,7 @@ export function Component() {
         ) : open ? (
           // Its own clicks and drags: text is picked here, no selection box is drawn.
           <div
-            className="flex min-h-0 flex-1 flex-col"
+            className={cn('flex min-h-0 flex-1 flex-col', FIELD_AT_FOOT)}
             onMouseDown={(event) => event.stopPropagation()}
           >
             <Conversation channelId={open.id} compact callHref={shownCall.href} />

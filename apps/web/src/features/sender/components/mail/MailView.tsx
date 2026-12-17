@@ -13,7 +13,7 @@ import { ALL_MAILBOXES, MAIL_OUTBOX, mailThreadKind, type MailFolderRole } from 
 import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount } from '@/lib/api';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { readString, writeString } from '@/lib/storage';
-import { useKeptWidth } from '@/features/cloud';
+import { FIELD_AT_FOOT, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved, stillToSlide } from '@/lib/page-give';
 import { BarHandle } from '@/shell/BarHandle';
 import {
@@ -663,9 +663,8 @@ export function MailBody({
         // Its own: Cloud's page would start a selection box where text is being selected. Comes
         // in from the right as it opens; another mail opened in it changes in place.
         <div
-          // Down over the page's 24px to 8px above the window's foot, as the side bar's and the
-          // dock's last button (the user, 2026-12-17): the reply field stands there.
-          className="-mb-4 flex min-h-0 min-w-0 flex-1 flex-col"
+          // Its reply field 8px over the window's foot (`FIELD_AT_FOOT`).
+          className={cn('flex min-h-0 min-w-0 flex-1 flex-col', FIELD_AT_FOOT)}
           onMouseDown={(event) => event.stopPropagation()}
         >
           <Outlet context={pane} />

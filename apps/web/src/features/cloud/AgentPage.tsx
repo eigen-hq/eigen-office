@@ -9,7 +9,7 @@ import { routes } from '@/lib/routes';
 import { ViewSearch } from '@/features/workspaces';
 import { agentFiles, ChatFiles, ChatViews, ProfileButton, useChatView } from '@/features/sender';
 import { AgentCallButton } from '@/features/calls';
-import { Avatar, Icon, IconButton, Tooltip, useMediaQuery } from '@/ui';
+import { Avatar, cn, Icon, IconButton, Tooltip, useMediaQuery } from '@/ui';
 import { AgentChat } from './components/AgentChat';
 import { agentArea, agentHome } from './lib/areas';
 import { CloudPage } from './components/CloudPage';
@@ -29,7 +29,13 @@ function Chats({
   return (
     // Stacked over the cards (phone), the chat keeps most of the window and the cards follow
     // when the page scrolls – squeezed beside them, its first line lay in the list's fade.
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-lg:h-[calc(100svh-20rem)] max-lg:flex-none">
+    // Beside the cards its field 8px over the window's foot (`FIELD_AT_FOOT`).
+    <div
+      className={cn(
+        'flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-lg:h-[calc(100svh-20rem)] max-lg:flex-none',
+        'lg:-mb-4',
+      )}
+    >
       <AgentChat key={agent.id} agent={agent} chat={chat} search={search} takesHanded />
     </div>
   );

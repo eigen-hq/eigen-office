@@ -10,7 +10,8 @@ import {
   useSenderOrNull,
 } from '@/features/sender';
 import { useShownCall } from './components/CallPanel';
-import { CloudPage } from './components/CloudPage';
+import { cn } from '@/ui';
+import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 
 /**
@@ -48,7 +49,7 @@ export function Component() {
         ) : (
           // Its own clicks and drags: text is picked here, no selection box is drawn.
           <div
-            className="flex min-h-0 flex-1 flex-col"
+            className={cn('flex min-h-0 flex-1 flex-col', FIELD_AT_FOOT)}
             onMouseDown={(event) => event.stopPropagation()}
           >
             <Conversation channelId={channelId} compact callHref={shownCall.href} />

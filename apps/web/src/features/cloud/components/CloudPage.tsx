@@ -416,6 +416,13 @@ export function CoverHead({
   );
 }
 
+/**
+ * A chat's or a mail's column on a `fill` page: down over the page's bottom room (24px) to 8px
+ * above the window's foot, so its field stands as the side bar's and the dock's last button
+ * (the user, 2026-12-17).
+ */
+export const FIELD_AT_FOOT = '-mb-4';
+
 export function CloudPage({
   docTitle,
   title,
