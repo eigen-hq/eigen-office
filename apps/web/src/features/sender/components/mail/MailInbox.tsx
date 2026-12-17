@@ -461,12 +461,17 @@ export function MailInbox({
     ...(selection && {
       ...gridSelectionProps(selection, ids),
       onSelectionChange: (keys: Parameters<NonNullable<typeof selection>['select']>[0]) => {
-        selection.select(keys, ids);
         const picked = keys === 'all' ? ids : [...keys].map(String);
+        // Esc on the open one: the list's Esc lets go of it and closes it, as one Esc did before.
+        if (picked.length === 0 && view.threadId && selection.selected.has(view.threadId))
+          void navigate(view.closeHref);
+        selection.select(keys, ids);
         if (picked.length === 1 && picked[0] && picked[0] !== view.threadId) open(picked[0]);
       },
     }),
     onAction: (key: unknown) => open(String(key)),
+    // j/k step through the mails (`useMailKeys`): no jumping to a sender by its first letter.
+    disallowTypeAhead: true,
   };
   // One line: the columns' names – over the scroller where it has a place for them, so they
   // stay as the rows scroll.

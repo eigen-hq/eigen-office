@@ -220,9 +220,21 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       ? assigned.filter((todo) => !todo.milestone)
       : assigned;
   const list = todosSaying(scoped, query);
+  // The status groups folded („Erledigt“, „Abgebrochen“ at first): what they hide is not picked.
+  const [shutStatuses, setShutStatuses] = useState<ReadonlySet<TodoStatus>>(
+    () => new Set(BY_STATUS.filter((status) => !isOpenTodo(status))),
+  );
+  const shutStatus = (status: TodoStatus, shut: boolean) =>
+    setShutStatuses((now) => {
+      const next = new Set(now);
+      if (shut) next.add(status);
+      else next.delete(status);
+      return next;
+    });
+  const inSight = list.filter((todo) => !shutStatuses.has(todo.status));
   // Picked as files are – a box over the page, ⌘/Shift-click, ⌘A –, then deleted together.
   // Not on the timeline: its bars have their own drags, nothing picked stays there unseen.
-  const { picks, dialog } = useTodoPicks(view === 'timeline' ? [] : list);
+  const { picks, dialog } = useTodoPicks(view === 'timeline' ? [] : inSight);
   const selection = usePagePicks(picks) ?? undefined;
   // The overview, not filtered by milestone or by whom: the other apps' tasks under one's own.
   const withApps =
@@ -261,7 +273,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         ? 'Du hast noch keine eigene Aufgabe.'
         : `In „${project ? project.name : own ? DEFAULT_PROJECT_NAME : scope === WORKSPACE_SCOPE ? (target?.name ?? 'Workspace') : (tab?.label ?? '')}“ steht noch keine Aufgabe.`;
   const tiles = view === 'tiles';
-  const listIds = list.map((todo) => todo.id);
+  const listIds = inSight.map((todo) => todo.id);
   // Open beside the page, as a file's details – stepping from one to the next replaces it.
   const openTodo = (id: string) => {
     if (id !== shown.id) shown.close(id, !!shown.id);
@@ -461,7 +473,8 @@ export function TodoList({ area }: { area: CloudArea | null }) {
                 lead={<StatusMark status={status} />}
                 title={TODO_STATUS_LABELS[status]}
                 count={here.length}
-                folded={!isOpenTodo(status)}
+                shut={shutStatuses.has(status)}
+                onShut={(shut) => shutStatus(status, shut)}
                 tiles={tiles}
                 add={
                   addable && isOpenTodo(status)
@@ -939,12 +952,17 @@ function Group({
   tiles = false,
   add,
   list,
+  shut: shutGiven,
+  onShut,
   children,
 }: {
   lead?: ReactNode;
   title: string;
   count: number;
   folded?: boolean;
+  /** Folded, kept by the list (what it hides is not picked): with `onShut`. */
+  shut?: boolean;
+  onShut?: (shut: boolean) => void;
   nested?: boolean;
   /** Its to-dos as tiles side by side; a group in it spans the whole row. */
   tiles?: boolean;
@@ -955,7 +973,9 @@ function Group({
   /** Else its rows (`li`s). */
   children?: ReactNode;
 }) {
-  const [shut, setShut] = useState(folded);
+  const [ownShut, setOwnShut] = useState(folded);
+  const shut = shutGiven ?? ownShut;
+  const setShut = (next: boolean) => (onShut ? onShut(next) : setOwnShut(next));
   const [typing, setTyping] = useState(false);
   const startTyping = () => {
     setShut(false);
@@ -981,7 +1001,7 @@ function Group({
         </span>
         <TextLink
           aria-expanded={!shut}
-          onClick={() => setShut((now) => !now)}
+          onClick={() => setShut(!shut)}
           className={cn(
             'relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 text-left text-sm',
             nested ? 'text-fg-muted' : 'font-medium text-fg',
@@ -1369,11 +1389,10 @@ function TodoCard({
       )}
     >
       {selected && !alone && <SelectedMark />}
-      <div
-        {...itemControlProps}
-        className="relative z-(--z-raised) -mx-1 -mt-1 flex items-center gap-1"
-      >
-        <StatusPicker todo={todo} onChange={change} />
+      <div className="relative z-(--z-raised) -mx-1 -mt-1 flex items-center gap-1">
+        <span {...itemControlProps} className="flex">
+          <StatusPicker todo={todo} onChange={change} />
+        </span>
         <span className="text-xs text-fg-faint tabular-nums">#{todo.number}</span>
         <span className="flex-1" />
         {todo.source && <Icon name="mail" size="sm" className="text-fg-faint" />}
@@ -1387,10 +1406,12 @@ function TodoCard({
             {dueLabel(todo.dueOn)}
           </span>
         )}
-        <PriorityPicker todo={todo} onChange={change} />
-        <SendAgentButton todo={todo} />
-        <WhoPicker todo={todo} onChange={change} part="agent" />
-        <WhoPicker todo={todo} onChange={change} part="person" />
+        <span {...itemControlProps} className="flex items-center gap-1">
+          <PriorityPicker todo={todo} onChange={change} />
+          <SendAgentButton todo={todo} />
+          <WhoPicker todo={todo} onChange={change} part="agent" />
+          <WhoPicker todo={todo} onChange={change} part="person" />
+        </span>
       </div>
       <span
         className={cn(
