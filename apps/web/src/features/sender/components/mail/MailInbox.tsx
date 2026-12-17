@@ -466,7 +466,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
                   </RowLink>
                   {look.lines === 1 && (
                     <span className="ml-3 text-body font-normal">
-                      <span className={cn(subjectClass, !unread && 'text-fg-muted')}>
+                      <span className={cn(subjectClass, !unread && 'text-fg-subtle')}>
                         {group ? '' : `${thread.subject} – `}
                       </span>
                       <span className={unread ? snippetClass : 'text-fg-subtle'}>
