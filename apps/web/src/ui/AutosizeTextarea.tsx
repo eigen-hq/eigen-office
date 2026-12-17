@@ -5,23 +5,31 @@ import {
   type Ref,
   type TextareaHTMLAttributes,
 } from 'react';
-import { cn } from './cn';
+import { Textarea } from './shadcn/textarea';
+import { cn } from './shadcn/utils';
 
 interface AutosizeTextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   value: string;
   maxHeight?: number;
+  /** Default: no box of its own – the surrounding composer draws it. `false`: shadcn's box. */
+  bare?: boolean;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
+/** shadcn's textarea without its box, size or font: what a composer's own field holds. */
+const BARE =
+  'min-h-0 rounded-none border-0 bg-transparent p-0 text-[length:inherit] shadow-none field-sizing-fixed focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 md:text-[length:inherit] dark:bg-transparent dark:disabled:bg-transparent';
+
 /**
- * Textarea that grows with its content up to `maxHeight`, then scrolls. Transparent and
- * borderless: the surrounding field (`field-well`, `focus-field`) draws the box.
+ * shadcn's textarea (React Aria's TextArea) that grows with its content up to `maxHeight`, then
+ * scrolls. Bare by default: the surrounding field (a composer) draws the box.
  */
 export function AutosizeTextarea({
   value,
   maxHeight = 200,
   className,
   rows = 1,
+  bare = true,
   ref: forwardedRef,
   ...props
 }: AutosizeTextareaProps) {
@@ -59,14 +67,11 @@ export function AutosizeTextarea({
   }, [value, maxHeight]);
 
   return (
-    <textarea
+    <Textarea
       ref={ref}
       value={value}
       rows={rows}
-      className={cn(
-        'block w-full resize-none bg-transparent outline-none placeholder:text-fg-subtle',
-        className,
-      )}
+      className={cn('resize-none', bare && BARE, className)}
       {...props}
     />
   );

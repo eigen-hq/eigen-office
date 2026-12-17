@@ -1,7 +1,7 @@
 import type { FillLayer, ImageCredit, StockPhoto } from '@slider/shared';
 import { useEffect, useId, useRef, useState } from 'react';
 import { usePickStockPhoto } from '@/lib/api';
-import { Button, cn, Icon, IconButton, SegmentedControl, useFileDrop } from '@/ui';
+import { Button, cn, Icon, IconButton, SegmentedControl, Slider, useFileDrop } from '@/ui';
 import { SidePanel, SidePanelHeader } from '../components/SidePanel';
 import { useRestoreFocus } from '../hooks/useRestoreFocus';
 import { useStageRegistry } from '../state/stage-registry';
@@ -254,22 +254,21 @@ function SlideBackgroundPanelView({ pageId, slideId }: { pageId: string; slideId
                   }}
                   onFit={(fit) => change([{ ...image, fit }, ...fills.slice(1)])}
                 />
-                <label className="flex items-center gap-2 text-xs text-fg-muted">
-                  Abdunkeln
-                  <input
-                    type="range"
+                <div className="flex items-center gap-2 text-xs text-fg-muted">
+                  <span aria-hidden>Abdunkeln</span>
+                  <Slider
+                    label="Abdunkeln"
                     min={0}
                     max={0.8}
                     step={0.05}
                     value={tint}
-                    onChange={(event) => {
-                      const next = Number(event.target.value);
-                      change(next > 0 ? [image, tintLayer(next)] : [image], 'tint');
-                    }}
-                    className="min-w-0 flex-1 accent-fg"
+                    onChange={(next) =>
+                      change(next > 0 ? [image, tintLayer(next)] : [image], 'tint')
+                    }
+                    className="min-w-0 flex-1"
                   />
                   <span className="w-8 text-right tabular-nums">{Math.round(tint * 100)} %</span>
-                </label>
+                </div>
                 {image.credit && <PhotoCredit credit={image.credit} />}
               </div>
             )}

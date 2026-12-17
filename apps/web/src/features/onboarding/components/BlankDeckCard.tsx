@@ -5,6 +5,8 @@ import {
   cn,
   ErrorText,
   Icon,
+  RadioGroup,
+  RadioTile,
   SelectedMark,
   selectedCardClass,
   Spinner,
@@ -209,16 +211,16 @@ export function MasterChoice({
   name?: string;
   compact?: boolean;
 }) {
-  const tile = { name, compact };
+  const tile = { compact };
   return (
-    <fieldset className={cn('flex flex-col', compact ? 'gap-2' : 'mt-4 gap-4')}>
-      <legend
-        className={cn(
-          compact ? 'mb-2 text-xs font-medium text-fg-muted' : 'mb-4 text-base font-medium text-fg',
-        )}
-      >
-        {legend}
-      </legend>
+    <RadioGroup
+      label={legend}
+      labelClassName={compact ? 'mb-2 text-xs text-muted-foreground' : 'mb-4 text-base'}
+      name={name}
+      value={masterId}
+      onChange={onChange}
+      className={cn(compact ? 'gap-2' : 'mt-4 gap-4')}
+    >
       <div
         className={cn(
           'grid',
@@ -227,12 +229,7 @@ export function MasterChoice({
             : 'grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4',
         )}
       >
-        <MasterTile
-          {...tile}
-          label="Ohne Vorlage"
-          selected={masterId === ''}
-          onSelect={() => onChange('')}
-        >
+        <MasterTile {...tile} label="Ohne Vorlage" value="">
           <span className="flex size-full flex-col gap-1.5 bg-primary-hover p-[12%]">
             <span className="h-2 w-2/5 rounded-mark bg-canvas opacity-15" />
             <span className="h-1 w-3/4 rounded-mark bg-canvas opacity-8" />
@@ -240,13 +237,7 @@ export function MasterChoice({
           </span>
         </MasterTile>
         {masters.map((master) => (
-          <MasterTile
-            key={master.id}
-            {...tile}
-            label={master.name}
-            selected={masterId === master.id}
-            onSelect={() => onChange(master.id)}
-          >
+          <MasterTile key={master.id} {...tile} label={master.name} value={master.id}>
             <LayoutPicture master={master} index={0} className="size-full" />
           </MasterTile>
         ))}
@@ -256,13 +247,7 @@ export function MasterChoice({
             {sliderTemplates
               .filter((template) => template.group === group)
               .map((template) => (
-                <MasterTile
-                  key={template.id}
-                  {...tile}
-                  label={template.name}
-                  selected={masterId === template.id}
-                  onSelect={() => onChange(template.id)}
-                >
+                <MasterTile key={template.id} {...tile} label={template.name} value={template.id}>
                   <img
                     src={template.layouts[0]?.thumbnailUrl}
                     alt=""
@@ -275,59 +260,56 @@ export function MasterChoice({
           </Fragment>
         ))}
       </div>
-    </fieldset>
+    </RadioGroup>
   );
 }
 
 function MasterTile({
-  name,
+  value,
   label,
   compact,
-  selected,
-  onSelect,
   children,
 }: {
-  name: string;
+  value: string;
   label: string;
   compact: boolean;
-  selected: boolean;
-  onSelect: () => void;
   children: ReactNode;
 }) {
   return (
-    <label
+    <RadioTile
+      value={value}
       className={cn(
         'group flex min-w-0 cursor-pointer flex-col items-center',
         compact ? 'gap-1.5' : 'gap-2.5',
       )}
     >
-      <input
-        type="radio"
-        name={name}
-        checked={selected}
-        onChange={onSelect}
-        className="peer sr-only"
-      />
-      <span
-        className={cn(
-          'relative block aspect-video w-full overflow-hidden shadow-mark ring-2 ring-transparent transition-[box-shadow,scale] duration-150',
-          compact ? 'rounded-chip' : 'rounded-panel',
-          'group-hover:scale-[0.97] group-hover:ring-fg peer-focus-visible:ring-fg',
-          selected && selectedCardClass,
-        )}
-      >
-        {children}
-        {selected && <SelectedMark compact />}
-      </span>
-      <span
-        className={cn(
-          'max-w-full truncate rounded-badge px-2 py-0.5 transition-colors duration-150',
-          compact ? 'text-xs' : 'text-sm',
-          selected ? 'bg-(--selection) text-(--on-selection)' : 'text-fg-muted group-hover:text-fg',
-        )}
-      >
-        {label}
-      </span>
-    </label>
+      {({ isSelected, isFocusVisible }) => (
+        <>
+          <span
+            className={cn(
+              'relative block aspect-video w-full overflow-hidden shadow-mark ring-2 ring-transparent transition-[box-shadow,scale] duration-150',
+              compact ? 'rounded-chip' : 'rounded-panel',
+              'group-hover:scale-[0.97] group-hover:ring-fg',
+              isFocusVisible && 'ring-fg',
+              isSelected && selectedCardClass,
+            )}
+          >
+            {children}
+            {isSelected && <SelectedMark compact />}
+          </span>
+          <span
+            className={cn(
+              'max-w-full truncate rounded-badge px-2 py-0.5 transition-colors duration-150',
+              compact ? 'text-xs' : 'text-sm',
+              isSelected
+                ? 'bg-(--selection) text-(--on-selection)'
+                : 'text-fg-muted group-hover:text-fg',
+            )}
+          >
+            {label}
+          </span>
+        </>
+      )}
+    </RadioTile>
   );
 }

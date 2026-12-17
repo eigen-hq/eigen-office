@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { DECK_KINDS, MAX_CREATED_SLIDES, MIN_CREATED_SLIDES, type DeckKind } from '@slider/shared';
-import { Button, cn, Icon, NumberField, type IconName } from '@/ui';
+import { Button, cn, NumberField, RadioCard, RadioGroup, type IconName } from '@/ui';
 
 const KIND_ICONS: Record<DeckKind, IconName> = {
   auto: 'autoAwesome',
@@ -31,38 +31,29 @@ export function KindChoice({
 }) {
   const id = useId();
   return (
-    <fieldset className={cn('flex flex-col gap-2', className)} aria-describedby={id}>
-      <legend className="mb-2 text-xs font-medium text-fg-muted">Art der Präsentation</legend>
+    <RadioGroup
+      label="Art der Präsentation"
+      labelClassName="mb-2 text-xs text-muted-foreground"
+      value={kind}
+      onChange={(next) => onChange(next as DeckKind)}
+      aria-describedby={id}
+      className={className}
+    >
       <div className={cn('grid gap-2', columns)}>
-        {DECK_KINDS.map((each) => {
-          const selected = each.id === kind;
-          return (
-            <label
-              key={each.id}
-              title={each.meaning}
-              className={cn(
-                'group relative flex h-10 cursor-pointer items-center gap-2 rounded-control bg-surface-1 px-2.5 text-body whitespace-nowrap text-fg-muted ring-2 ring-transparent transition-[box-shadow,background-color,color,scale] duration-150',
-                'hover:bg-hover hover:text-fg has-focus-visible:ring-fg',
-                selected && 'bg-selected! font-medium text-fg! ring-fg!',
-              )}
-            >
-              <input
-                type="radio"
-                name={`${id}-kind`}
-                checked={selected}
-                onChange={() => onChange(each.id)}
-                className="sr-only"
-              />
-              <Icon name={KIND_ICONS[each.id]} size={16} className="shrink-0" />
-              <span>{each.label}</span>
-            </label>
-          );
-        })}
+        {DECK_KINDS.map((each) => (
+          <RadioCard
+            key={each.id}
+            value={each.id}
+            title={each.label}
+            tooltip={each.meaning}
+            icon={KIND_ICONS[each.id]}
+          />
+        ))}
       </div>
       <p id={id} className="sr-only">
         Die Art bestimmt Aufbau, Ton und Textmenge der Folien.
       </p>
-    </fieldset>
+    </RadioGroup>
   );
 }
 

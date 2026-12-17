@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { cn } from './cn';
+import { InputGroup, InputGroupAddon, InputGroupInput } from './shadcn/input-group';
+import { cn } from './shadcn/utils';
 import { decimalsOf, steppedValue, useScrub, type NumberRange, type StepKeys } from './scrub';
 
 /**
@@ -24,8 +25,8 @@ export function ScrubHandle({
       title={`${label}: ziehen oder scrollen`}
       data-scrub-handle=""
       className={cn(
-        'flex h-full shrink-0 cursor-ew-resize touch-none items-center justify-center px-1 text-xs text-fg-subtle select-none',
-        dragging && 'text-fg',
+        'flex h-full shrink-0 cursor-ew-resize touch-none items-center justify-center pr-0.5 pl-1.5 text-xs text-muted-foreground select-none',
+        dragging && 'text-foreground',
       )}
     >
       {children ?? (
@@ -42,7 +43,8 @@ export function ScrubHandle({
  * the field keeps what was typed till it is left), ↑ ↓ step it, the wheel steps it while the
  * pointer is over it, and its handle – in front, a mark of its own or two arrows – is dragged
  * sideways like Figma's (⇧ ten steps, ⌥ a tenth). Each change goes out as it comes (`onChange`):
- * the caller coalesces them into one step, as for typing.
+ * the caller coalesces them into one step, as for typing. Drawn as shadcn's `input-group`; not
+ * React Aria's NumberField, which takes a number only on Enter or blur.
  */
 export function NumberField({
   value,
@@ -76,7 +78,7 @@ export function NumberField({
 }) {
   const { min, max, wrap } = range;
   const [draft, setDraft] = useState<string | null>(null);
-  const fieldRef = useRef<HTMLSpanElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLSpanElement>(null);
   const places = decimals ?? decimalsOf(range.step ?? 1);
   const shown = value === null ? '' : String(Number(value.toFixed(places)));
@@ -95,18 +97,15 @@ export function NumberField({
   };
   const { dragging } = useScrub(fieldRef, handleRef, step);
   return (
-    <span
+    <InputGroup
       ref={fieldRef}
-      className={cn(
-        'field-well focus-field flex shrink-0 items-center rounded-control-sm pr-1.5',
-        size === 'sm' ? 'h-7 w-16' : 'h-8 w-18',
-        className,
-      )}
+      role="presentation"
+      className={cn('shrink-0', size === 'sm' ? 'h-7 w-16' : 'h-8 w-18', className)}
     >
       <ScrubHandle ref={handleRef} label={label} dragging={dragging}>
         {mark}
       </ScrubHandle>
-      <input
+      <InputGroupInput
         aria-label={label}
         title={title ?? label}
         inputMode={places > 0 || min < 0 ? 'decimal' : 'numeric'}
@@ -132,11 +131,16 @@ export function NumberField({
           }
         }}
         className={cn(
-          'w-full min-w-0 bg-transparent text-xs text-fg tabular-nums outline-none',
+          'h-full px-0 text-xs tabular-nums md:text-xs',
           align === 'right' ? 'text-right' : 'text-center',
+          !unit && 'pr-2',
         )}
       />
-      {unit && <span className="pl-0.5 text-xs text-fg-subtle">{unit}</span>}
-    </span>
+      {unit && (
+        <InputGroupAddon align="inline-end" className="pl-0.5 text-xs font-normal">
+          {unit}
+        </InputGroupAddon>
+      )}
+    </InputGroup>
   );
 }

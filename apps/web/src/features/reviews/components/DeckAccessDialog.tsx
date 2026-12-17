@@ -9,7 +9,19 @@ import {
   useUpdateDeckAccess,
 } from '@/lib/api';
 import { useAccount } from '@/features/auth';
-import { Avatar, Badge, Button, cn, Dialog, ErrorText, Icon, LoadingState, TextField } from '@/ui';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Checkbox,
+  Dialog,
+  ErrorText,
+  Icon,
+  LoadingState,
+  RadioCard,
+  RadioGroup,
+  TextField,
+} from '@/ui';
 
 /** Why a member can't be taken off the list – shown as the row's tooltip. */
 const lockedReason = (member: WorkspaceMember, ownerId: string): string | null =>
@@ -111,7 +123,6 @@ function AccessForm({
   // "Nur ausgewählte Personen" later keeps the focus on that radio (no jump while arrowing).
   const [searchFirst, setSearchFirst] = useState(access.restricted);
   const listId = useId();
-  const choiceName = useId();
 
   // Those who always have access first (owner, then admins), then everyone else as listed.
   const rows = useMemo(
@@ -163,13 +174,15 @@ function AccessForm({
         if (!update.isPending) save();
       }}
     >
-      <fieldset className="flex flex-col gap-1">
-        <legend className="sr-only">Wer die Präsentation öffnen darf</legend>
-        <ChoiceRow
-          name={choiceName}
-          checked={!restricted}
+      <RadioGroup
+        label="Wer die Präsentation öffnen darf"
+        labelClassName="sr-only"
+        value={restricted ? 'chosen' : 'all'}
+        onChange={(next) => choose(next === 'chosen')}
+      >
+        <RadioCard
+          value="all"
           autoFocus={!access.restricted}
-          onSelect={() => choose(false)}
           icon="person"
           title={`Alle in ${workspaceName}`}
           description={
@@ -178,10 +191,8 @@ function AccessForm({
               : 'Jedes Mitglied des Workspace kann die Präsentation öffnen.'
           }
         />
-        <ChoiceRow
-          name={choiceName}
-          checked={restricted}
-          onSelect={() => choose(true)}
+        <RadioCard
+          value="chosen"
           icon="lock"
           title="Nur ausgewählte Personen"
           description={
@@ -190,7 +201,7 @@ function AccessForm({
               : 'Nur wen du unten auswählst, dazu wer sie angelegt hat und die Admins.'
           }
         />
-      </fieldset>
+      </RadioGroup>
 
       {restricted && (
         <div className="flex flex-col gap-3">
@@ -293,58 +304,6 @@ function areaOf(areas: readonly CloudArea[], chosen: readonly string[]): CloudAr
   return fits.sort((a, b) => a.members.length - b.members.length)[0] ?? null;
 }
 
-/** One of the two answers to "who may open it": a radio with title and explanation. */
-function ChoiceRow({
-  name,
-  checked,
-  autoFocus = false,
-  onSelect,
-  icon,
-  title,
-  description,
-}: {
-  name: string;
-  checked: boolean;
-  /** Takes the focus when the dialog opens (see `Dialog`'s `data-autofocus`). */
-  autoFocus?: boolean;
-  onSelect: () => void;
-  icon: 'person' | 'lock';
-  title: string;
-  description: string;
-}) {
-  return (
-    <label
-      className={cn(
-        'flex items-center gap-3 rounded-control px-3 py-2.5 transition-colors',
-        'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-focus',
-        checked ? 'bg-surface-2' : 'hover:bg-surface-1',
-      )}
-    >
-      <input
-        type="radio"
-        name={name}
-        className="sr-only"
-        checked={checked}
-        // React's autoFocus covers a form that loads after the dialog opened; `data-autofocus`
-        // one that's there right away (the dialog isn't open yet while React commits).
-        autoFocus={autoFocus}
-        data-autofocus={autoFocus || undefined}
-        onChange={onSelect}
-      />
-      <Icon name={icon} size={20} className="text-fg-muted" />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm text-fg">{title}</span>
-        <span className="text-xs text-fg-subtle">{description}</span>
-      </span>
-      <Icon
-        name={checked ? 'checkCircle' : 'radioButtonUnchecked'}
-        size={20}
-        className={checked ? 'text-fg' : 'text-fg-faint'}
-      />
-    </label>
-  );
-}
-
 /** A member with a tick box; owner and admins stay ticked ("hat immer Zugriff"). */
 function MemberCheckRow({
   member,
@@ -360,23 +319,11 @@ function MemberCheckRow({
   onChange: (checked: boolean) => void;
 }) {
   const locked = lockedReason !== null;
+  const id = useId();
   return (
-    <li>
-      <label
-        title={lockedReason ?? undefined}
-        className={cn(
-          'flex items-center gap-3 rounded-control-sm px-2 py-2',
-          !locked && 'hover:bg-surface-1',
-        )}
-      >
-        <input
-          type="checkbox"
-          className="peer sr-only"
-          checked={checked}
-          disabled={locked}
-          onChange={(event) => onChange(event.target.checked)}
-        />
-        <CheckBox checked={checked} locked={locked} />
+    <li title={lockedReason ?? undefined} className="flex items-center gap-3 px-2 py-2">
+      <Checkbox id={id} checked={checked} disabled={locked} onChange={onChange} />
+      <label htmlFor={id} className="flex min-w-0 flex-1 items-center gap-3">
         <Avatar author={{ ...member, type: 'owner' }} size={32} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-2">
@@ -391,23 +338,6 @@ function MemberCheckRow({
         {locked && <LockedNote>hat immer Zugriff</LockedNote>}
       </label>
     </li>
-  );
-}
-
-/** The visible box of the (visually hidden) checkbox before it – a peer for focus and state. */
-function CheckBox({ checked, locked }: { checked: boolean; locked: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'flex size-[18px] shrink-0 items-center justify-center rounded-badge transition-colors',
-        'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus',
-        checked ? 'bg-primary text-on-primary' : 'shadow-[inset_0_0_0_1.5px_var(--color-fg-faint)]',
-        locked && 'opacity-50',
-      )}
-    >
-      {checked && <Icon name="check" size={14} />}
-    </span>
   );
 }
 

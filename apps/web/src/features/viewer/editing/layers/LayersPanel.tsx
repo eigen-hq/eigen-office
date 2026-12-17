@@ -2,7 +2,7 @@ import { findElement, type EditableElement, type Rect } from '@slider/shared';
 import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties } from 'react';
 import { accentColor } from '@/lib/accent';
 import { pluralize } from '@/lib/format';
-import { Button, cn, Icon, IconButton } from '@/ui';
+import { Button, cn, Icon, IconButton, Slider } from '@/ui';
 import { SidePanel, SidePanelHeader } from '../../components/SidePanel';
 import { useRestoreFocus } from '../../hooks/useRestoreFocus';
 import { useViewerData } from '../../state/viewer-data';
@@ -162,18 +162,18 @@ function LayersPanelView({ slideId }: { slideId: string }) {
           Leertaste wechselt zwischen Frontansicht und schräg.
         </p>
         <div className="flex items-center gap-3 pt-1">
-          <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-fg-muted">
-            Abstand
-            <input
-              type="range"
+          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-fg-muted">
+            <span aria-hidden>Abstand</span>
+            <Slider
+              label="Abstand"
               min={0}
               max={MAX_SPREAD}
               step={0.01}
               value={layers.spread}
-              onChange={(event) => layers.setSpread(Number(event.target.value))}
-              className="min-w-0 flex-1 accent-(--layer-color)"
+              onChange={layers.setSpread}
+              className="min-w-0 flex-1"
             />
-          </label>
+          </div>
           <Button variant="soft" size="xs" onClick={() => layers.setView(front ? TILTED : FRONT)}>
             {front ? 'Schräg' : 'Frontansicht'}
           </Button>
