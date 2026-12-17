@@ -7,6 +7,7 @@ import { HAND_OVER_EVENT, handOverName } from '@/lib/call-handover';
 import { queryKeys } from '@/lib/api/keys';
 import { CallProvider, useCallsOrNull, usePanelForCalls } from './CallProvider';
 import type { CallsSnapshot } from './lib/call-client';
+import { Toaster } from '@/ui/Toast';
 
 const me: AccountAuthor = { id: 'u1', name: 'Robert Hofmann', type: 'owner', color: 'red' };
 const anna: AccountAuthor = { id: 'u2', name: 'Anna Beck', type: 'owner', color: 'blue' };
@@ -136,6 +137,8 @@ describe('CallProvider', () => {
           <p>Seite</p>
           <PanelPage panel={panel} />
         </CallProvider>
+        {/* Toasts show where the app mounts them (`App`). */}
+        <Toaster />
       </QueryClientProvider>
     );
     const { rerender } = render(page(false));
@@ -248,8 +251,11 @@ describe('CallProvider', () => {
     fake.snap = ringing('kaputt');
     act(() => fake.listeners.forEach((listener) => listener()));
     expect(fake.declined).toEqual(['kaputt']);
+    // sonner draws on its next tick.
     expect(
-      screen.getByText('Ein Anruf ließ sich wegen eines Fehlers nicht zeigen und wurde abgelehnt.'),
+      await screen.findByText(
+        'Ein Anruf ließ sich wegen eines Fehlers nicht zeigen und wurde abgelehnt.',
+      ),
     ).toBeTruthy();
     fake.snap = ringing('c2');
     act(() => fake.listeners.forEach((listener) => listener()));
