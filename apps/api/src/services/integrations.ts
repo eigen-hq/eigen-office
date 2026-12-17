@@ -336,7 +336,7 @@ type ModelInput = Partial<Record<ModelField, string | null>>;
 /** Only the AI creates decks and runs quick requests: a model for those only there. */
 function onlyAiModels(kind: IntegrationKind, input: ModelInput): void {
   if (input.createModel !== undefined && kind !== 'ai') {
-    throw badRequest('Ein Modell zum Erstellen von Präsentationen gibt es nur für die KI.');
+    throw badRequest('Ein Modell für Anrufe gibt es nur für die KI.');
   }
   if (input.quickModel !== undefined && kind !== 'ai') {
     throw badRequest('Ein Modell für schnelle Aufträge gibt es nur für die KI.');

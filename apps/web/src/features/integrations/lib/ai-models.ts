@@ -1,8 +1,9 @@
 /**
  * The AI runs on three models of the same key: one for the agents and chats (`review`,
- * `runTurn`), a stronger one for big requests (`create`, a call's agent may run on it), a fast one
- * for quick requests and the mail's AI (`quick`, `runToolCall`). Other kinds have one model, just
- * „Modell“.
+ * `runTurn`), a stronger one a call's agent may be set to think on (`create`, its id from when it
+ * built presentations – `callModelConnection` is all that uses it now), a fast one for quick
+ * requests and the mail's AI (`quick`, `runToolCall`). Other kinds have one model, just „Modell“.
+ * The labels stand in sentences: „Modell für <label>“, „<label>: <model>“.
  */
 export const AI_MODEL_ROLES = {
   review: {
@@ -10,8 +11,8 @@ export const AI_MODEL_ROLES = {
     hint: 'Die Agenten und Chats in Cloud und Sender, Antworten in Kommentaren und – wenn nicht anders gewählt – der Agent im Anruf, wenn er nachschaut.',
   },
   create: {
-    label: 'Große Aufträge',
-    hint: 'Für aufwendige Aufträge, etwa den Agenten im Anruf, wenn er darauf gestellt ist. Am besten das stärkste Modell.',
+    label: 'Anrufe',
+    hint: 'Für den Agenten im Anruf, wenn er unter „Der Agent im Anruf denkt mit“ darauf gestellt ist. Am besten das stärkste Modell.',
   },
   quick: {
     label: 'Schnelle Aufträge',
@@ -22,7 +23,7 @@ export const AI_MODEL_ROLES = {
 export type AiModelRole = keyof typeof AI_MODEL_ROLES;
 
 /**
- * The choices for the model of big requests: first the one it falls back to (`standard`
+ * The choices for the model of calls (`create`): first the one it falls back to (`standard`
  * as shown, `fallback` its id – not offered twice), then what the service offers – and the
  * current one until the service answered.
  */
