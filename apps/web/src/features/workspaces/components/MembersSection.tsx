@@ -102,7 +102,7 @@ export function MembersSection({
           remove.reset();
         }}
         title={removing ? `${removing.name} entfernen?` : ''}
-        description="Die Person verliert den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Ihre Dateien und Nachrichten bleiben erhalten."
+        description="Die Person verliert den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Was sie in Bereiche gelegt und geschrieben hat, bleibt erhalten."
         confirmLabel="Entfernen"
         pending={remove.isPending}
         // In the dialog: a toast would sit behind its backdrop.

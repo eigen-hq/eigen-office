@@ -323,7 +323,7 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
             ? 'Du bist allein in diesem Workspace. Lade jemanden ein und übergib ihn, oder lösche ihn.'
             : mustHandOver
               ? 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Als einziger Admin übergibst du ihn beim Verlassen an ein anderes Mitglied.'
-              : 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Deine Dateien und Nachrichten bleiben hier; deine Postfächer und eigenen To-dos hier gehen.'}
+              : 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Was du in Bereiche gelegt und geschrieben hast, bleibt hier; deine Postfächer und eigenen To-dos hier gehen.'}
         </span>
       }
       aside={
