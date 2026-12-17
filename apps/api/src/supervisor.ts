@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { PRODUCT_NAME } from '@slider/shared';
 import { watchApps } from './desktop-apps';
 import { adoptOldEnvNames } from './env-names';
 
@@ -29,7 +30,7 @@ function start(): void {
   });
   child.on('exit', (code, signal) => {
     if (!stopping && code === RESTART_EXIT_CODE) {
-      console.info('Restarting Slider to apply the new settings…');
+      console.info(`Restarting ${PRODUCT_NAME} to apply the new settings…`);
       start();
       return;
     }
@@ -49,7 +50,7 @@ function run(): void {
   const appsDir = process.env['OFFICE_APPS_DIR'];
   if (appsDir) {
     watchApps(appsDir, () => {
-      console.info('No app uses Slider any more, stopping…');
+      console.info(`No app uses ${PRODUCT_NAME} any more, stopping…`);
       stopping = true;
       child?.kill('SIGTERM');
     });
