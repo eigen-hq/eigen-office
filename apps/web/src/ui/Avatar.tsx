@@ -5,9 +5,17 @@ import { AI_ICON } from './ai-icon';
 import { generatedAvatar } from '@/lib/generated-avatar';
 import { usePersonPicture } from '@/lib/people-pictures';
 import { GoogleSlidesMark } from './brand/GoogleSlidesMark';
-import { cn } from './cn';
-import { markRadius } from './mark-radius';
+import {
+  Avatar as ShadcnAvatar,
+  AvatarBadge,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarImage,
+} from './shadcn/avatar';
+import { cn } from './shadcn/utils';
 import { Icon } from './Icon';
+import { Tooltip } from './Tooltip';
 
 export type AvatarSize = 16 | 18 | 20 | 24 | 28 | 32 | 36 | 64;
 
@@ -31,11 +39,24 @@ interface AvatarProps {
   className?: string;
 }
 
+/** shadcn's three avatar sizes, picked by ours (the px size itself stays ours). */
+const shadcnSize = (size: AvatarSize) => (size <= 24 ? 'sm' : size >= 40 ? 'lg' : 'default');
+
+/** First letters of the first two words – what shows if a picture does not load. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]!.toUpperCase())
+    .join('');
+
 /**
- * UI kit "Avatar": the person's own picture as a circle – no ring around it (but one's own in the
- * header, `ring`), the picture fills it – else a DiceBear avatar seeded by the name, so everyone has one (authors of imported comments too). A deleted account shows a plain person
- * icon instead – no avatar that could still point to who it was (BER-145); the AI its own sign
- * (the sparkles of „KI“ everywhere else in the app) in white on a grey circle – not Slider's mark.
+ * UI kit "Avatar": shadcn's avatar (`ui/shadcn/avatar.tsx`) – the person's own picture, else a
+ * DiceBear avatar seeded by the name, so everyone has one (authors of imported comments too); its
+ * initials if a picture fails. One's own in the header has the person's pastel ring (`ring`). A
+ * deleted account shows a plain person icon – no avatar that could still point to who it was
+ * (BER-145); the AI its own sign (the sparkles of „KI“) in white on a grey circle.
  */
 export function Avatar({
   author,
@@ -48,51 +69,57 @@ export function Avatar({
   className,
 }: AvatarProps) {
   const own = usePersonPicture(author.type === 'owner' ? author.id : undefined);
+  const src = picture ?? own ?? generatedAvatar(author.name);
   return (
-    <span
+    <ShadcnAvatar
       data-mark=""
-      className={cn('relative inline-flex shrink-0', className)}
-      // A rounded square, as an area's and an agent's mark (the user, 2026-12-16).
-      style={{ width: size, height: size, borderRadius: markRadius(size) }}
+      size={shadcnSize(size)}
+      className={cn('inline-flex', className)}
+      style={{ width: size, height: size }}
       title={nativeTitle ? author.name : undefined}
     >
       {author.type === 'ai' ? (
-        <span className="flex size-full items-center justify-center rounded-[inherit] bg-logo-grey">
+        <AvatarFallback className="bg-logo-grey">
           <Icon name={AI_ICON} size={Math.round(size * 0.6)} className="text-white" />
-        </span>
+        </AvatarFallback>
       ) : author.type === 'deleted' ? (
-        <span className="flex size-full items-center justify-center rounded-[inherit] bg-placeholder">
-          <Icon name="person" size={Math.round(size * 0.66)} className="text-fg-subtle" />
-        </span>
+        <AvatarFallback>
+          <Icon name="person" size={Math.round(size * 0.66)} />
+        </AvatarFallback>
       ) : (
-        <img
-          src={picture ?? own ?? generatedAvatar(author.name)}
-          alt=""
-          className={cn(
-            'size-full rounded-[inherit] bg-placeholder object-cover',
-            ring && 'border-solid',
-          )}
-          // The ring is the picture's own border, so ring and picture share one shape.
-          style={
-            ring
-              ? { borderWidth: size >= 32 ? 2 : 1.5, borderColor: ringColor(author.color) }
-              : undefined
-          }
-          draggable={false}
-        />
+        <>
+          <AvatarImage
+            // Its load state is the picture's: a new picture starts over.
+            key={src}
+            src={src}
+            alt=""
+            className={cn(ring && 'border-solid')}
+            // The ring is the picture's own border, so ring and picture share one shape.
+            style={
+              ring
+                ? { borderWidth: size >= 32 ? 2 : 1.5, borderColor: ringColor(author.color) }
+                : undefined
+            }
+            draggable={false}
+          />
+          <AvatarFallback>{initials(author.name)}</AvatarFallback>
+        </>
       )}
       {children}
       {source === 'gslides' && (
-        <span
-          className="absolute -right-1 -bottom-1 flex items-center justify-center"
+        <AvatarBadge
+          className="-right-1 -bottom-1 bg-transparent ring-0"
           style={{ width: size * 0.6, height: size * 0.6 }}
           role="img"
           aria-label="aus Google Präsentationen"
         >
-          <GoogleSlidesMark className="size-full" />
-        </span>
+          {/* In a box: shadcn sizes (and on small avatars hides) a badge's own svg. */}
+          <span className="flex size-full">
+            <GoogleSlidesMark className="size-full" />
+          </span>
+        </AvatarBadge>
       )}
-    </span>
+    </ShadcnAvatar>
   );
 }
 
@@ -105,7 +132,10 @@ interface AvatarStackProps {
   className?: string;
 }
 
-/** UI kit "Avatar Stack": overlapping avatars with a "+n" overflow chip (n ≥ 2). */
+/**
+ * UI kit "Avatar Stack": shadcn's avatar group – overlapping avatars with a "+n" overflow chip
+ * (n ≥ 2).
+ */
 export function AvatarStack({
   authors,
   max = 4,
@@ -120,23 +150,18 @@ export function AvatarStack({
   if (authors.length === 0) return null;
 
   return (
-    <span
-      className={cn('flex items-center', className)}
+    <AvatarGroup
+      className={cn('items-center', className)}
       role="img"
       aria-label={authors.map((a) => a.name).join(', ')}
     >
-      {visible.map((author, index) => (
-        <StackItem
-          key={author.id}
-          label={author.name}
-          interactive={interactive}
-          first={index === 0}
-        >
+      {visible.map((author) => (
+        <StackItem key={author.id} label={author.name} interactive={interactive}>
           <Avatar
             author={author}
             size={size}
             nativeTitle={!interactive}
-            className={cn(index > 0 && 'ring-2 ring-canvas')}
+            className="ring-2 ring-background"
           />
         </StackItem>
       ))}
@@ -145,7 +170,7 @@ export function AvatarStack({
           <AvatarOverflow count={hidden.length} size={size} />
         </StackItem>
       )}
-    </span>
+    </AvatarGroup>
   );
 }
 
@@ -159,47 +184,33 @@ export interface AvatarOverflowProps {
   className?: string;
 }
 
-/** The "+n" chip at the end of an avatar row: opaque raised circle with the count. */
+/** The "+n" chip at the end of an avatar row: shadcn's avatar group count. */
 export function AvatarOverflow({ count, size = 24, title, className }: AvatarOverflowProps) {
   return (
-    <span
-      className={cn(
-        'flex shrink-0 items-center justify-center rounded-full bg-surface-raised text-tiny font-medium text-fg-muted ring-2 ring-canvas',
-        className,
-      )}
+    <AvatarGroupCount
+      className={cn(size <= 20 ? 'text-tiny' : size <= 28 && 'text-xs', className)}
       style={{ width: size, height: size }}
       title={title}
     >
       +{count}
-    </span>
+    </AvatarGroupCount>
   );
 }
 
+/** Interactive: the name in a tooltip over each avatar (the "+n" chip lists the rest). */
 function StackItem({
   label,
   interactive,
-  first = false,
   children,
 }: {
   label: string;
   interactive: boolean;
-  first?: boolean;
   children: ReactNode;
 }) {
-  if (!interactive) return <span className={cn('flex', !first && '-ml-2')}>{children}</span>;
+  if (!interactive) return children;
   return (
-    <span className={cn('group/avatar relative flex', !first && '-ml-2')}>
+    <Tooltip label={label} decorative display="flex">
       {children}
-      <span
-        role="tooltip"
-        className={cn(
-          'pointer-events-none absolute bottom-full left-1/2 mb-1.5 w-max max-w-48 -translate-x-1/2 translate-y-1 rounded-badge',
-          'bg-glass-solid px-2 py-1 text-caption leading-4 text-fg opacity-0 shadow-lift ring-1 ring-hover',
-          'group-hover/avatar:opacity-100',
-        )}
-      >
-        {label}
-      </span>
-    </span>
+    </Tooltip>
   );
 }
