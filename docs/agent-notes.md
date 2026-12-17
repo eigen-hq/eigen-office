@@ -3801,7 +3801,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (a group's too, from the same line). One row: all in one line. Between list and open mail
   exactly one row (36px), the grip in its middle. Rows on every page (`pageRowClass`, `RowList`,
   `ListHeader`, mail): the picked look starts at the page's edge – where the toolbar inside the
-  cover starts, 4px in from the picture – never out towards the side bar; the content 12px inside
+  cover starts, 4px in from the picture – never out towards the side bar; the content 10px inside, level with the head's words (`pl-2.5`)
   (the user, 2026-12-17: „immer der gleiche Abstand, auf allen Seiten“). No `-mx-*` bleed. The folder pill
   (`MailFolderPicker`) and Aufgaben' projects are 12px round like every `SegmentedControl` pill
   (`rounded-control!` on their `GlassPanel`, which is `rounded-panel`).

@@ -9,11 +9,11 @@ import { cn } from './cn';
  */
 export function ListHeader({
   className,
-  inset = 'px-3',
+  inset = 'px-2.5',
   children,
 }: {
   className?: string;
-  /** Its inset, as its rows' (`pageRowClass`: 12px, inside the page's edge). */
+  /** Its inset, as its rows' (`pageRowClass`: 10px, inside the page's edge – as the head's words). */
   inset?: string;
   children: ReactNode;
 }) {

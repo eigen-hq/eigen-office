@@ -780,7 +780,7 @@ function AppTaskGroups({
   // The cell's gateway itself failed: one line for all of them (nobody signed in in a browser –
   // the desktop app – stays quiet: nothing to do about it there).
   if (reached === 'refused' || reached === 'unreachable')
-    return <p className="px-3 text-sm text-fg-muted">{APP_TASKS_SAID[reached]}</p>;
+    return <p className="px-2.5 text-sm text-fg-muted">{APP_TASKS_SAID[reached]}</p>;
   return sources.map(({ source, found }) => {
     const open = found.filter((task) => isOpenTodo(PROGRESS_TO_TODO[task.progress]));
     const finished = found.filter((task) => !isOpenTodo(PROGRESS_TO_TODO[task.progress]));
@@ -806,7 +806,7 @@ function AppTaskGroups({
         count={open.length}
       >
         {source.error ? (
-          <li className="flex h-9 items-center px-3 text-sm text-fg-muted">
+          <li className="flex h-9 items-center px-2.5 text-sm text-fg-muted">
             {appTaskSaid(source.app, source.error)}
           </li>
         ) : (
@@ -950,11 +950,11 @@ function Group({
           aria-expanded={!shut}
           onClick={() => setShut((now) => !now)}
           className={cn(
-            'relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control px-3 text-left text-sm',
+            'relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 text-left text-sm',
             nested ? 'text-fg-muted' : 'font-medium text-fg',
           )}
         >
-          {/* Its mark 12px in from the page's edge, level with its rows' first sign (`pageRowClass`). */}
+          {/* Its mark 10px in from the page's edge, level with its rows' first sign (`pageRowClass`). */}
           {lead && <span className="flex shrink-0">{lead}</span>}
           <span className="truncate">{title}</span>
           <span className="text-fg-faint tabular-nums">{count}</span>
@@ -1107,7 +1107,7 @@ function QuickAdd({
         }
       />
       {writing > 0 && (
-        <p role="status" className="flex items-center gap-2 px-3 text-caption text-fg-subtle">
+        <p role="status" className="flex items-center gap-2 px-2.5 text-caption text-fg-subtle">
           <Spinner size={14} />
           Die KI schreibt die Aufgabe …
         </p>
