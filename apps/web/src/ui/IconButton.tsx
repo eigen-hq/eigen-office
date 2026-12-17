@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, Ref } from 'react';
-import { cn } from './cn';
+import { cn } from './shadcn/utils';
 import { Icon, type IconName, type IconSize } from './Icon';
 import {
   ICON_BUTTON_ICON_PX,

@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { BUTTON_ICON_PX, buttonClasses, type ButtonSize, type ButtonStyle } from './button-classes';
-import { cn } from './cn';
+import { cn } from './shadcn/utils';
 import { Icon, type IconName, type IconSize } from './Icon';
 import { Spinner } from './Spinner';
 

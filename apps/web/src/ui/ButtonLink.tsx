@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { ButtonContent } from './Button';
 import { buttonClasses, type ButtonStyle } from './button-classes';
-import { cn } from './cn';
+import { cn } from './shadcn/utils';
 import type { IconName, IconSize } from './Icon';
 
 export interface ButtonLinkProps extends LinkProps, ButtonStyle {

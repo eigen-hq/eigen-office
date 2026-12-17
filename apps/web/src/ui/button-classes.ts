@@ -1,4 +1,5 @@
-import { cn } from './cn';
+import { buttonVariants } from './shadcn/button';
+import { cn } from './shadcn/utils';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger';
 export type ButtonSize = '2xs' | 'xs' | 'segment' | 'sm' | 'md' | 'field' | 'lg' | 'toolbar';
@@ -21,41 +22,36 @@ export interface ButtonStyle {
   glow?: boolean | undefined;
 }
 
-/** Background + text per variant; hover and open (`aria-expanded`) per docs §9. */
-const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-on-primary',
-  secondary: 'glass-control text-fg aria-expanded:bg-selected',
-  soft: 'bg-surface-2 text-fg aria-expanded:bg-selected',
-  ghost: 'text-fg-muted aria-expanded:bg-hover aria-expanded:text-fg',
-  danger: 'bg-danger/15 text-danger',
+/** Ours on shadcn's (`ui/shadcn/button.tsx`): its look, our names. */
+const shadcnVariant = {
+  primary: 'default',
+  secondary: 'outline',
+  soft: 'secondary',
+  ghost: 'ghost',
+  danger: 'destructive',
+} as const satisfies Record<ButtonVariant, string>;
+
+/** Tones on top of the variant (merged: the later class wins). */
+const toneClasses: Partial<Record<ButtonTone, string>> = {
+  subtle: 'text-muted-foreground',
+  warning: 'bg-warning/15 text-warning hover:bg-warning/25 aria-expanded:bg-warning/25',
 };
 
-/** Tones replace the variant's classes where they apply (cn is plain clsx – no merging). */
-const toneClasses: Partial<Record<ButtonVariant, Partial<Record<ButtonTone, string>>>> = {
-  ghost: {
-    subtle: 'text-fg-subtle aria-expanded:bg-hover aria-expanded:text-fg',
-  },
-  soft: {
-    strong: 'bg-surface-3 text-fg aria-expanded:bg-surface-4',
-    warning: 'bg-warning/15 text-warning aria-expanded:bg-warning/25',
-  },
-};
+/** shadcn's size of the same height – our rows stay as tall; 2xs and lg have none there. */
+const shadcnSize = {
+  '2xs': 'xs',
+  xs: 'xs',
+  segment: 'sm',
+  sm: 'default',
+  md: 'lg',
+  field: 'lg',
+  lg: 'lg',
+  toolbar: 'lg',
+} as const satisfies Record<ButtonSize, string>;
 
-const sizeClasses: Record<ButtonSize, string> = {
-  /** Inline text actions inside comment rows ("Aufklappen", "2 frühere Antworten") (20px). */
-  '2xs': 'h-5 px-1.5 text-xs gap-1 rounded-badge',
-  /** Small text pills in comment rows and notes (24px). */
-  xs: 'h-6 px-2 text-xs gap-1 rounded-badge',
-  /** A segment's size in a page's 36px pill (`SegmentedControl` md: `p-1` round `h-7`) –
-   * `SelectionBar`, in the place of the filters, as tall as they are (28px). */
-  segment: 'h-7 px-2.5 text-body gap-1.5 rounded-control',
-  sm: 'h-8 px-3 text-body gap-1.5 rounded-control-sm',
-  md: 'h-9 px-4 text-sm gap-2 rounded-control',
-  /** Next to a 36px `TextField` / `Select` (as tall as md, kept as the name for that place). */
-  field: 'h-9 px-4 text-sm gap-2 rounded-control',
-  lg: 'h-11 px-5 text-sm gap-2 rounded-control',
-  /** Matches a page's row of choices (`SegmentedControl` md: `p-1` round `h-7` segments, 36px). */
-  toolbar: 'h-9 px-3.5 text-body gap-1.5 rounded-control',
+const sizeExtra: Partial<Record<ButtonSize, string>> = {
+  '2xs': 'h-5 px-1.5',
+  lg: 'h-11 px-5',
 };
 
 export const BUTTON_ICON_PX: Record<ButtonSize, number> = {
@@ -81,11 +77,10 @@ export function buttonClasses({
   // 2026-12-17): only the pick there is medium. Elsewhere medium.
   const shown = weight ?? (size === 'toolbar' ? 'normal' : 'medium');
   return cn(
-    'inline-flex shrink-0 items-center justify-center whitespace-nowrap',
-    glow ? 'shadow-glow' : '',
-    shown === 'medium' && 'font-medium',
-    'disabled:pointer-events-none disabled:opacity-40',
-    toneClasses[variant]?.[tone] ?? variantClasses[variant],
-    sizeClasses[size],
+    buttonVariants({ variant: shadcnVariant[variant], size: shadcnSize[size] }),
+    sizeExtra[size],
+    glow && 'shadow-glow',
+    shown === 'normal' && 'font-normal',
+    toneClasses[tone],
   );
 }
