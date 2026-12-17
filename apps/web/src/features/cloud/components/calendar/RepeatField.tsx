@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { EventRepeat, EventScope } from '@slider/shared';
-import { Calendar, ConfirmDialog, Icon, MenuItem, cn } from '@/ui';
+import { Calendar, ConfirmDialog, Icon, MenuItem, RadioCard, RadioGroup } from '@/ui';
 import { Picker } from '../todos/TodoList';
 import { at } from './days';
 
@@ -173,32 +173,17 @@ export function ScopeDialog({
       tone={deleting ? 'danger' : 'primary'}
       onConfirm={() => onPick(scope)}
     >
-      <div role="radiogroup" aria-label="Welche Termine" className="flex flex-col gap-1">
+      <RadioGroup
+        aria-label="Welche Termine"
+        value={scope}
+        onChange={(next) => setScope(next as EventScope)}
+      >
         {options.map((option) => (
-          <button
-            key={option.scope}
-            type="button"
-            role="radio"
-            aria-checked={option.scope === scope}
-            onClick={() => setScope(option.scope)}
-            className={cn(
-              'flex items-center gap-3 rounded-control px-3 py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
-              option.scope === scope ? 'bg-selected text-fg' : 'text-fg-muted',
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn(
-                'grid size-4 shrink-0 place-items-center rounded-full border',
-                option.scope === scope ? 'border-border-focus' : 'border-hairline-strong',
-              )}
-            >
-              {option.scope === scope && <span className="size-2 rounded-full bg-fg" />}
-            </span>
+          <RadioCard key={option.scope} value={option.scope}>
             {option.label}
-          </button>
+          </RadioCard>
         ))}
-      </div>
+      </RadioGroup>
     </ConfirmDialog>
   );
 }
