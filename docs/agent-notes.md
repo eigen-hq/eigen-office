@@ -3784,7 +3784,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `mailAccountsPath`). Looking at it: mail rows are encrypted, so seed nothing – a scratch API +
   Vite (dev login) and Playwright `page.route(/\/api\/(workspaces\/[^/]+\/)?mail\//)` with
   fixtures shows every page.
-- Mail list rows (`MailInbox`, `useMailListLook` › `lines`, Einstellungen › Post „Zeilen“, the
+- Mail list rows (`MailInbox`, `useMailListLook` › `lines`, picked in the list's own row as an icon `SegmentedControl` „Zeilen“ (`MailLinesPicker` in `MailToolbar`, not in Einstellungen), the
   user 2026-12-17): 1, 2 or 3 of the page's 36px rows with 2px between (as a note's two in
   `FileBrowser`), 2 unless chosen; „Abstand“ und „Vorschau“ are gone. The first row: the picture
   36px with 12px corners (an icon button's frame, `*:rounded-control!` over `markRadius`), name

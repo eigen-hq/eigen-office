@@ -36,6 +36,7 @@ import {
   type IconName,
 } from '@/ui';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
+import { useMailListLook, type MailLines } from '../../hooks/useMailListLook';
 import { useSender } from '../../hooks/useSender';
 import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { MailAsideButton } from './MailAside';
@@ -275,9 +276,30 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
   );
 }
 
+const LINE_SEGMENTS = [
+  { value: '1', label: '1 Zeile', icon: 'rows1' },
+  { value: '2', label: '2 Zeilen', icon: 'rows2' },
+  { value: '3', label: '3 Zeilen', icon: 'rows3' },
+] as const satisfies readonly { value: `${MailLines}`; label: string; icon: IconName }[];
+
+/** How many of the page's rows a mail takes in the list – as a page's „Ansicht“, icons only. */
+function MailLinesPicker() {
+  const [look, setLook] = useMailListLook();
+  return (
+    <SegmentedControl
+      label="Zeilen"
+      iconOnly
+      segments={LINE_SEGMENTS}
+      value={String(look.lines) as `${MailLines}`}
+      onChange={(lines) => setLook({ lines: Number(lines) as MailLines })}
+      className="shrink-0"
+    />
+  );
+}
+
 /**
  * The row under the mailboxes: the folders, „Neue Mail“, on the right the search (⌘F; Esc in it
- * keeps the open mail) – and wide, at its
+ * keeps the open mail), how many rows a mail takes – and wide, at its
  * end, the switch for the AI beside the open mail (where the mail is the page, it is in the mail's
  * head).
  */
@@ -293,6 +315,7 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         // On a phone on a line of its own, under the folders – as a chat's search.
         className="ml-auto max-sm:order-last max-sm:ml-0"
       />
+      <MailLinesPicker />
       <FetchMailButton view={view} />
       {view.wide && <MailAsideButton disabled={!isMailThreadOpen(view.threadId)} />}
     </div>

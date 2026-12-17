@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react';
 import { createStoredStore } from '@/lib/storage';
 
 /**
- * „Zeilen“: how tall a mail stands in the list, in the page's rows (36px each, as a note's two):
+ * „Zeilen“ (picked in the list's row, `MailLinesPicker`): how tall a mail stands in the list, in
+ * the page's rows (36px each, as a note's two):
  * one – sender, subject and words in one line; two – the sender, under it subject and words; three
  * – sender, subject, words each a line. Two unless chosen (the user, 2026-12-17).
  */

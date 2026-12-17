@@ -1,19 +1,8 @@
 import type { MailSyncMinutes } from '@slider/shared';
 import { useMailSync, useSetMailSync } from '@/lib/api';
 import { Section, SegmentedControl } from '@/ui';
-import {
-  useMailListLook,
-  type MailDelay,
-  type MailPictures,
-  type MailLines,
-} from '../../hooks/useMailListLook';
+import { useMailListLook, type MailDelay, type MailPictures } from '../../hooks/useMailListLook';
 import { PRODUCT_NAME } from '@slider/shared';
-
-const LINE_SEGMENTS = [
-  { value: '1', label: '1 Zeile' },
-  { value: '2', label: '2 Zeilen' },
-  { value: '3', label: '3 Zeilen' },
-] as const satisfies readonly { value: `${MailLines}`; label: string }[];
 
 const PICTURE_SEGMENTS = [
   { value: 'ask', label: 'Nachfragen' },
@@ -37,8 +26,9 @@ const SYNC_SEGMENTS = [
 ] as const satisfies readonly { value: `${MailSyncMinutes}`; label: string }[];
 
 /**
- * „Post“ in `/einstellungen`: how tall a mail stands in the list (its lines) – and whether an
- * open mail's pictures from outside load at once. Shows at once in every mail list (Sender, Cloud,
+ * „Post“ in `/einstellungen`: whether an open mail's pictures from outside load at once, how
+ * long a mail waits before it goes, how often mail is fetched. How tall a mail stands in the list
+ * is picked in the list's own row (`MailToolbar`). Shows at once in every mail list (Sender, Cloud,
  * beside an open mail), kept in this browser.
  */
 export function MailPreferences() {
@@ -55,20 +45,6 @@ export function MailPreferences() {
     >
       <div className="flex flex-col divide-y divide-hairline">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-          <span className="text-sm text-fg">
-            Zeilen
-            <span className="block text-xs text-fg-subtle">
-              Wie hoch eine Mail in der Liste steht – Absender, Betreff und Anfang der Mail
-            </span>
-          </span>
-          <SegmentedControl
-            label="Zeilen"
-            segments={LINE_SEGMENTS}
-            value={String(look.lines) as `${MailLines}`}
-            onChange={(lines) => setLook({ lines: Number(lines) as MailLines })}
-          />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <span className="text-sm text-fg">
             Bilder von außen
             <span className="block text-xs text-fg-subtle">
