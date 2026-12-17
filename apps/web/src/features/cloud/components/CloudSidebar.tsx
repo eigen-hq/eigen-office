@@ -786,8 +786,8 @@ export function CloudSidebar({
   const ui = useCloud();
   const { openSearch } = useBarSearch();
   const sender = useSenderOrNull();
-  // Sender is Cloud with other places on at first (the user, 2026-12-16): no to-dos, no notes,
-  // its contacts – kept apart, „Anpassen“ in each its own.
+  // Sender is Cloud with other places on at first (the user, 2026-12-17): only contacts, mail
+  // and drafts – agents, to-dos, files and notes offered off; kept apart, „Anpassen“ each its own.
   const inSender = isSenderPath(useLocation().pathname);
   const threads = useMailThreads(ui.workspace.id).data;
   const chats = withMailChats(chatsOf(sender?.home), threads);
@@ -883,6 +883,7 @@ export function CloudSidebar({
                   id: 'agents',
                   label: 'Agenten',
                   icon: 'autoAwesome',
+                  shown: !inSender,
                   row: (
                     <NavRow to={routes.cloudAgents(workspace.id)} icon="autoAwesome">
                       Agenten
@@ -905,6 +906,7 @@ export function CloudSidebar({
                   id: 'files',
                   label: 'Dateien',
                   icon: 'folder',
+                  shown: !inSender,
                   available: home?.ownFiles !== false,
                   row: (
                     <NavRow
