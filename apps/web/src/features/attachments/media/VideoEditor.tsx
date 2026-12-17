@@ -9,7 +9,19 @@ import {
 } from 'react';
 import { speechOf } from '../lib/video-digest';
 import { formatDuration } from '@/lib/format';
-import { Badge, Button, cn, ErrorText, Icon, IconButton, ProgressBar, Spinner } from '@/ui';
+import {
+  Badge,
+  BareSlider,
+  BareSliderThumb,
+  BareSliderTrack,
+  Button,
+  cn,
+  ErrorText,
+  Icon,
+  IconButton,
+  ProgressBar,
+  Spinner,
+} from '@/ui';
 import {
   canCutVideo,
   cutVideo,
@@ -29,6 +41,13 @@ type Cut = TimeRange & { why?: string };
 
 /** Bars of the waveform over the timeline's width. */
 const BARS = 96;
+/** Read out: a time on the timeline in whole seconds. */
+const TIME_READ: Intl.NumberFormatOptions = {
+  style: 'unit',
+  unit: 'second',
+  unitDisplay: 'long',
+  maximumFractionDigits: 0,
+};
 /** A drag shorter than this (px) is a click: it seeks. */
 const CLICK_PX = 4;
 
@@ -157,35 +176,42 @@ export function VideoEditor({
     setAt(time);
   };
 
-  const drag = useRef<{ kind: 'select' | 'start' | 'end'; from: number; x: number } | null>(null);
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>, kind: 'select' | 'start' | 'end') => {
+  // The playhead's thumb: the timeline's focus (a press on it lands there, ⌫ Space Esc ← → work).
+  const playhead = useRef<HTMLInputElement>(null);
+  const drag = useRef<{ from: number; x: number } | null>(null);
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (progress !== null || event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
-    trackRef.current?.focus({ preventScroll: true });
-    trackRef.current?.setPointerCapture(event.pointerId);
-    drag.current = { kind, from: timeAt(event.clientX), x: event.clientX };
+    playhead.current?.focus({ preventScroll: true });
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { from: timeAt(event.clientX), x: event.clientX };
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const now = drag.current;
-    if (!now) return;
+    if (!now || Math.abs(event.clientX - now.x) < CLICK_PX) return;
     const time = timeAt(event.clientX);
-    if (now.kind === 'start') {
-      setTrim((old) => ({ ...old, start: Math.min(time, old.end - 0.5) }));
-      seek(Math.min(time, trim.end - 0.5));
-    } else if (now.kind === 'end') {
-      setTrim((old) => ({ ...old, end: Math.max(time, old.start + 0.5) }));
-      seek(Math.max(time, trim.start + 0.5));
-    } else if (Math.abs(event.clientX - now.x) >= CLICK_PX) {
-      setSelection({ start: Math.min(now.from, time), end: Math.max(now.from, time) });
-    }
+    setSelection({ start: Math.min(now.from, time), end: Math.max(now.from, time) });
   };
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     const now = drag.current;
     drag.current = null;
-    if (now?.kind === 'select' && Math.abs(event.clientX - now.x) < CLICK_PX) {
+    if (now && Math.abs(event.clientX - now.x) < CLICK_PX) {
       setSelection(null);
       seek(now.from);
+    }
+  };
+  // Start and end drawn in (React Aria's thumbs): half a second apart at least, the video shows
+  // the frame where the one moved stands.
+  const onTrim = ([start = trim.start, end = trim.end]: number[]) => {
+    if (start !== trim.start) {
+      const next = Math.min(start, trim.end - 0.5);
+      setTrim({ start: next, end: trim.end });
+      seek(next);
+    } else if (end !== trim.end) {
+      const next = Math.max(end, trim.start + 0.5);
+      setTrim({ start: trim.start, end: next });
+      seek(next);
     }
   };
 
@@ -202,7 +228,10 @@ export function VideoEditor({
       cutSelection();
     } else if (event.key === 'Escape' && selection) {
       setSelection(null);
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    } else if (
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+      event.target === playhead.current
+    ) {
       const step = (event.shiftKey ? 5 : 1) * (event.key === 'ArrowLeft' ? -1 : 1);
       seek(Math.min(duration, Math.max(0, at + step)));
     } else if (event.key === ' ') {
@@ -295,24 +324,18 @@ export function VideoEditor({
       </div>
 
       {cuttable && (
+        // Pressed: seeks; dragged: marks a part (⌫ cuts it). The thumbs on it are React Aria's.
         <div
           ref={trackRef}
-          role="slider"
-          tabIndex={0}
-          aria-label="Zeitleiste – Ziehen markiert einen Teil, ⌫ schneidet ihn heraus"
-          aria-valuemin={0}
-          aria-valuemax={Math.round(duration)}
-          aria-valuenow={Math.round(at)}
-          aria-valuetext={formatDuration(at * 1000)}
-          onPointerDown={(event) => onPointerDown(event, 'select')}
+          onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={() => {
             drag.current = null;
           }}
-          onKeyDown={onKeyDown}
+          onKeyDownCapture={onKeyDown}
           className={cn(
-            'relative h-12 cursor-crosshair touch-none rounded-control bg-well-dark outline-none select-none focus-visible:ring-focus',
+            'relative h-12 cursor-crosshair touch-none rounded-control bg-well-dark select-none has-focus-visible:ring-2 has-focus-visible:ring-focus',
             progress !== null && 'pointer-events-none opacity-60',
           )}
         >
@@ -357,26 +380,54 @@ export function VideoEditor({
               }}
             />
           )}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-fg"
-            style={{ left: percent(at) }}
-          />
-          {(['start', 'end'] as const).map((edge) => (
-            <div
-              key={edge}
-              aria-hidden
-              onPointerDown={(event) => onPointerDown(event, edge)}
-              className={cn(
-                'absolute inset-y-0 flex w-3 cursor-ew-resize items-center justify-center rounded-control-sm bg-fg',
-                // Inside the bar: the start's handle right of its line, the end's left of it.
-                edge === 'start' ? 'rounded-r-none' : '-translate-x-full rounded-l-none',
-              )}
-              style={{ left: percent(edge === 'start' ? trim.start : trim.end) }}
-            >
-              <span className="h-4 w-0.5 rounded-full bg-canvas" />
-            </div>
-          ))}
+          <BareSlider
+            aria-label="Zeitleiste – Ziehen markiert einen Teil, ⌫ schneidet ihn heraus"
+            value={at}
+            onChange={seek}
+            minValue={0}
+            maxValue={duration}
+            step={0.01}
+            formatOptions={TIME_READ}
+            isDisabled={progress !== null}
+            className="pointer-events-none absolute inset-0"
+          >
+            <BareSliderTrack className="absolute inset-0">
+              <BareSliderThumb
+                inputRef={playhead}
+                className="top-1/2 h-full w-0.5 bg-fg outline-none"
+              />
+            </BareSliderTrack>
+          </BareSlider>
+          <BareSlider
+            aria-label="Anfang und Ende"
+            value={[trim.start, trim.end]}
+            onChange={onTrim}
+            minValue={0}
+            maxValue={duration}
+            step={0.1}
+            formatOptions={TIME_READ}
+            isDisabled={progress !== null}
+            className="pointer-events-none absolute inset-0"
+          >
+            <BareSliderTrack className="absolute inset-0">
+              {(['start', 'end'] as const).map((edge, index) => (
+                <BareSliderThumb
+                  key={edge}
+                  index={index}
+                  aria-label={edge === 'start' ? 'Anfang' : 'Ende'}
+                  className={cn(
+                    'pointer-events-auto top-1/2 flex h-full w-3 cursor-ew-resize items-center justify-center rounded-control-sm bg-fg outline-none data-focus-visible:ring-2 data-focus-visible:ring-focus',
+                    // Inside the bar: the start's handle right of its line, the end's left of it.
+                    edge === 'start'
+                      ? 'translate-x-1/2 rounded-r-none'
+                      : '-translate-x-1/2 rounded-l-none',
+                  )}
+                >
+                  <span className="h-4 w-0.5 rounded-full bg-canvas" />
+                </BareSliderThumb>
+              ))}
+            </BareSliderTrack>
+          </BareSlider>
         </div>
       )}
 
