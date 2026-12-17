@@ -116,15 +116,6 @@ export async function createInvite(
   input: { email?: string; role: InviteRole },
 ): Promise<CreatedWorkspaceInvite> {
   await requireRole(deps.db, workspaceId, actor.id, 'admin', 'Nur Admins können einladen.');
-  return insertInvite(deps, actor, workspaceId, { ...input, deck: null });
-}
-
-async function insertInvite(
-  deps: AppDeps,
-  actor: UserRow,
-  workspaceId: string,
-  input: { email?: string; role: InviteRole; deck: DeckRef },
-): Promise<CreatedWorkspaceInvite> {
   const email = input.email ? normalizeEmail(input.email) : null;
   if (email) {
     const [member] = await deps.db
@@ -135,11 +126,7 @@ async function insertInvite(
         and(eq(workspaceMembers.workspaceId, workspaceId), sql`lower(${users.email}) = ${email}`),
       );
     if (member) {
-      throw badRequest(
-        input.deck
-          ? 'Diese Person ist schon im Workspace und sieht die Präsentation bereits.'
-          : 'Diese Person ist schon Mitglied des Workspace.',
-      );
+      throw badRequest('Diese Person ist schon Mitglied des Workspace.');
     }
   }
   const token = newSecretToken();
@@ -156,7 +143,6 @@ async function insertInvite(
       createdBy: actor.id,
       createdAt: now,
       expiresAt: new Date(now.getTime() + days * DAY_MS),
-      deckId: input.deck?.id ?? null,
     })
     .returning();
   if (!row) throw new Error('Invite insert returned no row');
@@ -173,25 +159,14 @@ async function insertInvite(
     const shared = { to: email, url, outro, legalLinks: !deps.config.platform };
     try {
       await deps.mailer.send(
-        inviteMail(
-          input.deck
-            ? {
-                ...shared,
-                app: 'slider',
-                subject: `${actor.name} teilt „${input.deck.title}“ mit dir`,
-                heading: 'Eine Präsentation für dich',
-                intro: `${actor.name} hat die Präsentation „${input.deck.title}“ auf Slider mit dir geteilt.`,
-                button: 'Präsentation öffnen',
-              }
-            : {
-                ...shared,
-                subject: `${actor.name} lädt dich zu „${workspace?.name ?? PRODUCT_NAME}“ ein`,
-                heading: 'Du bist eingeladen',
-                // The whole office, not one app: the workspace holds files, presentations, documents, chats.
-                intro: `${actor.name} hat dich zu „${workspace?.name ?? ''}“ auf ${PRODUCT_NAME} eingeladen. Dort arbeitet ihr gemeinsam an Dateien, Präsentationen, Dokumenten und Nachrichten.`,
-                button: 'Einladung annehmen',
-              },
-        ),
+        inviteMail({
+          ...shared,
+          subject: `${actor.name} lädt dich zu „${workspace?.name ?? PRODUCT_NAME}“ ein`,
+          heading: 'Du bist eingeladen',
+          // The whole office, not one app: the workspace holds files, pages, areas, chats.
+          intro: `${actor.name} hat dich zu „${workspace?.name ?? ''}“ auf ${PRODUCT_NAME} eingeladen. Dort arbeitet ihr gemeinsam an Dateien und Seiten, in Bereichen und in Chats.`,
+          button: 'Einladung annehmen',
+        }),
       );
       emailSent = true;
     } catch (error) {
@@ -200,7 +175,7 @@ async function insertInvite(
     }
   }
   return {
-    invite: toInviteDto(row, { id: actor.id, name: actor.name }, now, input.deck),
+    invite: toInviteDto(row, { id: actor.id, name: actor.name }, now, null),
     url,
     emailSent,
   };
