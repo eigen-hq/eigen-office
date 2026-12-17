@@ -515,10 +515,10 @@ const LIST_WIDTH = 396;
 const GRIP_FROM_LIST = 2;
 /**
  * Pulled in as far as it goes: the picture and the time alone, the date over every column (the
- * row's 6px, picture 24, gaps 12 + 12, time 96, 8, menu 28, 4 – and the 8px of ring room each side).
+ * row's 6px, picture 24, a gap of 12, time 96, 8, menu 28, 4 – and the 8px of ring room each side).
  * One px more and a letter of the sender shows (the user, 2026-12-17).
  */
-const LIST_MIN = 206;
+const LIST_MIN = 194;
 /** What the open mail keeps at least when the list is pulled wide. */
 const MAIL_MIN = 480;
 

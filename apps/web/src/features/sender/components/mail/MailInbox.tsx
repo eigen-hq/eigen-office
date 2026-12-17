@@ -78,11 +78,14 @@ const byDateOf = (list: readonly MailThreadSummary[], oldestFirst: boolean) =>
  * „…“. The words take what is left. Narrowed (pulled beside an open mail), the date goes over
  * them from the right, one after the other – the words, then the subject, then the sender, till the
  * picture and the time are all (the user, 2026-12-17: „keine Sondertreatments … man schiebt das
- * einfach so“). Each column after the first holds the 12px before it (`pl-3`) and stands in a box
- * that cuts it (`rest`): gone, it takes its gap along.
+ * einfach so“). Each column holds the 12px before it (`pl-3`; the row's own gaps off, `gap-0!`)
+ * and stands in a box that cuts it (`rest`): gone, it takes its gap along – all of them gone, the
+ * picture and the time one gap apart (the user, 2026-12-17: „der Umfang davon soll die
+ * Minimum-Breite sein“).
  */
 const ONE_LINE = {
-  sender: 'min-w-0 flex-[0_1_12rem] overflow-hidden',
+  row: 'gap-0!',
+  sender: 'min-w-0 flex-[0_1_204px] overflow-hidden pl-3',
   /** What follows a column: takes what is left, nothing before the column before it is whole. */
   rest: 'flex min-w-0 flex-1 overflow-hidden',
   subject: 'min-w-0 flex-[0_1_268px] truncate pl-3',
@@ -90,9 +93,11 @@ const ONE_LINE = {
   // „17. Dez 26 14:32“ (`dateTimeOf`): date and time, not „vor 3 Std.“ – right, one under the other.
   // As wide as it (about 93px), no room left of it beyond the gap (the user, 2026-12-17).
   time: 'w-24 shrink-0 text-right tabular-nums',
+  /** Before the time: the gap the row no longer has. */
+  end: 'pl-3',
 } as const;
-/** „Absender“ over the picture too – it is the sender's: the picture's 36px, then the sender's. */
-const SENDER_HEAD = 'min-w-9 flex-[0_1_228px]';
+/** „Absender“ over the picture too – it is the sender's: the picture's 24px, at least, then its. */
+const SENDER_HEAD = 'min-w-6 flex-[0_1_228px]';
 
 /** The words under the subject: one line in two rows; in one, beside it in their column. */
 const WORD_LINES: Record<MailLines, string> = {
@@ -502,6 +507,7 @@ export function MailInbox({
                 'pr-1! pl-1.5!',
                 // Several lines: avatar, time and menu stand in the first, by the name.
                 LINE_HEIGHTS[look.lines],
+                look.lines === 1 && ONE_LINE.row,
                 open && 'bg-surface-2',
                 selection?.selected.has(thread.id) && selectedRowClass,
               )}
@@ -609,7 +615,12 @@ export function MailInbox({
               }
               subtitleTitle={`${thread.subject}\n${thread.snippet}`}
               trailing={
-                <span className="relative flex h-9 items-center gap-2">
+                <span
+                  className={cn(
+                    'relative flex h-9 items-center gap-2',
+                    look.lines === 1 && ONE_LINE.end,
+                  )}
+                >
                   <span
                     className={cn(
                       'text-xs whitespace-nowrap',
