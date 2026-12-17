@@ -747,13 +747,13 @@ export function TodoTimeline({
                       );
                     if (!span) return null;
                     return (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
                         aria-label={`${milestone.name}: ${dayLabel.format(at(span[1]))}`}
                         title={`${milestone.name} | ${dayLabel.format(at(span[1]))}${milestone.canEdit ? ' – ziehen, um es zu verschieben' : ''}`}
                         disabled={!milestone.canEdit}
                         className={cn(
-                          'absolute top-1/2 flex -translate-y-1/2 items-center gap-2 disabled:cursor-default',
+                          'absolute top-1/2 h-auto -translate-y-1/2 gap-2 rounded-none border-0 p-0 font-normal hover:bg-transparent active:not-aria-[haspopup]:translate-y-[-50%] disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100',
                           milestone.canEdit && 'cursor-ew-resize touch-none',
                         )}
                         style={{ left: xOf(span[1]) + DAY / 2 - 7 }}
@@ -781,7 +781,7 @@ export function TodoTimeline({
                         <span className="text-xs whitespace-nowrap text-fg-muted tabular-nums">
                           {dayLabel.format(at(span[1]))}
                         </span>
-                      </button>
+                      </Button>
                     );
                   })()}
                 />
@@ -824,8 +824,8 @@ export function TodoTimeline({
                             className="pointer-events-none absolute inset-0 z-(--z-overlay) bg-canvas/60"
                           />
                         )}
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
                           aria-pressed={open}
                           {...press(todo)}
                           title={
@@ -836,7 +836,7 @@ export function TodoTimeline({
                           className={cn(
                             nameCell,
                             ROW_MENU_CLASS,
-                            'gap-2 border-r border-hairline pr-3 pl-8 text-left text-sm',
+                            'h-auto justify-start gap-2 rounded-none border-0 border-r border-hairline pr-3 pl-8 text-left text-sm font-normal hover:bg-canvas active:not-aria-[haspopup]:translate-y-0',
                             // Tinted over its canvas, not instead: what scrolls under it never
                             // shows through.
                             !open && lift?.id === todo.id && 'cursor-grabbing',
@@ -878,7 +878,7 @@ export function TodoTimeline({
                             />
                           )}
                           <span className="text-xs text-fg-faint tabular-nums">#{todo.number}</span>
-                        </button>
+                        </Button>
                         <div
                           className={cn(
                             'relative',
@@ -909,23 +909,23 @@ export function TodoTimeline({
                             </span>
                           )}
                           {span && (
-                            <div
-                              role="button"
-                              tabIndex={0}
+                            <Button
+                              variant="ghost"
                               aria-label={`${todo.title}: ${dayLabel.format(at(span[0]))} bis ${dayLabel.format(at(span[1]))}`}
                               title={`${todo.title} | ${span[0] === span[1] ? dayLabel.format(at(span[1])) : `${dayLabel.format(at(span[0]))} – ${dayLabel.format(at(span[1]))}`}${waitWords}`}
                               className={cn(
-                                'absolute top-1.5 bottom-1.5 flex items-center gap-1.5 overflow-hidden rounded-control px-2 text-xs select-none',
-                                // Starts before what it waits on is done: red all over.
+                                'absolute top-1.5 bottom-1.5 h-auto justify-start gap-1.5 overflow-hidden rounded-control border-0 px-2 text-xs font-normal select-none active:not-aria-[haspopup]:translate-y-0',
+                                // Starts before what it waits on is done: red all over. (Its
+                                // colour under the pointer too – not the ghost button's.)
                                 tooEarly
-                                  ? 'bg-danger/25 text-fg ring-2 ring-danger'
+                                  ? 'bg-danger/25 text-fg ring-2 ring-danger hover:bg-danger/25 hover:text-fg'
                                   : todo.status === 'done'
-                                    ? 'bg-success/20 text-fg-muted'
+                                    ? 'bg-success/20 text-fg-muted hover:bg-success/20 hover:text-fg-muted'
                                     : todo.status === 'canceled'
-                                      ? 'bg-surface-2 text-fg-faint line-through'
+                                      ? 'bg-surface-2 text-fg-faint line-through hover:bg-surface-2 hover:text-fg-faint'
                                       : todo.status === 'in_progress'
-                                        ? 'bg-warning/25 text-fg'
-                                        : 'bg-surface-3 text-fg',
+                                        ? 'bg-warning/25 text-fg hover:bg-warning/25 hover:text-fg'
+                                        : 'bg-surface-3 text-fg hover:bg-surface-3 hover:text-fg',
                                 overdue && !tooEarly && 'inset-ring inset-ring-danger/60',
                                 !tooEarly && marked && 'ring-2 ring-accent-blue',
                                 !tooEarly && open && 'ring-2 ring-fg',
@@ -969,7 +969,7 @@ export function TodoTimeline({
                                   />
                                 </>
                               )}
-                            </div>
+                            </Button>
                           )}
                         </div>
                       </div>

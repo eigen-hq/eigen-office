@@ -2,7 +2,7 @@ import type { Editor } from '@tiptap/core';
 import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import { NodeSelection, Selection, type Transaction } from '@tiptap/pm/state';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { Icon } from '@/ui/Icon';
+import { IconButton } from '@/ui/IconButton';
 import { isOverInkNode } from '../lib/ink-edit';
 import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
 
@@ -456,17 +456,16 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
   return (
     <>
       {grip && (
-        <button
-          type="button"
+        <IconButton
+          icon="dragIndicator"
+          iconSize={18}
+          size="xs"
           className="page-grip"
-          aria-label="Block verschieben"
+          label="Block verschieben"
           title="Ziehen zum Verschieben, klicken zum Auswählen"
           style={{ top: grip.top - 12, left: grip.left - GRIP - GRIP_GAP }}
           onPointerDown={onPointerDown}
-          onClick={(event) => event.preventDefault()}
-        >
-          <Icon name="dragIndicator" size={18} />
-        </button>
+        />
       )}
       {drop && (
         <div
