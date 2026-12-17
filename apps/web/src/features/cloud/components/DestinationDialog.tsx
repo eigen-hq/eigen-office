@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CloudNode } from '@slider/shared';
 import { cloudAccessAtLeast } from '@slider/shared';
 import { useCloudHome, useCloudList, type CloudPlace } from '@/lib/api';
-import { Button, Dialog, Icon, MenuItem, TextLink } from '@/ui';
+import { Button, Dialog, Icon, TextLink } from '@/ui';
+import { ListBox, ListBoxItem } from '@/ui/ListBox';
 import { areaTree } from '../lib/areas';
 import { AreaDot } from './AreaDot';
 
@@ -90,6 +91,43 @@ export function DestinationDialog({
     );
   const mayPut = step.at !== 'top' && cloudAccessAtLeast(listing.data?.access ?? null, 'edit');
 
+  /** What one can go into from here: one's own files and the areas, or a place's folders. */
+  const rows: {
+    id: string;
+    label: string;
+    icon: ReactNode;
+    depth?: number;
+    into?: boolean;
+    go: () => void;
+  }[] =
+    step.at === 'top'
+      ? [
+          {
+            id: 'own',
+            label: 'Meine Dateien',
+            icon: <Icon name="home" size={16} />,
+            go: () => setStep({ at: 'own' }),
+          },
+          ...areas.map(({ area, depth }) => ({
+            id: area.id,
+            label: area.name,
+            depth,
+            icon: (
+              <span className="flex size-5 items-center justify-center">
+                <AreaDot color={area.color} />
+              </span>
+            ),
+            go: () => setStep({ at: 'area', areaId: area.id, name: area.name }),
+          })),
+        ]
+      : folders.map((folder) => ({
+          id: folder.id,
+          label: folder.name,
+          icon: <Icon name="folder" size={16} />,
+          into: true,
+          go: () => setStep({ at: 'folder', folderId: folder.id }),
+        }));
+
   const up = () => {
     if (step.at !== 'folder' || !listing.data) return setStep({ at: 'top' });
     const path = listing.data.path;
@@ -139,67 +177,49 @@ export function DestinationDialog({
             </>
           )}
         </div>
-        <ul
-          className="-mx-1 flex h-72 flex-col gap-0.5 overflow-y-auto"
-          aria-busy={step.at !== 'top' && listing.isPending}
-        >
-          {step.at === 'top' ? (
-            <>
-              <li>
-                <MenuItem size="md" icon="home" onClick={() => setStep({ at: 'own' })} truncate>
-                  Meine Dateien
-                </MenuItem>
-              </li>
-              {areas.map(({ area, depth }) => (
-                <li key={area.id} style={depth > 0 ? { paddingLeft: depth * 16 } : undefined}>
-                  <MenuItem
-                    size="md"
-                    icon={
-                      <span className="flex size-5 items-center justify-center">
-                        <AreaDot color={area.color} />
-                      </span>
-                    }
-                    onClick={() => setStep({ at: 'area', areaId: area.id, name: area.name })}
-                    truncate
-                  >
-                    {area.name}
-                  </MenuItem>
-                </li>
-              ))}
-            </>
-          ) : listing.isPending ? (
-            [0, 1, 2].map((row) => (
-              <li key={row} className="px-2 py-2.5">
+        {step.at !== 'top' && listing.isPending ? (
+          <div aria-busy className="-mx-1 flex h-72 flex-col gap-0.5">
+            {[0, 1, 2].map((row) => (
+              <span key={row} className="px-2 py-2.5">
                 <span className="skeleton block h-4 w-40 rounded-mark" />
-              </li>
-            ))
-          ) : listing.isError ? (
-            <li className="flex h-full flex-col items-center justify-center gap-2 text-body text-fg-subtle">
-              Die Ordner ließen sich nicht laden.
-              <Button variant="ghost" size="sm" onClick={() => void listing.refetch()}>
-                Erneut versuchen
-              </Button>
-            </li>
-          ) : folders.length === 0 ? (
-            <li className="flex h-full items-center justify-center text-body text-fg-subtle">
-              Keine weiteren Ordner
-            </li>
-          ) : (
-            folders.map((folder) => (
-              <li key={folder.id}>
-                <MenuItem
-                  size="md"
-                  icon="folder"
-                  trailing={<Icon name="chevronRight" size={16} className="text-fg-faint" />}
-                  onClick={() => setStep({ at: 'folder', folderId: folder.id })}
-                  truncate
-                >
-                  {folder.name}
-                </MenuItem>
-              </li>
-            ))
-          )}
-        </ul>
+              </span>
+            ))}
+          </div>
+        ) : step.at !== 'top' && listing.isError ? (
+          <div className="flex h-72 flex-col items-center justify-center gap-2 text-body text-fg-subtle">
+            Die Ordner ließen sich nicht laden.
+            <Button variant="ghost" size="sm" onClick={() => void listing.refetch()}>
+              Erneut versuchen
+            </Button>
+          </div>
+        ) : (
+          // The places to go into: React Aria's list box – ↑ ↓ and the first letters walk it, a
+          // click or Enter goes in.
+          <ListBox
+            aria-label={here?.name ?? 'Wohin?'}
+            items={rows}
+            onAction={(key) => rows.find((row) => row.id === key)?.go()}
+            renderEmptyState={() => (
+              <span className="flex h-full items-center justify-center text-body text-fg-subtle">
+                Keine weiteren Ordner
+              </span>
+            )}
+            className="-mx-1 flex h-72 flex-col gap-0.5 p-0 outline-none"
+          >
+            {(row) => (
+              <ListBoxItem
+                id={row.id}
+                textValue={row.label}
+                style={row.depth ? { paddingLeft: 8 + row.depth * 16 } : undefined}
+                className="shrink-0 py-1.5 pr-2 pl-2 data-hovered:bg-accent"
+              >
+                {row.icon}
+                <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                {row.into && <Icon name="chevronRight" size={16} className="text-fg-faint" />}
+              </ListBoxItem>
+            )}
+          </ListBox>
+        )}
         {error && (
           <p role="alert" className="text-body text-danger">
             {error}

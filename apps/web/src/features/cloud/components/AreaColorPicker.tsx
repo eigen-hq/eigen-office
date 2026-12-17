@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Radio, RadioGroup } from 'react-aria-components';
 import {
   BRAND_COLORS,
@@ -81,78 +81,91 @@ export function AreaColorPicker({
   const { picked, pickAgain } = usePickAgain((element) => {
     if (element.dataset.swatch !== OWN) onDone?.();
   });
+  // The arrows pick as they walk – but one's own colour is mixed, not picked by walking past it.
+  const walking = useRef(false);
   return (
     <div className="flex flex-col gap-3">
-      <RadioGroup
-        aria-labelledby={labelledBy}
-        orientation="horizontal"
-        value={pickedKey}
-        onChange={(key) => {
-          picked();
-          take(key);
-        }}
-        className="flex flex-wrap items-center gap-3 p-0.5"
+      <div
+        className="contents"
         {...pickAgain}
+        onKeyDownCapture={(event) => {
+          walking.current = event.key.startsWith('Arrow');
+        }}
+        onPointerDownCapture={() => {
+          walking.current = false;
+        }}
       >
-        {none && (
+        <RadioGroup
+          aria-labelledby={labelledBy}
+          orientation="horizontal"
+          value={pickedKey}
+          onChange={(key) => {
+            if (key === OWN && walking.current) return;
+            picked();
+            take(key);
+          }}
+          className="flex flex-wrap items-center gap-3 p-0.5"
+        >
+          {none && (
+            <Radio
+              value={NONE}
+              data-swatch={NONE}
+              aria-label={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'}
+              className={cn(
+                SWATCH,
+                !noneColor && 'bg-surface-3 text-fg inset-ring inset-ring-border',
+                value === null && PICKED,
+              )}
+              style={noneColor ? { backgroundColor: areaColor(noneColor) } : undefined}
+            >
+              <span title={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'} className={SWATCH_FACE}>
+                {value === null && (
+                  <Icon
+                    name="check"
+                    size={14}
+                    className={noneColor ? onFill(noneColor) : undefined}
+                  />
+                )}
+              </span>
+            </Radio>
+          )}
+          {AREA_COLORS.map(({ color, name }) => (
+            <Radio
+              key={color}
+              value={color}
+              data-swatch={color}
+              aria-label={name}
+              className={cn(SWATCH, color === value && PICKED)}
+              style={{ backgroundColor: areaColor(color) }}
+            >
+              <span title={name} className={SWATCH_FACE}>
+                {color === value && <Icon name="check" size={14} className={onFill(color)} />}
+              </span>
+            </Radio>
+          ))}
+          {/* One's own colour: the swatch opens the mixer under the row – the same one as in Slider. */}
           <Radio
-            value={NONE}
-            data-swatch={NONE}
-            aria-label={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'}
-            className={cn(
-              SWATCH,
-              !noneColor && 'bg-surface-3 text-fg inset-ring inset-ring-border',
-              value === null && PICKED,
-            )}
-            style={noneColor ? { backgroundColor: areaColor(noneColor) } : undefined}
+            value={OWN}
+            data-swatch={OWN}
+            aria-label="Eigene Farbe"
+            className={cn(SWATCH, own && PICKED)}
+            style={{
+              // An accent no longer on offer (cyan, violet) shows as one's own, in its own tone.
+              background: own
+                ? areaColor(value)
+                : 'conic-gradient(from 90deg, #ef4444, #f59e0b, #84cc16, #06b6d4, #6366f1, #ec4899, #ef4444)',
+            }}
           >
-            <span title={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'} className={SWATCH_FACE}>
-              {value === null && (
-                <Icon
-                  name="check"
-                  size={14}
-                  className={noneColor ? onFill(noneColor) : undefined}
-                />
+            <span title={own ? `Eigene Farbe ${value}` : 'Eigene Farbe'} className={SWATCH_FACE}>
+              {own && value ? (
+                <Icon name="check" size={14} className={onFill(value)} />
+              ) : (
+                <Icon name="add" size={16} className="text-white" />
               )}
             </span>
           </Radio>
-        )}
-        {AREA_COLORS.map(({ color, name }) => (
-          <Radio
-            key={color}
-            value={color}
-            data-swatch={color}
-            aria-label={name}
-            className={cn(SWATCH, color === value && PICKED)}
-            style={{ backgroundColor: areaColor(color) }}
-          >
-            <span title={name} className={SWATCH_FACE}>
-              {color === value && <Icon name="check" size={14} className={onFill(color)} />}
-            </span>
-          </Radio>
-        ))}
-        {/* One's own colour: the swatch opens the mixer under the row – the same one as in Slider. */}
-        <Radio
-          value={OWN}
-          data-swatch={OWN}
-          aria-label="Eigene Farbe"
-          className={cn(SWATCH, own && PICKED)}
-          style={{
-            // An accent no longer on offer (cyan, violet) shows as one's own, in its own tone.
-            background: own
-              ? areaColor(value)
-              : 'conic-gradient(from 90deg, #ef4444, #f59e0b, #84cc16, #06b6d4, #6366f1, #ec4899, #ef4444)',
-          }}
-        >
-          <span title={own ? `Eigene Farbe ${value}` : 'Eigene Farbe'} className={SWATCH_FACE}>
-            {own && value ? (
-              <Icon name="check" size={14} className={onFill(value)} />
-            ) : (
-              <Icon name="add" size={16} className="text-white" />
-            )}
-          </span>
-        </Radio>
-      </RadioGroup>
+        </RadioGroup>
+      </div>
       {(mixing || own) && (
         <div className="w-64 max-w-full rounded-panel bg-surface-1 p-3">
           <ColorMixer

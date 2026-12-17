@@ -185,6 +185,8 @@ export function PhotoGrid({
             aria-label="Fotos"
             layout="grid"
             items={photos}
+            // The one being fetched shows on its tile, the others dim.
+            dependencies={[picking]}
             onAction={(key) => {
               const photo = photos.find((each) => each.id === key);
               if (photo) void pick(photo);

@@ -6,16 +6,9 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import {
-  Button,
-  cn,
-  ContextMenu,
-  IconButton,
-  Toggle,
-  useDragSort,
-  useRowMenu,
-  type IconName,
-} from '@/ui';
+import { DropIndicator, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
+import { Button, cn, ContextMenu, Icon, Toggle, useRowMenu, type IconName } from '@/ui';
+import { Button as ShadcnButton } from '@/ui/shadcn/button';
 import { useSideBarFolded } from './SideBar';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
@@ -80,7 +73,7 @@ export function SideBarPlaces({
   // Right click, long press, Shift+F10 – as a chat's row in Sender.
   const menu = useRowMenu();
   const [editing, setEditing] = useState(false);
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   // „Anpassen“: the keys go to its first handle, so ↑ ↓ and Esc work at once.
   useEffect(() => {
     if (editing) listRef.current?.querySelector('button')?.focus();
@@ -119,11 +112,19 @@ export function SideBarPlaces({
     ...ids.flatMap((id) => list.filter((each) => each.id === id)),
     ...list.filter((each) => !ids.includes(each.id)),
   ];
-  // Dragged as a browser's tab: the others make room, letting go keeps it.
-  const sort = useDragSort({
-    ids: ordered.map((each) => each.place.id),
-    axis: 'y',
-    onSort: (order) => change((list) => inOrder(list, order)),
+  // Dragged to its place (React Aria's drag and drop: the handle, or Enter on it and the arrows).
+  const { dragAndDropHooks } = useDragAndDrop({
+    getItems: (keys) => [...keys].map((key) => ({ 'text/plain': String(key) })),
+    onReorder: ({ keys, target }) =>
+      change((list) => {
+        const ids = list.map((each) => each.id).filter((id) => !keys.has(id));
+        const at = ids.indexOf(String(target.key)) + (target.dropPosition === 'after' ? 1 : 0);
+        ids.splice(Math.max(at, 0), 0, ...[...keys].map(String));
+        return inOrder(list, ids);
+      }),
+    renderDropIndicator: (target) => (
+      <DropIndicator target={target} className="h-0.5 rounded-full data-drop-target:bg-focus" />
+    ),
   });
   const move = (id: string, by: number) =>
     change((list) => {
@@ -142,29 +143,39 @@ export function SideBarPlaces({
           }
         }}
       >
-        <ul ref={listRef} aria-label="Orte anpassen" className="flex flex-col gap-0.5">
-          {ordered.map(({ place, shown }) => (
-            <li
-              key={place.id}
-              {...sort.item(place.id)}
-              className={cn(
-                'flex h-9 shrink-0 items-center gap-1 rounded-control pr-2 text-sm',
-                sort.dragging === place.id ? 'bg-selected' : '',
-              )}
+        <GridList
+          ref={listRef}
+          aria-label="Orte anpassen"
+          items={ordered.map(({ place, shown }) => ({ id: place.id, place, shown }))}
+          dragAndDropHooks={dragAndDropHooks}
+          // Tab steps from a handle to its switch and on, as it did.
+          keyboardNavigationBehavior="tab"
+          className="flex flex-col gap-0.5 outline-none"
+        >
+          {({ place, shown }) => (
+            <GridListItem
+              id={place.id}
+              textValue={place.label}
+              className="flex h-9 shrink-0 items-center gap-1 rounded-control pr-2 text-sm outline-none data-dragging:bg-selected data-focus-visible:ring-2 data-focus-visible:ring-focus"
             >
-              <IconButton
-                icon="dragIndicator"
-                label={`${place.label} verschieben`}
-                title="Ziehen oder mit ↑ ↓ verschieben"
-                size="sm"
-                variant="subtle"
-                className="cursor-grab"
+              <ShadcnButton
+                slot="drag"
+                variant="ghost"
+                size="icon"
+                aria-label={`${place.label} verschieben`}
+                className="cursor-grab text-muted-foreground"
+                // ↑ ↓ on the handle move it a step at once; every other key goes on.
                 onKeyDown={(event) => {
-                  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+                    event.continuePropagation();
+                    return;
+                  }
                   event.preventDefault();
                   move(place.id, event.key === 'ArrowUp' ? -1 : 1);
                 }}
-              />
+              >
+                <Icon name="dragIndicator" size={20} />
+              </ShadcnButton>
               <Toggle
                 size="sm"
                 icon={place.icon}
@@ -173,9 +184,9 @@ export function SideBarPlaces({
                 onChange={(on) => toggle(place.id, on)}
                 className="min-w-0 flex-1"
               />
-            </li>
-          ))}
-        </ul>
+            </GridListItem>
+          )}
+        </GridList>
         <div className="mt-1 flex items-center justify-between gap-2 px-1">
           <Button
             variant="ghost"

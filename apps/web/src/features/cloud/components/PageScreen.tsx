@@ -95,6 +95,8 @@ export function PageScreen({
   const [tools, setTools] = useState<HTMLElement | null>(null);
   // „Schreiben“ (or a drawing tool) in hand: the title typable too – as `PageEditor` says once open.
   const [writing, setWriting] = useState(fresh || pageId === null);
+  // Esc in the title: a new field from the name, the typed text gone.
+  const [titleRound, setTitleRound] = useState(0);
 
   const document = opened.data?.document;
   const name = named ?? (document ? pageTitle(document.fileName) : '');
@@ -133,7 +135,7 @@ export function PageScreen({
     title ??
     (writing && canEdit ? (
       <TextField
-        key={name}
+        key={`${name} ${titleRound}`}
         defaultValue={name}
         aria-label="Titel"
         placeholder="Ohne Titel"
@@ -144,7 +146,11 @@ export function PageScreen({
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === 'Escape') {
             event.preventDefault();
-            if (event.key === 'Escape') event.currentTarget.value = name;
+            if (event.key === 'Escape') {
+              event.currentTarget.value = name;
+              // Its typed text is dropped: the field starts again from the name.
+              setTitleRound((round) => round + 1);
+            }
             event.currentTarget.blur();
             // Named, on to its text (as Notion's title).
             if (event.key === 'Enter') {
