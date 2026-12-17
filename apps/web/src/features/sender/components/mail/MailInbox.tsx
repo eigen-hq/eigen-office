@@ -425,17 +425,25 @@ export function MailInbox({ view }: { view: MailViewState }) {
               titleWeight={unread ? 'medium' : 'normal'}
               titleTone={unread ? 'fg' : 'muted'}
               leading={
-                // 36px as an icon button's frame, its corners too (12px) – one row high, level with it.
-                <span className="flex h-9 items-center *:rounded-control!">
+                // Several rows: 36px as an icon button's frame, its corners too (12px) – one row
+                // high, level with it. One row: 20px as every row's mark (an area's, an agent's),
+                // its corners a quarter of it (`markRadius`).
+                <span
+                  className={cn('flex h-9 items-center', look.lines > 1 && '*:rounded-control!')}
+                >
                   {group ? (
-                    <span className="flex size-9 items-center justify-center bg-surface-2 text-fg-muted">
-                      <Icon name="groups" size={18} />
-                    </span>
+                    look.lines === 1 ? (
+                      <Icon name="groups" size={20} className="text-fg-muted" />
+                    ) : (
+                      <span className="flex size-9 items-center justify-center bg-surface-2 text-fg-muted">
+                        <Icon name="groups" size={18} />
+                      </span>
+                    )
                   ) : (
                     <MailAvatar
                       person={{ ...thread.person, userId: on?.userId }}
                       vouched={!!on?.vouched}
-                      size={36}
+                      size={look.lines === 1 ? 20 : 36}
                     />
                   )}
                 </span>
