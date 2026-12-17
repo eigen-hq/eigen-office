@@ -40,6 +40,7 @@ import {
   ContextMenu,
   DatePicker,
   Divider,
+  FileTrigger,
   FloatingPanel,
   Icon,
   IconButton,
@@ -926,23 +927,15 @@ export function Composer({
         {crowded && (
           <>
             {attach?.enabled && (
-              <input
+              <FileTrigger
                 ref={attachRef}
-                type="file"
                 accept={
                   attach.accept === 'pictures'
-                    ? 'image/png,image/jpeg,image/gif,image/webp'
+                    ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
                     : undefined
                 }
                 multiple
-                hidden
-                tabIndex={-1}
-                aria-hidden
-                onChange={(event) => {
-                  const list = [...(event.target.files ?? [])];
-                  event.target.value = '';
-                  attach.add(list);
-                }}
+                onFiles={attach.add}
               />
             )}
             {/* A flex box: its button's own height, no line's under it (the field stays 36). */}
@@ -979,29 +972,17 @@ export function Composer({
           />
         )}
         {onFiles && !voice && (
-          <>
-            <input
-              ref={pickerRef}
-              type="file"
-              multiple
-              hidden
-              tabIndex={-1}
-              onChange={(event) => {
-                const files = [...(event.target.files ?? [])];
-                event.target.value = '';
-                if (files.length > 0) onFiles(files);
-              }}
-            />
+          // Crowded: its button is in „Mehr“, which opens it through `pickerRef`.
+          <FileTrigger ref={pickerRef} multiple onFiles={onFiles}>
             {!crowded && (
               <IconButton
                 icon="attachFile"
                 label="Datei anhängen"
                 size="compact"
                 onPointerDown={(event) => event.preventDefault()}
-                onClick={() => pickerRef.current?.click()}
               />
             )}
-          </>
+          </FileTrigger>
         )}
         {assist &&
           !voice &&

@@ -23,6 +23,7 @@ import {
   Button,
   ConfirmDialog,
   CropPanel,
+  FileTrigger,
   Section,
   Select,
   TextField,
@@ -153,7 +154,6 @@ function LogoRow({
   editable: boolean;
   onNotify: ShowToast;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLButtonElement>(null);
   const logo = useWorkspaceLogo(workspace.id);
   const [cutting, setCutting] = useState<HTMLImageElement | null>(null);
@@ -198,15 +198,24 @@ function LogoRow({
       {editable ? (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-2">
-            <Button
-              ref={uploadRef}
-              variant="secondary"
-              icon="upload"
-              loading={logo.isPending && logo.variables !== null}
-              onClick={() => inputRef.current?.click()}
+            <FileTrigger
+              accept={WORKSPACE_LOGO_TYPES}
+              onFiles={([file]) => {
+                if (!file) return;
+                if (file.size > LOGO_PICK_MAX_BYTES)
+                  return onNotify('Das Bild ist zu groß (maximal 20 MB).', 'danger');
+                void cut(file);
+              }}
             >
-              {workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
-            </Button>
+              <Button
+                ref={uploadRef}
+                variant="secondary"
+                icon="upload"
+                loading={logo.isPending && logo.variables !== null}
+              >
+                {workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
+              </Button>
+            </FileTrigger>
             {workspace.logoUrl && (
               <Button
                 variant="ghost"
@@ -239,23 +248,6 @@ function LogoRow({
           <p className="text-xs text-fg-subtle">
             PNG, JPEG oder WebP. Den Ausschnitt wählst du danach.
           </p>
-          <input
-            ref={inputRef}
-            type="file"
-            accept={WORKSPACE_LOGO_TYPES.join(',')}
-            className="hidden"
-            tabIndex={-1}
-            aria-hidden
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              // Same file twice in a row must fire `change` again.
-              event.target.value = '';
-              if (!file) return;
-              if (file.size > LOGO_PICK_MAX_BYTES)
-                return onNotify('Das Bild ist zu groß (maximal 20 MB).', 'danger');
-              void cut(file);
-            }}
-          />
           {cutting && (
             <CropPanel
               title="Logo zuschneiden"

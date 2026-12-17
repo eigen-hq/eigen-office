@@ -27,7 +27,7 @@ import {
   type CoverPhotosAt,
 } from '@/lib/api';
 import { accountHeader, api } from '@/lib/api-client';
-import { ConfirmDialog, type MenuAction } from '@/ui';
+import { ConfirmDialog, FileTrigger, type MenuAction } from '@/ui';
 import {
   PageCoverCredit,
   PageCoverMedia,
@@ -323,16 +323,11 @@ function useCoverControls(store: CoverStore) {
 
   const extra: ReactNode = (
     <>
-      <input
+      {/* Opened from the menu's „Hintergrundbild hochladen …“ (`input`). */}
+      <FileTrigger
         ref={input}
-        type="file"
-        accept="image/*,video/*"
-        hidden
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          void upload(file);
-        }}
+        accept={['image/*', 'video/*']}
+        onFiles={([file]) => void upload(file)}
       />
       {deleting && (
         <ConfirmDialog

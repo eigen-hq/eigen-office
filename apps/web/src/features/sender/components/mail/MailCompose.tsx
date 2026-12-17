@@ -25,6 +25,7 @@ import {
   Button,
   cn,
   EmptyState,
+  FileTrigger,
   Icon,
   IconButton,
   Kbd,
@@ -232,7 +233,6 @@ export function MailCompose() {
     }
   }, [fromId, notify]);
   const [dropping, setDropping] = useState(false);
-  const pickerRef = useRef<HTMLInputElement>(null);
   const storedFields = JSON.stringify([
     storedTarget?.accountId ?? '',
     joined(addressesIn(storedTarget?.to ?? '')),
@@ -614,25 +614,9 @@ export function MailCompose() {
           )}
         </div>
         <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-hairline px-4 py-2.5">
-          <input
-            ref={pickerRef}
-            type="file"
-            multiple
-            hidden
-            tabIndex={-1}
-            onChange={(event) => {
-              const picked = [...(event.target.files ?? [])];
-              event.target.value = '';
-              if (picked.length > 0) files.add(picked);
-            }}
-          />
-          <IconButton
-            icon="attachFile"
-            label="Datei anhängen"
-            size="sm"
-            className="mr-auto"
-            onClick={() => pickerRef.current?.click()}
-          />
+          <FileTrigger multiple onFiles={files.add}>
+            <IconButton icon="attachFile" label="Datei anhängen" size="sm" className="mr-auto" />
+          </FileTrigger>
           {refusal && (
             <p id={ids.error} role="alert" className="min-w-0 text-caption text-danger">
               {refusal.text}

@@ -2,7 +2,16 @@ import type { Author } from '@slider/shared';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { makeProfessionalPicture, useDeletePicture, useMePicture, useSetPicture } from '@/lib/api';
 import { drawCrop, loadPicture } from '@/lib/image-crop';
-import { Avatar, Button, ConfirmDialog, CropPanel, Spinner, TextField, type ShowToast } from '@/ui';
+import {
+  Avatar,
+  Button,
+  ConfirmDialog,
+  CropPanel,
+  FileTrigger,
+  Spinner,
+  TextField,
+  type ShowToast,
+} from '@/ui';
 
 /** Width and height a photo is sent at – the server draws the kept picture smaller still. */
 const PHOTO_SIDE = 1024;
@@ -76,9 +85,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
   const [deleting, setDeleting] = useState(false);
   const [step, setStep] = useState<Step | null>(null);
   const [wish, setWish] = useState(DEFAULT_WISH);
-  const upload = useRef<HTMLInputElement>(null);
   const uploadButton = useRef<HTMLButtonElement>(null);
-  const photoInput = useRef<HTMLInputElement>(null);
   const making = useRef<AbortController | null>(null);
   useEffect(() => () => making.current?.abort(), []);
 
@@ -136,17 +143,21 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
       <div className="flex items-center gap-4">
         <Avatar author={author} size={64} picture={url} />
         <div className="flex flex-wrap gap-2">
-          <Button
-            ref={uploadButton}
-            variant="secondary"
-            size="sm"
-            icon="upload"
-            loading={setPicture.isPending && step === null}
-            disabled={busy}
-            onClick={() => upload.current?.click()}
+          <FileTrigger
+            accept={['image/*']}
+            onFiles={([file]) => void picked(file, (square) => keep(square))}
           >
-            Bild hochladen
-          </Button>
+            <Button
+              ref={uploadButton}
+              variant="secondary"
+              size="sm"
+              icon="upload"
+              loading={setPicture.isPending && step === null}
+              disabled={busy}
+            >
+              Bild hochladen
+            </Button>
+          </FileTrigger>
           {own.data?.ai && step === null && (
             <Button
               variant="secondary"
@@ -170,28 +181,6 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
             </Button>
           )}
         </div>
-        <input
-          ref={upload}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            void picked(file, (square) => keep(square));
-          }}
-        />
-        <input
-          ref={photoInput}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            void picked(file, (photo) => setStep({ kind: 'photo', photo }));
-          }}
-        />
       </div>
 
       {cutting && (
@@ -226,7 +215,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
       {step?.kind === 'camera' && (
         <CameraShot
           onShot={(photo) => setStep({ kind: 'photo', photo })}
-          onPickFile={() => photoInput.current?.click()}
+          onPickFile={(file) => void picked(file, (photo) => setStep({ kind: 'photo', photo }))}
           onCancel={cancel}
           onRefused={(why) => {
             setStep(null);
@@ -357,7 +346,7 @@ function CameraShot({
   onRefused,
 }: {
   onShot: (photo: Blob) => void;
-  onPickFile: () => void;
+  onPickFile: (file: File) => void;
   onCancel: () => void;
   onRefused: (why: string) => void;
 }) {
@@ -420,9 +409,11 @@ function CameraShot({
         <Button size="sm" icon="photoCamera" disabled={!ready} onClick={() => void shoot()}>
           Foto machen
         </Button>
-        <Button variant="ghost" size="sm" icon="upload" onClick={onPickFile}>
-          Foto auswählen
-        </Button>
+        <FileTrigger accept={['image/*']} onFiles={([file]) => file && onPickFile(file)}>
+          <Button variant="ghost" size="sm" icon="upload">
+            Foto auswählen
+          </Button>
+        </FileTrigger>
         <Button variant="ghost" size="sm" onClick={onCancel}>
           Abbrechen
         </Button>

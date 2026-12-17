@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -17,7 +17,7 @@ import { api } from '@/lib/api-client';
 import { AudioPlayer } from './media/MediaPlayer';
 import { useActiveWorkspace } from '@/features/workspaces';
 import { formatFileSize } from '@/lib/format';
-import { cn, ErrorText, Icon, IconButton, PageStrip } from '@/ui';
+import { cn, ErrorText, FileTrigger, Icon, IconButton, PageStrip } from '@/ui';
 import type { Attachments, FieldAttachment } from './useAttachments';
 import { referenceRoute } from './useFileDrop';
 
@@ -46,28 +46,16 @@ export function AttachButton({
   size?: 'sm' | 'compact';
   disabled?: boolean;
 }) {
-  const input = useRef<HTMLInputElement>(null);
   if (!files.enabled) return null;
   const pictures = files.accept === 'pictures';
-  const picked = (event: ChangeEvent<HTMLInputElement>) => {
-    const list = [...(event.target.files ?? [])];
-    // The same files can be picked again.
-    event.target.value = '';
-    files.add(list);
-  };
   const off = disabled || files.room === 0;
   return (
-    <>
-      <input
-        ref={input}
-        type="file"
-        accept={pictures ? 'image/png,image/jpeg,image/gif,image/webp' : undefined}
-        multiple
-        hidden
-        tabIndex={-1}
-        aria-hidden
-        onChange={picked}
-      />
+    <FileTrigger
+      accept={pictures ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] : undefined}
+      multiple
+      disabled={off}
+      onFiles={files.add}
+    >
       <IconButton
         icon="attachFile"
         label={pictures ? 'Bilder anhängen' : 'Datei anhängen'}
@@ -76,12 +64,9 @@ export function AttachButton({
         // `aria-disabled`, not `disabled`: a disabled button would drop the focus.
         aria-disabled={off || undefined}
         onPointerDown={(event) => event.preventDefault()}
-        onClick={() => {
-          if (!off) input.current?.click();
-        }}
         className={cn(off && 'cursor-default opacity-40')}
       />
-    </>
+    </FileTrigger>
   );
 }
 
