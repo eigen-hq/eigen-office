@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -15,7 +16,7 @@ const ROW = 38;
  * drawn – the side bar had them till it became one list, 2026-12-16): dragged, the part above takes
  * the height it is pulled to (never more than it holds). Upright (`axis` x, between a chat and its cards): the part after it takes the width,
  * between `min` and `max` – with `before`, the part before it (a list left of what it opens); a
- * short grip a little above its middle, as Slider's.
+ * short grip in the middle of the window (the user, 2026-12-17: „mitte mitte … window height“).
  * Double-clicked, `onReset` decides – back to the default, at the default the part whole. Arrow
  * keys move it a row, Enter is the double click.
  */
@@ -80,6 +81,8 @@ export function BarHandle({
     observer.observe(element);
     return () => observer.disconnect();
   }, [target]);
+  const gripRef = useRef<HTMLDivElement>(null);
+  const gripTop = useGripAtMiddle(gripRef, !across && !line);
   // Across the part is before the handle and grows as it moves down; upright it is after it and
   // grows as it moves left (`before`: right).
   const grown = (start: number, moved: number) =>
@@ -117,6 +120,7 @@ export function BarHandle({
   };
   return (
     <div
+      ref={gripRef}
       role="separator"
       aria-orientation={across ? 'horizontal' : 'vertical'}
       aria-label={label}
@@ -146,10 +150,42 @@ export function BarHandle({
       {across ? null : line ? (
         <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-hairline group-focus-visible:w-0.5 group-focus-visible:bg-focus" />
       ) : (
-        // Upright, a grip as Slider's (`SplitHandle`): a short pill a little above the middle (the
-        // eye's middle – the column starts under the page's head), the whole height takes the drag.
-        <div className="absolute top-[35%] left-1/2 h-24 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-handle group-focus-visible:h-28 group-focus-visible:bg-fg-muted group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus" />
+        // Upright, a grip as Slider's (`SplitHandle`): a short pill in the window's middle, the
+        // whole height takes the drag.
+        <div
+          style={{ top: gripTop ?? '50%' }}
+          className="absolute left-1/2 h-24 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-handle group-focus-visible:h-28 group-focus-visible:bg-fg-muted group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus"
+        />
       )}
     </div>
   );
+}
+
+/** Room the grip keeps from the handle's ends: half its focused height and a little. */
+const GRIP_ROOM = 64;
+
+/**
+ * Where an upright handle's grip stands: level with the window's middle, wherever the handle
+ * starts – kept within the handle, measured again as it or the window changes size.
+ */
+function useGripAtMiddle(ref: RefObject<HTMLDivElement | null>, on: boolean) {
+  const [top, setTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!on || !element) return;
+    const fit = () => {
+      const box = element.getBoundingClientRect();
+      const middle = Math.round(window.innerHeight / 2 - box.top);
+      setTop(Math.max(GRIP_ROOM, Math.min(box.height - GRIP_ROOM, middle)));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    window.addEventListener('resize', fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [ref, on]);
+  return top;
 }

@@ -14,6 +14,7 @@ import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount }
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { readString, writeString } from '@/lib/storage';
 import { useKeptWidth } from '@/features/cloud';
+import { onSidePanelMoved, stillToSlide } from '@/lib/page-give';
 import { BarHandle } from '@/shell/BarHandle';
 import {
   HeaderPopover,
@@ -505,10 +506,43 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
 const EXPANDED_KEY = 'slider.mail.expanded';
 /** The list's width beside an open mail as one pulls it, kept in this browser. */
 const LIST_WIDTH_KEY = 'slider.mail.listWidth';
+/** Before it is measured: the list's width till the handle stands in the window's middle. */
 const LIST_WIDTH = 396;
+/**
+ * From the list's right edge to the handle's grip: the list's -8px and the handle's -8px (its
+ * ring room) under the handle's 36px, the grip in their middle.
+ */
+const GRIP_FROM_LIST = 2;
 const LIST_MIN = 280;
 /** What the open mail keeps at least when the list is pulled wide. */
 const MAIL_MIN = 480;
+
+/**
+ * Not pulled (or double-clicked back): the list as wide as puts the handle's grip in the middle of
+ * the window (the user, 2026-12-17: „per Default der Trenner genau in der Mitte vom Bildschirm“) –
+ * measured again as the window changes or the side bar folds (where its slide will end, so the
+ * list has its width from the slide's first frame).
+ */
+function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolean) {
+  const [width, setWidth] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!on) return;
+    const fit = () => {
+      const column = columnRef.current;
+      if (!column) return;
+      const left = column.getBoundingClientRect().left + stillToSlide(column);
+      setWidth(Math.max(LIST_MIN, Math.round(window.innerWidth / 2 - GRIP_FROM_LIST - left)));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    const off = onSidePanelMoved(fit);
+    return () => {
+      window.removeEventListener('resize', fit);
+      off();
+    };
+  }, [columnRef, on]);
+  return width;
+}
 
 /**
  * Under the folders: the list – and wide, with a mail open, the same list narrower on the left
@@ -545,6 +579,7 @@ export function MailBody({
   // One tree whether a mail is open or not: the list stays the same element (its scroll, its
   // place – no shift as a mail opens), only narrowing to its width; the mail comes in beside it.
   const open = !!view.threadId && view.wide;
+  const half = useListToMiddle(columnRef, open && listWidth === null);
   // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
   const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can && !(open && expanded));
   const pane: MailOutlet = {
@@ -563,7 +598,10 @@ export function MailBody({
             ref={columnRef}
             style={
               open
-                ? { width: listWidth ?? LIST_WIDTH, maxWidth: `calc(100% - ${MAIL_MIN}px)` }
+                ? {
+                    width: listWidth ?? half ?? LIST_WIDTH,
+                    maxWidth: `calc(100% - ${MAIL_MIN}px)`,
+                  }
                 : undefined
             }
             // Down to the page's foot, over its 24px (`-mb-6`), its last row scrolled up into

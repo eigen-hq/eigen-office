@@ -50,6 +50,19 @@ export function onSidePanelMoved(fit: () => void): () => void {
 }
 
 /**
+ * How far the page's column still slides with the side bar's edge as it folds or opens – negative
+ * while it slides left. Added to a left edge measured now, it is where the column is heading.
+ */
+export function stillToSlide(element: Element): number {
+  const column = element.closest('.page-gives-way');
+  if (!column) return 0;
+  const style = getComputedStyle(column);
+  const to = parseFloat(style.getPropertyValue('--bar-to')) || 0;
+  const at = parseFloat(style.getPropertyValue('--bar-at')) || 0;
+  return to - at;
+}
+
+/**
  * The side bar folding or opening (`sideBarNav`): the page's column takes its new width at once
  * and slides with the bar's edge (`--bar-at`, index.css). A toolbar on it fits that width in this
  * frame, its labels and search going there at once too (`data-bar-moves`: no `--morph-duration`)
