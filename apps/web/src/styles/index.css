@@ -69,9 +69,6 @@
   --color-hairline-strong: rgb(255 255 255 / 0.16);
   /* Dots of the `dot-grid` canvas. */
   --color-dot: rgb(255 255 255 / 0.14);
-  /* What a sticker's accent text is lifted towards: white on its dark surface, black on its light
-     one (`text-box-surface.ts`), readable in both themes. */
-  --color-sticker-ink: #ffffff;
 
   /* Black ladder – scrims and overlays */
   --color-well-dark: rgb(0 0 0 / 0.25);
@@ -237,25 +234,14 @@
   --animate-fetch-drop: fetch-drop 900ms var(--ease-symmetric) infinite;
   --animate-fetch-tick: fetch-tick var(--duration-fast) var(--ease-emphasized) backwards;
   --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-slide-in-x: slide-in-x var(--duration-fast) var(--ease-emphasized);
   /* A pane opening beside a list (a mail beside the inbox): in from the right, settling. */
   --animate-pane-in: pane-in var(--duration-fast) var(--ease-emphasized);
   /* Content coming back after something gave it room (e.g. a picker closing). */
   --animate-rise-in: rise-in var(--duration-fast) var(--ease-emphasized) backwards;
   /* Friendly little jump, e.g. the logo when clicked while already home. */
   --animate-hop: hop var(--duration-medium) var(--ease-hop);
-  /* A one-row grid sliding open to its content's height, e.g. the panel under a list row. */
-  --animate-expand-rows: expand-rows var(--duration-fast) var(--ease-emphasized);
-  /* …and sliding shut again; stays shut until it is removed. */
-  --animate-collapse-rows: collapse-rows var(--duration-fast) var(--ease-emphasized) forwards;
-  /* A panel over a card's thumbnail unrolling upwards from its bottom edge, and back down. */
-  --animate-unroll-up: unroll-up var(--duration-fast) var(--ease-emphasized);
-  --animate-roll-down: roll-down var(--duration-fast) var(--ease-emphasized) forwards;
   /* A star slowly brightening and fading (welcome page); delays vary per star. */
   --animate-twinkle: twinkle 5s ease-in-out infinite;
-  /* An export card at work (the PDF being made): a light sweeping across it, its pages breathing. */
-  --animate-export-sweep: export-sweep 1.8s var(--ease-symmetric) infinite;
-  --animate-export-breathe: export-breathe 1.8s var(--ease-symmetric) infinite;
   /* Picking a reaction (👍 / 👎 / egal), calm and once: the thumb lifts with sparks, the thumb
      down sinks a little, „egal“ (abstaining) breathes in while its bar draws level; a soft ring
      in its colour goes out. */
@@ -265,17 +251,6 @@
   --animate-reaction-neutral: reaction-neutral 1000ms var(--ease-symmetric);
   --animate-reaction-level: reaction-level 1000ms var(--ease-settle) both;
   --animate-reaction-ring: reaction-ring 900ms var(--ease-settle) forwards;
-  /* Speaking to the AI: something said was understood – the level dot flares up once in the
-     person's colour (with `reaction-ring` going out around it). */
-  --animate-voice-understood: voice-understood 700ms var(--ease-settle) forwards;
-  /* The review's find bar growing out of the split handle's line (BER-176), and shrinking back
-     into it; the line itself fades into the bar on the way. */
-  /* Separate keyframes each way: the same name, merely reversed, would not run again. */
-  --animate-morph-out-of-handle: morph-out-of-handle var(--duration-fast) var(--ease-emphasized);
-  --animate-morph-into-handle: morph-into-handle var(--duration-fast) var(--ease-emphasized)
-    forwards;
-  --animate-handle-fade-out: handle-fade-out var(--duration-fast) var(--ease-emphasized) forwards;
-  --animate-handle-fade-in: handle-fade-in var(--duration-fast) var(--ease-emphasized) forwards;
 
   @keyframes fade-in {
     from {
@@ -312,44 +287,6 @@
       transform: translateY(8px);
     }
   }
-  /* No opacity: below 1 it would cut the panel's glass off from what lies behind it, and the
-     backdrop blur would change the moment the animation ends. */
-  @keyframes expand-rows {
-    from {
-      grid-template-rows: 0fr;
-      margin-top: 0;
-    }
-  }
-  @keyframes collapse-rows {
-    to {
-      grid-template-rows: 0fr;
-      margin-top: 0;
-    }
-  }
-  /* clip-path, not opacity – the panel's backdrop blur keeps seeing what lies behind it. */
-  /* Both ends spelled out: `none` and `inset()` don't interpolate. */
-  @keyframes unroll-up {
-    from {
-      clip-path: inset(100% 0 0 0);
-    }
-    to {
-      clip-path: inset(0);
-    }
-  }
-  @keyframes roll-down {
-    from {
-      clip-path: inset(0);
-    }
-    to {
-      clip-path: inset(100% 0 0 0);
-    }
-  }
-  @keyframes slide-in-x {
-    from {
-      opacity: 0;
-      transform: translateX(-8px);
-    }
-  }
   @keyframes pane-in {
     from {
       opacity: 0;
@@ -373,41 +310,6 @@
     }
     to {
       background-position: 400px 0;
-    }
-  }
-  /* clip-path, so the glass keeps its blur: from the handle's 112 × 3 line (w-28) to the pill. */
-  @keyframes morph-out-of-handle {
-    from {
-      clip-path: inset(calc(50% - 1.5px) calc(50% - 56px) round 1.5px);
-    }
-    to {
-      clip-path: inset(0 round var(--radius-panel));
-    }
-  }
-  @keyframes morph-into-handle {
-    from {
-      clip-path: inset(0 round var(--radius-panel));
-    }
-    to {
-      clip-path: inset(calc(50% - 1.5px) calc(50% - 56px) round 1.5px);
-    }
-  }
-  @keyframes handle-fade-out {
-    from {
-      opacity: 1;
-    }
-    60%,
-    to {
-      opacity: 0;
-    }
-  }
-  @keyframes handle-fade-in {
-    from,
-    40% {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
     }
   }
   @keyframes reaction-up {
@@ -451,20 +353,6 @@
       transform: scaleX(0.2);
     }
   }
-  @keyframes voice-understood {
-    from {
-      opacity: 0.9;
-      transform: scale(0.5);
-    }
-    35% {
-      opacity: 0.8;
-      transform: scale(1.15);
-    }
-    to {
-      opacity: 0;
-      transform: scale(1);
-    }
-  }
   @keyframes reaction-ring {
     from {
       opacity: 0.45;
@@ -482,23 +370,6 @@
     }
     50% {
       opacity: 0.9;
-    }
-  }
-  @keyframes export-sweep {
-    from {
-      translate: 0;
-    }
-    to {
-      translate: 300%;
-    }
-  }
-  @keyframes export-breathe {
-    0%,
-    100% {
-      scale: 1;
-    }
-    50% {
-      scale: 1.04;
     }
   }
 }
@@ -1004,18 +875,11 @@
      * z-index theme namespace), so they are always emitted.
      */
     --z-raised: 10;
-    /* The text being typed in, over every element raised around it (hovered, picked) – its own
-       frame (handles, border) over that. */
-    --z-typing: 12;
-    --z-typing-frame: 13;
     --z-overlay: 20;
-    --z-sticky: 25;
     --z-chrome: 30;
     --z-panel: 40;
     --z-popover: 50;
     --z-popover-anchor: 51;
-    --z-toast: 55;
-    --z-presentation: 70;
   }
 
   html,
@@ -1554,10 +1418,8 @@
  * Fields on a touch screen are typed in at 16px at least: iOS zooms the page in on a field under
  * 16px once it is tapped, and leaves it zoomed. Unlayered, so it wins over a field's `text-*` –
  * not over one of 16px and more (a title typed in place, `text-display`), which keeps its size.
- * Nor over text typed on a slide (`.scaled-field`): it is as big as the slide shows it, with
- * its box measured by a copy of that size.
  * A message's field (`RichField`, `.touch-field` round text and placeholder) the same; a page's
- * or a slide's own text keeps its size.
+ * own text keeps its size.
  */
 @media (pointer: coarse) {
   :where(
@@ -1575,18 +1437,7 @@
     textarea,
     select,
     .touch-field
-  ):where(
-    :not(
-      .text-base,
-      .text-lg,
-      .text-xl,
-      .text-2xl,
-      .text-3xl,
-      .text-4xl,
-      .text-display,
-      .scaled-field
-    )
-  ) {
+  ):where(:not(.text-base, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-display)) {
     font-size: max(16px, 1em);
   }
 }
@@ -2034,7 +1885,6 @@
   --color-hairline: rgb(0 0 0 / 0.08);
   --color-hairline-strong: rgb(0 0 0 / 0.14);
   --color-dot: rgb(0 0 0 / 0.12);
-  --color-sticker-ink: #000000;
   --color-well-dark: rgb(0 0 0 / 0.06);
 
   --color-fg: rgb(0 0 0 / 0.88);
