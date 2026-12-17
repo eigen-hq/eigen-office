@@ -1,5 +1,10 @@
 import type { Author } from '@slider/shared';
-import { LIVE_STALE_MS } from './live-hub';
+
+/**
+ * A tab not heard from this long is gone. Closed streams can't be relied on to report it, so
+ * tabs post a heartbeat and say goodbye when they can.
+ */
+const LIVE_STALE_MS = 45_000;
 
 interface Seen {
   author: Author;
@@ -7,10 +12,9 @@ interface Seen {
 }
 
 /**
- * Who of a workspace is in Slider right now (the header's avatars): everyone whose tab posted a
- * heartbeat (`POST /workspaces/:id/presence`) or holds a deck's live stream in the last
- * {@link LIVE_STALE_MS}. In the API process like the {@link LiveHub}, nothing stored – after a
- * restart the next heartbeats fill it again.
+ * Who of a workspace is here right now (the header's avatars): everyone whose tab posted a
+ * heartbeat (`POST /workspaces/:id/presence`) in the last {@link LIVE_STALE_MS}. In the API
+ * process, nothing stored – after a restart the next heartbeats fill it again.
  */
 export class WorkspacePresence {
   private readonly workspaces = new Map<string, Map<string, Seen>>();

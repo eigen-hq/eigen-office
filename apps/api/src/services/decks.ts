@@ -21,7 +21,6 @@ import {
   type Author,
   type Deck,
   type DeckPlace,
-  type DeckSource,
   type DeckTemplate,
   type TemplateColor,
   type UpdateDeckInput,
@@ -45,20 +44,23 @@ import {
   type DeckRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { sha256Hex } from '../import/common';
 import { purgeRow } from './cloud/nodes';
 import { readPolicy, ruleFor } from './integration-keys';
 import { PLATFORM_KEY_PREFIX } from './platform-keys';
-import { deckFileExtension } from '../import/odp-deck';
-import { pdfMakerOf } from '../import/pdf-maker';
-import { insertReadySlides, storeReadyPictures, type ReadyImport } from '../import/ready-blank';
-import { remeasureDeck } from './workspace-storage';
 import { blobKeys, fileUrl } from '../storage/blob-storage';
 import { deckBlobs, deleteBlobs } from './blob-deletions';
 import { toDeckSync } from './deck-sync';
 import { findFolder } from './folders';
 import { isOpenComment } from './open-comments';
-import { rolesOf } from './workspaces/roles';
+
+/** A template without a design saved yet. */
+const EMPTY_TEMPLATE: DeckTemplate = {
+  layoutNames: {},
+  placeholders: {},
+  guides: [],
+  masterId: null,
+  savedAt: null,
+};
 
 export interface DeckDtoOptions {
   /** Who is asking, for `permissions`; without it every permission is `false`. */
@@ -485,116 +487,6 @@ export async function updateDeck(
     .returning();
   if (!updated) throw new Error(`Deck ${deck.id} vanished during update`);
   return updated;
-}
-
-export interface NewDeckFile {
-  fileName: string;
-  bytes: Uint8Array;
-  /**
-   * SHA-256 of the file as it came, when `bytes` is the PDF it became (a Word file, a picture):
-   * conversions differ byte by byte each run, so versions are compared by the original.
-   */
-  sourceSha256?: string;
-  source: DeckSource;
-  /** For link imports: the pasted link, the provider reference and its change token (BER-92). */
-  sourceUrl?: string;
-  sourceRef?: string;
-  /** Who worked on the linked file, if the source told (`decks.source_contributors`). */
-  contributors?: string[] | null;
-  changeToken?: string | null;
-  /** The workspace's design it was made from (`decks.master_id`). */
-  masterId?: string | null;
-  /** A template to design (`decks.is_template`), no review: no deck slot, its own title. */
-  template?: { title: string; design?: DeckTemplate };
-  /** Read and drawn already (a blank deck, `BlankDecks`): ready at once, no import. */
-  ready?: ReadyImport;
-}
-
-/** A template just started: nothing named, marked or saved yet. */
-export const EMPTY_TEMPLATE: DeckTemplate = {
-  layoutNames: {},
-  placeholders: {},
-  guides: [],
-  masterId: null,
-  savedAt: null,
-};
-
-/**
- * Stores the original, creates deck + revision 1 and queues the import – or, with `file.ready`,
- * puts its slides in right away and the deck is ready. Returns at once.
- * `ownerId` is the creator (whose Microsoft login keeps a linked deck in sync).
- */
-export async function createDeckFromFile(
-  deps: AppDeps,
-  { ownerId, workspaceId }: { ownerId: string; workspaceId: string },
-  file: NewDeckFile,
-): Promise<Deck> {
-  const deckId = crypto.randomUUID();
-  const revisionId = crypto.randomUUID();
-  const fileKey = blobKeys.deckFile(deckId, revisionId, deckFileExtension(file.bytes));
-  const now = deps.clock.now();
-
-  await deps.storage.put(fileKey, file.bytes);
-  const { ready } = file;
-  const pictures = ready
-    ? await storeReadyPictures(deps.storage, deckId, revisionId, ready).catch(async (error) => {
-        await deps.storage.deletePrefix(blobKeys.deckPrefix(deckId));
-        throw error;
-      })
-    : null;
-  const row = await deps.db
-    .transaction(async (tx) => {
-      await tx.insert(decks).values({
-        id: deckId,
-        ownerId,
-        linkedById: ownerId,
-        workspaceId,
-        title: file.template?.title ?? titleFromFileName(file.fileName),
-        fileName: file.fileName,
-        source: file.source,
-        sourceUrl: file.sourceUrl ?? null,
-        sourceRef: file.sourceRef ?? null,
-        sourceContributors: file.contributors ?? null,
-        masterId: file.masterId ?? null,
-        isTemplate: file.template !== undefined,
-        templateDesign: file.template ? (file.template.design ?? EMPTY_TEMPLATE) : null,
-        createdAt: now,
-        updatedAt: now,
-        importState: ready ? { status: 'ready' } : { status: 'queued' },
-      });
-      await tx.insert(revisions).values({
-        id: revisionId,
-        deckId,
-        number: 1,
-        createdAt: now,
-        fileKey,
-        sourceChangeToken: file.changeToken ?? null,
-        trigger: 'initial',
-        contentSha256: file.sourceSha256 ?? sha256Hex(file.bytes),
-        pdfRenderer: pdfMakerOf(file.bytes),
-        // Held until the import was measured (BER-151): the next upload's check sees it.
-        reservedBytes: file.bytes.byteLength,
-      });
-      if (ready && pictures) await insertReadySlides(tx, deckId, revisionId, ready, pictures);
-      const [deck] = await tx
-        .update(decks)
-        .set({ currentRevisionId: revisionId })
-        .where(eq(decks.id, deckId))
-        .returning();
-      return deck;
-    })
-    .catch(async (error: unknown) => {
-      await deps.storage.deletePrefix(blobKeys.deckPrefix(deckId));
-      throw error;
-    });
-  if (!row) throw new Error('Deck insert returned no row');
-
-  // Nothing to import: measured now, which ends the reservation as an import's end would.
-  if (ready) await remeasureDeck(deps, deckId);
-  else deps.queue.enqueue({ deckId, revisionId });
-  return toDeckDto(deps.db, row, {
-    access: { kind: 'user', userId: ownerId, roles: await rolesOf(deps.db, ownerId) },
-  });
 }
 
 /** Deletes the deck with everything in it, files included (BER-121). */

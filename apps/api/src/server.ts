@@ -1,7 +1,6 @@
 import { serve } from '@hono/node-server';
 import { eq } from 'drizzle-orm';
 import { createApp } from './app';
-import { LiveTexts } from './realtime/live-texts';
 import { BackgroundWork } from './background-work';
 import { MicrosoftLogin } from './auth/microsoft';
 import { OidcClient } from './auth/oidc';
@@ -12,22 +11,8 @@ import { syncPlatformKeys } from './services/platform-keys';
 import { moveAgentChats } from './db/move-agent-chats';
 import { GUARDED_EXIT_CODE, holdData } from './desktop-apps';
 import { users } from './db/schema';
-import { releaseRunningImportAttempts } from './import/attempts';
-import { findInterruptedImports, importDeck } from './import/import-deck';
-import { BlankDecks } from './import/ready-blank';
 import { configurePdfJobs, stopPdfJobs, warmPdfWorker } from './import/pdf-jobs';
-import {
-  importJobKey,
-  importJobPriority,
-  InProcessQueue,
-  isUrgentImportJob,
-  type ImportJob,
-} from './import/queue';
-import { RenderProgress } from './import/render-progress';
-import { scheduleFileAuthorBackfill } from './import/file-author-backfill';
-import { scheduleRerenderBackfill } from './import/rerender';
 import { consoleLogger as log } from './logger';
-import { LiveHub } from './realtime/live-hub';
 import { createMailer } from './mail/mailer';
 import {
   backfillContentEncryption,
@@ -37,26 +22,17 @@ import {
 import { upsertUser } from './services/users';
 import { retireFileConnections } from './services/retired-connections';
 import { backfillPageNodes } from './services/cloud/pages-backfill';
-import { backfillMasterColors } from './services/workspace-masters';
-import { documentPdfOf } from './services/plain-pages';
 import { placeOlderDecks } from './services/deck-places';
 import { backfillDeckFilesBytes } from './services/workspace-storage';
 import { ensurePersonalWorkspace } from './services/workspaces';
-import { createSourceAdapters } from './sources/source-adapter';
 import { openBlobStores } from './storage/stores';
 import type { AppDeps } from './deps';
-import { deckFontAdopter } from './services/deck-fonts';
-import { allowOwn, createRenderer, findRenderChrome } from './render';
-import { serveDocumentRender } from './services/document-pages';
-import { eigenBlankPicture, eigenImportPages, serveRender } from './services/eigen-slides';
 import { sendDueMail, syncAllMail } from './services/mail';
 import { sendDueScheduled } from './services/sender-scheduled';
 import { runDueCloudAgents, runWatchingCloudAgents } from './services/cloud-agents';
 import { RetentionSweeper } from './services/retention';
-import { resumeTranscripts } from './services/transcripts';
 import { DocumentLive } from './services/documents';
 import { closeOpenPages } from './routes/documents';
-import { SyncService } from './sync/sync-service';
 import { adoptOldEnvNames } from './env-names';
 
 async function main(): Promise<void> {
@@ -118,92 +94,11 @@ async function main(): Promise<void> {
     log.info('Microsoft login is not configured (MS_CLIENT_ID/MS_CLIENT_SECRET).');
   }
 
-  const sources = createSourceAdapters({ config, log });
   // PDFs are read in worker threads, cut off after this long (plus a second per page).
   configurePdfJobs({ timeoutMs: config.pdfTimeoutMs });
-  // … one of them started ahead, so the first edit finds pdf.js loaded.
+  // … one of them started ahead, so the first thumbnail finds pdf.js loaded.
   warmPdfWorker();
-  // The server Chrome: pages open on the first job, none before. Its slide pictures and PDFs
-  // (services/eigen-slides.ts) are answered in-process – bundle, the file's pictures, signed blobs,
-  // office fonts – no cookie, no request over the network; this server's fonts and pictures by
-  // URL stay reachable over loopback (render/network.ts).
-  const internalHost =
-    !config.host || config.host === '0.0.0.0' || config.host === '::'
-      ? '127.0.0.1'
-      : config.host.includes(':')
-        ? `[${config.host}]`
-        : config.host;
-  const ownOrigin = `http://${internalHost}:${config.port}`;
-  let serveDeps: AppDeps | null = null;
-  const renderer =
-    (config.renderWorkers ?? 0) > 0
-      ? createRenderer({
-          size: config.renderWorkers!,
-          executablePath: findRenderChrome(config.renderChromePath),
-          electron: config.renderElectron,
-          network: {
-            allow: allowOwn(ownOrigin, ['/fonts/', '/api/decks/']),
-            // Set below once the server's deps exist. Writer's print pages first (their own
-            // paths), the slides' and the office fonts after.
-            serve: async (url) =>
-              (await serveDocumentRender(url)) ?? (serveDeps ? serveRender(serveDeps, url) : null),
-          },
-          log,
-        })
-      : null;
-  const renderProgress = new RenderProgress();
-  // Before the imports: a re-render deletes the pictures it replaced a while later.
   const background = new BackgroundWork();
-  // Live before the imports: a synced revision is written into the texts typed in together.
-  const live = new LiveHub();
-  const liveTexts = new LiveTexts(live);
-  const queue: InProcessQueue<ImportJob> = new InProcessQueue<ImportJob>(
-    (job) =>
-      importDeck(
-        {
-          db,
-          storage,
-          clock,
-          log,
-          renderProgress,
-          liveTexts,
-          // A first import opens on SVG previews; the server Chrome's pictures follow as a job.
-          queue,
-          background,
-          // An ODP's pictures by the server Chrome, once the server's deps exist.
-          eigenPages: (deck, revision, odp, options) =>
-            serveDeps
-              ? eigenImportPages(serveDeps, deck, revision, odp, options)
-              : Promise.resolve(new Map()),
-          // Fonts an ODP brings along become its workspace's, before it is drawn.
-          adoptFonts: deckFontAdopter({
-            db,
-            storage,
-            log,
-            config,
-            clock,
-            queue,
-            rendering: { progress: renderProgress },
-          }),
-        },
-        job,
-      ),
-    log,
-    {
-      priority: importJobPriority,
-      key: importJobKey,
-      urgent: isUrgentImportJob,
-      concurrency: config.importWorkers,
-    },
-  );
-  for (const job of await findInterruptedImports(db)) {
-    log.info(`Resuming interrupted ${job.kind ?? 'initial'} import of deck ${job.deckId}`);
-    queue.enqueue(job);
-  }
-  // Decks imported before a better renderer was available: once per revision, in the background.
-  if (renderer) scheduleRerenderBackfill({ db, queue, progress: renderProgress, log });
-
-  scheduleFileAuthorBackfill({ db, storage, log });
   // Google Drive and OneDrive are gone: their stored grants are revoked and deleted once.
   retireFileConnections({ db, secret: config.secret, log }).catch((error: unknown) =>
     log.error('Retiring the Google and Microsoft file connections failed', error),
@@ -211,10 +106,6 @@ async function main(): Promise<void> {
   // Decks from before storage counted per workspace (BER-151) get measured once.
   backfillDeckFilesBytes({ db, storage, log }).catch((error: unknown) =>
     log.error('Measuring the storage of older decks failed', error),
-  );
-  // Designs uploaded before their theme's colours were read get them once (Bibliothek → Farben).
-  backfillMasterColors({ db, storage, log }).catch((error: unknown) =>
-    log.error('Reading the colours of older designs failed', error),
   );
   // Pages from before they belonged to „Seiten“ leave the files' lists once (`cloud_nodes.app`).
   backfillPageNodes({ db, storage, log }).catch((error: unknown) =>
@@ -229,50 +120,23 @@ async function main(): Promise<void> {
     log.error('Encrypting content stored before encryption at rest failed', error),
   );
 
-  const documentPdf = documentPdfOf({ renderer, log });
-  const sync = new SyncService({
-    db,
-    storage,
-    sources,
-    queue,
-    clock,
-    log,
-    documentPdf,
-  });
-  // Drawn once ahead: „Neue Präsentation“ opens at once.
-  const blankDecks = new BlankDecks({
-    clock,
-    log,
-    eigenBlank: (odp) => (serveDeps ? eigenBlankPicture(serveDeps, odp) : Promise.resolve(null)),
-  });
   const deps: AppDeps = {
     config,
     db,
     storage,
     media,
-    queue,
-    sources,
     microsoft,
     clock,
     log,
-    sync,
-    rendering: { progress: renderProgress },
-    blankDecks,
-    documentPdf,
     oidc,
     google,
     mailer,
-    live,
-    liveTexts,
     documentLive: new DocumentLive(),
     background,
-    renderer,
     ownerId: owner?.id ?? null,
   };
-  serveDeps = deps;
   // On a platform its keys are the only ones (models through its gateway), as it gives them now.
   await syncPlatformKeys(deps);
-  blankDecks.warm();
   // Presentations and their folders from before Cloud get their place there, once.
   placeOlderDecks(deps)
     .then((count) => count > 0 && log.info(`${count} older presentations got their place`))
@@ -338,8 +202,6 @@ async function main(): Promise<void> {
       });
   }, 5_000);
   scheduledClock.unref?.();
-  // Recordings a stopped server left without their transcript.
-  await resumeTranscripts(deps);
   const server = serve(
     { fetch: app.fetch, port: config.port, ...(config.host && { hostname: config.host }) },
     (info) => {
@@ -360,29 +222,19 @@ async function main(): Promise<void> {
     clearInterval(mailClock);
     clearInterval(outboxClock);
     clearInterval(scheduledClock);
-    void renderer?.close();
-    // PDF workers too: their imports resume on the next start.
     stopPdfJobs();
-    // A running import is cut off, not crashed: its run must not count towards giving up.
-    const imports = releaseRunningImportAttempts(db).catch((error: unknown) =>
-      log.error('Could not release the running imports', error),
-    );
     // Open pages: what was typed into their files, their shared documents kept.
     const pages = closeOpenPages().catch((error: unknown) =>
       log.error('Could not write the open pages', error),
     );
-    // Open viewers hold a live stream each, which would keep `close` from ever finishing; the
-    // browsers reconnect once the server is back.
-    live.closeAll();
     let exiting = false;
     const exit = async () => {
       if (exiting) return;
       exiting = true;
-      // Interrupted imports are picked up again on the next start. PGlite must be closed cleanly
-      // or it runs crash recovery on the next start – after the work behind answers that still
-      // writes to it (an edit's sharper pictures) – but never wait for it forever.
+      // PGlite must be closed cleanly or it runs crash recovery on the next start – after the
+      // work behind answers that still writes to it – but never wait for it forever.
       await Promise.race([
-        Promise.all([imports, pages, background.idle()])
+        Promise.all([pages, background.idle()])
           .then(() => database.close())
           .catch((error: unknown) => log.error('Closing the database failed', error)),
         new Promise((resolve) => setTimeout(resolve, 3_000).unref()),

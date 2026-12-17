@@ -84,7 +84,6 @@ import {
   TASK_CONTRACT_NAMES,
   TASK_CONTRACT_TOOLS,
 } from './task-contract-tools';
-import { deckPlaces, followArea, followMoved, followShares } from './deck-places';
 import {
   changeSchema,
   documentForPrompt,
@@ -1344,9 +1343,6 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
           })),
         );
       }
-      // Its presentations are seen by whom it says now.
-      if (input.people_only !== undefined || input.members !== undefined)
-        await followArea(deps, area.id);
       return `Now: ${areaLine(area)}.`;
     }
     case 'file_details': {
@@ -1392,8 +1388,6 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
       if (person.id === userId) throw new ToolChatError('That is the person themselves.');
       const role = input.role ?? 'view';
       await createShare(deps, userId, node.id, { userId: person.id, role });
-      // A presentation's file: the presentation is open to exactly those it is shared with.
-      await followShares(deps, node.id);
       return `Shared „${node.name}“ with ${person.name} (${role}).`;
     }
     case 'unshare_file': {
@@ -1404,7 +1398,6 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
       const share = shares.find((each) => each.user?.id === person.id);
       if (!share) return `„${node.name}“ is not shared with ${person.name}.`;
       await removeShare(deps, userId, share.id);
-      await followShares(deps, node.id);
       return `„${node.name}“ is no longer shared with ${person.name}.`;
     }
     case 'list_deleted': {
@@ -1426,10 +1419,7 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
         const loaded = await loadNode(deps, userId, each, 'view', { deleted: true });
         within(call, loaded.node.workspaceId, each);
       }
-      const before = await deckPlaces(deps.db, items);
       const result = await restoreNodes(deps, userId, items);
-      // Their folder may be gone, and they lie at the top of their area now.
-      await followMoved(deps, result.nodes, userId, before);
       return [
         `Back: ${result.nodes.length}${result.nodes.length ? ` (${result.nodes.map((node) => `„${node.name}“`).join(', ')})` : ''}.`,
         ...result.skipped.map((each) => `Not „${each.name}“: ${each.reason}`),

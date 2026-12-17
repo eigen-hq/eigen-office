@@ -7,27 +7,17 @@ import type { SsoNetwork } from './auth/workspace-sso';
 import type { Clock } from './clock';
 import type { Config } from './config';
 import type { Database } from './db/client';
-import type { ImportJob, JobQueue } from './import/queue';
-import type { RenderProgress } from './import/render-progress';
-import type { DocumentToPdf } from './import/conversion';
 import type { Logger } from './logger';
 import type { Mailer } from './mail/mailer';
-import type { LiveHub } from './realtime/live-hub';
-import type { LiveTexts } from './realtime/live-texts';
 import type { WorkspacePresence } from './realtime/workspace-presence';
-import type { SourceAdapters } from './sources/source-adapter';
-import type { CutOutSource } from './services/cut-outs';
 import type { DocumentLive } from './services/documents';
 import type { StockPhotoSource } from './services/stock-photos';
 import type { BlobStorage } from './storage/blob-storage';
 import type { DkimDns } from './mail/dkim';
 import type { MailServers } from './mail/servers';
 import type { SenderLogoNetwork } from './services/mail-logos';
-import type { BlankDecks } from './import/ready-blank';
-import type { SyncService } from './sync/sync-service';
 import type { MailAccountRow } from './db/schema';
 import type { CalendarSource } from './services/calendar/remote';
-import type { Renderer } from './render';
 
 /** Everything the HTTP layer depends on; injected so tests can build an app in memory. */
 export interface AppDeps {
@@ -36,45 +26,20 @@ export interface AppDeps {
   storage: BlobStorage;
   /** Voice and video recordings (BER-116), a store of their own (`MEDIA_DIR`, later R2). */
   media: BlobStorage;
-  queue: JobQueue<ImportJob>;
-  sources: SourceAdapters;
   /** "Weiter mit Microsoft" (BER-129). */
   microsoft: MicrosoftLogin;
   clock: Clock;
   log: Logger;
-  /** Presence, live cursors and live comments (BER-104); `createApp` makes one when absent. */
-  live?: LiveHub;
-  /** Who has a text document open (Writer); `createApp` makes one when absent. */
+  /** Who has a page open; `createApp` makes one when absent. */
   documentLive?: DocumentLive;
-  /**
-   * Texts typed in together (the live editor); `createApp` makes them. A step that changes a
-   * text being typed in writes the change into it (`commitStep`).
-   */
-  liveTexts?: LiveTexts;
   /** Who of a workspace is online (the header's avatars); `createApp` makes one when absent. */
   presence?: WorkspacePresence;
   /**
-   * Work after the answer (an edit's slides drawn sharper, its old pictures deleted), kept count
-   * of so whoever ends the server waits for it: the server before it closes the database, tests
-   * before removing their files. Absent → it runs untracked.
+   * Work after the answer (pictures deleted, a call kept), kept count of so whoever ends the
+   * server waits for it: the server before it closes the database, tests before removing their
+   * files. Absent → it runs untracked.
    */
   background?: BackgroundWork;
-  /**
-   * The server Chrome (`render/`, RENDER_WORKERS): slide images and PDFs from the render bundle,
-   * text files as PDFs; absent → none (SVG previews only).
-   */
-  renderer?: Renderer | null;
-  /** Automatic updates of link-imported decks (BER-107). */
-  sync: SyncService;
-  /** The progress of background re-renders of slide images (`GET /decks/:id/status`). */
-  rendering?: { progress: RenderProgress };
-  /** The blank slide drawn ahead: „Neue Präsentation“ is ready at once. Absent → imported. */
-  blankDecks?: BlankDecks;
-  /**
-   * Text files as PDFs (`documentPdfOf`); absent → the server Chrome prints them, without it none
-   * of those. Tests inject a fake.
-   */
-  documentPdf?: DocumentToPdf | null;
   /** Generic OpenID Connect login (BER-129); `null` when OIDC_ISSUER is not set. */
   oidc: OidcClient | null;
   /** "Weiter mit Google" – the OIDC client against accounts.google.com; `null` without GOOGLE_*. */
@@ -112,8 +77,6 @@ export interface AppDeps {
   senderLogos?: SenderLogoNetwork;
   /** The web for the cards of links in messages; absent → the real one (tests: fakes). */
   linkPreviews?: Pick<SenderLogoNetwork, 'fetch' | 'lookup'>;
-  /** rembg; absent → the real one with `config.rembg` (tests inject a fake). */
-  cutOuts?: CutOutSource;
   /** Invitation mails; without SMTP a `DevMailer` in development, else a `NullMailer`. */
   mailer: Mailer;
   /**

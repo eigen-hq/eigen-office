@@ -1,29 +1,17 @@
-import { and, eq, inArray } from 'drizzle-orm';
 import {
   PROVIDER_LABELS,
   stockPhotoUrl,
-  type ImageCredit,
   type PhotoProvider,
   type StockOrientation,
   type StockPhoto,
-  type UploadedEditImage,
-  type Viewer,
   STOCK_PAGE_SIZE,
   STOCK_PAGES,
 } from '@slider/shared';
-import {
-  aiProposals,
-  comments,
-  decks,
-  type AiSlideChange,
-  type StockPhotoRecord,
-} from '../db/schema';
+import { type StockPhotoRecord } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, notFound } from '../http/errors';
 import { readBodyCapped } from '../sources/safe-fetch';
 // From the modules, not `./edits`: its edit state asks this one whether photos can be searched.
-import { storeEditImage } from './edits/images';
-import { editTarget } from './edits/target';
 import { effectiveKey, markKeyRefused } from './integration-keys';
 
 /*
@@ -511,17 +499,6 @@ export function photoBytes(
     : fetchPicture(url, photo.credit.source === 'pexels' ? PEXELS_IMAGE_HOST : IMAGE_HOST);
 }
 
-export async function fetchPhoto(
-  deps: AppDeps,
-  deckId: string,
-  photo: StockPhotoRecord,
-  aspect: number | null,
-): Promise<UploadedEditImage & { bytes: Uint8Array; mediaType: string; credit: ImageCredit }> {
-  const bytes = await photoBytes(deps, photo, aspect);
-  const stored = await storeEditImage(deps, deckId, bytes, photo.credit);
-  return { ...stored, bytes, credit: photo.credit };
-}
-
 /**
  * Tells Unsplash a photo was used – with the workspace's Unsplash key, if it still searches
  * there; a failure only costs the count, never the edit.
@@ -542,109 +519,4 @@ export async function trackPhoto(
 
 // ── The editor ───────────────────────────────────────────────────────────
 
-/** `GET /decks/:id/stock/photos` – for who may edit the deck; without a query, photos at random. */
-export async function searchForDeck(
-  deps: AppDeps,
-  viewer: Viewer,
-  deckId: string,
-  query: string,
-  orientation: StockOrientation | undefined,
-  page = 1,
-): Promise<StockPhoto[]> {
-  const { deck } = await editTarget(deps, viewer, deckId);
-  // Nothing typed in a workspace without a photo source: nothing to show – no error, as before
-  // photos at random came (the editor asks before anything is typed).
-  if (!query.trim() && !(await photoSource(deps, deck.workspaceId))) return [];
-  return photosForGrid(deps, deck.workspaceId, query, orientation, page);
-}
-
-/** `POST /decks/:id/stock/photos/:photoId`: a person picked it – it is used, Unsplash hears. */
-export async function pickPhoto(
-  deps: AppDeps,
-  viewer: Viewer,
-  deckId: string,
-  photoId: string,
-  aspect: number | null,
-): Promise<UploadedEditImage> {
-  const { deck } = await editTarget(deps, viewer, deckId);
-  const photo = await findPhoto(deps, deck.workspaceId, photoId);
-  const { imageId, width, height } = await fetchPhoto(deps, deck.id, photo, aspect);
-  await trackPhoto(deps, deck.workspaceId, photo);
-  return { imageId, width, height };
-}
-
 // ── The AI's photos ──────────────────────────────────────────────────────
-
-/**
- * {@link reportChosenPhotos} after the answer: Unsplash's latency (up to its timeout per photo)
- * never holds up a save, a download or marking a thread done.
- */
-export function reportChosenPhotosLater(
-  deps: AppDeps,
-  deckId: string,
-  options: { rootCommentId?: string } = {},
-): void {
-  void reportChosenPhotos(deps, deckId, options).catch((error: unknown) =>
-    deps.log.warn(`Unsplash downloads of deck ${deckId} not reported`, error),
-  );
-}
-
-/**
- * Reports the photos the AI put in that are still unreported – of the deck's applied changes,
- * or only of those asked from the thread of `rootCommentId` – now that a person settled on them.
- */
-export async function reportChosenPhotos(
-  deps: AppDeps,
-  deckId: string,
-  { rootCommentId }: { rootCommentId?: string } = {},
-): Promise<void> {
-  const [deck] = await deps.db
-    .select({ workspaceId: decks.workspaceId })
-    .from(decks)
-    .where(eq(decks.id, deckId));
-  const source = deck && (await photoSource(deps, deck.workspaceId));
-  if (!deck || source?.provider !== 'unsplash') return;
-  let commentIds: string[] | null = null;
-  if (rootCommentId) {
-    const thread = await deps.db
-      .select({ id: comments.id })
-      .from(comments)
-      .where(and(eq(comments.deckId, deckId), eq(comments.parentId, rootCommentId)));
-    commentIds = [rootCommentId, ...thread.map((row) => row.id)];
-  }
-  const rows = await deps.db
-    .select({ id: aiProposals.id, changes: aiProposals.changes, updatedAt: aiProposals.updatedAt })
-    .from(aiProposals)
-    .where(
-      and(
-        eq(aiProposals.deckId, deckId),
-        eq(aiProposals.status, 'applied'),
-        ...(commentIds ? [inArray(aiProposals.commentId, commentIds)] : []),
-      ),
-    );
-  for (const row of rows) {
-    const due: StockPhotoRecord[] = [];
-    const changes: AiSlideChange[] = [];
-    for (const change of row.changes) {
-      const stock = change.stock;
-      const chosen = stock?.candidates.find((photo) => photo.id === stock.chosenId);
-      if (stock && chosen && !stock.reported.includes(chosen.id)) {
-        due.push(chosen);
-        changes.push({ ...change, stock: { ...stock, reported: [...stock.reported, chosen.id] } });
-      } else {
-        changes.push(change);
-      }
-    }
-    if (due.length === 0) continue;
-    // Marked first, and only if the row is as read (`changes` is encrypted, so its time tells):
-    // each photo is reported once.
-    const updatedAt = new Date(Math.max(deps.clock.now().getTime(), row.updatedAt.getTime() + 1));
-    const claimed = await deps.db
-      .update(aiProposals)
-      .set({ changes, updatedAt })
-      .where(and(eq(aiProposals.id, row.id), eq(aiProposals.updatedAt, row.updatedAt)))
-      .returning({ id: aiProposals.id });
-    if (claimed.length === 0) continue;
-    for (const photo of due) await trackPhoto(deps, deck.workspaceId, photo);
-  }
-}

@@ -18,7 +18,7 @@ import {
 import { requireOwner } from '../auth/access';
 import { runInBackground } from '../background-work';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
-import { decks, users, type UserRow } from '../db/schema';
+import { users, type UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import type { WorkspacePresence } from '../realtime/workspace-presence';
 import { ApiError, badRequest, fileTooLarge } from '../http/errors';
@@ -241,15 +241,6 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
         );
         const removedId = c.req.param('userId');
         presence.forget(c.req.param('id'), removedId);
-        // Their open decks stop streaming now, not only at the stream's next access check.
-        if (deps.live) {
-          const workspaceDecks = await deps.db
-            .select({ id: decks.id })
-            .from(decks)
-            .where(eq(decks.workspaceId, c.req.param('id')));
-          for (const deck of workspaceDecks)
-            deps.live.evict(deck.id, (authorId) => authorId !== removedId);
-        }
         await deleteDeckFiles(deps, removal.deletedDeckIds);
         await deleteBlobs(deps, mailBlobs(removal.deletedMailAccountIds));
         await deleteAttachments(deps, removal.deletedAttachments);

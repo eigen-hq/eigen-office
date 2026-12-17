@@ -7,12 +7,7 @@ import { openText, SEALED_PREFIX, sealText } from '../src/crypto/content-crypto'
 import { sodium } from '../src/crypto/sodium';
 import { dataKeyFromBytes, generateDataKey, loadDataKey } from '../src/crypto/data-key';
 import { adoptOldEnvNames } from '../src/env-names';
-import {
-  comments,
-  decks,
-  instanceSettings,
-  slideVersions,
-} from '../src/db/schema';
+import { comments, decks, instanceSettings, slideVersions } from '../src/db/schema';
 import { silentLogger } from '../src/logger';
 import {
   backfillContentEncryption,
@@ -194,9 +189,7 @@ describe('EncryptedBlobStorage', () => {
     await store().put('decks/a/r/source.odp', data);
     await plain.put('decks/b/r/source.odp', (await plain.get('decks/a/r/source.odp'))!);
     await expect(store().get('decks/b/r/source.odp')).rejects.toThrow(/another key/);
-    await expect(read(await store().stream('decks/b/r/source.odp'))).rejects.toThrow(
-      /another key/,
-    );
+    await expect(read(await store().stream('decks/b/r/source.odp'))).rejects.toThrow(/another key/);
     expect(await store().get('decks/a/r/source.odp')).toEqual(data);
   });
 
@@ -261,11 +254,21 @@ describe('encrypted columns', () => {
           { id: '1', name: 'Titel', bbox: { x: 0, y: 0, w: 1, h: 1 }, text: 'Umsatzziel 2027' },
         ],
       });
-      const response = await ctx.request(`/api/decks/${deck.deckId}/comments`, {
-        method: 'POST',
-        json: pinComment(deck.slideIds[0]!, 'Zahl stimmt nicht'),
+      const author = {
+        id: ctx.ownerId,
+        name: 'Robert Hofmann',
+        type: 'owner',
+        color: 'red',
+      } as const;
+      await ctx.deps.db.insert(comments).values({
+        id: crypto.randomUUID(),
+        deckId: deck.deckId,
+        slideId: deck.slideIds[0]!,
+        author,
+        body: 'Zahl stimmt nicht',
+        anchor: pinComment(deck.slideIds[0]!).anchor,
+        source: 'app',
       });
-      expect(response.status).toBe(201);
 
       const [comment] = await ctx.deps.db
         .select({ raw: sql<string>`${comments.body}`, body: comments.body })
@@ -295,11 +298,6 @@ describe('encrypted columns', () => {
       expect(version?.text).not.toContain('Umsatzziel');
       expect(version?.shapes[0]?.text).toBe('Umsatzziel 2027');
 
-      const list = (await (await ctx.request(`/api/decks/${deck.deckId}/comments`)).json()) as {
-        body: string;
-      }[];
-      expect(list.map((c) => c.body)).toEqual(['Zahl stimmt nicht']);
-
       // Bound to its column: copied into another one it does not open.
       await ctx.deps.db.execute(
         sql`update ${decks} set file_name = title where id = ${deck.deckId}`,
@@ -323,27 +321,29 @@ describe('encrypted columns', () => {
         .set({ sourceUrl: 'https://firma.sharepoint.com/Doc.aspx?file=Geheimprojekt.odp' })
         .where(eq(decks.id, deck.deckId));
       const rect = { x: 0.1, y: 0.2, w: 0.3, h: 0.1 };
-      const post = (body: string) =>
-        ctx.request(`/api/decks/${deck.deckId}/comments`, {
-          method: 'POST',
-          json: {
-            slideId: deck.slideIds[0]!,
-            body,
-            anchor: { type: 'rect', rect, shapeRef: null },
-            strokes: [{ tool: 'text', color: 'red', ...rect, text: 'Logo größer', fontSize: 0.04 }],
-          },
+      const author = {
+        id: ctx.ownerId,
+        name: 'Robert Hofmann',
+        type: 'owner',
+        color: 'red',
+      } as const;
+      const post = (body: string, strokes: boolean, at: number) =>
+        ctx.deps.db.insert(comments).values({
+          id: crypto.randomUUID(),
+          deckId: deck.deckId,
+          slideId: deck.slideIds[0]!,
+          author,
+          body,
+          anchor: { type: 'rect', rect, shapeRef: null },
+          strokes: strokes
+            ? [{ tool: 'text', color: 'red', ...rect, text: 'Logo größer', fontSize: 0.04 }]
+            : [],
+          source: 'app',
+          createdAt: new Date(at),
         });
-      expect((await post('Logo größer')).status).toBe(201);
-      // Without a comment text: the sticker's text is the comment's, an open comment too.
-      expect((await post('')).status).toBe(201);
-      expect(
-        (
-          await ctx.request(`/api/decks/${deck.deckId}/comments`, {
-            method: 'POST',
-            json: pinComment(deck.slideIds[0]!, 'Ohne Zeichnung'),
-          })
-        ).status,
-      ).toBe(201);
+      await post('Logo größer', true, 1);
+      await post('Logo größer', true, 2);
+      await post('Ohne Zeichnung', false, 3);
 
       const rows = await ctx.deps.db
         .select({ raw: sql<string>`${comments.strokes}::text`, strokes: comments.strokes })
@@ -353,19 +353,6 @@ describe('encrypted columns', () => {
       expect(rows.some((row) => row.raw.includes('Logo'))).toBe(false);
       expect(rows[2]?.raw).toBe('[]');
       expect(rows[0]?.strokes[0]).toMatchObject({ tool: 'text', text: 'Logo größer' });
-
-      const list = (await (await ctx.request(`/api/decks/${deck.deckId}/comments`)).json()) as {
-        strokes: { text?: string }[];
-      }[];
-      expect(list.map((c) => c.strokes[0]?.text ?? null)).toEqual([
-        'Logo größer',
-        'Logo größer',
-        null,
-      ]);
-      const card = (await (await ctx.request(`/api/decks/${deck.deckId}`)).json()) as {
-        openCommentCount: number;
-      };
-      expect(card.openCommentCount).toBe(3);
 
       const [row] = await ctx.deps.db
         .select({ raw: sql<string>`${decks.sourceUrl}`, sourceUrl: decks.sourceUrl })
@@ -448,9 +435,14 @@ describe('backfill', () => {
       await ctx.deps.db.execute(
         sql`update ${decks} set title = ${sealTextV1('Altes Deck', TEST_DATA_KEY)}, file_name = 'alt.odp', source_url = 'https://example.com/alt.odp' where id = ${deck.deckId}`,
       );
-      await ctx.request(`/api/decks/${deck.deckId}/comments`, {
-        method: 'POST',
-        json: pinComment(deck.slideIds[0]!, 'Alt'),
+      await ctx.deps.db.insert(comments).values({
+        id: crypto.randomUUID(),
+        deckId: deck.deckId,
+        slideId: deck.slideIds[0]!,
+        author: { id: ctx.ownerId, name: 'Robert Hofmann', type: 'owner', color: 'red' },
+        body: 'Alt',
+        anchor: pinComment(deck.slideIds[0]!).anchor,
+        source: 'app',
       });
       await ctx.deps.db.execute(
         sql`update ${comments} set body = ${sealTextUnbound('Alter Kommentar')}`,

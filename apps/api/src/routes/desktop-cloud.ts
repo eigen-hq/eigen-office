@@ -2,7 +2,6 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Hono } from 'hono';
 import {
   cloudFinishInputSchema,
-  cloudKeepInputSchema,
   cloudStartInputSchema,
   desktopTokenSchema,
   PRODUCT_COMPOUND,
@@ -22,7 +21,7 @@ import { CloudSync } from '../services/cloud-sync';
  * The desktop's local server signs in to a Slider server for its one person (BER-201, see
  * `@slider/shared` desktop.ts and routes/desktop-login.ts on the server's side). The session
  * token is kept sealed with the data key in `<dataDir>/cloud.json`; the web app never sees it.
- * Signed in, the account's holdings are kept here as copies (`services/cloud-sync`).
+ * Signed in, the account's workspaces are kept beside this machine's (`services/cloud-sync`).
  */
 
 /** A sign-in started and not finished is forgotten after this. */
@@ -58,7 +57,6 @@ export function desktopCloudRoutes(deps: AppDeps) {
     server: sync.server,
     account: sync.stored()?.account ?? null,
     sync: sync.syncStatus(),
-    cloudDecks: sync.cloudDecks(),
   });
 
   const call = (server: string, route: string, body: unknown) =>
@@ -98,12 +96,6 @@ export function desktopCloudRoutes(deps: AppDeps) {
       /** A pass now (the account menu, tests); answers once it is done. */
       .post('/desktop/cloud/sync', async (c) => {
         await sync.run();
-        return c.json<CloudStatus>(status());
-      })
-      /** „Auf diesem Gerät behalten“ for one of the account's decks brought here. */
-      .put('/desktop/cloud/decks/:deckId/keep', async (c) => {
-        const { keep } = await readJson(c, cloudKeepInputSchema);
-        sync.setKeep(c.req.param('deckId'), keep);
         return c.json<CloudStatus>(status());
       })
       .post('/desktop/cloud/start', async (c) => {

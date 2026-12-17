@@ -113,9 +113,7 @@ export function meRoutes(deps: AppDeps) {
         if (companion !== undefined) await setCompanion(deps.db, viewer.author.id, companion);
         await setContact(deps.db, viewer.author.id, { phone, birthday });
         if (name && name !== viewer.author.name) {
-          const renamed = await updateViewerName(deps.db, viewer, name);
-          viewer = renamed.viewer;
-          for (const deckId of renamed.deckIds) deps.live?.commentsChanged(deckId);
+          viewer = (await updateViewerName(deps.db, viewer, name)).viewer;
         }
         return c.json<MeResponse>(await meResponse(deps, c, viewer));
       })

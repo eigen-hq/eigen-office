@@ -136,7 +136,6 @@ import {
 import { asAgent } from './cloud/events';
 import { knownZone, nextRun } from './cloud-agent-repeat';
 import { runs, runsOf, tagChatId, type Run, type Waiting } from './cloud-agent-runs';
-import { deckPlaces, fileIdsToMove, followMoved, setDeckAccess } from './deck-places';
 import { deleteDeck, trashDeck } from './decks';
 import { callModelConnection, workspaceAiConnection } from './integration-keys';
 import { atLeast } from './workspaces/roles';
@@ -2157,9 +2156,7 @@ async function runDeskTool(
       const input = INPUTS.move.parse(raw);
       const at = await placeOf(input);
       const nodes = [];
-      // A presentation is moved by its own id too: its file is what moves.
-      const items = await fileIdsToMove(deps, viewer, workspaceId, input.items).catch(refused);
-      for (const each of items) nodes.push(await theirs(each));
+      for (const each of input.items) nodes.push(await theirs(each));
       room(nodes.length);
       for (const node of nodes)
         await done(await put({ kind: 'move', name: node.name, nodeId: node.id, ...at }), {
@@ -4213,13 +4210,9 @@ async function carryOut(
       break;
     }
     case 'move': {
-      const ids = [about()];
-      const before = await deckPlaces(deps.db, ids);
-      const result = await moveNodes(deps, userId, { ids, ...(await into()) });
+      const result = await moveNodes(deps, userId, { ids: [about()], ...(await into()) });
       const [skipped] = result.skipped;
       if (skipped) throw badRequest(`„${skipped.name}“: ${skipped.reason}`);
-      // A presentation among them is seen as where it lies now, as when moved by hand.
-      await followMoved(deps, result.nodes, userId, before);
       break;
     }
     case 'rename':
@@ -4231,15 +4224,9 @@ async function carryOut(
       if (skipped) throw badRequest(`„${skipped.name}“: ${skipped.reason}`);
       break;
     }
-    case 'deck': {
-      if (!file.deckId) throw badRequest(`„${file.name}“ ist nicht mehr da.`);
-      const deck = await requireDeckAccess(deps, viewer, file.deckId, 'own');
-      // Open to the workspace: it lies in the workspace's own area.
-      await setDeckAccess(deps, viewer, deck, { restricted: false, userIds: [] });
-      break;
-    }
+    case 'deck':
     case 'deck-change':
-      // Presentations are plain files now: a changed copy from before is not carried over.
+      // Presentations are plain files now: one from before is not carried over.
       throw badRequest(`„${file.name}“ lässt sich nicht mehr übernehmen.`);
   }
   const [taken] = await deps.db
@@ -4330,10 +4317,8 @@ async function takeBack(deps: AppDeps, viewer: Viewer, file: CloudAgentFileRow) 
       await renameNode(deps, userId, about(), file.content);
       break;
     case 'move': {
-      const ids = [about()];
-      const before = await deckPlaces(deps.db, ids);
       const result = await moveNodes(deps, userId, {
-        ids,
+        ids: [about()],
         ...(undo.parentId
           ? { parentId: undo.parentId }
           : undo.areaId
@@ -4341,7 +4326,6 @@ async function takeBack(deps: AppDeps, viewer: Viewer, file: CloudAgentFileRow) 
             : {}),
       });
       went(result);
-      await followMoved(deps, result.nodes, userId, before);
       break;
     }
     case 'change': {

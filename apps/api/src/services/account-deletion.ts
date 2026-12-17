@@ -320,7 +320,6 @@ export async function deleteAccount(
       deps.log.error(`Deleting account ${userId}: workspace ${workspaceId} failed`, error),
     );
   }
-  for (const deckId of result.touched) deps.live?.commentsChanged(deckId);
   await tellNewAdmins(deps, user.name, successors === 'automatic', result.promoted);
   return true;
 }

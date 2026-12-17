@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
   createdWorkspaceInviteSchema,
-  deckSchema,
   joinPreviewSchema,
   type SenderChannel,
   type SenderHome,
@@ -29,10 +28,8 @@ import { FailingMailer, RecordingMailer } from '../src/mail/mailer';
 import { INVITE_MAILS_PER_HOUR } from '../src/routes/workspaces';
 import { removeMember } from '../src/services/workspaces/members';
 import {
-  fakeDeck,
   createReadyDeck,
   createTestContext,
-  pinComment,
   signedInUser,
   withoutWorkspace,
   type TestContext,
@@ -56,15 +53,6 @@ async function member(name: string, role: WorkspaceRole) {
     .values({ workspaceId: ctx.workspaceId, userId: person.user.id, role });
   return person;
 }
-
-const upload = (cookie: string | undefined, workspaceId?: string) => {
-  const form = new FormData();
-  form.append('file', new File([fakeDeck()], 'Neu.pdf'));
-  if (workspaceId) form.append('workspaceId', workspaceId);
-  // Like the web app: the target in the URL too, so it is checked before the file is read.
-  const query = workspaceId ? `?workspaceId=${workspaceId}` : '';
-  return ctx.request(`/api/decks/upload${query}`, { method: 'POST', body: form, cookie });
-};
 
 const invite = async (body: { email?: string; role?: string }, cookie?: string) => {
   const res = await ctx.request(`/api/workspaces/${ctx.workspaceId}/invites`, {
@@ -248,166 +236,6 @@ describe('workspaces', () => {
     ).toEqual([]);
     expect(await ctx.deps.storage.get(imageKeys[0] ?? '')).toBeNull();
     expect((await ctx.request(path)).status).toBe(404);
-  });
-});
-
-describe('deck rights by role', () => {
-  it('reviewers view and comment, members manage their own decks, admins every deck and comment', async () => {
-    const reviewer = await member('Rita', 'reviewer');
-    const memberA = await member('Mia', 'member');
-    const admin = await member('Ada', 'admin');
-    const { deckId, slideIds } = await createReadyDeck(ctx);
-    const deck = deckSchema.parse(
-      await (await ctx.request(`/api/decks/${deckId}`, { cookie: reviewer.cookie })).json(),
-    );
-    expect(deck).toMatchObject({
-      workspaceId: ctx.workspaceId,
-      permissions: { canManage: false, canEdit: false, canComment: true },
-    });
-    const comment = await ctx.request(`/api/decks/${deckId}/comments`, {
-      method: 'POST',
-      json: pinComment(slideIds[0] ?? ''),
-      cookie: reviewer.cookie,
-    });
-    expect(comment.status).toBe(201);
-    expect(
-      (
-        await ctx.request(`/api/decks/${deckId}`, {
-          method: 'PATCH',
-          json: { title: 'X' },
-          cookie: reviewer.cookie,
-        })
-      ).status,
-    ).toBe(403);
-    expect((await upload(reviewer.cookie, ctx.workspaceId)).status).toBe(403);
-
-    // Members create decks and manage their own, not other people’s.
-    const res = await upload(memberA.cookie, ctx.workspaceId);
-    expect(res.status).toBe(201);
-    const own = deckSchema.parse(await res.json());
-    expect(own).toMatchObject({
-      workspaceId: ctx.workspaceId,
-      permissions: { canManage: true, canEdit: true, canComment: true },
-    });
-    await ctx.deps.queue.idle();
-    const rename = (id: string) =>
-      ctx.request(`/api/decks/${id}`, {
-        method: 'PATCH',
-        json: { title: 'Neu' },
-        cookie: memberA.cookie,
-      });
-    expect((await rename(own.id)).status).toBe(200);
-    expect((await rename(deckId)).status).toBe(403);
-    const list = deckSchema
-      .array()
-      .parse(
-        await (
-          await ctx.request(`/api/decks?workspaceId=${ctx.workspaceId}`, { cookie: memberA.cookie })
-        ).json(),
-      );
-    expect(Object.fromEntries(list.map((d) => [d.id, d.permissions.canManage]))).toEqual({
-      [own.id]: true,
-      [deckId]: false,
-    });
-
-    // Admins manage every deck and every comment.
-    const membersComment = await json(
-      await ctx.request(`/api/decks/${deckId}/comments`, {
-        method: 'POST',
-        json: pinComment(slideIds[0] ?? ''),
-        cookie: memberA.cookie,
-      }),
-    );
-    expect(
-      (
-        await ctx.request(`/api/comments/${String(membersComment.id)}`, {
-          method: 'DELETE',
-          cookie: admin.cookie,
-        })
-      ).status,
-    ).toBe(204);
-    expect(
-      (
-        await ctx.request(`/api/decks/${own.id}`, {
-          method: 'PATCH',
-          json: { archived: true },
-          cookie: admin.cookie,
-        })
-      ).status,
-    ).toBe(200);
-
-    // Uploads without workspaceId go to the first workspace (old clients).
-    const form = new FormData();
-    form.append('file', new File([fakeDeck()], 'Alt.pdf'));
-    const old = await ctx.request('/api/decks/upload', { method: 'POST', body: form });
-    expect(old.status).toBe(201);
-    expect(deckSchema.parse(await old.json()).workspaceId).toBe(ctx.workspaceId);
-  });
-
-  it('every deck route: 404 for outsiders, managing ones 403 for reviewers and other people’s members', async () => {
-    const reviewer = await member('Rita', 'reviewer');
-    const memberA = await member('Mia', 'member');
-    const outsider = await signedInUser(ctx, { name: 'Otto', email: 'otto@example.com' });
-    const { deckId, revisionId } = await createReadyDeck(ctx);
-
-    expect(
-      (await ctx.request(`/api/decks?workspaceId=${ctx.workspaceId}`, { cookie: outsider.cookie }))
-        .status,
-    ).toBe(404);
-    expect(await (await ctx.request('/api/decks', { cookie: outsider.cookie })).json()).toEqual([]);
-    expect((await upload(outsider.cookie, ctx.workspaceId)).status).toBe(404);
-    for (const url of [
-      `/api/decks/${deckId}`,
-      `/api/decks/${deckId}/status`,
-      `/api/decks/${deckId}/revisions`,
-      `/api/decks/${deckId}/revisions/${revisionId}/diff`,
-      `/api/decks/${deckId}/deleted-slides`,
-      `/api/decks/${deckId}/media-usage`,
-      `/api/decks/${deckId}/people`,
-      `/api/decks/${deckId}/slides`,
-    ]) {
-      expect((await ctx.request(url, { cookie: outsider.cookie })).status, url).toBe(404);
-      expect((await ctx.request(url)).status, `${url} as owner`).not.toBe(404);
-    }
-
-    const newVersion = () => {
-      const form = new FormData();
-      form.append('file', new File([fakeDeck()], 'Neu.pdf'));
-      return form;
-    };
-    const routes: [string, string, () => RequestInit & { json?: unknown }][] = [
-      ['DELETE', `/api/decks/${deckId}`, () => ({})],
-      ['POST', `/api/decks/${deckId}/revisions`, () => ({ body: newVersion() })],
-      ['PATCH', `/api/decks/${deckId}`, () => ({ json: { title: 'X' } })],
-    ];
-    for (const [method, url, init] of routes) {
-      const as = async (cookie: string) =>
-        (await ctx.request(url, { method, cookie, ...init() })).status;
-      expect(await as(reviewer.cookie), `${method} ${url} as reviewer`).toBe(403);
-      expect(await as(memberA.cookie), `${method} ${url} as member`).toBe(403);
-      expect(await as(outsider.cookie), `${method} ${url} as outsider`).toBe(404);
-    }
-    // Nothing happened to the deck.
-    const deck = deckSchema.parse(await (await ctx.request(`/api/decks/${deckId}`)).json());
-    expect(deck).toMatchObject({ id: deckId, revisionNumber: 1 });
-
-    // Folders: reviewers may not rename or delete them, outsiders do not see them.
-    const created = await ctx.request(`/api/workspaces/${ctx.workspaceId}/folders`, {
-      method: 'POST',
-      json: { name: 'Vertrieb' },
-    });
-    expect(created.status).toBe(201);
-    const { id } = (await created.json()) as { id: string };
-    const renameFolder = (cookie: string) =>
-      ctx.request(`/api/folders/${id}`, { method: 'PATCH', json: { name: 'X' }, cookie });
-    const removeFolder = (cookie: string) =>
-      ctx.request(`/api/folders/${id}`, { method: 'DELETE', cookie });
-    expect((await renameFolder(reviewer.cookie)).status).toBe(403);
-    expect((await removeFolder(reviewer.cookie)).status).toBe(403);
-    expect((await renameFolder(outsider.cookie)).status).toBe(404);
-    expect((await removeFolder(outsider.cookie)).status).toBe(404);
-    expect((await renameFolder(memberA.cookie)).status).toBe(200);
-    expect((await removeFolder(memberA.cookie)).status).toBe(204);
   });
 });
 

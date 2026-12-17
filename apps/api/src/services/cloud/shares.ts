@@ -36,7 +36,6 @@ import {
 import { nodeEvents, recordEvent } from './events';
 import { versionToServe, versionsOf } from './files';
 import { nodeDto, seeShare, touchRecent } from './nodes';
-import { officePreviewable } from './pictures';
 import { folderStats, isFileRow, live, siblingsIn } from './tree';
 
 /**
@@ -383,7 +382,6 @@ export async function nodeDetail(
     events: (await nodeEvents(deps.db, node.id)).filter(
       (event) => access !== 'view' || !SHARING_EVENTS.has(event.kind),
     ),
-    officePreview: officePreviewable(deps, node.name),
   };
 }
 

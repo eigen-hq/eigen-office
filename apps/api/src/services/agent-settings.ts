@@ -144,9 +144,7 @@ export async function runSettingsTool(
   const done: string[] = [];
   let now = viewer;
   if (input.name !== undefined && input.name !== now.author.name) {
-    const renamed = await updateViewerName(deps.db, now, input.name);
-    now = renamed.viewer;
-    for (const deckId of renamed.deckIds) deps.live?.commentsChanged(deckId);
+    now = (await updateViewerName(deps.db, now, input.name)).viewer;
     done.push(`name „${input.name}“`);
   }
   if (input.color !== undefined) {

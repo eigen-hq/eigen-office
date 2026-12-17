@@ -260,12 +260,6 @@ interface Call {
    */
   orderHere: Map<string, CallHere>;
   /**
-   * Orders that change the presentation in front of who asked (`folie`): sent, they become that
-   * person's comment on the slide with Slider's AI on it (`askSliderAi`) – no agent of their own.
-   * Kept here, not on the order: the call's state goes to every tab.
-   */
-  orderOnSlide: Set<string>;
-  /**
    * Orders proposed from others' words too – someone else in the call or heard in it then: sent
    * later, even once they left, its run is not only the words of who sends it (`Waiting.foreign`).
    */
@@ -469,7 +463,6 @@ export class CallHub {
         briefed: false,
         orders: [],
         orderHere: new Map(),
-        orderOnSlide: new Set(),
         orderForeign: new Set(),
         notesAgent: null,
         joined: new Map(),
@@ -566,7 +559,6 @@ export class CallHub {
         briefed: false,
         orders: [],
         orderHere: new Map(),
-        orderOnSlide: new Set(),
         orderForeign: new Set(),
         notesAgent: null,
         joined: new Map(),
@@ -1610,18 +1602,15 @@ export class CallHub {
     const gone = drop(call.orders, dropped);
     for (const order of gone) {
       call.orderHere.delete(order.id);
-      call.orderOnSlide.delete(order.id);
       call.orderForeign.delete(order.id);
     }
     const listed = propose(
       call.orders,
       orders.filter((order) => !order.now),
-      call.orderOnSlide,
     );
     const sent = propose(
       call.orders,
       orders.filter((order) => order.now),
-      call.orderOnSlide,
     ).filter((order) => order.state === 'proposed');
     if (here) for (const order of [...listed, ...sent]) call.orderHere.set(order.id, here);
     const othersHeard =
@@ -1657,7 +1646,6 @@ export class CallHub {
       call.orders = call.orders.filter((order) => !picked.includes(order));
       for (const order of picked) {
         call.orderHere.delete(order.id);
-        call.orderOnSlide.delete(order.id);
         call.orderForeign.delete(order.id);
       }
       this.changed(call);
@@ -1695,7 +1683,6 @@ export class CallHub {
     // What was in front of who asked for it – only when they send it, with their own rights.
     const here = call.orderHere.get(order.id);
     call.orderHere.delete(order.id);
-    call.orderOnSlide.delete(order.id);
     // Others' words: proposed with them there, others still in the call, or anyone but who sends
     // it heard in it (anyone may send it with ✓ – who proposed it may have left).
     const foreign =
@@ -2265,18 +2252,9 @@ export function namedIn(waiting: readonly CallOrder[], text: string): CallOrder[
  * text – the call keeps one, not a second beside it. With one listed, a change naming another
  * title changes that one. Hands back the orders it made or changed.
  */
-export function propose(
-  orders: CallOrder[],
-  proposed: readonly ProposedOrder[],
-  /** The ids of orders that go to the slide in front (`folie`) – kept beside, never on them. */
-  onSlide?: Set<string>,
-): CallOrder[] {
+export function propose(orders: CallOrder[], proposed: readonly ProposedOrder[]): CallOrder[] {
   const touched: CallOrder[] = [];
-  for (const { replaces, now: _now, onSlide: slide, ...order } of proposed) {
-    const mark = (each: CallOrder) => {
-      if (slide) onSlide?.add(each.id);
-      else onSlide?.delete(each.id);
-    };
+  for (const { replaces, now: _now, ...order } of proposed) {
     const waiting = orders.filter((each) => each.state === 'proposed');
     const named = (title: string) => {
       const key = titleKey(title);
@@ -2289,7 +2267,6 @@ export function propose(
     if (changed) {
       changed.title = order.title;
       changed.text = order.text;
-      mark(changed);
       touched.push(changed);
       continue;
     }
@@ -2304,7 +2281,6 @@ export function propose(
       error: null,
     };
     orders.push(made);
-    mark(made);
     touched.push(made);
   }
   return touched;

@@ -697,8 +697,6 @@ export const cloudNodeDetailSchema = z.object({
     count: z.number().int(),
   }),
   events: z.array(cloudEventSchema),
-  /** The server can draw office files as a PDF (the server Chrome is there). */
-  officePreview: z.boolean(),
 });
 export type CloudNodeDetail = z.infer<typeof cloudNodeDetailSchema>;
 

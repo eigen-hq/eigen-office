@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
-import { deckSchema, integrationsSchema } from '@slider/shared';
+import { integrationsSchema } from '@slider/shared';
 import { aiUsage, instanceSettings, integrationKeys, workspaces } from '../src/db/schema';
 import {
   contextWindow,
@@ -26,7 +26,7 @@ import {
 } from '../src/services/integration-keys';
 import { syncPlatformKeys } from '../src/services/platform-keys';
 import { photoSource, searchPhotos } from '../src/services/stock-photos';
-import { createReadyDeck, createTestContext, type TestContext } from './helpers';
+import { createTestContext, type TestContext } from './helpers';
 
 let ctx: TestContext | undefined;
 /** Answers in place of the services below, when a test sets it. */
@@ -261,13 +261,9 @@ describe('a workspace’s AI keys', () => {
     }
   });
 
-  it('names the AI, and its decks show it among the participants once a key works', async () => {
+  it('names the AI', async () => {
     {
-      const { ctx, call } = await setup();
-      const { deckId } = await createReadyDeck(ctx);
-      const deckAi = async () =>
-        deckSchema.parse(await (await ctx.request(`/api/decks/${deckId}`)).json()).ai;
-      expect(await deckAi()).toEqual({ name: 'KI', available: false });
+      const { call } = await setup();
       expect(integrationsSchema.parse((await call('')).body).aiName).toBe('KI');
 
       // A name is short: it stands in the chat's field („Frag Lektor …“).
@@ -278,14 +274,13 @@ describe('a workspace’s AI keys', () => {
         method: 'POST',
         json: { kind: 'ai', provider: 'anthropic', apiKey: 'sk-ant-api03-good-AbCdEfGhIjKl' },
       });
-      expect(await deckAi()).toEqual({ name: 'Lektor', available: true });
 
       // Too long is refused; empty gives back the default.
       expect((await call('', { method: 'PATCH', json: { name: 'x'.repeat(41) } })).status).toBe(
         400,
       );
       await call('', { method: 'PATCH', json: { name: '' } });
-      expect(await deckAi()).toEqual({ name: 'KI', available: true });
+      expect(integrationsSchema.parse((await call('')).body).aiName).toBe('KI');
     }
   });
 
@@ -623,11 +618,6 @@ describe('a workspace’s AI keys', () => {
             .filter((row) => row.apiKey === 'sk-ant-api03-old-AbCdEfGhWxYz')
             .map((row) => ({ active: row.active, by: row.setByName })),
         ).toEqual([{ active: false, by: 'Alte Admin' }]);
-        // The platform's AI for every deck, whatever the policy said before.
-        const { deckId } = await createReadyDeck(context);
-        expect(
-          deckSchema.parse(await (await context.request(`/api/decks/${deckId}`)).json()).ai,
-        ).toEqual({ name: 'KI', available: true });
         // Started off the platform: its keys go, nobody else's.
         const off = { ...context.deps, config: { ...context.deps.config, platform: false } };
         await syncPlatformKeys(off);
@@ -800,9 +790,6 @@ describe('the instance’s integrations', () => {
       } = await setup({
         instanceAdmin: true,
       });
-      const { deckId } = await createReadyDeck(context);
-      const deckAi = async () =>
-        deckSchema.parse(await (await context.request(`/api/decks/${deckId}`)).json()).ai;
       const runsOn = async () =>
         (await workspaceAiConnection(context.deps, context.workspaceId)).connection?.provider;
 
@@ -813,7 +800,6 @@ describe('the instance’s integrations', () => {
         rule: { ownKeys: true, inherit: 'all' },
         inherited: { provider: 'anthropic', model: 'claude-sonnet-5-5' },
       });
-      expect(await deckAi()).toEqual({ name: 'KI', available: true });
       expect(await runsOn()).toBe('anthropic');
 
       // Its own key comes first; set inactive, the instance's applies again.
@@ -838,12 +824,10 @@ describe('the instance’s integrations', () => {
       expect((await workspaceAiConnection(context.deps, context.workspaceId)).error).toContain(
         'Instanz-Admin',
       );
-      expect(await deckAi()).toEqual({ name: 'KI', available: false });
 
       // Allowed again: its own key is back.
       await instance('/ai', { method: 'PATCH', json: { rule: { ownKeys: true, inherit: 'all' } } });
       expect(await runsOn()).toBe('gemini');
-      expect(await deckAi()).toEqual({ name: 'KI', available: true });
     }
     {
       const { call, instance, keys } = await setup({ instanceAdmin: true });

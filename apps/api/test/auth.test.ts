@@ -1,19 +1,14 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import JSZip from 'jszip';
 import {
   authProvidersSchema,
   createdWorkspaceInviteSchema,
-  deckEditStateSchema,
   DESKTOP_SECRET_HEADER,
   type AuthProviders,
   type CloudSession,
-  type CloudStatus,
-  type DeckEditState,
   type MeResponse,
 } from '@slider/shared';
 import { z } from 'zod';
@@ -61,7 +56,6 @@ import {
   type TestContext,
   withoutWorkspace,
 } from './helpers';
-import { DEMO_ODP, fakeRenderer, odpForm } from './odp-helpers';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ISSUER = 'https://sso.example.com/application/o/slider';
@@ -254,11 +248,9 @@ describe('sessions', () => {
   it('answers 401 to anonymous callers (no guests), signs in with the cookie, renews at most daily, expires and logs out', async () => {
     ctx = await createTestContext({ config: authConfig() });
     expect((await me()).status).toBe(401);
-    expect(await (await ctx.request('/api/decks')).json()).toMatchObject({
+    expect(await (await ctx.request('/api/workspaces')).json()).toMatchObject({
       error: { code: 'unauthorized' },
     });
-    const { deckId } = await createReadyDeck(ctx);
-    expect((await ctx.request(`/api/decks/${deckId}`)).status).toBe(401);
 
     // Every registered private API route must authenticate, including newly added routes.
     // Public login/contact endpoints, OAuth for AI apps and short-lived bearer-capability endpoints
@@ -297,11 +289,9 @@ describe('sessions', () => {
             ? pattern.split('|')[0]!
             : name === 'picture'
               ? '1.jpg'
-              : name === 'deckId'
-                ? deckId
-                : name === 'part'
-                  ? 'file'
-                  : '00000000-0000-4000-8000-000000000001',
+              : name === 'part'
+                ? 'file'
+                : '00000000-0000-4000-8000-000000000001',
       );
       const response = await ctx.request(url, {
         method: route.method,
@@ -364,17 +354,12 @@ describe('sessions', () => {
 
     // The desktop app signs in to this server like Figma (BER-201): its local server starts, the
     // browser asks for a code, the app trades it once with the verifier only it knows.
-    const cloud = await createTestContext({
-      config: authConfig(),
-      instanceAdmin: true,
-      renderer: await fakeRenderer(),
-    });
+    const cloud = await createTestContext({ config: authConfig(), instanceAdmin: true });
     const dataDir = await mkdtemp(path.join(tmpdir(), 'slider-desktop-'));
     let offline = false;
     const local = await createTestContext({
       // The desktop's dev login: its one person.
       config: { desktop: true, cloudUrl: 'http://cloud.test', dataDir },
-      renderer: await fakeRenderer(),
       cloudFetch: async (url, init) => {
         if (offline) throw new TypeError('fetch failed');
         // A self-hosted Slider (the same server under another address), a page that is no
@@ -387,12 +372,7 @@ describe('sessions', () => {
     });
     try {
       const status = async () => (await local.request('/api/desktop/cloud')).json();
-      expect(await status()).toEqual({
-        server: 'http://cloud.test',
-        account: null,
-        sync: null,
-        cloudDecks: {},
-      });
+      expect(await status()).toEqual({ server: 'http://cloud.test', account: null, sync: null });
       const start = async () => {
         const { url } = (await (
           await local.request('/api/desktop/cloud/start', { method: 'POST' })
@@ -405,8 +385,7 @@ describe('sessions', () => {
         };
       };
       const desktop = await signedInUser(cloud, { name: 'Dana Desk', email: 'dana@example.org' });
-      // Dana's team on the server has a deck, this machine one of its own. The server's one
-      // workspace is hers (an installation has one).
+      // Dana's team on the server. The server's one workspace is hers (an installation has one).
       await withoutWorkspace(cloud);
       const teamSpace = z.object({ id: z.string() }).parse(
         await (
@@ -417,28 +396,6 @@ describe('sessions', () => {
           })
         ).json(),
       );
-      await cloud.request(`/api/decks/upload?workspaceId=${teamSpace.id}`, {
-        method: 'POST',
-        cookie: desktop.cookie,
-        body: odpForm(DEMO_ODP, 'Team.odp'),
-      });
-      await local.request('/api/decks/upload', {
-        method: 'POST',
-        body: odpForm(DEMO_ODP, 'Hier.odp'),
-      });
-      await Promise.all([local.deps.queue.idle(), cloud.deps.queue.idle()]);
-      // This machine's file is on the server already (where its workspace goes): the upload finds
-      // it (the server dedupes bytes) – one deck on each side, not brought back as a second.
-      const [hier] = z
-        .array(z.object({ id: z.string() }))
-        .parse(await (await local.request('/api/decks')).json());
-      const hierFile = await local.request(`/api/decks/${hier!.id}/file`);
-      await cloud.request(`/api/decks/upload?workspaceId=${teamSpace.id}`, {
-        method: 'POST',
-        cookie: desktop.cookie,
-        body: odpForm(new Uint8Array(await hierFile.arrayBuffer()), 'Hier.odp'),
-      });
-      await cloud.deps.queue.idle();
       const askCode = async (challenge: string, cookie?: string) =>
         cloud.request('/api/auth/desktop/code', { method: 'POST', cookie, json: { challenge } });
       const first = await start();
@@ -475,145 +432,34 @@ describe('sessions', () => {
       expect((await local.request('http://127.0.0.1:47821/api/workspaces')).status).toBe(200);
       // Electron alone gets the token, for the server's pages in its tabs.
       expect((await local.request('/api/desktop/cloud/session')).status).toBe(403);
-      const session = (await (
-        await local.request('/api/desktop/cloud/session', {
-          headers: { [DESKTOP_SECRET_HEADER]: local.deps.config.secret },
-        })
-      ).json()) as { token: string };
+      const session = async () =>
+        (await (
+          await local.request('/api/desktop/cloud/session', {
+            headers: { [DESKTOP_SECRET_HEADER]: local.deps.config.secret },
+          })
+        ).json()) as CloudSession;
       expect(
-        (await cloud.request('/api/workspaces', { cookie: `slider_session=${session.token}` }))
-          .status,
+        (
+          await cloud.request('/api/workspaces', {
+            cookie: `slider_session=${(await session()).token}`,
+          })
+        ).status,
       ).toBe(200);
-      // Signed in, both hold the same (BER-201): this machine's first workspace goes into the
-      // account's, decks new on either side are made on the other.
-      const pass = async () => {
-        await local.request('/api/desktop/cloud/sync', { method: 'POST' });
-        await Promise.all([local.deps.queue.idle(), cloud.deps.queue.idle()]);
-      };
-      const deckIn = async (ctx: TestContext, cookie?: string) =>
-        z
-          .array(z.object({ id: z.string(), title: z.string() }))
-          .parse(await (await ctx.request('/api/decks', { cookie })).json());
-      const stateIn = async (ctx: TestContext, deckId: string, cookie?: string) =>
-        deckEditStateSchema.parse(
-          await (await ctx.request(`/api/decks/${deckId}/edit`, { cookie })).json(),
-        );
+      // Signed in, both hold the same workspaces (BER-201): this machine's first one goes into
+      // the account's.
+      const pass = () => local.request('/api/desktop/cloud/sync', { method: 'POST' });
       await pass();
-      await pass();
-      expect((await deckIn(local)).map((deck) => deck.title).sort()).toEqual(['Hier', 'Team']);
-      expect((await deckIn(cloud, desktop.cookie)).map((deck) => deck.title).sort()).toEqual([
-        'Hier',
-        'Team',
-      ]);
-      const pair = async (title: string) => ({
-        here: (await deckIn(local)).find((deck) => deck.title === title)!.id,
-        there: (await deckIn(cloud, desktop.cookie)).find((deck) => deck.title === title)!.id,
-      });
-      const team = await pair('Team');
-      // Online the tabs show the server's pages: Electron learns which deck is which there.
-      const ids = (await (
-        await local.request('/api/desktop/cloud/session', {
-          headers: { [DESKTOP_SECRET_HEADER]: local.deps.config.secret },
-        })
-      ).json()) as CloudSession;
-      expect(ids.decks[team.here]).toBe(team.there);
-      expect(Object.keys(ids.workspaces)).toHaveLength(1);
-      // Edited here: the step goes there as its operations.
-      const titleOf = (state: DeckEditState) =>
-        state.slides[0]!.elements.find((item) => item.role === 'title')!;
-      const titleId = titleOf(await stateIn(local, team.here)).id;
-      await local.request(`/api/decks/${team.here}/edit/operations`, {
-        method: 'POST',
-        json: {
-          baseSeq: 0,
-          operations: [{ type: 'setText', elementId: titleId, paragraphs: ['Von hier'] }],
-        },
-      });
-      await pass();
-      const there = await stateIn(cloud, team.there, desktop.cookie);
-      expect(there.seq).toBe(1);
-      expect(titleOf(there).paragraphs).toEqual(['Von hier']);
-      // Edited there: the copy takes it in as a new version.
-      await cloud.request(`/api/decks/${team.there}/edit/operations`, {
-        method: 'POST',
-        cookie: desktop.cookie,
-        json: {
-          baseSeq: 1,
-          operations: [{ type: 'setText', elementId: titleId, paragraphs: ['Von dort'] }],
-        },
-      });
-      await pass();
-      await pass();
-      expect(titleOf(await stateIn(local, team.here)).paragraphs).toEqual(['Von dort']);
-      // Offline the edit waits here; with the connection back it goes up.
+      expect(await status()).toMatchObject({ sync: { state: 'idle' } });
+      const ids = await session();
+      expect(Object.values(ids.workspaces)).toEqual([teamSpace.id]);
+      expect(ids.decks).toEqual({});
+      // Offline it says so; with the connection back it goes on.
       offline = true;
-      await local.request(`/api/decks/${team.here}/edit/operations`, {
-        method: 'POST',
-        json: {
-          operations: [{ type: 'setText', elementId: titleId, paragraphs: ['Im Zug'] }],
-        },
-      });
       await pass();
       expect(await status()).toMatchObject({ sync: { state: 'offline' } });
       offline = false;
       await pass();
-      expect(titleOf(await stateIn(cloud, team.there, desktop.cookie)).paragraphs).toEqual([
-        'Im Zug',
-      ]);
-      // Renamed here: there too; renamed there: here too.
-      await local.request(`/api/decks/${team.here}`, {
-        method: 'PATCH',
-        json: { title: 'Team 2' },
-      });
-      await pass();
-      expect((await deckIn(cloud, desktop.cookie)).map((deck) => deck.title)).toContain('Team 2');
-      await cloud.request(`/api/decks/${team.there}`, {
-        method: 'PATCH',
-        cookie: desktop.cookie,
-        json: { title: 'Team' },
-      });
-      await pass();
-      expect((await deckIn(local)).map((deck) => deck.title)).toContain('Team');
-      // Deleted there: gone here.
-      const here = await pair('Hier');
-      await cloud.request(`/api/decks/${here.there}`, { method: 'DELETE', cookie: desktop.cookie });
-      await pass();
-      expect((await deckIn(local)).map((deck) => deck.title)).toEqual(['Team']);
-      // One of the account's decks marked „Auf diesem Gerät behalten“; decks made here need none.
-      // Other bytes: the same file twice in a workspace is one deck.
-      const other = async (note: string) => {
-        const zip = await JSZip.loadAsync(DEMO_ODP);
-        zip.file('note.txt', note);
-        return zip.generateAsync({ type: 'uint8array' });
-      };
-      await cloud.request(`/api/decks/upload?workspaceId=${teamSpace.id}`, {
-        method: 'POST',
-        cookie: desktop.cookie,
-        body: odpForm(await other('Mitnehmen'), 'Mitnehmen.odp'),
-      });
-      await local.request('/api/decks/upload', {
-        method: 'POST',
-        body: odpForm(await other('Eigene'), 'Eigene.odp'),
-      });
-      await Promise.all([local.deps.queue.idle(), cloud.deps.queue.idle()]);
-      await pass();
-      await pass();
-      const keepIt = await pair('Mitnehmen');
-      const own = await pair('Eigene');
-      expect(Object.keys(((await status()) as CloudStatus).cloudDecks ?? {}).sort()).toEqual(
-        [team.here, keepIt.here].sort(),
-      );
-      const keep = (deckId: string) =>
-        local.request(`/api/desktop/cloud/decks/${deckId}/keep`, {
-          method: 'PUT',
-          json: { keep: true },
-        });
-      expect(
-        ((await (await keep(keepIt.here)).json()) as CloudStatus).cloudDecks?.[keepIt.here],
-      ).toEqual({
-        keep: true,
-      });
-      expect((await keep(own.here)).status).toBe(404);
+      expect(await status()).toMatchObject({ sync: { state: 'idle' } });
       // Taken once; never without the verifier; never after five minutes.
       const trade = (body: { code: string; verifier: string }) =>
         cloud.request('/api/auth/desktop/token', { method: 'POST', json: body });
@@ -639,16 +485,11 @@ describe('sessions', () => {
       // „Abmelden“ forgets the account here and ends the app's session there – the browser stays.
       expect(
         await (await local.request('/api/desktop/cloud', { method: 'DELETE' })).json(),
-      ).toEqual({ server: 'http://cloud.test', account: null, sync: null, cloudDecks: {} });
+      ).toEqual({ server: 'http://cloud.test', account: null, sync: null });
       expect(await sessionsOf()).toHaveLength(1);
       expect(await sessionsOf()).not.toContain('Slider Desktop');
-      // Like iCloud: the account's decks left this machine, the kept one and the own one stay.
-      expect((await deckIn(local)).map((deck) => deck.title).sort()).toEqual([
-        'Eigene',
-        'Mitnehmen',
-      ]);
       expect(await (await local.request('/api/workspaces')).json()).toHaveLength(1);
-      // Signed in again they join their decks there, nothing is uploaded twice.
+      // Signed in again: the same account, the same workspaces.
       const again = await start();
       const { code: againCode } = (await (
         await askCode(again.challenge, desktop.cookie)
@@ -658,12 +499,7 @@ describe('sessions', () => {
         json: { code: againCode, state: again.state },
       });
       await pass();
-      await pass();
-      const titles = ['Eigene', 'Mitnehmen', 'Team'];
-      expect((await deckIn(cloud, desktop.cookie)).map((deck) => deck.title).sort()).toEqual(
-        titles,
-      );
-      expect((await deckIn(local)).map((deck) => deck.title).sort()).toEqual(titles);
+      expect(Object.values((await session()).workspaces)).toEqual([teamSpace.id]);
       // Another server, like Bitwarden: typed as an address, checked to be a Slider before the
       // browser opens – and only once signed out.
       const startAt = (server: string) =>
@@ -671,115 +507,6 @@ describe('sessions', () => {
       expect((await startAt('http://localhost:7')).status).toBe(409);
       // Off the desktop there is no such route.
       expect((await cloud.request('/api/desktop/cloud')).status).toBe(404);
-      // A file on this computer is the truth (BER-201): opened, every step goes back into it, a
-      // change made elsewhere comes in as a new version; only Electron may name a path.
-      const filePath = path.join(dataDir, 'Datei.odp');
-      await writeFile(filePath, await other('Datei'));
-      const electron = { [DESKTOP_SECRET_HEADER]: local.deps.config.secret };
-      const open = (headers: Record<string, string>) =>
-        local.request('/api/desktop/files/open', {
-          method: 'POST',
-          headers,
-          json: { path: filePath },
-        });
-      expect((await open({})).status).toBe(403);
-      const opened = (await (await open(electron)).json()) as { deckId: string; linked: boolean };
-      expect(opened.linked).toBe(true);
-      await local.deps.queue.idle();
-      // An identical copy of it opened too: a presentation of its own, the first keeps its file.
-      const copyPath = path.join(dataDir, 'Kopie.odp');
-      await writeFile(copyPath, await readFile(filePath));
-      const copy = (await (
-        await local.request('/api/desktop/files/open', {
-          method: 'POST',
-          headers: electron,
-          json: { path: copyPath },
-        })
-      ).json()) as { deckId: string };
-      expect(copy.deckId).not.toBe(opened.deckId);
-      expect(await (await local.request('/api/desktop/files')).json()).toMatchObject({
-        [opened.deckId]: { path: filePath },
-        [copy.deckId]: { path: copyPath },
-      });
-      await local.deps.queue.idle();
-      await local.request(`/api/decks/${copy.deckId}`, { method: 'DELETE' });
-      // Opened through a symlink: the file it points to, the same presentation.
-      const alias = path.join(dataDir, 'Verknüpfung.odp');
-      await symlink(filePath, alias);
-      const viaAlias = await local.request('/api/desktop/files/open', {
-        method: 'POST',
-        headers: electron,
-        json: { path: alias },
-      });
-      expect(((await viaAlias.json()) as { deckId: string }).deckId).toBe(opened.deckId);
-      const filePass = async () => {
-        await local.request('/api/desktop/files/sync', { method: 'POST' });
-        await local.deps.queue.idle();
-      };
-      // A Finder tag on it stays when Slider writes it (macOS: extended attributes).
-      const tagged = process.platform === 'darwin';
-      if (tagged) execFileSync('/usr/bin/xattr', ['-w', 'org.slider.test', 'rot', filePath]);
-      const fileTitle = titleOf(await stateIn(local, opened.deckId)).id;
-      await local.request(`/api/decks/${opened.deckId}/edit/operations`, {
-        method: 'POST',
-        json: {
-          baseSeq: 0,
-          operations: [{ type: 'setText', elementId: fileTitle, paragraphs: ['In der Datei'] }],
-        },
-      });
-      await filePass();
-      const written = await readFile(filePath);
-      const answer = await local.request(`/api/decks/${opened.deckId}/file`);
-      expect(Buffer.from(await answer.arrayBuffer()).equals(written)).toBe(true);
-      if (tagged) {
-        expect(
-          execFileSync('/usr/bin/xattr', ['-p', 'org.slider.test', filePath], { encoding: 'utf8' }),
-        ).toBe('rot\n');
-      }
-      // Saved elsewhere (Impress): a new version here.
-      await writeFile(filePath, await other('Außen'));
-      await filePass();
-      await filePass();
-      expect(
-        z
-          .array(z.unknown())
-          .parse(await (await local.request(`/api/decks/${opened.deckId}/revisions`)).json()),
-      ).toHaveLength(2);
-      expect(((await (await open(electron)).json()) as { deckId: string }).deckId).toBe(
-        opened.deckId,
-      );
-      expect(await (await local.request('/api/desktop/files')).json()).toEqual({
-        [opened.deckId]: { path: filePath, missing: false, changedAt: expect.any(String) },
-      });
-      // Renamed in its folder: found again.
-      const renamedPath = path.join(dataDir, 'Umbenannt.odp');
-      await rename(filePath, renamedPath);
-      await filePass();
-      expect(await (await local.request('/api/desktop/files')).json()).toMatchObject({
-        [opened.deckId]: { path: renamedPath, missing: false },
-      });
-      expect(
-        await (
-          await local.request(`/api/desktop/files/${opened.deckId}/reveal`, { method: 'POST' })
-        ).json(),
-      ).toEqual({ path: renamedPath });
-      // Deleted here: the file stays.
-      await local.request(`/api/decks/${opened.deckId}`, { method: 'DELETE' });
-      await filePass();
-      expect(await (await local.request('/api/desktop/files')).json()).toEqual({});
-      expect((await readFile(renamedPath)).byteLength).toBeGreaterThan(0);
-      // „Als Datei sichern …“ to a file not there yet: written at once, linked from then on.
-      const savedPath = path.join(dataDir, 'Gesichert.odp');
-      const saved = await local.request(`/api/desktop/files/${own.here}/save`, {
-        method: 'POST',
-        headers: electron,
-        json: { path: savedPath },
-      });
-      expect(await saved.json()).toEqual({
-        [own.here]: { path: savedPath, missing: false, changedAt: null },
-      });
-      const ownFile = await local.request(`/api/decks/${own.here}/file`);
-      expect(Buffer.from(await ownFile.arrayBuffer()).equals(await readFile(savedPath))).toBe(true);
       await local.request('/api/desktop/cloud', { method: 'DELETE' });
       const refusal = async (server: string) => {
         const answer = await startAt(server);
@@ -1999,12 +1726,12 @@ describe('first logins', () => {
 
   it('dev login: the dev owner acts without signing in, a session wins', async () => {
     ctx = await createTestContext();
-    expect((await ctx.request('/api/decks')).status).toBe(200);
+    expect((await ctx.request('/api/workspaces')).status).toBe(200);
     const { user, cookie } = await signedInUser(ctx, { name: 'Lena', email: 'lena@firma.de' });
     // A session wins over the dev owner.
     expect((await me(cookie)).body.viewer.author.id).toBe(user.id);
     expect((await me()).body.viewer.author.id).toBe(ctx.ownerId);
-    expect((await ctx.request('/api/decks', { cookie })).status).toBe(200);
+    expect((await ctx.request('/api/workspaces', { cookie })).status).toBe(200);
     expect(await admins()).toEqual([]);
   });
 

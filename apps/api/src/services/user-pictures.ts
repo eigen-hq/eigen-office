@@ -7,7 +7,7 @@ import { imageSize } from '../import/any-file';
 import { loadImage } from '../import/load-image';
 import { fileUrl } from '../storage/file-urls';
 import { takesImageReferences } from './ai-providers';
-import { imageMediaType } from './edits/images';
+import { imageMediaType } from './image-type';
 import { generatePicture } from './image-generation';
 import { workspaceImageConnection } from './integration-keys';
 

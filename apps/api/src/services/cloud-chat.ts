@@ -31,7 +31,6 @@ import {
   versionToServe,
 } from './cloud';
 import { descendantsOf } from './cloud/tree';
-import { deckPlaces, fileIdsToMove, followMoved } from './deck-places';
 import { atLeast } from './workspaces/roles';
 import type { Attachment, Viewer } from '@slider/shared';
 import { workspaceAiConnection } from './integration-keys';
@@ -655,10 +654,7 @@ export async function runTool(
       const input = INPUTS.move.parse(raw);
       const into = target(input);
       const items = [];
-      // A presentation is moved by its own id too: its file is what moves.
-      const ids = chat.viewer
-        ? await fileIdsToMove(deps, chat.viewer, workspaceId, input.items)
-        : input.items;
+      const ids = input.items;
       for (const each of ids) items.push((await here(each)).node);
       const to = input.folder ? (await here(input.folder)).node.areaId : (input.area ?? null);
       // Out of one's own files, or out of an area for its people only, into another area: more
@@ -696,10 +692,7 @@ export async function runTool(
           }
         }
       }
-      const before = await deckPlaces(deps.db, ids);
       const result = await moveNodes(deps, userId, { ids, ...into });
-      // Presentations among them are seen as where they lie now, as when moved by hand.
-      await followMoved(deps, result.nodes, userId, before);
       return {
         content: batchText('Moved', result),
         changed: result.nodes.length > 0,

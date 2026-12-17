@@ -1,6 +1,5 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { loadImage } from '../import/load-image';
-import type { GenerateEditImageInput, UploadedEditImage, Viewer } from '@slider/shared';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest } from '../http/errors';
 import {
@@ -14,8 +13,7 @@ import {
   type ImageShape,
 } from './ai-providers';
 import { deleteAttachments, waitingFiles } from './attachments';
-import { imageMediaType, storeEditImage } from './edits/images';
-import { editTarget } from './edits/target';
+import { imageMediaType } from './image-type';
 import { markKeyRefused, workspaceImageConnection } from './integration-keys';
 
 /*
@@ -85,25 +83,6 @@ export async function generatePicture(
     throw new ApiError(502, 'source_unreachable', problem ?? failureMessage(error, connection));
   }
   return cutTo(bytes, aspect);
-}
-
-/** `POST /decks/:id/edit/images/generate`: a picture of `prompt`, for who may edit the deck. */
-export async function generateEditImage(
-  deps: AppDeps,
-  viewer: Viewer,
-  deckId: string,
-  input: GenerateEditImageInput,
-): Promise<UploadedEditImage> {
-  const { deck } = await editTarget(deps, viewer, deckId);
-  const bytes = await withReferences(
-    deps,
-    viewer.author.id,
-    deck.workspaceId,
-    input.references,
-    (references) => generatePicture(deps, deck, input.prompt, input.aspect, 'image', references),
-  );
-  const { imageId, width, height } = await storeEditImage(deps, deck.id, bytes);
-  return { imageId, width, height };
 }
 
 /** Media types the image models take as pictures to go after. */

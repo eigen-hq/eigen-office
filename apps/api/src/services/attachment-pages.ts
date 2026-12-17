@@ -5,14 +5,12 @@ import type { AppDeps } from '../deps';
 import { imageSize } from '../import/any-file';
 import { runPdfTask } from '../import/pdf-jobs';
 import { attachmentRow, pagesPrefix } from './attachments';
-import { officePreviewable, PAGE_WIDTH, toPdf } from './cloud/pictures';
-import { DocumentPagesLater } from './document-pages';
+import { PAGE_WIDTH } from './cloud/pictures';
 
 /*
  * A document sent in a conversation as its pages – the preview Cloud shows of a file
  * (`PagePreview`), here for a file that lies on its message alone (`services/attachments.ts`).
- * A PDF as it is, an office file drawn as a PDF by the server Chrome once; what is drawn of it is kept
- * beside its bytes (`pagesPrefix`): the count and the shape of its first page, the first page
+ * A PDF only (an office file shows as a file); what is drawn of it is kept beside its bytes (`pagesPrefix`): the count and the shape of its first page, the first page
  * drawn small, each page drawn once it is asked for. The bytes never change, so neither does any
  * of this; it goes with the file (`attachmentBlobs`).
  */
@@ -28,20 +26,12 @@ export interface AttachmentPages {
 
 type Row = Awaited<ReturnType<typeof attachmentRow>>;
 
-/** Whether the file can be shown as pages here at all: a PDF, or an office file the server draws. */
-function drawable(deps: AppDeps, row: Row): 'pdf' | 'office' | null {
-  if (row.size > MAX_DOCUMENT_BYTES) return null;
-  const type = cloudFileType(row.name, row.type);
-  if (type === 'pdf') return 'pdf';
-  if (type === 'document' || type === 'presentation' || type === 'spreadsheet') {
-    return officePreviewable(deps, row.name) ? 'office' : null;
-  }
-  return null;
-}
+/** Whether the file can be shown as pages here at all: a PDF. */
+const drawable = (row: Row): boolean =>
+  row.size <= MAX_DOCUMENT_BYTES && cloudFileType(row.name, row.type) === 'pdf';
 
 const INFO = 'info.json';
 const SMALL = 'small.jpg';
-const DRAWN = 'drawn.pdf';
 
 /** One drawing per file at a time: whoever asks meanwhile waits for the first one's answer. */
 const reading = new Map<string, Promise<AttachmentPages | null>>();
@@ -58,12 +48,6 @@ async function readInfo(deps: AppDeps, row: Row): Promise<AttachmentPages | null
   }
 }
 
-/** The file as a PDF: its own bytes, or the server Chrome's drawing of it (kept). */
-async function pdfOf(deps: AppDeps, row: Row, kind: 'pdf' | 'office') {
-  if (kind === 'pdf') return deps.storage.get(row.key);
-  return deps.storage.get(pagesPrefix(row.key) + DRAWN);
-}
-
 /**
  * How many pages a sent file has and its first page's shape – drawn now if not yet; `null` when
  * it is no document this server can show (then the message shows it as a file only).
@@ -74,8 +58,7 @@ export async function attachmentPages(
   id: string,
 ): Promise<AttachmentPages | null> {
   const row = await attachmentRow(deps, userId, id);
-  const kind = drawable(deps, row);
-  if (!kind) return null;
+  if (!drawable(row)) return null;
   const known = await readInfo(deps, row);
   if (known !== undefined) return known;
   const running = reading.get(id);
@@ -84,26 +67,17 @@ export async function attachmentPages(
     const prefix = pagesPrefix(row.key);
     let info: AttachmentPages | null = null;
     try {
-      const bytes = await deps.storage.get(row.key);
-      if (!bytes) return null;
-      let pdf: Uint8Array | null = bytes;
-      if (kind === 'office') {
-        pdf = (await toPdf(deps, row, bytes))?.pdf ?? null;
-        if (pdf) await deps.storage.put(prefix + DRAWN, pdf);
-      }
-      if (pdf) {
-        const { pageCount, preview } = await runPdfTask({ kind: 'text', bytes: pdf }, undefined, {
-          interactive: true,
-        });
-        const size = preview ? imageSize(preview) : null;
-        if (preview && size && pageCount > 0) {
-          await deps.storage.put(prefix + SMALL, preview);
-          info = { pages: pageCount, ratio: size.width / size.height };
-        }
+      const pdf = await deps.storage.get(row.key);
+      if (!pdf) return null;
+      const { pageCount, preview } = await runPdfTask({ kind: 'text', bytes: pdf }, undefined, {
+        interactive: true,
+      });
+      const size = preview ? imageSize(preview) : null;
+      if (preview && size && pageCount > 0) {
+        await deps.storage.put(prefix + SMALL, preview);
+        info = { pages: pageCount, ratio: size.width / size.height };
       }
     } catch (error) {
-      // The server Chrome could not just now: nothing kept, the next look draws it.
-      if (error instanceof DocumentPagesLater) return null;
       deps.log.warn(`Could not draw the pages of sent file ${id}`, error);
     }
     await deps.storage.put(
@@ -148,8 +122,7 @@ export async function attachmentPage(
   const key = `${pagesPrefix(row.key)}${page}.jpg`;
   const drawn = await deps.storage.get(key);
   if (drawn) return drawn;
-  const kind = drawable(deps, row);
-  const pdf = kind ? await pdfOf(deps, row, kind) : null;
+  const pdf = drawable(row) ? await deps.storage.get(row.key) : null;
   if (!pdf) return null;
   try {
     const picture = await runPdfTask(

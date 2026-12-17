@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { workspaceMembers, workspaces } from '../src/db/schema';
-import { LiveHub } from '../src/realtime/live-hub';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 
 /** The AI is never reached here: a request that would ask it fails loudly. */
@@ -28,11 +27,8 @@ const fakeAnthropic = () =>
   }) as unknown as Anthropic;
 
 let ctx: TestContext;
-let live: LiveHub;
 beforeEach(async () => {
-  live = new LiveHub();
   ctx = await createTestContext({
-    live,
     anthropic: fakeAnthropic,
     config: { dataDir: await mkdtemp(path.join(tmpdir(), 'slider-mcp-')) },
   });

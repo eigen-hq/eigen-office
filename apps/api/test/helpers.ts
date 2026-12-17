@@ -6,7 +6,6 @@ import { eq } from 'drizzle-orm';
 import postgres from 'postgres';
 import { inject } from 'vitest';
 import { DESKTOP_PAGE_COOKIE, type CreateCommentInput, type Shape } from '@slider/shared';
-import { blankOdp } from '@slider/odp';
 import { createApp } from '../src/app';
 import { desktopPageToken } from '../src/http/desktop-guard';
 import { BackgroundWork } from '../src/background-work';
@@ -35,33 +34,17 @@ import {
   type UserRow,
 } from '../src/db/schema';
 import type { AppDeps } from '../src/deps';
-import { importDeck } from '../src/import/import-deck';
-import type { DocumentToPdf } from '../src/import/conversion';
-import type { OpenDeck, ParsedPresentation, ParsedSlide } from '../src/import/parsed';
-import { openDeckFile } from '../src/import/pdf-deck';
-import { BlankDecks } from '../src/import/ready-blank';
-import {
-  importJobKey,
-  importJobPriority,
-  InProcessQueue,
-  type ImportJob,
-} from '../src/import/queue';
-import { RenderProgress } from '../src/import/render-progress';
-import { eigenBlankPicture, eigenImportPages } from '../src/services/eigen-slides';
 import { silentLogger } from '../src/logger';
 import { NullMailer, type Mailer } from '../src/mail/mailer';
 import type { MailServers } from '../src/mail/servers';
-import type { LiveHub } from '../src/realtime/live-hub';
+import { DocumentLive } from '../src/services/documents';
 import { upsertUser } from '../src/services/users';
 import { ensurePersonalWorkspace } from '../src/services/workspaces';
 import type { FetchLike, LookupAll } from '../src/sources/safe-fetch';
-import { createSourceAdapters, type SourceAdapters } from '../src/sources/source-adapter';
 import { blobKeys } from '../src/storage/blob-storage';
 import { EncryptedBlobStorage } from '../src/storage/encrypted-blob-storage';
 import { TEST_DATA_KEY } from './setup-data-key';
 import { FsBlobStorage } from '../src/storage/fs-blob-storage';
-import { SyncService } from '../src/sync/sync-service';
-import type { CutOutSource } from '../src/services/cut-outs';
 import type { StockPhotoSource } from '../src/services/stock-photos';
 
 export class TestClock implements Clock {
@@ -101,71 +84,6 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   bucket: null,
   ...overrides,
 });
-
-/**
- * A real, empty ODP – a different file each time (its date), so an upload never opens the deck
- * of an earlier one. What it holds is read by {@link stubDeck}, not by the file.
- */
-let odps = 0;
-export const testOdp = (): Promise<Uint8Array> =>
-  blankOdp(new Date(Date.UTC(2026, 0, 1) + ++odps * 1000));
-
-/** What a made-up deck starts with: a PDF's header, then a mark no real PDF has. */
-const FAKE_DECK = '%PDF-1.7\n%slider-test ';
-let fakes = 0;
-/**
- * A made-up deck: taken as it is (a PDF by its header), read by the stub {@link stubDeck} – the
- * default reader of a test context reads these so, real files as they are. A different file each
- * time, so an upload never opens the deck of an earlier one.
- */
-export const fakeDeck = (tag = ''): Uint8Array<ArrayBuffer> =>
-  new Uint8Array(new TextEncoder().encode(`${FAKE_DECK}${tag}${++fakes}`));
-export const isFakeDeck = (bytes: Uint8Array): boolean =>
-  new TextDecoder().decode(bytes.subarray(0, FAKE_DECK.length)) === FAKE_DECK;
-
-/** A reader stub: `slideCount` slides with one title shape each, whatever the file holds. */
-export function stubDeck(presentation: Partial<ParsedPresentation> = {}, slideCount = 2): OpenDeck {
-  const parsed: ParsedPresentation = {
-    size: { cx: 12_192_000, cy: 6_858_000 },
-    slides: Array.from({ length: slideCount }, (_, i) => parsedSlide(i)),
-    author: null,
-    ...presentation,
-  };
-  return async () => ({
-    presentation: parsed,
-    renderSlideSvg: async (slide: ParsedSlide) =>
-      `<svg xmlns="http://www.w3.org/2000/svg"><text>${slide.index}</text></svg>`,
-  });
-}
-
-export function parsedSlide(index: number): ParsedSlide {
-  return {
-    index,
-    path: `content.xml#slide${index + 1}`,
-    hidden: false,
-    guides: [],
-    contentHash: '',
-    creationId: null,
-    groups: [],
-    title: `Folie ${index + 1}`,
-    layoutName: 'Titel und Inhalt',
-    textHash: `hash${index}`,
-    background: null,
-    shapes: [
-      {
-        id: '2',
-        name: 'Titel 1',
-        kind: 'text',
-        bbox: { x: 0.1, y: 0.1, w: 0.8, h: 0.2 },
-        text: `Folie ${index + 1}`,
-        paragraphs: [],
-        imagePath: null,
-        fill: null,
-        placeholder: 'title',
-      },
-    ],
-  };
-}
 
 export interface TestContext {
   app: ReturnType<typeof createApp>;
@@ -254,19 +172,11 @@ export async function openTestDatabase(
 
 export async function createTestContext(
   options: {
-    /** Reads a revision's file; else made-up decks ({@link fakeDeck}) by a stub, real ones as they are. */
-    openDeck?: OpenDeck;
-    /** The server Chrome (`fakeRenderer`, or a real one where a test draws with it); else none. */
-    renderer?: AppDeps['renderer'];
-    /** A text file as a PDF; a fake. Without it (and a server Chrome) those are refused. */
-    documentPdf?: DocumentToPdf;
     config?: Partial<Config>;
     fetch?: FetchLike;
     lookup?: LookupAll;
     /** DNS TXT records for workspaces' company logins (BER-162); none without it. */
     resolveTxt?: ResolveTxt;
-    /** Replaces individual source adapters, e.g. with a fake link source (no network). */
-    sources?: Partial<SourceAdapters>;
     /** e.g. a `RecordingMailer` – invitations are only mailed with a configured mailer. */
     mailer?: Mailer;
     /** A fake Anthropic client for the workspace AI (BER-183): no network. */
@@ -277,8 +187,6 @@ export async function createTestContext(
     cloudFetch?: (input: string, init?: RequestInit) => Promise<Response>;
     /** A fake Unsplash: stock photos without network. */
     stockPhotos?: StockPhotoSource;
-    /** A fake rembg: pictures cut out without network. */
-    cutOuts?: CutOutSource;
     /** Fake IMAP/SMTP: mailboxes without servers. */
     mailServers?: MailServers;
     /** Fake token endpoints of Microsoft and Google for mailboxes' sign-ins. */
@@ -287,12 +195,8 @@ export async function createTestContext(
     mailCalendars?: AppDeps['mailCalendars'];
     /** Fake passkey verification (no real authenticator in tests). */
     webauthn?: WebAuthn;
-    /** e.g. a hub with short stream timings; `createApp` makes a default one otherwise. */
-    live?: LiveHub;
     /** The dev owner is instance admin (on the platform its admin group makes admins). */
     instanceAdmin?: boolean;
-    /** How long a pull waits for its import; 0 answers `queued` right away (gated imports). */
-    syncWaitMs?: number;
   } = {},
 ): Promise<TestContext> {
   const { db, close } = await openTestDatabase();
@@ -313,34 +217,7 @@ export async function createTestContext(
     await db.update(users).set({ isInstanceAdmin: true }).where(eq(users.id, owner.id));
   }
   const workspaceId = await ensurePersonalWorkspace(db, owner.id);
-  const stub = stubDeck();
-  // Made-up decks by the stub, real files (ODPs, PDFs) as the server reads them.
-  const openDeck: OpenDeck =
-    options.openDeck ?? ((bytes) => (isFakeDeck(bytes) ? stub(bytes) : openDeckFile(bytes)));
-  const renderProgress = new RenderProgress();
   const config = testConfig(options.config);
-  const queue: InProcessQueue<ImportJob> = new InProcessQueue<ImportJob>(
-    (job) =>
-      importDeck(
-        {
-          db,
-          storage,
-          openDeck,
-          clock,
-          log: silentLogger,
-          renderProgress,
-          queue,
-          background: deps.background,
-          // With a server Chrome, an ODP's pictures by it, as the server has them.
-          eigenPages: options.renderer
-            ? (deck, revision, odp, pages) => eigenImportPages(deps, deck, revision, odp, pages)
-            : undefined,
-        },
-        job,
-      ),
-    silentLogger,
-    { priority: importJobPriority, key: importJobKey },
-  );
   const fetch = options.fetch ?? offlineFetch;
   const microsoft = new MicrosoftLogin({
     config: config.microsoft,
@@ -348,43 +225,14 @@ export async function createTestContext(
     log: silentLogger,
     fetch,
   });
-  const sources: SourceAdapters = {
-    ...createSourceAdapters({
-      config,
-      fetch,
-      lookup: options.lookup ?? publicLookup,
-    }),
-    ...options.sources,
-  };
-  const sync = new SyncService({
-    db,
-    storage,
-    sources,
-    queue,
-    clock,
-    log: silentLogger,
-    documentPdf: options.documentPdf,
-    waitMs: options.syncWaitMs,
-  });
   const deps: AppDeps = {
     config,
     db,
     storage,
     media,
-    queue,
-    sources,
     microsoft,
     clock,
     log: silentLogger,
-    sync,
-    rendering: { progress: renderProgress },
-    blankDecks: new BlankDecks({
-      clock,
-      log: silentLogger,
-      eigenBlank: options.renderer ? (odp) => eigenBlankPicture(deps, odp) : undefined,
-    }),
-    documentPdf: options.documentPdf,
-    renderer: options.renderer,
     oidc: config.auth.oidc ? new OidcClient(config.auth.oidc, clock, fetch) : null,
     google: config.auth.google ? new OidcClient(config.auth.google, clock, fetch) : null,
     webauthn: options.webauthn,
@@ -392,7 +240,6 @@ export async function createTestContext(
     aiFetch: options.aiFetch,
     cloudFetch: options.cloudFetch,
     stockPhotos: options.stockPhotos,
-    cutOuts: options.cutOuts,
     mailServers: options.mailServers,
     mailOAuthFetch: options.mailOAuthFetch ?? offlineFetch,
     mailCalendars: options.mailCalendars,
@@ -407,8 +254,9 @@ export async function createTestContext(
     },
     mailer: options.mailer ?? new NullMailer(),
     ownerId: owner.id,
-    live: options.live,
     background: new BackgroundWork(),
+    // One for the app and the test, so steps a test writes reach pages open in the app.
+    documentLive: new DocumentLive(),
   };
   const app = createApp(deps);
 
@@ -435,8 +283,7 @@ export async function createTestContext(
       });
     },
     cleanup: async () => {
-      await queue.idle();
-      // Work after an answer (an edit's slides drawn sharper) writes files and rows until done.
+      // Work after an answer (a call kept, files deleted) writes files and rows until done.
       await deps.background?.idle();
       await close();
       await rm(blobsDir, { recursive: true, force: true });

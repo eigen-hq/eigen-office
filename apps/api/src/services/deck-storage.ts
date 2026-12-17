@@ -25,7 +25,7 @@ import { deleteBlobs, storageBlobs } from './blob-deletions';
  * Media sizes are in `media.size_bytes` already.
  */
 
-type StorageDeps = Pick<AppDeps, 'db' | 'storage' | 'rendering' | 'clock' | 'log'>;
+type StorageDeps = Pick<AppDeps, 'db' | 'storage' | 'clock' | 'log'>;
 
 /** Parallel `stat`s while sizing a deck's files – enough to hide latency, not a flood of fds. */
 const SIZE_CONCURRENCY = 32;
@@ -122,8 +122,7 @@ function isBusy(deps: StorageDeps, deck: DeckRow, pending: boolean): boolean {
     pending ||
     deck.importState.status === 'queued' ||
     deck.importState.status === 'running' ||
-    deck.currentRevisionId === null ||
-    (deps.rendering?.progress.isActive(deck.id) ?? false)
+    deck.currentRevisionId === null
   );
 }
 

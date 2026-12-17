@@ -9,8 +9,6 @@ import type { AppDeps } from './deps';
 import { CSP_REPORT_PATH, sfuOrigins } from './http/csp';
 import { errorHandler, notFoundHandler } from './http/errors';
 import { healthCheck, trustProxy } from './http/hosting';
-import { LiveHub } from './realtime/live-hub';
-import { LiveTexts } from './realtime/live-texts';
 import { WorkspacePresence } from './realtime/workspace-presence';
 import { sameOriginWrites } from './http/same-origin';
 import { desktopGuard } from './http/desktop-guard';
@@ -59,10 +57,8 @@ import { configureFileUrls } from './storage/file-urls';
 
 export function createApp(appDeps: AppDeps) {
   configureFileUrls(appDeps.config.secret);
-  const live = appDeps.live ?? new LiveHub();
   const presence = appDeps.presence ?? new WorkspacePresence(() => appDeps.clock.now().getTime());
-  const texts = appDeps.liveTexts ?? new LiveTexts(live);
-  // Who has a document open: an app's change over MCP reaches them as one made in Writer.
+  // Who has a page open: an app's change over MCP reaches them as one made there.
   const documentLive = appDeps.documentLive ?? new DocumentLive();
   // Calls: who is in which, and the signals between their browsers – in memory.
   const calls = new CallHub(appDeps.config.calls?.iceServers ?? [], {
@@ -78,13 +74,13 @@ export function createApp(appDeps: AppDeps) {
     sfu: appDeps.config.calls?.sfu ? livekitSfu(appDeps.config.calls.sfu, appDeps.log) : null,
     now: () => appDeps.clock.now().getTime(),
   });
-  const deps: AppDeps = { ...appDeps, live, presence, liveTexts: texts, documentLive };
+  const deps: AppDeps = { ...appDeps, presence, documentLive };
   const app = new Hono();
 
   if (deps.config.env === 'development') {
-    // Live presence posts come many times a second while a pointer moves – not worth a log line.
+    // Call signals come many times a second – not worth a log line.
     const log = logger();
-    const livePosts = [`${API_PREFIX}/live/`, `${API_PREFIX}/site-live/`, `${API_PREFIX}/calls/`];
+    const livePosts = [`${API_PREFIX}/calls/`];
     app.use((c, next) => (livePosts.some((p) => c.req.path.startsWith(p)) ? next() : log(c, next)));
   }
   // gzip for the web app, the API's JSON and SVG slides – also behind a proxy that doesn't

@@ -73,7 +73,6 @@ import { moveAgentChats } from '../src/db/move-agent-chats';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
 import { standAlone } from '../src/services/cloud/files';
 import { backfillPageNodes } from '../src/services/cloud/pages-backfill';
-import { toPdf } from '../src/services/cloud/pictures';
 import { createNote } from '../src/services/notes';
 import { placeOlderDecks } from '../src/services/deck-places';
 import { sweepCloud } from '../src/services/cloud';
@@ -85,13 +84,7 @@ import { messageCloudAgent, runDueCloudAgents, summaryOf } from '../src/services
 import { workspaceStorageUsage } from '../src/services/workspace-storage';
 import { sendDueScheduled } from '../src/services/sender-scheduled';
 import type { FetchLike } from '../src/sources/safe-fetch';
-import {
-  createTestContext,
-  offlineFetch,
-  signedInUser,
-  testOdp,
-  type TestContext,
-} from './helpers';
+import { createTestContext, offlineFetch, signedInUser, type TestContext } from './helpers';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -415,23 +408,6 @@ describe('Cloud – the workspace’s files', () => {
       await post('/cloud/nodes/copy', { ids: [offers.id] })
     ).json()) as CloudBatchResult;
     expect(copied.nodes[0]).toMatchObject({ name: 'Angebote 2', fileCount: 2 });
-
-    // A presentation opens in Slider as a deck of its own; asked again, the same deck.
-    const slides = await uploaded('Pitch.odp', await testOdp());
-    const presented = await post(`/cloud/nodes/${slides.node.id}/present`, {});
-    expect(presented.status).toBe(201);
-    const deck = (await presented.json()) as { id: string; title: string; restricted: boolean };
-    expect(deck.title).toBe('Pitch');
-    const again2 = await post(`/cloud/nodes/${slides.node.id}/present`, {});
-    expect([again2.status, ((await again2.json()) as { id: string }).id]).toEqual([200, deck.id]);
-    // The file is where the presentation lies: in one's own files it is one's own alone.
-    expect(deck).toMatchObject({ cloudNodeId: slides.node.id, restricted: true });
-    // Slider's list says where: the place in words, for the small line under the title.
-    const listed = (await (await ctx.request(`/api/decks/${deck.id}`)).json()) as {
-      place: unknown;
-    };
-    expect(listed.place).toEqual({ words: 'Meine Dateien', folderId: null, areaId: null });
-    await post('/cloud/nodes/trash', { ids: [slides.node.id] });
 
     // The search (every word, any case), what was opened last.
     const found = await ctx.request(
@@ -778,20 +754,6 @@ describe('Cloud – the workspace’s files', () => {
     expect(pictureMd).toMatch(
       /^---\ncover: \{"url":"https:\/\/images\.unsplash\.com\/korb[^\n]*\n---\n\nÄpfel$/,
     );
-    // Its picture (the tile of a note without words, its preview) without the front matter.
-    const printed: string[] = [];
-    await toPdf(
-      {
-        ...ctx.deps,
-        documentPdf: async (bytes) => {
-          printed.push(new TextDecoder().decode(bytes));
-          return new Uint8Array();
-        },
-      },
-      { name: 'Obstkorb.md', workspaceId: ctx.workspaceId },
-      new TextEncoder().encode(pictureMd),
-    );
-    expect(printed).toEqual(['Äpfel']);
     // A page's front matter (its „Hintergrundbild“) is no word of it.
     await uploaded('Baum.md', '---\ncover: {"fileId":"f1"}\n---\n\n# Baum\n\nAst', {
       parentId: notes,
@@ -877,7 +839,7 @@ describe('Cloud – the workspace’s files', () => {
     ).toBe(400);
 
     // Members edit, viewers only read.
-    const pitch = await uploaded('Pitch.odp', await testOdp(), { areaId: sales.id }, anna.cookie);
+    const pitch = await uploaded('Pitch.odp', 'ODP', { areaId: sales.id }, anna.cookie);
     expect(pitch.node).toMatchObject({ areaId: sales.id, access: 'edit', owner: { name: 'Anna' } });
     expect((await upload('Nein.txt', 'x', { areaId: sales.id }, vera.cookie)).status).toBe(403);
     expect((await list({ area: sales.id }, vera.cookie)).nodes[0]).toMatchObject({
@@ -3539,8 +3501,6 @@ describe('Cloud – the workspace’s files', () => {
       ];
     };
     await asBefore(null);
-    // Slides still being drawn would grow the usage between the two counts.
-    await ctx.deps.queue.idle();
     await ctx.deps.background?.idle();
     const usedBefore = await workspaceStorageUsage(ctx.deps.db, ctx.workspaceId);
     expect([await placeOlderDecks(ctx.deps), await placeOlderDecks(ctx.deps)]).toEqual([1, 0]);

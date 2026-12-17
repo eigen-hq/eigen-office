@@ -92,7 +92,6 @@ import {
   updateShare,
   versionToServe,
 } from '../services/cloud';
-import { deckPlaces, followArea, followMoved, followShares } from '../services/deck-places';
 import { blobKeys } from '../storage/blob-storage';
 
 /** A file's name for `Content-Disposition`: plain ASCII, and the real one for browsers that read it. */
@@ -372,7 +371,6 @@ export function cloudRoutes(deps: AppDeps) {
       .patch('/cloud/areas/:areaId', viewer, async (c) => {
         const input = await readJson(c, cloudAreaUpdateSchema);
         const area = await updateArea(deps, user(c), c.req.param('areaId'), input);
-        if (input.visibility !== undefined) await followArea(deps, area.id);
         return c.json(area);
       })
       .delete('/cloud/areas/:areaId', viewer, async (c) => {
@@ -382,7 +380,6 @@ export function cloudRoutes(deps: AppDeps) {
       .put('/cloud/areas/:areaId/members', viewer, async (c) => {
         const { members } = await readJson(c, cloudAreaMembersInputSchema);
         const area = await setAreaMembers(deps, user(c), c.req.param('areaId'), members);
-        await followArea(deps, c.req.param('areaId'));
         return c.json(area);
       })
 
@@ -426,11 +423,7 @@ export function cloudRoutes(deps: AppDeps) {
       })
       .post('/cloud/nodes/move', viewer, async (c) => {
         const input = await readJson(c, cloudMoveInputSchema);
-        const before = await deckPlaces(deps.db, input.ids);
-        const result = await moveNodes(deps, user(c), input);
-        // Presentations among them are seen as where they lie now (`services/deck-places`).
-        await followMoved(deps, result.nodes, user(c), before);
-        return c.json<CloudBatchResult>(result);
+        return c.json<CloudBatchResult>(await moveNodes(deps, user(c), input));
       })
       .post('/cloud/nodes/copy', viewer, async (c) =>
         c.json<CloudBatchResult>(
@@ -443,11 +436,7 @@ export function cloudRoutes(deps: AppDeps) {
       })
       .post('/cloud/nodes/restore', viewer, async (c) => {
         const { ids } = await readJson(c, cloudIdsInputSchema);
-        const before = await deckPlaces(deps.db, ids);
-        const result = await restoreNodes(deps, user(c), ids);
-        // Their folder may be gone, and they lie at the top of their area now.
-        await followMoved(deps, result.nodes, user(c), before);
-        return c.json<CloudBatchResult>(result);
+        return c.json<CloudBatchResult>(await restoreNodes(deps, user(c), ids));
       })
       .post('/cloud/nodes/purge', viewer, async (c) => {
         const { ids } = await readJson(c, cloudIdsInputSchema);
@@ -502,8 +491,6 @@ export function cloudRoutes(deps: AppDeps) {
         const input = await readJson(c, cloudShareInputSchema);
         if (!('link' in input) && !cloudSharing(deps.config)) throw noSharing();
         const share = await createShare(deps, user(c), c.req.param('nodeId'), input);
-        // A presentation's file: whom it is shared with may open the presentation.
-        await followShares(deps, c.req.param('nodeId'));
         return c.json(share, 201);
       })
       .patch('/cloud/shares/:shareId', viewer, async (c) => {
@@ -512,8 +499,7 @@ export function cloudRoutes(deps: AppDeps) {
         return c.json(await updateShare(deps, user(c), c.req.param('shareId'), input));
       })
       .delete('/cloud/shares/:shareId', viewer, async (c) => {
-        const nodeId = await removeShare(deps, user(c), c.req.param('shareId'));
-        await followShares(deps, nodeId);
+        await removeShare(deps, user(c), c.req.param('shareId'));
         return c.body(null, 204);
       })
 

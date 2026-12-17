@@ -1,30 +1,21 @@
 import { createHash } from 'node:crypto';
-import { and, asc, eq, inArray, isNotNull, lt, max, or } from 'drizzle-orm';
-import { blankOdt, MarkdownDocument, OdtDocument, OdtError, textOdt } from '@slider/odt';
+import { and, eq, inArray, isNotNull, lt, max } from 'drizzle-orm';
+import { blankOdt, MarkdownDocument, OdtDocument, OdtError } from '@slider/odt';
 import {
   cloudAccessAtLeast,
-  cloudExtension,
   cloudNameSchema,
   isWriterMarkdown,
   movedAnchor,
   WRITER_EXTENSION,
-  WRITER_IMPORTS,
   WRITER_MARKDOWN_MIME,
   WRITER_MIME,
   WRITER_OPENS,
-  WRITER_PICTURE_TYPES,
-  MAX_WRITER_PICTURE_BYTES,
   writerText,
   type Author,
-  type CommentReaction,
-  type CommentReactionKind,
   type CloudAccess,
   type CloudNode,
-  type CreateWriterCommentInput,
   type CreateWriterDocumentInput,
-  type UpdateWriterCommentInput,
   type WriterBlock,
-  type WriterComment,
   type WriterContent,
   type WriterDocument,
   type WriterEditInput,
@@ -32,43 +23,31 @@ import {
   type WriterOpened,
   type WriterPresence,
   type WriterTools,
-  type ImageCredit,
   type WriterParagraphBlock,
   type WriterStep,
   type StockOrientation,
   type StockPhoto,
 } from '@slider/shared';
-import { displayAuthor } from '../authors';
 import { advisoryXactLock } from '../db/client';
 import {
   cloudNodes,
   cloudVersions,
-  documentCommentReactions,
   documentComments,
   documentEdits,
   documents,
   type CloudNodeRow,
   type CloudVersionRow,
-  type DocumentCommentRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { cleanText } from './plain-pages';
 import { ApiError, badRequest, fileTooLarge, forbidden, notFound } from '../http/errors';
-import { claimAttachments, deleteAttachments } from './attachments';
 import { blobKeys } from '../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import { isDeckKey } from './cloud/blobs';
-import { previewPdfKey } from './cloud/pictures';
 import {
-  authorIn,
-  authorsOf,
-  baseAccess,
   cloudContext,
-  listNodes,
   looksOnly,
   loadNode,
   nodeDto,
-  reachable,
   recordEvent,
   storeUpload,
   toNodeDtos,
@@ -77,12 +56,9 @@ import {
   type CloudDeps,
   type LoadedNode,
 } from './cloud';
-import { imageMediaType } from './edits/images';
-import { generatePicture, withReferences } from './image-generation';
 import { takesImageReferences } from './ai-providers';
 import { workspaceImageConnection } from './integration-keys';
-import { imageSize } from '../import/any-file';
-import { findPhoto, photoBytes, photosForGrid, photoSource, trackPhoto } from './stock-photos';
+import { photosForGrid, photoSource } from './stock-photos';
 import { atLeast } from './workspaces/roles';
 
 /*
@@ -94,9 +70,10 @@ import { atLeast } from './workspaces/roles';
 
 export type DocumentDeps = CloudDeps;
 
+/** A text without a byte-order mark and control characters (but tab and line breaks). */
 const documentNotFound = () => notFound('Dieses Dokument gibt es nicht (mehr).');
-/** The largest text file Writer opens: it is read whole for every step. */
-export const MAX_DOCUMENT_FILE_BYTES = 60 * 1024 ** 2;
+/** The largest text file opened here: it is read whole for every step. */
+const MAX_DOCUMENT_FILE_BYTES = 60 * 1024 ** 2;
 /** Typing by one person within this long is one version of the file. */
 export const DRAFT_WINDOW_MS = 10 * 60_000;
 const EDIT_MEMORY_MS = 24 * 60 * 60_000;
@@ -323,60 +300,6 @@ async function documentDto(
   return toDocument(ctx, node, await commentCounts(deps, [row.id]));
 }
 
-/** The workspace's documents the caller reaches, the last changed first – or those deleted. */
-export async function listDocuments(
-  deps: DocumentDeps,
-  userId: string,
-  workspaceId: string,
-  scope: 'all' | 'trash',
-): Promise<WriterDocument[]> {
-  const ctx = await cloudContext(deps.db, workspaceId, userId);
-  let nodes: CloudNode[];
-  if (scope === 'trash') {
-    const { nodes: trashed } = await listNodes(deps, userId, workspaceId, { scope: 'trash' });
-    nodes = trashed.filter(
-      (node) => node.kind === 'file' && WRITER_OPENS.includes(cloudExtension(node.name)),
-    );
-  } else {
-    const rows = await deps.db
-      .select()
-      .from(cloudNodes)
-      .where(
-        and(
-          reachable(ctx),
-          eq(cloudNodes.kind, 'file'),
-          inArray(cloudNodes.extension, [...WRITER_OPENS]),
-        ),
-      );
-    const own = await toNodeDtos(deps, ctx, rows, {
-      access: (row) => baseAccess(ctx, row) ?? 'view',
-      location: true,
-    });
-    const have = new Set(own.map((node) => node.id));
-    const { nodes: shared } = await listNodes(deps, userId, workspaceId, { scope: 'shared' });
-    nodes = [
-      ...own,
-      ...shared.filter(
-        (node) =>
-          node.kind === 'file' &&
-          WRITER_OPENS.includes(cloudExtension(node.name)) &&
-          !have.has(node.id),
-      ),
-    ];
-  }
-  const counts = await commentCounts(
-    deps,
-    nodes.map((node) => node.id),
-  );
-  return nodes
-    .map((node) => toDocument(ctx, node, counts))
-    .sort((a, b) =>
-      scope === 'trash'
-        ? (b.deletedAt ?? '').localeCompare(a.deletedAt ?? '')
-        : b.updatedAt.localeCompare(a.updatedAt),
-    );
-}
-
 async function* once(bytes: Uint8Array): AsyncGenerator<Uint8Array> {
   yield bytes;
 }
@@ -424,52 +347,6 @@ export async function createDocument(
   const title = input.title ?? 'Neues Dokument';
   const bytes = await blankOdt(deps.clock.now(), { title, template: input.template ?? 'plain' });
   return store(deps, userId, input.workspaceId, `${title}.${WRITER_EXTENSION}`, bytes, place);
-}
-
-/** A file brought to Writer: a text document as it is, a text file made into one. */
-export async function importDocument(
-  deps: DocumentDeps,
-  userId: string,
-  workspaceId: string,
-  fileName: string,
-  bytes: Uint8Array,
-  place: NewFilePlace = {},
-): Promise<WriterDocument> {
-  const extension = cloudExtension(fileName);
-  if (!(WRITER_IMPORTS as readonly string[]).includes(extension)) {
-    throw badRequest('Diese Datei ist kein Textdokument.');
-  }
-  if (bytes.byteLength > MAX_DOCUMENT_FILE_BYTES) throw fileTooLarge(MAX_DOCUMENT_FILE_BYTES);
-  // Markdown stays Markdown: Writer edits the file itself.
-  if (isWriterMarkdown(fileName)) {
-    try {
-      MarkdownDocument.open(bytes);
-    } catch {
-      throw badRequest('Die Datei lässt sich nicht lesen. Sie ist kein Text in UTF-8.');
-    }
-    return store(deps, userId, workspaceId, fileName, bytes, place, WRITER_MARKDOWN_MIME);
-  }
-  let odt = bytes;
-  // A text file: a paragraph a line (RTF went 2026-12-01 with Microsoft's formats).
-  if (extension === 'txt') {
-    let text: string;
-    try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    } catch {
-      throw badRequest('Die Datei lässt sich nicht lesen. Sie ist kein Text in UTF-8.');
-    }
-    odt = await textOdt(cleanText(text));
-  }
-  try {
-    const document = await OdtDocument.open(odt);
-    // A template becomes a document; any file gets its paragraphs named once.
-    if (extension !== 'odt') odt = await document.toBytes();
-  } catch (error) {
-    if (!(error instanceof OdtError)) throw error;
-    throw badRequest('Die Datei lässt sich nicht lesen. Sie ist beschädigt oder geschützt.');
-  }
-  const name = `${fileName.replace(/\.[^.]+$/, '') || 'Dokument'}.${WRITER_EXTENSION}`;
-  return store(deps, userId, workspaceId, name, odt, place);
 }
 
 async function seqOf(deps: DocumentDeps, documentId: string): Promise<number> {
@@ -840,57 +717,6 @@ export async function documentPicture(
 }
 
 /**
- * The document's pages as a PDF (Writer's „Als PDF herunterladen“): its current version drawn as
- * Cloud shows it (`previewPdfKey` – the server Chrome), kept beside the version.
- */
-export async function documentPdfFile(
-  deps: DocumentDeps,
-  userId: string,
-  documentId: string,
-): Promise<{ bytes: Uint8Array; name: string }> {
-  const { node } = await loadDocument(deps, userId, documentId);
-  const version = await currentVersion(deps, node);
-  const key = await previewPdfKey(deps, node, version);
-  const bytes = key ? await deps.storage.get(key) : null;
-  // As „Als PDF ablegen“ says it (`services/edits/export.ts`).
-  if (!bytes) throw badRequest('Aus diesem Dokument lässt sich gerade kein PDF machen.');
-  return { bytes, name: `${node.name.replace(/\.[^.]+$/, '')}.pdf` };
-}
-
-/**
- * Puts a picture into the file (a new version, nothing shown yet); answers its path for the
- * `insertPicture` step that places it.
- */
-export function addDocumentPicture(
-  deps: DocumentDeps,
-  userId: string,
-  documentId: string,
-  mimeType: string,
-  bytes: Uint8Array,
-): Promise<{ path: string }> {
-  if (!(WRITER_PICTURE_TYPES as readonly string[]).includes(mimeType)) {
-    throw badRequest('Hier gehen Bilder als PNG, JPEG, GIF oder WebP.');
-  }
-  if (bytes.byteLength > MAX_WRITER_PICTURE_BYTES) throw fileTooLarge(MAX_WRITER_PICTURE_BYTES);
-  return inLine(documentId, async () => {
-    const { node } = await loadDocument(deps, userId, documentId, 'edit');
-    const version = await currentVersion(deps, node);
-    const file = await openFile(deps, node, version);
-    if (!(file instanceof OdtDocument)) throw badRequest('In Markdown gehen hier keine Bilder.');
-    const path = await file.addPicture(bytes, mimeType);
-    const next = await file.toBytes();
-    await storeUpload(
-      deps,
-      userId,
-      node.workspaceId,
-      { name: node.name, nodeId: node.id, ifVersion: version.id },
-      { data: once(next), size: next.byteLength, mimeType: WRITER_MIME },
-    );
-    return { path };
-  });
-}
-
-/**
  * `GET /documents/:id/stock/photos` – the workspace's photo service searched (Unsplash, Pexels), as
  * for a slide's picture; without a query, photos at random. For who may edit the document.
  */
@@ -906,30 +732,6 @@ export async function searchDocumentPhotos(
   // Nothing typed in a workspace without a photo source: nothing to show, no error.
   if (!query.trim() && !(await photoSource(deps, node.workspaceId))) return [];
   return photosForGrid(deps, node.workspaceId, query, orientation, page);
-}
-
-/**
- * `POST /documents/:id/stock/photos/:photoId`: a photo picked – put into the file as an uploaded
- * picture is ({@link addDocumentPicture}), Unsplash hears; answers its path and size for the
- * `insertPicture` step.
- */
-export async function pickDocumentPhoto(
-  deps: AppDeps,
-  userId: string,
-  documentId: string,
-  photoId: string,
-): Promise<{ path: string; width: number; height: number; credit: ImageCredit }> {
-  const { node } = await loadDocument(deps, userId, documentId, 'edit');
-  const photo = await findPhoto(deps, node.workspaceId, photoId);
-  const bytes = await photoBytes(deps, photo, null);
-  const type = imageMediaType(bytes);
-  const size = imageSize(bytes);
-  if (!type || !size) throw badRequest('Das Foto ließ sich nicht lesen.');
-  const { path } = await addDocumentPicture(deps, userId, documentId, type, bytes);
-  // Unsplash hears meanwhile: the picture never waits for it (a failure costs only the count).
-  void trackPhoto(deps, node.workspaceId, photo);
-  // Its credit goes into the file with it (`svg:desc`), as on a slide.
-  return { path, ...size, credit: photo.credit };
 }
 
 /**
@@ -952,278 +754,4 @@ export async function documentTools(
     imageGeneration: images.connection !== null,
     imageReferences: !!images.connection && takesImageReferences(images.connection),
   };
-}
-
-/**
- * `POST /documents/:id/pictures/generate`: a picture of `prompt` made with the workspace's key for
- * pictures (Integrationen → Bildgenerierung), as for a slide's picture – put into the file as an
- * uploaded one; its path and size for the `insertPicture` step.
- */
-export async function generateDocumentPicture(
-  deps: AppDeps,
-  userId: string,
-  documentId: string,
-  prompt: string,
-  aspect: number | null,
-  /** Pictures up already that it goes after (`withReferences`). */
-  references?: readonly string[],
-): Promise<{ path: string; width: number; height: number }> {
-  const { node } = await loadDocument(deps, userId, documentId, 'edit');
-  const bytes = await withReferences(deps, userId, node.workspaceId, references, (given) =>
-    generatePicture(
-      deps,
-      { id: node.id, workspaceId: node.workspaceId },
-      prompt,
-      aspect,
-      'image',
-      given,
-    ),
-  );
-  const type = imageMediaType(bytes);
-  const size = imageSize(bytes);
-  if (!type || !size) throw badRequest('Der Dienst hat kein lesbares Bild geschickt.');
-  const { path } = await addDocumentPicture(deps, userId, documentId, type, bytes);
-  return { path, ...size };
-}
-
-// ── Comments ────────────────────────────────────────────────────────────────
-
-async function toComments(
-  deps: DocumentDeps,
-  rows: readonly DocumentCommentRow[],
-): Promise<WriterComment[]> {
-  const [authors, reactions] = await Promise.all([
-    authorsOf(
-      deps.db,
-      rows.flatMap((row) => [row.authorId, row.resolvedBy]),
-    ),
-    reactionsOf(
-      deps,
-      rows.map((row) => row.id),
-    ),
-  ]);
-  return rows.map((row) => ({
-    id: row.id,
-    documentId: row.documentId,
-    parentId: row.parentId,
-    author: authorIn(authors, row.authorId),
-    body: row.body,
-    attachments: row.attachments,
-    anchor: row.anchor,
-    status: row.status,
-    resolvedBy: row.resolvedBy ? authorIn(authors, row.resolvedBy) : null,
-    resolvedAt: row.resolvedAt?.toISOString() ?? null,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    ...(reactions.has(row.id) && { reactions: reactions.get(row.id) }),
-  }));
-}
-
-/** The reactions to the given comments, by comment, oldest first – as a slide's. */
-async function reactionsOf(
-  deps: DocumentDeps,
-  commentIds: readonly string[],
-): Promise<Map<string, CommentReaction[]>> {
-  const byComment = new Map<string, CommentReaction[]>();
-  if (commentIds.length === 0) return byComment;
-  const rows = await deps.db
-    .select()
-    .from(documentCommentReactions)
-    .where(inArray(documentCommentReactions.commentId, [...commentIds]))
-    .orderBy(asc(documentCommentReactions.createdAt), asc(documentCommentReactions.userId));
-  for (const row of rows) {
-    const list = byComment.get(row.commentId) ?? [];
-    list.push({ kind: row.kind, author: displayAuthor(row.author) });
-    byComment.set(row.commentId, list);
-  }
-  return byComment;
-}
-
-/**
- * `PUT /document-comments/:id/reaction`: one's own reaction (👍 / 👎 / egal) or, with `null`, it
- * taken back – for who may comment, as on a slide.
- */
-export async function setDocumentCommentReaction(
-  deps: DocumentDeps,
-  live: DocumentLive,
-  author: Author,
-  commentId: string,
-  kind: CommentReactionKind | null,
-): Promise<WriterComment> {
-  const { comment, loaded } = await loadComment(deps, author.id, commentId);
-  mayComment(loaded);
-  const own = and(
-    eq(documentCommentReactions.commentId, comment.id),
-    eq(documentCommentReactions.userId, author.id),
-  );
-  if (kind === null) await deps.db.delete(documentCommentReactions).where(own);
-  else {
-    const now = deps.clock.now();
-    await deps.db
-      .insert(documentCommentReactions)
-      .values({ commentId: comment.id, userId: author.id, author, kind, createdAt: now })
-      .onConflictDoUpdate({
-        target: [documentCommentReactions.commentId, documentCommentReactions.userId],
-        set: { kind, author, createdAt: now },
-      });
-  }
-  live.publish(comment.documentId, { type: 'comments' });
-  const [dto] = await toComments(deps, [comment]);
-  if (!dto) throw new Error('A comment has no DTO');
-  return dto;
-}
-
-export async function listDocumentComments(
-  deps: DocumentDeps,
-  userId: string,
-  documentId: string,
-): Promise<WriterComment[]> {
-  const { node } = await loadDocument(deps, userId, documentId);
-  const rows = await deps.db
-    .select()
-    .from(documentComments)
-    .where(eq(documentComments.documentId, node.id))
-    .orderBy(asc(documentComments.createdAt));
-  return toComments(deps, rows);
-}
-
-const mayComment = (loaded: LoadedNode) => {
-  if (!atLeast(loaded.ctx.role, 'reviewer')) {
-    throw forbidden('Kommentieren können hier Prüfende, Mitglieder und Admins.');
-  }
-};
-
-export async function createDocumentComment(
-  deps: DocumentDeps,
-  live: DocumentLive,
-  userId: string,
-  documentId: string,
-  input: CreateWriterCommentInput,
-): Promise<WriterComment> {
-  const loaded = await loadDocument(deps, userId, documentId);
-  mayComment(loaded);
-  const [existing] = await deps.db
-    .select()
-    .from(documentComments)
-    .where(eq(documentComments.id, input.id));
-  if (existing) {
-    // Sent twice (its answer was lost): the one that is there.
-    if (existing.documentId !== loaded.node.id || existing.authorId !== userId) {
-      throw badRequest('Diesen Kommentar gibt es schon.');
-    }
-    const [dto] = await toComments(deps, [existing]);
-    if (!dto) throw new Error('A comment has no DTO');
-    return dto;
-  }
-  if (input.parentId) {
-    const [parent] = await deps.db
-      .select()
-      .from(documentComments)
-      .where(eq(documentComments.id, input.parentId));
-    if (!parent || parent.documentId !== loaded.node.id || parent.parentId) {
-      throw notFound('Den Kommentar, auf den du antwortest, gibt es nicht mehr.');
-    }
-  } else if (!input.anchor) {
-    throw badRequest('Ein Kommentar steht an einer Stelle im Text.');
-  }
-  if (!input.body && !input.attachments?.length) throw badRequest('Schreib etwas.');
-  const now = deps.clock.now();
-  const files = await claimAttachments(
-    deps.db,
-    now,
-    userId,
-    loaded.node.workspaceId,
-    input.attachments ?? [],
-  );
-  const [row] = await deps.db
-    .insert(documentComments)
-    .values({
-      attachments: files,
-      id: input.id,
-      documentId: loaded.node.id,
-      parentId: input.parentId,
-      authorId: userId,
-      body: input.body,
-      anchor: input.parentId ? null : input.anchor,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .returning();
-  if (!row) throw new Error('Comment insert returned nothing');
-  live.publish(loaded.node.id, { type: 'comments' });
-  const [dto] = await toComments(deps, [row]);
-  if (!dto) throw new Error('A comment has no DTO');
-  return dto;
-}
-
-async function loadComment(deps: DocumentDeps, userId: string, commentId: string) {
-  const [comment] = await deps.db
-    .select()
-    .from(documentComments)
-    .where(eq(documentComments.id, commentId));
-  if (!comment) throw notFound('Diesen Kommentar gibt es nicht (mehr).');
-  const loaded = await loadDocument(deps, userId, comment.documentId);
-  return { comment, loaded };
-}
-
-export async function updateDocumentComment(
-  deps: DocumentDeps,
-  live: DocumentLive,
-  userId: string,
-  commentId: string,
-  input: UpdateWriterCommentInput,
-): Promise<WriterComment> {
-  const { comment, loaded } = await loadComment(deps, userId, commentId);
-  mayComment(loaded);
-  const now = deps.clock.now();
-  const set: Partial<typeof documentComments.$inferInsert> = { updatedAt: now };
-  if (input.body !== undefined && input.body !== comment.body) {
-    if (comment.authorId !== userId)
-      throw forbidden('Ändern kann einen Kommentar, wer ihn schrieb.');
-    set.body = input.body;
-  }
-  if (input.status !== undefined && input.status !== comment.status) {
-    if (comment.parentId) throw badRequest('Erledigt wird der Kommentar, nicht seine Antwort.');
-    set.status = input.status;
-    set.resolvedBy = input.status === 'done' ? userId : null;
-    set.resolvedAt = input.status === 'done' ? now : null;
-  }
-  const [row] = await deps.db
-    .update(documentComments)
-    .set(set)
-    .where(eq(documentComments.id, comment.id))
-    .returning();
-  if (!row) throw new Error('Comment update returned nothing');
-  live.publish(comment.documentId, { type: 'comments' });
-  const [dto] = await toComments(deps, [row]);
-  if (!dto) throw new Error('A comment has no DTO');
-  return dto;
-}
-
-export async function deleteDocumentComment(
-  deps: DocumentDeps,
-  live: DocumentLive,
-  userId: string,
-  commentId: string,
-): Promise<void> {
-  const [comment] = await deps.db
-    .select()
-    .from(documentComments)
-    .where(eq(documentComments.id, commentId));
-  // Deleted already (sent twice): done.
-  if (!comment) return;
-  const loaded = await loadDocument(deps, userId, comment.documentId);
-  if (comment.authorId !== userId && !cloudAccessAtLeast(loaded.access, 'manage')) {
-    throw forbidden('Löschen kann einen Kommentar, wer ihn schrieb.');
-  }
-  // Its files go with it – and its replies' (they go with a thread's first comment).
-  const gone = await deps.db
-    .delete(documentComments)
-    .where(or(eq(documentComments.id, comment.id), eq(documentComments.parentId, comment.id)))
-    .returning({ attachments: documentComments.attachments });
-  await deleteAttachments(
-    deps,
-    gone.flatMap((each) => each.attachments),
-  );
-  live.publish(comment.documentId, { type: 'comments' });
 }
