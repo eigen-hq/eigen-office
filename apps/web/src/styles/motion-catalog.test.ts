@@ -45,7 +45,16 @@ const OWN_MOTION: Record<string, string> = {
   // own), its icon library's grid.
   'features/workspaces/components/viewSwitch.ts': 'Slider',
   'features/icons/IconGrid.tsx': 'Slider',
+  // shadcn's look as it ships (its transitions and hovers) until we settle our own (the user,
+  // 2026-12-17) – its parts and the kit's parts dressed in them.
+  'ui/button-classes.ts': 'shadcn',
+  'ui/icon-button-classes.ts': 'shadcn',
+  'ui/SegmentedControl.tsx': 'shadcn',
+  'ui/TextField.tsx': 'shadcn',
+  'ui/Toggle.tsx': 'shadcn',
 };
+/** shadcn's parts (`ui/shadcn/`), copied as they ship. */
+const OWN_MOTION_DIR = 'ui/shadcn/';
 
 /** Hover: the catalog's forms only. */
 const HOVER = /(?<![\w-])((?:[\w-]+:)*(?:group-)?hover(?:\/[\w-]+)?:[^\s'"`]+)/g;
@@ -74,7 +83,7 @@ describe('motion catalog', () => {
       code(text)
         .split('\n')
         .forEach((line, index) => {
-          if (OWN_MOTION[name]) return;
+          if (OWN_MOTION[name] || name.startsWith(OWN_MOTION_DIR)) return;
           for (const pattern of LOOSE_MOTION) {
             const hit = line.match(pattern);
             if (hit) loose.push(`${name}:${index + 1} ${hit[0]}`);
