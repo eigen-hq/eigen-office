@@ -520,7 +520,7 @@ export function MailBody({
   // One tree whether a mail is open or not: the list stays the same element (its scroll, its
   // place – no shift as a mail opens), only narrowing to its width; the mail comes in beside it.
   const open = !!view.threadId && view.wide;
-  // Pulled down at its top, the list fetches what is new – on every device, as a phone's mail.
+  // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
   const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can && !(open && expanded));
   const pane: MailOutlet = {
     split: true,
