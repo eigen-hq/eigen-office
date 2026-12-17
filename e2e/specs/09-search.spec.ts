@@ -218,7 +218,7 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   // „X löschen?“ asks first, as for presentations.
   await key.click();
   await page.keyboard.press('Delete');
-  await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(key).toHaveCount(0);
   await expect(details).toHaveCount(0);
 

@@ -1,8 +1,14 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
-import { cn } from './cn';
-import { useFocusLoop } from './hooks/useFocusLoop';
 import { IconButton } from './IconButton';
+import {
+  Dialog as ShadcnDialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './shadcn/dialog';
+import { cn } from './shadcn/utils';
 
 export interface DialogProps {
   open: boolean;
@@ -19,12 +25,24 @@ export interface DialogProps {
    * panel open there: the page does not give way (no `data-cloud-panel`).
    */
   placement?: 'center' | 'panel';
+  /** `alertdialog` for a question that must be answered (`ConfirmDialog`). */
+  role?: 'dialog' | 'alertdialog';
 }
 
+/** Marks the open modal: what floats from inside it (`FloatingPanel`) renders into it. */
+export const MODAL_ATTR = 'data-modal';
+
 /**
- * UI kit "Modal". Built on the native <dialog> element, so focus trapping,
- * Escape-to-close and the top layer come from the browser. Opening focuses the first element
- * with `data-autofocus` (a TextField with `autoFocus`), else the browser picks.
+ * What sits over the page but is not of the page, so pressing it does not close the dialog: the
+ * toasts (their „Rückgängig“), a panel floating from inside the dialog.
+ */
+const keepsOpen = (element: Element) =>
+  !element.closest('[data-react-aria-top-layer], [data-floating-menu], [data-popover-panel]');
+
+/**
+ * UI kit "Modal" – shadcn's dialog (`ui/shadcn/dialog.tsx`) on React Aria's Modal: focus kept
+ * inside and given back, the page scroll locked, the rest hidden from screen readers. Opening
+ * focuses the first element with `data-autofocus` (a TextField with `autoFocus`).
  */
 export function Dialog({
   open,
@@ -35,132 +53,99 @@ export function Dialog({
   footer,
   className,
   placement = 'center',
+  role = 'dialog',
 }: DialogProps) {
   const panel = placement === 'panel';
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   const descriptionId = useId();
-  // Where the press started: a text selection dragged out of a field ends on the backdrop too.
-  const pressedBackdrop = useRef(false);
-  // Round in the dialog – the browser's own trap would Tab out into its address bar.
-  useFocusLoop(ref, open);
+  const box = useRef<HTMLDivElement | null>(null);
   useOpenOverlay(open, 'dialog');
-
   useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog || !open) return;
-    // Most dialogs close by unmounting, where the browser never restores focus by itself.
-    const returnFocus =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (!dialog.open) dialog.showModal();
-    // The field meant to take the keys: React focuses `autoFocus` fields while committing, when
-    // this dialog is still closed (display: none), so the browser would pick the close button.
-    // Fields and panels that want the focus carry `data-autofocus` (the kit's TextField does
-    // for `autoFocus`).
-    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    return () => {
-      if (dialog.open) dialog.close();
-      if (returnFocus?.isConnected) returnFocus.focus();
+    if (!open) return;
+    // The field meant to take the keys, once the modal stands.
+    const frame = requestAnimationFrame(() => {
+      const field = box.current?.querySelector<HTMLElement>('[data-autofocus]');
+      if (field && !field.contains(document.activeElement)) field.focus();
+    });
+    // Escape last: a popover, menu or field inside takes it first (`useDismiss` marks it taken,
+    // React Aria's own stop it) – on the window, after the document's listeners.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      // Only the dialog the focus is in – the top one of two (a question over a form).
+      const modal = box.current?.closest(`[${MODAL_ATTR}]`);
+      if (!modal || document.activeElement?.closest(`[${MODAL_ATTR}]`) !== modal) return;
+      event.preventDefault();
+      onClose();
     };
-  }, [open]);
-
+    window.addEventListener('keydown', onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open, onClose]);
   return (
-    <dialog
-      ref={ref}
-      {...{ [OVERLAY_ATTR]: '' }}
-      aria-labelledby={titleId}
-      // Read out with the title: what happens, and what to type to confirm (focus lands in a field).
-      aria-describedby={description ? descriptionId : undefined}
-      onClose={(event) => {
-        // The `close` event is queued: one left over from closing (e.g. StrictMode's effect
-        // re-run, close + showModal) arrives while the dialog is open again – ignore it.
-        if (!event.currentTarget.open) onClose();
+    <ShadcnDialog
+      isOpen={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
-      onPointerDown={(event) => {
-        pressedBackdrop.current = event.target === event.currentTarget;
-      }}
-      onClick={(event) => {
-        // Clicks on the backdrop land on the <dialog> element itself – but so does a press
-        // inside (e.g. selecting text in a field) released over the backdrop: only a press that
-        // also started on the backdrop closes.
-        const fromBackdrop = pressedBackdrop.current;
-        pressedBackdrop.current = false;
-        if (event.target === event.currentTarget && fromBackdrop) onClose();
-      }}
+      isKeyboardDismissDisabled
+      shouldCloseOnInteractOutside={keepsOpen}
+      showCloseButton={false}
+      // shadcn's box, wide enough for our forms; `panel` the side card at the right edge (a bottom
+      // sheet on phones), its footer pinned under a list that scrolls.
       className={cn(
-        // `text-left`: the <dialog> inherits from where it sits in the DOM (e.g. a centred column).
-        'p-0 text-left text-fg',
         panel
           ? cn(
-              // `bg-transparent`: the glass lies on a `::before`, behind the element's own
-              // background – the browser gives a <dialog> an opaque one (`Canvas`), which hid it.
-              'glass-floating m-0 max-w-none overflow-hidden bg-transparent outline-none',
-              // The page stays as it is and visible: a faint scrim, no blur.
-              'backdrop:bg-scrim/30',
-              // Phone: bottom sheet.
-              'inset-x-0 top-auto bottom-0 h-auto max-h-[85dvh] w-full rounded-t-panel',
-              // Tablet and up: the side panel's card at the right edge.
-              'md:inset-y-3 md:right-3 md:left-auto md:max-h-none md:w-[400px] md:rounded-panel',
+              'top-auto bottom-0 left-0 max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 rounded-b-none p-0 sm:max-w-none',
+              'md:top-3 md:right-3 md:bottom-3 md:left-auto md:max-h-none md:w-[400px] md:rounded-xl',
             )
-          : cn(
-              'glass-elevated m-auto w-[min(480px,calc(100vw-32px))] rounded-panel',
-              'max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain',
-              'backdrop:bg-scrim backdrop:backdrop-blur-sm',
-            ),
+          : 'max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain sm:max-w-[480px]',
         className,
       )}
+      modalProps={{ [OVERLAY_ATTR]: '', [MODAL_ATTR]: '' }}
+      dialogProps={{ role, 'aria-describedby': description ? descriptionId : undefined }}
     >
-      {panel ? (
-        <div className="flex max-h-[85dvh] flex-col md:h-full md:max-h-none">
-          {/* As Cloud's details (`Preview`): head over a hairline, the content scrolls below. */}
-          <header className="flex shrink-0 items-center gap-3 border-b border-hairline p-3 pl-4">
-            <h2 id={titleId} className="min-w-0 flex-1 text-body font-semibold text-fg">
-              {title}
-            </h2>
-            <IconButton icon="close" label="Schließen (Esc)" size="sm" onClick={onClose} />
-          </header>
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4">
-            {description && (
-              <div id={descriptionId} className="text-body text-fg-subtle">
-                {description}
-              </div>
-            )}
-            {children}
-          </div>
-          {footer && (
-            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline p-3">
-              {footer}
-            </footer>
-          )}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-5 p-6">
-          <header className="flex items-start justify-between gap-4">
-            <div className="flex flex-col gap-1">
-              <h2 id={titleId} className="text-lg font-semibold text-fg">
-                {title}
-              </h2>
+      <div ref={box} className="contents">
+        {panel ? (
+          <div className="flex max-h-[85dvh] flex-col md:h-full md:max-h-none">
+            <header className="flex shrink-0 items-center gap-3 border-b p-3 pl-4">
+              <DialogTitle className="min-w-0 flex-1">{title}</DialogTitle>
+              <IconButton icon="close" label="Schließen (Esc)" size="sm" onClick={onClose} />
+            </header>
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4">
               {description && (
-                <div id={descriptionId} className="text-body text-fg-subtle">
-                  {description}
-                </div>
+                <DialogDescription id={descriptionId}>{description}</DialogDescription>
               )}
+              {children}
             </div>
-            <IconButton
-              icon="close"
-              label="Schließen"
-              size="sm"
-              onClick={onClose}
-              className="-mt-1 -mr-2"
-            />
-          </header>
-          {children}
-          {footer && (
-            // Wraps on narrow screens instead of pushing "Abbrechen" off the start edge.
-            <footer className="flex flex-wrap items-center justify-end gap-2">{footer}</footer>
-          )}
-        </div>
-      )}
-    </dialog>
+            {footer && (
+              <DialogFooter className="mx-0 mb-0 shrink-0 flex-wrap rounded-none">
+                {footer}
+              </DialogFooter>
+            )}
+          </div>
+        ) : (
+          <>
+            <DialogHeader className="flex-row items-start justify-between gap-4">
+              <div className="flex flex-col gap-2">
+                <DialogTitle>{title}</DialogTitle>
+                {description && (
+                  <DialogDescription id={descriptionId}>{description}</DialogDescription>
+                )}
+              </div>
+              <IconButton
+                icon="close"
+                label="Schließen"
+                size="sm"
+                onClick={onClose}
+                className="-mt-2 -mr-2"
+              />
+            </DialogHeader>
+            {children}
+            {footer && <DialogFooter className="flex-wrap">{footer}</DialogFooter>}
+          </>
+        )}
+      </div>
+    </ShadcnDialog>
   );
 }

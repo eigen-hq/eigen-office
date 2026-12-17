@@ -309,6 +309,8 @@ export function FloatingPanel({
         else if (ref) ref.current = panel;
       }}
       data-floating-menu=""
+      // Reachable over an open React Aria modal (`Dialog`), which hides what is added outside it.
+      data-react-aria-top-layer="true"
       position="none"
       offset={offset}
       // Unseen until placed, so it never flashes at the top left corner – transparent, not

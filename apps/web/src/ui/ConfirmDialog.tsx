@@ -70,6 +70,8 @@ export function ConfirmDialog({
       description={description}
       className={className}
       placement={placement}
+      // A question that must be answered.
+      role="alertdialog"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

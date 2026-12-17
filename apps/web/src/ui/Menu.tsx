@@ -249,6 +249,9 @@ export function MenuPopover({
       ref={setLayer}
       className="contents"
       data-floating-menu=""
+      // Over an open React Aria modal (`Dialog`) it stays reachable: what is added outside a modal
+      // is hidden unless marked as its own layer.
+      data-react-aria-top-layer="true"
       {...{ [OVERLAY_ATTR]: '' }}
       onClick={stop}
       onPointerDown={stop}
@@ -281,7 +284,7 @@ export function MenuPopover({
         const step = event.shiftKey ? -1 : 1;
         // Once closed: open, the page outside the menu is inert.
         requestAnimationFrame(() => {
-          const stops = tabStops(trigger.closest('dialog[open]') ?? document.body);
+          const stops = tabStops(trigger.closest('dialog[open], [data-modal]') ?? document.body);
           const at = stops.indexOf(trigger);
           // Hung from no stop (a folded bar's row): the focus goes back where it was.
           if (at >= 0) (stops[at + step] ?? trigger).focus();
