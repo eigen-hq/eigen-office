@@ -136,9 +136,7 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
     >
       {/* Its picture and name are the row's, as a file's: a box starts from the rest of it. */}
       <div className="flex min-w-0 flex-1">
-        <div
-          className={cn('flex max-w-full min-w-0 items-center gap-3', renaming && 'flex-1')}
-        >
+        <div className={cn('flex max-w-full min-w-0 items-center gap-3', renaming && 'flex-1')}>
           <AgentFace
             agent={agent}
             size={24}
