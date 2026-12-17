@@ -2151,9 +2151,11 @@ actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on e
   tiles – folders as cards above; columns (`ColumnBrowser`, only on `FilesPage`) – a click on a
   folder shows its content beside (`trail`, lists via `cloudListQuery` + `useQueries`), a double
   click goes there. Lists across folders show „columns“ as the list.
-- Toasts (`ui/Toast`, `CloudToast`) lie in the browser's top layer (`useTopLayer`: a manual
-  popover, raised anew with every message) – a native `<dialog>` is modal there, and a toast on a
-  z layer shows dimmed under its backdrop. A confirm dialog shows its own failure (`error`).
+- Toasts are shadcn's sonner: one `<Toaster>` at the root (`App.tsx`), `useToast`'s `show` /
+  `showToast` (and `useCloudToast`) call it at once; `<Toast>` renders nothing. Its region is a
+  manual popover that moves into the topmost open modal `<dialog>` and back (`placeToastRegion`):
+  beside one it would be inert – seen, but „Rückgängig“ not clickable. A confirm dialog shows its
+  own failure (`error`).
 - A move takes the rows out of the folder lists at once (`useMoveCloudNodes`, only keys of scope
   `folder` – „Zuletzt“ keeps its rows); the side bar's „Meine Dateien“, „Gelöscht“, pins and
   areas take drops through one hook (`useRowDrop`). A chat's row takes files only where one may

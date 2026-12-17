@@ -65,6 +65,8 @@ export function placeToastRegion(raise: boolean) {
 export function showToast(text: string, tone: ToastTone = 'neutral', action?: ToastAction) {
   placeToastRegion(true);
   const options = {
+    // The same message again (a refused key pressed twice) is the one shown, its time anew.
+    id: text,
     duration: action ? WITH_ACTION_MS : VISIBLE_MS,
     ...(action ? { action: { label: action.label, onClick: () => action.run() } } : {}),
   };
