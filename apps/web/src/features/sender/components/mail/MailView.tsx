@@ -562,9 +562,13 @@ export function MailBody({
             )}
           </div>
           {open && (
+            // Between list and mail exactly a row's height (36px), the grip in its middle: from
+            // the rows' edge (over the list's 8px of ring room), no more for being a handle.
             <BarHandle
               axis="x"
               before
+              even
+              className="-ml-2 w-9!"
               label="Breite der Mail-Liste"
               target={listRef}
               min={LIST_MIN}
