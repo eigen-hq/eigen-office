@@ -21,9 +21,11 @@ import { formatRelativeTime } from '@/lib/format';
 import {
   ButtonLink,
   cn,
+  ColumnLabel,
   ConfirmDialog,
   ContextMenu,
   Icon,
+  ListHeader,
   ListRow,
   Menu,
   RowList,
@@ -60,6 +62,19 @@ const LINE_HEIGHTS: Record<MailLines, string> = {
  * The words under name and subject, 4px under them: one line in two rows, three in three – each
  * row's last third left free, so the rows stand apart (the user, 2026-12-17).
  */
+/**
+ * One line (the user, 2026-12-17): columns as a table's, under their names (`ListHeader`) – the
+ * sender and the subject each a width of their own, so a long one never pushes the rest; past it
+ * „…“. The words take what is left. Narrow (beside an open mail) all give way alike.
+ */
+const ONE_LINE = {
+  sender: 'w-48 min-w-0 shrink',
+  subject: 'w-64 min-w-0 shrink',
+  words: 'min-w-0 flex-1',
+  // As wide as „vor 3 Tagen“: the dates stand right, one under the other.
+  time: 'w-20 shrink-0 text-right',
+} as const;
+
 const WORD_LINES: Record<MailLines, string> = {
   1: '',
   2: 'line-clamp-1',
@@ -358,6 +373,19 @@ export function MailInbox({ view }: { view: MailViewState }) {
   });
   return (
     <>
+      {look.lines === 1 && shown.length > 0 && (
+        // Over the rows' columns, as wide as they are: the picture's 24px, then theirs.
+        <ListHeader inset="pr-1 pl-1.5" className="flex gap-3">
+          <span aria-hidden className="w-6 shrink-0" />
+          <ColumnLabel label="Absender" className={ONE_LINE.sender} />
+          <ColumnLabel label="Betreff" className={ONE_LINE.subject} />
+          <ColumnLabel label="Inhalt" className={ONE_LINE.words} />
+          <span className="flex shrink-0 gap-2">
+            <ColumnLabel label="Datum" className={cn(ONE_LINE.time, 'justify-end')} />
+            <span aria-hidden className="w-7" />
+          </span>
+        </ListHeader>
+      )}
       {/* `data-mail-list`: its rows flip on a switch of mailbox (`styles/index.css`). */}
       <RowList
         variant="hover"
@@ -379,6 +407,13 @@ export function MailInbox({ view }: { view: MailViewState }) {
           // subject bold and the name medium either way.
           const subjectClass = cn('font-semibold', unread && 'text-fg');
           const snippetClass = unread ? 'text-fg' : '';
+          const marks =
+            thread.pinnedAt || spamMarkOf(thread) ? (
+              <>
+                {thread.pinnedAt && <PinnedMark />}
+                <SpamMark thread={thread} />
+              </>
+            ) : undefined;
           // The same in its „…“ menu and at the pointer: pin it first, as a presentation's.
           const actions: MenuAction[] = [
             pinAction('mail', thread.id, thread.pinnedAt),
@@ -452,44 +487,58 @@ export function MailInbox({ view }: { view: MailViewState }) {
               }
               title={
                 // The whole row opens it; the menu stands above that. Its name is the row's, as
-                // a file's: a box starts from the rest of it. In one line subject and words follow
-                // it there, the name never wider than a column of its own.
-                <>
-                  <RowLink
-                    {...linkProps(thread)}
-                    data-grip
-                    menuLabel={`Aktionen für „${name}“`}
-                    actions={actions}
-                    aria-current={open ? 'page' : undefined}
+                // a file's: a box starts from the rest of it. In one line sender, subject and words
+                // each in their column (`ONE_LINE`).
+                <span className={cn(look.lines === 1 && 'flex min-w-0 gap-3')}>
+                  <span
                     className={cn(
-                      'outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset',
-                      look.lines === 1
-                        ? 'inline-block max-w-48 truncate align-top'
-                        : 'inline-block h-[29px] max-w-full truncate align-top leading-9',
+                      look.lines === 1 && cn('flex items-center gap-2', ONE_LINE.sender),
                     )}
                   >
-                    {name}
-                  </RowLink>
+                    <RowLink
+                      {...linkProps(thread)}
+                      data-grip
+                      menuLabel={`Aktionen für „${name}“`}
+                      actions={actions}
+                      aria-current={open ? 'page' : undefined}
+                      className={cn(
+                        'outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset',
+                        look.lines === 1
+                          ? 'min-w-0 truncate'
+                          : 'inline-block h-[29px] max-w-full truncate align-top leading-9',
+                      )}
+                    >
+                      {name}
+                    </RowLink>
+                    {/* In one line its marks in its own column, after the name. */}
+                    {look.lines === 1 && marks}
+                  </span>
                   {look.lines === 1 && (
-                    <span className="ml-3 text-body font-normal">
-                      <span className={cn(subjectClass, !unread && 'text-fg-subtle')}>
-                        {group ? '' : `${thread.subject} – `}
+                    <>
+                      <span
+                        className={cn(
+                          'truncate text-body',
+                          ONE_LINE.subject,
+                          subjectClass,
+                          !unread && 'text-fg-subtle',
+                        )}
+                      >
+                        {group ? '' : thread.subject}
                       </span>
-                      <span className={unread ? snippetClass : 'text-fg-subtle'}>
+                      <span
+                        className={cn(
+                          'truncate text-body font-normal',
+                          ONE_LINE.words,
+                          unread ? snippetClass : 'text-fg-subtle',
+                        )}
+                      >
                         {thread.snippet}
                       </span>
-                    </span>
+                    </>
                   )}
-                </>
+                </span>
               }
-              badge={
-                thread.pinnedAt || spamMarkOf(thread) ? (
-                  <>
-                    {thread.pinnedAt && <PinnedMark />}
-                    <SpamMark thread={thread} />
-                  </>
-                ) : undefined
-              }
+              badge={look.lines === 1 ? undefined : marks}
               subtitle={
                 look.lines === 1 ? undefined : (
                   <>
@@ -523,6 +572,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
                   <span
                     className={cn(
                       'text-xs whitespace-nowrap',
+                      look.lines === 1 && ONE_LINE.time,
                       unread ? 'font-medium text-fg' : 'text-fg-subtle',
                     )}
                   >
