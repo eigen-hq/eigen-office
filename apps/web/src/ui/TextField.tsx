@@ -40,20 +40,22 @@ export function TextField({
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       {label && (
-        <label htmlFor={inputId} className="text-xs text-fg-subtle">
+        <label htmlFor={inputId} className="text-sm font-medium text-foreground">
           {label}
         </label>
       )}
       <div
         className={cn(
-          'glass focus-field flex items-center gap-3 rounded-control px-3',
-          'has-[input:disabled]:opacity-40',
+          // shadcn's input (`ui/shadcn/input.tsx`), round the icon and the trailing part too.
+          'flex items-center gap-2 rounded-lg border border-input bg-transparent px-2.5 transition-colors dark:bg-input/30',
+          'has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50',
+          'has-[input:disabled]:opacity-50',
           size === 'lg' ? 'h-11' : 'h-9',
-          error && 'shadow-[inset_0_0_0_1px_var(--color-danger)]!',
+          error && 'border-destructive ring-3 ring-destructive/20 dark:ring-destructive/40',
           fieldClassName,
         )}
       >
-        {icon && <Icon name={icon} size={20} className="shrink-0 text-fg-subtle" />}
+        {icon && <Icon name={icon} size={16} className="shrink-0 text-muted-foreground" />}
         <input
           ref={ref}
           id={inputId}
@@ -63,7 +65,7 @@ export function TextField({
           // focuses it once it is (`Dialog`).
           data-autofocus={props.autoFocus || undefined}
           className={cn(
-            'h-full min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle',
+            'h-full min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground',
             inputClassName,
           )}
           {...props}
@@ -71,7 +73,10 @@ export function TextField({
         {trailing}
       </div>
       {message && (
-        <p id={messageId} className={cn('text-xs', error ? 'text-danger' : 'text-fg-subtle')}>
+        <p
+          id={messageId}
+          className={cn('text-sm', error ? 'text-destructive' : 'text-muted-foreground')}
+        >
           {message}
         </p>
       )}

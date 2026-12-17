@@ -16,7 +16,7 @@ export interface ButtonStyle {
   variant?: ButtonVariant | undefined;
   size?: ButtonSize | undefined;
   tone?: ButtonTone | undefined;
-  /** `normal` for quiet text actions in comment rows; buttons are medium by default, beside a row of choices (`toolbar`) normal. */
+  /** `normal` for quiet text actions in comment rows; medium otherwise (shadcn). */
   weight?: ButtonWeight | undefined;
   /** Soft white halo, brighter on hover – the one main action of a start screen (login, links). */
   glow?: boolean | undefined;
@@ -73,9 +73,8 @@ export function buttonClasses({
   weight,
   glow = false,
 }: ButtonStyle = {}): string {
-  // Beside a row of choices (`toolbar`) as light as its choices not picked (the user,
-  // 2026-12-17): only the pick there is medium. Elsewhere medium.
-  const shown = weight ?? (size === 'toolbar' ? 'normal' : 'medium');
+  // shadcn: medium throughout, its segments too – as the choices beside it (`SegmentedControl`).
+  const shown = weight ?? 'medium';
   return cn(
     buttonVariants({ variant: shadcnVariant[variant], size: shadcnSize[size] }),
     sizeExtra[size],

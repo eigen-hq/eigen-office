@@ -9,9 +9,9 @@ const toneClasses: Record<BadgeTone, string> = {
   success: 'bg-success/10 text-success',
   warning: 'bg-warning/10 text-warning',
   info: 'bg-info/10 text-info',
-  danger: 'bg-danger/10 text-danger',
+  danger: 'bg-destructive/10 text-destructive dark:bg-destructive/20',
   powerpoint: 'bg-powerpoint/10 text-powerpoint',
-  neutral: 'bg-hover text-fg-muted',
+  neutral: 'bg-secondary text-secondary-foreground',
   /** Over a slide or thumbnail: dark frosted chip; full `fg` so it reads over bright slides. */
   overlay: 'glass-dark text-fg',
 };
@@ -38,8 +38,9 @@ export function Badge({
       className={cn(
         'inline-flex shrink-0 items-center whitespace-nowrap',
         iconOnly
-          ? 'size-6 justify-center rounded-chip'
-          : 'h-5 gap-1 rounded-badge px-2 text-caption leading-3.5 font-medium',
+          ? 'size-6 justify-center rounded-lg'
+          : // shadcn's badge (`ui/shadcn/badge.tsx`)
+            'h-5 gap-1 rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium',
         toneClasses[tone],
         className,
       )}

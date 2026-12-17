@@ -4,18 +4,18 @@ import { Icon, type IconName } from './Icon';
 
 export type SwitchSize = 'sm' | 'md';
 
-/** md 36×20 (settings rows) | sm 28×16 (compact rows). */
-const trackSize: Record<SwitchSize, string> = { md: 'h-5 w-9', sm: 'h-4 w-7' };
+/** shadcn's switch (`ui/shadcn/switch.tsx`): md 32×18.4 | sm 24×14. */
+const trackSize: Record<SwitchSize, string> = { md: 'h-[18.4px] w-8', sm: 'h-3.5 w-6' };
 const knobSize: Record<SwitchSize, { box: string; on: string }> = {
-  md: { box: 'size-4', on: 'translate-x-4' },
-  sm: { box: 'size-3', on: 'translate-x-3' },
+  md: { box: 'size-4', on: 'translate-x-[calc(100%-2px)]' },
+  sm: { box: 'size-3', on: 'translate-x-[calc(100%-2px)]' },
 };
 
 function trackClasses(checked: boolean, size: SwitchSize) {
   return cn(
-    'relative shrink-0 rounded-badge',
+    'relative inline-flex shrink-0 items-center rounded-full border border-transparent transition-all outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
     trackSize[size],
-    checked ? 'bg-primary' : 'bg-surface-4',
+    checked ? 'bg-primary' : 'bg-input dark:bg-input/80',
   );
 }
 
@@ -23,9 +23,11 @@ function Knob({ checked, size }: { checked: boolean; size: SwitchSize }) {
   return (
     <span
       className={cn(
-        'absolute top-0.5 left-0.5 rounded-thumb',
+        'pointer-events-none block rounded-full transition-transform',
         knobSize[size].box,
-        checked ? cn(knobSize[size].on, 'bg-on-primary') : 'bg-fg',
+        checked
+          ? cn(knobSize[size].on, 'bg-background dark:bg-primary-foreground')
+          : 'bg-background dark:bg-foreground',
       )}
     />
   );
@@ -73,8 +75,7 @@ export function Toggle({
         onClick={() => onChange(!checked)}
         className={cn(
           trackClasses(checked, size),
-          'disabled:pointer-events-none disabled:opacity-40',
-          checked ? '' : '',
+          'disabled:pointer-events-none disabled:opacity-50',
         )}
       >
         <Knob checked={checked} size={size} />

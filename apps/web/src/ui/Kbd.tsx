@@ -11,8 +11,8 @@ export function Kbd({ children, className }: { children: ReactNode; className?: 
   return (
     <kbd
       className={cn(
-        'inline-flex h-5 shrink-0 items-center gap-0.5 rounded-badge px-1.5 font-sans text-caption leading-none font-normal text-fg-subtle',
-        'ring-hairline-strong',
+        // shadcn's kbd (`ui/shadcn/kbd.tsx`)
+        'pointer-events-none inline-flex h-5 w-fit min-w-5 shrink-0 items-center justify-center gap-1 rounded-sm bg-muted px-1 font-sans text-xs font-medium text-muted-foreground select-none',
         className,
       )}
     >

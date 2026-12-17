@@ -61,10 +61,12 @@ interface SegmentedControlProps<T extends string> {
  * 28px segments, concentric – md 12 + 4 = 16 (the panel's), sm 8 + 4 = 12 (docs §5). Too narrow
  * for its choices (a phone), it stays one line and scrolls sideways.
  */
-const PILL = 'glass-control scrollbar-none max-w-full min-w-0 gap-1 overflow-x-auto p-1';
+// shadcn's tab list (`ui/shadcn/tabs.tsx`): muted, round lg – at our 36px.
+const PILL =
+  'scrollbar-none max-w-full min-w-0 gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground';
 const pillClasses: Record<SegmentSize, string> = {
-  sm: cn(PILL, 'rounded-control'),
-  md: cn(PILL, 'rounded-control'),
+  sm: PILL,
+  md: PILL,
 };
 
 /**
@@ -199,16 +201,16 @@ interface FilterChipProps {
 
 /** Same type, weight and states at md and sm; only the height and radius differ. */
 const sizeClasses: Record<SegmentSize, string> = {
-  sm: 'rounded-chip text-body',
-  md: 'rounded-control text-body',
+  sm: 'rounded-md text-sm',
+  md: 'rounded-md text-sm',
 };
 /**
  * In its pill: the pill's radius less its 4px padding, by formula – 12 and 8 as above, and still
  * concentric where the pill is rounder or less round (8px on a page's picture, `usePageCover`).
  */
 const inPillClasses: Record<SegmentSize, string> = {
-  sm: 'rounded-[calc(var(--radius-control)-4px)] text-body',
-  md: 'rounded-[calc(var(--radius-control)-4px)] text-body',
+  sm: 'rounded-md text-sm',
+  md: 'rounded-md text-sm',
 };
 
 /**
@@ -285,12 +287,14 @@ export function FilterChip({
         // The pick's backing is its ::before – what slides to the next pick (`SegmentedControl`).
         selected &&
           !disabled &&
-          'before:absolute before:inset-y-0 before:left-0 before:-z-1 before:w-full before:rounded-[inherit] before:bg-selected',
+          'before:absolute before:inset-y-0 before:left-0 before:-z-1 before:w-full before:rounded-[inherit] before:border before:border-transparent before:bg-background dark:before:border-input dark:before:bg-input/30',
+        // shadcn's tab trigger: medium throughout, the others at 60 % until hovered.
+        'font-medium transition-colors',
         disabled
-          ? 'cursor-not-allowed text-fg-muted opacity-40'
+          ? 'cursor-not-allowed text-foreground/60 opacity-50'
           : selected
-            ? 'font-medium text-fg'
-            : 'text-fg-muted',
+            ? 'text-foreground'
+            : 'text-foreground/60 hover:text-foreground',
       )}
     >
       {lead ?? (icon && <Icon name={icon} size={ICON_PX[size]} />)}

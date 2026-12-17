@@ -14,11 +14,14 @@ export interface DividerProps extends HTMLAttributes<HTMLElement> {
  */
 export function Divider({ label, labelPosition = 'center', className, ...props }: DividerProps) {
   if (label === undefined || label === null || label === false) {
-    return <div role="separator" className={cn('h-px bg-hairline', className)} {...props} />;
+    return <div role="separator" className={cn('h-px shrink-0 bg-border', className)} {...props} />;
   }
-  const line = <span aria-hidden className="h-px flex-1 bg-hairline" />;
+  const line = <span aria-hidden className="h-px flex-1 bg-border" />;
   return (
-    <p className={cn('flex items-center gap-3 text-xs text-fg-subtle', className)} {...props}>
+    <p
+      className={cn('flex items-center gap-3 text-xs text-muted-foreground', className)}
+      {...props}
+    >
       {labelPosition === 'center' && line}
       {label}
       {line}
