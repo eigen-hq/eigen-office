@@ -107,7 +107,6 @@ export function AppLogo({
           >
             <Logo
               key={logoAnimation.run}
-              tone="brand"
               className={word}
               animation={logoAnimation.name}
               onAnimationEnd={() => setLogoAnimation(({ run }) => ({ run }))}

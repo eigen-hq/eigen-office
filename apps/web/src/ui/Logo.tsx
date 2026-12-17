@@ -1,120 +1,54 @@
 import type { AnimationEvent, CSSProperties } from 'react';
+import { PRODUCT_NAME } from '@slider/shared';
 import { cn } from './cn';
 import type { LogoAnimation } from './logo-animations';
 
-const WORD = 'Slider';
+const WORD = PRODUCT_NAME;
 /** The letters' `--i` runs 0–5 whatever the word's length, so the logo animations keep their timing. */
 const LETTER_SPREAD = 5;
 
 /**
- * The mark's colours: `brand` the theme's orange ones (every app's header wears its own colours,
- * Slider's too); `onOrange` the Dock tile's colours for the mark on
- * Slider orange (the website), its white comment box edged in orange (the tile's double edge, as
- * thin as it reads this small). They override the logo tokens the parts are painted with.
+ * Eigen's mark alone, `width` px wide (the word mark's is 24): three blocks, as on the website, in
+ * the platform's console and at the top of a side bar (`SuiteLogo`), in the text's colour. Its
+ * parts carry the names the logo animations (index.css) move: the long bar on top `front`, the
+ * block under it `bubble`, the corner piece `back`.
  */
-export type LogoTone = 'brand' | 'onOrange';
-const TONES: Record<LogoTone, CSSProperties | undefined> = {
-  brand: undefined,
-  onOrange: {
-    '--color-logo-legs': '#f7cdc5',
-    '--color-logo-roll': '#e66950',
-    '--color-logo-screen': '#f1ac9e',
-    '--color-logo-bars': '#e3583d',
-    '--color-logo-title': '#e3583d',
-    '--color-logo': '#ffffff',
-    '--color-logo-outline': '#e3583d',
-  } as CSSProperties,
-};
-
-/**
- * Slider's mark alone, `width` px wide (the word mark's is 24): a projection screen on a tripod,
- * under its roll, a title and a bar chart on it, and a comment box over it, its bottom-left corner
- * nearly sharp – a speech bubble pointing at the slide. Drawn in 24.05 × 22.25 units, a quarter
- * of the brand guide's 96.2 × 89 ("Slider Mark", scripts/logo-files.py), so the logo animations'
- * px (index.css) are screen px at the word mark's size.
- */
-export function LogoMark({
-  width = 24,
-  tone = 'brand',
-  className,
-}: {
-  width?: number;
-  tone?: LogoTone;
-  className?: string;
-}) {
+export function LogoMark({ width = 24, className }: { width?: number; className?: string }) {
   return (
     <svg
+      viewBox="0 0 32 32"
       width={width}
-      height={(width * 22.25) / 24.05}
-      viewBox="0 0 24.05 22.25"
-      fill="none"
+      height={width}
+      fill="currentColor"
       aria-hidden
       className={className}
-      style={TONES[tone]}
       data-logo-part="icon"
     >
-      <g data-logo-part="back">
-        <path
-          d="M10.3774 12.6131L6.0917 21.6607M10.3774 12.6131L14.6631 21.6607M10.3774 12.6131L10.3774 20.7083"
-          className="stroke-logo-legs"
-          strokeWidth=".8333"
-          strokeLinecap="round"
-        />
-        <rect
-          x="1.3298"
-          y="1.4226"
-          width="18.0952"
-          height="18.3333"
-          rx="1.1905"
-          className="fill-logo-screen"
-        />
-        <path
-          d="M2.5202 4.0417h1.4286"
-          className="stroke-logo-title"
-          strokeWidth=".7143"
-          strokeLinecap="round"
-        />
-        <g className="fill-logo-bars">
-          <rect x="2.5202" y="13.0893" width="1.9048" height="5.4762" rx=".4762" />
-          <rect x="5.1393" y="16.4226" width="1.9048" height="2.1429" rx=".4762" />
-          <rect x="7.7583" y="10.9464" width="1.9048" height="7.619" rx=".4762" />
-          <rect x="10.3774" y="15.2321" width="1.9048" height="3.3333" rx=".4762" />
-          <rect x="12.9964" y="17.1369" width="1.9048" height="1.4286" rx=".4762" />
-          <rect x="15.6155" y="9.5179" width="1.9048" height="9.0476" rx=".4762" />
-        </g>
-      </g>
-      <g data-logo-part="front">
-        <rect
-          x=".3774"
-          y=".2321"
-          width="20"
-          height="1.6667"
-          rx=".8333"
-          className="fill-logo-roll"
-        />
-      </g>
+      <rect x="0" width="18" height="8" rx="1" data-logo-part="front" />
       <path
-        d="M9.2726 2.6274h10.2857a4.1143 4.1143 0 0 1 4.1143 4.1143v3.3429a4.1143 4.1143 0 0 1-4.1143 4.1143H6.1869a1.0286 1.0286 0 0 1-1.0286-1.0286V6.7417a4.1143 4.1143 0 0 1 4.1143-4.1143Z"
-        className="fill-logo stroke-logo-outline"
-        strokeWidth=".46"
+        d="M0 11C0 10.4477 0.447715 10 1 10H17C17.5523 10 18 10.4477 18 11V17C18 17.5523 17.5523 18 17 18H1C0.447715 18 0 17.5523 0 17V11Z"
         data-logo-part="bubble"
+      />
+      <path
+        d="M32 31C32 31.5523 31.5523 32 31 32H9C8.44772 32 8 31.5523 8 31V25C8 24.4477 8.44772 24 9 24H23C23.5523 24 24 23.5523 24 23V9C24 8.44772 24.4477 8 25 8H31C31.5523 8 32 8.44772 32 9V31Z"
+        data-logo-part="back"
       />
     </svg>
   );
 }
 
-/** Slider word mark: the mark beside the word, as in the brand guide (mark 96.2 × 89, 24 gap, 72 px type). */
+/**
+ * The product's word mark – „Eigen Office“, where no one app is meant (an app's own is `CloudLogo`,
+ * `SenderLogo`): the mark beside the word.
+ */
 export function Logo({
   className,
   withText = true,
-  tone = 'brand',
   animation,
   onAnimationEnd,
 }: {
   className?: string;
   withText?: boolean;
-  /** `brand` in the app; the website's mark on orange is `onOrange`. */
-  tone?: LogoTone;
   /** Plays once; `onAnimationEnd` fires when the whole animation is over. */
   animation?: LogoAnimation;
   onAnimationEnd?: () => void;
@@ -130,7 +64,7 @@ export function Logo({
       data-logo-anim={animation}
       onAnimationEnd={onRootAnimationEnd}
     >
-      <LogoMark tone={tone} />
+      <LogoMark width={22} />
       {withText && (
         <span className="text-lg font-semibold tracking-tight" data-logo-part="text">
           {/* One box per letter so they can move on their own; read out as one word. */}
@@ -142,7 +76,8 @@ export function Logo({
               className="inline-block"
               style={{ '--i': (i * LETTER_SPREAD) / (WORD.length - 1) } as CSSProperties}
             >
-              {letter}
+              {/* A space alone in an inline-block collapses. */}
+              {letter === ' ' ? ' ' : letter}
             </span>
           ))}
         </span>
