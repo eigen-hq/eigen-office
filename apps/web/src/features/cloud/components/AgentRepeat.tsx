@@ -6,8 +6,7 @@ import {
   AutosizeTextarea,
   Button,
   cn,
-  Icon,
-  iconButtonClasses,
+  IconButton,
   PopoverPanel,
   SegmentedControl,
   Select,
@@ -63,17 +62,16 @@ export function AgentRepeat({
   return (
     <div ref={wrapperRef} className={cn('relative shrink-0', open && 'z-(--z-raised)')}>
       <Tooltip label={label} decorative disabled={open}>
-        <button
-          type="button"
-          aria-label={label}
+        <IconButton
+          icon={edit ? 'edit' : set ? 'replay' : 'schedule'}
+          label={label}
+          title={false}
+          variant="subtle"
+          size={edit ? 'compact' : undefined}
+          iconSize={edit ? 16 : undefined}
           {...triggerProps}
-          className={cn(
-            iconButtonClasses({ variant: 'subtle', size: edit ? 'compact' : undefined }),
-            set && !edit && 'text-fg',
-          )}
-        >
-          <Icon name={edit ? 'edit' : set ? 'replay' : 'schedule'} size={edit ? 16 : undefined} />
-        </button>
+          className={cn(set && !edit && 'text-fg')}
+        />
       </Tooltip>
       {open && (
         <PopoverPanel

@@ -9,7 +9,7 @@ import { Link, useNavigate } from 'react-router';
 import type { CloudArea, CloudAreaMember, Workspace } from '@slider/shared';
 import { useOpenSenderDirect } from '@/lib/api';
 import { pluralize } from '@/lib/format';
-import { Avatar, Badge, Button, cn, Icon, IconButton, Menu, type MenuAction } from '@/ui';
+import { Avatar, Badge, Button, cn, Icon, IconButton, Menu, TextLink, type MenuAction } from '@/ui';
 import { useSenderOrNull } from '@/features/sender';
 import { WorkspaceMark } from '@/features/workspaces';
 import { DOT, HUB_NAME, layoutPeopleGraph } from '../lib/people-graph';
@@ -320,8 +320,7 @@ export function PeopleGraph({
                       </span>
                     </span>
                   ) : (
-                    <button
-                      type="button"
+                    <TextLink
                       onClick={() => chatWith(member.id)}
                       aria-label={
                         member.id === userId
@@ -332,7 +331,7 @@ export function PeopleGraph({
                       style={{ height: DOT, width: DOT }}
                     >
                       <Avatar author={member} size={32} nativeTitle={false} />
-                    </button>
+                    </TextLink>
                   )}
                 </li>
               );
@@ -349,8 +348,7 @@ export function PeopleGraph({
                   className="absolute top-0 left-0"
                   style={{ transform: `translate(${spot.x}px, ${spot.y - spot.radius}px)` }}
                 >
-                  <button
-                    type="button"
+                  <TextLink
                     aria-pressed={picked === area.id}
                     onClick={() => setPicked(picked === area.id ? null : area.id)}
                     onPointerEnter={() => setOverArea(area.id)}
@@ -367,7 +365,7 @@ export function PeopleGraph({
                     <span className="text-xs text-fg-subtle tabular-nums">
                       {area.members.length}
                     </span>
-                  </button>
+                  </TextLink>
                 </li>
               );
             })}

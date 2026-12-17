@@ -8,7 +8,7 @@ import {
 } from '@slider/shared';
 import { useDeleteCloudAgent, useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
 import { withCount } from '@/lib/format';
-import { cn, ConfirmDialog, ContextMenu, Menu, type MenuAction } from '@/ui';
+import { cn, ConfirmDialog, ContextMenu, Menu, TextField, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { useAgentShare } from './AgentShare';
 import type { CloudPicks } from './CloudPage';
@@ -222,7 +222,7 @@ export function AgentTitleInput({
     finish();
   };
   return (
-    <input
+    <TextField
       ref={ref}
       value={title}
       onChange={(event) => setTitle(event.target.value)}
@@ -242,11 +242,9 @@ export function AgentTitleInput({
       onClick={(event) => event.stopPropagation()}
       maxLength={CLOUD_AGENT_TITLE_MAX}
       aria-label="Name des Agenten"
-      className={cn(
-        '-mx-1 w-full min-w-0 rounded-badge bg-surface-1 px-1 text-fg',
-        'ring-2 ring-focus outline-none',
-        className,
-      )}
+      className={cn('-mx-1 w-full min-w-0', className)}
+      // As tall as the name it stands in for: its font from the row.
+      inputClassName="h-auto px-1 py-0 text-[length:inherit] md:text-[length:inherit]"
     />
   );
 }

@@ -7,7 +7,7 @@ import {
 } from '@slider/shared';
 import { useInstructCloudAgent, useRememberCloudAgent } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { AutosizeTextarea, ConfirmDialog, Icon, IconButton, ProgressBar } from '@/ui';
+import { AutosizeTextarea, ConfirmDialog, Icon, IconButton, ProgressBar, TextLink } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 
 const tokens = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
@@ -179,8 +179,7 @@ function MemoryFile({
   return (
     <li className="flex flex-col gap-1.5">
       <div className="group flex items-center gap-2">
-        <button
-          type="button"
+        <TextLink
           aria-expanded={open}
           onClick={onToggle}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-control text-left"
@@ -193,7 +192,7 @@ function MemoryFile({
               {formatRelativeTime(file.updatedAt)}
             </span>
           </span>
-        </button>
+        </TextLink>
         {canWrite && (
           <IconButton
             icon="delete"

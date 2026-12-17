@@ -19,6 +19,7 @@ import {
   SegmentedControl,
   pageRowClass,
   rowMarkClass,
+  TextLink,
 } from '@/ui';
 import { fileHref, namedBy, namedHref, type Named } from '../lib/named';
 import { DeskIcon, DeskPicture } from './DeskPicture';
@@ -143,9 +144,9 @@ function DeskItem({
   const nodeId = file.nodeId;
   const name =
     waits && (file.kind === 'new' || file.kind === 'change') ? (
-      <button type="button" onClick={onShow} className={cn(cover, 'text-body')}>
+      <TextLink onClick={onShow} className={cn(cover, 'text-body')}>
         {file.name}
-      </button>
+      </TextLink>
     ) : nodeId && !gone && !waits ? (
       <Link
         to={

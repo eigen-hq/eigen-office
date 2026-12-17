@@ -4,7 +4,7 @@ import { SentAttachments, useAttachments, FileDropHint, useFileDrop } from '@/fe
 import { Composer } from '@/features/sender';
 import { useMe } from '@/lib/api';
 import { CurrentCallBoxes, OwnAgentCallButton } from '@/features/calls';
-import { AI_ICON, Avatar, cn, Icon, IconButton, LogoMark, useFocusLoop } from '@/ui';
+import { AI_ICON, Avatar, Button, cn, Icon, IconButton, LogoMark, useFocusLoop } from '@/ui';
 import { SidePanel, SidePanelHeader } from '@/ui';
 import { useRestoreFocus } from './useRestoreFocus';
 import { RichText } from './rich-text';
@@ -197,14 +197,17 @@ export function ChatPanel({
           <p className="mt-auto text-body text-fg-muted">{intro}</p>
           <div className="flex flex-col items-start gap-1.5">
             {starters.map((starter) => (
-              <button
+              <Button
                 key={starter}
-                type="button"
+                variant="soft"
+                size="xs"
+                weight="normal"
                 onClick={() => start(starter)}
-                className="rounded-control bg-surface-2 px-3 py-1.5 text-left text-xs text-fg-muted hover:bg-hover hover:text-fg"
+                // A starter may run over two lines in the narrow panel.
+                className="h-auto min-h-6 justify-start py-1 text-left whitespace-normal"
               >
                 {starter}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

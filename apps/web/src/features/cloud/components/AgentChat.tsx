@@ -25,7 +25,7 @@ import { routes } from '@/lib/routes';
 import { FileDropHint, useFileDrop, useHandedToChat } from '@/features/attachments';
 import { AnswerBody } from './chat/ChatPanel';
 import { MessageList, quoteOf, ReplyQuote, TypingLine, useSenderOrNull } from '@/features/sender';
-import { cn, ConfirmDialog, Icon, IconButton } from '@/ui';
+import { cn, ConfirmDialog, Icon, IconButton, TextLink } from '@/ui';
 import { useCloudOrNull, type CloudUi } from '../hooks/useCloud';
 import { choicesIn, withoutChoices } from '../lib/choices';
 import { plainNamed, type Named } from '../lib/named';
@@ -411,16 +411,15 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
   const failed = steps.filter((step) => step.failed).length;
   return (
     <div className="mt-1 flex flex-col gap-1 pl-1">
-      <button
-        type="button"
+      <TextLink
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex w-fit items-center gap-1 rounded-control text-caption text-fg-subtle"
+        icon={open ? 'expandLess' : 'expandMore'}
+        className="w-fit rounded-control text-caption"
       >
-        <Icon name={open ? 'expandLess' : 'expandMore'} size={16} />
         {pluralize(steps.length, 'Schritt', 'Schritte')}
         {failed > 0 && ` | ${failed} nicht möglich`}
-      </button>
+      </TextLink>
       {open && (
         <ol className="flex flex-col gap-0.5 pl-5">
           {steps.map((step, index) => (
