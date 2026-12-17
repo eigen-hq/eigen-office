@@ -14,6 +14,16 @@ const full = new Intl.DateTimeFormat('de-DE', {
 
 export const timeOf = (iso: string) => clock.format(new Date(iso));
 
+const numericDay = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
+/** „17.12.2026 14:32“ – a mail's date in the list's „Datum“ column, the same width in every row. */
+export const dateTimeOf = (iso: string) =>
+  `${numericDay.format(new Date(iso))} ${clock.format(new Date(iso))}`;
+
 /** The day a message stands under: „Heute“, „Gestern“, else the date (with the year when not this one). */
 export function dayOf(iso: string, now = new Date()): string {
   const date = new Date(iso);

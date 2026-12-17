@@ -3798,7 +3798,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   row's edge (as a side bar mark), the menu 4px from the other; the name (14px) in the first row's
   middle beside it, as time and menu; the words' first line (12px, 16px lines) in the second
   row's middle, the subject (13px) halfway between both rows; words 1 line in two rows (three rows are gone)
-  (a group's too, from the same line). One row: a table – „Absender“ (192px), „Betreff“ (256px), „Inhalt“ (the rest), „Datum“ (80px) under a `ListHeader`, each cut with „…“, all giving way alike when narrow (`ONE_LINE`). Between list and open mail
+  (a group's too, from the same line). One row: a table – „Absender“ (192px), „Betreff“ (256px), „Inhalt“ (the rest), „Datum“ (112px, „17.12.2026 14:32“, `dateTimeOf`) under a `ListHeader`, each cut with „…“, all giving way alike when narrow (`ONE_LINE`). Between list and open mail
   exactly one row (36px), the grip in its middle. Rows on every page (`pageRowClass`, `RowList`,
   `ListHeader`, mail): the picked look starts at the page's edge – where the toolbar inside the
   cover starts, 4px in from the picture – never out towards the side bar; the content 10px inside, level with the head's words (`pl-2.5`)

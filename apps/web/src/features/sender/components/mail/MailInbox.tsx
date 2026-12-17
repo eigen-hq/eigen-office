@@ -41,6 +41,7 @@ import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
 import { mailGroupName, mailName, spamActions, spamMarkOf } from '../../lib/mail';
 import { pinnedFirst } from '../../lib/pins';
+import { dateTimeOf } from '../../lib/time';
 import { PinnedMark } from '../PinnedMark';
 import { Unread } from '../Unread';
 import { MailAvatar } from './MailAvatar';
@@ -66,8 +67,8 @@ const ONE_LINE = {
   sender: 'w-48 min-w-0 shrink',
   subject: 'w-64 min-w-0 shrink',
   words: 'min-w-0 flex-1',
-  // As wide as „vor 3 Tagen“: the dates stand right, one under the other.
-  time: 'w-20 shrink-0 text-right',
+  // „17.12.2026 14:32“ (`dateTimeOf`): date and time, not „vor 3 Std.“ – right, one under the other.
+  time: 'w-28 shrink-0 text-right tabular-nums',
 } as const;
 
 /** The words under the subject: one line in two rows; in one, beside it in their column. */
@@ -570,7 +571,9 @@ export function MailInbox({ view }: { view: MailViewState }) {
                       unread ? 'font-medium text-fg' : 'text-fg-subtle',
                     )}
                   >
-                    {formatRelativeTime(thread.updatedAt)}
+                    {look.lines === 1
+                      ? dateTimeOf(thread.updatedAt)
+                      : formatRelativeTime(thread.updatedAt)}
                   </span>
                   {/* No count to see (the user, 2026-12-17): its words in `fg` say it's unread;
                       said only to screen readers. */}
