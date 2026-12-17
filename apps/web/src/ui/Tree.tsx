@@ -1,0 +1,128 @@
+import type { KeyboardEvent, ReactNode, Ref } from 'react';
+import {
+  Link as LinkPrimitive,
+  NavigationTree,
+  NavigationTreeItem,
+  NavigationTreeItemContent,
+  type Key,
+  type LinkProps,
+  type NavigationTreeItemContentRenderProps,
+  type NavigationTreeItemProps,
+  type NavigationTreeItemRenderProps,
+  type NavigationTreeProps,
+} from 'react-aria-components';
+import { isTextTarget } from '@/lib/dom';
+import { Icon } from './Icon';
+import { iconButtonClasses } from './icon-button-classes';
+import { SidebarMenuAction, SidebarMenuBadge, sidebarMenuButtonVariants } from './shadcn/sidebar';
+import { cn } from './shadcn/utils';
+
+/*
+ * A side bar's links, nested (areas under areas): React Aria's NavigationTree in shadcn's sidebar
+ * menu look (`ui/shadcn/sidebar.tsx`). One Tab stop; ↑ ↓ walk the rows, → ← open and close one
+ * with rows under it, Enter follows its link (⌘-click and „In neuem Tab öffnen“ the real address –
+ * `app/AriaRouter`). The row whose `href` is `selectedRoute` is the current one (`aria-current`,
+ * `isCurrent`). A row is its `TreeLink` and what stands beside it (`TreeExpandButton`, a count) –
+ * drops, a menu and anything else React Aria does not pass go on an element of the row's own.
+ */
+
+export type { Key };
+
+export type TreeProps<T extends object> = Omit<NavigationTreeProps<T>, 'className'> & {
+  className?: string;
+  ref?: Ref<HTMLDivElement>;
+};
+
+/**
+ * A field in a row (a name typed where it will stand) keeps its arrow keys: React Aria's row takes
+ * them first (capture) to walk the tree. Stopped above it, they move the caret only.
+ */
+const keepFieldKeys = (event: KeyboardEvent) => {
+  if (event.key.startsWith('Arrow') && isTextTarget(event.target)) event.stopPropagation();
+};
+
+/** The tree: its rows in a column. */
+export function Tree<T extends object>({ className, ...props }: TreeProps<T>) {
+  return (
+    <div className="contents" onKeyDownCapture={keepFieldKeys}>
+      <NavigationTree
+        {...props}
+        className={cn('flex w-full min-w-0 flex-col gap-0.5 outline-none', className)}
+      />
+    </div>
+  );
+}
+
+export type TreeItemRenderProps = NavigationTreeItemRenderProps;
+export type TreeRowRenderProps = NavigationTreeItemContentRenderProps;
+
+export type TreeItemProps = Omit<NavigationTreeItemProps, 'className' | 'children'> & {
+  /** The row's own look, by its state (`isCurrent`, `isExpanded` …). */
+  className?: string | ((state: TreeItemRenderProps) => string);
+  /** What the row shows: its `TreeLink`, what stands beside it – or by its state. */
+  row: ReactNode | ((state: TreeRowRenderProps) => ReactNode);
+  /** The rows under it (shown while it is open). */
+  children?: ReactNode;
+};
+
+/** One row (shadcn's sidebar menu button), the rows under it after it. */
+export function TreeItem({ className, row, children, ...props }: TreeItemProps) {
+  return (
+    <NavigationTreeItem
+      {...props}
+      className={(state) =>
+        cn(
+          sidebarMenuButtonVariants(),
+          'relative outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus',
+          typeof className === 'function' ? className(state) : className,
+        )
+      }
+    >
+      <NavigationTreeItemContent>{row}</NavigationTreeItemContent>
+      {children}
+    </NavigationTreeItem>
+  );
+}
+
+/** The row's link: its `href` and `aria-current` come from the row (`TreeItem`). */
+export function TreeLink({
+  className,
+  ...props
+}: Omit<LinkProps, 'className' | 'href'> & { className?: string }) {
+  return <LinkPrimitive {...props} className={cn('outline-none', className)} />;
+}
+
+/**
+ * Opens and closes the rows under a row (React Aria's `slot="chevron"`), at the row's end –
+ * shadcn's sidebar menu action.
+ */
+export function TreeExpandButton({
+  isExpanded,
+  label,
+  className,
+}: {
+  isExpanded: boolean;
+  /** Its name, open and closed: what it opens or closes. */
+  label: string;
+  className?: string;
+}) {
+  return (
+    <SidebarMenuAction
+      slot="chevron"
+      aria-label={label}
+      className={cn(iconButtonClasses({ variant: 'subtle', size: 'xs' }), 'w-6', className)}
+    >
+      <Icon name={isExpanded ? 'expandMore' : 'chevronRight'} size={16} />
+    </SidebarMenuAction>
+  );
+}
+
+/** A row's count at its end (what is open, unread) – shadcn's sidebar menu badge. */
+export function TreeCount({ count, className }: { count: number; className?: string }) {
+  if (!count) return null;
+  return (
+    <SidebarMenuBadge className={cn('px-0 font-normal text-fg-subtle', className)}>
+      {count}
+    </SidebarMenuBadge>
+  );
+}

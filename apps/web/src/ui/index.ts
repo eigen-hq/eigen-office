@@ -162,3 +162,14 @@ export {
   type ListBoxProps,
 } from './ListBox';
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
+export {
+  Tree,
+  TreeCount,
+  TreeExpandButton,
+  TreeItem,
+  TreeLink,
+  type TreeItemProps,
+  type TreeItemRenderProps,
+  type TreeProps,
+  type TreeRowRenderProps,
+} from './Tree';
