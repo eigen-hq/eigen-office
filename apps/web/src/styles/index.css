@@ -91,18 +91,9 @@
   --color-danger: #ff3b30;
   --color-mention: #ffffff;
 
-  /* Slider's own orange and its mark (`ui/Logo.tsx`): the tripod's legs, the screen, its bars and
-     the roll are the orange laid over the ground (69 %, 53 %, 80 %, 90 % over black; 30 % / 50 % /
-     65 % / 90 % over white in the light theme), the title line and the comment box solid orange. */
+  /* The brand's orange (the AI's button, the unread dot). */
   --color-logo: #e3583d;
-  --color-logo-legs: #9d3d2a;
-  --color-logo-roll: #cc4f37;
-  --color-logo-screen: #782f20;
-  --color-logo-bars: #b64631;
-  --color-logo-title: #e3583d;
-  /* The comment box's outline: none in the word mark, the ground's colour in the icon forms. */
-  --color-logo-outline: transparent;
-  /* The AI's avatar (`Logo tone="onGrey"`): the mark in those greys on this circle, both themes. */
+  /* The AI's avatar circle (`Avatar`), both themes. */
   --color-logo-grey: #525252;
 
   /* Brand */
@@ -1894,11 +1885,6 @@
   --color-on-primary: #ffffff;
   --color-primary: rgb(0 0 0 / 0.88);
   --color-primary-hover: #000000;
-
-  --color-logo-legs: #f7cdc5;
-  --color-logo-roll: #e66950;
-  --color-logo-screen: #f1ac9e;
-  --color-logo-bars: #ed9281;
 
   /* Status colours a step darker, readable as text on light grounds. */
   --color-success: #1e9e55;
