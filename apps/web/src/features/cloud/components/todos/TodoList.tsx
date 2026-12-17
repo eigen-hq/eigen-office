@@ -950,11 +950,11 @@ function Group({
           aria-expanded={!shut}
           onClick={() => setShut((now) => !now)}
           className={cn(
-            '-ml-2.5 relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control pr-3 pl-2.5 text-left text-sm',
+            'relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control px-3 text-left text-sm',
             nested ? 'text-fg-muted' : 'font-medium text-fg',
           )}
         >
-          {/* Its mark at the page's edge, as its rows' first sign (`pageRowClass`). */}
+          {/* Its mark 12px in from the page's edge, level with its rows' first sign (`pageRowClass`). */}
           {lead && <span className="flex shrink-0">{lead}</span>}
           <span className="truncate">{title}</span>
           <span className="text-fg-faint tabular-nums">{count}</span>

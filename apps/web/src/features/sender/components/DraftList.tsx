@@ -158,8 +158,8 @@ export function DraftList({
         </ul>
       ) : (
         <div>
-          {/* Over the rows' name and time, where `ListRow` has them: at the page's edge, its list 8px out. */}
-          <ListHeader className="-mx-2 flex gap-2" inset="px-2">
+          {/* Over the rows' name and time, where `ListRow` has them: 8px inside the page's edge. */}
+          <ListHeader className="flex gap-2" inset="px-2">
             <ColumnLabel label="Name" className="flex-1" />
             <ColumnLabel label="Geändert" className="justify-end" />
             <span aria-hidden className="w-8 shrink-0" />

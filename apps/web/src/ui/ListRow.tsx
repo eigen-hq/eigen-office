@@ -6,9 +6,10 @@ export type ListRowVariant = 'divided' | 'hover' | 'flush';
 const LIST_VARIANTS: Record<ListRowVariant, string> = {
   // Rows separated by hairlines, flush with the card's content edge.
   divided: 'flex flex-col divide-y divide-hairline',
-  // Rows with their own 8px inset: the list bleeds out by that much so the text stays aligned.
-  hover: '-mx-2 flex flex-col',
-  flush: '-mx-2 flex flex-col',
+  // Rows with their own inset inside: the picked look starts at the page's edge, never beyond it
+  // towards the side bar – the same gap on every page (the user, 2026-12-17).
+  hover: 'flex flex-col',
+  flush: 'flex flex-col',
 };
 
 export interface RowListProps extends HTMLAttributes<HTMLUListElement> {

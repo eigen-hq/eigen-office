@@ -110,7 +110,7 @@ export function PeopleList({
   onOpen: (person: WorkspacePerson) => void;
 }) {
   return (
-    <div role="table" aria-label="Kontakte" className="-mx-2 flex flex-col pb-6">
+    <div role="table" aria-label="Kontakte" className="flex flex-col pb-6">
       <div
         role="row"
         className={cn(LIST_COLUMNS, 'px-2 pb-2 text-caption font-medium text-fg-subtle')}

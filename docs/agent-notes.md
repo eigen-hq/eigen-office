@@ -3790,8 +3790,10 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   20px with `markRadius` as every row's mark (an area's, an agent's) at any height, name (20px)
   and subject (16px) beside it filling the row; the rows below: the words, 16px lines, 1 in two
   rows, 3 in three (a group's from under its name: 2 or 4), the rest of the last row free. One
-  row: all in one line. The list's scroller pads 12px each side (`-mx-3 px-3`) for the rows'
-  bleed, else the picked look's round corners are cut. The folder pill
+  row: all in one line. Rows on every page (`pageRowClass`, `RowList`,
+  `ListHeader`, mail): the picked look starts at the page's edge – where the toolbar inside the
+  cover starts, 4px in from the picture – never out towards the side bar; the content 12px inside
+  (the user, 2026-12-17: „immer der gleiche Abstand, auf allen Seiten“). No `-mx-*` bleed. The folder pill
   (`MailFolderPicker`) and Aufgaben' projects are 12px round like every `SegmentedControl` pill
   (`rounded-control!` on their `GlassPanel`, which is `rounded-panel`).
 - Mail folders (`mail/servers.ts` `foldersToRead`, migration 0141): every selectable folder is
