@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactElement } from 'react';
+import type { ButtonHTMLAttributes, PointerEvent as ReactPointerEvent, ReactElement } from 'react';
 import type { ButtonProps as RacButtonProps, PressEvent } from 'react-aria-components';
 
 /*
@@ -46,10 +46,21 @@ export function renderNative(native: object, as?: (props: Props) => ReactElement
                 (value as Handler)(event);
                 if (!event.defaultPrevented) (theirs as Handler)(event);
               }
-            : (event: { defaultPrevented: boolean }) => {
-                (value as Handler)(event);
-                (theirs as Handler)(event);
-              };
+            : key === 'onPointerDown'
+              ? (event: ReactPointerEvent<HTMLElement>) => {
+                  (value as Handler)(event);
+                  // React Aria lets go of the pointer a press starts with; a drag handle that took
+                  // it (`setPointerCapture`) keeps it.
+                  const element = event.currentTarget;
+                  const kept = element.hasPointerCapture(event.pointerId);
+                  (theirs as Handler)(event);
+                  if (kept && !element.hasPointerCapture(event.pointerId))
+                    element.setPointerCapture(event.pointerId);
+                }
+              : (event: { defaultPrevented: boolean }) => {
+                  (value as Handler)(event);
+                  (theirs as Handler)(event);
+                };
       } else out[key] = value;
     }
     if (as) return as(out);

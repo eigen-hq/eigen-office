@@ -34,6 +34,7 @@ export { Dialog, type DialogProps } from './Dialog';
 export { Divider, type DividerProps } from './Divider';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorText, type ErrorTextProps } from './ErrorText';
+export { FileTrigger, type FileTriggerProps } from './FileTrigger';
 export { Legend, type LegendItem, type LegendProps } from './Legend';
 export { ColorMixer, HexField, PercentField } from './ColorMixer';
 export { GlassPanel, type GlassPanelTone } from './GlassPanel';
@@ -98,7 +99,7 @@ export {
   rowMarkClass,
 } from './page-row';
 export { Select, type SelectOption } from './Select';
-export { Slider } from './Slider';
+export { BareSlider, BareSliderThumb, BareSliderTrack, Slider } from './Slider';
 export { Spinner } from './Spinner';
 export {
   textLinkClasses,
