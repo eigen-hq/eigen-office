@@ -92,7 +92,7 @@ import { areaColor, AreaAvatar } from './AreaDot';
 import { AgentFace } from './AgentFace';
 import { useDeleteAgentAction } from './AgentActions';
 import { AreaMark } from './AreaMark';
-import { StorageBar, StorageMeter, StorageRing, usedText } from './StorageMeter';
+import { StorageBar, StorageLegend, StorageMeter, StorageRing, usedText } from './StorageMeter';
 import { isMine } from './todos/order';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
@@ -1015,10 +1015,21 @@ export function CloudSidebar({
     </>
   );
   const footStorageRow = 'flex flex-col gap-1.5 rounded-control px-2.5 py-2';
-  const footStorage = home && <div className={footStorageRow}>{footStorageBody}</div>;
+  // Its parts – files, mail, attachments, the trash – in the tip over the bar or ring.
+  const storageTip = home && (
+    <span className="flex flex-col gap-1.5">
+      <span>{`Speicher | ${usedText(home.storage)}`}</span>
+      <StorageLegend storage={home.storage} />
+    </span>
+  );
+  const footStorage = home && (
+    <Tooltip label={storageTip} align="start" maxWidth={64} decorative display="flex">
+      <div className={cn(footStorageRow, 'w-full')}>{footStorageBody}</div>
+    </Tooltip>
+  );
   // Folded, in the foot's column of icons: the ring alone, as big as its buttons.
   const footRing = home && (
-    <Tooltip label={`Speicher | ${usedText(home.storage)}`} align="start" decorative>
+    <Tooltip label={storageTip} align="start" maxWidth={64} decorative>
       <span className="flex h-9 w-9 items-center justify-center">
         <StorageRing storage={home.storage} />
       </span>

@@ -17,7 +17,12 @@ import {
 import { forbidden } from '../../http/errors';
 import { ownerAuthor } from '../../authors';
 import { DAY_MS } from '../retention-rules';
-import { totalBytes, workspaceStorageUsage } from '../workspace-storage';
+import {
+  attachmentBytes,
+  mailBytes,
+  totalBytes,
+  workspaceStorageUsage,
+} from '../workspace-storage';
 import { canCreateAreas, listAreas } from './areas';
 import {
   cloudContext,
@@ -93,16 +98,6 @@ export async function cloudFileCounts(
   return new Map(rows.map((row) => [row.id, row.files]));
 }
 
-const DOCUMENTS = new Set<CloudFileType>([
-  'document',
-  'presentation',
-  'spreadsheet',
-  'diagram',
-  'pdf',
-  'text',
-]);
-const MEDIA = new Set<CloudFileType>(['image', 'video', 'audio']);
-
 /** Living files by extension – what the kinds add up from, without reading a name. */
 async function byExtension(db: Executor, workspaceId: string) {
   return db
@@ -122,27 +117,38 @@ async function byExtension(db: Executor, workspaceId: string) {
     .groupBy(cloudNodes.extension);
 }
 
+/**
+ * The storage bar's parts, the way a cloud storage splits them: mail, attachments, what lies in
+ * „Papierkorb“ – and the files, which take the rest (earlier versions, fonts and what is left of
+ * presentations included), so the parts always add up to what is used.
+ */
 async function storageOf(deps: CloudDeps, workspaceId: string): Promise<CloudHome['storage']> {
-  const [breakdown, extensions] = await Promise.all([
+  const [breakdown, mail, attachments, trash] = await Promise.all([
     workspaceStorageUsage(deps.db, workspaceId),
-    byExtension(deps.db, workspaceId),
+    mailBytes(deps.db, [workspaceId]),
+    attachmentBytes(deps.db, [workspaceId]),
+    deps.db
+      .select({ bytes: sql<string | number | null>`sum(${cloudNodes.sizeBytes})` })
+      .from(cloudNodes)
+      .where(
+        and(
+          eq(cloudNodes.workspaceId, workspaceId),
+          eq(cloudNodes.kind, 'file'),
+          isNotNull(cloudNodes.deletedAt),
+        ),
+      ),
   ]);
-  let documentBytes = 0;
-  let mediaBytes = 0;
-  for (const row of extensions) {
-    const type = cloudFileType(`x.${row.extension}`);
-    if (DOCUMENTS.has(type)) documentBytes += num(row.bytes);
-    else if (MEDIA.has(type)) mediaBytes += num(row.bytes);
-  }
   const usedBytes = totalBytes(breakdown);
-  const presentationBytes = usedBytes - breakdown.files;
+  const mailPart = Math.min(usedBytes, num(mail[0]?.bytes));
+  const attachmentPart = Math.min(usedBytes - mailPart, num(attachments[0]?.bytes));
+  // The trash counts the files' latest versions: never more than the files themselves.
+  const trashBytes = Math.min(breakdown.files, num(trash[0]?.bytes));
   return {
     usedBytes,
-    presentationBytes,
-    documentBytes,
-    mediaBytes,
-    // Other kinds of files, earlier versions and what lies in „Gelöscht“.
-    otherBytes: Math.max(0, breakdown.files - documentBytes - mediaBytes),
+    fileBytes: Math.max(0, usedBytes - mailPart - attachmentPart - trashBytes),
+    trashBytes,
+    mailBytes: mailPart,
+    attachmentBytes: attachmentPart,
   };
 }
 

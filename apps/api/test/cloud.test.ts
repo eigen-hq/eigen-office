@@ -4143,14 +4143,17 @@ describe('Cloud – the workspace’s files', () => {
       expect(names(await list({ area: sales.id }))).toEqual(['A.txt', 'Teile.txt']);
       expect((await readdir(path.join(dataDir, 'tmp', 'cloud-uploads'))).length).toBe(0);
 
-      // What every page shows: the storage bar counts everything, by what it is.
+      // What every page shows: the storage bar counts everything, split as cloud storage is –
+      // no presentations of its own.
       const home = cloudHomeSchema.parse(
         await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`)).json(),
       );
-      expect(home.storage).toMatchObject({
+      expect(home.storage).toEqual({
         usedBytes: 90,
-        documentBytes: 60,
-        mediaBytes: 30,
+        fileBytes: 90,
+        trashBytes: 0,
+        mailBytes: 0,
+        attachmentBytes: 0,
       });
       expect(home).toMatchObject({ canCreateAreas: true, maxFileBytes: 64 });
       expect(home.areas[1]).toMatchObject({ name: 'Vertrieb', fileCount: 2, sizeBytes: 60 });
@@ -4173,6 +4176,14 @@ describe('Cloud – the workspace’s files', () => {
       const overview = cloudOverviewSchema.parse(
         await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/overview`)).json(),
       );
+      // What lies in „Papierkorb“ is a part of its own; the parts still add up to what is used.
+      expect(overview.storage).toEqual({
+        usedBytes: 90,
+        fileBytes: 70,
+        trashBytes: 20,
+        mailBytes: 0,
+        attachmentBytes: 0,
+      });
       expect(overview.totals).toMatchObject({
         files: 2,
         bytes: 90,

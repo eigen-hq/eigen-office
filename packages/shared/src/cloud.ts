@@ -742,13 +742,16 @@ export const cloudHomeSchema = z.object({
     trash: z.number().int(),
   }),
   storage: z.object({
-    /** Everything the workspace stores: presentations and files. */
+    /** Everything the workspace stores (`usage.storageBytes`); the parts below add up to it. */
     usedBytes: z.number().int(),
-    /** Its parts, for the bar. */
-    presentationBytes: z.number().int(),
-    documentBytes: z.number().int(),
-    mediaBytes: z.number().int(),
-    otherBytes: z.number().int(),
+    /** Its files with their earlier versions – what is left once the parts below are taken. */
+    fileBytes: z.number().int(),
+    /** What lies in „Papierkorb“ until it is emptied. */
+    trashBytes: z.number().int(),
+    /** Attachments kept with the mail of the workspace's mailboxes. */
+    mailBytes: z.number().int(),
+    /** Files put on messages, comments, to-dos and events. */
+    attachmentBytes: z.number().int(),
   }),
   /** The largest file one request may send (bytes). */
   maxFileBytes: z.number().int(),

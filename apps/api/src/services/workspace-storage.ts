@@ -50,6 +50,31 @@ export const totalBytes = (breakdown: StorageBreakdown) =>
   breakdown.other +
   breakdown.files;
 
+/** Mail attachments kept for the workspaces' mailboxes. */
+export function mailBytes(db: Executor, ids: string[]) {
+  return db
+    .select({
+      id: mailAccounts.workspaceId,
+      bytes: sql<string | number | null>`sum(${mailMessages.attachmentBytes})`,
+    })
+    .from(mailMessages)
+    .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
+    .where(inArray(mailAccounts.workspaceId, ids))
+    .groupBy(mailAccounts.workspaceId);
+}
+
+/** Files put on messages, comments, to-dos and events (`services/attachments.ts`). */
+export function attachmentBytes(db: Executor, ids: string[]) {
+  return db
+    .select({
+      id: attachments.workspaceId,
+      bytes: sql<string | number | null>`sum(${attachments.size})`,
+    })
+    .from(attachments)
+    .where(inArray(attachments.workspaceId, ids))
+    .groupBy(attachments.workspaceId);
+}
+
 /** Bytes by kind of each workspace; workspaces without files get zeros. */
 export async function workspaceStorage(
   db: Executor,
@@ -107,25 +132,8 @@ export async function workspaceStorage(
         .from(workspaceMasters)
         .where(inArray(workspaceMasters.workspaceId, ids))
         .groupBy(workspaceMasters.workspaceId),
-      // Mail attachments kept for the workspace's mailboxes.
-      db
-        .select({
-          id: mailAccounts.workspaceId,
-          bytes: sql<string | number | null>`sum(${mailMessages.attachmentBytes})`,
-        })
-        .from(mailMessages)
-        .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
-        .where(inArray(mailAccounts.workspaceId, ids))
-        .groupBy(mailAccounts.workspaceId),
-      // Files put on messages, comments, to-dos and events (`services/attachments.ts`).
-      db
-        .select({
-          id: attachments.workspaceId,
-          bytes: sql<string | number | null>`sum(${attachments.size})`,
-        })
-        .from(attachments)
-        .where(inArray(attachments.workspaceId, ids))
-        .groupBy(attachments.workspaceId),
+      mailBytes(db, ids),
+      attachmentBytes(db, ids),
       // Cloud: the workspace's own files, every stored version of them.
       cloudBytes(db, ids),
     ]);
