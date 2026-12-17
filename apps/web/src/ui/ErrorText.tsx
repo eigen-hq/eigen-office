@@ -1,16 +1,19 @@
 import type { HTMLAttributes } from 'react';
-import { cn } from './cn';
+import { cn } from './shadcn/utils';
 
 export interface ErrorTextProps extends HTMLAttributes<HTMLParagraphElement> {
-  /** `body` 13px for a failed list or card, `xs` 12px under a field or composer. */
+  /** `body` for a failed list or card, `xs` 12px under a field or composer. */
   size?: 'body' | 'xs';
 }
 
-/** Inline error message in the danger colour, e.g. a query's `error.message`. */
+/**
+ * Inline error message, e.g. a query's `error.message` – the text of shadcn's field error
+ * (`text-sm text-destructive`); a line, not an alert box.
+ */
 export function ErrorText({ size = 'body', className, ...props }: ErrorTextProps) {
   return (
     <p
-      className={cn(size === 'xs' ? 'text-xs' : 'text-body', 'text-danger', className)}
+      className={cn(size === 'xs' ? 'text-xs' : 'text-sm', 'text-destructive', className)}
       {...props}
     />
   );

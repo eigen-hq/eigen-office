@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { cn } from './cn';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from './shadcn/empty';
+import { cn } from './shadcn/utils';
 
 export interface EmptyStateProps {
   title: ReactNode;
@@ -17,7 +25,10 @@ export interface EmptyStateProps {
   headingLevel?: 1 | 2 | 3;
 }
 
-/** Placeholder for "nothing here yet" or a full-page message: illustration, title, text, action. */
+/**
+ * Placeholder for "nothing here yet" or a full-page message – shadcn's empty
+ * (`ui/shadcn/empty.tsx`): illustration, title, text, action.
+ */
 export function EmptyState({
   title,
   message,
@@ -27,21 +38,21 @@ export function EmptyState({
   headingLevel,
 }: EmptyStateProps) {
   const large = size === 'lg';
-  const Heading = `h${headingLevel ?? (large ? 1 : 2)}` as 'h1' | 'h2' | 'h3';
   return (
-    <div
-      className={cn('flex flex-col items-center text-center', large ? 'gap-6' : 'gap-5 px-4 py-20')}
-    >
-      {illustration}
-      <div className={cn('flex max-w-sm flex-col', large ? 'gap-2' : 'gap-1.5')}>
-        <Heading
-          className={cn('font-semibold text-fg', large ? 'text-2xl leading-8' : 'text-base')}
+    // `lg` fills a page whose shell has the padding.
+    <Empty className={cn(large ? 'p-0' : 'py-20')}>
+      <EmptyHeader>
+        {illustration && <EmptyMedia>{illustration}</EmptyMedia>}
+        <EmptyTitle
+          role="heading"
+          aria-level={headingLevel ?? (large ? 1 : 2)}
+          className={cn(large && 'text-2xl')}
         >
           {title}
-        </Heading>
-        <p className="text-sm text-fg-subtle">{message}</p>
-      </div>
-      {action}
-    </div>
+        </EmptyTitle>
+        <EmptyDescription>{message}</EmptyDescription>
+      </EmptyHeader>
+      {action && <EmptyContent>{action}</EmptyContent>}
+    </Empty>
   );
 }
