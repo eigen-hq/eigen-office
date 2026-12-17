@@ -1,6 +1,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useLayoutEffect,
   useRef,
   useEffectEvent,
@@ -160,13 +161,34 @@ export function PaletteDialog({
   // Named: ⌘K over itself is no dialog in the way (`CommandKey`).
   useOpenOverlay(open, 'dialog', label);
   const kept = useRef<Kept | null>(null);
+  // Whether it is open as the effects run: a cleanup while it still is is React trying the effects
+  // twice (StrictMode, in development) – no close, the selection kept stays.
+  const shown = useRef(open);
+  useLayoutEffect(() => {
+    shown.current = open;
+  });
+  // Closed: the page gets its focus and selection back. Not before React Aria's modal is gone
+  // entirely – while open it makes everything beside it `inert` and takes that back only in an
+  // effect's cleanup; a focus into the page before then was lost, and the letters typed right after
+  // Esc went nowhere until React Aria put the focus back a frame later. This effect's cleanup runs
+  // after those of what was in it, still within the closing render (`flushSync`, ⌘K's key).
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      if (shown.current) return;
+      const selection = kept.current;
+      kept.current = null;
+      if (selection) restoreSelection(selection);
+    };
+  }, [open]);
   const close = () => flushSync(onClose);
   if (!open) return null;
   return (
     <>
       <KeepSelection
         onKeep={(selection) => {
-          kept.current = selection;
+          // Once per opening: tried again (StrictMode), the focus is in the palette's field by then.
+          kept.current ??= selection;
         }}
       />
       <CommandDialog
@@ -180,13 +202,6 @@ export function PaletteDialog({
       >
         <ClosePalette value={close}>{children}</ClosePalette>
       </CommandDialog>
-      <GiveSelectionBack
-        onGone={() => {
-          const selection = kept.current;
-          kept.current = null;
-          if (selection) restoreSelection(selection);
-        }}
-      />
     </>
   );
 }
@@ -195,13 +210,6 @@ export function PaletteDialog({
 function KeepSelection({ onKeep }: { onKeep: (kept: Kept) => void }) {
   const keep = useEffectEvent(onKeep);
   useLayoutEffect(() => keep(keepSelection()), []);
-  return null;
-}
-
-/** After the modal: once it is gone (its elements out of the page), the page gets it back. */
-function GiveSelectionBack({ onGone }: { onGone: () => void }) {
-  const gone = useEffectEvent(onGone);
-  useLayoutEffect(() => () => gone(), []);
   return null;
 }
 
