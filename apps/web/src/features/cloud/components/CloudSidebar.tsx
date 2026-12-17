@@ -1,5 +1,14 @@
-import { use, useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router';
+import {
+  use,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type DragEvent,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   cloudAccessAtLeast,
   cloudReference,
@@ -22,7 +31,6 @@ import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   SIDEBAR_MARK as MARK_SIZE,
   SideBarFolded as Folded,
-  sideBarFoldedRow as foldedRow,
   sideBarHide as foldedHide,
   SideBarMark,
   sideBarMarkClass,
@@ -56,17 +64,25 @@ import {
   ContextMenu,
   Icon,
   IconButton,
+  itemControlProps,
+  itemFieldProps,
   MenuPopover,
   PopoverPanel,
   TextField,
   Tooltip,
+  Tree,
+  TreeCount,
+  TreeExpandButton,
+  TreeItem,
+  TreeLink,
   useMenuButton,
   usePopover,
   type IconName,
   type MenuAction,
+  type TreeItemRenderProps,
 } from '@/ui';
 import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';
-import { areasShown, canHaveAreasUnder, isWorkspaceOwn } from '../lib/areas';
+import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from '../lib/areas';
 import { useBarSearch } from '../hooks/useBarSearch';
 import { useClosedAreas } from '../hooks/useClosedAreas';
 import { useCloudNewActions } from '../hooks/useNewActions';
@@ -143,62 +159,144 @@ export function useFilesInto() {
 // Inside the row: the list it stands in scrolls and would cut a frame around it.
 const overClass = 'bg-selected text-fg ring-1 ring-focus ring-inset';
 
+/**
+ * The row of the page one is on among `hrefs` (a tree's `selectedRoute`): the longest whose
+ * address the page's starts with – as the router's links lit before.
+ */
+function currentOf(hrefs: readonly string[], pathname: string) {
+  let current: string | null = null;
+  for (const href of hrefs)
+    if (
+      (pathname === href || pathname.startsWith(`${href}/`)) &&
+      (!current || href.length > current.length)
+    )
+      current = href;
+  return current;
+}
+
+/** A row of the bar on the kit's tree: on the ink where one is, its icon alone when folded. */
+const barItemClass =
+  (folded: boolean, extra?: (state: TreeItemRenderProps) => string | false | undefined) =>
+  (state: TreeItemRenderProps) =>
+    cn(rowClass({ isActive: state.isCurrent }), 'gap-0 p-0', folded && 'bar:w-9', extra?.(state));
+
+/** The row's link, as wide as the row: its icon, its name, what it says beside them. */
+const barLinkClass = (folded: boolean) =>
+  cn('flex min-w-0 flex-1 items-center gap-2.5 self-stretch', folded && 'bar:justify-center');
+
+/**
+ * What a row of the bar holds, filling it: a place to drop onto (`useRowDrop`'s handlers – React
+ * Aria passes no drag events on), its name for the pointer when folded, a menu's handlers.
+ */
+function BarRow({
+  drop,
+  title,
+  roomAtEnd = false,
+  children,
+  ...rest
+}: Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'className'> & {
+  drop?: ReturnType<typeof useRowDrop>;
+  /** Folded: the name under the pointer. */
+  title?: string;
+  /** Room for a button at its end (`absolute` in the row). */
+  roomAtEnd?: boolean;
+}) {
+  const folded = use(Folded);
+  return (
+    <div
+      {...rest}
+      {...drop?.handlers}
+      title={folded ? title : undefined}
+      className={cn(
+        'flex min-w-0 flex-1 items-center gap-2.5 self-stretch rounded-[inherit] pl-[9px]',
+        roomAtEnd ? 'pr-8' : 'pr-2.5',
+        folded && 'bar:justify-center bar:px-0',
+        drop?.over && overClass,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A place at the top of the bar („Agenten“, „Dateien“ …): a row of the places' tree. */
 function NavRow({
   to,
   icon,
-  end,
   count,
-  className,
   onNodes,
   onFiles,
   children,
 }: {
   to: string;
   icon: IconName;
-  end?: boolean;
   count?: number;
-  className?: string;
   /** With it the row is a place to drop what is dragged in the page. */
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
-  children: ReactNode;
+  children: string;
+}) {
+  const folded = use(Folded);
+  return (
+    <TreeItem
+      id={to}
+      href={to}
+      textValue={children}
+      className={barItemClass(folded)}
+      row={
+        <NavRowBody
+          icon={icon}
+          count={count}
+          onNodes={onNodes}
+          onFiles={onFiles}
+          label={children}
+        />
+      }
+    />
+  );
+}
+
+function NavRowBody({
+  icon,
+  count,
+  onNodes,
+  onFiles,
+  label,
+}: {
+  icon: IconName;
+  count?: number;
+  onNodes?: (nodes: readonly CloudNode[]) => void;
+  onFiles?: (data: DataTransfer) => void;
+  label: string;
 }) {
   const drop = useRowDrop({ enabled: !!onNodes, onNodes: onNodes ?? (() => {}), onFiles });
   const folded = use(Folded);
-  // „Neu“'s page stands over the page it was opened from (`?neu=`): that one is not where one is.
-  const [params] = useSearchParams();
-  const away = isNewKind(params.get('neu'));
-  // An area's agent or folder lies under its area: „Agenten“ is not where one is then.
-  const { barRow } = useCloud();
-  const elsewhere = away || (barRow !== null && barRow !== to);
   return (
-    <NavLink
-      to={to}
-      end={end}
-      title={folded && typeof children === 'string' ? children : undefined}
-      {...(elsewhere ? { 'aria-current': false as const } : {})}
-      className={(state) =>
-        cn(
-          rowClass({ isActive: barRow === to || (state.isActive && !elsewhere) }),
-          folded && foldedRow,
-          drop.over && overClass,
-          className,
-        )
-      }
-      {...drop.handlers}
-    >
-      <Icon name={icon} size={18} />
-      <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{children}</span>
-      {count ? (
-        <span className={cn('text-xs text-fg-subtle tabular-nums', folded && foldedHide)}>
-          {count}
-        </span>
-      ) : null}
-    </NavLink>
+    <BarRow drop={drop} title={label}>
+      <TreeLink className={barLinkClass(folded)}>
+        <Icon name={icon} size={18} />
+        <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
+        <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
+      </TreeLink>
+    </BarRow>
   );
 }
 
 /** A pinned folder: a link to it; a right click lets it go. */
+function PinItem({ pin }: { pin: CloudPin }) {
+  const ui = useCloud();
+  const folded = use(Folded);
+  return (
+    <TreeItem
+      id={pin.id}
+      href={routes.cloudFolder(ui.workspace.id, pin.id)}
+      textValue={pin.name}
+      className={barItemClass(folded, () => 'h-8')}
+      row={<PinRow pin={pin} />}
+    />
+  );
+}
+
 function PinRow({ pin }: { pin: CloudPin }) {
   const ui = useCloud();
   const unpin = usePinCloudNode(ui.workspace.id);
@@ -213,25 +311,23 @@ function PinRow({ pin }: { pin: CloudPin }) {
   const folded = use(Folded);
   return (
     <>
-      <NavLink
-        to={routes.cloudFolder(ui.workspace.id, pin.id)}
-        title={folded ? pin.name : undefined}
-        className={(state) =>
-          cn(rowClass(state), 'h-8', folded && foldedRow, drop.over && overClass)
-        }
-        {...drop.handlers}
+      <BarRow
+        drop={drop}
+        title={pin.name}
         onContextMenu={(event) => {
           event.preventDefault();
           setMenuAt({ x: event.clientX, y: event.clientY });
         }}
       >
-        <Icon
-          name="folder"
-          size={18}
-          style={pin.color ? { color: areaColor(pin.color) } : undefined}
-        />
-        <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{pin.name}</span>
-      </NavLink>
+        <TreeLink className={barLinkClass(folded)}>
+          <Icon
+            name="folder"
+            size={18}
+            style={pin.color ? { color: areaColor(pin.color) } : undefined}
+          />
+          <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{pin.name}</span>
+        </TreeLink>
+      </BarRow>
       {menuAt && (
         <ContextMenu
           label={`Aktionen für den Ordner ${pin.name}`}
@@ -254,18 +350,43 @@ function PinRow({ pin }: { pin: CloudPin }) {
   );
 }
 
-/** An area in the side bar: a link, and a place to drop files and folders onto. */
+/** An area in the side bar: a link, the areas under it after it, a place to drop onto. */
+function AreaItem({
+  area,
+  hasUnder,
+  children,
+}: {
+  area: CloudArea;
+  /** Areas stand under it: it opens and closes. */
+  hasUnder: boolean;
+  children?: ReactNode;
+}) {
+  const ui = useCloud();
+  const folded = use(Folded);
+  return (
+    <TreeItem
+      id={area.id}
+      href={routes.cloudArea(ui.workspace.id, area.id)}
+      textValue={area.name}
+      className={barItemClass(folded)}
+      row={(state) => (
+        <AreaRow area={area} depth={state.level - 1} open={hasUnder ? state.isExpanded : null} />
+      )}
+    >
+      {children}
+    </TreeItem>
+  );
+}
+
 function AreaRow({
   area,
   depth,
   open,
-  onToggle,
 }: {
   area: CloudArea;
   depth: number;
   /** Whether the areas under it show; `null`: it has none. */
   open: boolean | null;
-  onToggle: () => void;
 }) {
   const ui = useCloud();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
@@ -336,23 +457,12 @@ function AreaRow({
   const toggles = open !== null && !folded;
   // The workspace's own row is where a new area is made: every area stands under it.
   const adds = area.root && !!ui.home?.canCreateAreas && !folded;
-  const areaTo = routes.cloudArea(ui.workspace.id, area.id);
   return (
-    <div data-side-row="" className="group/area relative flex shrink-0 flex-col">
-      <NavLink
-        to={areaTo}
-        title={folded ? area.name : undefined}
-        {...(ui.barRow && ui.barRow !== areaTo ? { 'aria-current': false as const } : {})}
-        className={(state) =>
-          cn(
-            // Its agents and folders, whose addresses are not under it, light it too.
-            rowClass({ isActive: ui.barRow ? ui.barRow === areaTo : state.isActive }),
-            folded && foldedRow,
-            (toggles || adds) && 'pr-8',
-            drop.over && overClass,
-          )
-        }
-        {...drop.handlers}
+    <>
+      <BarRow
+        drop={drop}
+        title={area.name}
+        roomAtEnd={toggles || adds}
         // An area under another stands in from it, a step per level (not as a dot alone).
         style={depth > 0 && !folded ? { paddingLeft: 9 + depth * 16 } : undefined}
         onContextMenu={(event) => {
@@ -361,19 +471,21 @@ function AreaRow({
           setMenuAt({ x: event.clientX, y: event.clientY });
         }}
       >
-        <SideBarMark>
-          <AreaMark area={area} size="md" />
-        </SideBarMark>
-        <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
-        {area.visibility === 'members' && (
-          <Icon
-            name="lock"
-            size={12}
-            className={cn('text-fg-faint', folded && foldedHide)}
-            label="Nur für seine Personen"
-          />
-        )}
-      </NavLink>
+        <TreeLink className={barLinkClass(folded)}>
+          <SideBarMark>
+            <AreaMark area={area} size="md" />
+          </SideBarMark>
+          <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
+          {area.visibility === 'members' && (
+            <Icon
+              name="lock"
+              size={12}
+              className={cn('text-fg-faint', folded && foldedHide)}
+              label="Nur für seine Personen"
+            />
+          )}
+        </TreeLink>
+      </BarRow>
       {adds && (
         <span className="absolute top-1.5 right-1 flex">
           <IconButton
@@ -383,26 +495,19 @@ function AreaRow({
             iconSize={16}
             variant="subtle"
             onClick={() => ui.newArea()}
+            {...itemControlProps}
           />
         </span>
       )}
       {toggles && (
-        <span className="absolute top-1.5 right-1 flex">
-          <IconButton
-            icon={open ? 'expandMore' : 'chevronRight'}
-            label={
-              open
-                ? `Unterbereiche von ${area.name} einklappen`
-                : `Unterbereiche von ${area.name} ausklappen`
-            }
-            title={false}
-            aria-expanded={open}
-            size="xs"
-            iconSize={16}
-            variant="subtle"
-            onClick={onToggle}
-          />
-        </span>
+        <TreeExpandButton
+          isExpanded={open}
+          label={
+            open
+              ? `Unterbereiche von ${area.name} einklappen`
+              : `Unterbereiche von ${area.name} ausklappen`
+          }
+        />
       )}
       {menuAt && (
         <ContextMenu
@@ -412,7 +517,7 @@ function AreaRow({
           onClose={() => setMenuAt(null)}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -422,6 +527,21 @@ function AreaRow({
  * makes it, Esc drops it, leaving it keeps what is typed (nothing typed: dropped). Who sees it
  * and what it is for are said afterwards in „Bereich bearbeiten“.
  */
+function NewAreaItem({ parentId }: { parentId: string | null }) {
+  const folded = use(Folded);
+  return (
+    <TreeItem
+      id={NEW_AREA}
+      textValue="Neuer Bereich"
+      className={() => cn(rowClass({ isActive: true }), 'gap-0 p-0', folded && 'bar:w-9')}
+      row={(state) => <NewAreaRow parentId={parentId} depth={state.level - 1} />}
+    />
+  );
+}
+
+/** The key of the row a new area is typed into. */
+const NEW_AREA = 'new-area';
+
 function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: number }) {
   const ui = useCloud();
   const navigate = useNavigate();
@@ -464,7 +584,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
   return (
     <div
       ref={rowRef}
-      className={cn(rowClass({ isActive: true }), 'relative pr-8')}
+      className="relative flex min-w-0 flex-1 items-center gap-2.5 self-stretch pr-8 pl-[9px]"
       style={depth > 0 ? { paddingLeft: 9 + depth * 16 } : undefined}
       onBlur={(event) => {
         // Away from the row and its colours: what is typed is kept.
@@ -477,6 +597,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         variant="ghost"
         size="xs"
         {...triggerProps}
+        {...itemControlProps}
         aria-label="Farbe des Bereichs"
         title="Farbe"
         className={cn(sideBarMarkClass, 'size-6 rounded-badge px-0')}
@@ -495,13 +616,15 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         className="min-w-0 flex-1"
         inputClassName="h-7"
         onChange={(event) => setName(event.target.value)}
+        onPointerDown={itemFieldProps.onPointerDown}
         onKeyDown={(event) => {
+          // Its keys its own – the tree neither walks nor types ahead.
+          event.stopPropagation();
           if (event.key === 'Enter') {
             event.preventDefault();
             save();
           } else if (event.key === 'Escape') {
             event.preventDefault();
-            event.stopPropagation();
             ui.endAreaDraft();
           }
         }}
@@ -515,6 +638,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
           variant="subtle"
           disabled={!name.trim() || create.isPending}
           onClick={save}
+          {...itemControlProps}
         />
       </span>
       {open && (
@@ -544,20 +668,55 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
   );
 }
 
+/** The areas as the bar nests them: the workspace's own first, those people set up beside it. */
+type AreaNode = { area: CloudArea; under: AreaNode[] };
+function areaNodes(areas: readonly CloudArea[]): AreaNode[] {
+  const root = areas.find((area) => area.root);
+  const top: AreaNode[] = [];
+  const path: AreaNode[] = [];
+  for (const { area, depth } of areaTree(areas.filter((each) => !isWorkspaceOwn(each)))) {
+    const node: AreaNode = { area, under: [] };
+    (depth === 0 ? top : path[depth - 1]!.under).push(node);
+    path[depth] = node;
+    path.length = depth + 1;
+  }
+  return [...(root ? [{ area: root, under: [] }] : []), ...top];
+}
+
 /**
  * A person, group or agent one writes with – Sender's „Direkt“, under the areas. Its menu (right
  * click, long press) pins it to the top of the chats or lets it go. Files dragged onto it – from
  * the page or the computer – open the chat with them on the message being written.
  */
-function ChatRow({
+function ChatItem({
   chat,
   to,
-  indent = false,
 }: {
   chat: SenderChannel | SenderAgent | MailThreadSummary;
   to: string;
-  /** Under a row it belongs to („Agenten“'s running ones). */
-  indent?: boolean;
+}) {
+  const folded = use(Folded);
+  const conversation = !isMailChat(chat) && !('title' in chat) ? chat : null;
+  const unread = (conversation?.muted ? 0 : chat.unread) > 0 || Boolean(conversation?.mentioned);
+  return (
+    <TreeItem
+      id={chat.id}
+      href={to}
+      textValue={isMailChat(chat) ? mailGroupName(chat) : 'title' in chat ? chat.title : chat.name}
+      className={barItemClass(folded, (state) =>
+        cn('h-8', unread && !state.isCurrent && 'font-semibold text-fg', ROW_MENU_CLASS),
+      )}
+      row={<ChatRow chat={chat} to={to} />}
+    />
+  );
+}
+
+function ChatRow({
+  chat,
+  to,
+}: {
+  chat: SenderChannel | SenderAgent | MailThreadSummary;
+  to: string;
 }) {
   const ui = useCloud();
   const folded = use(Folded);
@@ -621,34 +780,19 @@ function ChatRow({
   const mentioned = Boolean(conversation?.mentioned);
   // Muted: its count goes, an „@“ still shows – as in Sender's bar.
   const count = conversation?.muted ? 0 : chat.unread;
-  const unread = count > 0 || mentioned;
   return (
     <>
-      <NavLink
-        to={to}
-        title={folded ? name : undefined}
-        {...menu.props}
-        className={(state) =>
-          cn(
-            rowClass(state),
-            'h-8 shrink-0',
-            unread && !state.isActive && 'font-semibold text-fg',
-            folded && foldedRow,
-            indent && 'pl-[26px]',
-            ROW_MENU_CLASS,
-            drop.over && overClass,
-          )
-        }
-        {...drop.handlers}
-      >
-        <SideBarMark>{mark}</SideBarMark>
-        <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{name}</span>
-        {chat.pinnedAt && <PinnedMark className={cn(folded && foldedHide)} />}
-        {conversation?.muted && <MutedMark className={cn(folded && foldedHide)} />}
-        <span className={cn('flex', folded && foldedHide)}>
-          <Unread count={count} mentioned={mentioned} />
-        </span>
-      </NavLink>
+      <BarRow drop={drop} title={name} {...menu.props}>
+        <TreeLink className={barLinkClass(folded)}>
+          <SideBarMark>{mark}</SideBarMark>
+          <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{name}</span>
+          {chat.pinnedAt && <PinnedMark className={cn(folded && foldedHide)} />}
+          {conversation?.muted && <MutedMark className={cn(folded && foldedHide)} />}
+          <span className={cn('flex', folded && foldedHide)}>
+            <Unread count={count} mentioned={mentioned} />
+          </span>
+        </TreeLink>
+      </BarRow>
       {menu.at && (
         <ContextMenu
           label={`Aktionen für „${name}“`}
@@ -767,7 +911,11 @@ export function CloudSidebar({
   const sender = useSenderOrNull();
   // Sender is Cloud with other places on at first (the user, 2026-12-17): only contacts, mail
   // and drafts – agents, to-dos, files and notes offered off; kept apart, „Anpassen“ each its own.
-  const inSender = isSenderPath(useLocation().pathname);
+  const { pathname } = useLocation();
+  const inSender = isSenderPath(pathname);
+  // „Neu“'s page stands over the page it was opened from (`?neu=`): that one is not where one is.
+  const [params] = useSearchParams();
+  const away = isNewKind(params.get('neu'));
   const threads = useMailThreads(ui.workspace.id).data;
   const chats = withMailChats(chatsOf(sender?.home), threads);
   const drafts = useWorkspaceDrafts();
@@ -778,20 +926,64 @@ export function CloudSidebar({
   const { workspace, home } = ui;
   useSideBarMoves(folded);
   const [closedAreas, toggleArea] = useClosedAreas();
-  const shownAreas = areasShown(home?.areas ?? [], closedAreas);
+  const areas = home?.areas ?? [];
+  const nodes = areaNodes(areas);
   // A new area being typed stands where it will be: last under its parent (open for it), or last.
   const draft = folded ? null : ui.areaDraft;
-  const parentAt = draft?.parentId
-    ? shownAreas.findIndex(({ area }) => area.id === draft.parentId)
-    : -1;
-  let draftAfter = shownAreas.length - 1;
-  let draftDepth = shownAreas.find(({ area }) => !area.root)?.depth ?? 0;
-  if (parentAt >= 0) {
-    const parentDepth = shownAreas[parentAt]!.depth;
-    draftAfter = parentAt;
-    while ((shownAreas[draftAfter + 1]?.depth ?? -1) > parentDepth) draftAfter += 1;
-    draftDepth = parentDepth + 1;
-  }
+  const draftUnder =
+    draft?.parentId && areas.some((area) => area.id === draft.parentId) ? draft.parentId : null;
+  // Areas with areas under them open and close (kept in this browser, `useClosedAreas`).
+  const parents = [
+    ...areas
+      .filter((area) => !area.root && areas.some((each) => each.parentId === area.id))
+      .map((area) => area.id),
+    ...(draftUnder ? [draftUnder] : []),
+  ];
+  const expandedAreas = new Set(parents.filter((id) => !closedAreas.has(id)));
+  // The row of the page one is on in each tree. An area's agent or folder lies under its area
+  // (`barRow`): that row, not „Agenten“; under „Neu“'s page no place is.
+  const placeRoutes = [
+    routes.cloudAgents(workspace.id),
+    routes.cloudTodos(workspace.id),
+    routes.cloudFiles(workspace.id),
+    routes.cloudContacts(workspace.id),
+    routes.cloudNotes(workspace.id),
+    routes.cloudMail(workspace.id),
+    routes.cloudDrafts(workspace.id),
+  ];
+  const barRow = ui.barRow;
+  const placeRoute = barRow
+    ? placeRoutes.includes(barRow)
+      ? barRow
+      : null
+    : away
+      ? null
+      : currentOf(placeRoutes, pathname);
+  const areaRoutes = areas.map((area) => routes.cloudArea(workspace.id, area.id));
+  const areaRoute = barRow
+    ? areaRoutes.includes(barRow)
+      ? barRow
+      : null
+    : currentOf(areaRoutes, pathname);
+  const pinRoute = currentOf(
+    (home?.pins ?? []).map((pin) => routes.cloudFolder(workspace.id, pin.id)),
+    pathname,
+  );
+  const chatPath = (chat: (typeof chats)[number]) =>
+    !sender
+      ? ''
+      : isMailChat(chat)
+        ? sender.mailThreadPath(chat.id)
+        : 'title' in chat
+          ? sender.agentPath(chat.id)
+          : sender.pathOf(chat);
+  const chatRoute = currentOf(chats.map(chatPath), pathname);
+  const renderArea = ({ area, under }: AreaNode): ReactNode => (
+    <AreaItem key={area.id} area={area} hasUnder={under.length > 0}>
+      {under.map(renderArea)}
+      {draft && draftUnder === area.id && <NewAreaItem parentId={draftUnder} />}
+    </AreaItem>
+  );
   // Its parent and every area above it opened, so the row stands under it, not at the end.
   const draftClosed: string[] = [];
   for (
@@ -856,6 +1048,7 @@ export function CloudSidebar({
             {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
             <SideBarPlaces
               app={inSender ? 'sender' : 'cloud'}
+              selectedRoute={placeRoute}
               places={[
                 {
                   // What works shows on the agents' page, not as a count here.
@@ -965,9 +1158,11 @@ export function CloudSidebar({
                   Angepinnt
                 </p>
                 {folded && <div className="mx-2 my-2 hidden border-t border-hairline bar:block" />}
-                {home.pins.map((pin) => (
-                  <PinRow key={pin.id} pin={pin} />
-                ))}
+                <Tree aria-label="Angepinnt" selectedRoute={pinRoute}>
+                  {home.pins.map((pin) => (
+                    <PinItem key={pin.id} pin={pin} />
+                  ))}
+                </Tree>
               </>
             )}
           </div>
@@ -975,20 +1170,22 @@ export function CloudSidebar({
           areas – no heading over them, a new one is made from its row. */}
           <div className="h-9 shrink-0" />
           <div className="flex shrink-0 flex-col gap-0.5">
-            {/* One list of keyed rows: the new one keeps what is typed wherever it moves. */}
-            {shownAreas.flatMap(({ area, depth, open }, index) => [
-              <AreaRow
-                key={area.id}
-                area={area}
-                depth={depth}
-                open={open}
-                onToggle={() => toggleArea(area.id)}
-              />,
-              ...(draft && draftAfter === index
-                ? [<NewAreaRow key="new-area" parentId={draft.parentId} depth={draftDepth} />]
-                : []),
-            ])}
-            {draft && shownAreas.length === 0 && <NewAreaRow parentId={draft.parentId} depth={0} />}
+            {/* The areas as a tree: those under one open and close (→ ←, its chevron); the new
+            one typed where it will stand. */}
+            {(nodes.length > 0 || draft) && (
+              <Tree
+                aria-label="Bereiche"
+                selectedRoute={areaRoute}
+                expandedKeys={expandedAreas}
+                onExpandedChange={(keys) => {
+                  for (const id of parents)
+                    if (keys.has(id) === closedAreas.has(id)) toggleArea(id);
+                }}
+              >
+                {nodes.map(renderArea)}
+                {draft && !draftUnder && <NewAreaItem parentId={null} />}
+              </Tree>
+            )}
             {home && home.areas.length === 0 && !draft && (
               <p
                 className={cn(
@@ -1007,21 +1204,11 @@ export function CloudSidebar({
           {sender && chats.length > 0 && (
             <>
               <div className="h-9 shrink-0" />
-              <div className="flex shrink-0 flex-col gap-0.5">
+              <Tree aria-label="Chats" selectedRoute={chatRoute} className="shrink-0">
                 {chats.map((chat) => (
-                  <ChatRow
-                    key={chat.id}
-                    chat={chat}
-                    to={
-                      isMailChat(chat)
-                        ? sender.mailThreadPath(chat.id)
-                        : 'title' in chat
-                          ? sender.agentPath(chat.id)
-                          : sender.pathOf(chat)
-                    }
-                  />
+                  <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
                 ))}
-              </div>
+              </Tree>
             </>
           )}
         </div>

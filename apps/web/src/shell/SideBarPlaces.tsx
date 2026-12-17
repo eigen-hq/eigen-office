@@ -6,7 +6,7 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { Button, cn, ContextMenu, Toggle, useRowMenu, type IconName } from '@/ui';
+import { Button, cn, ContextMenu, Toggle, Tree, useRowMenu, type IconName } from '@/ui';
 import {
   GridList,
   GridListDragHandle,
@@ -22,7 +22,7 @@ export interface SideBarPlace {
   id: string;
   label: string;
   icon: IconName;
-  /** Its row as the bar shows it. */
+  /** Its row as the bar shows it: a `TreeItem` (the kit's tree). */
   row: ReactNode;
   /** Shown until one says otherwise; `false`: offered under „Anpassen“, off. */
   shown?: boolean;
@@ -62,10 +62,13 @@ const NOTHING_KEPT: KeptSideBarPlaces = [];
 export function SideBarPlaces({
   app,
   places,
+  selectedRoute,
   className,
 }: {
   app: SideBarApp;
   places: readonly SideBarPlace[];
+  /** The row of the page one is on (its `href`), if one of them. */
+  selectedRoute: string | null;
   className?: string;
 }) {
   const folded = useSideBarFolded();
@@ -205,9 +208,14 @@ export function SideBarPlaces({
   return (
     <>
       <div className={cn('flex flex-col gap-0.5', className)} {...(folded ? {} : menu.props)}>
-        {shown.map((each) => (
-          <Fragment key={each.place.id}>{each.place.row}</Fragment>
-        ))}
+        {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
+        {shown.length > 0 && (
+          <Tree aria-label="Orte" selectedRoute={selectedRoute}>
+            {shown.map((each) => (
+              <Fragment key={each.place.id}>{each.place.row}</Fragment>
+            ))}
+          </Tree>
+        )}
         {/* All switched off: something stays to bring them back. */}
         {shown.length === 0 && !folded && (
           <Button
