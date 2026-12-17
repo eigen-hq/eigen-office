@@ -18,11 +18,11 @@ export const ROLE_LABELS: Record<WorkspaceRole, string> = {
 };
 
 export const ROLE_HINTS: Record<WorkspaceRole, string> = {
-  viewer: 'Präsentationen nur ansehen – so teilst du eine Präsentation.',
-  reviewer: 'Präsentationen ansehen und kommentieren.',
-  member: 'Zusätzlich alle Präsentationen bearbeiten, auch mit der KI, und eigene anlegen.',
-  admin:
-    'Alles: Mitglieder, Einladungen, alle Präsentationen, den Workspace umbenennen und löschen.',
+  viewer: 'Dateien und Bereiche nur ansehen, in ihren Chats nur mitlesen.',
+  reviewer: 'Dateien ansehen und kommentieren, in den Chats der Bereiche mitschreiben.',
+  member:
+    'Zusätzlich Dateien bearbeiten und hochladen, Bereiche anlegen, mit der KI und den Agenten arbeiten.',
+  admin: 'Alles: Mitglieder, Einladungen, alle Bereiche, den Workspace umbenennen und löschen.',
 };
 
 /** Not a role – who founded the workspace. Nobody becomes creator, you are or aren't. */
@@ -36,7 +36,7 @@ const rank = (role: WorkspaceRole) => WORKSPACE_ROLES.indexOf(role);
 
 export const atLeast = (role: WorkspaceRole, min: WorkspaceRole) => rank(role) <= rank(min);
 
-/** "Neue Review": members and up. */
+/** Creating (areas, agents, orders to the AI): members and up. */
 export const canCreateDecks = (role: WorkspaceRole) => atLeast(role, 'member');
 export const canRenameWorkspace = (role: WorkspaceRole) => atLeast(role, 'admin');
 export const canManageMembers = (role: WorkspaceRole) => atLeast(role, 'admin');

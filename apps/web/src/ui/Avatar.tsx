@@ -1,13 +1,11 @@
-import type { Author, CommentSource } from '@slider/shared';
+import type { Author } from '@slider/shared';
 import type { ReactNode } from 'react';
 import { ringColor } from '@/lib/accent';
 import { AI_ICON } from './ai-icon';
 import { generatedAvatar } from '@/lib/generated-avatar';
 import { usePersonPicture } from '@/lib/people-pictures';
-import { GoogleSlidesMark } from './brand/GoogleSlidesMark';
 import {
   Avatar as ShadcnAvatar,
-  AvatarBadge,
   AvatarFallback,
   AvatarGroup,
   AvatarGroupCount,
@@ -23,11 +21,6 @@ interface AvatarProps {
   /** With its `id`, a person's own picture shows (Konto › Profil) where they chose one. */
   author: Pick<Author, 'name' | 'color' | 'type'> & { id?: string };
   size?: AvatarSize;
-  /**
-   * Where an imported comment comes from: Google Slides' mark for Google comments (BER-157).
-   * Absent or `app`: no badge.
-   */
-  source?: CommentSource;
   /** Native name tooltip; off where the caller shows its own. */
   nativeTitle?: boolean;
   /** Another picture in the circle instead of the one seeded by the name (a mail sender's initials). */
@@ -61,7 +54,6 @@ const initials = (name: string) =>
 export function Avatar({
   author,
   size = 24,
-  source = 'app',
   nativeTitle = true,
   picture,
   children,
@@ -107,19 +99,6 @@ export function Avatar({
         </>
       )}
       {children}
-      {source === 'gslides' && (
-        <AvatarBadge
-          className="-right-1 -bottom-1 bg-transparent ring-0"
-          style={{ width: size * 0.6, height: size * 0.6 }}
-          role="img"
-          aria-label="aus Google Präsentationen"
-        >
-          {/* In a box: shadcn sizes (and on small avatars hides) a badge's own svg. */}
-          <span className="flex size-full">
-            <GoogleSlidesMark className="size-full" />
-          </span>
-        </AvatarBadge>
-      )}
     </ShadcnAvatar>
   );
 }

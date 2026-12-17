@@ -150,7 +150,7 @@ export function VoiceMemoBar({
                 <IconButton
                   size="compact"
                   icon="autoAwesome"
-                  label="Senden und die KI die Folie ändern lassen"
+                  label="Senden und an die KI geben"
                   title="Senden und an die KI geben"
                   disabled={disabled}
                   onClick={() => {

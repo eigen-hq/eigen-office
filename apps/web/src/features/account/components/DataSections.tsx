@@ -26,7 +26,7 @@ export function ExportDataSection() {
   return (
     <Section
       title="Deine Daten"
-      description={`Alles, was ${PRODUCT_NAME} über dich speichert, als ZIP: Profil, Anmeldewege, deine Präsentationen mit Originaldateien, Kommentare, Nachrichten, Mails, deine Dateien in der Cloud, Agenten und Aufnahmen.`}
+      description={`Alles, was ${PRODUCT_NAME} über dich speichert, als ZIP: Profil, Anmeldewege, deine Dateien in der Cloud, Kommentare, Nachrichten, Mails, Agenten und Aufnahmen.`}
       aside={<DownloadLink href={ACCOUNT_EXPORT_URL} label="Daten herunterladen" />}
     />
   );

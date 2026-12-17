@@ -5,12 +5,8 @@ import { formatExpiry } from './roles';
 export const memberCountLabel = (count: number) =>
   count === 1 ? '1 Mitglied' : `${count} Mitglieder`;
 
-/** Who asked, for which review, until when – the second line of an invitation. */
+/** Who asked, until when – the second line of an invitation. */
 export const inviteDetails = (invite: PendingInvite) =>
-  [
-    invite.deck ? `„${invite.deck.title}“` : null,
-    invite.inviterName ? `Von ${invite.inviterName}` : null,
-    formatExpiry(invite.expiresAt),
-  ]
+  [invite.inviterName ? `Von ${invite.inviterName}` : null, formatExpiry(invite.expiresAt)]
     .filter(Boolean)
     .join(' | ');

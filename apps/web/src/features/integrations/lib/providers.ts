@@ -80,16 +80,16 @@ export const KINDS: Record<
   photos: {
     icon: 'image',
     workspace:
-      'Wo der Editor und die KI Fotos für Folien finden. Fotos laden direkt vom Dienst; jedes nennt Fotograf:in und Dienst.',
+      'Wo der Editor und die KI Fotos finden. Fotos laden direkt vom Dienst; jedes nennt Fotograf:in und Dienst.',
     instance:
-      'Wo in allen Workspaces der Editor und die KI Fotos für Folien finden. Fotos laden direkt vom Dienst; jedes nennt Fotograf:in und Dienst.',
+      'Wo in allen Workspaces der Editor und die KI Fotos finden. Fotos laden direkt vom Dienst; jedes nennt Fotograf:in und Dienst.',
   },
   images: {
     icon: 'draw',
     workspace:
-      'Wer Bilder für Folien aus einer Beschreibung erzeugt. Die Beschreibung geht dafür an den Anbieter des aktiven Keys.',
+      'Wer Bilder aus einer Beschreibung erzeugt. Die Beschreibung geht dafür an den Anbieter des aktiven Keys.',
     instance:
-      'Wer in allen Workspaces Bilder für Folien aus einer Beschreibung erzeugt. Die Beschreibung geht dafür an den Anbieter des aktiven Keys.',
+      'Wer in allen Workspaces Bilder aus einer Beschreibung erzeugt. Die Beschreibung geht dafür an den Anbieter des aktiven Keys.',
   },
 };
 

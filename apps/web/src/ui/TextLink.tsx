@@ -125,7 +125,7 @@ function RouterTextLink({
 /** "← Zurück zu den Projekten" above a settings-style page title. */
 export function BackLink({
   to,
-  label = 'Zurück zu den Präsentationen',
+  label = 'Zurück',
   className,
 }: {
   to: To;

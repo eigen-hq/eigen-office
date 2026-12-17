@@ -39,7 +39,7 @@ export function useSignOut() {
   // this computer's own pages: they are the app's one account).
   const accountsShown = Boolean(me?.user) && !desktop;
   const desktopState = useDesktopState();
-  /** The app's account, when the pages are on another one: only its decks are kept offline. */
+  /** The app's account, when the pages are on another one (its workspaces are this computer's). */
   const offlineAccount =
     bridge && desktopState?.account && desktopState.account.email !== me?.user?.email
       ? desktopState.account
@@ -93,9 +93,9 @@ export function useSignOut() {
       {confirmCloudSignOut && cloud.data && (
         <ConfirmDialog
           title="Abmelden?"
-          description={`Die Präsentationen des Kontos verschwinden von diesem Computer und bleiben auf ${
+          description={`Die Workspaces des Kontos verschwinden von diesem Computer und bleiben auf ${
             new URL(cloud.data.server).host
-          }. Was hier erstellt oder auf diesem Computer behalten wurde, bleibt hier.`}
+          }. Was hier erstellt wurde, bleibt hier.`}
           confirmLabel="Abmelden"
           confirmIcon="logout"
           pending={cloudSignOut.isPending}
@@ -114,9 +114,9 @@ export function useSignOut() {
           title={others.length > 0 ? 'Von allen Konten abmelden?' : 'Abmelden?'}
           description={`${
             others.length > 0 ? 'Alle Konten in dieser App werden abgemeldet. ' : ''
-          }Die Präsentationen ${
+          }Die Workspaces ${
             desktopState?.account?.email ? `von ${desktopState.account.email}` : 'des Kontos'
-          } verschwinden von diesem Computer und bleiben auf ${window.location.host}. Was hier erstellt oder auf diesem Computer behalten wurde, bleibt hier.`}
+          } verschwinden von diesem Computer und bleiben auf ${window.location.host}. Was hier erstellt wurde, bleibt hier.`}
           confirmLabel="Abmelden"
           confirmIcon="logout"
           pending={bridgeSigningOut}

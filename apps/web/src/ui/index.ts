@@ -11,7 +11,6 @@ export {
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Checkbox } from './Checkbox';
 export { GoogleMark } from './brand/GoogleMark';
-export { GoogleSlidesMark } from './brand/GoogleSlidesMark';
 export { MicrosoftMark } from './brand/MicrosoftMark';
 export { PasskeyMark } from './brand/PasskeyMark';
 export { Button, type ButtonProps } from './Button';

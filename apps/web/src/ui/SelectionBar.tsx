@@ -10,7 +10,7 @@ interface SelectionBarProps extends Omit<ToolbarProps, 'label' | 'role' | 'child
   count: number;
   actions: readonly MenuAction[];
   onClear: () => void;
-  /** What is selected, e.g. "Ausgewählte Präsentationen". */
+  /** What is selected, e.g. "Ausgewählte Dateien". */
   label: string;
   /** Drawn first, under the controls (e.g. the split handle's line it grows out of). */
   backdrop?: ReactNode;
@@ -24,9 +24,9 @@ interface SelectionBarProps extends Omit<ToolbarProps, 'label' | 'role' | 'child
 const GAP = 4;
 
 /**
- * What is selected and what can be done with it – the decks in "Präsentationen" (in the toolbar's
- * place), the comments under the slides (out of the split handle). Several items, one bar: close
- * (Esc), the count, the actions as buttons whose labels give way to their icons on phones.
+ * What is selected and what can be done with it – the files in Cloud (in the toolbar's place).
+ * Several items, one bar: close (Esc), the count, the actions as buttons whose labels give way to
+ * their icons on phones.
  *
  * As tall as the row of filters it stands in for (36px: `p-1` round 28px controls, as the
  * `SegmentedControl`'s segments), so nothing below moves by a pixel when a pick comes or goes.

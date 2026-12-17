@@ -13,14 +13,13 @@ export function UsageTile({ label, value, hint }: { label: string; value: string
   );
 }
 
-/** Settings: members, presentations and storage of the workspace. */
+/** Settings: members and storage of the workspace. */
 export function UsageSection({ workspace }: { workspace: Workspace }) {
   const { usage } = workspace;
   return (
     <Section title="Nutzung" description="Wer dabei ist und was der Workspace belegt.">
       <div className="flex flex-col gap-3 sm:flex-row">
         <UsageTile label="Mitglieder" value={String(usage.members)} />
-        <UsageTile label="Präsentationen" value={String(usage.decks)} />
         <UsageTile label="Speicher" value={formatFileSize(usage.storageBytes)} />
       </div>
     </Section>

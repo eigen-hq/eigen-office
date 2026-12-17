@@ -72,7 +72,6 @@ export function AccountMenu({
     others,
     accounts,
     desktopState,
-    offlineAccount,
     signsOutOne,
     allLabel,
     signOutAll,
@@ -136,9 +135,7 @@ export function AccountMenu({
   const addable = !((bridge && !bridge.addAccount) || window.cloudDesktop || managed);
   const accountError = accounts.error ?? signOutOther.error?.message;
   // The other accounts' group – only with something in it (a managed login has none to add).
-  const accountsList =
-    accountsShown &&
-    (others.length > 0 || addable || Boolean(accountError) || Boolean(offlineAccount));
+  const accountsList = accountsShown && (others.length > 0 || addable || Boolean(accountError));
 
   return (
     <div ref={wrapperRef} className="flex">
@@ -276,12 +273,6 @@ export function AccountMenu({
                       <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
                         {accountError}
                       </ErrorText>
-                    )}
-                    {offlineAccount && (
-                      <p className="px-3 pt-0.5 pb-1.5 text-xs text-fg-subtle">
-                        Offline verfügbar: nur Präsentationen von{' '}
-                        {offlineAccount.email ?? offlineAccount.name}
-                      </p>
                     )}
                   </>
                 )}

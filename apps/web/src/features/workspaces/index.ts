@@ -20,7 +20,6 @@ export { useActiveWorkspace, useStartWorkspace, useWorkspace } from './hooks/use
 export { useAgentAvatars, useWorkspaceAgentAvatars } from './hooks/useAgentAvatars';
 export { useSignOut } from './hooks/useSignOut';
 export { pickWorkspace, readLastWorkspaceId, rememberWorkspace } from './lib/last-workspace';
-export { storageParts } from './lib/usage';
 export { canCreateDecks, ROLE_LABELS } from './lib/roles';
 export { Stars } from './components/Stars';
 export { stars } from './lib/stars';

@@ -30,7 +30,7 @@ const CLOSED_COPY: Record<Exclude<InviteState, 'valid'>, { title: string; messag
   used: {
     title: 'Einladung schon angenommen',
     message:
-      'Diese Einladung wurde bereits verwendet. Bist du schon Mitglied, findest du den Workspace bei den Präsentationen.',
+      'Diese Einladung wurde bereits verwendet. Bist du schon Mitglied, findest du den Workspace in der Workspace-Auswahl.',
   },
 };
 
@@ -44,12 +44,7 @@ export function Invitation({
   signedIn: boolean;
 }) {
   const role = <span className="font-medium text-fg">{ROLE_LABELS[preview.role]}</span>;
-  const roleLine = preview.deck ? (
-    <>
-      {preview.inviterName ?? 'Jemand'} teilt „{preview.deck.title}“ mit dir. Du trittst dem
-      Workspace als {role} bei.
-    </>
-  ) : preview.inviterName ? (
+  const roleLine = preview.inviterName ? (
     <>
       {preview.inviterName} lädt dich als {role} ein.
     </>

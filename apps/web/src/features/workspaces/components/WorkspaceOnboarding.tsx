@@ -64,8 +64,8 @@ export function WorkspaceOnboarding() {
           title={`Willkommen an Bord, ${firstName}`}
           subtitle={
             domainWorkspace
-              ? `${domainWorkspace.name} ist schon unterwegs. Steig ein und bring eure Visionen gemeinsam auf die Folie.`
-              : 'Deine Crew wartet schon. Steig ein und bring eure Visionen gemeinsam auf die Folie.'
+              ? `${domainWorkspace.name} ist schon unterwegs. Steig ein und teilt eure Dateien, Bereiche und Chats gemeinsam.`
+              : 'Deine Crew wartet schon. Steig ein und teilt eure Dateien, Bereiche und Chats gemeinsam.'
           }
         />
         <ul aria-label="Workspaces zum Beitreten" className="flex flex-col gap-3">
@@ -101,7 +101,7 @@ export function WorkspaceOnboarding() {
       <PageHeader
         align="center"
         title={`Willkommen an Bord, ${firstName}`}
-        subtitle="Starte den Workspace und bring deine Visionen mit deinem Team auf die Folie. Eingeladen? Dann steig unten mit dem Link ein."
+        subtitle="Starte den Workspace und teile Dateien, Bereiche und Chats mit deinem Team. Eingeladen? Dann steig unten mit dem Link ein."
       />
       <Section
         density="compact"

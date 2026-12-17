@@ -76,7 +76,7 @@ export function IntegrationsPanel({
       {workspaceId && aiName !== null && (!group || group === 'ki') && (
         <Section
           {...AI_NAME_SECTION}
-          description="So heißt die KI in Kommentaren und bei den Personen in einer Präsentation."
+          description="So heißt die KI in Kommentaren, Chats und Anrufen."
         >
           <NameForm workspaceId={workspaceId} name={aiName} onNotify={onNotify} />
         </Section>
@@ -140,7 +140,7 @@ function PlatformArea({ area, instance }: { area: IntegrationArea; instance: boo
       {given ? (
         <Notice tone="neutral" variant="plain" size="sm" title={`Kommt von der ${PLATFORM_NAME}`}>
           {kind === 'ai'
-            ? `Welches Modell für Review, für das Erstellen von Präsentationen und für schnelle Aufträge läuft, wählt der Admin in der ${PLATFORM_NAME} auf der Seite von ${PRODUCT_NAME} – ebenso das Limit.`
+            ? `Welches Modell für Agenten und Chats, für große und für schnelle Aufträge läuft, wählt der Admin in der ${PLATFORM_NAME} auf der Seite von ${PRODUCT_NAME} – ebenso das Limit.`
             : isSpeechKind(kind)
               ? `Läuft auf dem Sprachmodell der Zelle, über die ${PLATFORM_NAME}.`
               : `${PROVIDER_LABELS[given.provider]} – den Key verwaltet der Admin in der Konsole der Plattform.`}
@@ -396,8 +396,8 @@ function CallModelSelect({
         }}
       />
       <span className="text-xs text-fg-subtle">
-        Schaut nach, was er nicht sicher weiß – in Dateien, Präsentationen, Mails, Terminen und im
-        Web – und arbeitet mit allen Werkzeugen. Die Stimme, die sofort antwortet, bleibt dieselbe.
+        Schaut nach, was er nicht sicher weiß – in Dateien, Mails, Terminen und im Web – und
+        arbeitet mit allen Werkzeugen. Die Stimme, die sofort antwortet, bleibt dieselbe.
       </span>
     </div>
   );

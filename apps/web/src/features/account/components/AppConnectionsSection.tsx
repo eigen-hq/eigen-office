@@ -79,7 +79,7 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
     <Section
       id="ki-apps"
       title="KI-Apps"
-      description="Claude, ChatGPT und andere KI-Apps handeln mit deinen Rechten: Sie lesen, ändern und löschen Präsentationen, Dokumente und Dateien, teilen sie und ändern, wer sie sehen darf. Sie verbinden sich über MCP."
+      description="Claude, ChatGPT und andere KI-Apps handeln mit deinen Rechten: Sie lesen, ändern und löschen Dateien und Dokumente, teilen sie und ändern, wer sie sehen darf. Sie verbinden sich über MCP."
       aside={
         <Button variant="secondary" size="sm" icon="key" onClick={() => setCreating(true)}>
           Token erstellen
@@ -331,7 +331,7 @@ function RemoveDialog({
     <ConfirmDialog
       onClose={onClose}
       title={`„${connection.name}“ entfernen?`}
-      description="Die App kommt dann nicht mehr an deine Präsentationen. Was sie auf Boards gelegt hat, bleibt."
+      description="Die App kommt dann nicht mehr an deine Dateien. Was sie angelegt hat, bleibt."
       confirmLabel="Entfernen"
       pending={remove.isPending}
       error={remove.error?.message}

@@ -73,12 +73,12 @@ export function Component() {
           sieht selbst nichts.
         </p>
         <p>
-          Gelöscht wird erst, wenn du es im Link bestätigst. Kommentare in Präsentationen anderer
+          Gelöscht wird erst, wenn du es im Link bestätigst. Kommentare und Nachrichten bei anderen
           bleiben dann ohne deinen Namen erhalten.
         </p>
         <p>
-          Namen aus Präsentationsdateien hängen an keiner Adresse – dafür wende dich an die Person,
-          der die Präsentation gehört, oder an den Betreiber.
+          Namen in Dateien hängen an keiner Adresse – dafür wende dich an die Person, der die Datei
+          gehört, oder an den Betreiber.
         </p>
       </div>
     </CenteredLayout>

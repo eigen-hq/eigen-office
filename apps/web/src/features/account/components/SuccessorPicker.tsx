@@ -20,7 +20,7 @@ export function SuccessorPicker({
     <div className="flex flex-col gap-3 text-left">
       <p className="text-sm text-fg-muted">
         Du bist einziger Admin {choices.length === 1 ? 'dieses Workspace' : 'dieser Workspaces'}.
-        Wähle, wer dort Admin wird – die Person bekommt auch deine Präsentationen dort.
+        Wähle, wer dort Admin wird.
       </p>
       {choices.map((choice) => {
         const id = `successor-${choice.workspaceId}`;

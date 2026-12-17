@@ -1,28 +1,28 @@
 /**
- * The AI runs on three models of the same key: one for everything it does in a deck and the other
- * apps' agents and chats (`review`, `runTurn`), a stronger one to create a deck (`create`), a fast
- * one for quick requests and the mail's AI (`quick`, `runToolCall`). Other kinds have one model,
- * just „Modell“.
+ * The AI runs on three models of the same key: one for the agents and chats (`review`,
+ * `runTurn`), a stronger one for big requests (`create`, a call's agent may run on it), a fast one
+ * for quick requests and the mail's AI (`quick`, `runToolCall`). Other kinds have one model, just
+ * „Modell“.
  */
 export const AI_MODEL_ROLES = {
   review: {
-    label: 'Review, Kommentar, Anpassung',
-    hint: 'Prüft Folien, antwortet in Kommentaren und ändert, worum ihr bittet. Auch die Agenten und Chats in Cloud, Writer und Reader und – wenn nicht anders gewählt – der Agent im Anruf, wenn er nachschaut.',
+    label: 'Agenten, Chats, Kommentare',
+    hint: 'Die Agenten und Chats in Cloud und Sender, Antworten in Kommentaren und – wenn nicht anders gewählt – der Agent im Anruf, wenn er nachschaut.',
   },
   create: {
-    label: 'Präsentation erstellen',
-    hint: 'Baut ganze Präsentationen aus einer Beschreibung und euren Dateien. Am besten das stärkste Modell.',
+    label: 'Große Aufträge',
+    hint: 'Für aufwendige Aufträge, etwa den Agenten im Anruf, wenn er darauf gestellt ist. Am besten das stärkste Modell.',
   },
   quick: {
     label: 'Schnelle Aufträge',
-    hint: 'Teilt im Sprachmodus das Gesagte in Aufträge, macht einfache Änderungen sofort und fasst lange Kommentare zusammen. Auch „KI zur Mail“, Spam und „Neues“ in Sender und die Notizen nach einem Anruf. Am besten ein schnelles Modell.',
+    hint: 'Einfache Aufträge sofort, „KI zur Mail“, Spam und „Neues“ in Sender und die Notizen nach einem Anruf. Am besten ein schnelles Modell.',
   },
 } as const;
 
 export type AiModelRole = keyof typeof AI_MODEL_ROLES;
 
 /**
- * The choices for the model decks are created on: first the one it falls back to (`standard`
+ * The choices for the model of big requests: first the one it falls back to (`standard`
  * as shown, `fallback` its id – not offered twice), then what the service offers – and the
  * current one until the service answered.
  */

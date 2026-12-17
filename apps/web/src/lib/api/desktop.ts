@@ -30,7 +30,7 @@ export async function handCodeToDesktop(
 /**
  * In the app: the server it signs in to and the account, if signed in. Asked again when the
  * window comes back to the front – after signing in in the browser – and every few seconds while
- * signed in: the account's decks and workspaces are kept here as copies (BER-201), and when a
+ * signed in: the account's workspaces are kept here as copies (BER-201), and when a
  * pass changed some, the lists are loaded again.
  */
 export const useCloudStatus = (enabled: boolean) => {
