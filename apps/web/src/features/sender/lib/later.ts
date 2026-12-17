@@ -21,10 +21,10 @@ export function laterChoices(now = new Date()): { label: string; at: Date }[] {
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
-/** A day for `<input type="date">`: 2026-11-25. */
+/** A day as the date picker keeps it: 2026-11-25. */
 export const dayInput = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-/** A time for `<input type="time">`: 09:00. */
+/** A time as the time field keeps it: 09:00. */
 export const timeInput = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 
 /** The day and time typed in, as a moment – `null` while one is incomplete. */

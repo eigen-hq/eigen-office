@@ -36,13 +36,14 @@ import {
   Button,
   cn,
   ContextMenu,
+  DatePicker,
   Divider,
   FloatingPanel,
   Icon,
   IconButton,
   Menu,
   Spinner,
-  TextField,
+  TimeField,
   useFocusLoop,
   type MenuAction,
 } from '@/ui';
@@ -662,23 +663,21 @@ export function Composer({
           }}
         >
           <Icon name="schedule" size={16} className="shrink-0 text-fg-subtle" />
-          <TextField
+          <DatePicker
             aria-label="Tag"
-            type="date"
             autoFocus
             required
             min={dayInput(new Date())}
             value={picking.day}
-            onChange={(event) => pickTime({ ...picking, day: event.target.value })}
-            className="w-36"
+            onChange={(day) => pickTime({ ...picking, day })}
+            className="w-40"
           />
-          <TextField
+          <TimeField
             aria-label="Uhrzeit"
-            type="time"
             required
             value={picking.time}
-            onChange={(event) => pickTime({ ...picking, time: event.target.value })}
-            className="w-24"
+            onChange={(time) => pickTime({ ...picking, time })}
+            className="w-20"
           />
           <Button
             size="sm"

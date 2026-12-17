@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { Button, cn, Icon, PopoverPanel } from '@/ui';
+import { Button, Calendar, cn, Icon, PopoverPanel } from '@/ui';
 import { dayFormat, iso, todayNoon } from './days';
-import { MonthGrid } from './MonthGrid';
 import { useBusyDays } from './useBusyDays';
 
 const labelFormat = new Intl.DateTimeFormat('de-DE', {
@@ -120,7 +119,7 @@ export function DateButton({
               : 'w-72',
           )}
         >
-          <MonthGrid key={iso(today)} value={null} onPick={go} marked={marked} />
+          <Calendar key={iso(today)} value={null} onPick={go} marked={marked} fill={row} />
         </PopoverPanel>
       )}
     </div>

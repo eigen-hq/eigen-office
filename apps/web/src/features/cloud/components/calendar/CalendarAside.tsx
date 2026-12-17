@@ -3,12 +3,11 @@ import type { Calendar } from '@slider/shared';
 import { useCalendarOverview, useOrderCloudAgent } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { createStoredStore } from '@/lib/storage';
-import { Button, Icon } from '@/ui';
+import { Button, Calendar as MonthPicker, Icon } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import { AsideAgent, AsideBullets, AsidePart } from '../AsidePart';
 import { CalendarList } from './CalendarList';
 import { iso } from './days';
-import { MonthGrid } from './MonthGrid';
 import { hiddenIn } from './sources';
 
 /** The agent asked beside the calendar, per workspace – opened again, its chat is back. */
@@ -77,7 +76,8 @@ export function CalendarAside({
       <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain px-1 pt-1">
         {/* Its month's name on the parts' edge below. */}
         <div className="-mx-2 shrink-0">
-          <MonthGrid
+          <MonthPicker
+            fill
             key={iso(anchor).slice(0, 7)}
             value={iso(anchor)}
             onPick={onPick}

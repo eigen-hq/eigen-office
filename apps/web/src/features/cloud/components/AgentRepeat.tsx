@@ -11,7 +11,7 @@ import {
   PopoverPanel,
   SegmentedControl,
   Select,
-  TextField,
+  TimeField,
   Tooltip,
   usePopover,
 } from '@/ui';
@@ -112,12 +112,11 @@ export function AgentRepeat({
                 className="min-w-0 flex-1"
               />
             )}
-            <TextField
+            <TimeField
               aria-label="Uhrzeit"
-              type="time"
               required
               value={at}
-              onChange={(event) => setAt(event.target.value)}
+              onChange={setAt}
               className={every === 'week' ? 'w-28 shrink-0' : 'flex-1'}
             />
           </div>

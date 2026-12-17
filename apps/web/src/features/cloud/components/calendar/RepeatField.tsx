@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import type { EventRepeat, EventScope } from '@slider/shared';
-import { ConfirmDialog, Icon, MenuItem, cn } from '@/ui';
+import { Calendar, ConfirmDialog, Icon, MenuItem, cn } from '@/ui';
 import { Picker } from '../todos/TodoList';
 import { at } from './days';
-import { MonthGrid } from './MonthGrid';
 
 /** What „Wiederholen“ offers – a series made elsewhere (every 3 weeks) is named as it is. */
 const CHOICES: { label: string; repeat: Omit<EventRepeat, 'until'> | null }[] = [
@@ -126,7 +125,7 @@ export function RepeatField({
               >
                 Ohne Ende
               </MenuItem>
-              <MonthGrid
+              <Calendar
                 value={repeat.until ?? firstDay}
                 onPick={(day) => {
                   close();

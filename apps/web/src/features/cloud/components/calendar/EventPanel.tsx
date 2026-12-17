@@ -37,6 +37,7 @@ import { readString, writeString } from '@/lib/storage';
 import {
   AutosizeTextarea,
   Button,
+  Calendar as MonthPicker,
   ConfirmDialog,
   Icon,
   IconButton,
@@ -62,7 +63,6 @@ import { isWorkspaceOwn } from '../../lib/areas';
 import { lastCalendarKey, plainEventCalendar } from '../../lib/event-calendar';
 import { hiddenIn, sourceOf, useCalendarSource } from './sources';
 import { MeetingField, meetingLinkIn, useCallPlaces } from './MeetingField';
-import { MonthGrid } from './MonthGrid';
 import { RepeatField, ScopeDialog } from './RepeatField';
 import { WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
@@ -991,7 +991,7 @@ function When({
         trigger={<span className="text-fg tabular-nums">{dayLabel.format(at(day))}</span>}
       >
         {(close) => (
-          <MonthGrid
+          <MonthPicker
             value={day}
             onPick={(next) => {
               close();

@@ -1,6 +1,5 @@
-import { MenuDivider, MenuItem } from '@/ui';
+import { Calendar, MenuDivider, MenuItem } from '@/ui';
 import { iso, plus, todayNoon } from '../calendar/days';
-import { MonthGrid } from '../calendar/MonthGrid';
 
 const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
 
@@ -37,7 +36,7 @@ export function DueCalendar({
       ))}
       {value && <MenuItem onClick={() => onPick(null)}>Kein Datum</MenuItem>}
       <MenuDivider />
-      <MonthGrid value={value} onPick={onPick} />
+      <Calendar value={value} onPick={onPick} />
     </>
   );
 }

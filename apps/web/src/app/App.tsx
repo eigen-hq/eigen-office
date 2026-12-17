@@ -1,4 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
+import { I18nProvider } from 'react-aria-components';
 import { RouterProvider } from 'react-router/dom';
 import { CallProvider } from '@/features/calls';
 import { installEditOutbox } from '@/features/viewer';
@@ -27,14 +28,17 @@ const navigate = (to: string) => void router.navigate(to);
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      {/* Calls ring and go on on every page – around the router, not inside a route. */}
-      <CallProvider navigate={navigate}>
-        <RouterProvider router={router} />
-      </CallProvider>
-      {/* Every toast of every page shows here – above an open dialog too (ui/Toast.tsx). */}
-      <Toaster />
-      {/* Own pointer (`shell/OwnCursor`) off for now: the system's cursors everywhere. */}
-    </QueryClientProvider>
+    // React Aria's pickers in German (days, months, Monday first, the 24-hour clock).
+    <I18nProvider locale="de-DE">
+      <QueryClientProvider client={queryClient}>
+        {/* Calls ring and go on on every page – around the router, not inside a route. */}
+        <CallProvider navigate={navigate}>
+          <RouterProvider router={router} />
+        </CallProvider>
+        {/* Every toast of every page shows here – above an open dialog too (ui/Toast.tsx). */}
+        <Toaster />
+        {/* Own pointer (`shell/OwnCursor`) off for now: the system's cursors everywhere. */}
+      </QueryClientProvider>
+    </I18nProvider>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { USER_PHONE_MAX, userBirthdaySchema, userPhoneSchema } from '@slider/shared';
 import { useUpdateMe } from '@/lib/api';
-import { TextField } from '@/ui';
+import { DateField, TextField } from '@/ui';
 
 /**
  * Konto › Profil: phone and birthday – how the others reach one, shown in a direct chat's
@@ -31,7 +31,6 @@ export function ContactFields({
         label="Geburtstag"
         saved={birthday ?? ''}
         type="date"
-        autoComplete="bday"
         hint="Die anderen sehen Tag und Monat, nicht das Jahr."
         check={(value) => userBirthdaySchema.safeParse(value)}
       />
@@ -52,8 +51,9 @@ function ContactField({
   saved: string;
   check: (value: string) => { success: boolean; error?: { issues: { message: string }[] } };
   hint?: string;
-  type: string;
-  autoComplete: string;
+  /** `date`: a day typed in its parts (`DateField`), kept as `2026-11-25`. */
+  type: 'tel' | 'date';
+  autoComplete?: string;
   placeholder?: string;
   maxLength?: number;
 }) {
@@ -71,6 +71,20 @@ function ContactField({
     }
     mutate({ [field]: next || null }, { onSuccess: () => setDraft(null) });
   };
+  if (input.type === 'date')
+    return (
+      <DateField
+        label={label}
+        value={value}
+        hint={hint}
+        error={problem ?? error?.message ?? null}
+        onChange={setDraft}
+        onBlur={save}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') save();
+        }}
+      />
+    );
   return (
     <TextField
       label={label}
