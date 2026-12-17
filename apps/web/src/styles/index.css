@@ -625,9 +625,7 @@
    nothing outside it – the page's text showed sharp through the menu (the mail's „Weitere“ in its
    folder pill, the @ list over a composer). While one is open in it, the surface leaves its own
    blur, its tint stays. Unlayered, so it wins over the utilities. */
-:is(.glass, .glass-panel, .glass-control, .glass-elevated, .glass-dark, .glass-dark-strong):has(
-  [data-popover-panel]
-) {
+:is(.glass, .glass-panel, .glass-control, .glass-elevated, .glass-dark):has([data-popover-panel]) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -687,13 +685,6 @@
   --color-hairline: rgb(255 255 255 / 0.08);
   --color-hairline-strong: rgb(255 255 255 / 0.16);
   --color-glass-control: rgb(40 40 40 / 0.25);
-}
-
-/* Badges over a slide (change badges, "Folie fehlt"): stronger scrim, same blur. */
-@utility glass-dark-strong {
-  background-color: var(--color-scrim-strong);
-  backdrop-filter: blur(8px);
-  @apply dark-ink;
 }
 
 /* 1px inner edges as box-shadow (no layout shift, follows the radius). The names also match
@@ -843,17 +834,6 @@
     );
 }
 
-/* A font's type specimen on the workspace page: a quiet surface under a soft light from the top
-   left. */
-@utility specimen-surface {
-  background-color: var(--color-placeholder);
-  background-image: radial-gradient(
-    ellipse 80% 90% at 0% 0%,
-    rgb(255 255 255 / 0.06),
-    transparent 70%
-  );
-}
-
 /* A font's specimen card on the workspace page: the featured card's space – a soft light from the
    top left over a faint dot grid, a touch lighter than the page so the card doesn't read as a
    hole in it; the card draws its stars and orbit on top. */
@@ -940,29 +920,6 @@
   }
 }
 
-/* The guides button while a box on the slide sticks out over the guides: its icon lit in the
-   guides' red (`GUIDE_COLORS.overflow`), glowing softly in and out. */
-@keyframes guide-alert {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 1px rgb(239 68 68 / 0.4));
-  }
-  50% {
-    filter: drop-shadow(0 0 4px rgb(239 68 68 / 0.95)) drop-shadow(0 0 9px rgb(239 68 68 / 0.6));
-  }
-}
-@utility guide-alert {
-  & > svg {
-    color: rgb(239 68 68);
-    animation: guide-alert 1.8s var(--ease-symmetric) infinite;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    & > svg {
-      animation: none;
-      filter: drop-shadow(0 0 3px rgb(239 68 68 / 0.7));
-    }
-  }
-}
 /* The glow turns a still gradient (`rotate`, on the compositor) instead of repainting it like the
    rim: a blurred layer repainted every frame left stale pixels in a square box round the card –
    the repaint ignored the blur's spill, and a screenshot (a fresh paint) never showed it. The
@@ -996,232 +953,6 @@
     &::before {
       content: none;
     }
-  }
-}
-
-/* … and on the slide the AI reads the marked area (`AiScan`): a sage light sweeps across it on
-   the card's beat, a shimmer of dots lights up where it passes, and corner brackets close in like
-   a viewfinder focusing. In the pin's dot Slider's two slides deal through (`ai-deal`) and a ring pings
-   out of it (`ai-ping`). Without motion: a faint tint, the brackets in place, the mark still. */
-@property --ai-focus {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: -3px;
-}
-@keyframes ai-scan {
-  from {
-    transform: translateX(-100%);
-  }
-  65%,
-  to {
-    transform: translateX(100%);
-  }
-}
-@keyframes ai-breathe {
-  50% {
-    opacity: 0.45;
-  }
-}
-@keyframes ai-focus {
-  from {
-    --ai-focus: -9px;
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  55%,
-  to {
-    --ai-focus: -4px;
-    opacity: 1;
-  }
-}
-/* A slide zoomed out: the room its frame shows around it takes the pointer as the slide does –
-   the layer's own box stays the slide (its coordinates), only where it is hit reaches out, as far
-   as `SlideFrame` says (`--room-*`, of the slide; none: the slide alone). */
-@utility slide-room {
-  &::before {
-    content: '';
-    position: absolute;
-    left: var(--room-left, 0);
-    top: var(--room-top, 0);
-    right: var(--room-right, 0);
-    bottom: var(--room-bottom, 0);
-  }
-}
-/* An element turned to a straight angle (`EditableFrame`): a thin line pulses out of its whole
-   frame, one ring a little outwards, one a little inwards, both fading – subtle, once. Without
-   motion: nothing. */
-@keyframes snap-ring-out {
-  from {
-    inset: 0;
-    opacity: 0.7;
-  }
-  to {
-    inset: -7px;
-    opacity: 0;
-  }
-}
-@keyframes snap-ring-in {
-  from {
-    inset: 0;
-    opacity: 0.55;
-  }
-  to {
-    inset: min(7px, 18%);
-    opacity: 0;
-  }
-}
-@utility snap-ring {
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    border: 1px solid var(--snap-color);
-    border-radius: inherit;
-    opacity: 0;
-    animation: snap-ring-out 650ms var(--ease-settle) forwards;
-  }
-  &::after {
-    border-color: color-mix(in oklch, var(--snap-color), #fff 35%);
-    animation-name: snap-ring-in;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    display: none;
-  }
-}
-@utility ai-scan-tint {
-  background: color-mix(in srgb, var(--color-sage) 10%, transparent);
-  animation: ai-breathe 2.4s ease-in-out infinite;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-@utility ai-scan-wash {
-  /* Zero-alpha sage, not `transparent`: Safari would darken the band's edges (see `ai-rim`). */
-  background: linear-gradient(
-    105deg,
-    rgb(from var(--color-sage) r g b / 0) 30%,
-    color-mix(in srgb, var(--color-sage) 28%, transparent) 45%,
-    rgb(255 255 255 / 0.35) 50%,
-    color-mix(in srgb, var(--color-sage) 28%, transparent) 55%,
-    rgb(from var(--color-sage) r g b / 0) 70%
-  );
-  animation: ai-scan 2.4s var(--ease-symmetric) infinite;
-  @media (prefers-reduced-motion: reduce) {
-    display: none;
-  }
-}
-@utility ai-scan-wash-bright {
-  background: linear-gradient(
-    105deg,
-    rgb(255 255 255 / 0) 25%,
-    var(--color-sage) 42%,
-    #fff 50%,
-    var(--color-sage) 58%,
-    rgb(255 255 255 / 0) 75%
-  );
-}
-@utility ai-scan-dots {
-  mask: radial-gradient(circle, #000 0.9px, transparent 1.4px) 0 0 / 6px 6px;
-}
-@utility ai-scan-corner {
-  width: clamp(6px, 18%, 14px);
-  height: clamp(6px, 18%, 14px);
-  border-color: #fff;
-  filter: drop-shadow(0 0 3px var(--color-sage));
-  animation: ai-focus 2.4s var(--ease-symmetric) infinite alternate;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-@utility ai-scan-corner-tl {
-  top: var(--ai-focus);
-  left: var(--ai-focus);
-  border-width: 2px 0 0 2px;
-  border-top-left-radius: 6px;
-}
-@utility ai-scan-corner-tr {
-  top: var(--ai-focus);
-  right: var(--ai-focus);
-  border-width: 2px 2px 0 0;
-  border-top-right-radius: 6px;
-}
-@utility ai-scan-corner-br {
-  bottom: var(--ai-focus);
-  right: var(--ai-focus);
-  border-width: 0 2px 2px 0;
-  border-bottom-right-radius: 6px;
-}
-@utility ai-scan-corner-bl {
-  bottom: var(--ai-focus);
-  left: var(--ai-focus);
-  border-width: 0 0 2px 2px;
-  border-bottom-left-radius: 6px;
-}
-/* Slider's mark dealt in a loop: the front slide slides out to the right, the back one steps up
-   to the front and a new one fades in behind – two slides, half a beat apart. The one stepping
-   up is the one on top. */
-@keyframes ai-deal {
-  from {
-    transform: none;
-    opacity: 0;
-    z-index: 0;
-  }
-  10%,
-  40% {
-    transform: none;
-    opacity: 0.45;
-    z-index: 0;
-  }
-  50%,
-  88% {
-    transform: translate(43%, -67%);
-    opacity: 1;
-    z-index: 1;
-  }
-  to {
-    transform: translate(110%, -67%);
-    opacity: 0;
-    z-index: 1;
-  }
-}
-@utility ai-deal {
-  left: 0;
-  bottom: 0;
-  width: 70%;
-  height: 60%;
-  border-radius: 1.5px;
-  background: #fff;
-  animation: ai-deal 2.4s var(--ease-symmetric) infinite;
-  &:last-child {
-    animation-delay: -1.2s;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-    opacity: 0.45;
-    &:last-child {
-      transform: translate(43%, -67%);
-      opacity: 1;
-    }
-  }
-}
-@keyframes ai-ping {
-  from {
-    transform: scale(1);
-    opacity: 0.8;
-  }
-  70%,
-  to {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-}
-@utility ai-ping {
-  box-shadow: 0 0 0 1.5px var(--color-sage);
-  animation: ai-ping 2.4s var(--ease-settle) infinite;
-  @media (prefers-reduced-motion: reduce) {
-    display: none;
   }
 }
 

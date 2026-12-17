@@ -76,7 +76,7 @@ Above 0.35 use the foreground tokens: `fg-faint` 0.3, `fg-subtle` 0.5, `fg-muted
 | -------------- | ----- | --------------------------------------------------------------- |
 | `well-dark`    | 0.25  | Dark wells for media/reply controls                             |
 | `scrim`        | 0.60  | Dialog backdrop, chips over slides/thumbnails (`glass-dark`)    |
-| `scrim-strong` | 0.75  | Full-screen sheet backdrop, strong badges (`glass-dark-strong`) |
+| `scrim-strong` | 0.75  | Full-screen sheet backdrop                                        |
 
 ### Foreground
 
@@ -114,7 +114,6 @@ white-on-colour spots listed in §12 (count bubbles, slide chrome, brand marks).
 | `glass-control`        | Control pill / button (4px blur) + hairline ring                                                                                                                           |
 | `glass-elevated`       | Every overlay: dialog, popover, menu, toast (24px blur, see-through) + strong ring + float                                                                                 |
 | `glass-dark`           | Chip over a slide or thumbnail (`scrim` + 8px blur)                                                                                                                        |
-| `glass-dark-strong`    | Badge over a slide (`scrim-strong` + 8px blur)                                                                                                                             |
 | `ring-hairline`        | `inset 0 0 0 1px hairline` as box-shadow                                                                                                                                   |
 | `ring-hairline-strong` | `inset 0 0 0 1px hairline-strong` as box-shadow                                                                                                                            |
 | `field-well`           | Inset quote / reply well: `surface-1` + strong hairline ring                                                                                                               |
@@ -127,7 +126,6 @@ white-on-colour spots listed in §12 (count bubbles, slide chrome, brand marks).
 | `pointer-rim`          | Featured card hover: 1px border lit around the pointer                                                                                                                     |
 | `draw-in`              | SVG line drawn in like the comment connectors (`pathLength={1}`)                                                                                                           |
 | `skeleton`             | Shimmering loading placeholder                                                                                                                                             |
-| `ai-scan-wash`         | AI at work: a sage band sweeping (over a slide, a variant's ask)                                                                                                           |
 | `ai-rim`               | AI at work on a thing: a light round its rim (card, agent, ✨)                                                                                                             |
 | `scrollbar-none`       | Hidden scrollbar                                                                                                                                                           |
 
@@ -282,7 +280,6 @@ merging), so pick a size/variant prop instead of overriding classes with `classN
 | `IconButton`  | `icon`, `label` (required, `aria-label`); `variant` **ghost** · subtle · glass · primary · danger; `size` xs 24 · compact 28 · sm 32 · lg 36 · **md 40** (icon 18 · 18 · 20 · 20 · 24); `shape` **square** · round; `active` (`aria-pressed`, `bg-selected`; a caller's own `aria-pressed` wins); `expanded` (`aria-expanded` only); `title` (defaults to `label`, `false` for none); `iconTone="success"`; `disabledStyle` **fade** (40 %) · dim (`fg-faint`); `iconSize`; `ref`; on a touch screen sizes under md take taps 4px around. Class helper: `iconButtonClasses()` – shadcn `Button` at an icon size, as `Button`                                                                                                                                                                                                                                                             |
 | `TextLink`    | Renders a router `Link` for `to`, an `<a>` for `href`, otherwise a `<button>`; `variant` **quiet** · underline · inline · mention; `tone` **subtle** · muted (quiet only); `size` **inherit** · xs · body · sm; `weight` **normal** · medium; `icon`, `trailingIcon`, `iconSize` (**16**). Class helper: `textLinkClasses()` – React Aria `Link`/`Button` in text's look (shadcn has no text link)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `BackLink`    | `to`, `label` (**"Zurück zu den Reviews"**), `className` – the arrow link above a page title                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `CountBubble` | shadcn's badge as a `<button>` in the author's own colour: `count`, `color` (author accent fill), `aria-label` (required), `dim` (50 %), `size` **sm 20** · md 24; native button props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### Selection
 
@@ -293,7 +290,7 @@ merging), so pick a size/variant prop instead of overriding classes with `classN
 | `Toggle`           | shadcn's `switch` (React Aria `Switch`, `role="switch"`) after a label row (`Label htmlFor`; the row clicks it): `checked`, `onChange(checked)`, `label`, `description`, `icon`, `disabled`, `size` sm 24×14 · **md 32×18**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `SwitchTrack`      | `checked`, `size` **sm** · md – decorative switch inside a row button that is itself `role="switch"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ColorSwatches`    | React Aria's `ColorSwatchPicker` in shadcn's manner (`ui/shadcn/color.tsx`, a listbox: ←/→ move, Space/↵ pick, a press on the picked one picks again): `value`, `onChange(color)`, `colors` (**the six accents**), `labelledBy` or `label`, `swatchLabel`, `swatchTitle`, `disabled` (wait cursor), `size` **28** · 32; `variant` **fill** (check mark) · dot (pen colour in a tool bar); `ringOffset` canvas · glass-solid (fill default) · placeholder (dot default) · well-dark · scrim                                                                                                                                                                                                                                                                                                              |
-| `ColorMixer`       | React Aria's `ColorArea` (saturation × brightness), `ColorSlider` hue and opacity, `ColorField` hex (`HexField`, „Farbe als Hex“, taken at six digits), `PercentField`, pipette: `value`, `onChange(hex)` (every drag step), `opacity` + `onOpacity`, `trailing`. The deck's „Farben“ and „Eigene“ around it are `ColorPalette`'s (viewer)                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `ColorMixer`       | React Aria's `ColorArea` (saturation × brightness), `ColorSlider` hue and opacity, `ColorField` hex (`HexField`, „Farbe als Hex“, taken at six digits), `PercentField`, pipette: `value`, `onChange(hex)` (every drag step), `opacity` + `onOpacity`, `trailing`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `Select`           | shadcn's select on React Aria (`ui/shadcn/select.tsx`): `value`, `onChange(value)`, `options` (`{ value, label }[]`), `size` sm 28 · **md** 36 · toolbar 36; `bare` + `triggerClassName`/`style` for a field drawn by its place (`PickField`, a PDF's field), `shown` for its own face; `aria-label`/`aria-labelledby`/`id` (a `<label htmlFor>`), `title`, `disabled`, `onKeyDown`, `data-*`. Keys from React Aria: ↑/↓ open and step, ↵/Space pick, Esc, letters (closed too), ←/→ step a closed one; the list counts as an open menu (`useOpenOverlay`), in a modal dialog it opens in it                                                                                                                                                                                                            |
 
 ### Menus, popovers, dialogs
@@ -362,7 +359,6 @@ with the `focus-field` ring – `Composer top`: the to-dos', notes' and areas' f
 | `NumberField`      | Every number (pt, %, °, cm), drawn as shadcn's `input-group` (not React Aria's NumberField: that takes a number only on Enter/blur): `value`, `onChange`, `min`, `max`, `step`, `bigStep`, `wrap`, `unit`, `mark` (handle letter), `decimals`, `size` sm · md. Typed, ↑ ↓, wheel while hovered, its handle dragged sideways (⇧ ×10, ⌥ ÷10) like Figma; `useScrub` + `ScrubHandle` for a field of its own (font size) |
 | `AutosizeTextarea` | shadcn's `textarea` (React Aria `TextArea`), grows to `maxHeight`: `value`, `maxHeight`, `bare` (default: no box – a composer draws it; `false` shadcn's box), `ref`; textarea props                                                                                                                                                                                                                                 |
 | `Checkbox`         | shadcn's `checkbox` (React Aria `Checkbox`): `checked`, `onChange(checked)`, `disabled`, `id` for a `<label htmlFor>` beside it, aria labels – never a native `type="checkbox"`                                                                                                                                                                                                                                      |
-| `RadioGroup`       | shadcn's `radio-group` (React Aria `RadioGroup`): `value`, `onChange`, `label` (`labelClassName="sr-only"` read only), `name`; choices `RadioCard` (shadcn's choice card: `value`, `title`, `description`, `icon`, `tooltip`, `autoFocus`) or `RadioTile` (a picture, render-prop children `{ isSelected, isFocusVisible }`) – never a native `type="radio"`                                                         |
 | `Slider`           | shadcn's `slider` (React Aria `Slider`), one thumb: `label` (read out), `value`, `onChange` (each move), `min`, `max`, `step`, `disabled` – never a native `type="range"`                                                                                                                                                                                                                                            |
 | `Icon`             | `name`, `size` (scale step `xs`…`2xl` or px, **24**), `label` (otherwise decorative); `ICON_SIZE`, `iconPx()`                                                                                                                                                                                                                                                                                                        |
 | `Spinner`          | shadcn's spinner (spins): `size` (scale step or px, **20**), `label` (**"Lädt"**, `role="status"`)                                                                                                                                                                                                                                                                                                                   |
@@ -371,7 +367,7 @@ with the `focus-field` ring – `Composer top`: the to-dos', notes' and areas' f
 | `Kbd` `ReturnKey`  | shadcn's kbd (React Aria `Keyboard`); the ↵ glyph                                                                                                                                                                                                                                                                                                                                                                    |
 | `Logo`             | `withText` (**true**), `onAnimationEnd`                                                                                                                                                                                                                                                                                                                                                                              |
 | `brand/*`          | `MicrosoftMark` `GoogleMark` `PasskeyMark`                                                                                                                                                                                                                                                                                                                                                                           |
-| `hooks/*`          | `usePopover` `useToast` `useMediaQuery` `useIsNarrow` `useCopyToClipboard` `useFullscreen`                                                                                                                                                                                                                                                                                                                           |
+| `hooks/*`          | `usePopover` `useToast` `useMediaQuery` `useIsNarrow` `useCopyToClipboard`                                                                                                                                                                                                                                                                                                                                           |
 
 ### How to pick a control
 
@@ -412,14 +408,13 @@ shell/          AppHeader, CenteredMessage, layouts/ (SettingsLayout, CenteredLa
 ui/             design-system primitives; never imports features or shell/
   brand/        provider and app marks (Google, Microsoft, Passkey, Google Slides)
   hooks/        generic UI hooks (usePopover, useToast, useCopyToClipboard, useMediaQuery,
-                useFullscreen, useDebounced)
+                useDebounced)
 lib/            pure, app-wide code: api-client, api/ (query hooks per domain, one barrel
                 api/index.ts), routes (typed URL builders), return-to, format, dom, motion,
-                accent, palette, platform, passkeys, deck-labels, last-visits,
-                generated-avatar, preferences/ (box-mode, split, work-preferences)
+                accent, palette, platform, passkeys, generated-avatar, preferences/
 styles/         index.css (tokens), token tests, raw-colour allowlist
 features/<f>/   <Page>.tsx at the root, components/, hooks/, lib/, index.ts (public API,
-                only where another feature imports it: auth, workspaces, viewer)
+                only where another feature imports it: auth, workspaces, cloud, …)
 ```
 
 - Inside a feature: relative imports. Across features: only `@/features/<f>` (its `index.ts`;
@@ -430,14 +425,11 @@ features/<f>/   <Page>.tsx at the root, components/, hooks/, lib/, index.ts (pub
 - `lib/` holds pure functions and stores; `use*` hooks live in `hooks/`.
 - Tests sit next to the module (`foo.ts` → `foo.test.ts`); component tests are `*.test.tsx`
   and run in happy-dom.
-- The viewer is the one large feature and is split by sub-domain (`comments`, `connectors`,
-  `controls`, `find`, `import`, `live`, `media`, `revisions`, `stage`, `state`, `timeline`), each with
-  its own `hooks/` and `lib/` where needed.
 
 ## 12. Guards and migration status
 
-**Migration status: complete.** Every feature folder (`account`, `auth`, `onboarding`,
-`reviews`, `setup`, `workspaces`, `viewer/*`), `app/` and `shell/` uses the tokens and kit
+**Migration status: complete.** Every feature folder (`account`, `auth`, `cloud`, `sender`,
+`setup`, `workspaces`, …), `app/` and `shell/` uses the tokens and kit
 components above. There is no pending-migration list any more; new code starts clean.
 
 Exceptions to rule 1 (raw colours) and to literal values (`text-[Npx]`, arbitrary radii,
@@ -446,18 +438,7 @@ numeric z-indices, `cubic-bezier(`) are kept to this list, each with its reason:
 | File                                                | Values                        | Why                                               |
 | --------------------------------------------------- | ----------------------------- | ------------------------------------------------- |
 | `ui/brand/*`                                        | brand hex, `text-white`       | Google / Microsoft / Google Slides marks          |
-| `ui/CountBubble.tsx`                                | `text-white`                  | Count on an accent fill, white on every accent    |
 | `lib/accent.ts`                                     | `text-black` · `text-white`   | `onAccentClass` – the one on-accent decision      |
 | `lib/palette.ts`                                    | hex, `rgb(`                   | TS mirror of `@theme`                             |
-| `viewer/connectors/ConnectorLines.tsx`              | `"white"` · `"black"`         | SVG mask luminance                                |
-| `viewer/stage/lib/mark-chrome.ts`                   | `bg-white` · `text-white`     | Editing chrome on the slide image                 |
-| `viewer/stage/GuideLayer.tsx`                       | `text-white`                  | Label on PowerPoint's overflow red                |
-| `viewer/timeline/Minimap.tsx`                       | `outline-white`, `rgb(`       | Thumbnail focus outline, bracket edge over slides |
-| `viewer/media/lib/sketch.ts`                        | `#3A3A3A`, `rgb(`             | Sketch paper (also in the exported PNG), canvas   |
-| `viewer/media/lib/screen-compositor.ts`             | `rgb(`                        | Canvas strings from the palette alphas            |
-| `viewer/stage/Pin.tsx`                              | `z-1`                         | Local order inside the slide box                  |
-| `viewer/live/LiveThreadMarker.tsx`                  | `rounded-[calc(…panel…+3px)]` | Concentric frame around a card                    |
-| `viewer/stage/TextBox.tsx`, `stage/lib/text-box.ts` | `rounded-[0.4em]`, `[0.25em]` | Slide geometry in em                              |
-| `viewer/media/RecorderPanel.tsx`                    | `rounded-[10.5%/14%]`         | Camera bubble = compositor's `BUBBLE_CORNER`      |
 
 Never add an entry for something a token or utility can express; add the token here first.

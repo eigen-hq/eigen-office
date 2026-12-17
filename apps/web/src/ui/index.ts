@@ -29,7 +29,6 @@ export { cn } from './cn';
 export { ColorSwatches, type SwatchRingOffset } from './ColorSwatches';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { CropPanel } from './CropPanel';
-export { CountBubble, type CountBubbleProps } from './CountBubble';
 export { DateField } from './DateField';
 export { DatePicker } from './DatePicker';
 export { Dialog, type DialogProps } from './Dialog';
@@ -39,7 +38,6 @@ export { ErrorText, type ErrorTextProps } from './ErrorText';
 export { Legend, type LegendItem, type LegendProps } from './Legend';
 export { ColorMixer, HexField, PercentField } from './ColorMixer';
 export { GlassPanel, type GlassPanelTone } from './GlassPanel';
-export { DeleteButton } from './DeleteButton';
 export { Icon, type IconName } from './Icon';
 export {
   iconButtonClasses,
@@ -89,14 +87,7 @@ export { Subsection, type SubsectionProps } from './Subsection';
 export { FilterChip, SegmentedControl, type Segment, type SegmentSize } from './SegmentedControl';
 export { SelectionBar } from './SelectionBar';
 export { SelectedMark, SelectionBox } from './SelectionMarks';
-export {
-  collectionGridClass,
-  highlightedCardClass,
-  highlightedRowClass,
-  selectedCardClass,
-  selectedOutlineClass,
-  selectedRowClass,
-} from './selection-classes';
+export { highlightedCardClass, highlightedRowClass, selectedRowClass } from './selection-classes';
 export { markRadius } from './mark-radius';
 export { ColumnLabel, ListHeader, type ColumnSort } from './ListHeader';
 export {
@@ -106,7 +97,6 @@ export {
   pageRowsClass,
   rowMarkClass,
 } from './page-row';
-export { RadioCard, RadioGroup, RadioTile } from './RadioGroup';
 export { Select, type SelectOption } from './Select';
 export { Slider } from './Slider';
 export { Spinner } from './Spinner';
@@ -131,7 +121,6 @@ export { useDebounced } from './hooks/useDebounced';
 export { useDragSort } from './hooks/useDragSort';
 export { useFileDrop } from './hooks/useFileDrop';
 export { useFocusLoop } from './hooks/useFocusLoop';
-export { useFullscreen } from './hooks/useFullscreen';
 export { useIsNarrow, useMediaQuery } from './hooks/useMediaQuery';
 export { useMenuButton } from './hooks/useMenuButton';
 export { usePointerSpot } from './hooks/usePointerSpot';
