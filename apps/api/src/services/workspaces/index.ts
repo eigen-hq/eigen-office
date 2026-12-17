@@ -25,7 +25,6 @@ export {
   PERSONAL_WORKSPACE_NAME,
   removeWorkspaceLogo,
   renameWorkspace,
-  resolveUploadWorkspace,
   setAgentAvatars,
   setWorkspaceLogo,
 } from './workspaces';

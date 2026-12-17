@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { asc, count, eq, sql } from 'drizzle-orm';
 import {
   agentAvatarsOf,
   aiNameOf,
@@ -140,42 +140,6 @@ export async function ensurePersonalWorkspace(
     .limit(1);
   if (first) return first.id;
   return (await createWorkspace(db, userId, PERSONAL_WORKSPACE_NAME, now)).id;
-}
-
-/**
- * Where a new deck goes: the given workspace (member or more required), else the first one the
- * user may create decks in (old clients send no `workspaceId`).
- */
-export async function resolveUploadWorkspace(
-  deps: AppDeps,
-  userId: string,
-  workspaceId: string | undefined,
-): Promise<string> {
-  if (workspaceId) {
-    await requireRole(
-      deps.db,
-      workspaceId,
-      userId,
-      'member',
-      'Als Reviewer kannst du in diesem Workspace keine Präsentationen anlegen.',
-    );
-    return workspaceId;
-  }
-  const [first] = await deps.db
-    .select({ id: workspaceMembers.workspaceId })
-    .from(workspaceMembers)
-    .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
-    .where(
-      and(
-        eq(workspaceMembers.userId, userId),
-        inArray(workspaceMembers.role, ['admin', 'member']),
-        isNull(workspaces.blockedAt),
-      ),
-    )
-    .orderBy(asc(workspaceMembers.createdAt))
-    .limit(1);
-  if (first) return first.id;
-  throw badRequest('Erstelle zuerst einen Workspace oder tritt einem bei.');
 }
 
 /** Workspace rows with the caller's role → DTOs with member count and usage. */
