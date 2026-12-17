@@ -93,7 +93,6 @@ import {
   GlassPanel,
   Icon,
   IconButton,
-  iconButtonClasses,
   LoadingState,
   MenuDivider,
   MenuHeading,
@@ -108,6 +107,8 @@ import {
   usePopover,
   pageRowClass,
   pageRowsClass,
+  TextField,
+  TextLink,
 } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import {
@@ -947,8 +948,7 @@ function Group({
             className={cn('text-fg-faint', !shut && 'rotate-90')}
           />
         </span>
-        <button
-          type="button"
+        <TextLink
           aria-expanded={!shut}
           onClick={() => setShut((now) => !now)}
           className={cn(
@@ -960,7 +960,7 @@ function Group({
           {lead && <span className="flex shrink-0">{lead}</span>}
           <span className="truncate">{title}</span>
           <span className="text-fg-faint tabular-nums">{count}</span>
-        </button>
+        </TextLink>
         {add && (
           <IconButton
             icon="add"
@@ -1136,32 +1136,30 @@ function NewTodoRow({
   const [title, setTitle] = useState('');
   return (
     <li className={cn(tiles && 'col-span-full')}>
-      <label className="flex h-9 items-center gap-2 rounded-control border border-hairline bg-surface-1 px-3 focus-within:ring-2 focus-within:ring-focus">
-        <Icon name="add" size="sm" className="shrink-0 text-fg-subtle" />
-        <input
-          autoFocus
-          value={title}
-          maxLength={300}
-          placeholder={placeholder}
-          aria-label="Neue Aufgabe"
-          onChange={(event) => setTitle(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              onClose();
-            }
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-            const text = title.trim();
-            if (!text) return;
-            setTitle('');
-            onAdd(text);
-          }}
-          onBlur={() => {
-            if (!title.trim()) onClose();
-          }}
-          className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
-        />
-      </label>
+      <TextField
+        size="lg"
+        icon="add"
+        autoFocus
+        value={title}
+        maxLength={300}
+        placeholder={placeholder}
+        aria-label="Neue Aufgabe"
+        onChange={(event) => setTitle(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            onClose();
+          }
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+          const text = title.trim();
+          if (!text) return;
+          setTitle('');
+          onAdd(text);
+        }}
+        onBlur={() => {
+          if (!title.trim()) onClose();
+        }}
+      />
     </li>
   );
 }
@@ -1215,8 +1213,7 @@ function TodoRow({
           <span data-grip className="flex max-w-full min-w-0 items-center gap-2">
             <span className="w-9 shrink-0 text-xs text-fg-faint tabular-nums">#{todo.number}</span>
             <StatusPicker todo={todo} onChange={change} />
-            <button
-              type="button"
+            <TextLink
               data-item-opens
               onClick={onToggle}
               aria-pressed={open}
@@ -1228,7 +1225,7 @@ function TodoRow({
               )}
             >
               {todo.title}
-            </button>
+            </TextLink>
           </span>
         </div>
         {area && (
@@ -1350,8 +1347,7 @@ function TodoCard({
         <WhoPicker todo={todo} onChange={change} part="agent" />
         <WhoPicker todo={todo} onChange={change} part="person" />
       </div>
-      <button
-        type="button"
+      <TextLink
         data-card
         data-item-opens
         onClick={onToggle}
@@ -1362,7 +1358,7 @@ function TodoCard({
         )}
       >
         {todo.title}
-      </button>
+      </TextLink>
       {todo.description && (
         <p className="line-clamp-2 text-xs leading-[17px] text-fg-muted">
           {richPlainText(markdownToRich(todo.description))}
@@ -1425,8 +1421,7 @@ export function Picker({
       ref={wrapperRef}
       className={cn('relative flex', across ? 'w-full' : fluid ? 'min-w-0' : 'shrink-0')}
     >
-      <button
-        type="button"
+      <TextLink
         {...triggerProps}
         disabled={disabled}
         aria-label={label}
@@ -1445,7 +1440,7 @@ export function Picker({
         )}
       >
         {trigger}
-      </button>
+      </TextLink>
       {open && (
         <PopoverPanel
           {...popoverProps}
@@ -1967,35 +1962,33 @@ function MilestonePicker({
             </MenuItem>
           ))}
           {(todo.milestone || here.length > 0) && <MenuDivider />}
-          <label className="flex h-8 items-center gap-2 px-2 text-sm">
-            <Icon name="add" size="sm" className="shrink-0 text-fg-subtle" />
-            <input
-              value={name}
-              maxLength={MAX_MILESTONE_NAME}
-              placeholder="Neuer Meilenstein …"
-              aria-label="Neuer Meilenstein"
-              onChange={(event) => setName(event.target.value)}
-              onKeyDown={(event) => {
-                // Typed letters stay in the field; Esc closes the picker as anywhere in it.
-                if (event.key !== 'Escape') event.stopPropagation();
-                if (event.key !== 'Enter' || !name.trim()) return;
-                const text = name.trim();
-                setName('');
-                close();
-                create
-                  .mutateAsync({
-                    name: text,
-                    areaId: todo.areaId,
-                    projectId: todo.project?.id ?? null,
-                  })
-                  .then(
-                    (made) => onChange({ milestoneId: made.id }),
-                    (error: Error) => ui.notify(error.message, 'danger'),
-                  );
-              }}
-              className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-faint"
-            />
-          </label>
+          <TextField
+            icon="add"
+            value={name}
+            maxLength={MAX_MILESTONE_NAME}
+            placeholder="Neuer Meilenstein …"
+            aria-label="Neuer Meilenstein"
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              // Typed letters stay in the field; Esc closes the picker as anywhere in it.
+              if (event.key !== 'Escape') event.stopPropagation();
+              if (event.key !== 'Enter' || !name.trim()) return;
+              const text = name.trim();
+              setName('');
+              close();
+              create
+                .mutateAsync({
+                  name: text,
+                  areaId: todo.areaId,
+                  projectId: todo.project?.id ?? null,
+                })
+                .then(
+                  (made) => onChange({ milestoneId: made.id }),
+                  (error: Error) => ui.notify(error.message, 'danger'),
+                );
+            }}
+            className="mt-1"
+          />
         </>
       )}
     </Picker>
@@ -2081,26 +2074,24 @@ function BlockedByPicker({
         {(close) => (
           <>
             {here.length > 9 && (
-              <label className="flex h-8 items-center gap-2 px-2 text-sm">
-                <Icon name="search" size="sm" className="shrink-0 text-fg-subtle" />
-                <input
-                  autoFocus
-                  value={query}
-                  placeholder="Aufgabe suchen …"
-                  aria-label="Aufgabe suchen"
-                  onChange={(event) => setQuery(event.target.value)}
-                  onKeyDown={(event) => {
-                    // Typed letters stay in the field; Esc closes the picker, the arrows and ⇥
-                    // step into the hits as anywhere in it; Enter picks the first.
-                    if (!['Escape', 'ArrowDown', 'ArrowUp', 'Tab'].includes(event.key))
-                      event.stopPropagation();
-                    if (event.key !== 'Enter' || !offered[0]) return;
-                    event.preventDefault();
-                    pick(offered[0], close);
-                  }}
-                  className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-faint"
-                />
-              </label>
+              <TextField
+                icon="search"
+                autoFocus
+                value={query}
+                placeholder="Aufgabe suchen …"
+                aria-label="Aufgabe suchen"
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  // Typed letters stay in the field; Esc closes the picker, the arrows and ⇥
+                  // step into the hits as anywhere in it; Enter picks the first.
+                  if (!['Escape', 'ArrowDown', 'ArrowUp', 'Tab'].includes(event.key))
+                    event.stopPropagation();
+                  if (event.key !== 'Enter' || !offered[0]) return;
+                  event.preventDefault();
+                  pick(offered[0], close);
+                }}
+                className="mb-1"
+              />
             )}
             {offered.length === 0 ? (
               <p className="px-2 py-1.5 text-sm text-fg-muted">
@@ -2275,7 +2266,7 @@ function ProjectTabs({
         />
       )}
       {renaming && (
-        <input
+        <TextField
           autoFocus
           value={name}
           maxLength={MAX_PROJECT_NAME}
@@ -2295,7 +2286,8 @@ function ProjectTabs({
               setRenaming(null);
             }
           }}
-          className="h-9 w-56 rounded-control bg-surface-1 px-3 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          size="lg"
+          className="w-56"
         />
       )}
       {deleting && (
@@ -2351,7 +2343,7 @@ function NewProject({
       />
     );
   return (
-    <input
+    <TextField
       autoFocus
       value={name}
       maxLength={MAX_PROJECT_NAME}
@@ -2374,7 +2366,8 @@ function NewProject({
           (error: Error) => ui.notify(error.message, 'danger'),
         );
       }}
-      className="h-7 w-44 shrink-0 rounded-control bg-surface-1 px-3 text-body text-fg outline-none placeholder:text-fg-faint focus-visible:ring-2 focus-visible:ring-focus"
+      className="w-44 shrink-0"
+      inputClassName="h-7"
     />
   );
 }
@@ -2436,29 +2429,27 @@ function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: Todo
             </MenuItem>
           ))}
           <MenuDivider />
-          <label className="flex h-8 items-center gap-2 px-2 text-sm">
-            <Icon name="add" size="sm" className="shrink-0 text-fg-subtle" />
-            <input
-              value={name}
-              maxLength={MAX_PROJECT_NAME}
-              placeholder="Neues Projekt …"
-              aria-label="Neues Projekt"
-              onChange={(event) => setName(event.target.value)}
-              onKeyDown={(event) => {
-                // Typed letters stay in the field; Esc closes the picker as anywhere in it.
-                if (event.key !== 'Escape') event.stopPropagation();
-                if (event.key !== 'Enter' || !name.trim()) return;
-                const text = name.trim();
-                setName('');
-                close();
-                create.mutateAsync({ name: text, areaId: todo.areaId }).then(
-                  (made) => onChange({ projectId: made.id }),
-                  (error: Error) => ui.notify(error.message, 'danger'),
-                );
-              }}
-              className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-faint"
-            />
-          </label>
+          <TextField
+            icon="add"
+            value={name}
+            maxLength={MAX_PROJECT_NAME}
+            placeholder="Neues Projekt …"
+            aria-label="Neues Projekt"
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              // Typed letters stay in the field; Esc closes the picker as anywhere in it.
+              if (event.key !== 'Escape') event.stopPropagation();
+              if (event.key !== 'Enter' || !name.trim()) return;
+              const text = name.trim();
+              setName('');
+              close();
+              create.mutateAsync({ name: text, areaId: todo.areaId }).then(
+                (made) => onChange({ projectId: made.id }),
+                (error: Error) => ui.notify(error.message, 'danger'),
+              );
+            }}
+            className="mt-1"
+          />
         </>
       )}
     </Picker>
@@ -2565,6 +2556,9 @@ function PlacePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoCh
  * – the agent given it, the person (not oneself). The panel stays open where one lands
  * (`?aufgabe=` goes along); a way to where one already is is not offered.
  */
+/** A face as an icon button: 32px square, the picture its icon. */
+const FACE = 'w-8 px-0';
+
 function TodoJumps({ todo }: { todo: Todo }) {
   const ui = useCloud();
   const navigate = useNavigate();
@@ -2593,7 +2587,6 @@ function TodoJumps({ todo }: { todo: Todo }) {
       onError: (error) => ui.notify(error.message, 'danger'),
     });
   };
-  const face = iconButtonClasses({ size: 'sm' });
   return (
     <>
       {!todosPaths.includes(pathname) && (
@@ -2605,26 +2598,28 @@ function TodoJumps({ todo }: { todo: Todo }) {
         />
       )}
       {agent && agentPath && !pathname.startsWith(agentPath) && (
-        <button
-          type="button"
-          className={face}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={FACE}
           aria-label={`Chat mit ${agent.title}`}
           title={`Chat mit ${agent.title}`}
           onClick={() => go(agentPath)}
         >
           <AgentAvatar id={agent.id} size={20} />
-        </button>
+        </Button>
       )}
       {person && pathname !== directPath && (
-        <button
-          type="button"
-          className={face}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={FACE}
           aria-label={`Chat mit ${person.name}`}
           title={`Chat mit ${person.name}`}
           onClick={chatWithPerson}
         >
           <Avatar author={person} size={20} nativeTitle={false} />
-        </button>
+        </Button>
       )}
     </>
   );

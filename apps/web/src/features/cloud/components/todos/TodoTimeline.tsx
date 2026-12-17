@@ -22,7 +22,18 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/features/sender';
-import { Avatar, Button, ConfirmDialog, Icon, IconButton, Menu, cn, useMediaQuery } from '@/ui';
+import {
+  Avatar,
+  Button,
+  ConfirmDialog,
+  Icon,
+  IconButton,
+  Menu,
+  TextField,
+  TextLink,
+  cn,
+  useMediaQuery,
+} from '@/ui';
 import { roundedPath } from '@/lib/rounded-path';
 import { useCloud } from '../../hooks/useCloud';
 import { at, iso, plus, todayNoon } from '../calendar/days';
@@ -1059,7 +1070,7 @@ function MilestoneLine({
           )}
         />
         {adding && onAdd ? (
-          <input
+          <TextField
             autoFocus
             value={title}
             maxLength={300}
@@ -1081,10 +1092,11 @@ function MilestoneLine({
               setTitle('');
               onAdd(text);
             }}
-            className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
+            className="min-w-0 flex-1"
+            inputClassName="h-7 px-2"
           />
         ) : naming && milestone ? (
-          <input
+          <TextField
             autoFocus
             value={name}
             maxLength={MAX_MILESTONE_NAME}
@@ -1098,18 +1110,18 @@ function MilestoneLine({
                 setNaming(false);
               }
             }}
-            className="min-w-0 flex-1 bg-transparent text-sm font-medium text-fg outline-none"
+            className="min-w-0 flex-1 font-medium"
+            inputClassName="h-7 px-2"
           />
         ) : (
-          <button
-            type="button"
+          <TextLink
             onDoubleClick={milestone?.canEdit ? startNaming : undefined}
             onClick={onFold}
             title={milestone?.canEdit ? 'Doppelklick: umbenennen' : undefined}
             className="relative min-w-0 flex-1 truncate text-left text-sm font-medium text-fg"
           >
             {milestone?.name ?? 'Ohne Meilenstein'}
-          </button>
+          </TextLink>
         )}
         <span className="text-xs text-fg-faint tabular-nums">{count}</span>
         {onAdd && !adding && (
@@ -1190,12 +1202,12 @@ function NewMilestone({
   const [name, setName] = useState('');
   return (
     <div className="flex border-t border-hairline" style={{ height: LINE }}>
-      <label
-        className="sticky left-0 z-(--z-raised) flex shrink-0 items-center gap-2 border-r border-hairline bg-canvas px-3 text-sm"
+      <div
+        className="sticky left-0 z-(--z-raised) flex shrink-0 items-center border-r border-hairline bg-canvas px-2"
         style={{ width: names }}
       >
-        <Icon name="add" size="sm" className="shrink-0 text-fg-subtle" />
-        <input
+        <TextField
+          icon="add"
           value={name}
           maxLength={MAX_MILESTONE_NAME}
           placeholder="Neuer Meilenstein …"
@@ -1211,9 +1223,10 @@ function NewMilestone({
               { onError: (error) => ui.notify(error.message, 'danger') },
             );
           }}
-          className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-faint"
+          className="min-w-0 flex-1"
+          fieldClassName="h-7"
         />
-      </label>
+      </div>
     </div>
   );
 }
