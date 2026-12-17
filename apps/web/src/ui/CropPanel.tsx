@@ -20,6 +20,7 @@ import {
 } from '@/lib/image-crop';
 import { GUIDE_COLORS } from '@/lib/palette';
 import { Button } from './Button';
+import { Slider } from './Slider';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { PopoverScope } from './Popover';
@@ -86,12 +87,7 @@ export function CropPanel({
   const range = zoomRange(width, height, cover);
   const panelRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{
-    x: number;
-    y: number;
-    side: number;
-    from: Crop;
-  } | null>(null);
+  const drag = useRef<{ x: number; y: number; side: number; from: Crop } | null>(null);
   // The middles the dragged picture is caught on: their lines show while it is.
   const [caught, setCaught] = useState({ x: false, y: false });
   const filling = startCrop(width, height);
@@ -216,20 +212,18 @@ export function CropPanel({
             )}
           </div>
           <div className="flex items-center gap-3">
-            <label className="flex min-w-0 flex-1 items-center gap-3 text-sm text-fg">
-              Zoom
-              <input
-                type="range"
+            <div className="flex min-w-0 flex-1 items-center gap-3 text-sm text-fg">
+              <span aria-hidden>Zoom</span>
+              <Slider
+                label="Zoom"
                 min={range.min}
                 max={range.max}
-                step="any"
+                step={(range.max - range.min) / 1000}
                 value={crop.zoom}
-                onChange={(event) =>
-                  setCrop(zoomCrop(width, height, crop, Number(event.target.value), cover))
-                }
-                className="min-w-0 flex-1 accent-fg"
+                onChange={(zoom) => setCrop(zoomCrop(width, height, crop, zoom, cover))}
+                className="min-w-0 flex-1"
               />
-            </label>
+            </div>
             <Button
               variant="secondary"
               size="sm"

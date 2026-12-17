@@ -186,7 +186,7 @@ interface MenuPopoverProps {
  * The open menu, on a layer of its own in `<body>` – or in the element shown fullscreen (the
  * viewer, F): nothing outside shows. Over a React Aria modal it stays visible and pressable as a
  * top layer (`data-react-aria-top-layer`).
- * The layer counts as an overlay (`inOverlay`) and as inside for `useDismiss` (`data-floating-menu`),
+ * The layer counts as an overlay (`inOverlay`) and as a floating menu (`data-floating-menu`),
  * the press that closes the menu outside included.
  */
 export function MenuPopover({
@@ -256,7 +256,12 @@ export function MenuPopover({
       data-react-aria-top-layer="true"
       {...{ [OVERLAY_ATTR]: '' }}
       onClick={stop}
-      onPointerDown={stop}
+      onPointerDown={(event) => {
+        stop(event);
+        // Top layer: React Aria counts a press here as inside and leaves the menu open – a press
+        // beside the menu (on its underlay) closes it.
+        if (!(event.target as Element).closest('[data-slot$="-menu-content"]')) onClose();
+      }}
       onPointerUp={stop}
       onMouseDown={stop}
       onContextMenu={(event) => {

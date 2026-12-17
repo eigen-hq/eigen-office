@@ -137,7 +137,6 @@ export { useMenuButton } from './hooks/useMenuButton';
 export { usePointerSpot } from './hooks/usePointerSpot';
 export { usePopover, type UsePopover, type UsePopoverOptions } from './hooks/usePopover';
 export { ROW_MENU_CLASS, useRowMenu } from './hooks/useRowMenu';
-export { TOP_LAYER_CLASS, useTopLayer } from './hooks/useTopLayer';
 export {
   showToast,
   useToast,

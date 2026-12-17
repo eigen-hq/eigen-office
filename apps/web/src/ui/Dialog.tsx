@@ -51,7 +51,7 @@ const keepsOpen = (element: Element) =>
 /**
  * What every kind of modal box does once open: focus the first element with `data-autofocus`
  * (a TextField with `autoFocus`), and close on Escape – last, after a popover, menu or field
- * inside took it (`useDismiss` marks it taken, React Aria's own stop it).
+ * inside took it (React Aria's own overlays stop it).
  */
 function useModalBox(open: boolean, onClose: () => void) {
   const box = useRef<HTMLDivElement | null>(null);
