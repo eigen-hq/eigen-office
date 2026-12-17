@@ -1,22 +1,28 @@
 import { useState } from 'react';
 import { searchFold, type AccountAuthor } from '@slider/shared';
-import { Avatar, cn, Icon, TextField } from '@/ui';
+import { Avatar, TextField } from '@/ui';
+import { Autocomplete, ListBox, ListBoxItem } from '@/ui/ListBox';
 
 /**
  * The workspace's people to pick from, typed into where they stand: a field filters them, a
- * click picks (`multiple`: ticks one more; else picks that one at once).
+ * click picks (`multiple`: ticks one more; else picks that one at once). React Aria's Autocomplete
+ * around the field and its ListBox: ↑ ↓ move the pick, the focus stays in the field; ↵ takes the
+ * one moved to – none yet, the first.
  */
 export function PeoplePicker({
   people,
   picked,
   multiple,
   onPick,
+  onEscape,
   autoFocus = true,
 }: {
   people: readonly AccountAuthor[];
   picked: ReadonlySet<string>;
   multiple: boolean;
   onPick: (person: AccountAuthor) => void;
+  /** Esc in the field (the Autocomplete keeps it from what stands around). */
+  onEscape?: () => void;
   autoFocus?: boolean;
 }) {
   const [query, setQuery] = useState('');
@@ -24,53 +30,52 @@ export function PeoplePicker({
   const shown = people.filter((person) => searchFold(person.name).includes(needle));
   return (
     <div className="flex min-h-0 flex-col gap-2">
-      <TextField
-        aria-label="Personen suchen"
-        icon="search"
-        placeholder="Name"
-        value={query}
-        autoFocus={autoFocus}
-        onChange={(event) => setQuery(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter') return;
-          event.preventDefault();
-          const first = shown[0];
-          if (first) onPick(first);
-        }}
-      />
-      <ul
-        aria-label="Personen"
-        aria-multiselectable={multiple || undefined}
-        role="listbox"
-        className="flex max-h-80 min-h-0 flex-col gap-0.5 overflow-y-auto"
-      >
-        {shown.map((person) => {
-          const on = picked.has(person.id);
-          return (
-            <li key={person.id} role="option" aria-selected={on}>
-              <button
-                type="button"
-                onClick={() => onPick(person)}
-                className={cn(
-                  'flex h-10 w-full items-center gap-3 rounded-chip px-2.5 text-left text-sm',
-                  on ? 'bg-selected text-fg' : 'text-fg-muted',
-                )}
-              >
-                <Avatar author={person} size={24} nativeTitle={false} />
-                <span className="min-w-0 flex-1 truncate">{person.name}</span>
-                {multiple && on && <Icon name="check" size={18} className="text-fg" />}
-              </button>
-            </li>
-          );
-        })}
-        {shown.length === 0 && (
-          <li className="px-2.5 py-2 text-xs text-fg-subtle">
-            {people.length === 0
-              ? 'Außer dir ist noch niemand im Workspace.'
-              : 'Niemand mit diesem Namen.'}
-          </li>
-        )}
-      </ul>
+      <Autocomplete inputValue={query} onInputChange={setQuery}>
+        <TextField
+          aria-label="Personen suchen"
+          icon="search"
+          placeholder="Name"
+          autoFocus={autoFocus}
+          onKeyDownCapture={(event) => {
+            if (event.key === 'Escape') onEscape?.();
+          }}
+          onKeyDown={(event) => {
+            // Moved to one (↑ ↓, or typed): the Autocomplete took it already.
+            if (event.key !== 'Enter' || event.defaultPrevented) return;
+            event.preventDefault();
+            const first = shown[0];
+            if (first) onPick(first);
+          }}
+        />
+        <ListBox
+          aria-label="Personen"
+          items={shown}
+          selectionMode={multiple ? 'multiple' : 'single'}
+          selectedKeys={picked}
+          onSelectionChange={(keys) => {
+            if (keys === 'all') return;
+            const added = shown.find((person) => keys.has(person.id) && !picked.has(person.id));
+            const gone = shown.find((person) => !keys.has(person.id) && picked.has(person.id));
+            const person = added ?? gone;
+            if (person) onPick(person);
+          }}
+          renderEmptyState={() => (
+            <p className="px-2.5 py-2 text-xs text-fg-subtle">
+              {people.length === 0
+                ? 'Außer dir ist noch niemand im Workspace.'
+                : 'Niemand mit diesem Namen.'}
+            </p>
+          )}
+          className="flex max-h-80 min-h-0 flex-col gap-0.5 overflow-y-auto"
+        >
+          {(person) => (
+            <ListBoxItem id={person.id} textValue={person.name} className="h-10 gap-3 px-2.5">
+              <Avatar author={person} size={24} nativeTitle={false} />
+              <span className="min-w-0 flex-1 truncate">{person.name}</span>
+            </ListBoxItem>
+          )}
+        </ListBox>
+      </Autocomplete>
     </div>
   );
 }

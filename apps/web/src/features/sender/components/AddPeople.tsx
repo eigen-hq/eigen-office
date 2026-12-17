@@ -62,6 +62,7 @@ export function AddPeople({ channel, onDone }: { channel: SenderChannel; onDone:
             ids.has(person.id) ? now.filter((each) => each.id !== person.id) : [...now, person],
           )
         }
+        onEscape={onDone}
       />
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onDone}>
