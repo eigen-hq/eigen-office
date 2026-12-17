@@ -16,19 +16,13 @@ export interface DraggedAcross {
   refs?: Attachment[];
 }
 
-export const carryNodes = (
-  dataTransfer: DataTransfer,
-  workspaceId: string,
-  nodes: readonly CloudNode[],
-) =>
-  dataTransfer.setData(
-    NODES_DRAG,
-    JSON.stringify({
-      workspaceId,
-      ids: nodes.map((node) => node.id),
-      refs: nodes.map(cloudReference),
-    } satisfies DraggedAcross),
-  );
+/** What a drag of these files carries as `NODES_DRAG`. */
+export const nodesCarried = (workspaceId: string, nodes: readonly CloudNode[]) =>
+  JSON.stringify({
+    workspaceId,
+    ids: nodes.map((node) => node.id),
+    refs: nodes.map(cloudReference),
+  } satisfies DraggedAcross);
 
 export const carriesNodes = (dataTransfer: DataTransfer) => dataTransfer.types.includes(NODES_DRAG);
 

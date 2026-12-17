@@ -131,8 +131,9 @@ test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a ty
   // Come to it from another page of Cloud: one Esc still ends details and pick together.
   await page.getByRole('link', { name: 'Entwürfe' }).click();
   await page.getByRole('link', { name: 'Dateien', exact: true }).click();
-  // Its name without the ending, as „Dateiendungen zeigen“ is off by default.
-  const key = page.getByRole('link', { name: 'Vision', exact: true });
+  // Its name without the ending, as „Dateiendungen zeigen“ is off by default. A row of the list:
+  // a click picks it (its details beside), a double click or Enter opens it, as in the Finder.
+  const key = page.getByRole('row', { name: 'Vision', exact: true });
   await key.click();
   const details = page.getByRole('complementary', { name: 'Details zu „Vision.key“' });
   const open = details.getByRole('button', { name: 'Öffnen', exact: true });
@@ -141,7 +142,7 @@ test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a ty
   await expect(key).toBeFocused();
   // The picked file is the selection, Esc ends it and the details together. Its details stand
   // beside with its actions: no „1 ausgewählt“ over the list, its „Löschen“ an icon in their head.
-  await expect(page.locator('li[data-selected]')).toHaveCount(1);
+  await expect(page.locator('[role="row"][data-selected]')).toHaveCount(1);
   await expect(page.locator('[data-selection-bar]')).toHaveCount(0);
   await expect(details.getByRole('button', { name: 'Löschen', exact: true })).toBeVisible();
   const download = page.waitForEvent('download');
@@ -149,7 +150,7 @@ test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a ty
   expect((await download).suggestedFilename()).toBe('Vision.key');
   await page.keyboard.press('Escape');
   await expect(details).toHaveCount(0);
-  await expect(page.locator('li[data-selected]')).toHaveCount(0);
+  await expect(page.locator('[role="row"][data-selected]')).toHaveCount(0);
   // Deleted right after the click, before its details came: they never ask for it (no 404).
   // „X löschen?“ asks first, as everywhere.
   await key.click();

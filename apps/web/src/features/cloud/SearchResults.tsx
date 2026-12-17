@@ -19,10 +19,19 @@ import {
   useMailHits,
   useSenderOrNull,
 } from '@/features/sender';
-import { SELECT_ID } from '@/lib/collection-selection';
 import { isModKey } from '@/lib/keyboard';
 import { useSearchKey } from '@/shell/SearchOpener';
-import { Avatar, Button, ButtonLink, cn, Icon, Select, TextField, useDebounced } from '@/ui';
+import {
+  Avatar,
+  Button,
+  ButtonLink,
+  cn,
+  Icon,
+  SELECT_ID,
+  Select,
+  TextField,
+  useDebounced,
+} from '@/ui';
 import { AgentAvatar } from './components/AgentAvatar';
 import { AreaMark } from './components/AreaMark';
 import { CloudPage } from './components/CloudPage';

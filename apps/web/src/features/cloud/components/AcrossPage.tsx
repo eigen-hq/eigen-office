@@ -16,9 +16,9 @@ import {
   type CloudView,
   type TypeFilter,
 } from '../lib/kinds';
-import { CloudPage, type CloudAlong } from './CloudPage';
+import { CloudPage } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
-import { FileBrowser, FileBrowserSkeleton, type BrowserMode, type CloudItems } from './FileBrowser';
+import { FileBrowser, FileBrowserSkeleton, type BrowserMode } from './FileBrowser';
 import { ListToolbar } from './ListToolbar';
 
 /** A list across folders – „Papierkorb“: where each thing lies beside it. */
@@ -30,8 +30,6 @@ export function AcrossPage({
   actions,
   search,
   above,
-  items,
-  along,
   filled = false,
   query = '',
   filter,
@@ -47,18 +45,14 @@ export function AcrossPage({
   search?: ReactNode;
   /** Between toolbar and list. */
   above?: (nodes: readonly CloudNode[], view: CloudView) => ReactNode;
-  /** More `<li>`s first in the files' own list, drawn as theirs (`FileBrowser`'s `lead`). */
-  items?: (view: 'list' | 'tiles', selection: CloudItems) => ReactNode;
-  /** What `items` shows, picked together with the files. */
-  along?: CloudAlong | undefined;
-  /** Something else fills the page (`above`, `items`): no „nothing here“ under it. */
+  /** Something else fills the page (`above`): no „nothing here“ under it. */
   filled?: boolean;
   /** What the page's search field says: only the names with it in them. */
   query?: string;
   /** The kinds of files shown (the chips as over a place's list) – the page keeps it, as `query`. */
   filter?: TypeFilter;
   onFilterChange?: (filter: TypeFilter) => void;
-  /** How many things lie here, `items` included: stands on „Alle“. */
+  /** How many things lie here: stands on „Alle“. */
   count?: number | undefined;
 }) {
   const ui = useCloud();
@@ -66,7 +60,7 @@ export function AcrossPage({
   // The same one view as every place of the files (`FilesPage`).
   const [view, setView] = useViewChoice(CLOUD_VIEW_KEY, CLOUD_VIEWS, 'list');
   // As a place's (`FilesPage`): the header over the rows sorts, as tiles the toolbar's choice –
-  // newest first unless changed. What `items` adds stands first whatever the order.
+  // newest first unless changed.
   const [sort, setSort] = useStoredChoice(`slider.cloud.sort:${scope}`, CLOUD_SORTS, 'changed');
   const [turn, setTurn] = useStoredChoice(`slider.cloud.sort-turn:${scope}`, SORT_TURNS, 'as-is');
   const all = listing.data?.nodes ?? [];
@@ -79,7 +73,6 @@ export function AcrossPage({
       title={title}
       crumbs={[{ label: title }]}
       nodes={nodes}
-      along={along}
       actions={actions?.(all)}
       toolbar={
         <ListToolbar
@@ -130,7 +123,6 @@ export function AcrossPage({
               mode={mode}
               view={view}
               selection={selection}
-              lead={items}
               sorting={{
                 sort,
                 turn,

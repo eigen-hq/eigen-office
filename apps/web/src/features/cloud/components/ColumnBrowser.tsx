@@ -2,8 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { readString, writeString } from '@/lib/storage';
 import { BarHandle } from '@/shell/BarHandle';
 import type { CloudNode } from '@slider/shared';
-import { cn, highlightedRowClass, Icon, selectedRowClass } from '@/ui';
-import { Marks, NameLink, RowIcon, TILES_HEAD_ROOM, useItem, type CloudItems } from './FileBrowser';
+import { cn, GridList, GridListItem, highlightedRowClass, Icon, selectedRowClass } from '@/ui';
+import type { CloudTarget } from '../hooks/useCloud';
+import {
+  Marks,
+  NodeName,
+  RowIcon,
+  TILES_HEAD_ROOM,
+  useFileList,
+  useItem,
+  type CloudItems,
+} from './FileBrowser';
 
 /** One column: what lies in a place; `null` while it loads, a message when it could not. */
 export interface BrowserColumn {
@@ -15,36 +24,29 @@ export interface BrowserColumn {
 
 function ColumnRow({
   node,
-  nodes,
   open,
   selection,
-  onPick,
 }: {
   node: CloudNode;
-  nodes: readonly CloudNode[];
   /** Its content stands in the next column. */
   open: boolean;
   selection: CloudItems;
-  onPick: (node: CloudNode) => void;
 }) {
-  const { selected, alone, over, props, menu } = useItem(node, selection, nodes);
+  const { selected, alone, props, menu } = useItem(node, selection);
   return (
-    <li
+    <GridListItem
       {...props}
       className={cn(
-        'group relative flex h-9 shrink-0 items-center gap-2.5 rounded-control-sm pr-1.5 pl-2 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        'group relative flex h-9 shrink-0 items-center gap-2.5 rounded-control-sm pr-1.5 pl-2 data-focus-visible:ring-2 data-focus-visible:ring-focus',
         open && 'bg-surface-2',
         selected && (alone ? highlightedRowClass : selectedRowClass),
-        over && 'bg-selected ring-1 ring-focus',
+        'data-drop-target:bg-selected data-drop-target:ring-1 data-drop-target:ring-focus',
       )}
     >
       <RowIcon node={node} size={20} />
-      <NameLink
-        node={node}
-        className="min-w-0 flex-1 text-body text-fg"
-        onPick={onPick}
-        pick={selection.pickOne}
-      />
+      <span className="flex min-w-0 flex-1">
+        <NodeName node={node} className="text-body text-fg" />
+      </span>
       <Marks node={node} />
       {node.kind === 'folder' && (
         <Icon
@@ -54,7 +56,40 @@ function ColumnRow({
         />
       )}
       {menu}
-    </li>
+    </GridListItem>
+  );
+}
+
+/** One column's files: picked, dragged and dropped onto as every list's (`useFileList`). */
+function ColumnFiles({
+  nodes,
+  depth,
+  into,
+  open,
+  selection,
+  onPick,
+}: {
+  nodes: readonly CloudNode[];
+  depth: number;
+  /** Its folder: what is dropped between its rows goes there. */
+  into: CloudTarget | null;
+  /** The folder of it opened in the next column. */
+  open: string | undefined;
+  selection: CloudItems;
+  onPick: (node: CloudNode) => void;
+}) {
+  const list = useFileList(nodes, selection, { into, onPicked: onPick });
+  if (nodes.length === 0) return <p className="px-2 py-2 text-xs text-fg-subtle">Nichts hier</p>;
+  return (
+    <GridList
+      aria-label={depth === 0 ? 'Dateien' : 'Inhalt des Ordners'}
+      {...list}
+      className="flex flex-col gap-px"
+    >
+      {nodes.map((node) => (
+        <ColumnRow key={node.id} node={node} open={open === node.id} selection={selection} />
+      ))}
+    </GridList>
   );
 }
 
@@ -68,14 +103,17 @@ export function ColumnBrowser({
   trail,
   selection,
   onPick,
+  into,
   headRoom = true,
 }: {
   columns: readonly BrowserColumn[];
   /** The folders opened, one per column after the first. */
   trail: readonly string[];
   selection: CloudItems;
-  /** A row of column `depth` was clicked. */
+  /** A row of column `depth` was picked alone. */
   onPick: (depth: number, node: CloudNode) => void;
+  /** The page's place: where what is dropped between the first column's rows goes. */
+  into: CloudTarget | null;
   /** The first row left free, as over tiles (`TILES_HEAD_ROOM`) – not if something stands above. */
   headRoom?: boolean;
 }) {
@@ -86,8 +124,13 @@ export function ColumnBrowser({
     const element = scroller.current;
     if (element) element.scrollTo({ left: element.scrollWidth });
   }, [columns.length]);
-  // Picking goes over every column at once.
+  // A column's folder by its name, for what is dropped into it.
   const all = columns.flatMap((column) => column.nodes ?? []);
+  const folderOf = (column: BrowserColumn, depth: number): CloudTarget | null => {
+    if (depth === 0) return into;
+    const folder = all.find((node) => node.id === column.id);
+    return folder ? { parentId: folder.id, name: folder.name } : null;
+  };
   return (
     // On the page itself, no panel of its own, as high as the page leaves (the user, 2026-12-16):
     // only the lines between the columns – each one the handle that widens the column before it.
@@ -100,37 +143,32 @@ export function ColumnBrowser({
       {columns.map((column, depth) => (
         <Column
           key={column.id}
-          depth={depth}
           width={widths[depth] ?? WIDTH}
           onWidth={(width) => setWidth(depth, width)}
         >
           {column.nodes === null ? (
             column.error ? (
-              <li className="px-2 py-2 text-xs text-danger">{column.error}</li>
+              <p className="px-2 py-2 text-xs text-danger">{column.error}</p>
             ) : (
               Array.from({ length: 4 }, (_, index) => (
-                <li key={index} aria-hidden className="flex h-9 items-center gap-2.5 px-2">
+                <div key={index} aria-hidden className="flex h-9 items-center gap-2.5 px-2">
                   <span className="skeleton size-5 rounded-mark" />
                   <span
                     className="skeleton h-3.5 rounded-mark"
                     style={{ width: `${40 + ((index * 23) % 40)}%` }}
                   />
-                </li>
+                </div>
               ))
             )
-          ) : column.nodes.length === 0 ? (
-            <li className="px-2 py-2 text-xs text-fg-subtle">Nichts hier</li>
           ) : (
-            column.nodes.map((node) => (
-              <ColumnRow
-                key={node.id}
-                node={node}
-                nodes={all}
-                open={trail[depth] === node.id}
-                selection={selection}
-                onPick={(picked) => onPick(depth, picked)}
-              />
-            ))
+            <ColumnFiles
+              nodes={column.nodes}
+              depth={depth}
+              into={folderOf(column, depth)}
+              open={trail[depth]}
+              selection={selection}
+              onPick={(picked) => onPick(depth, picked)}
+            />
           )}
         </Column>
       ))}
@@ -166,29 +204,20 @@ function useColumnWidths() {
 }
 
 function Column({
-  depth,
   width,
   onWidth,
   children,
 }: {
-  depth: number;
   width: number;
   onWidth: (width: number) => void;
   children: ReactNode;
 }) {
-  const list = useRef<HTMLUListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   return (
     <>
-      <ul
-        ref={list}
-        aria-label={depth === 0 ? 'Dateien' : 'Inhalt des Ordners'}
-        // ↑/↓ step within a column (`CloudPage`).
-        data-pick-group
-        style={{ width }}
-        className="flex shrink-0 flex-col gap-px overflow-y-auto p-1.5"
-      >
+      <div ref={list} style={{ width }} className="flex shrink-0 flex-col overflow-y-auto p-1.5">
         {children}
-      </ul>
+      </div>
       <BarHandle
         label="Spaltenbreite"
         axis="x"

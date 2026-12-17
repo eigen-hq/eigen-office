@@ -14,12 +14,7 @@ import { useChatFileFiling } from './components/ChatFileFiling';
 import { CloudPage, type Crumb } from './components/CloudPage';
 import { ColumnBrowser, type BrowserColumn } from './components/ColumnBrowser';
 import { Empty, LoadFailed } from './components/Empty';
-import {
-  AreaFolder,
-  FileBrowser,
-  FileBrowserSkeleton,
-  TILES_HEAD_ROOM,
-} from './components/FileBrowser';
+import { FileBrowser, FileBrowserSkeleton, TILES_HEAD_ROOM } from './components/FileBrowser';
 import { FileIcon } from './components/FileIcon';
 import { ListToolbar } from './components/ListToolbar';
 import { ScopeTabs } from './components/ScopeTabs';
@@ -428,6 +423,7 @@ function Place({
               columns={columns}
               trail={trail}
               selection={selection}
+              into={target}
               // The free first row goes over the areas when they stand above.
               headRoom={under.length === 0}
               onPick={(depth, node) =>
@@ -451,14 +447,8 @@ function Place({
               selection={selection}
               aside={filing}
               sorting={{ sort, turn, onSort: sortBy }}
-              lead={
-                areasShown.length > 0
-                  ? (shownAs) =>
-                      areasShown.map((each) => (
-                        <AreaFolder key={each.id} area={each} view={shownAs} mode="folder" />
-                      ))
-                  : undefined
-              }
+              areas={areasShown}
+              into={target}
             />
           )}
         </>
@@ -467,7 +457,7 @@ function Place({
   );
 }
 
-/** As columns, the areas under the open one above them – as rows and tiles they are folders among the files (`AreaFolder`). */
+/** As columns, the areas under the open one above them – as rows and tiles they are folders among the files (`FileBrowser`'s `areas`). */
 function AreasUnder({ areas }: { areas: readonly CloudArea[] }) {
   return (
     <nav aria-label="Unterbereiche" className={TILES_HEAD_ROOM}>

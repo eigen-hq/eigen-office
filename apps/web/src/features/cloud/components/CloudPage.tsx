@@ -19,9 +19,8 @@ import { Link, useSearchParams } from 'react-router';
 import { PRODUCT_NAME, type CloudNode } from '@slider/shared';
 import { selectionStyle } from '@/lib/accent';
 import { APP_NAMES, usePageApp } from '@/lib/apps';
-import { SELECT_ID, useCollectionSelection } from '@/lib/collection-selection';
-import { isTextTarget, isTypingTarget } from '@/lib/dom';
-import { isModKey } from '@/lib/keyboard';
+import { useCollectionSelection } from '@/lib/collection-selection';
+import { isTypingTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
 import { hereLink, useCallHere } from '@/lib/call-here';
 import { HeadRowProvider } from '@/lib/head-row';
@@ -29,7 +28,16 @@ import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
 import type { HeadKey } from '@slider/shared/page';
-import { cn, ContextMenu, Icon, IconButton, Menu, SelectionBar, type MenuAction } from '@/ui';
+import {
+  cn,
+  ContextMenu,
+  Icon,
+  IconButton,
+  Menu,
+  SelectionBar,
+  useGridSelection,
+  type MenuAction,
+} from '@/ui';
 import { CoverPhotoHeadContext } from '../hooks/useCoverPhotoHead';
 import { useHeadCover } from '../hooks/usePageCover';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
@@ -38,7 +46,7 @@ import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { COVER_UNDER_PANEL, GIVE_WAY_TO_PANEL, PAGE_KEEPS_WIDTH } from '../lib/panel';
 import { tabTitle } from '../lib/tab-title';
-import type { CloudItems } from './FileBrowser';
+import type { CloudPicked } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
 
 export interface Crumb {
@@ -139,8 +147,6 @@ interface CloudPageProps {
   nodes: readonly CloudNode[];
   /** Picked here instead of files: things that are not (the agents). */
   picks?: CloudPicks | undefined;
-  /** Picked together with the files: things that are not (the trash's presentations). */
-  along?: CloudAlong | undefined;
   /** Where dropped files and „Neuer Ordner“ go; `null`: nothing can be put here. */
   target?: CloudTarget | null;
   /**
@@ -185,21 +191,12 @@ export interface CloudPicks {
 }
 
 /**
- * Things that are not files picked together with them, in one selection – the deleted
- * presentations without a file in „Papierkorb“, drawn as files there: their ids (they stand before
- * the files), and what can be done with those picked and the files picked with them – ⌫ too.
+ * What a page's lists need to let files be picked (`FileBrowser`'s GridLists) – and what the
+ * lists not yet on one pick by (`selectableItemProps`: agents, to-dos, Sender's) – and, on a page
+ * without a toolbar, the `bar` of the picked ones to put where its first row stands (the start
+ * page's search).
  */
-export interface CloudAlong {
-  ids: readonly string[];
-  actions: (ids: readonly string[], nodes: readonly CloudNode[]) => MenuAction[];
-  remove: (ids: readonly string[], nodes: readonly CloudNode[]) => (() => void) | undefined;
-}
-
-/**
- * What a page's lists need to let files be picked – and, on a page without a toolbar, the
- * `bar` of the picked ones to put where its first row stands (the start page's search).
- */
-export interface CloudSelection extends CloudItems {
+export interface CloudSelection extends CloudPicked {
   bar: ReactNode;
 }
 
@@ -269,6 +266,8 @@ export function usePicksPage() {
   });
   const items: CloudSelection = {
     selected: selection.selected,
+    // Its lists are no GridLists yet: they pick by `onModifiedClick`.
+    select: () => {},
     onModifiedClick: selection.onModifiedClick,
     pickOne: selection.pickOne,
     onSelectionMenu: picked.onSelectionMenu,
@@ -433,7 +432,6 @@ export function CloudPage({
   headRow = false,
   nodes,
   picks: ownPicks,
-  along,
   target = null,
   fill = false,
   cover: given = null,
@@ -482,17 +480,15 @@ export function CloudPage({
   // The window never scrolls: header, tabs and side bar stay, the content scrolls under them.
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const selection = useCollectionSelection(
-    contentRef,
-    picks ? picks.ids : [...(along?.ids ?? []), ...nodes.map((node) => node.id)],
-    scrollRef,
-  );
+  // Files are picked on React Aria's GridLists (`useGridSelection`); what a list picks instead
+  // (`picks`: agents, to-dos) the older way, until those lists are GridLists too.
+  const fileIds = useMemo(() => nodes.map((node) => node.id), [nodes]);
+  const files = useGridSelection(picks ? [] : fileIds, contentRef, scrollRef);
+  const others = useCollectionSelection(contentRef, picks ? picks.ids : [], scrollRef);
+  const selection = picks ? others : files;
   const selected = nodes.filter((node) => selection.selected.has(node.id));
-  // What is picked with the files that is none.
-  const isAlong = (id: string) => !!along?.ids.includes(id);
-  const alongPicked = along ? selection.selectedIds.filter(isAlong) : [];
-  // How many are picked – files (and what is picked with them), or what the page picks instead.
-  const count = picks ? selection.selectedIds.length : selected.length + alongPicked.length;
+  // How many are picked – files, or what the page picks instead.
+  const count = picks ? selection.selectedIds.length : selected.length;
   // In a call, its agent knows where one is in Cloud and what is picked („die hier“).
   useCallHere('cloud', cloudHere(docTitle, crumbs, target, nodes, selected));
   // The file whose details stand beside: picked with one click, it is the selection – emptied by
@@ -566,11 +562,10 @@ export function CloudPage({
     return () => setBarRow(null);
   }, [setBarRow, barRow]);
 
+  // ⌫ (Entf) on what is picked; ↑/↓, Enter and a double click are the lists' own (GridList).
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!isPageKey(event)) return;
     if (picks) return deletePicked(picks.remove, selection.selectedIds, event);
-    if (along && alongPicked.length > 0)
-      return deletePicked((ids) => along.remove(ids, selected), alongPicked, event);
     if (selected.length === 0) return;
     if (event.key === 'Delete' || event.key === 'Backspace') {
       // As the menu: only when every one of them is the caller's to delete.
@@ -579,69 +574,11 @@ export function CloudPage({
       // Asked first; the picks stay on „Abbrechen“ and leave with what goes, as over Slider's.
       if (selected[0]?.deleted) ui.purge(selected);
       else ui.trash(selected);
-    } else if (
-      event.key === 'Enter' &&
-      selected.length === 1 &&
-      selected[0] &&
-      // On a button or a link Enter is that one's.
-      !(event.target as Element | null)?.closest?.('button, a, [role="button"], [role="menuitem"]')
-    ) {
-      event.preventDefault();
-      if (!selected[0].deleted) ui.open(selected[0]);
-      selection.clear();
     }
   });
   useEffect(() => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  // ↑/↓ as in the Finder: the pick goes to the item before or after – in columns within its
-  // column (`data-pick-group`) –, a file's details follow, Shift+↑/↓ pick the range.
-  const onArrow = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    if (event.defaultPrevented || event.altKey || isModKey(event)) return;
-    if (isTextTarget(event.target) || overlayOpen()) return;
-    const content = contentRef.current;
-    const from = event.target;
-    // The page's own keys: not while the focus is in the side bar or the details.
-    if (!content || !(from === document.body || (from instanceof Node && content.contains(from))))
-      return;
-    const item = (id: string | null | undefined) =>
-      id ? content.querySelector<HTMLElement>(`[${SELECT_ID}="${CSS.escape(id)}"]`) : null;
-    const current =
-      (from instanceof Element ? from.closest<HTMLElement>(`[${SELECT_ID}]`) : null) ??
-      item(shownId) ??
-      // The last picked – a file or what is picked with them (`along`).
-      item(selection.selectedIds.at(-1));
-    const group = current?.closest('[data-pick-group]') ?? content;
-    const items = [...group.querySelectorAll<HTMLElement>(`[${SELECT_ID}]`)];
-    const at = current ? items.indexOf(current) : -1;
-    const next =
-      at < 0
-        ? event.key === 'ArrowDown'
-          ? items[0]
-          : items.at(-1)
-        : items[at + (event.key === 'ArrowDown' ? 1 : -1)];
-    const id = next?.getAttribute(SELECT_ID);
-    const node = id ? nodes.find((each) => each.id === id) : undefined;
-    // Nothing to move to (no list here, its first or last one): the key stays the page's – it
-    // scrolls, a mail steps (`useMailKeys`).
-    if (!next || !id || !(node || isAlong(id))) return;
-    event.preventDefault();
-    if (event.shiftKey) selection.extendTo(id);
-    else {
-      selection.pickOne(id);
-      // A folder's details follow only where they stand already: it is picked, not opened. In the
-      // trash nothing has details – it opens nowhere until brought back.
-      if (node && !node.deleted && (node.kind === 'file' || shownId)) ui.openFile(node.id, true);
-    }
-    next.querySelector<HTMLElement>('[data-name]')?.focus({ preventScroll: true });
-    next.scrollIntoView({ block: 'nearest' });
-  });
-  useEffect(() => {
-    window.addEventListener('keydown', onArrow);
-    return () => window.removeEventListener('keydown', onArrow);
   }, []);
 
   // „Details“ only while they are not beside already.
@@ -653,9 +590,7 @@ export function CloudPage({
     count,
     actions: picks
       ? picks.actions(selection.selectedIds)
-      : along && alongPicked.length > 0
-        ? along.actions(alongPicked, selected)
-        : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Details')),
+      : ui.actionsFor(selected).filter((action) => !(detailsShown && action.label === 'Details')),
     clear: selection.clear,
     // One file picked: its details open with it (`fileClicks`), what can be done with it stands
     // there – no „1 ausgewählt“ over the list (the user, 2026-12-16). By its kind, not by the
@@ -665,20 +600,8 @@ export function CloudPage({
   const selectionBar = picked.bar;
   const items: CloudSelection = {
     selected: selection.selected,
-    // As over Slider's presentations: a plain click while several are picked picks that one
-    // alone, else a folder opens. A file's own click does that always and shows its details too
-    // (`fileClicks`); what is picked with the files is clicked as a file is – picked alone.
-    onModifiedClick: (id, event) => {
-      if (isModKey(event) || event.shiftKey) return selection.onModifiedClick(id, event);
-      if (isAlong(id)) {
-        selection.pickOne(id);
-        return true;
-      }
-      return (
-        nodes.find((node) => node.id === id)?.kind !== 'file' &&
-        selection.onModifiedClick(id, event)
-      );
-    },
+    select: files.select,
+    onModifiedClick: others.onModifiedClick,
     pickOne: selection.pickOne,
     clear: selection.clear,
     onSelectionMenu: picked.onSelectionMenu,

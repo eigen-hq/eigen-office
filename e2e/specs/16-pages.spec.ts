@@ -413,6 +413,12 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.getByRole('listbox', { name: 'Blöcke' })).toBeVisible();
   await page.keyboard.type('Seite');
   await expect(page.getByRole('option').first()).toHaveText('Seite');
+  // Picked as one types (React Aria's virtual focus): the page's text says which.
+  await expect(page.getByRole('option').first()).toHaveAttribute('data-focused', 'true');
+  await expect(body).toHaveAttribute(
+    'aria-activedescendant',
+    (await page.getByRole('option').first().getAttribute('id'))!,
+  );
   await page.keyboard.press('Enter');
   // The page made opens to be named and written („Schreiben“ in hand); the note kept its
   // link, named as it is now.
@@ -777,16 +783,16 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page).toHaveURL(/\/dateien\/notizen(\?|$)/);
   await page.reload();
   // Both are notes – the page made from one lies beside it –, as tiles with the top of their words.
-  const notes = page.getByRole('list', { name: 'Dateien' });
-  await expect(notes.getByRole('listitem')).toHaveCount(2);
-  await expect(notes.getByRole('listitem').first()).toContainText('Milch und Brot');
+  const notes = page.getByRole('grid', { name: 'Dateien' });
+  await expect(notes.getByRole('row')).toHaveCount(2);
+  await expect(notes.getByRole('row').first()).toContainText('Milch und Brot');
   await shot(page, 'notes');
-  // A click opens one (its details by a right click); the notes stay at its left as they stood –
+  // A double click opens one, as in the Finder (a click picks it); the notes stay at its left as they stood –
   // the field and the same tiles, one wide, without the row left free over the tiles of the list
   // (36, `TILES_HEAD_ROOM`) – and a click there goes to the next.
   const fieldAt = (await page.getByRole('form', { name: 'Neue Notiz' }).boundingBox())!;
-  const tileAt = (await notes.getByRole('listitem').first().boundingBox())!;
-  await notes.getByRole('link', { name: /^Einkauf(\.md)?$/ }).click();
+  const tileAt = (await notes.getByRole('row').first().boundingBox())!;
+  await notes.getByRole('row', { name: /^Einkauf(\.md)?$/ }).dblclick();
   await expect(page).toHaveURL(/\/notizen\/[^/?]+$/);
   await expect(page.locator('.page-ink .page-ink-stroke')).toHaveCount(2);
   await expect(over).toHaveCount(1);
@@ -794,7 +800,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(column.locator('[data-selected]')).toContainText('Einkauf');
   await expect(async () => {
     const field = (await column.getByRole('form', { name: 'Neue Notiz' }).boundingBox())!;
-    const tile = (await column.getByRole('listitem').first().boundingBox())!;
+    const tile = (await column.getByRole('row').first().boundingBox())!;
     for (const [a, b] of [
       [field.x, fieldAt.x],
       [field.y, fieldAt.y],
@@ -808,7 +814,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     }
   }).toPass();
   await shot(page, 'note-open');
-  await column.getByRole('link', { name: /^Meine Woche(\.md)?$/ }).click();
+  await column.getByRole('row', { name: /^Meine Woche(\.md)?$/ }).click();
   await expect(column.locator('[data-selected]')).toContainText('Meine Woche');
   await expect(page.locator('.page-body')).toContainText('Einkauf');
   // Who may only read: the page as it reads – nothing typable, no tools, T takes nothing.

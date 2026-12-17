@@ -1,10 +1,11 @@
 import { useRef, type MouseEvent, type RefObject } from 'react';
+import { SELECT_ID } from '@/ui/GridList';
 import { SelectionBox } from '@/ui/SelectionMarks';
 import { useMarqueeSelect } from './marquee-select';
 import { useMultiSelect } from './multi-select';
 
 /** The attribute every selectable item of a collection carries, holding its id. */
-export const SELECT_ID = 'data-select-id';
+export { SELECT_ID };
 
 /**
  * Marks the button that opens an item, as a link would (a to-do's title opens its panel): a
@@ -13,7 +14,7 @@ export const SELECT_ID = 'data-select-id';
 export const ITEM_OPENS = 'data-item-opens';
 
 /** Clicks on these inside an item keep their own meaning, even with a modifier key. */
-const ITEM_CONTROLS = `button:not([${ITEM_OPENS}]), input, [role="menu"]`;
+const ITEM_CONTROLS = `button:not([${ITEM_OPENS}]), input, [role="menu"], [role="listbox"], [role="option"]`;
 
 /**
  * Selection on a page of items – "Präsentationen", "Bibliothek" (templates and fonts) – one

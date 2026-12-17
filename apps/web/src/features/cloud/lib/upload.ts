@@ -1,3 +1,9 @@
+import {
+  isDirectoryDropItem,
+  isFileDropItem,
+  type DirectoryDropItem,
+  type DropItem,
+} from 'react-aria-components';
 import { DetailedError, Upload } from 'tus-js-client';
 import {
   API_PREFIX,
@@ -219,6 +225,26 @@ export async function droppedFiles(transfer: DataTransfer): Promise<PickedFile[]
   }
   const picked: PickedFile[] = [];
   for (const entry of entries) if (entry) await walk(entry, '', picked);
+  return picked;
+}
+
+/** Everything of a drop on a list (React Aria's drop items) – folders walked through, as `droppedFiles`. */
+export async function droppedItems(items: readonly DropItem[]): Promise<PickedFile[]> {
+  const picked: PickedFile[] = [];
+  const add = (file: File, path: string) => {
+    if (wanted(file)) picked.push({ file, path });
+  };
+  const walkItem = async (folder: DirectoryDropItem, path: string) => {
+    const here = path ? `${path}/${folder.name}` : folder.name;
+    for await (const entry of folder.getEntries()) {
+      if (isDirectoryDropItem(entry)) await walkItem(entry, here);
+      else add(await entry.getFile(), here);
+    }
+  };
+  for (const item of items) {
+    if (isFileDropItem(item)) add(await item.getFile(), '');
+    else if (isDirectoryDropItem(item)) await walkItem(item, '');
+  }
   return picked;
 }
 

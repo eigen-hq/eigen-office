@@ -4,12 +4,13 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type DragEvent,
+  type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   API_PREFIX,
   cloudAccessAtLeast,
@@ -17,22 +18,26 @@ import {
   type CloudArea,
   type CloudNode,
 } from '@slider/shared';
-import { SELECT_ID, selectableItemProps, type SelectableItems } from '@/lib/collection-selection';
+import type { SelectableItems } from '@/lib/collection-selection';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { prefetchCloudNode } from '@/lib/api/cloud';
-import { routes } from '@/lib/routes';
+import { CLOUD_FILE_PARAM, routes } from '@/lib/routes';
 import {
   Avatar,
   Badge,
   cn,
   ColumnLabel,
   ContextMenu,
+  GridList,
+  GridListItem,
+  gridSelectionProps,
   Icon,
   IconButton,
   ListHeader,
   Menu,
   highlightedCardClass,
   highlightedRowClass,
+  SELECT_ID,
   SelectedMark,
   selectedRowClass,
   Tooltip,
@@ -40,17 +45,20 @@ import {
   pageRowsClass,
   PLAIN_ROW_INSET,
   rowMarkClass,
+  useDragAndDrop,
+  type DropItem,
+  type GridSelection,
 } from '@/ui';
-import { useCloud, type CloudUi } from '../hooks/useCloud';
+import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { usePictureRetry } from '../hooks/usePictureRetry';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
 import { folderColor } from '../lib/areas';
 import { useOnThisComputer } from '../lib/computer';
-import { carriesNodes, carryNodes, NODES_DRAG } from '../lib/drag';
+import { NODES_DRAG, nodesCarried } from '../lib/drag';
 import { FILE_KINDS } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
 import { folderSummary, type CloudSort, type CloudView, type SortTurn } from '../lib/kinds';
-import { DROP_FAILED, droppedFiles } from '../lib/upload';
+import { DROP_FAILED, droppedItems } from '../lib/upload';
 import { AgentAvatar } from './AgentAvatar';
 import { areaColor } from './AreaDot';
 import { AreaMark } from './AreaMark';
@@ -62,12 +70,20 @@ import { NodeNameInput } from './NodeNameInput';
 /** What the columns beside the name say: in a folder, in a list across folders, in „Papierkorb“. */
 export type BrowserMode = 'folder' | 'across' | 'trash';
 
-/** The page's selection (`CloudPage`): `pickOne` makes a clicked file the one picked. */
-export interface CloudItems extends SelectableItems {
-  pickOne?: (id: string) => void;
+/**
+ * The page's picks (`CloudPage`) as a list of files takes them: one set over every list of the
+ * page (`useGridSelection`) – React Aria's GridList picks as the Finder does.
+ */
+export interface CloudItems extends GridSelection {
+  /** Right click on one of several picked: their shared actions instead of its own. */
+  onSelectionMenu: (at: { x: number; y: number }) => void;
+  pickOne?: ((id: string) => void) | undefined;
   /** Nothing picked (stepped from a file to another kind of hit, `SearchResults`). */
-  clear?: () => void;
+  clear?: (() => void) | undefined;
 }
+
+/** The old picking of lists not yet on a GridList (agents, to-dos, Sender's) – `selectableItemProps`. */
+export type CloudPicked = CloudItems & SelectableItems;
 
 interface BrowserProps {
   nodes: readonly CloudNode[];
@@ -80,12 +96,8 @@ interface BrowserProps {
   aside?: ((node: CloudNode) => ReactNode) | undefined;
   /** As rows, no icon before a name: all of one kind („Notizen“), what they say tells them apart. */
   plain?: boolean;
-  /**
-   * More items first in the same list – `<li>`s drawn as rows (`ROW_GRID`) or tiles – what is not
-   * a file in Cloud but lies with them (the deleted presentations in „Papierkorb“), picked with
-   * them (`CloudPage`'s `along`).
-   */
-  lead?: ((view: 'list' | 'tiles', selection: CloudItems) => ReactNode) | undefined;
+  /** The areas under the open one, first among the files as folders (`AreaFolder`) – opened at a click, never picked. */
+  areas?: readonly CloudArea[] | undefined;
   /** As rows, a header over the columns (`FilesHeader`): a click sorts by one, a second turns it round. */
   sorting?: ListSorting | undefined;
   /**
@@ -93,6 +105,8 @@ interface BrowserProps {
    * where the first row does. Off in a column of its own (beside an open note).
    */
   headRoom?: boolean;
+  /** Where files dropped on the list between its items go (the open folder); unset, nowhere. */
+  into?: CloudTarget | null | undefined;
 }
 
 export interface ListSorting {
@@ -101,265 +115,184 @@ export interface ListSorting {
   onSort: (sort: CloudSort) => void;
 }
 
-// ── One item, however it is drawn ───────────────────────────────────────────
+// ── A list of files, however it is drawn ────────────────────────────────────
 
-/**
- * A file's clicks, the same wherever it stands: one click picks it – the selection, then, is this
- * one (`pick`) – and shows its details beside, a double click – or Enter on it – opens it
- * (`ui.open`). ⌘/Ctrl/Shift-clicks are the selection's.
- */
-export function fileClicks(ui: CloudUi, node: CloudNode, pick?: (id: string) => void) {
+/** Keys of what is no file among the files (`AreaFolder`): never picked, opened at a click. */
+const AREA_KEY = 'area:';
+
+/** What a drag of files carries: their ids for the other pages of the app, their names as text. */
+function dragItemOf(workspaceId: string, nodes: readonly CloudNode[]) {
   return {
-    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-      event.preventDefault();
-      // Enter on the name is a click without a pointer (`detail` 0): the double click. A page (a
-      // note) opens at a click, as a folder – its details by a right click („Details“).
-      if (event.detail === 0 || node.app === 'pages') return ui.open(node);
-      // Safari leaves a clicked link unfocused: Enter and ↑/↓ are to find it.
-      event.currentTarget.focus();
-      pick?.(node.id);
-      ui.openFile(node.id);
-    },
-    onDoubleClick: () => ui.open(node),
+    [NODES_DRAG]: nodesCarried(workspaceId, nodes),
+    'text/plain': nodes.map((node) => node.name).join('\n'),
   };
 }
 
-/** Room around a dragged file's picture for its shadow (`--shadow-float`: 8 px down, 32 px blur). */
-const PICTURE_MARGIN = 40;
-/** How the others dragged along lie behind the one in hand: a small pile, turned a little. */
-const PILE = [
-  { turn: '-5deg', shift: '-6px 5px' },
-  { turn: '4deg', shift: '7px 8px' },
-] as const;
-
-/**
- * What a dragged item is while it is away (`data-lifted` on its `li`, `useItem`): a file's
- * picture or a folder leaves an empty frame behind; a row stays, faint.
- */
-const LIFTED_AWAY = 'group-data-lifted:opacity-0';
-const LIFTED_FAINT = 'group-data-lifted:opacity-35';
-
-/** One item's picture, as wide as `width`, for the dragged picture. */
-function copyOf(paper: HTMLElement, width: number): HTMLElement {
-  const box = paper.getBoundingClientRect();
-  const copy = paper.cloneNode(true) as HTMLElement;
-  copy.removeAttribute('data-paper');
-  copy.removeAttribute('data-flown');
-  const kind = paper.dataset.paper;
-  const scale = kind === 'row' || box.width === 0 ? 1 : width / box.width;
-  Object.assign(copy.style, {
-    position: 'absolute',
-    inset: 'auto',
-    left: '0',
-    top: '0',
-    width: `${box.width * scale}px`,
-    height: `${box.height * scale}px`,
-    scale: '1',
-    viewTransitionName: 'none',
-  });
-  if (kind === 'card') {
-    // In hand it is the folder itself: its front with what peeks out of it and its name – not the
-    // back that fills the card like a box, nor the ring of a selected one. Its front solid, the
-    // glass has nothing behind it to blur; the shadow follows its shape.
-    copy.querySelector('[data-folder-back]')?.remove();
-    const flap = copy.querySelector<HTMLElement>('[data-flap-ground]');
-    if (flap)
-      flap.style.background = `color-mix(in srgb, ${flap.dataset.flapGround} 94%, transparent)`;
-    Object.assign(copy.style, {
-      boxShadow: 'none',
-      filter: 'drop-shadow(0 8px 14px rgb(0 0 0 / 0.18))',
-    });
-  } else if (kind === 'row') {
-    // A row's symbol and name, on a ground of their own – in the air there is no row around them.
-    Object.assign(copy.style, {
-      width: 'auto',
-      height: 'auto',
-      maxWidth: '320px',
-      padding: '8px 14px 8px 10px',
-      borderRadius: '12px',
-      background: 'var(--color-glass-solid)',
-      color: getComputedStyle(paper).color,
-      boxShadow: 'var(--shadow-float)',
-    });
-  } else if (paper instanceof HTMLImageElement) {
-    // A page has rounded corners only at its top (its foot is hidden in the frame), a picture none
-    // of its own (its frame rounds it): out of the frame, all of them rounded.
-    const frame = paper.closest<HTMLElement>('[data-flown]');
-    const own = getComputedStyle(paper).borderTopLeftRadius;
-    copy.style.borderRadius =
-      parseFloat(own) > 0 ? own : frame ? getComputedStyle(frame).borderTopLeftRadius : '0';
-  }
-  return copy;
+/** What is in hand while files are dragged: the first one's name, and how many go. */
+function DragPicture({ text }: { text: string }) {
+  const names = text.split('\n');
+  return (
+    <div className="flex max-w-80 items-center gap-2.5 rounded-xl bg-(--color-glass-solid) py-2 pr-3.5 pl-3 text-sm text-fg shadow-float">
+      <Icon name="description" size={18} className="shrink-0 text-fg-muted" />
+      <span className="truncate">{names[0]}</span>
+      {names.length > 1 && (
+        <span className="shrink-0 rounded-full bg-(--selection) px-2 text-xs leading-5 font-semibold text-(--on-selection) tabular-nums">
+          {names.length}
+        </span>
+      )}
+    </div>
+  );
 }
 
 /**
- * What dragged items show under the pointer: copies of their pictures, out of sight – the one
- * grabbed on top, two of the others turned behind it, and how many go, as the Finder does. Not
- * the pictures themselves: Chrome paints all of the page within their box, and a document's page
- * reaches down under the tile's name, which then hung in the picture too.
+ * Everything a list of files shares, rows, tiles or columns: the Finder's picking (a click picks –
+ * a file's details follow, a double click or Enter opens), dragging the picked out (onto a folder,
+ * the side bar, a chat, the page beside) and taking drops – onto a folder, or between the items
+ * into the open folder (`into`).
  */
-function pictureOf(grabbed: HTMLElement, others: readonly HTMLElement[], count: number) {
-  const box = grabbed.getBoundingClientRect();
-  const width = box.width;
-  const pile = document.createElement('div');
-  const copies = [
-    ...others.slice(0, PILE.length).map((paper, at) => {
-      const copy = copyOf(paper, width);
-      const lie = PILE[at];
-      if (lie) Object.assign(copy.style, { rotate: lie.turn, translate: lie.shift });
-      return copy;
-    }),
-    copyOf(grabbed, width),
-  ];
-  // The furthest back first: the one grabbed lies on top.
-  pile.append(...copies.slice(0, -1).reverse(), ...copies.slice(-1));
-  pile.style.cssText = `position:relative;width:${width}px;height:${box.height}px`;
-  if (count > 1) {
-    const page = getComputedStyle(grabbed);
-    const badge = document.createElement('span');
-    badge.textContent = String(count);
-    badge.style.cssText = [
-      'position:absolute;top:-10px;right:-10px;min-width:26px;height:26px;padding:0 8px',
-      'box-sizing:border-box;border-radius:999px;text-align:center;line-height:26px',
-      `font:600 13px/26px ${page.fontFamily};font-variant-numeric:tabular-nums`,
-      `background:${page.getPropertyValue('--selection') || 'var(--color-focus)'}`,
-      `color:${page.getPropertyValue('--on-selection') || 'white'}`,
-      'box-shadow:0 2px 6px rgb(0 0 0 / 0.25)',
-    ].join(';');
-    pile.append(badge);
-  }
-  const element = document.createElement('div');
-  element.style.cssText = `position:fixed;top:0;left:-10000px;padding:${PICTURE_MARGIN}px;pointer-events:none`;
-  element.append(pile);
-  document.body.append(element);
-  const at = (pointer: number, start: number, size: number) =>
-    Math.min(Math.max(pointer - start, 0), size) + PICTURE_MARGIN;
-  return {
-    element,
-    x: (pointer: number) => at(pointer, box.left, box.width),
-    y: (pointer: number) => at(pointer, box.top, box.height),
-  };
-}
-
-/** The `li` of a listed item, by its id. */
-const itemOf = (id: string) => document.querySelector<HTMLElement>(`[${SELECT_ID}="${id}"]`);
-
-/**
- * The dragged items go back into their frames: at once when the drag is given up (the browser
- * has slid the picture back), a moment after a drop – they leave the list meanwhile
- * (`leaveList`), as empty frames.
- */
-function landWhenDone() {
-  const land = () => {
-    for (const item of document.querySelectorAll('[data-lifted]'))
-      item.removeAttribute('data-lifted');
-  };
-  const end = (event: Event) => {
-    window.removeEventListener('drop', end, true);
-    window.removeEventListener('dragend', end, true);
-    if (event.type === 'drop') setTimeout(land, 700);
-    else land();
-  };
-  window.addEventListener('drop', end, true);
-  window.addEventListener('dragend', end, true);
-}
-
-/** Everything a row, a tile and a folder card share: selecting, its menu, dragging, dropping. */
-export function useItem(node: CloudNode, selection: CloudItems, nodes: readonly CloudNode[]) {
+export function useFileList(
+  nodes: readonly CloudNode[],
+  selection: CloudItems,
+  {
+    into = null,
+    draggable = true,
+    onPicked,
+  }: {
+    into?: CloudTarget | null | undefined;
+    draggable?: boolean;
+    /** Picked alone, after the details followed (the columns open a folder beside). */
+    onPicked?: ((node: CloudNode) => void) | undefined;
+  } = {},
+) {
   const ui = useCloud();
+  const [params] = useSearchParams();
+  const shownId = params.get(CLOUD_FILE_PARAM);
+  const byId = (key: unknown) => nodes.find((node) => node.id === key);
+  const editable = (node: CloudNode) => cloudAccessAtLeast(node.access, 'edit') && !node.deleted;
+  const ids = nodes.map((node) => node.id);
+
+  const drop = async (items: readonly DropItem[], target: CloudTarget) => {
+    const moved = ui.dragged();
+    if (moved.length > 0) {
+      ui.setDragged([]);
+      return ui.moveInto(moved, target);
+    }
+    // Out of another page of the app.
+    const carried = items.find((item) => item.kind === 'text' && item.types.has(NODES_DRAG));
+    if (carried?.kind === 'text') return ui.takeFrom(await carried.getText(NODES_DRAG), target);
+    droppedItems(items).then(
+      (files) => ui.upload(files, target),
+      () => ui.notify(DROP_FAILED, 'danger'),
+    );
+  };
+  const folderOf = (key: unknown) => {
+    const node = byId(key);
+    return node?.kind === 'folder' && editable(node) ? node : null;
+  };
+
+  const { dragAndDropHooks } = useDragAndDrop({
+    isDisabled: !draggable,
+    getItems: (keys) => {
+      // The picked go – one of them grabbed, else the one grabbed alone (React Aria's keys).
+      const dragged = nodes.filter((node) => keys.has(node.id) && editable(node));
+      ui.setDragged(dragged);
+      return dragged.length > 0 ? [dragItemOf(ui.workspace.id, dragged)] : [];
+    },
+    renderDragPreview: (items) => <DragPicture text={items[0]?.['text/plain'] ?? ''} />,
+    onDragEnd: (event) => {
+      // Still set: no place in this page took it – another page of the app may have.
+      if (ui.dragged().length > 0 && event.dropOperation !== 'cancel') ui.sentAway();
+      ui.setDragged([]);
+    },
+    acceptedDragTypes: 'all',
+    shouldAcceptItemDrop: (target) =>
+      !!folderOf(target.key) && !ui.dragged().some((each) => each.id === target.key),
+    getDropOperation: (target, types, allowed) => {
+      const moving = ui.dragged();
+      if (target.type === 'root') {
+        // Between the items: into the open folder – not what lies there already.
+        if (
+          !into ||
+          (moving.length > 0 && moving.every((node) => node.parentId === (into.parentId ?? null)))
+        )
+          return 'cancel';
+      }
+      const wanted = moving.length > 0 || types.has(NODES_DRAG) ? 'move' : 'copy';
+      return allowed.includes(wanted) ? wanted : (allowed[0] ?? 'cancel');
+    },
+    onItemDrop: (event) => {
+      const folder = folderOf(event.target.key);
+      if (folder) void drop(event.items, { parentId: folder.id, name: folder.name });
+    },
+    onRootDrop: (event) => {
+      if (into) void drop(event.items, into);
+    },
+  });
+
+  return {
+    ...gridSelectionProps(selection, ids),
+    onSelectionChange: (keys: Parameters<GridSelection['select']>[0]) => {
+      selection.select(keys, ids);
+      const picked = keys === 'all' ? ids : [...keys];
+      if (picked.length !== 1) return;
+      const node = byId(picked[0]);
+      if (!node) return;
+      // One file picked: its details beside (a note's by a right click). A folder's only where
+      // they stand already: it is picked, not opened. In the trash nothing has details.
+      if (!node.deleted && node.app !== 'pages' && (node.kind === 'file' || shownId))
+        ui.openFile(node.id, !!shownId);
+      onPicked?.(node);
+    },
+    onAction: (key: unknown) => {
+      const node = byId(key);
+      // Deleted things open nowhere – brought back first.
+      if (node && !node.deleted) ui.open(node);
+    },
+    dragAndDropHooks,
+  };
+}
+
+/** Its own presses: a press on a control in an item neither picks nor drags the item. */
+const OWN_PRESSES = {
+  onPointerDown: (event: PointerEvent) => event.stopPropagation(),
+  onKeyDown: (event: KeyboardEvent) => {
+    if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+  },
+};
+
+/** What a row, a tile and a column's row share: its menu, its look while picked or dropped onto. */
+export function useItem(node: CloudNode, selection: CloudItems) {
+  const ui = useCloud();
+  const queryClient = useQueryClient();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  const [over, setOver] = useState(false);
   const selected = selection.selected.has(node.id);
   // One picked (a click, ↑/↓) is the one in hand: shown, not marked as a selection of several.
   const alone = selected && selection.selected.size === 1;
   const editable = cloudAccessAtLeast(node.access, 'edit') && !node.deleted;
-  const droppable = node.kind === 'folder' && editable;
-  const accepts = (event: DragEvent) =>
-    droppable &&
-    (event.dataTransfer.types.includes('Files') ||
-      (ui.dragged().length > 0
-        ? !ui.dragged().some((each) => each.id === node.id)
-        : // Out of another page of the app.
-          carriesNodes(event.dataTransfer)));
-
+  const extensions = useShowExtensions();
+  // A file's details fetched ahead: picked, they slide in at once – not for one deleted here
+  // (the focus comes back to its row as „Löschen“ closes).
+  const ahead = () => {
+    if (node.kind === 'file' && !node.deleted && !ui.gone.has(node.id))
+      prefetchCloudNode(queryClient, ui.workspace.id, node.id);
+  };
   const props = {
-    ...selectableItemProps(node.id, selection),
+    id: node.id,
+    textValue: shownName(node, extensions),
+    [SELECT_ID]: node.id,
+    // ↑/↓ over a search's hits find the files by it (`PAGE_HIT`).
+    'data-name': '',
+    ...(editable && { dragLabel: `„${node.name}“ ziehen` }),
+    onMouseEnter: ahead,
+    onFocus: ahead,
     onContextMenu: (event: MouseEvent) => {
       if (event.defaultPrevented) return;
       event.preventDefault();
+      // On one of several picked: what they can do together.
+      if (selected && selection.selected.size > 1)
+        return selection.onSelectionMenu({ x: event.clientX, y: event.clientY });
       setMenuAt({ x: event.clientX, y: event.clientY });
     },
-    // Not while its name is a field: dragging there marks text.
-    draggable: editable && ui.renaming?.id !== node.id,
-    onDragStart: (event: DragEvent) => {
-      // One of several picked: they all go; else just this one.
-      const dragged = selected ? nodes.filter((each) => selection.selected.has(each.id)) : [node];
-      ui.setDragged(dragged);
-      // Only the files themselves are in hand, not their frames – grabbed where it was pressed,
-      // the others dragged along piled behind it.
-      const paper = event.currentTarget.querySelector<HTMLElement>('[data-paper]');
-      if (paper) {
-        const others = dragged.flatMap((each) => {
-          const other =
-            each.id === node.id
-              ? null
-              : itemOf(each.id)?.querySelector<HTMLElement>('[data-paper]');
-          return other ? [other] : [];
-        });
-        const picture = pictureOf(paper, others, dragged.length);
-        event.dataTransfer.setDragImage(
-          picture.element,
-          picture.x(event.clientX),
-          picture.y(event.clientY),
-        );
-        // After the browser has taken its picture – hidden at once, it would carry nothing.
-        setTimeout(() => {
-          picture.element.remove();
-          for (const each of dragged) itemOf(each.id)?.setAttribute('data-lifted', '');
-        });
-        landWhenDone();
-      }
-      // Moved within Cloud, pointed to from a chat's field (`useCloudDrop`).
-      event.dataTransfer.effectAllowed = 'linkMove';
-      event.dataTransfer.setData('text/plain', node.name);
-      carryNodes(event.dataTransfer, ui.workspace.id, dragged);
-    },
-    onDragEnd: (event: DragEvent) => {
-      // Still set: no place in this page took it – another page of the app may have.
-      if (ui.dragged().length > 0 && event.dataTransfer.dropEffect !== 'none') ui.sentAway();
-      ui.setDragged([]);
-    },
-    ...(droppable && {
-      onDragOver: (event: DragEvent) => {
-        if (!accepts(event)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.dataTransfer.dropEffect =
-          ui.dragged().length > 0 || carriesNodes(event.dataTransfer) ? 'move' : 'copy';
-        setOver(true);
-      },
-      onDragLeave: () => setOver(false),
-      onDrop: (event: DragEvent) => {
-        setOver(false);
-        if (!accepts(event)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const target = { parentId: node.id, name: node.name };
-        const moved = ui.dragged();
-        if (moved.length > 0) {
-          ui.setDragged([]);
-          ui.moveInto(moved, target);
-        } else if (carriesNodes(event.dataTransfer)) {
-          ui.takeFrom(event.dataTransfer.getData(NODES_DRAG), target);
-        } else {
-          droppedFiles(event.dataTransfer).then(
-            (files) => ui.upload(files, target),
-            () => ui.notify(DROP_FAILED, 'danger'),
-          );
-        }
-      },
-    }),
   };
   const menu = menuAt && (
     <ContextMenu
@@ -369,98 +302,63 @@ export function useItem(node: CloudNode, selection: CloudItems, nodes: readonly 
       onClose={() => setMenuAt(null)}
     />
   );
-  return { ui, selected, alone, over, editable, props, menu };
+  return { ui, selected, alone, editable, props, menu };
 }
 
-/** The name as the one link of the item, stretched over all of it – a field while it is renamed. */
-export function NameLink({
+/** The name – a field while it is renamed, its keys and presses its own. */
+export function NodeName({
   node,
   className,
-  onPick,
-  pick,
   lines = 1,
 }: {
   node: CloudNode;
   className?: string;
-  /** A plain click on a file makes it the one picked (`CloudItems.pickOne`). */
-  pick?: ((id: string) => void) | undefined;
   /** On a card a long name may take a second line; in rows it is cut. */
   lines?: 1 | 2;
-  /** In columns: a plain click tells which row it was; a folder then opens beside, not as the page. */
-  onPick?: (node: CloudNode) => void;
 }) {
   const ui = useCloud();
-  const queryClient = useQueryClient();
-  const link = useRef<HTMLAnchorElement>(null);
+  const at = useRef<HTMLSpanElement>(null);
   const renaming = ui.renaming?.where === 'list' && ui.renaming.id === node.id;
-  // A file's details fetched ahead: clicked, they slide in at once.
-  const ahead = () => {
-    if (node.kind === 'file') prefetchCloudNode(queryClient, ui.workspace.id, node.id);
-  };
   const extensions = useShowExtensions();
-  // Ended with Enter or Escape, the focus goes back to the name – the field it was on is gone.
+  // Ended with Enter or Escape, the focus goes back to the item – the field it was on is gone.
   const refocus = useRef(false);
   useEffect(() => {
     if (renaming || !refocus.current) return;
     refocus.current = false;
-    link.current?.focus();
+    at.current?.closest<HTMLElement>('[role="row"]')?.focus();
   }, [renaming]);
-  if (renaming) {
-    return (
-      <NodeNameInput
-        node={node}
-        className={className}
-        onDone={(hadFocus) => {
-          refocus.current = hadFocus;
-        }}
-      />
-    );
-  }
-  if (node.deleted) {
-    // Deleted things open nowhere – brought back first. ↑/↓ put the focus here all the same
-    // (`CloudPage`), as on a link's name – the next step goes on from it.
-    return (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span data-name tabIndex={-1} className="flex min-w-0 outline-none">
-          <FileName node={node} className={className} />
-        </span>
-        <RefusedMark id={node.id} />
-      </span>
-    );
-  }
   return (
-    <Link
-      ref={link}
-      to={ui.hrefOf(node)}
-      title={node.name}
-      draggable={false}
-      // ↑/↓ put the focus here (`CloudPage`).
-      data-name
-      onMouseEnter={ahead}
-      onFocus={ahead}
-      // A folder opens at a click (in columns beside); a file shows its details (`fileClicks`).
-      onClick={(event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-        onPick?.(node);
-        if (node.kind === 'file') return fileClicks(ui, node, pick).onClick(event);
-        if (onPick) event.preventDefault();
-        else if (node.kind === 'folder' && node.peek?.length) {
-          // What peeks out of it slides to its place inside (`ui.open`).
-          event.preventDefault();
-          ui.open(node);
-        }
-      }}
-      onDoubleClick={() => {
-        if (node.kind === 'file' || onPick) ui.open(node);
-      }}
-      className={cn(
-        lines === 2 ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'flex min-w-0',
-        'outline-none after:absolute after:inset-0',
-        className,
+    <span ref={at} className="contents">
+      {renaming ? (
+        <span
+          className="contents"
+          // The field's keys and presses are its own: no typing ahead, no pick, no drag.
+          onKeyDown={(event) => event.stopPropagation()}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <NodeNameInput
+            node={node}
+            className={className}
+            onDone={(hadFocus) => {
+              refocus.current = hadFocus;
+            }}
+          />
+        </span>
+      ) : (
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span
+            title={node.name}
+            className={cn(
+              lines === 2 ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'flex min-w-0',
+              className,
+            )}
+          >
+            {lines === 2 ? shownName(node, extensions) : <FileName node={node} />}
+          </span>
+          {node.deleted && <RefusedMark id={node.id} />}
+        </span>
       )}
-    >
-      {lines === 2 ? shownName(node, extensions) : <FileName node={node} />}
-    </Link>
+    </span>
   );
 }
 
@@ -658,6 +556,7 @@ function OnComputer({ node }: { node: CloudNode }) {
 /** Clicks on an agent's mark are its own: they neither pick nor open the file under it. */
 const AGENT_STILL = {
   'data-no-select': true,
+  ...OWN_PRESSES,
   onClick: (event: MouseEvent) => event.stopPropagation(),
   onDoubleClick: (event: MouseEvent) => event.stopPropagation(),
 };
@@ -767,7 +666,7 @@ export function Marks({ node }: { node: CloudNode }) {
   );
 }
 
-/** The menu (in „Papierkorb“ the way back too) at the end of a row or in a tile's corner – above the stretched link. */
+/** The menu (in „Papierkorb“ the way back too) at the end of a row or in a tile's corner – its presses its own. */
 function ItemControls({
   node,
   className,
@@ -782,7 +681,10 @@ function ItemControls({
   return (
     // `cn` does not merge: a tile's `absolute` would lose to `relative`, and the menu sat under
     // the picture, cut off.
-    <span className={cn('z-(--z-raised) flex items-center justify-end', className ?? 'relative')}>
+    <span
+      {...OWN_PRESSES}
+      className={cn('z-(--z-raised) flex items-center justify-end', className ?? 'relative')}
+    >
       {node.deleted && (
         <IconButton
           icon="history"
@@ -851,7 +753,6 @@ export const ROW_GRID: Record<BrowserMode, string> = {
 
 function FileRow({
   node,
-  nodes,
   mode,
   selection,
   note,
@@ -859,22 +760,21 @@ function FileRow({
   plain = false,
 }: {
   node: CloudNode;
-  nodes: readonly CloudNode[];
   mode: BrowserMode;
   selection: CloudItems;
   note?: string | undefined;
   aside?: ReactNode;
   plain?: boolean;
 }) {
-  const { selected, alone, over, props, menu } = useItem(node, selection, nodes);
+  const { selected, alone, props, menu } = useItem(node, selection);
   const when = node.deleted?.at ?? node.updatedAt;
   const more = Boolean(note || aside);
   return (
-    <li
+    <GridListItem
       {...props}
       className={cn(
         pageRowClass,
-        'grid gap-x-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+        'grid gap-x-3 data-focus-visible:ring-2 data-focus-visible:ring-focus',
         ROW_GRID[mode],
         // No mark: the name where the head's words are (`PLAIN_ROW_INSET`).
         plain && 'pl-2.5!',
@@ -882,24 +782,17 @@ function FileRow({
         // between: name and columns in the first, the rest under the name in the second.
         more && 'h-[4.625rem]! grid-rows-[2.25rem_2.25rem] gap-y-0.5',
         selected && (alone ? highlightedRowClass : selectedRowClass),
-        over && 'bg-selected ring-1 ring-focus',
+        'data-drop-target:bg-selected data-drop-target:ring-1 data-drop-target:ring-focus',
       )}
     >
       {/* As wide as its name, never wider than its column. */}
-      <div
-        data-grip
-        data-paper="row"
-        className={cn(
-          'flex max-w-full min-w-0 items-center gap-3 justify-self-start',
-          LIFTED_FAINT,
-        )}
-      >
+      <div className="flex max-w-full min-w-0 items-center gap-3 justify-self-start">
         {!plain && (
           <span className={rowMarkClass}>
             <RowIcon node={node} size={20} />
           </span>
         )}
-        <NameLink node={node} pick={selection.pickOne} className="text-sm text-fg" />
+        <NodeName node={node} className="text-sm text-fg" />
       </div>
       {more && (
         // Right under the name, where it starts (after its mark's 24 and the 12 after it): 4px up
@@ -916,7 +809,7 @@ function FileRow({
               {note}
             </span>
           )}
-          {aside}
+          {aside && <span {...OWN_PRESSES}>{aside}</span>}
         </span>
       )}
       <Marks node={node} />
@@ -938,7 +831,7 @@ function FileRow({
       </span>
       <ItemControls node={node} row />
       {menu}
-    </li>
+    </GridListItem>
   );
 }
 
@@ -1110,21 +1003,13 @@ export function FilePicture({ node, className }: { node: CloudNode; className?: 
   const { src, failed, onError } = usePictureRetry(
     `${API_PREFIX}${cloudPaths.thumbnail(node.id, node.versionId)}`,
   );
-  // Dragged away (`useItem`): the frame stays, the file – `data-paper`, the drag's picture – is gone.
-  const away = LIFTED_AWAY;
   // Pictures and PDFs draw theirs on first asking; everything else only once it is there.
   const may = node.thumbnail || node.fileType === 'image' || node.fileType === 'pdf';
   // A page (a note) by its words: the top of the sheet, as it reads.
   if (node.kind === 'file' && node.excerpt !== undefined && !node.deleted) {
     return (
       <span className={cn('block size-full overflow-hidden px-[10%] pt-[8%]', className)}>
-        <span
-          data-paper
-          className={cn(
-            'flex size-full flex-col gap-1.5 rounded-t-thumb bg-surface-2 px-3.5 pt-3 shadow-float',
-            away,
-          )}
-        >
+        <span className="flex size-full flex-col gap-1.5 rounded-t-thumb bg-surface-2 px-3.5 pt-3 shadow-float">
           <span className="truncate text-sm font-semibold text-fg">{pageTitle(node.name)}</span>
           <span className="line-clamp-4 text-xs leading-relaxed text-fg-muted">{node.excerpt}</span>
         </span>
@@ -1139,9 +1024,8 @@ export function FilePicture({ node, className }: { node: CloudNode; className?: 
         alt=""
         loading="lazy"
         draggable={false}
-        data-paper
         onError={onError}
-        className={cn('size-full object-cover', className, away)}
+        className={cn('size-full object-cover', className)}
       />
     ) : (
       <span className={cn('block size-full overflow-hidden px-[14%] pt-[9%]', className)}>
@@ -1150,16 +1034,15 @@ export function FilePicture({ node, className }: { node: CloudNode; className?: 
           alt=""
           loading="lazy"
           draggable={false}
-          data-paper
           onError={onError}
-          className={cn('w-full rounded-t-thumb shadow-float', away)}
+          className="w-full rounded-t-thumb shadow-float"
         />
       </span>
     );
   }
   return (
     <span className={cn('flex size-full items-center justify-center', className)}>
-      <span data-paper className={cn('flex', away)}>
+      <span className="flex">
         <FileIcon kind={node.kind} type={node.fileType} size={56} />
       </span>
     </span>
@@ -1168,33 +1051,28 @@ export function FilePicture({ node, className }: { node: CloudNode; className?: 
 
 function FileTile({
   node,
-  nodes,
   mode,
   selection,
 }: {
   node: CloudNode;
-  nodes: readonly CloudNode[];
   mode: BrowserMode;
   selection: CloudItems;
 }) {
-  const { ui, selected, alone, over, props, menu } = useItem(node, selection, nodes);
+  const { ui, selected, alone, props, menu } = useItem(node, selection);
   const fetching = ui.fetching.get(node.id);
   const when = node.deleted?.at ?? node.updatedAt;
   const folder = node.kind === 'folder';
   const meta: ReactNode = folder
     ? folderSummary(node, formatFileSize(node.sizeBytes))
     : `${mode === 'trash' ? node.deleted?.by.name : node.updatedBy.name} | ${formatRelativeTime(when)}`;
-  const name = (
-    <span className="flex min-w-0 items-center gap-1.5">
-      <NameLink node={node} pick={selection.pickOne} className="text-body font-medium text-fg" />
-      <OnComputer node={node} />
-    </span>
-  );
   // Its „…“ as a row's, plain beside the name (on the hover) – not over the picture.
   const caption = (padding: string) => (
     <div className={cn('flex min-w-0 items-center gap-1', padding)}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {name}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <NodeName node={node} className="text-body font-medium text-fg" />
+          <OnComputer node={node} />
+        </span>
         <span className="truncate text-xs text-fg-muted">{meta}</span>
       </div>
       <ItemControls
@@ -1204,49 +1082,45 @@ function FileTile({
     </div>
   );
   const frame = cn(
-    'rounded-panel group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-focus',
+    'rounded-panel group-data-focus-visible:ring-2 group-data-focus-visible:ring-focus',
     selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
-    over && 'bg-selected ring-2 ring-focus!',
+    'group-data-drop-target:bg-selected group-data-drop-target:ring-2 group-data-drop-target:ring-focus!',
   );
+  // The ring stands on the picture, not around the tile with its name.
+  const item = 'group relative flex flex-col gap-2.5 data-focus-visible:ring-0';
   if (folder) {
     // As tall as a file's tile with its name under it – the name stands in the folder instead.
     return (
-      <li {...props} className="group relative flex flex-col gap-2.5">
-        <span aria-hidden className="invisible aspect-[5/3]" />
-        <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
-          <span className="text-body font-medium">&nbsp;</span>
-          <span className="text-xs">&nbsp;</span>
-        </span>
-        {/* Where the folder lay while it is dragged away – as a file's frame, empty. */}
-        <span
-          aria-hidden
-          className="absolute inset-0 rounded-panel bg-surface-1 opacity-0 inset-ring inset-ring-hairline group-data-lifted:opacity-100"
-        />
-        {/* The name's link reaches over the whole folder: its box is the nearest placed one. */}
-        <div
-          data-flown
-          data-paper="card"
-          className={cn(
-            'absolute inset-0 isolate flex flex-col justify-end group-data-lifted:opacity-0',
-            frame,
-          )}
-        >
-          {/* Among several picked: marked as Präsentationen are. */}
-          {selected && !alone && <SelectedMark />}
-          <FolderPicture node={node} over={over} />
-          {caption('pl-3.5 pr-2 pb-3')}
-          {fetching && (
-            <span className="absolute inset-0 flex items-center justify-center">
-              <Fetching state={fetching} />
+      <GridListItem {...props} className={item}>
+        {({ isDropTarget }) => (
+          <>
+            <span aria-hidden className="invisible aspect-[5/3]" />
+            <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
+              <span className="text-body font-medium">&nbsp;</span>
+              <span className="text-xs">&nbsp;</span>
             </span>
-          )}
-        </div>
-        {menu}
-      </li>
+            <div
+              data-flown
+              className={cn('absolute inset-0 isolate flex flex-col justify-end', frame)}
+            >
+              {/* Among several picked: marked as Präsentationen are. */}
+              {selected && !alone && <SelectedMark />}
+              <FolderPicture node={node} over={!!isDropTarget} />
+              {caption('pl-3.5 pr-2 pb-3')}
+              {fetching && (
+                <span className="absolute inset-0 flex items-center justify-center">
+                  <Fetching state={fetching} />
+                </span>
+              )}
+            </div>
+            {menu}
+          </>
+        )}
+      </GridListItem>
     );
   }
   return (
-    <li {...props} className="group relative flex flex-col gap-2.5">
+    <GridListItem {...props} className={item}>
       <div
         data-flown
         className={cn(
@@ -1270,7 +1144,7 @@ function FileTile({
       </div>
       {caption('px-0.5')}
       {menu}
-    </li>
+    </GridListItem>
   );
 }
 
@@ -1278,10 +1152,10 @@ function FileTile({
 
 /**
  * An area under the open one, among its files as a folder – the area's colour, its files
- * counted, a click opens it (`lead`). Not picked, dragged or with a menu: it is no folder of Cloud,
- * its own menu stands on its page.
+ * counted, a click opens it (`areas`). Not picked, dragged or with a menu: it is no folder of
+ * Cloud, its own menu stands on its page.
  */
-export function AreaFolder({
+function AreaFolder({
   area,
   view,
   mode,
@@ -1290,28 +1164,30 @@ export function AreaFolder({
   view: 'list' | 'tiles';
   mode: BrowserMode;
 }) {
+  const navigate = useNavigate();
   const tint = areaColor(area.color);
   const files = pluralize(area.fileCount, 'Datei', 'Dateien');
   const lock = area.visibility === 'members' && (
     <Icon name="lock" size={14} className="text-fg-subtle" label="Nur für seine Personen" />
   );
   const name = (className: string) => (
-    <Link
-      to={routes.cloudArea(area.workspaceId, area.id)}
-      title={area.name}
-      draggable={false}
-      data-name
-      className={cn('flex min-w-0 outline-none after:absolute after:inset-0', className)}
-    >
+    <span title={area.name} className={cn('flex min-w-0', className)}>
       <span className="truncate">{area.name}</span>
-    </Link>
+    </span>
   );
+  const props = {
+    id: `${AREA_KEY}${area.id}`,
+    textValue: area.name,
+    'data-name': '',
+    onAction: () => void navigate(routes.cloudArea(area.workspaceId, area.id)),
+  };
   if (view === 'list') {
     return (
-      <li
+      <GridListItem
+        {...props}
         className={cn(
           pageRowClass,
-          'grid gap-x-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+          'grid gap-x-3 data-focus-visible:ring-2 data-focus-visible:ring-focus',
           ROW_GRID[mode],
         )}
       >
@@ -1331,18 +1207,21 @@ export function AreaFolder({
           {area.sizeBytes === 0 ? files : formatFileSize(area.sizeBytes)}
         </span>
         <span aria-hidden />
-      </li>
+      </GridListItem>
     );
   }
   // As a folder's tile (`FileTile`): as tall as a file's with its name, the name in the folder.
   return (
-    <li className="group relative flex flex-col gap-2.5">
+    <GridListItem
+      {...props}
+      className="group relative flex flex-col gap-2.5 data-focus-visible:ring-0"
+    >
       <span aria-hidden className="invisible aspect-[5/3]" />
       <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
         <span className="text-body font-medium">&nbsp;</span>
         <span className="text-xs">&nbsp;</span>
       </span>
-      <div className="absolute inset-0 isolate flex flex-col justify-end rounded-panel group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-focus">
+      <div className="absolute inset-0 isolate flex flex-col justify-end rounded-panel group-data-focus-visible:ring-2 group-data-focus-visible:ring-focus">
         <FolderBack peek={[]} tint={tint} over={false} />
         <div className="flex min-w-0 flex-col gap-0.5 pr-2 pb-3 pl-3.5">
           <span className="flex min-w-0 items-center gap-1.5">
@@ -1354,7 +1233,7 @@ export function AreaFolder({
           </span>
         </div>
       </div>
-    </li>
+    </GridListItem>
   );
 }
 
@@ -1368,10 +1247,11 @@ export const TILE_CARD_HEIGHT = 'h-[176px]';
 export const TILES_HEAD_ROOM = 'pt-9';
 
 /**
- * Files and folders of one list – as rows or as tiles, the same items either way: a click
- * opens a folder and shows a file's details (a double click or Enter opens it), ⌘/Shift-click
- * and a dragged box select, a right click opens the menu, dragging onto a
- * folder moves there. Folders come first (`sortNodes`), in the same grid or list as the files.
+ * Files and folders of one list – as rows or as tiles, the same items either way, picked as in
+ * the Finder (`useFileList`): a click picks (a file's details beside), ⌘/⇧-click and a box dragged
+ * over empty space pick more, a double click or Enter opens, a right click opens the menu,
+ * dragging onto a folder moves there. Folders come first (`sortNodes`), in the same grid or list
+ * as the files; the areas under the open one before them (`areas`).
  */
 export function FileBrowser({
   nodes,
@@ -1381,40 +1261,54 @@ export function FileBrowser({
   notes,
   aside,
   plain,
-  lead,
+  areas = [],
   sorting,
   headRoom = true,
+  into,
 }: BrowserProps) {
-  const first = lead?.(view === 'tiles' ? 'tiles' : 'list', selection);
+  const list = useFileList(nodes, selection, { into, draggable: mode !== 'trash' });
+  const tiles = view === 'tiles';
+  const shownAs = tiles ? 'tiles' : 'list';
+  const grid = (className: string) => (
+    <GridList
+      aria-label="Dateien"
+      layout={tiles ? 'grid' : 'stack'}
+      {...list}
+      // The areas open at a click; they are never picked.
+      disabledKeys={areas.map((area) => `${AREA_KEY}${area.id}`)}
+      disabledBehavior="selection"
+      className={className}
+    >
+      {areas.map((area) => (
+        <AreaFolder key={area.id} area={area} view={shownAs} mode={mode} />
+      ))}
+      {nodes.map((node) =>
+        tiles ? (
+          <FileTile key={node.id} node={node} mode={mode} selection={selection} />
+        ) : (
+          <FileRow
+            key={node.id}
+            node={node}
+            mode={mode}
+            selection={selection}
+            note={notes?.[node.id] || undefined}
+            aside={aside?.(node)}
+            plain={plain}
+          />
+        ),
+      )}
+    </GridList>
+  );
   return (
     <div className="flex flex-col gap-5">
-      {(nodes.length > 0 || first) &&
-        (view === 'tiles' ? (
-          <ul aria-label="Dateien" className={cn(TILE_GRID, headRoom && TILES_HEAD_ROOM)}>
-            {first}
-            {nodes.map((node) => (
-              <FileTile key={node.id} node={node} nodes={nodes} mode={mode} selection={selection} />
-            ))}
-          </ul>
+      {(nodes.length > 0 || areas.length > 0) &&
+        (tiles ? (
+          grid(cn(TILE_GRID, headRoom && TILES_HEAD_ROOM))
         ) : (
           // Its columns by the room it has – narrower beside the details' panel than the window.
           <div className="@container">
             {sorting && <FilesHeader mode={mode} sorting={sorting} plain={!!plain} />}
-            <ul aria-label="Dateien" className={pageRowsClass}>
-              {first}
-              {nodes.map((node) => (
-                <FileRow
-                  key={node.id}
-                  node={node}
-                  nodes={nodes}
-                  mode={mode}
-                  selection={selection}
-                  note={notes?.[node.id] || undefined}
-                  aside={aside?.(node)}
-                  plain={plain}
-                />
-              ))}
-            </ul>
+            {grid(pageRowsClass)}
           </div>
         ))}
     </div>

@@ -11,7 +11,6 @@ import {
 } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { cloudListQuery, useCloudList } from '@/lib/api';
-import { SELECT_ID } from '@/lib/collection-selection';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useAttachments } from '@/features/attachments';
@@ -422,14 +421,18 @@ function OpenNote({
     () => Object.fromEntries(notes.map((note) => [note.id, note.excerpt ?? ''])),
     [notes],
   );
-  // The open one is the one in hand; nothing else is picked here.
+  // The open one is the one in hand; nothing else is picked here – a click on another goes to it.
   const picked = useMemo<CloudItems>(
     () => ({
       selected: new Set([pageId]),
-      onModifiedClick: () => false,
+      select: (keys) => {
+        const next = keys === 'all' ? undefined : [...keys].find((key) => key !== pageId);
+        const note = notes.find((each) => each.id === next);
+        if (note) ui.open(note);
+      },
       onSelectionMenu: () => {},
     }),
-    [pageId],
+    [pageId, notes, ui],
   );
   // One tile of the overview's grid wide, measured before it is drawn.
   const frame = useRef<HTMLDivElement>(null);

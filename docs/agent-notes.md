@@ -794,9 +794,14 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   see, so the tree (`areaTree`, `features/cloud/lib/areas.ts` – the side bar, „Bereiche“ and the
   move dialog list by it; `canHaveAreasUnder` says whether „Neuer Unterbereich“ shows) has it at
   the top.
-- A list row starts the selection box from anywhere but its picture and name (`data-grip`,
-  `lib/marquee-select.ts`): the name's link is stretched over the row, so the grip is told by
-  position, not by the event's target. A picked row (`data-selected`) drags as a whole.
+- Cloud's file lists (rows, tiles, columns, the search's files, Notizen) are React Aria GridLists
+  picked as in the Finder (`useFileList` in `FileBrowser.tsx` on the kit's `useGridSelection`): a
+  click picks (one file: its details follow), ⌘/⇧-click adds, a double click or Enter opens –
+  folders and notes too; the whole row or tile drags (`useDragAndDrop`, one drag item carrying
+  `NODES_DRAG`), folders and the list's empty part take drops (React Aria stops drag events at
+  the list: `onRootDrop` puts them into the page's place). The selection box starts only on
+  empty space beside the items. Rows not yet on a GridList (agents, to-dos, Sender's) start it
+  from anywhere but their picture and name (`data-grip`, `lib/marquee-select.ts`).
 - A new list of things on a Cloud page gets picking (box, ⌘/Shift-click, ⌘A, Esc, ⌫, the bar, a
   right click on the picked) from the list itself, the page untouched: `usePagePicks({ ids, label,
 actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on each item, a
