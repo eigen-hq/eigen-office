@@ -1251,7 +1251,7 @@ export async function runConnectionTool(
           method: input.method,
           headers: {
             accept: 'application/json, text/*;q=0.9, */*;q=0.5',
-            'user-agent': 'Slider',
+            'user-agent': PRODUCT_NAME,
             ...(body !== undefined && { 'content-type': 'application/json' }),
             ...apiHeaders(row),
           },

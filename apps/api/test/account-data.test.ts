@@ -628,7 +628,9 @@ describe('data export (BER-145)', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/zip');
     expect(res.headers.get('cache-control')).toBe('no-store');
-    expect(res.headers.get('content-disposition')).toMatch(/attachment; filename="slider-daten-/);
+    expect(res.headers.get('content-disposition')).toMatch(
+      /attachment; filename="eigen-office-daten-/,
+    );
 
     const zip = await JSZip.loadAsync(await res.arrayBuffer());
     const read = async (name: string) => JSON.parse((await zip.file(name)?.async('string')) ?? '');

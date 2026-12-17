@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createCanvas } from '@napi-rs/canvas';
-import type { LinkPreview } from '@slider/shared';
+import { PRODUCT_NAME, type LinkPreview } from '@slider/shared';
 import type { AppDeps } from '../deps';
 import { loadImage } from '../import/load-image';
 import { dnsLookup, readBodyCapped, safeFetch, type FetchLike } from '../sources/safe-fetch';
@@ -217,7 +217,7 @@ async function readHead(deps: AppDeps, url: URL): Promise<{ html: string; final:
       headers: {
         Accept: 'text/html,application/xhtml+xml',
         'Accept-Language': 'de,en;q=0.8',
-        'User-Agent': 'Slider (link previews)',
+        'User-Agent': `${PRODUCT_NAME} (link previews)`,
       },
     },
   );
@@ -409,7 +409,7 @@ async function iconOf(deps: AppDeps, html: string, base: URL): Promise<Uint8Arra
       const { response } = await safeFetch(
         url,
         { ...network(deps), maxBytes: MAX_ICON_BYTES },
-        { headers: { Accept: 'image/*', 'User-Agent': 'Slider (link previews)' } },
+        { headers: { Accept: 'image/*', 'User-Agent': `${PRODUCT_NAME} (link previews)` } },
       );
       const type = (response.headers.get('content-type') ?? '').toLowerCase();
       if (!response.ok || type.startsWith('text/html')) {
@@ -460,7 +460,7 @@ async function pictureOf(
     const { response } = await safeFetch(
       url,
       { ...network(deps), maxBytes: MAX_IMAGE_BYTES },
-      { headers: { Accept: 'image/*', 'User-Agent': 'Slider (link previews)' } },
+      { headers: { Accept: 'image/*', 'User-Agent': `${PRODUCT_NAME} (link previews)` } },
     );
     const type = (response.headers.get('content-type') ?? '').toLowerCase();
     // An SVG may name other files and run its own parts: none is drawn here.

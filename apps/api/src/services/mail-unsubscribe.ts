@@ -1,5 +1,5 @@
 import { and, desc, eq, isNotNull } from 'drizzle-orm';
-import type { MailUnsubscribed } from '@slider/shared';
+import { PRODUCT_NAME, type MailUnsubscribed } from '@slider/shared';
 import { mailMessages, type MailUnsubscribeRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { topField } from '../mail/dkim';
@@ -66,7 +66,7 @@ async function oneClick(deps: AppDeps, url: string): Promise<boolean> {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': 'Mozilla/5.0 (compatible; Slider)',
+          'User-Agent': `Mozilla/5.0 (compatible; ${PRODUCT_NAME})`,
         },
         body: 'List-Unsubscribe=One-Click',
       },

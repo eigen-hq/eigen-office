@@ -1231,7 +1231,7 @@ async function buildExport(
   );
 
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
-  return { fileName: `slider-daten-${now.toISOString().slice(0, 10)}.zip`, bytes };
+  return { fileName: `eigen-office-daten-${now.toISOString().slice(0, 10)}.zip`, bytes };
 }
 
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;

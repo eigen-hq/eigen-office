@@ -422,7 +422,7 @@ describe('sessions', () => {
           .map((row) => row.userAgent)
           .sort();
       expect(await sessionsOf()).toHaveLength(2);
-      expect(await sessionsOf()).toContain('Slider Desktop');
+      expect(await sessionsOf()).toContain(DESKTOP_USER_AGENT);
       // Reaching 127.0.0.1 is not enough: another browser has no page cookie, a page rebound
       // to 127.0.0.1 (DNS rebinding) names its own host. The health check stays open.
       const stranger = { headers: { cookie: 'other=1' } };
@@ -487,7 +487,7 @@ describe('sessions', () => {
         await (await local.request('/api/desktop/cloud', { method: 'DELETE' })).json(),
       ).toEqual({ server: 'http://cloud.test', account: null, sync: null });
       expect(await sessionsOf()).toHaveLength(1);
-      expect(await sessionsOf()).not.toContain('Slider Desktop');
+      expect(await sessionsOf()).not.toContain(DESKTOP_USER_AGENT);
       expect(await (await local.request('/api/workspaces')).json()).toHaveLength(1);
       // Signed in again: the same account, the same workspaces.
       const again = await start();

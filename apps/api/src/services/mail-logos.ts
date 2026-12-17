@@ -1,6 +1,6 @@
 import { resolveTxt as dnsResolveTxt } from 'node:dns/promises';
 import { createCanvas } from '@napi-rs/canvas';
-import { emailDomain } from '@slider/shared';
+import { emailDomain, PRODUCT_NAME } from '@slider/shared';
 import { and, eq } from 'drizzle-orm';
 import { mailAccounts, users, workspaceMembers, workspaces } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -192,7 +192,7 @@ async function fetchCapped(
     const { response, url: final } = await safeFetch(
       url,
       { fetch: network.fetch ?? globalThis.fetch, lookup: network.lookup ?? dnsLookup, maxBytes },
-      { headers: { Accept: accept, 'User-Agent': 'Slider (sender logos)' } },
+      { headers: { Accept: accept, 'User-Agent': `${PRODUCT_NAME} (sender logos)` } },
     );
     if (!response.ok) {
       await response.body?.cancel();

@@ -163,7 +163,7 @@ async function liveSessions(deps: AppDeps, tokens: readonly string[]) {
  * The desktop app's sessions (`routes/desktop-login`): held by the app itself, outside any cookie
  * – its pages' cookie only carries a copy, so letting go of one here never ends it.
  */
-export const DESKTOP_USER_AGENT = 'Slider Desktop';
+export const DESKTOP_USER_AGENT = `${PRODUCT_NAME} Desktop`;
 
 /**
  * Writes `tokens` as the other accounts of this browser: live ones, one per account, never the

@@ -1,4 +1,5 @@
 import sanitizeHtml, { type Attributes, type IOptions } from 'sanitize-html';
+import { PRODUCT_NAME } from '@slider/shared';
 import type { AppDeps } from '../deps';
 import { dnsLookup, readBodyCapped, safeFetch } from '../sources/safe-fetch';
 
@@ -425,7 +426,7 @@ async function fetchPicture(deps: AppDeps, url: URL): Promise<Uint8Array | null>
       {
         headers: {
           Accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9',
-          'User-Agent': 'Mozilla/5.0 (compatible; Slider)',
+          'User-Agent': `Mozilla/5.0 (compatible; ${PRODUCT_NAME})`,
         },
       },
     );

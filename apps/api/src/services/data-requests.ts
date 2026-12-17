@@ -218,7 +218,10 @@ export async function exportInvites(
   );
   zip.file('einladungen.json', `${JSON.stringify(inviteEntries(rows), null, 2)}\n`);
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
-  return { fileName: `slider-daten-${deps.clock.now().toISOString().slice(0, 10)}.zip`, bytes };
+  return {
+    fileName: `eigen-office-daten-${deps.clock.now().toISOString().slice(0, 10)}.zip`,
+    bytes,
+  };
 }
 
 /** Confirmed deletion: the account (with everything `deleteAccount` covers) or the invitations. */

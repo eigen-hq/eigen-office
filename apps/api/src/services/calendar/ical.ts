@@ -789,7 +789,7 @@ export function newIcsEvent(uid: string, fields: IcsFields, now: Date): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Slider//Kalender//DE',
+    'PRODID:-//Eigen//Eigen Office Kalender//DE',
     'BEGIN:VEVENT',
     `UID:${uid}`,
     `DTSTAMP:${utcStamp(now)}`,
