@@ -95,7 +95,6 @@ import { userBirthdaySchema, userPhoneSchema } from './workspaces';
  * | GET    | /workspaces/:id/members                |                            | WorkspaceMember[]     |
  * | PATCH  | /workspaces/:id/members/:userId        | UpdateMemberInput          | WorkspaceMember       |
  * | DELETE | /workspaces/:id/members/:userId        | ?successor=<userId>        | 204 (admin+ or self)  |
- * | GET    | /workspaces/:id/members/:userId/departure | ?successor=<userId>     | MemberDeparture (admin+ or self) |
  * | GET    | /workspaces/:id/invites                |                            | WorkspaceInvite[]     |
  * | POST   | /workspaces/:id/invites                | CreateWorkspaceInviteInput | CreatedWorkspaceInvite (201) |
  * | DELETE | /workspace-invites/:inviteId           |                            | 204 (revokes)         |

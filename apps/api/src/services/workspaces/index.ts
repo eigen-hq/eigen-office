@@ -7,7 +7,7 @@
  * - `./usage`: members, decks and storage of a workspace (plain numbers)
  * - `./workspaces`: founding, listing, renaming, logo, deleting
  * - `./members`: member list, role changes, leaving and removing
- * - `./departure`: what happens to the decks of someone who goes (BER-165)
+ * - `./departure`: what happens to the old decks of someone who goes (BER-165)
  * - `./invites`: e-mail invites and links, previews, joining
  * - `./domains`: company workspaces found and joined by e-mail domain (BER-148)
  * - `./sso`: a workspace's own company login (BER-162)
@@ -36,7 +36,7 @@ export {
   updateMemberRole,
   workspacePeople,
 } from './members';
-export { deleteDeckFiles, departurePreview } from './departure';
+export { deleteDeckFiles } from './departure';
 export {
   acceptInviteById,
   createInvite,

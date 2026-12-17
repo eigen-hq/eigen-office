@@ -27,7 +27,6 @@ import {
   ROLE_LABELS,
 } from '../lib/roles';
 import { INVITE_SECTION_ID } from '../lib/invites';
-import { DepartureDecks } from './DepartureDecks';
 import { InviteForm, InviteList } from './Invites';
 
 /** Members with their roles; admins invite (first row), change roles and remove people. */
@@ -57,8 +56,8 @@ export function MembersSection({
       title="Mitglieder"
       description={
         canInvite
-          ? 'Wer in diesem Workspace Präsentationen sieht und kommentiert. Einladungen per E-Mail und Links gelten 7 Tage.'
-          : 'Wer in diesem Workspace Präsentationen sieht und kommentiert.'
+          ? 'Wer in diesem Workspace mit Dateien, Bereichen und Chats arbeitet. Einladungen per E-Mail und Links gelten 7 Tage.'
+          : 'Wer in diesem Workspace mit Dateien, Bereichen und Chats arbeitet.'
       }
     >
       {canInvite && <InviteForm workspace={workspace} onNotify={onNotify} />}
@@ -103,7 +102,7 @@ export function MembersSection({
           remove.reset();
         }}
         title={removing ? `${removing.name} entfernen?` : ''}
-        description="Die Person verliert den Zugriff auf alle Präsentationen dieses Workspace. Ihre Kommentare bleiben erhalten."
+        description="Die Person verliert den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Ihre Dateien und Nachrichten bleiben erhalten."
         confirmLabel="Entfernen"
         pending={remove.isPending}
         // In the dialog: a toast would sit behind its backdrop.
@@ -120,16 +119,7 @@ export function MembersSection({
             },
           )
         }
-      >
-        {removing && (
-          <DepartureDecks
-            workspaceId={workspace.id}
-            userId={removing.userId}
-            self={false}
-            viewerId={userId}
-          />
-        )}
-      </ConfirmDialog>
+      />
     </Section>
   );
 }

@@ -30,7 +30,6 @@ import {
   type ShowToast,
 } from '@/ui';
 import { canRenameWorkspace, isLastAdmin, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
-import { DepartureDecks } from './DepartureDecks';
 import { WorkspaceMark } from './WorkspaceMark';
 
 export function GeneralSection({
@@ -323,8 +322,8 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
           {noSuccessor
             ? 'Du bist allein in diesem Workspace. Lade jemanden ein und übergib ihn, oder lösche ihn.'
             : mustHandOver
-              ? 'Du verlierst den Zugriff auf die Präsentationen dieses Workspace. Als einziger Admin übergibst du ihn beim Verlassen an ein anderes Mitglied.'
-              : 'Du verlierst den Zugriff auf die Präsentationen dieses Workspace. Deine Kommentare bleiben hier; was mit deinen Präsentationen passiert, zeigt der nächste Schritt.'}
+              ? 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Als einziger Admin übergibst du ihn beim Verlassen an ein anderes Mitglied.'
+              : 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Deine Dateien und Nachrichten bleiben hier; deine Postfächer und eigenen To-dos hier gehen.'}
         </span>
       }
       aside={
@@ -375,15 +374,6 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
             />
           </label>
         )}
-        {confirming && (
-          <DepartureDecks
-            workspaceId={workspace.id}
-            userId={userId}
-            successor={mustHandOver ? successor?.userId : undefined}
-            self
-            viewerId={userId}
-          />
-        )}
       </ConfirmDialog>
     </Section>
   );
@@ -405,7 +395,7 @@ export function DeleteSection({ workspace }: { workspace: Workspace }) {
     <Section
       tone="danger"
       title="Workspace löschen"
-      description="Löscht den Workspace mit allen Präsentationen, Kommentaren, Aufnahmen und Einladungen. Das lässt sich nicht rückgängig machen."
+      description="Löscht den Workspace mit allen Dateien, Bereichen, Chats, Aufnahmen und Einladungen. Das lässt sich nicht rückgängig machen."
       aside={
         <Button variant="danger" icon="delete" onClick={() => setConfirming(true)}>
           Löschen
@@ -418,8 +408,8 @@ export function DeleteSection({ workspace }: { workspace: Workspace }) {
         title={`„${workspace.name}“ endgültig löschen?`}
         description={
           <>
-            Alle Präsentationen, Kommentare und Mitgliedschaften gehen verloren. Tippe zur
-            Bestätigung den Namen des Workspace ein.
+            Alle Dateien, Chats und Mitgliedschaften gehen verloren. Tippe zur Bestätigung den Namen
+            des Workspace ein.
           </>
         }
         confirmLabel="Endgültig löschen"

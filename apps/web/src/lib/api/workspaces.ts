@@ -6,7 +6,6 @@ import type {
   CreateWorkspaceInviteInput,
   JoinPreview,
   JoinResult,
-  MemberDeparture,
   UpdateWorkspaceSsoInput,
   Workspace,
   WorkspaceInvite,
@@ -260,27 +259,6 @@ export function useRemoveMember(workspaceId: string) {
     },
   });
 }
-
-/**
- * What happens to someone's reviews if they went now (BER-165): linked ones are deleted,
- * uploads pass to the workspace owner. For the warning before; `null` while nobody is asked.
- */
-export const useMemberDeparture = (
-  workspaceId: string,
-  userId: string | null,
-  successor?: string,
-) =>
-  useQuery({
-    queryKey: workspaceKeys.departure(workspaceId, userId ?? '', successor ?? null),
-    queryFn: () =>
-      api.get<MemberDeparture>(
-        `/workspaces/${workspaceId}/members/${userId ?? ''}/departure${successor ? `?successor=${encodeURIComponent(successor)}` : ''}`,
-      ),
-    enabled: userId !== null,
-    // Asked fresh each time the dialog opens: reviews come and go.
-    staleTime: 0,
-    gcTime: 0,
-  });
 
 // ── Invitations ─────────────────────────────────────────────────────────────
 

@@ -33,7 +33,6 @@ import {
   createInvite,
   deleteDeckFiles,
   deleteWorkspace,
-  departurePreview,
   deleteWorkspaceSso,
   foundWorkspace,
   getUsageDetails,
@@ -249,18 +248,6 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
         });
         return c.body(null, 204);
       })
-      /** What happens to their decks if they went now (BER-165) – asked before the `DELETE`. */
-      .get('/workspaces/:id/members/:userId/departure', viewer, async (c) =>
-        c.json(
-          await departurePreview(
-            deps.db,
-            userId(c.var.viewer),
-            c.req.param('id'),
-            c.req.param('userId'),
-            c.req.query('successor') || undefined,
-          ),
-        ),
-      )
 
       .get('/workspaces/:id/invites', viewer, async (c) =>
         c.json(await listInvites(deps, userId(c.var.viewer), c.req.param('id'))),

@@ -642,19 +642,6 @@ export const workspaceMemberSchema = z.object({
 });
 export type WorkspaceMember = z.infer<typeof workspaceMemberSchema>;
 
-/**
- * `GET /workspaces/:id/members/:userId/departure` (BER-165): what happens to someone's decks when
- * they leave or are removed – shown before they go. Linked decks are deleted (Slider reads their
- * files with the owner's accounts); uploads pass to `heir`, the workspace owner. `?successor=`
- * as on the `DELETE`.
- */
-export const memberDepartureSchema = z.object({
-  heir: z.object({ userId: z.string(), name: z.string() }).nullable(),
-  deleted: z.array(z.object({ id: z.string(), title: z.string() })),
-  transferred: z.array(z.object({ id: z.string(), title: z.string() })),
-});
-export type MemberDeparture = z.infer<typeof memberDepartureSchema>;
-
 export const updateMemberInputSchema = z.object({ role: workspaceRoleSchema });
 export type UpdateMemberInput = z.infer<typeof updateMemberInputSchema>;
 
