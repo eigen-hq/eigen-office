@@ -90,9 +90,9 @@ const ONE_LINE = {
   rest: 'flex min-w-0 flex-1 overflow-hidden',
   subject: 'min-w-0 flex-[0_1_268px] truncate pl-3',
   words: 'min-w-0 flex-1 truncate pl-3',
-  // „17. Dez 26 14:32“ (`dateTimeOf`): date and time, not „vor 3 Std.“ – right, one under the other.
-  // As wide as it (about 93px), no room left of it beyond the gap (the user, 2026-12-17).
-  time: 'w-24 shrink-0 text-right tabular-nums',
+  // „17. Dez 26 14:32“ (`dateTimeOf`): date and time, not „vor 3 Std.“ – at the column's start
+  // under its name, as every column's; as wide as it (about 93px) (the user, 2026-12-17).
+  time: 'w-24 shrink-0 tabular-nums',
   /** Before the time: the gap the row no longer has. */
   end: 'pl-3',
 } as const;
@@ -427,7 +427,7 @@ export function MailInbox({
         </span>
       </span>
       <span className="flex shrink-0 gap-2">
-        <ColumnLabel label="Datum" sort={byDate} className={cn(ONE_LINE.time, 'justify-end')} />
+        <ColumnLabel label="Datum" sort={byDate} className={ONE_LINE.time} />
         <span aria-hidden className="w-7" />
       </span>
     </ListHeader>
