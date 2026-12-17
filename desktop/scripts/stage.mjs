@@ -140,18 +140,6 @@ run(
   ['build', '--outDir', web, '--emptyOutDir'],
   path.join(repo, 'apps/web'),
 );
-// The slide editor's fonts (public/fonts/office) – no page on main uses them; should one again,
-// this stops instead of leaving them out.
-const officeFonts = path.join(web, 'fonts/office');
-if (existsSync(officeFonts)) {
-  const assets = path.join(web, 'assets');
-  const using = readdirSync(assets).filter((file) =>
-    readFileSync(path.join(assets, file), 'latin1').includes('fonts/office'),
-  );
-  if (using.length > 0) throw new Error(`fonts/office is used by ${using.join(', ')}`);
-  rmSync(officeFonts, { recursive: true });
-}
-
 // ── The start screen's logo animations, from the web app's stylesheet ──────────────────────
 run('node', [path.join(desktop, 'scripts/logo-css.mjs')], desktop);
 

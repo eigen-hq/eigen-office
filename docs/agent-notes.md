@@ -3360,9 +3360,7 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
   loads (2026-12-18: app 664 → 380 MB, DMG 168 MB; Electron ~243 MB and bun 60 MB are the
   floor): the API bundled by `bun build` into `apps/api/dist/{supervisor,server,pdf-worker}.js`
   (`service.mjs` starts `supervisor.js` when the app root has it, else the sources – the check);
-  the migrations' `.sql` + `meta/_journal.json` (drizzle reads no snapshot); the web build
-  without `fonts/office` (the slide editor's, unused on main – the stage stops if an asset names
-  it again); in `node_modules` only the packages a bundle cannot hold – PGlite (wasm and data
+  the migrations' `.sql` + `meta/_journal.json` (drizzle reads no snapshot); the web build; in `node_modules` only the packages a bundle cannot hold – PGlite (wasm and data
   beside its code), `@napi-rs/canvas` with the build machine's binary, pdf.js (legacy build,
   fonts, cmaps) – copied out of the repo's install with their dependencies, without maps, types,
   docs. A new package that loads files beside its code or is native goes into `EXTERNAL` there.

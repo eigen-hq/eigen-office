@@ -1,10 +1,8 @@
 """
 Fetches the Google Fonts Slider draws slides in besides the office fonts (BER-183): regular,
 bold, italic and bold italic of each as static TrueType files from the Google Fonts CSS API.
-Writes the TTFs into fonts/google/ (installed for the server Chrome in the Docker image) and the same
-faces as WOFF2 into apps/web/public/fonts/office/ (the live editor), and prints each font's
-entry for apps/web/src/features/viewer/editing/live/fonts.ts – hhea ascent and descent, as
-Impress lays out with them.
+Writes the TTFs into fonts/google/ (installed for the server Chrome in the Docker image) and prints
+each font's metrics – hhea ascent and descent, as Impress lays out with them.
 
 Needs fontTools with brotli (pip install fonttools brotli); run from the repository root:
 
@@ -132,7 +130,6 @@ FAMILIES = [
 FACES = [('Regular', 0, 400), ('Bold', 0, 700), ('Italic', 1, 400), ('BoldItalic', 1, 700)]
 
 TTF_DIR = Path('fonts/google')
-WOFF2_DIR = Path('apps/web/public/fonts/office')
 
 
 def fetch(url: str) -> bytes:
@@ -158,7 +155,6 @@ def faces_of(family: str) -> dict[tuple[int, int], str]:
 
 def main() -> None:
     TTF_DIR.mkdir(parents=True, exist_ok=True)
-    WOFF2_DIR.mkdir(parents=True, exist_ok=True)
     for family in FAMILIES:
         stem = family.replace(' ', '')
         urls = faces_of(family)
@@ -179,9 +175,6 @@ def main() -> None:
             if name != family:
                 raise SystemExit(f'{family} {face}: the file names its family {name!r}')
             local.write_bytes(data)
-            if not (WOFF2_DIR / f'{stem}-{face}.woff2').exists():
-                font.flavor = 'woff2'
-                font.save(WOFF2_DIR / f'{stem}-{face}.woff2')
             files.append(f'{stem}-{face}')
             if metrics is None:
                 metrics = (font['head'].unitsPerEm, font['hhea'].ascent, -font['hhea'].descent)
