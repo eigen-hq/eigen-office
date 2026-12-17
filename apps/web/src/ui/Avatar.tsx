@@ -102,7 +102,8 @@ export function Avatar({
             }
             draggable={false}
           />
-          <AvatarFallback>{initials(author.name)}</AvatarFallback>
+          {/* Beside the name it stands for: not read out again. */}
+          <AvatarFallback aria-hidden>{initials(author.name)}</AvatarFallback>
         </>
       )}
       {children}

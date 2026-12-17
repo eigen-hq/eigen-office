@@ -161,10 +161,11 @@ describe('CallProvider', () => {
     expect(screen.getByRole('button', { name: 'Auflegen' })).toBeTruthy();
     // „Hinzufügen“: a new agent first, marked on open; then the members not in the call.
     fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    // By their names: a member's row also holds the avatar's initials, hidden from screen readers.
     await waitFor(() =>
-      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-        'Neuer Agent',
-        'Ben Wolf',
+      expect(screen.getAllByRole('menuitem')).toEqual([
+        screen.getByRole('menuitem', { name: 'Neuer Agent' }),
+        screen.getByRole('menuitem', { name: 'Ben Wolf' }),
       ]),
     );
     expect(document.activeElement?.textContent).toBe('Neuer Agent');
