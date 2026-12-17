@@ -3,13 +3,13 @@ import { PRODUCT_NAME } from '@slider/shared';
 import { cn } from './cn';
 import type { LogoAnimation } from './logo-animations';
 
-const WORD = PRODUCT_NAME;
 /** The letters' `--i` runs 0–5 whatever the word's length, so the logo animations keep their timing. */
 const LETTER_SPREAD = 5;
 
 /**
- * Eigen's mark alone, `width` px wide (the word mark's is 24): three blocks, as on the website, in
- * the platform's console and at the top of a side bar (`SuiteLogo`), in the text's colour. Its
+ * Eigen's mark alone, `width` px wide (the word mark's is 22): three blocks, as on the website, in
+ * the platform's console, at the top of a side bar (`SuiteLogo`) and before every app's name (Cloud
+ * and Sender have no marks of their own), in the text's colour. Its
  * parts carry the names the logo animations (index.css) move: the long bar on top `front`, the
  * block under it `bubble`, the corner piece `back`.
  */
@@ -38,15 +38,18 @@ export function LogoMark({ width = 24, className }: { width?: number; className?
 }
 
 /**
- * The product's word mark – „Eigen Office“, where no one app is meant (an app's own is `CloudLogo`,
- * `SenderLogo`): the mark beside the word.
+ * A word mark: Eigen's mark beside a word – „Eigen Office“ where no one app is meant, else the app's
+ * name (`AppLogo`: „Cloud“, „Sender“).
  */
 export function Logo({
+  word = PRODUCT_NAME,
   className,
   withText = true,
   animation,
   onAnimationEnd,
 }: {
+  /** The word beside the mark; the product's name by default. */
+  word?: string;
   className?: string;
   withText?: boolean;
   /** Plays once; `onAnimationEnd` fires when the whole animation is over. */
@@ -68,13 +71,13 @@ export function Logo({
       {withText && (
         <span className="text-lg font-semibold tracking-tight" data-logo-part="text">
           {/* One box per letter so they can move on their own; read out as one word. */}
-          <span className="sr-only">{WORD}</span>
-          {[...WORD].map((letter, i) => (
+          <span className="sr-only">{word}</span>
+          {[...word].map((letter, i) => (
             <span
               key={i}
               aria-hidden
               className="inline-block"
-              style={{ '--i': (i * LETTER_SPREAD) / (WORD.length - 1) } as CSSProperties}
+              style={{ '--i': (i * LETTER_SPREAD) / Math.max(word.length - 1, 1) } as CSSProperties}
             >
               {/* A space alone in an inline-block collapses. */}
               {letter === ' ' ? ' ' : letter}

@@ -101,7 +101,7 @@ const DESKTOP_KEY = 'slider.installed';
  * app reached anyway opens outside – a window of its own (`windowForApp`), from the desktop app
  * in the browser (`inBrowser` in desktop/).
  * Everywhere else `null`, one moves between the apps freely: in a browser tab, in the web app
- * installed (there is one, Cloud – `showAppIcon`), in the phone's app, and in Cloud's desktop
+ * installed (there is one, Cloud – `cloud.webmanifest`), in the phone's app, and in Cloud's desktop
  * app, whose window shows every app's pages in its tabs (`cloudDesktop.tabs`, `guest` in
  * desktop/cloud/main.mjs): home gives the other app a tab, a tab goes there itself.
  */
@@ -138,34 +138,6 @@ export function windowForApp(app: AppId): { go: (to: string) => void; close: () 
   opened.opener = null;
   opened.name = handOverName();
   return { go: (to) => opened.location.replace(to), close: () => opened.close() };
-}
-
-/**
- * Each app's tab icon in `public/` (the mark on nothing). After a new picture bump `?v=` here.
- */
-const APP_TAB_ICONS: Record<AppId, string> = {
-  cloud: '/cloud-favicon.svg',
-  sender: '/sender-favicon.svg',
-};
-
-/**
- * The tab wears the icon of the app one is in. What installs stays the same on every page: there
- * is one web app, Cloud with every app in it – `index.html` names its manifest and its tile
- * (`cloud.webmanifest`, `cloud-touch-icon.png`), so „Installieren“, „Zum Dock hinzufügen“ and the
- * home screen always take Cloud. The apps one by one are desktop apps only (`desktopApp`).
- */
-export function showAppIcon(app: AppId): void {
-  const href = APP_TAB_ICONS[app];
-  for (const icon of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) {
-    if (icon.getAttribute('href') === href) continue;
-    // A new element, not a changed address: Safari (and others now and then) keep the tab's icon
-    // when only `href` changes – a link put in anew is read anew.
-    const fresh = document.createElement('link');
-    fresh.rel = icon.rel;
-    fresh.type = 'image/svg+xml';
-    fresh.href = href;
-    icon.replaceWith(fresh);
-  }
 }
 
 /** The tab's title for the app: a page's „… | Slider“ ends in the app's name instead. */

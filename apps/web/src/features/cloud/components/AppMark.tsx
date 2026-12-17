@@ -1,12 +1,16 @@
+import { Icon } from '@/ui';
 import solverMark from '../assets/solver-mark.svg';
-import { CloudMark, SenderMark } from './AppSwitcher';
 
 /** Every app of the account – those that are there, and the one to come. */
 export type AppName = 'cloud' | 'sender' | 'solver';
 
-/** An app's mark, `width` px wide – wherever a setting or a row says which app it is for. */
+/**
+ * An app's sign, `width` px wide – wherever a setting, a row or the app switcher says which app it
+ * is for. Cloud and Sender carry Eigen's mark as their logo (`AppLogo`); here, beside their name,
+ * an icon of what they hold tells them apart: the cloud, the speech bubble.
+ */
 export function AppMark({ app, width = 18 }: { app: AppName; width?: number }) {
-  if (app === 'cloud') return <CloudMark width={width} />;
-  if (app === 'sender') return <SenderMark width={width} />;
+  if (app === 'cloud') return <Icon name="cloud" size={width} />;
+  if (app === 'sender') return <Icon name="chatBubble" size={width} />;
   return <img src={solverMark} alt="" width={width} height={(width * 89) / 96} draggable={false} />;
 }

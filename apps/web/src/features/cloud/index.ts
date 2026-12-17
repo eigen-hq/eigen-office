@@ -2,8 +2,6 @@
 export {
   AppLogo,
   AppSwitcher,
-  CloudLogo,
-  SenderLogo,
   SuiteLogo,
   suiteApps,
   useOpenApp,

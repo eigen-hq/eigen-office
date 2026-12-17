@@ -5,7 +5,7 @@ import { useCloudPublic } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { formatDay, formatFileSize, formatRelativeTime } from '@/lib/format';
 import { Button, cn, Icon, TextLink, pageRowClass, rowMarkClass } from '@/ui';
-import { CloudLogo } from './components/AppSwitcher';
+import { AppLogo } from './components/AppSwitcher';
 import { FileIcon } from './components/FileIcon';
 
 type PublicNode = CloudPublic['node'];
@@ -132,7 +132,7 @@ export function Component() {
     <div className="dot-grid flex min-h-full flex-col">
       <title>{data ? `${data.root.name} | Cloud` : 'Cloud'}</title>
       <header className="flex h-[60px] shrink-0 items-center justify-between px-4">
-        <CloudLogo />
+        <AppLogo app="cloud" />
         {data && (
           <p className="text-body text-fg-subtle max-sm:hidden">
             Geteilt von {data.sharedBy} | {data.workspaceName}

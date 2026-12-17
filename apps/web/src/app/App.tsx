@@ -4,22 +4,12 @@ import { RouterProvider } from 'react-router/dom';
 import { CallProvider } from '@/features/calls';
 import { followAccountSwitches } from '@/lib/api';
 import { Toaster } from '@/ui';
-import { appOfPath, showAppIcon } from '@/lib/apps';
 import { createQueryClient } from './query-client';
 import { router } from './router';
 
 const queryClient = createQueryClient();
 // Another tab switched accounts or signed out: this one follows.
 followAccountSwitches();
-
-// The tab wears the icon of the page's app (`index.html` names Cloud's). The pages between the
-// apps say theirs.
-const showPageApp = (pathname: string) => {
-  const app = appOfPath(pathname);
-  if (app) showAppIcon(app);
-};
-showPageApp(router.state.location.pathname);
-router.subscribe((state) => showPageApp(state.location.pathname));
 
 const navigate = (to: string) => void router.navigate(to);
 

@@ -8,8 +8,8 @@ import {
 } from 'react';
 import { Link, useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
-import { rememberApp, showAppIcon, useCurrentApp, usePageApp } from '@/lib/apps';
-import { AppSwitcher, DateButton, CloudLogo, SenderLogo, SuiteLogo } from '@/features/cloud';
+import { rememberApp, useCurrentApp, usePageApp } from '@/lib/apps';
+import { AppLogo as AppWordMark, AppSwitcher, DateButton, SuiteLogo } from '@/features/cloud';
 import {
   AccountMenu,
   OnlineMembers,
@@ -32,7 +32,7 @@ const HOME_LINK = { to: routes.home(), label: 'Startseite' };
 /**
  * The app's logo with its menu of the apps (`AppSwitcher`) – in the header, and where Cloud and
  * Sender have no header (wide), at the top of their side bar (`SideBarHead`). Wherever it stands it
- * remembers the app one is in and shows its icon.
+ * remembers the app one is in.
  */
 export function AppLogo({
   logoLink = HOME_LINK,
@@ -46,15 +46,14 @@ export function AppLogo({
   row?: boolean;
 }) {
   const location = useLocation();
-  // The same header for every app of the account: in Cloud the logo is Cloud's and leads to
-  // its start; the chevron beside it switches between the apps.
+  // The same header for every app of the account: in Cloud the logo is Eigen's mark and „Cloud“
+  // and leads to its start; the chevron beside it switches between the apps.
   const app = useCurrentApp();
   // Settings, usage and the like keep the app one came from: remembered while in one.
   const pageApp = usePageApp();
   useEffect(() => {
     if (pageApp) rememberApp(pageApp);
   }, [pageApp]);
-  useEffect(() => showAppIcon(app), [app]);
   const workspace = useActiveWorkspace();
   // `run` remounts the logo, so a click mid-animation starts the next one from scratch.
   const [logoAnimation, setLogoAnimation] = useState<{ name?: LogoAnimation; run: number }>({
@@ -96,7 +95,7 @@ export function AppLogo({
             aria-label="Cloud | Dateien"
             className="flex h-9 shrink-0 items-center hover:opacity-80"
           >
-            <CloudLogo className={word} />
+            <AppWordMark app="cloud" className={word} />
           </Link>
         ) : (
           <Link
@@ -117,10 +116,8 @@ export function AppLogo({
       logo={
         !logoSwitches ? undefined : row || folded ? (
           <SuiteLogo app={app} folded={folded} />
-        ) : app === 'cloud' ? (
-          <CloudLogo className={word} />
         ) : (
-          <SenderLogo className={word} />
+          <AppWordMark app={app} className={word} />
         )
       }
     />

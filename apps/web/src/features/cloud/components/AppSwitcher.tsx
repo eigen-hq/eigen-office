@@ -4,53 +4,8 @@ import { HeaderPopover } from '@/features/workspaces';
 import { BRAND_NAME } from '@slider/shared';
 import { APP_NAMES, desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
 import { routes } from '@/lib/routes';
-import { Badge, Button, cn, Icon, LogoMark, MenuHeading, MenuItem } from '@/ui';
-import cloudMark from '../assets/cloud-mark.svg';
-import senderMark from '../assets/sender-mark.svg';
-
-/**
- * Cloud's mark, `width` px wide. It is the cloud (the brand's
- * „Cloud Mark“); the two boxes are the family's mark and stand on the website only.
- */
-export function CloudMark({ width = 24 }: { width?: number }) {
-  return (
-    <img src={cloudMark} alt="" width={width} height={(width * 188) / 212} draggable={false} />
-  );
-}
-
-/** Cloud's word mark: the mark beside the word. */
-export function CloudLogo({ className }: { className?: string }) {
-  return (
-    <span className={cn('inline-flex items-center gap-1.5 text-fg', className)}>
-      <CloudMark />
-      <span className="text-lg font-semibold tracking-tight">Cloud</span>
-    </span>
-  );
-}
-
-/**
- * Sender's mark (two speech bubbles: a message, and one with reactions stacked on it) and word
- * mark, built like Cloud's.
- */
-export function SenderMark({ width = 24 }: { width?: number }) {
-  return (
-    <img src={senderMark} alt="" width={width} height={(width * 158) / 173} draggable={false} />
-  );
-}
-
-export function SenderLogo({ className }: { className?: string }) {
-  return (
-    <span className={cn('inline-flex items-center gap-1.5 text-fg', className)}>
-      <SenderMark />
-      <span className="text-lg font-semibold tracking-tight">Sender</span>
-    </span>
-  );
-}
-
-/** Eigen's mark: three blocks, as on the website and in the platform's console (`ui/Logo`). */
-export function EigenMark({ size = 24 }: { size?: number }) {
-  return <LogoMark width={size} />;
-}
+import { Badge, Button, cn, Icon, Logo, LogoMark, MenuHeading, MenuItem } from '@/ui';
+import { AppMark } from './AppMark';
 
 /**
  * A side bar's first row, as the console's (the user, 2026-12-16): Eigen's mark, „Eigen“, a stroke
@@ -59,7 +14,7 @@ export function EigenMark({ size = 24 }: { size?: number }) {
 export function SuiteLogo({ app, folded = false }: { app: AppId; folded?: boolean }) {
   return (
     <span className="inline-flex items-center gap-3 text-fg">
-      <EigenMark size={22} />
+      <LogoMark width={22} />
       {!folded && (
         <>
           <span className="text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
@@ -72,10 +27,12 @@ export function SuiteLogo({ app, folded = false }: { app: AppId; folded?: boolea
   );
 }
 
-/** An app's word mark – top left on its pages and on the pages between the apps that lead to it. */
+/**
+ * An app's word mark – top left on its pages and on the pages between the apps that lead to it:
+ * Eigen's mark beside the app's name (Cloud and Sender have no marks of their own).
+ */
 export function AppLogo({ app, className }: { app: AppId; className?: string }) {
-  if (app === 'cloud') return <CloudLogo className={className} />;
-  return <SenderLogo className={className} />;
+  return <Logo word={APP_NAMES[app]} className={className} />;
 }
 
 export interface AppEntry {
@@ -100,7 +57,7 @@ export function suiteApps(workspaceId: string): AppEntry[] {
       id: 'cloud',
       name: 'Cloud',
       note: 'Dateien',
-      mark: mark(<CloudMark width={22} />),
+      mark: mark(<AppMark app="cloud" width={20} />),
       to: routes.cloudApp(workspaceId),
       stage: 'Beta',
     },
@@ -108,7 +65,7 @@ export function suiteApps(workspaceId: string): AppEntry[] {
       id: 'sender',
       name: 'Sender',
       note: 'Nachrichten',
-      mark: mark(<SenderMark width={22} />),
+      mark: mark(<AppMark app="sender" width={20} />),
       to: routes.messages(workspaceId),
       stage: 'Beta',
     },
