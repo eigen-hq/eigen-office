@@ -4,13 +4,11 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * End-to-end suite: the API (dev login, fresh PGlite data folder) and the Vite dev server on
- * their own ports, so a running `bun run dev` (5173/8787) is never touched. The server Chrome draws
- * every slide, so the editor opens on every deck – its frames after each edit (`18-flicker`), two
- * editors at once.
+ * their own ports, so a running `bun run dev` (5173/8787) is never touched.
  *
  *   bun run e2e                 # all specs
  *   bun run e2e:bundle          # the same specs against the production build, served by the API
- *                               # (plus what needs its service worker: `12-offline`, `19-editor-offline`)
+ *                               # (plus what needs it: `08-bundle`)
  *   E2E_SHOTS=1 bun run e2e     # plus full-page screenshots (folder: E2E_SHOTS_DIR)
  *
  * Bundle mode (`E2E_BUNDLE=1`) runs no Vite: it builds apps/web, and the API serves apps/web/dist
@@ -68,7 +66,7 @@ export default defineConfig({
         `mkdir -p "${dataDir}"`,
         ...(BUNDLE ? ['bun run --cwd apps/web vite build --logLevel warn'] : []),
         // Its request log (stdout) in the data folder: a second person signs in by the mail's link
-        // logged there (`18-flicker`). Warnings and errors (stderr) show up in the test output.
+        // logged there. Warnings and errors (stderr) show up in the test output.
         `bun apps/api/src/server.ts > "${dataDir}/api.log"`,
       ].join(' && '),
       cwd: repoRoot,

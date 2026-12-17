@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, shot, test } from '../support';
 
-// Leaving a diagram's editor sends its last save as the page goes (a fetch the browser may cut).
+// Leaving a page sends its last save as the page goes (a fetch the browser may cut).
 test.use({ allowConsoleErrors: [/ERR_NETWORK_IO_SUSPENDED/] });
 
 // To the end of the line: ⌘→ on a Mac, End elsewhere (CI runs on Linux, where ⌘→ does nothing).
@@ -23,23 +23,16 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     return ((await made.json()) as { node: { id: string } }).node.id;
   };
   const sub = await upload('Protokolle.md', '# Protokolle\n\nAlles von den Treffen.\n');
-  const seeded = (await (
-    await page.request.post('/api/diagrams', {
-      data: {
-        workspaceId: workspace!.id,
-        title: 'Ablauf',
-        diagram: {
-          format: 'slider-diagram',
-          version: 1,
-          nodes: [
-            { id: 'ask', shape: 'rounded', x: 0, y: 0, width: 160, height: 56, text: 'Anfrage' },
-            { id: 'offer', shape: 'pill', x: 260, y: 0, width: 160, height: 56, text: 'Angebot' },
-          ],
-          edges: [{ id: 'e1', from: 'ask', to: 'offer', label: 'passt' }],
-        },
-      },
-    })
-  ).json()) as { id: string };
+  // A diagram lying in Cloud as a file: on a page it shows as that file.
+  const diagram = await page.request.post(
+    `/api/workspaces/${workspace!.id}/cloud/files?name=${encodeURIComponent('Ablauf.diagram')}`,
+    {
+      data: JSON.stringify({ format: 'slider-diagram', version: 1, nodes: [], edges: [] }),
+      headers: { 'Content-Type': 'application/octet-stream' },
+    },
+  );
+  expect(diagram.status()).toBe(201);
+  const seeded = ((await diagram.json()) as { node: { id: string } }).node;
   const FILE = [
     '# Willkommen im Team',
     '',
@@ -112,9 +105,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.getByRole('textbox', { name: 'Titel' })).toHaveCount(0);
   // A flowchart in a ```mermaid block is drawn in the page.
   await expect(page.getByRole('img', { name: 'Diagramm' })).toContainText('Passt?');
-  // A diagram from Cloud, its link alone on a line, drawn where it stands.
+  // A diagram from Cloud, its link alone on a line, shows as its file where it stands.
   const embeds = page.locator('.page-diagram-embed');
-  await expect(embeds.first()).toContainText('Angebot');
+  await expect(embeds.first()).toContainText('Ablauf');
   await shot(page, 'page-read');
   // Its own search in the row under the title: each word's places marked, the one one is on
   // stronger; ↵ / ⇧↵ step, Esc clears.
@@ -192,7 +185,6 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // A block picked whole; a click into the text after it puts the caret there at once.
   await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
   await page.locator('.page-diagram').click();
-  await expect(page.getByRole('button', { name: 'In Diagramm umwandeln' })).toBeVisible();
   await body.getByText('Ende', { exact: true }).click();
   await page.keyboard.press(LINE_END);
   await page.keyboard.type(' – ergänzt');
@@ -305,89 +297,11 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await page.reload();
   await expect(body).toContainText('Neuer Abschnitt');
 
-  // In „Ansehen“ a click on the diagram opens it in its editor; closing it comes back.
-  await embeds.first().click();
-  await expect(page).toHaveURL(new RegExp(`/diagramm/${seeded.id}`));
-  await page.getByRole('button', { name: 'Diagramm schließen' }).click();
+  // In „Ansehen“ a click on the diagram's name opens it as a file of Cloud's; back comes back.
+  await embeds.first().getByRole('link', { name: 'Ablauf öffnen' }).click();
+  await expect(page).toHaveURL(new RegExp(seeded.id));
+  await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/seite/${id}`));
-  // „Schreiben“: the Mermaid flowchart turns into a diagram of its own; „/Diagramm“ makes a new
-  // one under the line and opens it to be drawn.
-  await tools.getByRole('radio', { name: 'Schreiben', exact: true }).click();
-  await page.locator('.page-diagram').click();
-  await page.getByRole('button', { name: 'In Diagramm umwandeln' }).click();
-  await expect(embeds).toHaveCount(2);
-  await expect(page.locator('.page-diagram')).toHaveCount(0);
-  await body.getByText('Neuer Abschnitt', { exact: true }).click();
-  await page.keyboard.press(LINE_END);
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('/diagramm');
-  await expect(page.getByRole('option', { name: 'Diagramm' })).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/diagramm\//);
-  await expect(page.getByText('Wähle unten eine Form')).toBeVisible();
-
-  // The editor: a box drawn with its tool, the next pulled out of its port, the AI asked – its
-  // change one step to undo. Saved as it is drawn.
-  const drawnId = new URL(page.url()).pathname.split('/').at(-1)!;
-  type Drawn = { diagram: { nodes: { id: string; text: string }[]; edges: unknown[] } };
-  const drawing = async () =>
-    ((await (await page.request.get(`/api/diagrams/${drawnId}`)).json()) as Drawn).diagram;
-  await page.keyboard.press('r');
-  await page.mouse.move(420, 320);
-  await page.mouse.down();
-  await page.mouse.move(600, 400, { steps: 6 });
-  await page.mouse.up();
-  await page.keyboard.type('Gezeichnet');
-  await page.keyboard.press('Escape');
-  const box = page.locator('.react-flow__node').filter({ hasText: 'Gezeichnet' });
-  await box.hover();
-  const port = (await box.locator('.dg-port[data-side="right"]').boundingBox())!;
-  await page.mouse.move(port.x + port.width / 2, port.y + port.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(port.x + 220, port.y + 10, { steps: 8 });
-  await page.mouse.up();
-  await page.keyboard.type('Neue Box');
-  await page.keyboard.press('Escape');
-  await expect
-    .poll(async () => {
-      const now = await drawing();
-      return [now.nodes.map((each) => each.text).sort(), now.edges.length];
-    })
-    .toEqual([['Gezeichnet', 'Neue Box'], 1]);
-  await page.route(/\/api\/diagrams\/[^/]+\/ask$/, (route) =>
-    route.fulfill({
-      json: {
-        changes: [{ type: 'add_box', id: 'archiv', text: 'Archiv', shape: 'cylinder' }],
-        tidy: false,
-        note: 'Archiv ergänzt.',
-      },
-    }),
-  );
-  await page.getByRole('button', { name: 'Mit KI ändern' }).click();
-  await page.getByRole('textbox', { name: 'Was soll sich ändern?' }).fill('Ein Archiv dazu');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.react-flow__node').filter({ hasText: 'Archiv' })).toBeVisible();
-  await expect
-    .poll(async () => (await drawing()).nodes.some((each) => each.id === 'archiv'))
-    .toBe(true);
-  await shot(page, 'diagram-editor');
-  await page.keyboard.press('Escape');
-  await page.locator('.react-flow__pane').click({ position: { x: 900, y: 120 } });
-  await page.keyboard.press('ControlOrMeta+z');
-  await expect
-    .poll(async () => (await drawing()).nodes.some((each) => each.id === 'archiv'))
-    .toBe(false);
-  // Closed, the page shows it as drawn, under the line it was made on.
-  await page.getByRole('button', { name: 'Diagramm schließen' }).click();
-  await expect(page).toHaveURL(new RegExp(`/seite/${id}`));
-  await expect(embeds).toHaveCount(3);
-  await expect(embeds.filter({ hasText: 'Gezeichnet' })).toBeVisible();
-  await shot(page, 'page-diagrams');
-  const withDiagrams = await lines();
-  expect(withDiagrams.filter((line) => line.endsWith('.diagram]]'))).toHaveLength(3);
-  expect(withDiagrams.findIndex((line) => line.includes(`[[file:${drawnId}|`))).toBeGreaterThan(
-    withDiagrams.indexOf('# Neuer Abschnitt'),
-  );
   await page.reload();
   // A page named in the text leads to it, read first.
   await body.getByRole('link', { name: 'Protokolle', exact: true }).click();
@@ -477,18 +391,6 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.getByText('Startseite', { exact: true })).toHaveCount(0);
   expect(await labels()).toEqual(standing);
   await shot(page, 'area-files');
-  // „Neu“ › „Neues Diagramm“ makes one here and opens it; closed, it lies among the files.
-  await page.getByRole('button', { name: 'Neu', exact: true }).first().click();
-  await page.getByRole('menuitem', { name: 'Neues Diagramm' }).click();
-  await expect(page).toHaveURL(/\/diagramm\//);
-  await expect(page.getByText('Wähle unten eine Form')).toBeVisible();
-  await page.getByRole('button', { name: 'Diagramm schließen' }).click();
-  await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien(\?|$)/);
-  await page.getByText('Neues Diagramm', { exact: true }).dblclick();
-  await expect(page).toHaveURL(/\/diagramm\//);
-  await page.getByRole('button', { name: 'Diagramm schließen' }).click();
-  await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien(\?|$)/);
-
   // „Notizen“: one's own pages, quickly written – the field over them makes one (its first line
   // the title) and opens it to write on; „/Seite“ makes a page from it, linked where it was typed.
   await page.getByRole('link', { name: 'Notizen', exact: true }).click();

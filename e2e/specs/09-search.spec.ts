@@ -1,71 +1,29 @@
-import { expect, sampleDeckFile, shot, test, uploadSampleDeck } from '../support';
+import { expect, shot, test } from '../support';
 
-test('the search finds slide text and opens the review at that slide (BER-175), the library its contents too, Cloud’s header search what is typed fast, ⌘K’s panel a typed command over any field, areas, a presentation file opened in Slider, the deck’s own commands, the agent’s toast, Abmelden, a click on a file its details', async ({
+test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a typed command over any field and finds areas, pages and chats, the agent’s toast, Abmelden, a click on a file its details', async ({
   page,
 }) => {
-  const deck = await uploadSampleDeck(page);
-  // For ⌘K: an area, and a presentation lying in Cloud as a file.
-  const area = await page.request.post(`/api/workspaces/${deck.workspaceId}/cloud/areas`, {
+  const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
+    id: string;
+  }[];
+  const workspaceId = workspace!.id;
+  // For ⌘K: an area.
+  const area = await page.request.post(`/api/workspaces/${workspaceId}/cloud/areas`, {
     data: { name: 'Vertrieb Nord', color: 'blue' },
   });
   expect(area.status()).toBe(201);
   const areaId = ((await area.json()) as { id: string }).id;
-  const presentation = await page.request.post(
-    `/api/workspaces/${deck.workspaceId}/cloud/files?name=${encodeURIComponent('Quartalszahlen.odp')}`,
-    { headers: { 'content-type': 'application/octet-stream' }, data: sampleDeckFile().buffer },
-  );
-  expect(presentation.status()).toBe(201);
   // And for ⌘K's search as Cloud's: a page found by what it says, a channel by its name.
   const note = await page.request.post(
-    `/api/workspaces/${deck.workspaceId}/cloud/files?name=${encodeURIComponent('Notiz.md')}`,
+    `/api/workspaces/${workspaceId}/cloud/files?name=${encodeURIComponent('Notiz.md')}`,
     { data: 'Treffen am Leuchtturm im Hafen.', headers: { 'Content-Type': 'text/markdown' } },
   );
   expect(note.status()).toBe(201);
-  const channel = await page.request.post(`/api/workspaces/${deck.workspaceId}/sender/channels`, {
+  const channel = await page.request.post(`/api/workspaces/${workspaceId}/sender/channels`, {
     data: { areaId, name: 'Leuchtturm' },
   });
   expect(channel.status()).toBe(201);
   const channelId = ((await channel.json()) as { id: string }).id;
-  await page.goto('/slider');
-  await expect(page.getByRole('heading', { level: 1, name: /Präsentationen/ })).toBeVisible();
-
-  // Not in the title "slider-demo" – on the agenda (slide 2) and slide 3, "Umsatz nach Region".
-  // By default only names are searched: nothing.
-  const search = page.getByRole('searchbox', { name: 'Präsentationen durchsuchen' });
-  await search.fill('nach region');
-  await expect(page.getByText('slider-demo')).toHaveCount(0);
-  // With slides and comments switched on, the deck shows with where it matched.
-  await page.getByRole('button', { name: 'Auch Folien und Kommentare durchsuchen' }).click();
-  await expect(search).toBeFocused();
-  const link = page.locator(`a[href*="/d/${deck.id}?slide="]`);
-  await expect(link).toBeVisible();
-  const card = page.locator(`[data-select-id="${deck.id}"]`);
-  await expect(card.getByRole('paragraph')).toContainText('Folie 2:');
-  await expect(card.getByRole('paragraph')).toContainText('1 weiterer Treffer');
-  await expect(card.locator('mark')).toHaveText('nach Region');
-  await shot(page, 'search-content');
-
-  // The library searches the same way: ⌘F (the page's own field), names by default, the button adds the contents –
-  // here the Office font a Slider font stands in for.
-  await page.getByRole('link', { name: 'Bibliothek' }).click();
-  await page.getByRole('radio', { name: /^Schriften/ }).click();
-  const library = page.getByRole('searchbox', { name: 'Bibliothek durchsuchen' });
-  await page.keyboard.press('ControlOrMeta+f');
-  await expect(library).toBeFocused();
-  await library.fill('calibri');
-  await expect(page.getByText('Carlito')).toHaveCount(0);
-  await page
-    .getByRole('button', { name: 'Auch ersetzte Schriften und Herkunft durchsuchen' })
-    .click();
-  await expect(page.getByText('Carlito').first()).toBeVisible();
-  await shot(page, 'library-search-content');
-  await page.goBack();
-
-  await page.getByRole('searchbox', { name: 'Präsentationen durchsuchen' }).fill('nach region');
-  await page.getByRole('button', { name: 'Auch Folien und Kommentare durchsuchen' }).click();
-  await link.click();
-  await expect(page).toHaveURL(new RegExp(`/d/${deck.id}\\?slide=`));
-  await expect(page.getByRole('heading', { level: 1, name: 'slider-demo' })).toBeVisible();
 
   // Cloud's search – the whole app's, ⇧⌘F – opens its page at once, typed into in its head; it
   // keeps every letter typed fast – the address follows after (it lagged, and „Bericht“ became
@@ -130,28 +88,6 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   await panel.getByRole('option', { name: /^#leuchtturm/ }).click();
   await expect(page).toHaveURL(new RegExp(`/bereich/${areaId}/chat/${channelId}`));
   await expect(panel).toBeHidden();
-  // A presentation among the files opens in Slider, made a presentation as Cloud's „Öffnen“ does.
-  await page.keyboard.press('ControlOrMeta+k');
-  await page.keyboard.type('quartalszahlen');
-  await expect(panel.getByRole('option', { name: /Quartalszahlen/ })).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/d\/[^/?]+/);
-  await expect(panel).toBeHidden();
-
-  // An open presentation lends its pill's commands: „Referentenansicht“ runs from ⌘K.
-  await page.goto(`/d/${deck.id}`);
-  await expect(page.getByRole('heading', { level: 1, name: 'slider-demo' })).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+k');
-  await expect(panel).toBeVisible();
-  await expect(panel.getByText('Präsentation', { exact: true })).toBeVisible();
-  await expect(panel.getByRole('option', { name: /^Präsentieren/ })).toBeVisible();
-  await page.keyboard.type('referentenansicht');
-  await page.keyboard.press('Enter');
-  const presenter = page.getByRole('dialog', { name: /^Referentenansicht/ });
-  await expect(presenter).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(presenter).toBeHidden();
-
   // Given to the AI and closed before its agent is there: the page stays, a toast says it with
   // „Öffnen“. (No AI here: the order is answered as the server would, a moment later.)
   await page.goto('/konto');
@@ -185,13 +121,13 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   await page.unroute('**/cloud/agents');
 
   // One click on a file picks it and shows its details – never a toast, never opening; a file
-  // Slider does not open offers the download there, and Enter downloads it, as the Finder opens.
+  // the app does not open offers the download there, and Enter downloads it, as the Finder opens.
   const uploaded = await page.request.post(
-    `/api/workspaces/${deck.workspaceId}/cloud/files?name=${encodeURIComponent('Vision.key')}`,
+    `/api/workspaces/${workspaceId}/cloud/files?name=${encodeURIComponent('Vision.key')}`,
     { headers: { 'content-type': 'application/octet-stream' }, data: Buffer.from('keynote') },
   );
   expect(uploaded.status()).toBe(201);
-  await page.goto(`/w/${deck.workspaceId}/dateien/meine`);
+  await page.goto(`/w/${workspaceId}/dateien/meine`);
   // Come to it from another page of Cloud: one Esc still ends details and pick together.
   await page.getByRole('link', { name: 'Entwürfe' }).click();
   await page.getByRole('link', { name: 'Dateien', exact: true }).click();
@@ -215,7 +151,7 @@ test('the search finds slide text and opens the review at that slide (BER-175), 
   await expect(details).toHaveCount(0);
   await expect(page.locator('li[data-selected]')).toHaveCount(0);
   // Deleted right after the click, before its details came: they never ask for it (no 404).
-  // „X löschen?“ asks first, as for presentations.
+  // „X löschen?“ asks first, as everywhere.
   await key.click();
   await page.keyboard.press('Delete');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
