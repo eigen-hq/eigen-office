@@ -48,8 +48,8 @@ import type { MailViewState } from '../../hooks/useMailView';
 /**
  * „Zeilen“ (`/einstellungen` › Post): a mail's height in the page's rows – 36px each, 2px between
  * (as a note's two, `FileBrowser`). The first holds the picture (24px, as every row's mark) with
- * name and subject beside it, the rows under it the words, as many lines as fit. `!` because
- * `cn` merges nothing (design-system §1.4).
+ * the name beside it in its middle, as time and menu; the rows under it subject and words, as many
+ * lines as fit. `!` because `cn` merges nothing (design-system §1.4).
  */
 const LINE_HEIGHTS: Record<MailLines, string> = {
   1: 'h-9! py-0!',
@@ -416,7 +416,9 @@ export function MailInbox({ view }: { view: MailViewState }) {
               // The open one: a list's picked row (`surface-2`).
               className={cn(
                 'relative',
-                'px-3!',
+                // The picture as near the edge as a mark in the side bar, the menu as near the
+                // other (the user, 2026-12-17).
+                'pr-1! pl-1.5!',
                 // Several lines: avatar, time and menu stand in the first, by the name.
                 LINE_HEIGHTS[look.lines],
                 open && 'bg-surface-2',
@@ -453,7 +455,9 @@ export function MailInbox({ view }: { view: MailViewState }) {
                     aria-current={open ? 'page' : undefined}
                     className={cn(
                       'outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset',
-                      look.lines === 1 ? 'inline-block max-w-48 truncate align-top' : 'leading-5',
+                      look.lines === 1
+                        ? 'inline-block max-w-48 truncate align-top'
+                        : 'inline-block h-9 max-w-full truncate align-top leading-9',
                       unread && 'font-semibold',
                     )}
                   >
@@ -480,10 +484,10 @@ export function MailInbox({ view }: { view: MailViewState }) {
               subtitle={
                 look.lines === 1 ? undefined : (
                   <>
-                    {/* Name (20px) and subject (16px): the picture's 36px. A group's subject is
-                        its name: its words start right under it. */}
+                    {/* The name alone in the first row; subject (16px) and words in the next,
+                        2px down as a row. A group's subject is its name: its words start there. */}
                     {!group && (
-                      <span className={cn('block truncate leading-4', subjectClass)}>
+                      <span className={cn('mt-0.5 block truncate leading-4', subjectClass)}>
                         {thread.subject}
                       </span>
                     )}
@@ -493,8 +497,8 @@ export function MailInbox({ view }: { view: MailViewState }) {
                         'leading-4 whitespace-normal',
                         group
                           ? look.lines === 2
-                            ? 'line-clamp-2'
-                            : 'line-clamp-4'
+                            ? 'mt-0.5 line-clamp-2'
+                            : 'mt-0.5 line-clamp-4'
                           : cn('mt-1', WORD_LINES[look.lines]),
                         snippetClass,
                       )}
@@ -519,7 +523,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
                   <span className="max-sm:sr-only">
                     <Unread count={thread.unread} />
                   </span>
-                  <Menu label={`Aktionen für „${name}“`} actions={actions} />
+                  <Menu label={`Aktionen für „${name}“`} actions={actions} triggerSize="compact" />
                 </span>
               }
             />
