@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import type { MailPerson } from '@slider/shared';
 import type { MailRecipients } from '@/lib/api';
-import { cn, Icon } from '@/ui';
+import { Button, cn, Icon } from '@/ui';
 import { AddressField } from './AddressField';
 
 const named = (addresses: string[], names: ReadonlyMap<string, string>) =>
@@ -37,12 +37,14 @@ export function ReplyRecipients({
     const { to, cc, bcc } = recipients;
     return (
       <div className="flex min-w-0 items-center gap-3 px-1">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          weight="normal"
           aria-expanded={false}
           title="Empfänger bearbeiten"
           onClick={() => onOpenChange(true)}
-          className="group flex h-9 min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-fg-muted"
+          className="group h-9 min-w-0 flex-1 justify-start gap-1.5 px-0 text-left text-xs text-fg-muted"
         >
           <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
           <span className="min-w-0 truncate">
@@ -72,7 +74,7 @@ export function ReplyRecipients({
             size={16}
             className="shrink-0 text-fg-subtle opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
           />
-        </button>
+        </Button>
         {aside}
       </div>
     );
@@ -100,16 +102,18 @@ export function ReplyRecipients({
   return (
     <div className="flex flex-col gap-0.5">
       <div className="flex min-w-0 items-center gap-3 px-1">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          weight="normal"
           aria-expanded
           onClick={() => onOpenChange(false)}
-          className="flex h-9 min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-fg-muted"
+          className="h-9 min-w-0 flex-1 justify-start gap-1.5 px-0 text-left text-xs text-fg-muted"
         >
           <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
           Empfänger
           <Icon name="expandLess" size={16} className="shrink-0 text-fg-subtle" />
-        </button>
+        </Button>
         {aside}
       </div>
       <div className="glass relative rounded-panel shadow-none! after:pointer-events-none after:absolute after:inset-0 after:rounded-panel after:ring-hairline">

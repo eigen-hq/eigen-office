@@ -30,6 +30,7 @@ import {
   Kbd,
   ReturnKey,
   Select,
+  TextField,
 } from '@/ui';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
@@ -104,8 +105,9 @@ function Row({
   );
 }
 
+/** shadcn's input bare: the row draws the line, its word labels it. */
 const FIELD =
-  'h-11 w-full min-w-0 bg-transparent text-body text-fg outline-none placeholder:text-fg-subtle';
+  'h-11 w-full min-w-0 rounded-none border-0 bg-transparent px-0 text-body text-fg shadow-none outline-none placeholder:text-fg-subtle focus-visible:ring-0 md:text-body dark:bg-transparent';
 
 /**
  * A new mail, written in the page where an opened one stands (beside the list, or as the page):
@@ -491,13 +493,16 @@ export function MailCompose() {
             onKeyDown={onFieldKey}
           />
           {!copies && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              tone="subtle"
+              weight="normal"
               onClick={() => setCopies(true)}
-              className="mt-2 shrink-0 self-start rounded-chip px-1.5 py-1 text-body text-fg-subtle"
+              className="mt-2 shrink-0 self-start px-1.5 text-body"
             >
               Cc/Bcc
-            </button>
+            </Button>
           )}
         </Row>
         {copies && (
@@ -525,9 +530,9 @@ export function MailCompose() {
           </>
         )}
         <Row label="Betreff" htmlFor={ids.subject}>
-          <input
+          <TextField
             id={ids.subject}
-            type="text"
+            aria-label="Betreff"
             value={subject}
             maxLength={500}
             onChange={(event) => {
@@ -535,7 +540,8 @@ export function MailCompose() {
               keep({ subject: event.target.value });
             }}
             onKeyDown={onFieldKey}
-            className={FIELD}
+            className="w-full min-w-0"
+            inputClassName={FIELD}
           />
         </Row>
         {((forward && forwarded && forwarded.attachments.length > 0) ||

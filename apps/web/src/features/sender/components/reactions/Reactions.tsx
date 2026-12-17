@@ -1,6 +1,6 @@
 import { COMMENT_REACTIONS, type CommentReactionKind } from '@slider/shared';
 import { useState, type CSSProperties, type MouseEvent } from 'react';
-import { cn } from '@/ui';
+import { Button, cn } from '@/ui';
 import type { ReactionState } from './reaction-state';
 import { REACTION_COLORS, REACTION_LABELS } from './reaction-labels';
 import { ReactionGlyph } from './ReactionGlyph';
@@ -46,9 +46,10 @@ export function ReactionChipsOf({
         const names = authors.map((author) => author.name).join(', ');
         const picked = mine === kind;
         return (
-          <button
+          <Button
             key={kind}
-            type="button"
+            variant="ghost"
+            size="sm"
             aria-pressed={picked}
             aria-label={`${label}${authors.length > 0 ? ` (${authors.length})` : ''}`}
             title={names ? `${label}: ${names}` : label}
@@ -79,7 +80,7 @@ export function ReactionChipsOf({
                 {authors.length}
               </span>
             )}
-          </button>
+          </Button>
         );
       })}
     </div>

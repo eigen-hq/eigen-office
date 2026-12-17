@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MAX_MAILBOX_LABEL, mailboxDefaultLabel, type MailAccount } from '@slider/shared';
 import { useRenameMailAccount } from '@/lib/api';
-import { cn } from '@/ui';
+import { cn, TextField } from '@/ui';
 import { useSender } from '../../hooks/useSender';
 
 /**
@@ -51,7 +51,7 @@ export function MailboxNameInput({
   };
 
   return (
-    <input
+    <TextField
       ref={ref}
       value={name}
       onChange={(event) => setName(event.target.value)}
@@ -72,9 +72,11 @@ export function MailboxNameInput({
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={mailboxDefaultLabel(account)}
       aria-label="Name des Postfachs"
-      className={cn(
-        '-mx-1 min-w-0 rounded-badge bg-surface-1 px-1 text-fg [font:inherit]',
-        'ring-2 ring-focus outline-none',
+      // Where the name stood: no box of its own beside the ring (shadcn's input bare).
+      className="contents"
+      inputClassName={cn(
+        '-mx-1 h-auto w-full min-w-0 rounded-badge border-0 bg-surface-1 px-1 py-0 text-[length:inherit] font-[inherit] leading-[inherit] text-fg shadow-none md:text-[length:inherit] dark:bg-surface-1',
+        'ring-2 ring-focus outline-none focus-visible:ring-2 focus-visible:ring-focus',
         className,
       )}
     />

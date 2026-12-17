@@ -65,15 +65,16 @@ function NewDirect() {
           <ul aria-label="Dabei" className="flex flex-wrap gap-1.5">
             {picked.map((person) => (
               <li key={person.id}>
-                <button
-                  type="button"
+                <Button
+                  variant="soft"
+                  size="xs"
                   onClick={() => toggle(person)}
                   aria-label={`${person.name} herausnehmen`}
-                  className="flex h-7 items-center gap-1.5 rounded-full bg-hover pr-2.5 pl-1 text-xs text-fg"
+                  className="h-7 gap-1.5 rounded-full pr-2.5 pl-1"
                 >
                   <Avatar author={person} size={20} nativeTitle={false} />
                   {person.name}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

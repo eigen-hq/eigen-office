@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { SenderScheduled } from '@slider/shared';
-import { ConfirmDialog, Icon } from '@/ui';
+import { ConfirmDialog, Icon, TextLink } from '@/ui';
 import { whenPlanned } from '../lib/later';
 import { markupPlain } from '../lib/markup';
 
-const LINK =
-  'shrink-0 rounded-chip px-1.5 py-0.5 font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary';
+const LINK = 'shrink-0 rounded-chip px-1.5 py-0.5 font-semibold text-primary';
 
 /** Now, anew each minute – „heute“ turns into „morgen“ while the page stands. */
 function useMinute() {
@@ -88,17 +87,17 @@ export function ScheduledLines({
               </span>
               {one.state !== 'sending' && (
                 <span className="flex shrink-0 items-center">
-                  <button type="button" className={LINK} onClick={() => onSendNow(one)}>
+                  <TextLink className={LINK} onClick={() => onSendNow(one)}>
                     {failed ? 'Erneut senden' : 'Jetzt senden'}
-                  </button>
+                  </TextLink>
                   {own && (
-                    <button type="button" className={LINK} onClick={() => onEdit(one)}>
+                    <TextLink className={LINK} onClick={() => onEdit(one)}>
                       Bearbeiten
-                    </button>
+                    </TextLink>
                   )}
-                  <button type="button" className={LINK} onClick={() => setDeleting(one)}>
+                  <TextLink className={LINK} onClick={() => setDeleting(one)}>
                     Löschen
-                  </button>
+                  </TextLink>
                 </span>
               )}
             </li>

@@ -11,7 +11,7 @@ import {
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
 import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
-import { cn, EmptyState, IconButton, SidePanel } from '@/ui';
+import { Button, cn, EmptyState, IconButton, SidePanel } from '@/ui';
 import { useSender } from '../hooks/useSender';
 import { PersonProfile } from './PersonProfile';
 import { overlayOpen } from '@/lib/overlays';
@@ -71,18 +71,16 @@ export function ProfileButton({
 }) {
   const { shown, toggle } = useShownProfile();
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="2xs"
       aria-label={`Profil von ${name}`}
       aria-pressed={shown?.kind === kind && shown.id === id}
       onClick={() => toggle(kind, id)}
-      className={cn(
-        'flex shrink-0 rounded-control hover:opacity-80 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
-        className,
-      )}
+      className={cn('flex h-auto shrink-0 rounded-control p-0 hover:opacity-80', className)}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 

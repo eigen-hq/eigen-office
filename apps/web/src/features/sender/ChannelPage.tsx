@@ -51,6 +51,7 @@ import {
   Icon,
   IconButton,
   Menu,
+  TextField,
   type MenuAction,
 } from '@/ui';
 import { AddPeople } from './components/AddPeople';
@@ -87,7 +88,7 @@ function InlineField({
 }) {
   const [text, setText] = useState(value);
   return (
-    <input
+    <TextField
       aria-label={label}
       autoFocus
       value={text}
@@ -104,7 +105,12 @@ function InlineField({
           onDone(null);
         }
       }}
-      className={`-mx-1.5 w-full rounded-chip bg-hover px-1.5 outline-none focus-visible:ring-1 focus-visible:ring-focus ${className}`}
+      // No box of its own (shadcn's input bare): the header's words, typed into where they stand.
+      className="contents"
+      inputClassName={cn(
+        '-mx-1.5 h-auto w-full rounded-chip border-0 bg-hover px-1.5 py-0 text-[length:inherit] shadow-none focus-visible:ring-1 focus-visible:ring-focus md:text-[length:inherit] dark:bg-hover',
+        className,
+      )}
     />
   );
 }

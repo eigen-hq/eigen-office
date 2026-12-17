@@ -32,6 +32,7 @@ import {
   RowList,
   rowMarkClass,
   selectedRowClass,
+  TextLink,
   useDebounced,
   type MenuAction,
 } from '@/ui';
@@ -198,13 +199,9 @@ function ListEnd({
       {failed && (
         <p className="py-3 text-center text-xs text-fg-subtle">
           Ältere Mails ließen sich nicht laden.{' '}
-          <button
-            type="button"
-            className="font-medium text-fg-muted underline-offset-2"
-            onClick={() => setFailed(false)}
-          >
+          <TextLink weight="medium" tone="muted" onClick={() => setFailed(false)}>
             Erneut versuchen
-          </button>
+          </TextLink>
         </p>
       )}
     </div>

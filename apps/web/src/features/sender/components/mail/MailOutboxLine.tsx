@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MailOutbox } from '@slider/shared';
-import { Icon } from '@/ui';
+import { Icon, TextLink } from '@/ui';
 import { whenItGoes } from '../../lib/mail-address';
 
 /** Now, anew each second while `on` – for a countdown. */
@@ -14,8 +14,7 @@ function useNow(on: boolean) {
   return now;
 }
 
-const LINK =
-  'rounded-chip px-1.5 py-0.5 font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary';
+const LINK = 'rounded-chip px-1.5 py-0.5 font-semibold text-primary';
 
 /**
  * A mail written here that is not out yet, under its sender: waiting („Im Postausgang, geht in
@@ -40,12 +39,12 @@ export function MailOutboxLine({
       >
         <Icon name="error" size={16} className="shrink-0" />
         <span className="min-w-0">Nicht gesendet{outbox.error ? `: ${outbox.error}` : ''}</span>
-        <button type="button" className={LINK} onClick={onSendAgain}>
+        <TextLink className={LINK} onClick={onSendAgain}>
           Erneut senden
-        </button>
-        <button type="button" className={LINK} onClick={onTakeBack}>
+        </TextLink>
+        <TextLink className={LINK} onClick={onTakeBack}>
           Bearbeiten
-        </button>
+        </TextLink>
       </p>
     );
   }
@@ -59,9 +58,9 @@ export function MailOutboxLine({
           <span className="tabular-nums">
             Im Postausgang, geht {whenItGoes(outbox.at, now)} raus
           </span>
-          <button type="button" className={LINK} onClick={onTakeBack}>
+          <TextLink className={LINK} onClick={onTakeBack}>
             Rückgängig
-          </button>
+          </TextLink>
         </>
       )}
     </p>

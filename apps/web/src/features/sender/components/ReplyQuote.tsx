@@ -1,6 +1,6 @@
 import type { SenderReplyQuote } from '@slider/shared';
 import { DELETED_ACCOUNT_NAME } from '@slider/shared';
-import { cn } from '@/ui';
+import { cn, TextLink } from '@/ui';
 import { markupPlain } from '../lib/markup';
 
 /**
@@ -31,9 +31,8 @@ export function ReplyQuote({
     className,
   );
   return onShow ? (
-    <button
-      type="button"
-      className={cn(look, '')}
+    <TextLink
+      className={look}
       title="Nachricht zeigen"
       onClick={(event) => {
         event.stopPropagation();
@@ -41,7 +40,7 @@ export function ReplyQuote({
       }}
     >
       {body}
-    </button>
+    </TextLink>
   ) : (
     <div className={look}>{body}</div>
   );

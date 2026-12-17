@@ -49,6 +49,7 @@ import {
   Icon,
   IconButton,
   Menu,
+  TextLink,
   Toggle,
   type MenuAction,
 } from '@/ui';
@@ -173,14 +174,15 @@ function MailText({ text }: { text: string }) {
       </p>
       {fresh && quoted && (
         <>
-          <button
-            type="button"
+          <TextLink
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="rounded-chip px-1 text-xs text-fg-muted focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            tone="muted"
+            size="xs"
+            className="rounded-chip px-1"
           >
             {open ? 'Zitat ausblenden' : 'Zitat zeigen'}
-          </button>
+          </TextLink>
           {open && (
             <p className="w-full border-l-2 border-hairline-strong pl-3 text-caption whitespace-pre-wrap text-fg-muted select-text [overflow-wrap:anywhere]">
               <LinkedText text={quoted} />

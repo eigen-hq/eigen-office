@@ -15,7 +15,7 @@ import { isPending } from '@/lib/api';
 import { isModEnter } from '@/lib/keyboard';
 import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
-import { Avatar, Badge, Button, cn, Icon, IconButton, useCopyToClipboard } from '@/ui';
+import { Avatar, Badge, Button, cn, Icon, IconButton, TextLink, useCopyToClipboard } from '@/ui';
 import { dayKey, dayOf, stampOf, timeOf } from '../lib/time';
 import { markupTrim } from '../lib/markup';
 import { MessageText, type NamedAgent } from './MessageText';
@@ -167,16 +167,17 @@ function Tools({
     >
       {reaction &&
         reactionMenuActions(reaction).map((action) => (
-          <button
+          <Button
             key={action.label}
-            type="button"
+            variant="ghost"
+            size="2xs"
             aria-label={action.label}
             title={action.label}
-            className="grid size-6 place-items-center rounded-control"
+            className="grid size-6 place-items-center rounded-control p-0"
             onClick={action.onSelect}
           >
             {action.icon}
-          </button>
+          </Button>
         ))}
       {onReply && (
         <IconButton
@@ -564,23 +565,15 @@ export function MessageList({
             <p role="alert" className="flex flex-wrap items-center gap-x-2 text-xs text-danger">
               <Icon name="error" size={14} className="shrink-0" />
               <span>{notSent ? `Nicht gesendet: ${notSent}` : 'Nicht gesendet'}</span>
-              <button
-                type="button"
-                className="font-medium text-fg underline-offset-2"
-                onClick={() => onRetry?.(message)}
-              >
+              <TextLink weight="medium" className="text-fg" onClick={() => onRetry?.(message)}>
                 Erneut senden
-              </button>
+              </TextLink>
               <span aria-hidden className="text-fg-subtle">
                 |
               </span>
-              <button
-                type="button"
-                className="font-medium text-fg underline-offset-2"
-                onClick={() => onDiscard?.(message)}
-              >
+              <TextLink weight="medium" className="text-fg" onClick={() => onDiscard?.(message)}>
                 Löschen
-              </button>
+              </TextLink>
             </p>
           )}
           {!head && tools(false)}
