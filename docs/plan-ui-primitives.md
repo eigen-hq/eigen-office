@@ -10,7 +10,12 @@ Entschieden nach dem, was eine Büro-Suite braucht, nicht danach, was der heutig
 (der Nutzer, 2026-12-17). Die Verträge unten (`dialog[open]`-Proben u. a.) sind Notlösungen,
 die beim Umstieg ohnehin durch richtigen Zustand ersetzt werden.
 
-- **Kein shadcn.** Vorlagen zum Kopieren, die wir sofort auf unseren Look umbauen würden.
+- **shadcn auf React Aria** (Nachtrag, der Nutzer am selben Tag: „versuch alles erstmal auf die
+  base components zu ändern“, Basis „shadcn auf React Aria“): shadcns Komponenten (Preset Nova,
+  `components.json`, Dateien unter `ui/shadcn/`) mit **shadcns Standard-Look** – Farben, Radien,
+  Abstände wie geliefert. Unsere Abstände, Radien, Glas besprechen wir erst danach. Die
+  `ui/`-Fassaden behalten Namen und Props. Icons: eine Familie, Material Symbols Rounded als
+  Umriss (`ui/icon-symbols.ts`).
 - **Nicht Base UI.** Modern und schlank, für eine schlichte App die richtige Wahl. Aber ihm fehlt,
   was diese App ausmacht: kein Kalender/Datumsfeld, keine Farbauswahl, kein Baum, keine Tabelle,
   kein Drag & Drop für Sammlungen.
@@ -26,7 +31,7 @@ Was die App davon braucht (Dateien unter `features/`): Kalender (Monatsraster, D
 Farben 18, Drag & Drop 50, Kacheln/Listen mit Auswahl 14, Werkzeugleisten (FormatBar). Das
 alles ist heute selbst gebaut.
 
-**Zielbild:** `ui/` bleibt unsere Schicht – gleiche Namen, unser Look, unsere Animationen –,
+**Zielbild:** `ui/` bleibt unsere Schicht – gleiche Namen, vorerst shadcns Look –,
 aber jede Überlagerung, jede Auswahl-Sammlung und jedes Eingabe-Steuerelement ist darin eine
 gestylte React-Aria-Komponente. Kein eigener Fokus-/Tastatur-/Dismiss-Code mehr (`useDismiss`,
 `useFocusLoop`, `tabStep`, eigene `menu-position`-Rechnung). Was offen ist, fragt man einen
@@ -95,6 +100,12 @@ Aria ebenso.
 | 5 | `Select` → Select/ComboBox; `SegmentedControl` → ToggleButtonGroup/RadioGroup bzw. Tabs | Eingaben einheitlich |
 | 6 | Sammlungen: Dateien-Kacheln/-Liste, Aufgaben, Mails → GridList/Table mit Auswahl und Drag & Drop; Ordner → Tree | eigene Auswahl- und DnD-Logik weg |
 | 7 | Kalender → Calendar/RangeCalendar, Datumsfelder → DatePicker; Farben → ColorPicker/ColorSwatchPicker; FormatBar → Toolbar | Datum und Farbe barrierefrei |
+
+Stand der Umsetzung: Schritt 1 fertig (`lib/overlays.ts`). Button, IconButton, SegmentedControl,
+TextField, Toggle, Badge, Kbd, Divider tragen shadcns Klassen, sind aber noch unsere Bauteile
+(nur umgefärbt); Tooltip, Select, Menü, Popover, Toast werden auf React Aria bzw. sonner
+umgestellt. Der Dialog kommt zuletzt: solange er ein natives `<dialog>` (oberste Ebene, Rest
+inert) ist, portalen React-Aria-Overlays in ihn (`UNSTABLE_portalContainer`).
 
 Bleiben eigen, weil sie Gestaltung sind und kein Verhalten: `SidePanel` (Seite weicht aus,
 Schließ-Animation), die Panels in der Seite selbst (in einem React-Aria-Popover ohne Portal bzw.
