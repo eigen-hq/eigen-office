@@ -353,8 +353,8 @@ async function tellNewAdmins(
       subject: `Du bist jetzt Admin von „${workspaceName}“`,
       heading: `Du bist jetzt Admin von „${workspaceName}“`,
       intro: unused
-        ? `Das Konto von ${name} wurde gelöscht, weil es lange nicht genutzt wurde. Du warst am längsten dabei und bist jetzt Admin des Workspace; die hochgeladenen Präsentationen von ${name} dort gehören jetzt dir, die verknüpften wurden gelöscht.`
-        : `${name} hat das Konto gelöscht und dich als neuen Admin des Workspace bestimmt. Die hochgeladenen Präsentationen von ${name} dort gehören jetzt dir, die verknüpften wurden gelöscht.`,
+        ? `Das Konto von ${name} wurde gelöscht, weil es lange nicht genutzt wurde. Du warst am längsten dabei und bist jetzt Admin des Workspace.`
+        : `${name} hat das Konto gelöscht und dich als neuen Admin des Workspace bestimmt.`,
       button: 'Workspace öffnen',
       outro: `Kam das unerwartet? Frag bei der Person nach oder wende dich an den Betreiber dieser ${PRODUCT_COMPOUND}-Instanz.`,
     });

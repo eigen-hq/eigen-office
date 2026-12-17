@@ -1246,14 +1246,8 @@ const safeName = (name: string) =>
 const README = `Deine Daten aus ${PRODUCT_NAME}
 
 konto.json            Profil (dein Bild in profilbild.jpg), Anmeldewege, Passkeys, KI-Apps, Sitzungen, Workspaces, Verbindungen, Bereiche, Angepinntes (in der Cloud und im Sender), Favoriten, zuletzt Geöffnetes, Unterhaltungen im Sender, Wörter für Workspaces
-praesentationen.json  Präsentationen, die dir gehören; die Originaldateien liegen in praesentationen/
-kommentare.json       Kommentare und Antworten, die du geschrieben hast – in allen Präsentationen
-reaktionen.json       Deine Reaktionen auf Kommentare und KI-Antworten (up = Daumen hoch, down = Daumen runter, neutral = egal)
-aufnahmen.json        Sprach- und Videoaufnahmen (mit Abschrift) sowie Bilder zu deinen Kommentaren, deine Probedurchläufe (Dateien in aufnahmen/)
 einladungen.json      Einladungen in Workspaces an deine Adresse
-ki-auftraege.json     Was du die KI an Präsentationen hast ändern lassen
 agenten.json          Deine Agenten in der Cloud: ihre Chats und was sie geschrieben haben; was du Agenten anderer geschrieben hast
-bearbeitungen.json    Deine Bearbeitungsschritte in Präsentationen
 woerterbuch.json      Wörter, die du der Rechtschreibprüfung beigebracht hast
 gemerkt.json          Was auf all deinen Geräten gleich bleibt: der Agent neben einer Mail, ausgeblendete Kalender
 dateien.json          Deine eigenen Dateien und Ordner in der Cloud; die Dateien selbst lädst du dort herunter
@@ -1261,12 +1255,21 @@ nachrichten.json      Deine Nachrichten im Sender (nicht die der anderen)
 entwuerfe.json        Was du geschrieben und noch nicht abgeschickt hast – in Unterhaltungen, an Agenten, als Mail
 geplant.json          Nachrichten, die du (oder dein Agent) für später geplant hast und die noch nicht gesendet sind
 anrufe.json           Anrufe, in denen du warst: wann, mit wem, was du gesagt hast, und die Notizen danach
-dokumente.json        Deine Kommentare in Textdokumenten und PDFs, deine Reaktionen, KI-Aufträge dort, was du in PDFs ausgefüllt hast; Unterschriften in unterschriften/
 todos.json            Deine eigenen Aufgaben und die, die du in Bereichen angelegt hast
 meilensteine.json     Deine eigenen Meilensteine
 kalender.json         Deine eigenen Kalender (dein privater und die du angelegt hast, die Namen der Kalender deiner Postfächer) mit ihren Terminen und die Termine, die du in Kalendern von Bereichen angelegt hast; Termine aus Postfächern bleiben beim Anbieter
 mail.json             Deine Postfächer (Adresse, Server – ohne Anmeldedaten), die hier gelesenen und geschriebenen Mails (Text und gestaltete Fassung, Empfänger mit Bcc, was noch im Postausgang liegt) mit dem, was die KI dazu notiert hat; Anhänge und Bilder der Mails und Dateien, die an noch nicht gesendeten Mails hängen, in mail/
 mail-regeln.json      Deine Regeln für Absender: blockiert (landet in Spam) oder vertraut (nie in Spam)
+
+Aus Präsentationen, Textdokumenten und PDFs früherer Versionen (leer, wenn du dort nichts hattest):
+
+praesentationen.json  Präsentationen, die dir gehören; die Originaldateien liegen in praesentationen/
+kommentare.json       Kommentare und Antworten, die du in Präsentationen geschrieben hast
+reaktionen.json       Deine Reaktionen auf Kommentare und KI-Antworten (up = Daumen hoch, down = Daumen runter, neutral = egal)
+aufnahmen.json        Sprach- und Videoaufnahmen (mit Abschrift) sowie Bilder zu deinen Kommentaren, deine Probedurchläufe (Dateien in aufnahmen/)
+ki-auftraege.json     Was du die KI an Präsentationen hast ändern lassen
+bearbeitungen.json    Deine Bearbeitungsschritte in Präsentationen
+dokumente.json        Deine Kommentare in Textdokumenten und PDFs, deine Reaktionen, KI-Aufträge dort, was du in PDFs ausgefüllt hast; Unterschriften in unterschriften/
 
 Zugangsdaten (Tokens, Passkey-Schlüssel) sind aus Sicherheitsgründen nicht enthalten.
 `;
