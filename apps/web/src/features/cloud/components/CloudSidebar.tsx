@@ -705,6 +705,8 @@ function HomeWithNew() {
   const actions = useCloudNewActions();
   const { open, show, close, triggerRef, triggerProps, menuId, focusFirst } = useMenuButton();
   const folded = use(Folded);
+  // Folded, the plus is not there: the menu hangs from the start itself.
+  const wrapperRef = useRef<HTMLDivElement>(null);
   // Where the first group lands, over it – before the line to what is made.
   const placeEnds = actions.findIndex((action) => action.divider);
   const shown =
@@ -715,6 +717,7 @@ function HomeWithNew() {
       : actions;
   return (
     <div
+      ref={wrapperRef}
       className="relative flex min-w-0 flex-1"
       onContextMenu={(event) => {
         event.preventDefault();
@@ -729,7 +732,7 @@ function HomeWithNew() {
         actions={shown}
         open={open}
         onClose={close}
-        triggerRef={triggerRef}
+        triggerRef={folded ? wrapperRef : triggerRef}
         focusFirst={focusFirst}
         placement={folded ? 'bottom start' : 'bottom end'}
         className="w-57"

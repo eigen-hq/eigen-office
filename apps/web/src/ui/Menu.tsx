@@ -282,7 +282,9 @@ export function MenuPopover({
         // Once closed: open, the page outside the menu is inert.
         requestAnimationFrame(() => {
           const stops = tabStops(trigger.closest('dialog[open]') ?? document.body);
-          (stops[stops.indexOf(trigger) + step] ?? trigger).focus();
+          const at = stops.indexOf(trigger);
+          // Hung from no stop (a folded bar's row): the focus goes back where it was.
+          if (at >= 0) (stops[at + step] ?? trigger).focus();
         });
       }}
     >
@@ -300,12 +302,13 @@ export function MenuPopover({
               if (!next) onClose();
             },
             UNSTABLE_portalContainer: layer,
+            // Its root is a dialog (React Aria) – named as the menu.
+            'aria-label': label,
             ...(at
               ? { triggerRef: { current: layer }, getTargetRect: () => new DOMRect(at.x, at.y) }
               : { triggerRef: triggerRef! }),
             ...{ 'data-popover-panel': '' },
           }}
-          onClose={onClose}
         >
           {groups.map((group, index) => (
             <Fragment key={group[0]!.key ?? group[0]!.label}>
