@@ -133,3 +133,22 @@ export {
   type ToastMessage,
   type ToastTone,
 } from './hooks/useToast';
+export {
+  GridList,
+  GridListDragHandle,
+  GridListDropIndicator,
+  GridListItem,
+  useDragAndDrop,
+  type GridListItemProps,
+  type GridListProps,
+} from './GridList';
+export {
+  Autocomplete,
+  ListBox,
+  ListBoxItem,
+  Tag,
+  TagGroup,
+  type ListBoxItemProps,
+  type ListBoxProps,
+} from './ListBox';
+export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
