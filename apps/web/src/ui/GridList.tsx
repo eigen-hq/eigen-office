@@ -71,11 +71,16 @@ export function useGridSelection(
 ) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(NONE);
   const selectedIds = useMemo(() => ids.filter((id) => picked.has(id)), [ids, picked]);
-  const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
+  // React Aria's own set as it came (`select`), while all of it is shown: it holds where a ⇧
+  // range starts – a copy would start every range at the list's top.
+  const selected = useMemo(
+    () => (selectedIds.length === picked.size ? picked : new Set(selectedIds)),
+    [selectedIds, picked],
+  );
   const clear = () => setPicked(NONE);
   const pickOne = (id: string) => setPicked(new Set([id]));
   const select: GridSelection['select'] = (keys, all) =>
-    setPicked(new Set(keys === 'all' ? all : [...keys].map(String)));
+    setPicked(keys === 'all' ? new Set(all) : (keys as ReadonlySet<string>));
 
   const onKeyDown = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (event.defaultPrevented || isTextTarget(event.target) || overlayOpen()) return;
