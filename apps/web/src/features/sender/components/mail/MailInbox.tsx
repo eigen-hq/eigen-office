@@ -457,7 +457,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
                       'outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset',
                       look.lines === 1
                         ? 'inline-block max-w-48 truncate align-top'
-                        : 'inline-block h-9 max-w-full truncate align-top leading-9',
+                        : 'inline-block h-[29px] max-w-full truncate align-top leading-9',
                       unread && 'font-semibold',
                     )}
                   >
@@ -484,10 +484,13 @@ export function MailInbox({ view }: { view: MailViewState }) {
               subtitle={
                 look.lines === 1 ? undefined : (
                   <>
-                    {/* The name alone in the first row; subject (16px) and words in the next,
-                        2px down as a row. A group's subject is its name: its words start there. */}
+                    {/* Rows 36px, 2px apart: the name in the first's middle (18px), the words'
+                        first line in the second's (56px), the subject between them (37px) and a
+                        little bigger – 13px over the words' 12px. The name's box ends at 29px (its
+                        line 36px high, so its middle stays): the subject's 16px line comes right
+                        under it, nothing pulled up and cut. A group's subject is its name. */}
                     {!group && (
-                      <span className={cn('mt-0.5 block truncate leading-4', subjectClass)}>
+                      <span className={cn('block truncate text-body leading-4', subjectClass)}>
                         {thread.subject}
                       </span>
                     )}
@@ -495,11 +498,8 @@ export function MailInbox({ view }: { view: MailViewState }) {
                       className={cn(
                         // `line-clamp-*` is its display: no `block` beside it.
                         'leading-4 whitespace-normal',
-                        group
-                          ? look.lines === 2
-                            ? 'mt-0.5 line-clamp-2'
-                            : 'mt-0.5 line-clamp-4'
-                          : cn('mt-1', WORD_LINES[look.lines]),
+                        group ? 'mt-[19px]' : 'mt-[3px]',
+                        WORD_LINES[look.lines],
                         snippetClass,
                       )}
                     >

@@ -3794,10 +3794,12 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Mail list rows (`MailInbox`, `useMailListLook` › `lines`, picked in the list's own row as an icon `SegmentedControl` „Zeilen“ (`MailLinesPicker` in `MailToolbar`, not in Einstellungen), the
   user 2026-12-17): 1, 2 or 3 of the page's 36px rows with 2px between (as a note's two in
   `FileBrowser`), 2 unless chosen; „Abstand“ und „Vorschau“ are gone. The first row: the picture
-  24px (`SIDEBAR_MARK`) with `markRadius` as every row's mark (an area's, an agent's) at any height, name (20px)
-  and subject (16px) beside it filling the row; the rows below: the words, 16px lines, 1 in two
-  rows, 3 in three (a group's from under its name: 2 or 4), the rest of the last row free. One
-  row: all in one line. Rows on every page (`pageRowClass`, `RowList`,
+  24px (`SIDEBAR_MARK`) with `markRadius` as every row's mark (an area's, an agent's) at any height, 6px from the
+  row's edge (as a side bar mark), the menu 4px from the other; the name (14px) in the first row's
+  middle beside it, as time and menu; the words' first line (12px, 16px lines) in the second
+  row's middle, the subject (13px) halfway between both rows; words 1 line in two rows, 3 in three
+  (a group's too, from the same line). One row: all in one line. Between list and open mail
+  exactly one row (36px), the grip in its middle. Rows on every page (`pageRowClass`, `RowList`,
   `ListHeader`, mail): the picked look starts at the page's edge – where the toolbar inside the
   cover starts, 4px in from the picture – never out towards the side bar; the content 12px inside
   (the user, 2026-12-17: „immer der gleiche Abstand, auf allen Seiten“). No `-mx-*` bleed. The folder pill
