@@ -93,7 +93,13 @@ export {
 } from './selection-classes';
 export { markRadius } from './mark-radius';
 export { ColumnLabel, ListHeader, type ColumnSort } from './ListHeader';
-export { pageRowClass, pageRowsClass } from './page-row';
+export {
+  PAGE_ROW_INSET,
+  PLAIN_ROW_INSET,
+  pageRowClass,
+  pageRowsClass,
+  rowMarkClass,
+} from './page-row';
 export { Select, type SelectOption } from './Select';
 export { Spinner } from './Spinner';
 export {

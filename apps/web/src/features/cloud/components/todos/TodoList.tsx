@@ -836,7 +836,8 @@ function AppTaskRow({
   const overdue = dueOn !== null && isOpenTodo(status) && dueOn < today();
   return (
     <li>
-      <div className={cn(pageRowClass, 'flex gap-2')}>
+      {/* Led by words („#12“), not a mark: 10px in as the head's (`PLAIN_ROW_INSET`). */}
+      <div className={cn(pageRowClass, 'flex gap-2 pl-2.5!')}>
         {/* Where one's own carry their number: the marks stand in one line. */}
         <span className="w-9 shrink-0" />
         <Picker
@@ -1199,7 +1200,8 @@ function TodoRow({
       <div
         className={cn(
           pageRowClass,
-          'flex gap-2',
+          // Led by its number, not a mark: 10px in as the head's words (`PLAIN_ROW_INSET`).
+          'flex gap-2 pl-2.5!',
           // Its title opens it from anywhere on the row; its pickers and marks stand over that.
           '[&_[title]]:relative [&_[title]]:z-(--z-raised) [&_button:not([data-item-opens])]:relative [&_button:not([data-item-opens])]:z-(--z-raised)',
           open && 'bg-selected',

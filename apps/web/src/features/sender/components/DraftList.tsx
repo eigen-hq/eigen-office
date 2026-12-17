@@ -110,9 +110,11 @@ export function DraftList({
     if (place.kind === 'mail-new') return ui.mailThreadPath(NEW_MAIL);
     return ui.agentPath(place.agentId);
   };
-  const menuOf = (key: string, title: string) => (
+  const menuOf = (key: string, title: string, row = false) => (
     <Menu
       label={`Aktionen für den Entwurf in „${title}“`}
+      // At a row's end as small as every row's (`pageRowClass`).
+      {...(row ? { triggerSize: 'compact' as const } : {})}
       actions={[
         { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting([key]) },
       ]}
@@ -158,11 +160,11 @@ export function DraftList({
         </ul>
       ) : (
         <div>
-          {/* Over the rows' name and time, where `ListRow` has them: 8px inside the page's edge. */}
-          <ListHeader className="flex gap-2" inset="px-2">
-            <ColumnLabel label="Name" className="flex-1" />
+          {/* Over the rows' name and time, inset as every page's rows (`PAGE_ROW_INSET`). */}
+          <ListHeader className="flex gap-2">
+            <ColumnLabel label="Name" afterMark className="flex-1" />
             <ColumnLabel label="Geändert" className="justify-end" />
-            <span aria-hidden className="w-8 shrink-0" />
+            <span aria-hidden className="w-7 shrink-0" />
           </ListHeader>
           <RowList variant="hover" aria-label="Entwürfe">
             {entries.map(({ key, place, name: title, draft }) => (
@@ -170,9 +172,10 @@ export function DraftList({
                 key={key}
                 variant="hover"
                 itemProps={pick(key)}
-                className={cn('relative', isPicked(key) && selectedRowClass)}
+                // Inset as every page's row (`PAGE_ROW_INSET`): the mark 6px in, the menu 4px.
+                className={cn('relative pr-1! pl-1.5!', isPicked(key) && selectedRowClass)}
                 leading={
-                  <span className="flex size-[18px] shrink-0 items-center justify-center">
+                  <span className="flex w-6 shrink-0 items-center justify-center">
                     <PlaceMark place={place} />
                   </span>
                 }
@@ -192,7 +195,7 @@ export function DraftList({
                 trailing={
                   <span className="relative flex items-center gap-2">
                     <span className="text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
-                    {menuOf(key, title)}
+                    {menuOf(key, title, true)}
                   </span>
                 }
               />

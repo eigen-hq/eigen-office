@@ -9,7 +9,17 @@ import {
 } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { Badge, Button, cn, Dialog, Icon, IconButton, SegmentedControl, pageRowClass } from '@/ui';
+import {
+  Badge,
+  Button,
+  cn,
+  Dialog,
+  Icon,
+  IconButton,
+  SegmentedControl,
+  pageRowClass,
+  rowMarkClass,
+} from '@/ui';
 import { fileHref, namedBy, namedHref, type Named } from '../lib/named';
 import { DeskIcon, DeskPicture } from './DeskPicture';
 import { NamedIcon } from './Named';
@@ -214,11 +224,13 @@ function DeskItem({
       <li
         className={cn(
           pageRowClass,
-          'flex shrink-0 gap-2.5 has-[a:focus-visible,button:focus-visible]:ring-2 has-[a:focus-visible,button:focus-visible]:ring-focus',
+          'flex shrink-0 gap-3 has-[a:focus-visible,button:focus-visible]:ring-2 has-[a:focus-visible,button:focus-visible]:ring-focus',
           file.status === 'discarded' && 'opacity-60',
         )}
       >
-        <DeskIcon file={file} size={20} />
+        <span className={rowMarkClass}>
+          <DeskIcon file={file} size={20} />
+        </span>
         {/* One line, as a file's: what it is muted after its name. */}
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {name}
@@ -268,8 +280,8 @@ function FoundItem({ named, view }: { named: Named; view: (typeof DESK_VIEWS)[nu
   const ring = 'has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus';
   if (view === 'list')
     return (
-      <li className={cn(pageRowClass, 'flex shrink-0 gap-2.5', ring)}>
-        <span className="flex size-5 shrink-0 items-center justify-center">
+      <li className={cn(pageRowClass, 'flex shrink-0 gap-3', ring)}>
+        <span className={rowMarkClass}>
           <NamedIcon named={named} />
         </span>
         <span className="flex min-w-0 flex-1 items-center gap-2">

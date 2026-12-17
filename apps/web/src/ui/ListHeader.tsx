@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from './cn';
+import { PAGE_ROW_INSET } from './page-row';
 
 /**
  * Over a page's rows (`pageRowClass`): what each column is – a plain header, no icons, 36px as a
@@ -9,11 +10,11 @@ import { cn } from './cn';
  */
 export function ListHeader({
   className,
-  inset = 'px-2.5',
+  inset = PAGE_ROW_INSET,
   children,
 }: {
   className?: string;
-  /** Its inset, as its rows' (`pageRowClass`: 10px, inside the page's edge – as the head's words). */
+  /** Its inset, as its rows' (`PAGE_ROW_INSET`). */
   inset?: string;
   children: ReactNode;
 }) {
@@ -35,10 +36,13 @@ export interface ColumnSort {
 export function ColumnLabel({
   label,
   sort,
+  afterMark = false,
   className,
 }: {
   label: string;
   sort?: ColumnSort | undefined;
+  /** The first column: over the rows' names, after their mark (`rowMarkClass` and `gap-3`). */
+  afterMark?: boolean;
   className?: string;
 }) {
   return (
@@ -47,7 +51,7 @@ export function ColumnLabel({
       aria-sort={
         sort ? (sort.on ? (sort.reversed ? 'descending' : 'ascending') : 'none') : undefined
       }
-      className={cn('flex min-w-0', className)}
+      className={cn('flex min-w-0', afterMark && 'pl-9', className)}
     >
       {sort ? (
         <button

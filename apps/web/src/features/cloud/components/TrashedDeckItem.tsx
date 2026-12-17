@@ -13,6 +13,7 @@ import {
   SelectedMark,
   selectedRowClass,
   pageRowClass,
+  rowMarkClass,
 } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { RefusedMark, ROW_GRID, type CloudItems } from './FileBrowser';
@@ -128,8 +129,10 @@ export function TrashedDeckItem({
       onContextMenu={onContextMenu}
     >
       {/* Its picture and name, as a file's: a box starts from the rest of the row. */}
-      <div data-grip className="flex max-w-full min-w-0 items-center gap-2.5 justify-self-start">
-        <FileIcon kind="file" type="presentation" size={20} />
+      <div data-grip className="flex max-w-full min-w-0 items-center gap-3 justify-self-start">
+        <span className={rowMarkClass}>
+          <FileIcon kind="file" type="presentation" size={20} />
+        </span>
         <span className="flex min-w-0 items-center gap-1.5">
           {/* ↑/↓ put the focus here, as on a file's name (`CloudPage`). */}
           <span

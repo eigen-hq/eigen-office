@@ -30,6 +30,7 @@ import {
   ListRow,
   Menu,
   RowList,
+  rowMarkClass,
   selectedRowClass,
   useDebounced,
   type MenuAction,
@@ -421,7 +422,7 @@ export function MailInbox({
   // stay as the rows scroll.
   const columnNames = look.lines === 1 && shown.length > 0 && (
     // Over the rows' columns, as wide as they are: the picture's 24px, then theirs.
-    <ListHeader inset="pr-1 pl-1.5" className="flex gap-3">
+    <ListHeader className="flex gap-3">
       <span aria-hidden className="w-6 shrink-0" />
       <ColumnLabel label="Absender" sort={column('sender')} className={ONE_LINE.sender} />
       <ColumnLabel label="Betreff" sort={column('subject')} className={ONE_LINE.subject} />
@@ -521,12 +522,7 @@ export function MailInbox({
                 // corners a quarter of it (`markRadius`) – in the middle of the first row, however
                 // many a mail takes; a group's sign in the same 24px, so names stand in one line.
                 // Read: the picture faded (the user, 2026-12-17) – only the unread ones stand out.
-                <span
-                  className={cn(
-                    'flex h-9 w-6 shrink-0 items-center justify-center',
-                    !unread && 'opacity-50',
-                  )}
-                >
+                <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
                   {group ? (
                     <Icon name="groups" size={20} className="text-fg-muted" />
                   ) : (
