@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ALL_MAILBOXES, mailThreadKind, type MailThreadSummary } from '@slider/shared';
@@ -221,7 +222,14 @@ function ListEnd({
  * the page's rows a mail takes is the person's (`useMailListLook`, two unless chosen): two –
  * subject and words under the sender; one – a table, sender, subject and words in columns.
  */
-export function MailInbox({ view }: { view: MailViewState }) {
+export function MailInbox({
+  view,
+  headSlot,
+}: {
+  view: MailViewState;
+  /** Over the list's scroller: where the column names stand still (`MailBody`). */
+  headSlot?: HTMLElement | null | undefined;
+}) {
   const ui = useSender();
   const noMailbox = useNoMailboxMessage(
     'Trag dein Postfach ein – Gmail, Outlook, iCloud oder jeden anderen Mail-Server. Mails von Kollegen landen dann im Chat mit ihnen, alle anderen hier.',
@@ -409,25 +417,28 @@ export function MailInbox({ view }: { view: MailViewState }) {
     onMouseEnter: () => prefetchMailThread(queryClient, ui.workspace.id, thread.id),
     onFocus: () => prefetchMailThread(queryClient, ui.workspace.id, thread.id),
   });
+  // One line: the columns' names – over the scroller where it has a place for them, so they
+  // stay as the rows scroll.
+  const columnNames = look.lines === 1 && shown.length > 0 && (
+    // Over the rows' columns, as wide as they are: the picture's 24px, then theirs.
+    <ListHeader inset="pr-1 pl-1.5" className="flex gap-3">
+      <span aria-hidden className="w-6 shrink-0" />
+      <ColumnLabel label="Absender" sort={column('sender')} className={ONE_LINE.sender} />
+      <ColumnLabel label="Betreff" sort={column('subject')} className={ONE_LINE.subject} />
+      <ColumnLabel label="Inhalt" sort={column('words')} className={ONE_LINE.words} />
+      <span className="flex shrink-0 gap-2">
+        <ColumnLabel
+          label="Datum"
+          sort={column('date')}
+          className={cn(ONE_LINE.time, 'justify-end')}
+        />
+        <span aria-hidden className="w-7" />
+      </span>
+    </ListHeader>
+  );
   return (
     <>
-      {look.lines === 1 && shown.length > 0 && (
-        // Over the rows' columns, as wide as they are: the picture's 24px, then theirs.
-        <ListHeader inset="pr-1 pl-1.5" className="flex gap-3">
-          <span aria-hidden className="w-6 shrink-0" />
-          <ColumnLabel label="Absender" sort={column('sender')} className={ONE_LINE.sender} />
-          <ColumnLabel label="Betreff" sort={column('subject')} className={ONE_LINE.subject} />
-          <ColumnLabel label="Inhalt" sort={column('words')} className={ONE_LINE.words} />
-          <span className="flex shrink-0 gap-2">
-            <ColumnLabel
-              label="Datum"
-              sort={column('date')}
-              className={cn(ONE_LINE.time, 'justify-end')}
-            />
-            <span aria-hidden className="w-7" />
-          </span>
-        </ListHeader>
-      )}
+      {columnNames && (headSlot ? createPortal(columnNames, headSlot) : columnNames)}
       {/* `data-mail-list`: its rows flip on a switch of mailbox (`styles/index.css`). */}
       <RowList
         variant="hover"

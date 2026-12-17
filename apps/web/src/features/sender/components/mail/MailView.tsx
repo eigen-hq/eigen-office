@@ -533,6 +533,10 @@ export function MailBody({
   box?: ReactNode;
 }) {
   const ownRef = useRef<HTMLDivElement>(null);
+  // The list's column (its width, what the handle sizes) and the place over its scroller where
+  // the one-line view's column names stand still (`MailInbox`).
+  const columnRef = useRef<HTMLDivElement>(null);
+  const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
   const listRef = scrollRef ?? ownRef;
   const [expanded, setExpandedState] = useState(() => readString(EXPANDED_KEY) === '1');
   const [listWidth, setListWidth] = useKeptWidth(LIST_WIDTH_KEY);
@@ -556,31 +560,41 @@ export function MailBody({
       {!(open && expanded) && (
         <>
           <div
-            ref={listRef}
-            data-mail-scroll
+            ref={columnRef}
             style={
               open
                 ? { width: listWidth ?? LIST_WIDTH, maxWidth: `calc(100% - ${MAIL_MIN}px)` }
                 : undefined
             }
-            // As high as the page leaves in both apps: an empty state stands in the middle of it.
-            // Room for a focused row's ring at the sides: as much padding, so nothing is cut and
-            // nothing scrolls sideways; the rows themselves stand at the page's edge.
-            // Up to the toolbar: the list reaches into the 20px above it (`-mt-5`), as the chat.
+            // Up to the toolbar: the list reaches into the 20px above it (`-mt-5`), as the chat;
+            // down to the page's foot, over its 24px (`-mb-6`), its last row scrolled up into
+            // view by its own.
             className={cn(
-              '-mx-2 -mt-5 flex min-h-0 flex-col overflow-y-auto overscroll-contain px-2 pt-5 pb-6',
+              '-mx-2 -mt-5 -mb-6 flex min-h-0 flex-col',
               open ? 'shrink-0' : 'min-w-0 flex-1',
             )}
           >
-            {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
-            {contentRef ? (
-              <div ref={contentRef} className="relative flex flex-1 flex-col">
-                <MailInbox view={view} />
-                {box}
-              </div>
-            ) : (
-              <MailInbox view={view} />
-            )}
+            {/* The column names (one line): they stay, the rows roll away under them – the
+                rows end at them, not under the toolbar (the user, 2026-12-17). */}
+            <div ref={setHeadSlot} className="peer shrink-0 px-2 pt-5 empty:hidden" />
+            <div
+              ref={listRef}
+              data-mail-scroll
+              // As high as the page leaves in both apps: an empty state stands in the middle of
+              // it. Room for a focused row's ring at the sides: as much padding, so nothing is cut
+              // and nothing scrolls sideways; the rows themselves stand at the page's edge.
+              className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pt-5 pb-6 peer-[:not(:empty)]:pt-0"
+            >
+              {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
+              {contentRef ? (
+                <div ref={contentRef} className="relative flex flex-1 flex-col">
+                  <MailInbox view={view} headSlot={headSlot} />
+                  {box}
+                </div>
+              ) : (
+                <MailInbox view={view} headSlot={headSlot} />
+              )}
+            </div>
           </div>
           {open && (
             // Between list and mail exactly a row's height (36px), the grip in its middle: from
@@ -591,10 +605,10 @@ export function MailBody({
               even
               className="-ml-2 w-9!"
               label="Breite der Mail-Liste"
-              target={listRef}
+              target={columnRef}
               min={LIST_MIN}
               max={() =>
-                Math.max(LIST_MIN, (listRef.current?.parentElement?.clientWidth ?? 0) - MAIL_MIN)
+                Math.max(LIST_MIN, (columnRef.current?.parentElement?.clientWidth ?? 0) - MAIL_MIN)
               }
               onSize={setListWidth}
               onReset={() => setListWidth(null)}
