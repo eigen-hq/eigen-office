@@ -1,10 +1,10 @@
-# Slider design system
+# Eigen Office design system
 
 One source of truth for how the web app looks and how its code is laid out. Tokens live in
 `apps/web/src/styles/index.css` (`@theme`), primitives in `apps/web/src/ui/`. If a value or a
 pattern is not in here, it is either added here first or it is a documented exception.
 
-Slider is dark by default: the slides are the only bright surface on screen. Everything else is
+Eigen Office is dark by default. Everything is
 black canvas, frosted glass and white at fixed opacities. A light theme (`:root[data-theme='light']`)
 turns the white ladders into black ones – per browser, in `lib/theme.ts` and
 `public/theme-init.js`. No themes within light and dark and no background picture any more (the
@@ -18,7 +18,7 @@ user, 2026-12-17).
    value by value, in §12.
 2. **No hand-rolled controls.** A clickable thing is a `Button`, `IconButton`, `TextLink`,
    `ButtonLink`, `MenuItem`, `SegmentedControl`, `Toggle` or `ColorSwatches`. Surfaces that are
-   clickable as a whole (deck cards, thumbnails, pins) stay bespoke but use the state tokens.
+   clickable as a whole (file tiles, thumbnails, pins) stay bespoke but use the state tokens.
 3. **Tailwind scale first, tokens second, arbitrary values last.** An arbitrary value
    (`h-[88px]`) is fine for one-off geometry, never for colours, font sizes, radii, z-index or
    easings (exceptions in §12).
@@ -41,7 +41,7 @@ user, 2026-12-17).
 | `surface-raised` | `#2a2a2a`              | Opaque raised chip (avatar `+N`)                                                        |
 | `glass`          | `rgb(77 77 77/.3)`     | `glass` utility (cards)                                                                 |
 | `glass-hover`    | `rgb(110 110 110/.38)` | Hover on clickable glass cards                                                          |
-| `glass-panel`    | `rgb(30 30 30/.5)`     | `glass-panel` utility (side panels over slides)                                         |
+| `glass-panel`    | `rgb(30 30 30/.5)`     | `glass-panel` utility (side panels over the page)                                       |
 | `glass-control`  | `rgb(40 40 40/.25)`    | `glass-control` utility (control pills, buttons)                                        |
 | `glass-elevated` | `rgb(20 20 20/.62)`    | `glass-elevated` utility (dialogs, popovers, menus)                                     |
 
@@ -75,7 +75,7 @@ Above 0.35 use the foreground tokens: `fg-faint` 0.3, `fg-subtle` 0.5, `fg-muted
 | Token          | Alpha | Use                                                             |
 | -------------- | ----- | --------------------------------------------------------------- |
 | `well-dark`    | 0.25  | Dark wells for media/reply controls                             |
-| `scrim`        | 0.60  | Dialog backdrop, chips over slides/thumbnails (`glass-dark`)    |
+| `scrim`        | 0.60  | Dialog backdrop, chips over thumbnails (`glass-dark`)           |
 | `scrim-strong` | 0.75  | Full-screen sheet backdrop                                        |
 
 ### Foreground
@@ -96,24 +96,24 @@ Status tints use Tailwind opacity modifiers on the token, at fixed steps only:
 | /15  | Soft danger button, strong tint   | `bg-danger/15`          |
 | /25  | Hover on a /15 tint               | `hover:bg-danger/25`    |
 | /30  | Subtle ring around a tinted panel | `ring-danger/30`        |
-| /45  | Status ring on a badge or slide   | `inset-ring-warning/45` |
+| /45  | Status ring on a badge            | `inset-ring-warning/45` |
 
 ### On-accent text
 
 Text on a reviewer accent is black or white, decided by `isLightAccent` in `lib/accent.ts`
 (`onAccentClass(color)`). Raw `text-black` / `text-white` only there and in the few fixed
-white-on-colour spots listed in §12 (count bubbles, slide chrome, brand marks).
+white-on-colour spots listed in §12 (count bubbles, brand marks).
 
 ## 3. Surfaces (utilities)
 
 | Utility                | What                                                                                                                                                                       |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `glass`                | Frosted card (24px blur) + hairline ring                                                                                                                                   |
-| `glass-panel`          | Side panel over slides (24px blur, darker)                                                                                                                                 |
+| `glass-panel`          | Side panel over the page (24px blur, darker)                                                                                                                               |
 | `glass-floating`       | `glass-panel` + hairline ring + float shadow (`SidePanel`; its glass on a `::before` behind the content, so a menu open in it blurs the page and the panel keeps its blur) |
 | `glass-control`        | Control pill / button (4px blur) + hairline ring                                                                                                                           |
 | `glass-elevated`       | Every overlay: dialog, popover, menu, toast (24px blur, see-through) + strong ring + float                                                                                 |
-| `glass-dark`           | Chip over a slide or thumbnail (`scrim` + 8px blur)                                                                                                                        |
+| `glass-dark`           | Chip over a picture or thumbnail (`scrim` + 8px blur)                                                                                                                      |
 | `ring-hairline`        | `inset 0 0 0 1px hairline` as box-shadow                                                                                                                                   |
 | `ring-hairline-strong` | `inset 0 0 0 1px hairline-strong` as box-shadow                                                                                                                            |
 | `field-well`           | Inset quote / reply well: `surface-1` + strong hairline ring                                                                                                               |
@@ -148,11 +148,11 @@ Plus Jakarta Sans Variable (`@fontsource-variable/plus-jakarta-sans`, as on the 
 | `text-xs`      | 12px | Labels, author lines, inline errors                 |
 | `text-caption` | 11px | Timestamps, badges, kbd, meta chips, tooltips       |
 | `text-tiny`    | 10px | Avatar overflow counters, mini labels               |
-| `text-micro`   | 9px  | Slide-number chips on minimap thumbnails            |
+| `text-micro`   | 9px  | Tiny counts and chips                               |
 
 The custom sizes carry no line height of their own (same as `text-[13px]`); pair them with
 `leading-*` where needed. Use `leading-4.5` (18px) and `leading-3.5` (14px) instead of
-arbitrary leading. Slide text (`TextBox`, sketch canvas) mirrors slide geometry and is exempt.
+arbitrary leading.
 
 The UI sizes are the same at every width – no larger step on a phone (the user, 2026-12-16:
 „erstmal, dass alles gleich ist“).
@@ -160,8 +160,7 @@ The UI sizes are the same at every width – no larger step on a phone (the user
 On a touch screen (`pointer: coarse`) every field – `input`, `textarea`, `select`, a message's
 `RichField` (`.touch-field`) – is typed in at 16px at least (`index.css`): iOS zooms the page in
 on a smaller one when it is tapped. A field of 16px and more keeps its size, and so does a field
-that grows with the slide (`.scaled-field`, the text typed on a slide). A page's or a slide's own
-text keeps its size.
+A page's own text keeps its size.
 
 ## 5. Radius
 
@@ -174,13 +173,13 @@ Slightly boxy, concentric: inner radius = outer radius − padding.
 | `rounded-control-sm` | 10  | Controls in a 6px-padded pill; sm buttons                       |
 | `rounded-chip`       | 8   | Chips, tags, 28px icon buttons                                  |
 | `rounded-badge`      | 6   | Badges, kbd, switch tracks, 24px buttons, xs buttons            |
-| `rounded-thumb`      | 4   | Slide thumbnails, knobs, segments inside badges                 |
-| `rounded-mark`       | 3   | Frames and marquees on slides, skeleton bars                    |
+| `rounded-thumb`      | 4   | Thumbnails, knobs, segments inside badges                       |
+| `rounded-mark`       | 3   | Frames and marquees, skeleton bars                              |
 | `rounded-full`       | –   | Avatars, pin dots, swatches, spinners, round icon buttons       |
 
 ## 6. Elevation
 
-Shadows: `shadow-float` (overlays), `shadow-mark` (marks and labels on slides), `shadow-pin` (comment pin dots, centred so they sit on their arrow), `shadow-lift`
+Shadows: `shadow-float` (overlays), `shadow-mark` (marks and labels on pictures), `shadow-pin` (comment pin dots, centred so they sit on their arrow), `shadow-lift`
 (live cursors and labels), `shadow-soft` (a picture lying on its card – an agent's face), `hover:shadow-card-glow` (the featured card growing a little, white rim and halo), `shadow-glow` / `hover:shadow-glow-hover` (soft white halo around the
 primary button of the login page). Tailwind's `shadow-sm`/`shadow-lg` are not used.
 
@@ -191,7 +190,7 @@ Stacking uses named layers (`z-(--z-…)`):
 | `--z-raised`         | 10    | Local lift, stretched links                                         |
 | `--z-overlay`        | 20    | Drawing surfaces, cursors, sticky timeline header                   |
 | `--z-sticky`         | 25    | Sticky timeline column above overlays                               |
-| `--z-chrome`         | 30    | Floating viewer controls, annotation layers, banners, selection bar |
+| `--z-chrome`         | 30    | Floating controls, banners, selection bar                           |
 | `--z-panel`          | 40    | Side panels                                                         |
 | `--z-popover`        | 50    | Menus, popovers, composer, mention menu                             |
 | `--z-popover-anchor` | 51    | A trigger its panel unfolds around (account avatar)                 |
@@ -288,7 +287,6 @@ merging), so pick a size/variant prop instead of overriding classes with `classN
 | `SegmentedControl` | **The one row of choices** (filters, tabs, segments, grid/list): shadcn's `toggle-group` (`mode` **radio**: React Aria `ToggleButtonGroup`, single select → `radiogroup`/`radio`) or `tabs` (`mode` tabs: React Aria `Tabs` → `tablist`/`tab`), both in shadcn's tab-list look (`ui/shadcn/tabs.tsx` `tabsListVariants`/`tabsTriggerClasses`). `segments` (`{ value, label, count?, icon?, lead?, iconOnly?, disabled?, title?, shortcut? }[]`), `value`, `onChange(value)` (also on a pick of the picked), `label` (group name); `bare` only in a pill that holds more (`true` a `Toolbar`, 32; `pill` 28); `fill`, `iconOnly` (label → `aria-label` + `title`), `data-*` (each segment carries `data-segment`). One Tab stop; ←/→/↑/↓/Home/End pick and skip disabled. `size` kept, no difference yet |
 | `FilterChip`       | A filter on or off, alone (several in a `role="group"`): shadcn's `toggle` (React Aria `ToggleButton`, `aria-pressed`): `selected`, `onClick`, `children` (string); `icon`, `lead`, `count`, `disabled`, `title`, `shortcut`, `size`, `iconOnly` – never a hand-made row of single choices                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `Toggle`           | shadcn's `switch` (React Aria `Switch`, `role="switch"`) after a label row (`Label htmlFor`; the row clicks it): `checked`, `onChange(checked)`, `label`, `description`, `icon`, `disabled`, `size` sm 24×14 · **md 32×18**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `SwitchTrack`      | `checked`, `size` **sm** · md – decorative switch inside a row button that is itself `role="switch"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ColorSwatches`    | React Aria's `ColorSwatchPicker` in shadcn's manner (`ui/shadcn/color.tsx`, a listbox: ←/→ move, Space/↵ pick, a press on the picked one picks again): `value`, `onChange(color)`, `colors` (**the six accents**), `labelledBy` or `label`, `swatchLabel`, `swatchTitle`, `disabled` (wait cursor), `size` **28** · 32; `variant` **fill** (check mark) · dot (pen colour in a tool bar); `ringOffset` canvas · glass-solid (fill default) · placeholder (dot default) · well-dark · scrim                                                                                                                                                                                                                                                                                                              |
 | `ColorMixer`       | React Aria's `ColorArea` (saturation × brightness), `ColorSlider` hue and opacity, `ColorField` hex (`HexField`, „Farbe als Hex“, taken at six digits), `PercentField`, pipette: `value`, `onChange(hex)` (every drag step), `opacity` + `onOpacity`, `trailing`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `Select`           | shadcn's select on React Aria (`ui/shadcn/select.tsx`): `value`, `onChange(value)`, `options` (`{ value, label }[]`), `size` sm 28 · **md** 36 · toolbar 36; `bare` + `triggerClassName`/`style` for a field drawn by its place (`PickField`, a PDF's field), `shown` for its own face; `aria-label`/`aria-labelledby`/`id` (a `<label htmlFor>`), `title`, `disabled`, `onKeyDown`, `data-*`. Keys from React Aria: ↑/↓ open and step, ↵/Space pick, Esc, letters (closed too), ←/→ step a closed one; the list counts as an open menu (`useOpenOverlay`), in a modal dialog it opens in it                                                                                                                                                                                                            |
@@ -389,8 +387,8 @@ with the `focus-field` ring – `Composer top`: the to-dos', notes' and areas' f
    alike: same pill, segment, picked state, type. No button group of one's own – no `GlassPanel`
    around it, no track of its own, no hand-made tab buttons; variants only for meaning (icon,
    count, `sm` in a dense panel, `bare` in a toolbar). The page title's tabs („Alle | Meine |
-   Workspace“, the mailboxes: `ScopeTabs`) are a title, not a row of choices. On/off → `Toggle`
-   (`SwitchTrack` inside a row button). An on/off tool in a toolbar → `IconButton active`. A
+   Workspace“, the mailboxes: `ScopeTabs`) are a title, not a row of choices. On/off → `Toggle`.
+   An on/off tool in a toolbar → `IconButton active`. A
    colour → `ColorSwatches`. Many options → `Select`.
 6. **More actions than fit?** A "…" → `Menu` (right click: `ContextMenu`). Free content in a
    floating panel → `usePopover` + `PopoverPanel` with `MenuItem` rows. A blocking question →
