@@ -119,3 +119,17 @@ Quellen: [Base UI v1](https://base-ui.com/react/overview/releases/v1-0-0.md),
 [shadcn: React Aria](https://ui.shadcn.com/docs/changelog/2026-07-react-aria),
 [InfoQ: Base UI v1](https://www.infoq.com/news/2026/02/baseui-v1-accessible). Verhalten im Einzelnen
 (Toast-Stand, Popover ohne Portal, Kontextmenü-Anker) vor jedem Schritt an der React-Aria-Doku prüfen.
+
+## Stand 2026-12-17 (abends)
+
+- main ist auf Cloud und Sender reduziert; der Gesamtstand liegt auf Branch `new-product`.
+- Das Kit rendert shadcn-Komponenten auf React Aria: Button/IconButton/Links/Toolbar, Felder,
+  Switch/Checkbox/Radio/Slider, SegmentedControl (ToggleGroup/Tabs), Select, Menu, Popover, Tooltip,
+  Toast (sonner), Dialog/AlertDialog/Sheet, Palette (Command), Avatar/Badge/Alert/Empty/Card/Item,
+  Spinner/Progress, Calendar/DateField/DatePicker/TimeField, Farbwahl, ListBox/Autocomplete/TagGroup,
+  Table, GridList mit Drag & Drop.
+- Noch eigen: die Dateilisten und Listen mit Auswahl (`collection-selection`: Dateien, Zuletzt,
+  Papierkorb, Notizen, Bereiche, Spalten, Mail, Entwürfe, Agenten, Todos) – wartet auf die Entscheidung
+  Finder-Verhalten (GridList); Picker-Popover bei Todos/Terminen (→ ListBox); Bereichsbaum der
+  Seitenleiste; @-Vorschläge im Composer und „/“-Menü (contentEditable, Kandidat `TokenField`);
+  Monats-/Wochenraster im Kalender und Ziehgriffe mit eigener Zeigerlogik.
