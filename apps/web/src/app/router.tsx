@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router';
 import { CommandKey } from '@/features/commands';
 import { InstallationArrival } from '@/features/workspaces';
+import { AriaRouter } from './AriaRouter';
 import { LinkScope } from './LinkScope';
 import { PeoplePicturesSync } from './PeoplePicturesSync';
 import { RouteError } from './RouteError';
@@ -93,15 +94,16 @@ export const router = createBrowserRouter([
   {
     // Every page: the command panel (⌘K), people's pictures for whoever is signed in;
     // web addresses' cards asked in the workspace the page works in (`LinkScope`).
+    // React Aria's links (`href`) go the router's way (`AriaRouter`).
     element: (
-      <>
+      <AriaRouter>
         <LinkScope>
           <Outlet />
         </LinkScope>
         <CommandKey />
         <PeoplePicturesSync />
         <InstallationArrival />
-      </>
+      </AriaRouter>
     ),
     errorElement: <RouteError />,
     // Shown while the first lazy route module loads.
