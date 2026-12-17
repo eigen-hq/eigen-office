@@ -4,10 +4,19 @@ import { cn } from '@/ui';
 const linkClasses = 'underline decoration-fg-subtle/50 underline-offset-2 hover:text-fg';
 
 /** „Foto von … auf Unsplash“ (or Pexels), both linked – shown wherever a stock photo is (their terms). */
-export function PhotoCredit({ credit, className }: { credit: ImageCredit; className?: string }) {
+export function PhotoCredit({
+  credit,
+  size = 'text-caption',
+  className,
+}: {
+  credit: ImageCredit;
+  /** Its font size: small, unless it stands beside a path (a page's cover). */
+  size?: string;
+  className?: string;
+}) {
   const source = credit.source ?? 'unsplash';
   return (
-    <p className={cn('truncate text-caption text-fg-subtle', className)}>
+    <p className={cn('truncate text-fg-subtle', size, className)}>
       Foto von{' '}
       <a
         href={stockLink(credit.profileUrl, source)}

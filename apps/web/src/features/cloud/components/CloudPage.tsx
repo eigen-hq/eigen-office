@@ -817,8 +817,9 @@ export function CloudPage({
     <PathRow
       aria-label={crumbs?.length ? 'Pfad' : undefined}
       className={cn(
-        // The side bar's fold row's height and place (52–88): its words in that row's middle.
-        'mt-1 flex h-9 min-w-0 shrink-0 items-center gap-1 pl-2.5 text-body',
+        // The side bar's fold row's height and place (52–88): its words in that row's middle,
+        // as big as a picture's credit beside them (`PageCoverCredit`).
+        'mt-1 flex h-9 min-w-0 shrink-0 items-center gap-1 pl-2.5 text-xs',
         'ml-[calc(0px-var(--head-shift,0px))]',
         // On a picture its credit right of it.
         cover?.credit && 'mr-72',

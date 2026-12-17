@@ -204,7 +204,8 @@ export function PageCoverCredit({ cover }: { cover: PageCover }) {
   if (!('credit' in cover)) return null;
   return (
     <Suspense fallback={null}>
-      <PhotoCredit credit={cover.credit} className="text-right" />
+      {/* As big as the path level with it. */}
+      <PhotoCredit credit={cover.credit} size="text-xs" className="text-right" />
     </Suspense>
   );
 }
