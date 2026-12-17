@@ -1,6 +1,7 @@
 import type { SVGProps } from 'react';
 import { cn } from './cn';
 import { iconPaths, type IconName } from './icon-paths';
+import { symbolPaths } from './icon-symbols';
 import { iconPx, type IconSize } from './icon-size';
 
 export type { IconName };
@@ -16,11 +17,13 @@ interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
 
 export function Icon({ name, size = 24, label, className, ...props }: IconProps) {
   const px = iconPx(size);
+  const symbol: string | undefined = (symbolPaths as Record<string, string>)[name];
   return (
     <svg
       width={px}
       height={px}
-      viewBox="0 0 24 24"
+      // A Material Symbol on its 960 grid, our own drawings on 24.
+      viewBox={symbol ? '0 -960 960 960' : '0 0 24 24'}
       fill="currentColor"
       aria-hidden={label ? undefined : true}
       aria-label={label}
@@ -30,7 +33,7 @@ export function Icon({ name, size = 24, label, className, ...props }: IconProps)
       className={cn('shrink-0', className)}
       {...props}
     >
-      <path d={iconPaths[name]} />
+      <path d={symbol ?? iconPaths[name as keyof typeof iconPaths]} />
     </svg>
   );
 }
