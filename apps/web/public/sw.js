@@ -1,8 +1,7 @@
 /*
- * Slider offline (service worker). What was open once opens again without a connection: the app
- * itself, the decks' slides and what the viewer and editor load about a deck. Online everything
- * comes from the server as before – the network first, the stored copy only when it cannot be
- * reached. Edits made offline wait in the browser's outbox (`editing/outbox.ts`), not here.
+ * Offline (service worker). What was open once opens again without a connection: the app itself
+ * and the files it loaded. Online everything comes from the server as before – the network first,
+ * the stored copy only when it cannot be reached.
  *
  * Kept per browser profile and dropped with the signed-in account: on logout (the page deletes
  * the caches itself, `forgetOffline`), when the session is gone (`/api/me` answers 401) and when
@@ -22,24 +21,10 @@ const APP_HTML = '/index.html';
 const OWNER = '/__slider-owner';
 
 /**
- * Reads the viewer and editor need about decks, offline too. Nothing that changes an account,
- * nothing of the instance's administration, no live stream.
+ * Reads the app needs to stand, offline too. Nothing that changes an account, nothing of the
+ * instance's administration, no live stream.
  */
-const API_READS = new RegExp(
-  '^/api/(me|legal|auth/providers' +
-    '|decks' +
-    '|decks/[^/]+' +
-    '|decks/[^/]+/(edit|slides|comments|people|status|master|access|storage|deleted-slides|ai/proposals|revisions/[^/]+/diff)' +
-    '|workspaces/[^/]+/(fonts|folders|masters|members))$',
-);
-
-/**
- * Pictures the editor asks for by POST (the slide without a text to type it over, an element's
- * cutout, a slide taken apart): drawn by the server from the deck as it is, kept by their URL – so
- * a text seen before can be typed in offline, over the slide as it was last drawn.
- */
-const EDIT_PICTURES =
-  /^\/api\/decks\/[^/]+\/edit\/(elements\/[^/]+\/(background|cutout)|slides\/[^/]+\/layers)$/;
+const API_READS = new RegExp('^/api/(me|legal|auth/providers|workspaces/[^/]+/(folders|members))$');
 
 self.addEventListener('install', () => {
   void self.skipWaiting();
@@ -56,7 +41,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-/** Drops everything of the account: its answers and its decks' files. */
+/** Drops everything of the account: its answers and its files. */
 async function forget() {
   await Promise.all([caches.delete(API), caches.delete(FILES)]);
 }
@@ -65,15 +50,6 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (request.method === 'POST' && EDIT_PICTURES.test(url.pathname)) {
-    if (url.pathname.endsWith('/layers')) {
-      event.respondWith(slideLayers(request, url));
-      return;
-    }
-    // Cache Storage keeps GETs only: kept under the URL as one.
-    event.respondWith(networkFirst(request, API, new Request(url.href)));
-    return;
-  }
   if (request.method !== 'GET' || request.headers.has('range')) return;
   if (request.mode === 'navigate') {
     // A download (`/api/…/file`, a signed `/files` link) is no page of the app.
@@ -145,10 +121,7 @@ async function runTrim(cacheName, trim) {
   }
 }
 
-/**
- * A stored answer, marked as one (`X-Slider-Offline: 1`): the page tells it from the server's –
- * the editor's pictures, kept by their URL alone, may be of an earlier step of the deck.
- */
+/** A stored answer, marked as one (`X-Slider-Offline: 1`): the page tells it from the server's. */
 function fromStore(kept) {
   const headers = new Headers(kept.headers);
   headers.set('X-Slider-Offline', '1');
@@ -180,11 +153,7 @@ async function networkFirst(request, cacheName, key, { me = false, html = false 
     } else if (me && response.status === 401) {
       // Signed out (elsewhere, or the session ran out): nothing of the account stays.
       void forget();
-    } else if (
-      (html || (cacheName === API && request.method === 'GET')) &&
-      UNREACHABLE.has(response.status)
-    ) {
-      // Not the editor's pictures (POST): a slide not drawn (503) is no reason for an older one.
+    } else if ((html || cacheName === API) && UNREACHABLE.has(response.status)) {
       const kept = await caches.match(key, { cacheName });
       if (kept) return fromStore(kept);
     }
@@ -193,61 +162,6 @@ async function networkFirst(request, cacheName, key, { me = false, html = false 
     const kept = await caches.match(key, { cacheName });
     if (kept) return fromStore(kept);
     throw error;
-  }
-}
-
-/**
- * A slide taken apart (`…/edit/slides/:id/layers`): the composed slide (`compose`, Bearbeiten
- * and Prüfen) and the plain one (3D layers, drawn ahead after each edit) are two answers to one
- * URL – each kept under its own key, or the plain one drawn ahead replaced the composed one and
- * the slide reopened offline was composed from pictures never loaded. An answer is kept only once
- * every picture it names is kept too (the page loads them at once); till then the one before
- * stays – offline, a slide is composed from pictures that are there, never with holes.
- */
-async function slideLayers(request, url) {
-  const body = await request
-    .clone()
-    .json()
-    .catch(() => null);
-  const key = new Request(`${url.href}${body?.compose ? '?compose=1' : ''}`);
-  try {
-    const response = await fetch(request);
-    if (storable(response)) void keepWithPictures(key, response.clone()).catch(() => {});
-    return response;
-  } catch (error) {
-    const kept = await caches.match(key, { cacheName: API });
-    if (kept) return fromStore(kept);
-    throw error;
-  }
-}
-
-/** Waits for the pictures a while (the worker may be stopped meanwhile: the old answer stays). */
-const PICTURES_KEPT_WITHIN_MS = [0, 500, 2000, 8000, 30000];
-
-async function keepWithPictures(key, response) {
-  const layers = await response
-    .clone()
-    .json()
-    .catch(() => null);
-  if (!layers) return;
-  const paths = [
-    layers.background,
-    layers.masterGround,
-    ...(layers.masterLayers ?? []).map((layer) => layer.url),
-    ...(layers.layers ?? []).map((layer) => layer.url),
-  ]
-    .filter((src) => typeof src === 'string' && src)
-    .map((src) => new URL(src, self.location.origin))
-    // Kept by path alone (`/files/` in `fetch`).
-    .map((at) => new Request(at.origin + at.pathname));
-  const files = await caches.open(FILES);
-  for (const wait of PICTURES_KEPT_WITHIN_MS) {
-    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
-    const kept = await Promise.all(paths.map((path) => files.match(path)));
-    if (kept.every(Boolean)) {
-      await store(API, key, response);
-      return;
-    }
   }
 }
 
