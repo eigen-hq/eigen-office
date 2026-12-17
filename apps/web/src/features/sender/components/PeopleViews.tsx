@@ -2,6 +2,7 @@ import type { WorkspacePerson } from '@slider/shared';
 import { AreaDot } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn, TextLink } from '@/ui';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table';
 import { authorOf, BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';
 import { PersonFace } from './PersonFace';
@@ -31,8 +32,7 @@ function OpenName({
   );
   if (!opens) return <span className={cn('truncate', className)}>{label}</span>;
   return (
-    <button
-      type="button"
+    <TextLink
       onClick={onOpen}
       title={me ? 'Dein Konto' : `Chat mit ${person.name}`}
       className={cn(
@@ -41,7 +41,7 @@ function OpenName({
       )}
     >
       {label}
-    </button>
+    </TextLink>
   );
 }
 
@@ -93,9 +93,16 @@ function BirthdayText({ birthday }: { birthday: string }) {
   );
 }
 
-const LIST_COLUMNS =
-  'grid grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-4 max-lg:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)] max-sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]';
+/** Columns' widths (fixed layout): a narrower window hides some, the rest share their room. */
+const COLUMN = {
+  name: 'w-[30%]',
+  areas: 'w-[23%] max-lg:hidden',
+  phone: 'w-[18%]',
+  birthday: 'w-[15%] max-sm:hidden',
+  since: 'w-[14%] max-lg:hidden',
+} as const;
 
+/** „Kontakte“ as a list: React Aria's Table in shadcn's look (`Table`). */
 export function PeopleList({
   people,
   myId,
@@ -110,80 +117,77 @@ export function PeopleList({
   onOpen: (person: WorkspacePerson) => void;
 }) {
   return (
-    <div role="table" aria-label="Kontakte" className="flex flex-col pb-6">
-      <div
-        role="row"
-        className={cn(LIST_COLUMNS, 'px-2 pb-2 text-caption font-medium text-fg-subtle')}
-      >
-        <span role="columnheader">Name</span>
-        <span role="columnheader" className="max-lg:hidden">
-          Bereiche
-        </span>
-        <span role="columnheader">Telefon</span>
-        <span role="columnheader" className="max-sm:hidden">
-          Geburtstag
-        </span>
-        <span role="columnheader" className="max-lg:hidden">
-          Dabei seit
-        </span>
-      </div>
-      {people.map((person) => {
-        const me = person.userId === myId;
-        return (
-          <div
-            key={person.userId}
-            role="row"
-            className={cn(LIST_COLUMNS, 'relative rounded-control px-2 py-2 text-caption')}
-          >
-            <span role="cell" className="flex min-w-0 items-center gap-3">
-              <PersonFace person={authorOf(person)} size={32} workspaceId={workspaceId} />
-              <span className="flex min-w-0 flex-col">
-                <OpenName
-                  person={person}
-                  me={me}
-                  opens={opens || me}
-                  onOpen={() => onOpen(person)}
-                  className="text-body font-medium text-fg"
-                />
-                <span className="relative z-10 truncate">
-                  {person.email.includes('…') ? (
-                    <span className="text-fg-muted">{person.email}</span>
-                  ) : (
-                    <TextLink variant="quiet" size="sm" href={`mailto:${person.email}`}>
-                      {person.email}
+    <div className="pb-6">
+      <Table aria-label="Kontakte" className="table-fixed text-caption">
+        <TableHeader className="text-caption text-fg-subtle [&_tr]:border-0">
+          <TableHead isRowHeader className={COLUMN.name}>
+            Name
+          </TableHead>
+          <TableHead className={COLUMN.areas}>Bereiche</TableHead>
+          <TableHead className={COLUMN.phone}>Telefon</TableHead>
+          <TableHead className={COLUMN.birthday}>Geburtstag</TableHead>
+          <TableHead className={COLUMN.since}>Dabei seit</TableHead>
+        </TableHeader>
+        <TableBody items={people} className="[&_tr]:border-0">
+          {(person) => {
+            const me = person.userId === myId;
+            return (
+              <TableRow id={person.userId} className="relative">
+                <TableCell className={cn(COLUMN.name, 'whitespace-normal')}>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <PersonFace person={authorOf(person)} size={32} workspaceId={workspaceId} />
+                    <span className="flex min-w-0 flex-col">
+                      <OpenName
+                        person={person}
+                        me={me}
+                        opens={opens || me}
+                        onOpen={() => onOpen(person)}
+                        className="text-body font-medium text-fg"
+                      />
+                      <span className="relative z-10 truncate">
+                        {person.email.includes('…') ? (
+                          <span className="text-fg-muted">{person.email}</span>
+                        ) : (
+                          <TextLink variant="quiet" size="sm" href={`mailto:${person.email}`}>
+                            {person.email}
+                          </TextLink>
+                        )}
+                      </span>
+                    </span>
+                  </span>
+                </TableCell>
+                <TableCell className={cn(COLUMN.areas, 'whitespace-normal')}>
+                  <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                    {person.areas.map((area) => (
+                      <span
+                        key={area.id}
+                        title={area.title ?? undefined}
+                        className="flex min-w-0 items-center gap-1.5"
+                      >
+                        <AreaDot color={area.color} size="sm" />
+                        <span className="truncate text-fg">{area.name}</span>
+                      </span>
+                    ))}
+                  </span>
+                </TableCell>
+                <TableCell className={cn(COLUMN.phone, 'relative z-10 truncate')}>
+                  {person.phone && (
+                    <TextLink variant="inline" href={telHref(person.phone)}>
+                      {person.phone}
                     </TextLink>
                   )}
-                </span>
-              </span>
-            </span>
-            <span role="cell" className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 max-lg:hidden">
-              {person.areas.map((area) => (
-                <span
-                  key={area.id}
-                  title={area.title ?? undefined}
-                  className="flex min-w-0 items-center gap-1.5"
-                >
-                  <AreaDot color={area.color} size="sm" />
-                  <span className="truncate text-fg">{area.name}</span>
-                </span>
-              ))}
-            </span>
-            <span role="cell" className="relative z-10 truncate">
-              {person.phone && (
-                <TextLink variant="inline" href={telHref(person.phone)}>
-                  {person.phone}
-                </TextLink>
-              )}
-            </span>
-            <span role="cell" className="truncate max-sm:hidden">
-              {person.birthday && <BirthdayText birthday={person.birthday} />}
-            </span>
-            <span role="cell" className="truncate text-fg-muted max-lg:hidden">
-              {longDay.format(new Date(person.joinedAt))}
-            </span>
-          </div>
-        );
-      })}
+                </TableCell>
+                <TableCell className={cn(COLUMN.birthday, 'truncate')}>
+                  {person.birthday && <BirthdayText birthday={person.birthday} />}
+                </TableCell>
+                <TableCell className={cn(COLUMN.since, 'truncate text-fg-muted')}>
+                  {longDay.format(new Date(person.joinedAt))}
+                </TableCell>
+              </TableRow>
+            );
+          }}
+        </TableBody>
+      </Table>
     </div>
   );
 }
