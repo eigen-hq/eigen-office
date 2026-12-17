@@ -517,6 +517,15 @@ const MAIL_MIN = 480;
  * The list scrolls in itself in both apps – the same list, its rows rolling away at the top as a
  * chat's messages do.
  */
+/**
+ * The list scrolled down: its rows fade out over the 16px under its top edge (under the column
+ * names, or 20px under the toolbar) – no half letters cut through (the user, 2026-12-17).
+ */
+const FADE_TOP = {
+  maskImage: 'linear-gradient(to bottom, transparent, black 16px)',
+  WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 16px)',
+} as const;
+
 export function MailBody({
   view,
   scrollRef,
@@ -545,6 +554,17 @@ export function MailBody({
   // One tree whether a mail is open or not: the list stays the same element (its scroll, its
   // place – no shift as a mail opens), only narrowing to its width; the mail comes in beside it.
   const open = !!view.threadId && view.wide;
+  // Scrolled down: the rows fade out at its top edge (`FADE_TOP`), not cut through a line.
+  const [scrolled, setScrolled] = useState(false);
+  const listShown = !(open && expanded);
+  useEffect(() => {
+    const box = listRef.current;
+    if (!box || !listShown) return;
+    const onScroll = () => setScrolled(box.scrollTop > 0);
+    onScroll();
+    box.addEventListener('scroll', onScroll, { passive: true });
+    return () => box.removeEventListener('scroll', onScroll);
+  }, [listRef, listShown]);
   // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
   const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can && !(open && expanded));
   const pane: MailOutlet = {
@@ -583,6 +603,7 @@ export function MailBody({
               // As high as the page leaves in both apps: an empty state stands in the middle of
               // it. Room for a focused row's ring at the sides: as much padding, so nothing is cut
               // and nothing scrolls sideways; the rows themselves stand at the page's edge.
+              style={scrolled ? FADE_TOP : undefined}
               className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pb-6"
             >
               {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
