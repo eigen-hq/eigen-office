@@ -41,12 +41,15 @@ import {
 import {
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   type ClipboardEvent,
+  type FocusEvent,
   type KeyboardEvent,
   type Ref,
 } from 'react';
+import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichFormatToolbar } from '@/lib/rich-format';
 import { cn } from '@/ui';
 import { MARKUP_LOOK } from '../lib/markup';
@@ -152,15 +155,24 @@ export function RichField({
   /** The format bar stands in the field, over the text („Aa“) – else it floats over words picked. */
   barOpen?: boolean;
   className?: string;
-  /** The @ list it opens. */
-  combobox?: { expanded: boolean; controls?: string; activeDescendant?: string };
+  /** The @ list it opens (`AutocompleteEditor`): its field is this one's editable element. */
+  combobox?: {
+    ref?: (element: HTMLElement | null) => void;
+    expanded: boolean;
+    controls?: string;
+    activeDescendant?: string;
+  };
   /** Keys before the editor sees them (send, the @ list) – only those typed in the text. */
   onKeyDownCapture?: (event: KeyboardEvent<HTMLDivElement>) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   /** Before the editor: files pasted (handled: `preventDefault`). */
   onPasteCapture?: (event: ClipboardEvent<HTMLDivElement>) => void;
-  onBlur?: () => void;
+  onBlur?: (event: FocusEvent<HTMLDivElement>) => void;
 }) {
+  const editableRef = useMemo(
+    () => mergeRefs<HTMLDivElement>(fieldRef, combobox?.ref),
+    [fieldRef, combobox?.ref],
+  );
   const [config] = useState(() => ({
     namespace: 'sender',
     theme: THEME,
@@ -198,7 +210,7 @@ export function RichField({
           <RichTextPlugin
             contentEditable={
               <ContentEditable
-                ref={fieldRef}
+                ref={editableRef}
                 ariaLabel={label}
                 role={combobox ? 'combobox' : 'textbox'}
                 ariaMultiline
