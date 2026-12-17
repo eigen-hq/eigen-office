@@ -36,6 +36,10 @@
     "appId": "eigen.office.desktop",
     "productName": "Eigen Office",
     "artifactName": "Eigen-Office-${arch}.${ext}",
+    "electronLanguages": [
+      "de",
+      "en"
+    ],
     "directories": {
       "output": "dist"
     },
