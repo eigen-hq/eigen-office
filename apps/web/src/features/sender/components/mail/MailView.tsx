@@ -658,8 +658,9 @@ export function MailBody({
         // Its own: Cloud's page would start a selection box where text is being selected. Comes
         // in from the right as it opens; another mail opened in it changes in place.
         <div
-          // No padding of its own below: the page's already keeps the reply field where a chat's is.
-          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          // Down over the page's 24px to 8px above the window's foot, as the side bar's and the
+          // dock's last button (the user, 2026-12-17): the reply field stands there.
+          className="-mb-4 flex min-h-0 min-w-0 flex-1 flex-col"
           onMouseDown={(event) => event.stopPropagation()}
         >
           <Outlet context={pane} />
