@@ -1,29 +1,24 @@
-import type { ComponentPropsWithRef, ElementType } from 'react';
-import { cn } from './cn';
+import type { ComponentPropsWithRef } from 'react';
+import { Card } from './shadcn/card';
+import { cn } from './shadcn/utils';
 
 export type GlassPanelTone = 'default' | 'elevated';
 
-type GlassPanelProps<T extends ElementType> = {
-  as?: T;
-  /** `elevated` is more opaque – for dialogs and popovers above busy content. */
+type GlassPanelProps = {
+  /** `elevated` was the more opaque glass over busy content – shadcn's card is opaque either way. */
   tone?: GlassPanelTone;
-} & Omit<ComponentPropsWithRef<T>, 'as'>;
+} & ComponentPropsWithRef<'div'>;
 
-/** UI kit "Pill / Glass": the frosted container used for every floating control (`glass-control`). */
-export function GlassPanel<T extends ElementType = 'div'>({
-  as,
-  tone = 'default',
-  className,
-  ...props
-}: GlassPanelProps<T>) {
-  const Component: ElementType = as ?? 'div';
+/**
+ * UI kit "Pill": the container of every floating control – shadcn's card (`ui/shadcn/card.tsx`)
+ * as a box only: no padding, gap or column of its own (each caller lays out its row), nothing
+ * clipped (a focus ring at its edge).
+ */
+export function GlassPanel({ tone = 'default', className, ...props }: GlassPanelProps) {
   return (
-    <Component
-      className={cn(
-        tone === 'elevated' ? 'glass-elevated' : 'glass-control',
-        'rounded-panel',
-        className,
-      )}
+    <Card
+      data-tone={tone}
+      className={cn('flex-row gap-0 overflow-visible py-0', className)}
       {...props}
     />
   );
