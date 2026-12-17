@@ -211,8 +211,12 @@ export function Tooltip({
             ref={(element: HTMLDivElement | null) => {
               if (decorative) element?.setAttribute('aria-hidden', 'true');
             }}
-            // Lines stack (`<span>`s in `label`); a width as the caller sets it.
-            className={cn('flex-col items-start gap-0', maxWidthClasses[maxWidth])}
+            // Lines stack (`<span>`s in `label`); a width as the caller sets it. Never in the way of a
+            // click, also while it fades out.
+            className={cn(
+              'pointer-events-none flex-col items-start gap-0',
+              maxWidthClasses[maxWidth],
+            )}
           >
             {label}
           </ShadcnTooltip>
