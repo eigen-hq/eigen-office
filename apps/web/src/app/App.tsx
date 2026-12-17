@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router/dom';
 import { CallProvider } from '@/features/calls';
 import { installEditOutbox } from '@/features/viewer';
 import { followAccountSwitches } from '@/lib/api';
+import { Toaster } from '@/ui';
 import { appOfPath, showAppIcon } from '@/lib/apps';
 import { createQueryClient } from './query-client';
 import { router } from './router';
@@ -31,6 +32,8 @@ export function App() {
       <CallProvider navigate={navigate}>
         <RouterProvider router={router} />
       </CallProvider>
+      {/* Every toast of every page shows here – above an open dialog too (ui/Toast.tsx). */}
+      <Toaster />
       {/* Own pointer (`shell/OwnCursor`) off for now: the system's cursors everywhere. */}
     </QueryClientProvider>
   );

@@ -1,56 +1,54 @@
-import { useState } from 'react';
-import { Button } from './Button';
-import { cn } from './cn';
-import { Icon } from './Icon';
-import type { ToastMessage } from './hooks/useToast';
-import { TOP_LAYER_CLASS, useTopLayer } from './hooks/useTopLayer';
+import { useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useSonner } from 'sonner';
+import { placeToastRegion, setToastRegion, type ToastMessage } from './hooks/useToast';
+import { Toaster as SonnerToaster } from './shadcn/sonner';
+
+/** Mounted once at the app's root: where every toast shows (`showToast`, `useToast`). */
+export function Toaster() {
+  const [element] = useState(() => {
+    const div = document.createElement('div');
+    div.setAttribute('popover', 'manual');
+    // React Aria's modals leave it visible (`ariaHideOutside`), as sonner's own region.
+    div.setAttribute('data-react-aria-top-layer', 'true');
+    // A popover's own look off: no box, no border, its content placed by sonner.
+    div.style.cssText = 'margin:0;padding:0;border:0;background:none;overflow:visible';
+    return div;
+  });
+  const { toasts } = useSonner();
+  const showing = toasts.length > 0;
+
+  useLayoutEffect(() => {
+    setToastRegion(element);
+    return () => {
+      element.remove();
+      setToastRegion(null, element);
+    };
+  }, [element]);
+
+  // While one shows: a dialog opening takes it in, one closing (or unmounted) gives it back.
+  useLayoutEffect(() => {
+    if (!showing) return;
+    const observer = new MutationObserver(() => placeToastRegion(false));
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    });
+    return () => observer.disconnect();
+  }, [showing]);
+
+  return createPortal(
+    <SonnerToaster position="bottom-center" hotkey={[]} customAriaLabel="Mitteilungen" />,
+    element,
+  );
+}
 
 /**
- * Bottom-centred status line. The live region stays mounted so screen readers announce changes.
- * It lies in the browser's top layer (a manual popover), raised anew with every message: a
- * refusal that comes while a dialog is open shows above the dialog's backdrop, not under it.
+ * Kept so the pages that render it need not change: messages show in the root's `<Toaster>` as
+ * `useToast`'s `show` is called. Renders nothing itself.
  */
-export function Toast({ toast }: { toast: ToastMessage | null }) {
-  const ref = useTopLayer<HTMLDivElement>(toast?.id);
-  // Its action done: gone at once, not after its time.
-  const [done, setDone] = useState<number | null>(null);
-  return (
-    <div
-      ref={ref}
-      popover="manual"
-      role="status"
-      aria-live="polite"
-      className={cn(
-        'pointer-events-none fixed inset-x-0 bottom-6 z-(--z-toast) flex justify-center px-4',
-        TOP_LAYER_CLASS,
-      )}
-    >
-      {toast && toast.id !== done && (
-        <p
-          key={toast.id}
-          className={cn(
-            'glass-elevated flex items-center gap-2 rounded-panel px-4 py-2.5 text-body',
-            toast.action && 'py-1.5 pr-1.5',
-            toast.tone === 'danger' ? 'text-danger' : 'text-fg',
-          )}
-        >
-          <Icon name={toast.tone === 'danger' ? 'error' : 'checkCircle'} size={18} />
-          {toast.text}
-          {toast.action && (
-            <Button
-              variant="soft"
-              size="sm"
-              className="pointer-events-auto ml-2"
-              onClick={() => {
-                toast.action?.run();
-                setDone(toast.id);
-              }}
-            >
-              {toast.action.label}
-            </Button>
-          )}
-        </p>
-      )}
-    </div>
-  );
+export function Toast(_props: { toast: ToastMessage | null }) {
+  return null;
 }

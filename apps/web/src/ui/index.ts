@@ -112,7 +112,7 @@ export { NumberField, ScrubHandle } from './NumberField';
 export { steppedValue, useScrub, type NumberRange, type StepKeys } from './scrub';
 export { TextField, type TextFieldProps } from './TextField';
 export { BackLink, TextLink, type TextLinkProps } from './TextLink';
-export { Toast } from './Toast';
+export { Toast, Toaster } from './Toast';
 export { Toggle, type SwitchSize } from './Toggle';
 export { SidePanel, SidePanelHeader } from './SidePanel';
 export { Toolbar, ToolbarDivider, type ToolbarDividerProps, type ToolbarProps } from './Toolbar';
@@ -129,4 +129,10 @@ export { usePointerSpot } from './hooks/usePointerSpot';
 export { usePopover, type UsePopover, type UsePopoverOptions } from './hooks/usePopover';
 export { ROW_MENU_CLASS, useRowMenu } from './hooks/useRowMenu';
 export { TOP_LAYER_CLASS, useTopLayer } from './hooks/useTopLayer';
-export { useToast, type ShowToast, type ToastMessage, type ToastTone } from './hooks/useToast';
+export {
+  showToast,
+  useToast,
+  type ShowToast,
+  type ToastMessage,
+  type ToastTone,
+} from './hooks/useToast';
