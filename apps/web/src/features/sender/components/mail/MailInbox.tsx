@@ -48,7 +48,7 @@ import { SpamMark } from './SpamMark';
 import type { MailViewState } from '../../hooks/useMailView';
 
 /**
- * „Zeilen“ (`/einstellungen` › Post): a mail's height in the page's rows – 36px each, 2px between
+ * „Ansicht“ (`MailLinesPicker`): a mail's height in the page's rows – 36px each, 2px between
  * (as a note's two, `FileBrowser`). The first holds the picture (24px, as every row's mark) with
  * the name beside it in its middle, as time and menu; the rows under it subject and words, as many
  * lines as fit. `!` because `cn` merges nothing (design-system §1.4).
@@ -56,12 +56,7 @@ import type { MailViewState } from '../../hooks/useMailView';
 const LINE_HEIGHTS: Record<MailLines, string> = {
   1: 'h-9! py-0!',
   2: 'h-[4.625rem]! py-0! items-start!',
-  3: 'h-[7rem]! py-0! items-start!',
 };
-/**
- * The words under name and subject, 4px under them: one line in two rows, three in three – each
- * row's last third left free, so the rows stand apart (the user, 2026-12-17).
- */
 /**
  * One line (the user, 2026-12-17): columns as a table's, under their names (`ListHeader`) – the
  * sender and the subject each a width of their own, so a long one never pushes the rest; past it
@@ -75,10 +70,10 @@ const ONE_LINE = {
   time: 'w-20 shrink-0 text-right',
 } as const;
 
+/** The words under the subject: one line in two rows; in one, beside it in their column. */
 const WORD_LINES: Record<MailLines, string> = {
   1: '',
   2: 'line-clamp-1',
-  3: 'line-clamp-3',
 };
 
 /** A mail row's link (the whole row): its menu also at the pointer – right click, long press. */
@@ -194,9 +189,8 @@ function ListEnd({
  * subtle). A click opens it; its menu („…“, right click, long press) pins it, marks it spam (or
  * not) and deletes it. Beside an open mail it is the same list, only narrower (each line cut
  * short where it ends) – the open one picked. Without a mailbox: the way to add one. How many of
- * the page's rows a mail takes is the person's (`useMailListLook`, two unless chosen): one – the
- * sender, then subject and words in the same line; two – subject and words under the sender;
- * three – the subject and the words each in a line of its own.
+ * the page's rows a mail takes is the person's (`useMailListLook`, two unless chosen): two –
+ * subject and words under the sender; one – a table, sender, subject and words in columns.
  */
 export function MailInbox({ view }: { view: MailViewState }) {
   const ui = useSender();

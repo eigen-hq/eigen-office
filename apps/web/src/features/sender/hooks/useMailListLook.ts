@@ -2,12 +2,13 @@ import { useSyncExternalStore } from 'react';
 import { createStoredStore } from '@/lib/storage';
 
 /**
- * „Zeilen“ (picked in the list's row, `MailLinesPicker`): how tall a mail stands in the list, in
- * the page's rows (36px each, as a note's two):
- * one – sender, subject and words in one line; two – the sender, under it subject and words; three
- * – sender, subject, words each a line. Two unless chosen (the user, 2026-12-17).
+ * „Ansicht“ (picked in the list's row, `MailLinesPicker`): how tall a mail stands in the list, in
+ * the page's rows (36px each, as a note's two): two – the sender, under it subject and words (the
+ * „Kachelansicht“ of the other pages' switch); one – a table, sender, subject and words in
+ * columns („Listenansicht“). Two unless chosen; three is gone (the user, 2026-12-17) – kept as
+ * three, one gets two.
  */
-export const MAIL_LINES = [1, 2, 3] as const;
+export const MAIL_LINES = [1, 2] as const;
 export type MailLines = (typeof MAIL_LINES)[number];
 
 /**

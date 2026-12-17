@@ -370,12 +370,6 @@ export const iconPaths = {
     'M18 15v3H6v-3H4v3c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-3h-2zM7 9l1.41 1.41L11 7.83V16h2V7.83l2.59 2.58L17 9l-5-5-5 5z',
   /** Material Icons „view_column“: a place as columns side by side. */
   viewColumn: 'M10 18h5V5h-5v13zm-6 0h5V5H4v13zM16 5v13h5V5h-5z',
-  /** A list whose rows are one line each: a mail one row high (Post's „1 Zeile“). */
-  rows1: 'M3 4h18v2H3zM3 9h18v2H3zM3 14h18v2H3zM3 19h18v2H3z',
-  /** Rows of two lines: a mail two rows high (Post's „2 Zeilen“). */
-  rows2: 'M3 4h18v2H3zM3 8h12v2H3zM3 14h18v2H3zM3 18h12v2H3z',
-  /** Rows of three lines: a mail three rows high (Post's „3 Zeilen“). */
-  rows3: 'M3 3h18v2H3zM3 7h12v2H3zM3 11h12v2H3zM3 17h18v2H3z',
   viewList:
     'M3 14h4v-4H3v4zm0 5h4v-4H3v4zM3 9h4V5H3v4zm5 5h13v-4H8v4zm0 5h13v-4H8v4zM8 5v4h13V5H8z',
   /** Material Icons „photo_camera“: take a photo (one's picture, Konto › Profil). */

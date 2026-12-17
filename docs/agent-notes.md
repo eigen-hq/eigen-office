@@ -3791,13 +3791,13 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `mailAccountsPath`). Looking at it: mail rows are encrypted, so seed nothing – a scratch API +
   Vite (dev login) and Playwright `page.route(/\/api\/(workspaces\/[^/]+\/)?mail\//)` with
   fixtures shows every page.
-- Mail list rows (`MailInbox`, `useMailListLook` › `lines`, picked in the list's own row as an icon `SegmentedControl` „Zeilen“ (`MailLinesPicker` in `MailToolbar`, not in Einstellungen), the
-  user 2026-12-17): 1, 2 or 3 of the page's 36px rows with 2px between (as a note's two in
+- Mail list rows (`MailInbox`, `useMailListLook` › `lines`, picked in the list's own row as the other pages' „Ansicht“ – `gridView` for two rows, `viewList` for one (`MailLinesPicker` in `MailToolbar`, not in Einstellungen), the
+  user 2026-12-17): 1 or 2 of the page's 36px rows with 2px between (as a note's two in
   `FileBrowser`), 2 unless chosen; „Abstand“ und „Vorschau“ are gone. The first row: the picture
   24px (`SIDEBAR_MARK`) with `markRadius` as every row's mark (an area's, an agent's) at any height, 6px from the
   row's edge (as a side bar mark), the menu 4px from the other; the name (14px) in the first row's
   middle beside it, as time and menu; the words' first line (12px, 16px lines) in the second
-  row's middle, the subject (13px) halfway between both rows; words 1 line in two rows, 3 in three
+  row's middle, the subject (13px) halfway between both rows; words 1 line in two rows (three rows are gone)
   (a group's too, from the same line). One row: a table – „Absender“ (192px), „Betreff“ (256px), „Inhalt“ (the rest), „Datum“ (80px) under a `ListHeader`, each cut with „…“, all giving way alike when narrow (`ONE_LINE`). Between list and open mail
   exactly one row (36px), the grip in its middle. Rows on every page (`pageRowClass`, `RowList`,
   `ListHeader`, mail): the picked look starts at the page's edge – where the toolbar inside the

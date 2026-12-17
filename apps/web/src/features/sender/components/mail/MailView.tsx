@@ -277,9 +277,9 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
 }
 
 const LINE_SEGMENTS = [
-  { value: '1', label: '1 Zeile', icon: 'rows1' },
-  { value: '2', label: '2 Zeilen', icon: 'rows2' },
-  { value: '3', label: '3 Zeilen', icon: 'rows3' },
+  // The other pages' „Ansicht“ (`AgentViewToggle`): two rows as their tiles, one as their list.
+  { value: '2', label: 'Kachelansicht', icon: 'gridView' },
+  { value: '1', label: 'Listenansicht', icon: 'viewList' },
 ] as const satisfies readonly { value: `${MailLines}`; label: string; icon: IconName }[];
 
 /** How many of the page's rows a mail takes in the list – as a page's „Ansicht“, icons only. */
@@ -287,7 +287,7 @@ function MailLinesPicker() {
   const [look, setLook] = useMailListLook();
   return (
     <SegmentedControl
-      label="Zeilen"
+      label="Ansicht"
       iconOnly
       segments={LINE_SEGMENTS}
       value={String(look.lines) as `${MailLines}`}
