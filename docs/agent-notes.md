@@ -512,8 +512,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   come from the app: every tool checks the thing's workspace against the connection's (`within`)
   before it acts. `edit_document` goes the AI's way (`planChanges` → `editDocument` `apart`) and
   needs the one `DocumentLive` of `app.ts`, handed to both `documentsRoutes` and
-  `appConnectionsRoutes` – a second instance writes, but open editors hear nothing. Not there on
-  purpose: links for people outside, emptying „Gelöscht“.
+  `appConnectionsRoutes` – a second instance writes, but open editors hear nothing.
 ## Voice (`services/speech.ts`, `features/calls/lib/live-transcript.ts`)
 
 - Keys: kind `voice` separate from `speech` (falls back to it); user wants memos on self-hosted
@@ -1546,6 +1545,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `@hono/node-server`, which does not see a browser go away – the stream's `onAbort`/`finally`
   never run (seen 2026-11-30, all live streams), so only `pagehide`/unmount and Yjs' own 30 s
   timeout take a caret away.
+- A `.md` on the server is a `MarkdownDocument` (`packages/odt/src/markdown.ts`, `documents.ts`
+  `TextFile`): a line a paragraph, one plain run; bytes kept (EOL, BOM, trailing EOL). Line ids
+  lie beside the version as `${storageKey}.ids.json` (written after the bytes, deleted with the
+  last version of that key in `removeVersions`); without it ids are positional `L1…`. The AI
+  sees and writes raw lines (`MARKDOWN_NOTE`).
 - **Every Tiptap editor builds its own `Schema`** – a node made with the shared `pageSchema`
   inside the editor is foreign to it (a neighbouring embed vanished so). Make nodes with `editor.schema`, `state.schema` or `tr.doc.type.schema`; compare types
   by `node.type.name`. Tiptap puts the editor on `view.dom.editor` (`.page-body`), handy in e2e.
@@ -3433,6 +3437,11 @@ bun run desktop`, or type `http://localhost:5173` there. `slider://`
 - e2e of the shell: Playwright `_electron.launch` with `OFFICE_USER_DATA=<folder>` keeps tests out
   of the real `~/Library/Application Support/Slider`. Its key presses go
   through CDP, not the macOS menu – check ⌘C/⌘V/⌘Z by hand.
+- Desktop apps' sign-in (Cloud, Sender): the session/server code is one shared
+  `desktop/session.mjs` (`readSession`, `keepSession`, `keepServer`, `lastServer`, `serverOf`,
+  cookie helpers), listed in each app's `builder.json` `files` like `hosted.mjs`/`tabs.mjs` – a new
+  shared module must be added there or the packaged app misses it. Paths are read on call, after
+  the app has set `userData`.
 - Start screen of the apps without a local server (Cloud, Sender `start.html`,
   the iPad's `StartView`, Android's `startView`) – one look, the web login's (2026-11-28): dot
   grid, mark + name, one line, „Anmelden“ (44 px, radius 12, glow) at the server shown small under
