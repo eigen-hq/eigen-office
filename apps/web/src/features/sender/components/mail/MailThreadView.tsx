@@ -41,6 +41,7 @@ import { formatDateTime, formatFileSize } from '@/lib/format';
 import {
   Avatar,
   AvatarStack,
+  buttonClasses,
   cn,
   ConfirmDialog,
   ContextMenu,
@@ -135,7 +136,7 @@ function Attachments({
     // One row however many, scrolled sideways (the user, 2026-12-17) – its focus rings kept.
     <ul
       aria-label="Anhänge"
-      className="scrollbar-none mt-0.5 flex h-9 min-w-0 shrink-0 items-center gap-1.5 overflow-x-auto px-0.5"
+      className="scrollbar-none mt-0.5 flex h-9 min-w-0 shrink-0 items-center gap-1.5 overflow-x-auto"
     >
       {attachments.map((attachment) => (
         <li key={attachment.id} className="shrink-0">
@@ -144,9 +145,10 @@ function Attachments({
             target="_blank"
             rel="noopener noreferrer"
             title={attachment.name}
-            className="flex h-8 max-w-64 items-center gap-1.5 rounded-control bg-surface-1 pr-2.5 pl-2 text-xs text-fg ring-hairline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            // A button as „Neue Mail“ is (the user, 2026-12-17): the row's height, its look.
+            className={cn(buttonClasses({ variant: 'secondary', size: 'toolbar' }), 'max-w-64')}
           >
-            <Icon name="attachFile" size={16} className="shrink-0 text-fg-muted" />
+            <Icon name="attachFile" size={18} className="shrink-0 text-fg-muted" />
             <MiddleName name={attachment.name} />
             <span className="shrink-0 text-fg-subtle">{formatFileSize(attachment.size)}</span>
           </a>
