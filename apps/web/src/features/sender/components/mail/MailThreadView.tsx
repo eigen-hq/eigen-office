@@ -297,7 +297,7 @@ function MailCards({
   // a part of the column that stands still; the latest fills the rest of it, a mail's own sheet
   // (its HTML) to its foot. The reply stands under it: one line, grown under it (the column
   // scrolls). In the list's rows (36px, 2px apart): from the row under the subject, who wrote and
-  // when a row, to whom (Cc, an) close under the name in the next row, the words from the third, two lines (19px) a row, so a
+  // when a row, to whom a row (Cc between it and the name), the words from the third, two lines (19px) a row, so a
   // paragraph after a blank line starts on the next; under them „An …“ a row and the reply a row.
   // The picture at the column's edge, under the subject's first letter.
   return (
@@ -321,17 +321,15 @@ function MailCards({
             {thread.messages.map((message, index) => {
               const names = (people: readonly MailMessage['to'][number][]) =>
                 people.map(mailName).join(', ');
-              // „Cc Carla | Bcc Dora“ a line, „an Anna, Ben“ the next – however many (the user,
-              // 2026-12-17: Cc first).
-              const toLines = [
-                [
-                  message.cc.length > 0 && `Cc ${names(message.cc)}`,
-                  (message.bcc ?? []).length > 0 && `Bcc ${names(message.bcc ?? [])}`,
-                ]
-                  .filter(Boolean)
-                  .join(' | '),
-                message.to.length > 0 ? `an ${names(message.to)}` : '',
-              ].filter(Boolean);
+              // „Cc Carla | Bcc Dora“ and „an Anna, Ben“ – each one line however many.
+              const ccLine = [
+                message.cc.length > 0 && `Cc ${names(message.cc)}`,
+                (message.bcc ?? []).length > 0 && `Bcc ${names(message.bcc ?? [])}`,
+              ]
+                .filter(Boolean)
+                .join(' | ');
+              const toLine = message.to.length > 0 ? `an ${names(message.to)}` : '';
+              const toLines = [ccLine, toLine].filter(Boolean);
               const to = toLines.join(' | ');
               return (
                 <li
@@ -379,18 +377,15 @@ function MailCards({
                         )}
                       </span>
                       {toLines.length > 0 && (
-                        // Close under the name, 18px a line – name, „Cc …“ and „an …“ 18px apart
-                        // (the user, 2026-12-17) –, in the room of the row under it and the gap:
-                        // from the name's foot (27px) to that row's (74px), so the mail stays.
-                        <span
-                          title={to}
-                          className="-mt-[11px] flex h-[47px] flex-col text-xs/[18px] text-fg-muted"
-                        >
-                          {toLines.map((line) => (
-                            <span key={line} className="truncate">
-                              {line}
+                        // „an …“ in the row under the name, level with the time; „Cc …“ just in
+                        // the middle between the two (the user, 2026-12-17): 18px over it.
+                        <span title={to} className="relative h-9 text-xs/9 text-fg-muted">
+                          {ccLine && (
+                            <span className="absolute inset-x-0 -top-2.5 truncate text-xs/[18px]">
+                              {ccLine}
                             </span>
-                          ))}
+                          )}
+                          {toLine && <span className="block truncate">{toLine}</span>}
                         </span>
                       )}
                       {message.outbox && (
