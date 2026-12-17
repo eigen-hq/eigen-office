@@ -96,9 +96,7 @@ export interface TagAgent {
 
 /** One to name with @: a person or an agent. */
 type Named =
-  | { kind: 'person'; person: AccountAuthor }
-  | ({ kind: 'agent' } & TagAgent)
-  | { kind: 'everyone' };
+  { kind: 'person'; person: AccountAuthor } | ({ kind: 'agent' } & TagAgent) | { kind: 'everyone' };
 
 /**
  * The field every conversation is written in – with people or with an agent (`AgentComposer`
@@ -719,7 +717,8 @@ export function Composer({
             : cn(variant === 'inline' ? 'glass-control' : 'glass-elevated', 'rounded-control py-1'),
           // More than a line: the words take the whole width, the buttons a row of their own below.
           tall && 'flex-wrap justify-end',
-          variant === 'flat' && 'shadow-[inset_0_0_0_1px_var(--color-hairline-strong)]!',
+          // A mail's reply: one of the page's rows (36) while it is a line.
+          variant === 'flat' && 'min-h-9 shadow-[inset_0_0_0_1px_var(--color-hairline-strong)]!',
           drop.over && 'ring-2 ring-focus',
         )}
       >

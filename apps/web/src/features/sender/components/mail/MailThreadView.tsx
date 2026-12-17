@@ -141,7 +141,7 @@ function MailText({ text }: { text: string }) {
   const { fresh, quoted } = splitQuoted(text);
   return (
     <div className="flex flex-col items-start gap-1">
-      <p className="w-full text-body leading-[1.5] whitespace-pre-wrap text-fg select-text [overflow-wrap:anywhere]">
+      <p className="w-full text-body leading-[19px] whitespace-pre-wrap text-fg select-text [overflow-wrap:anywhere]">
         <LinkedText text={fresh || quoted} />
       </p>
       {fresh && quoted && (
@@ -299,14 +299,18 @@ function MailCards({
   // inside it, parted by a line; nothing is cut or redrawn as one scrolls. The latest mail fills
   // the rest of the frame, a mail's own sheet (its HTML) to the frame's edges and foot. The reply
   // stands under the frame: one line beside it in the column, grown under it (the column scrolls).
+  // In the list's rows (36px, 2px apart – the user, 2026-12-17): the frame from the row under the
+  // subject, in it who wrote and to whom a row each, the words from the third, two lines (19px)
+  // a row, so a paragraph after a blank line starts on the next; under the frame „An …“ a row and
+  // the reply a row.
   return (
     <div
       ref={columnRef}
-      className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain"
+      className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain"
     >
       <div
-        // As tall as the column less the one-line reply and the gap (12px) – until measured, the rest.
-        style={replyBase === null ? undefined : { height: `calc(100% - ${replyBase + 12}px)` }}
+        // As tall as the column less the one-line reply and the gap (2px) – until measured, the rest.
+        style={replyBase === null ? undefined : { height: `calc(100% - ${replyBase + 2}px)` }}
         className={cn(
           'glass relative flex shrink-0 flex-col overflow-hidden rounded-panel shadow-none! after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-panel after:ring-hairline',
           replyBase === null && 'min-h-0 flex-1',
@@ -331,7 +335,7 @@ function MailCards({
                     setMenu({ message, at: { x: event.clientX, y: event.clientY } });
                   }}
                   className={cn(
-                    'flex flex-col gap-3 p-4',
+                    'flex flex-col px-4 pb-4',
                     index > 0 && 'border-t border-hairline',
                     message === last && 'grow',
                     message.html && 'pb-0',
@@ -339,18 +343,21 @@ function MailCards({
                   )}
                 >
                   <div className="flex items-start gap-3">
-                    {message.outgoing ? (
-                      <Avatar author={ui.me} size={32} nativeTitle={false} />
-                    ) : (
-                      <MailAvatar
-                        person={signedPerson(thread, message)}
-                        vouched={message.auth === 'pass'}
-                        size={32}
-                        nativeTitle={false}
-                      />
-                    )}
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="flex min-w-0 items-baseline gap-2">
+                    {/* 24px as the list's (`SIDEBAR_MARK`), in the middle of the first row. */}
+                    <span className="flex h-9 w-6 shrink-0 items-center justify-center">
+                      {message.outgoing ? (
+                        <Avatar author={ui.me} size={24} nativeTitle={false} />
+                      ) : (
+                        <MailAvatar
+                          person={signedPerson(thread, message)}
+                          vouched={message.auth === 'pass'}
+                          size={24}
+                          nativeTitle={false}
+                        />
+                      )}
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex h-9 min-w-0 items-baseline gap-2 leading-9">
                         <span className="truncate text-sm font-semibold text-fg">
                           {nameOf(message)}
                         </span>
@@ -361,7 +368,10 @@ function MailCards({
                         )}
                       </span>
                       {to.length > 0 && (
-                        <span className="truncate text-xs text-fg-muted" title={to.join(', ')}>
+                        <span
+                          className="h-9 truncate text-xs leading-9 text-fg-muted"
+                          title={to.join(', ')}
+                        >
                           an {to.join(', ')}
                         </span>
                       )}
@@ -374,15 +384,15 @@ function MailCards({
                       )}
                     </div>
                     {unverifiedMail(message, thread) && (
-                      <span title={UNVERIFIED}>
-                        <Icon name="report" size={16} className="mt-0.5 text-danger" />
+                      <span title={UNVERIFIED} className="flex h-9 items-center">
+                        <Icon name="report" size={16} className="text-danger" />
                       </span>
                     )}
                     {/* The day over its time, as the name over its address beside it. */}
                     <time
                       dateTime={message.sentAt}
                       title={formatDateTime(message.sentAt)}
-                      className="flex shrink-0 flex-col items-end text-xs text-fg-subtle tabular-nums"
+                      className="flex shrink-0 flex-col items-end gap-0.5 text-xs leading-9 text-fg-subtle tabular-nums"
                     >
                       {isPendingMail(message) ? (
                         'Wird gesendet …'
@@ -398,17 +408,18 @@ function MailCards({
                     // Its sheet to the frame's left and right edge – attachments above it.
                     <>
                       {message.attachments.length > 0 && (
-                        <div className="-mt-2 min-w-0">
+                        <div className="mt-0.5 min-w-0 py-0.5 [&>ul]:mt-0">
                           <Attachments threadId={thread.id} attachments={message.attachments} />
                         </div>
                       )}
-                      <div className="-mx-4 flex min-w-0 grow flex-col">
+                      <div className="-mx-4 mt-0.5 flex min-w-0 grow flex-col">
                         <MailHtml threadId={thread.id} message={message} />
                       </div>
                     </>
                   ) : (
                     // The words from the left edge, flush with the picture above them.
-                    <div className="min-w-0">
+                    // Its first line in the middle of the third row.
+                    <div className="mt-0.5 min-w-0 pt-[8.5px]">
                       <MailText text={message.text} />
                       <Attachments threadId={thread.id} attachments={message.attachments} />
                     </div>
@@ -427,7 +438,7 @@ function MailCards({
           )}
         </div>
       </div>
-      <div ref={replyRef} data-mail-reply className="flex shrink-0 flex-col gap-2">
+      <div ref={replyRef} data-mail-reply className="flex shrink-0 flex-col gap-0.5">
         {reply}
       </div>
     </div>
@@ -933,7 +944,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         files.add([...event.dataTransfer.files]);
         focusReply();
       }}
-      className="@container flex min-h-0 flex-1 flex-col gap-3"
+      // A mail's frame right under the subject's row, as the list's first row under its head.
+      className={cn('@container flex min-h-0 flex-1 flex-col', group ? 'gap-3' : 'gap-0')}
     >
       {/* Over the column too: under a panel lying over it it gives way all the way. */}
       <header className={cn(PAGE_HEADER, GIVE_WAY_TO_PANEL)}>
