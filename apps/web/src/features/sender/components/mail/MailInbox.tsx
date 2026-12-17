@@ -375,8 +375,9 @@ export function MailInbox({ view }: { view: MailViewState }) {
           const open = thread.id === view.threadId;
           // Who it is with, as the conversation knows them: a colleague's id, signed or not.
           const on = thread.people.find((each) => each.address === thread.person.address);
-          const subjectClass = cn(unread && 'font-medium text-fg');
-          const snippetClass = cn(unread && 'text-fg-muted');
+          // Unread: all its words in `fg` (the user, 2026-12-17) – read, a step back each.
+          const subjectClass = unread ? 'font-medium text-fg' : '';
+          const snippetClass = unread ? 'text-fg' : '';
           // The same in its „…“ menu and at the pointer: pin it first, as a presentation's.
           const actions: MenuAction[] = [
             pinAction('mail', thread.id, thread.pinnedAt),
@@ -465,10 +466,12 @@ export function MailInbox({ view }: { view: MailViewState }) {
                   </RowLink>
                   {look.lines === 1 && (
                     <span className="ml-3 text-body font-normal">
-                      <span className={cn('text-fg-muted', subjectClass)}>
+                      <span className={unread ? subjectClass : 'text-fg-muted'}>
                         {group ? '' : `${thread.subject} – `}
                       </span>
-                      <span className={cn('text-fg-subtle', snippetClass)}>{thread.snippet}</span>
+                      <span className={unread ? snippetClass : 'text-fg-subtle'}>
+                        {thread.snippet}
+                      </span>
                     </span>
                   )}
                 </>
@@ -514,7 +517,7 @@ export function MailInbox({ view }: { view: MailViewState }) {
                   <span
                     className={cn(
                       'text-xs whitespace-nowrap',
-                      unread ? 'font-medium text-fg-muted' : 'text-fg-subtle',
+                      unread ? 'font-medium text-fg' : 'text-fg-subtle',
                     )}
                   >
                     {formatRelativeTime(thread.updatedAt)}
