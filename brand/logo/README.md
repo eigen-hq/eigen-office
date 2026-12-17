@@ -20,11 +20,16 @@ Semi Bold at 72 px, tracking −2.5 %, the mark centred on the capitals. Above t
 white or black square tile, 58 % of its width.
 
 `icon/eigen-app-icon.png` is the app icon: the mark on a dark tile (`#2b2b2b` to black), the corner
-piece as glass, exported by Apple's Icon Composer from `icon/Eigen.icon/` – as are Cloud's and
-Sender's (`scripts/app-icons.ts`). From it come the desktop app's icon (`desktop/icon.png`) and the
-site's root icons in `apps/web/public` (`icon-192/512.png`, `apple-touch-icon.png`,
-`icon-maskable-512.png`). The browser-tab favicon (`favicon.svg`) is the flat mark in the text's
-colour; `favicon.ico` the black tile at 16, 32 and 48 px.
+piece as glass, exported by Apple's Icon Composer from `icon/Eigen.icon/` (`scripts/app-icons.ts`).
+Cloud and Sender have no marks or icons of their own: they wear Eigen's mark beside their name, and
+their desktop apps the same icon. From it come the desktop apps' icons (`desktop/icon.png`,
+`desktop/cloud/icon.png`, `desktop/sender/icon.png`) and the web app's icons in `apps/web/public`
+(`icon-192/512.png`, `apple-touch-icon.png`, `icon-maskable-512.png`). The browser-tab favicon
+(`favicon.svg`) is the flat mark in the text's colour; `favicon.ico` the black tile at 16, 32 and
+48 px.
+
+`icon/Cloud.icon/` is left from Cloud's former icon only because the iPad app (`mobile/ios/project.yml`)
+still names it; the Android app's adaptive icon (`mobile/android/…/drawable`) is drawn from it too.
 
 The files come from `bun scripts/logo-files.ts` (SVG), `bun scripts/logo-png.ts` (PNG and
 `favicon.ico`) and `bun scripts/app-icons.ts Eigen` (the app icon; needs Xcode). The mails' mark is

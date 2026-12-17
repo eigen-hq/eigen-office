@@ -1,23 +1,22 @@
 /**
- * The apps' icons – Eigen Office, Cloud, Sender: the brand guide's „App Icon“ frames
- * (Figma, 256 units) as flat layers in an Icon Composer document (`brand/logo/icon/<App>.icon`),
- * which Apple's `ictool` turns into the 1024 px picture with the glass edges
- * (`brand/logo/icon/<app>-app-icon.png`). One source, one way, one frame: the tile, the comment
- * box (a white edge of 4, a ring of the product's colour of 4 inside it) and the glass are the same in
- * all of them.
+ * The app icon – Eigen's mark on a dark tile, for Eigen Office and its apps alike (Cloud and Sender
+ * have no icons of their own): the brand's „App Icon“ frame (256 units) as flat layers in an Icon
+ * Composer document (`brand/logo/icon/Eigen.icon`), which Apple's `ictool` turns into the 1024 px
+ * picture with the glass edges (`brand/logo/icon/eigen-app-icon.png`).
  *
  * One size in the Dock: the layers stand at 93 % of the guide's mark about the tile's middle
- * (`MARK`), so the comment box is 58 % of the tile's width.
+ * (`MARK`).
  *
- * From the pictures come the desktop apps' icons and the web apps' (192, 512) – all with the
- * margin of Apple's icon grid (the shape 824 of 1024), or one sits larger than the others in the
- * Dock. The Apple touch icon and the manifest's `maskable` (every app's) stand edge to edge
- * instead: iOS, Safari and Chrome cut their own shape out of them. Eigen Office's (the whole
- * product's: the desktop app, the site's root icons) is Eigen's mark on a dark tile.
+ * From the picture come the desktop apps' icons (Eigen Office's, Cloud's, Sender's – the same) and
+ * the web app's (192, 512) – all with the margin of Apple's icon grid (the shape 824 of 1024), or
+ * one sits larger than the others in the Dock. The Apple touch icon and the manifest's `maskable`
+ * stand edge to edge instead: iOS, Safari and Chrome cut their own shape out of them.
  *
- * Needs Xcode (Icon Composer). Run from the repository root: `bun scripts/app-icons.ts [App]`
- * (one app only, by its name), then
- * bump the icons' `?v=` (manifests, `lib/apps.ts`).
+ * Needs Xcode (Icon Composer). Run from the repository root: `bun scripts/app-icons.ts`, then bump
+ * the icons' `?v=` (`index.html`, `cloud.webmanifest`).
+ *
+ * (`brand/logo/icon/Cloud.icon`, the iPad app's icon in `mobile/ios/project.yml`, came from an
+ * earlier version of this script.)
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,34 +29,6 @@ const ICTOOL =
 const MARK = 0.93;
 /** Layer pictures are the guide's units four times over: 256 → 1024. */
 const UNIT = 4;
-
-/** The guide's tile: the product's colour under an angular gradient centred 128 above it. */
-const tile = (stops: [string, string, string, string]) =>
-  `conic-gradient(from 180deg at 50% -50%, ${stops[0]} 0, ${stops[1]} 25%, ${stops[2]} 50%, ${stops[3]} 75%, ${stops[0]} 100%)`;
-
-/** A shape in the product's colour with white laid over it, as the guide mixes its surfaces. */
-const over = (shape: string, color: string, white: number) =>
-  shape.replace('/>', ` fill="${color}"/>`) +
-  shape.replace('/>', ` fill="#fff" fill-opacity="${white}"/>`);
-
-/** The comment box, the same in every icon: 155.52 × 97.2 at (76.16, 62.12), radii 34.56 and 8.64. */
-const BOX = { x: 74.16, y: 60.12, w: 159.52, h: 101.2 };
-const BOX_D =
-  'M76.16 96.68C76.16 77.5931 91.633 62.12 110.72 62.12H197.12C216.207 62.12 231.68 77.593 231.68 96.68V124.76C231.68 143.847 216.207 159.32 197.12 159.32H84.8C80.0283 159.32 76.16 155.452 76.16 150.68V96.68Z';
-const box = (color: string) =>
-  `<path d="${BOX_D}" fill="${color}" stroke="#fff" stroke-width="4"/>` +
-  `<path d="M82.16 96.68A28.56 28.56 0 0 1 110.72 68.12H197.12A28.56 28.56 0 0 1 225.68 96.68V124.76A28.56 28.56 0 0 1 197.12 153.32H84.8A2.64 2.64 0 0 1 82.16 150.68Z" fill="#fff"/>`;
-
-/** A rectangle with its own radius at each corner: top left, top right, bottom right, bottom left. */
-const rounded = (x: number, y: number, w: number, h: number, [tl, tr, br, bl]: number[]) =>
-  `M${x + tl} ${y}H${x + w - tr}A${tr} ${tr} 0 0 1 ${x + w} ${y + tr}V${y + h - br}A${br} ${br} 0 0 1 ${x + w - br} ${y + h}H${x + bl}A${bl} ${bl} 0 0 1 ${x} ${y + h - bl}V${y + tl}A${tl} ${tl} 0 0 1 ${x + tl} ${y}Z`;
-
-/** Sender's reactions, 23 across: a disc with a heart, a laughing and a smiling face cut out of it. */
-const REACTIONS = [
-  'M11.5 0C17.85 0 23 5.15 23 11.5S17.85 23 11.5 23 0 17.85 0 11.5 5.15 0 11.5 0ZM14.1 6.79C12.99 6.79 12 7.47 11.5 8.33 11 7.47 10.01 6.79 8.9 6.79 7.28 6.79 5.92 8.03 5.92 9.88 5.92 13.6 11.47 17 11.5 17.01 11.54 16.99 17.08 13.59 17.08 9.88 17.08 8.02 15.72 6.79 14.1 6.79Z',
-  'M11.5 0C17.85 0 23 5.15 23 11.5S17.85 23 11.5 23 0 17.85 0 11.5 5.15 0 11.5 0ZM5.3 12.1C5.3 13.74 5.95 15.32 7.12 16.48 8.28 17.65 9.86 18.3 11.5 18.3S14.72 17.65 15.88 16.48C17.05 15.32 17.7 13.74 17.7 12.1H5.3ZM7.6 6.35C7.37 6.35 7.15 6.45 6.98 6.61L4.98 8.71C4.66 9.05 4.67 9.59 5.01 9.92 5.35 10.24 5.89 10.23 6.21 9.89L7.6 8.43 8.98 9.89C9.31 10.23 9.85 10.24 10.19 9.92 10.53 9.59 10.54 9.05 10.21 8.71L8.21 6.61C8.05 6.45 7.83 6.35 7.6 6.35ZM15.4 6.35C15.17 6.35 14.95 6.45 14.78 6.61L12.78 8.71C12.46 9.05 12.47 9.59 12.81 9.92 13.15 10.24 13.69 10.23 14.01 9.89L15.4 8.43 16.78 9.89C17.11 10.23 17.65 10.24 17.99 9.92 18.33 9.59 18.34 9.05 18.01 8.71L16.01 6.61C15.85 6.45 15.63 6.35 15.4 6.35Z',
-  'M11.5 0C17.85 0 23 5.15 23 11.5S17.85 23 11.5 23 0 17.85 0 11.5 5.15 0 11.5 0ZM6.1 12.9C6.1 14.33 6.67 15.71 7.68 16.72 8.69 17.73 10.07 18.3 11.5 18.3S14.31 17.73 15.32 16.72C16.33 15.71 16.9 14.33 16.9 12.9H6.1ZM7.6 7C6.66 7 5.9 7.76 5.9 8.7S6.66 10.4 7.6 10.4 9.3 9.64 9.3 8.7 8.54 7 7.6 7ZM15.4 7C14.46 7 13.7 7.76 13.7 8.7S14.46 10.4 15.4 10.4 17.1 9.64 17.1 8.7 16.34 7 15.4 7Z',
-];
 
 interface Layer {
   name: string;
@@ -79,10 +50,6 @@ interface Icon {
 }
 
 const EIGEN = '#000000';
-const CLOUD = '#6a3fc4';
-/** A blue the tiles' glass picks up. */
-const BLUE = '#003399';
-const SENDER = '#e8590c';
 const icons: Icon[] = [
   {
     app: 'Eigen',
@@ -119,92 +86,10 @@ const icons: Icon[] = [
     ],
     outputs: [
       ['desktop/icon.png', 1024],
+      ['desktop/cloud/icon.png', 1024],
+      ['desktop/sender/icon.png', 1024],
       ['apps/web/public/icon-512.png', 512],
       ['apps/web/public/icon-192.png', 192],
-    ],
-  },
-  {
-    app: 'Cloud',
-    file: 'cloud-app-icon.png',
-    background: `${tile([CLOUD, '#e3583d', '#009572', BLUE])}, ${CLOUD}`,
-    layers: [
-      { name: 'Comment box', ...BOX, svg: box(CLOUD) },
-      {
-        name: 'Cloud front',
-        x: 24,
-        y: 136,
-        w: 186,
-        h: 86,
-        svg:
-          over('<rect x="24" y="136" width="186" height="86" rx="43"/>', CLOUD, 0.35) +
-          `<path d="M63 198V168M76 181L63 168L50 181" stroke="${CLOUD}" stroke-width="6" fill="none"/>`,
-      },
-      {
-        name: 'Cloud back',
-        x: 26,
-        y: 36,
-        w: 164,
-        h: 142,
-        glass: true,
-        svg:
-          over('<circle cx="126" cy="100" r="64"/>', CLOUD, 0.55) +
-          over('<circle cx="72" cy="132" r="46"/>', CLOUD, 0.45),
-      },
-    ],
-    outputs: [
-      ['desktop/cloud/icon.png', 1024],
-      ['apps/web/public/cloud-icon-512.png', 512],
-      ['apps/web/public/cloud-icon-192.png', 192],
-    ],
-  },
-  {
-    app: 'Sender',
-    file: 'sender-app-icon.png',
-    background: `${tile([SENDER, BLUE, CLOUD, '#009572'])}, ${SENDER}`,
-    // built like Slider's: two speech bubbles for its slides – the back one with its sender and
-    // the message as lines, the front one with reactions stacked on it (heart, laugh, smile)
-    layers: [
-      { name: 'Comment box', ...BOX, svg: box(SENDER) },
-      {
-        name: 'Front bubble',
-        x: 45.92,
-        y: 118.2,
-        w: 172.8,
-        h: 103.8,
-        svg:
-          over(
-            `<path d="${rounded(45.92, 118.2, 172.8, 103.8, [25.92, 25.92, 6, 25.92])}"/>`,
-            SENDER,
-            0.3,
-          ) +
-          REACTIONS.map(
-            (face, i) =>
-              // from the second on, each stands in a ring of the bubble's own colour over the one before
-              (i ? over(`<circle cx="${80 + i * 21}" cy="190" r="14"/>`, SENDER, 0.3) : '') +
-              `<path transform="translate(${68.5 + i * 21} 178.5)" d="${face}" fill="${SENDER}"/>`,
-          ).join(''),
-      },
-      {
-        name: 'Back bubble',
-        x: 26,
-        y: 34,
-        w: 172.8,
-        h: 97.2,
-        glass: true,
-        svg:
-          over(
-            `<path d="${rounded(26, 34, 172.8, 97.2, [25.92, 25.92, 25.92, 6])}"/>`,
-            SENDER,
-            0.5,
-          ) +
-          `<path d="M42 52H64" stroke="${SENDER}" stroke-width="6" stroke-linecap="round"/>` +
-          `<path d="M42 68H110M42 82H96" stroke="${SENDER}" stroke-opacity="0.55" stroke-width="6" stroke-linecap="round"/>`,
-      },
-    ],
-    outputs: [
-      ['desktop/sender/icon.png', 1024],
-      ['apps/web/public/sender-icon-512.png', 512],
-      ['apps/web/public/sender-icon-192.png', 192],
     ],
   },
 ];
@@ -225,13 +110,10 @@ const shot = async (path: string, width: number, height: number, body: string) =
 /** Apple's macOS icon grid: the shape is 824 of the 1024 px canvas. */
 const MAC_SHAPE = 824 / 1024;
 /** The web icons a platform puts its own shape on: Apple touch (180) and `maskable` (512). */
-const edgeToEdge = (app: string): [path: string, size: number][] => {
-  const prefix = app === 'Eigen' ? '' : `${app.toLowerCase()}-`;
-  return [
-    [`apps/web/public/${app === 'Eigen' ? 'apple-' : prefix}touch-icon.png`, 180],
-    [`apps/web/public/${prefix}icon-maskable-512.png`, 512],
-  ];
-};
+const EDGE_TO_EDGE: [path: string, size: number][] = [
+  ['apps/web/public/apple-touch-icon.png', 180],
+  ['apps/web/public/icon-maskable-512.png', 512],
+];
 for (const icon of icons.filter((each) => !only || each.app === only)) {
   const document = `${DIR}/${icon.app}.icon`;
   mkdirSync(`${document}/Assets`, { recursive: true });
@@ -306,7 +188,7 @@ for (const icon of icons.filter((each) => !only || each.app === only)) {
   // Edge to edge on the tile's colours, no transparent corners: the Apple touch icon (iOS, Safari's
   // „Zum Dock hinzufügen“) and the manifest's `maskable` (Chrome) – they cut their own shape out
   // of it. The picture with its margin there stood as an icon inside their icon.
-  for (const [path, size] of edgeToEdge(icon.app)) {
+  for (const [path, size] of EDGE_TO_EDGE) {
     await shot(
       path,
       size,

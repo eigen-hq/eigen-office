@@ -492,10 +492,10 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   one dead) and dies after 180 days unused, tokens from /konto `slider_pat_` never expire. Only
   SHA-256 hashes are stored; „Entfernen“ ends access at once.
 - The connector's icon: before connecting, the app only has the site (`/api/mcp` is 401 without a
-  token) – `/favicon.ico` (16/32/48 px PNGs inside, Cloud's mark since 2026-11-25, rendered from
-  `cloud-favicon.svg` by Chromium; no page links it) is what
-  such fetchers find; once connected, `serverInfo.icons` (`cloud-favicon.svg`,
-  `cloud-icon-192.png`, absolute on `webOrigin`). `index.html` names Cloud's icons too.
+  token) – `/favicon.ico` (16/32/48 px PNGs inside, Eigen's mark on the black tile,
+  `scripts/logo-png.ts`; no page links it) is what
+  such fetchers find; once connected, `serverInfo.icons` (`favicon.svg`,
+  `icon-192.png`, absolute on `webOrigin`). `index.html` names the same icons.
 - Discovery lives at the origin's root (`/.well-known/oauth-protected-resource/api/mcp`,
   `oauth-authorization-server`, `openid-configuration`); issuer = `webOrigin`. Vite proxies
   `/.well-known` in dev; a reverse proxy in front of the API must pass it too. Desktop: no OAuth
@@ -1197,28 +1197,20 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `?app=`). Pages between the apps (`NEUTRAL`: `/`, login,
   mail links, legal, account…) wear the app they lead to – the login `returnTo`'s (`appOfTarget`),
   else the one last open, else Cloud (`appBetween`): logo (`AppLogo` in `LogoHeader`), tab title
-  (`appTitle`), icon and manifest. `index.html`
-  names Cloud's; the router (`App.tsx`) and `AppHeader` put the page's app's tab icon in
-  (`showAppIcon`, `APP_TAB_ICONS`). One web app (the user's call 2026-11-29: the office is one
+  (`appTitle`). One web app (the user's call 2026-11-29: the office is one
   hostable service, its apps come one by one only as desktop apps, Cloud is all in one): the
-  manifest and the Apple tile stay Cloud's on every page (`cloud.webmanifest`, `id` `/cloud`,
+  manifest stays Cloud's on every page (`cloud.webmanifest`, `id` `/cloud`,
   a shortcut to `/sender`), so installing from any page installs
   Cloud, and the installed window moves between the apps like a tab (`desktopApp` `null`). The
-  per-app manifests are gone; their start routes stay (desktop apps, old installs). Cloud the app wears the
-  cloud (Figma „Cloud Mark“ / „Cloud App Icon“, the user's call 2026-11-17); the two boxes are
-  the family's mark, for the website. One vector file in four places (`assets/cloud-mark.svg`,
-  `public/cloud-favicon.svg`, `desktop/cloud/mark.svg`, the sidebar symbol `drive/cloud.svg`);
-  the tile (`cloud-icon-*.png`, `desktop/cloud/icon.png` at 824 px in 1024) is a picture:
-  `scripts/app-icons.ts` writes the guide's frames as layers into an Icon Composer document
-  (`brand/logo/icon/Cloud.icon`; the angular gradient drawn in a page as a conic one) and
-  `ictool` exports it with the glass – drawn flat the frames looked different (the user's call
-  2026-11-18). The app icons share one size (the user's call 2026-11-18): the comment box 58 %
-  of the tile, the guide's mark at 93 % about the middle (`brand/logo/README.md`). The Apple touch icon
-  (`cloud-touch-icon.png` in `index.html`; `apple-touch-icon.png`, `<app>-touch-icon.png` kept, unused since one web app) and the manifest's
-  `maskable` (`[<app>-]icon-maskable-512.png`) stand edge to edge on the tile's colours –
-  iOS, Safari's „Zum Dock hinzufügen“ and Chrome cut their own shape; the 824-of-1024 picture
-  there stood as an icon inside their icon (2026-11-23). After new pictures bump
-  `?v=` (manifests, `lib/apps.ts`, `index.html`) and delete `desktop/node_modules/.<app>-dev`.
+  per-app manifests are gone; their start routes stay (desktop apps, old installs). Cloud and
+  Sender have no marks or icons of their own (the user's call 2026-12-17): every page, tab, mail
+  and desktop app wears Eigen's mark – the word mark is `Logo` with the app's name
+  (`AppLogo`), the tab one `favicon.svg`, the tiles `icon-192/512.png`, `apple-touch-icon.png`,
+  `icon-maskable-512.png`, and `desktop/{cloud,sender}/icon.png` are copies of `desktop/icon.png`
+  (`scripts/app-icons.ts`, `brand/logo/README.md`). Where a row names an app (switcher, settings)
+  an icon tells them apart (`AppMark`: `cloud`, `chatBubble`). The Finder's sidebar symbol
+  (`drive/cloud.svg`, compiled into `drive/Assets.car`) is still the cloud. After new pictures bump
+  `?v=` (`index.html`, `cloud.webmanifest`) and delete `desktop/node_modules/.<app>-dev`.
 - One look: pages share the 16px side margin (`px-4`, as the header) and the header's logo stands
   7px further in from `lg` on every page (`AppHeader`, `LogoHeader`: the axis of Cloud's and
   Sender's side bar icons, bar or not); Cloud's details panel wears `glass-floating`
@@ -1998,7 +1990,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   word marks; their grey versions and Dock tiles are not drawn. The guide is where the icons are
   changed first – `app-icons.ts` follows by hand.
 - Website (`apps/site`): Sender's page `/sender/` (de, fr), live, „Conversations that matter.“;
-  its mark on the site is `features/cloud/assets/sender-mark.svg`
+  its mark on the site was `features/cloud/assets/sender-mark.svg` (gone from the app since
+  2026-12-17: Sender wears Eigen's mark)
   (the front bubble is its comment box, `--m-face` colours the reactions on a white mark). Screens
   from a scratch instance (dev login renamed to a persona, agents and „Aktuell“ by the real AI, mail
   by `page.route` fixtures), 1440 × 900 at 2×, dark. No download link: Sender's desktop app is not
@@ -2022,7 +2015,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   server's pages. The menu's „Neuer Kanal …“ (⌘N) / „Neue Gruppe …“ / „Direktnachricht …“
   arrive as the page's `sender:desktop` event (`useDesktopMenu` in `SenderLayout`). macOS shows
   the Dock count only once the app may send notifications – the unsigned dev clone may show
-  none although `app.getBadgeCount()` is right. Icon from `scripts/app-icons.ts Sender`.
+  none although `app.getBadgeCount()` is right. Icon: Eigen's (`desktop/sender/icon.png`, a
+  copy of `desktop/icon.png`).
   Checked: sign-in by `SENDER_NO_BROWSER` + Playwright on the link + the `eigen-sender://` URL
   as a second start; CDP via `--remote-debugging-port` (passed through `dev-name.mjs`); menu
   clicks by System Events on the process (named „Electron“), windows counted with
@@ -3497,9 +3491,9 @@ xcodegen`); no CocoaPods, no packages. On a device: open the project, pick a Tea
   Bearbeiten says `pencilDraws` true on its own, false while its field has the focus
   (`OFFICE_PENCIL_DRAWS`). On a device still to see: one double tap
   switches once, Scribble stays out of drawings, Scribble writes in a field tapped into.
-- Icon: Cloud's Icon Composer document (`brand/logo/icon/Cloud.icon`, the web app's own icon in
-  `index.html`), taken from there by `project.yml` – no copy; Xcode writes the PNGs older iPadOS
-  needs.
+- Icon: Cloud's former Icon Composer document (`brand/logo/icon/Cloud.icon`, kept for this app
+  only – the web app wears Eigen's since 2026-12-17), taken from there by `project.yml` – no copy;
+  Xcode writes the PNGs older iPadOS needs.
 - Handwriting (`InkReading.swift`): each line drawn as a picture (black on white, 160 px tall,
   round caps), Apple's Vision (`VNRecognizeTextRequest`, accurate, `de` → `de-DE`), pieces in
   reading order (rows top down, each left to right) – offline, built into iPadOS, nothing sent
