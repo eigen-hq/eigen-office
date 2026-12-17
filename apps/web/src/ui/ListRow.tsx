@@ -1,4 +1,4 @@
-import type { ComponentProps, HTMLAttributes, MouseEvent, ReactNode } from 'react';
+import type { HTMLAttributes, MouseEvent, ReactNode } from 'react';
 import {
   Item,
   ItemActions,
@@ -72,8 +72,6 @@ export interface ListRowProps {
   className?: string;
   /** Right click: the row's menu at the pointer (`ContextMenu`), as its `trailing` one. */
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
-  /** On the row itself: what picks it with others (`selectableItemProps`). */
-  itemProps?: HTMLAttributes<HTMLElement>;
 }
 
 /**
@@ -98,13 +96,10 @@ export function ListRow({
   as = 'li',
   className,
   onContextMenu,
-  itemProps,
 }: ListRowProps) {
   return (
     <Item
-      // Our rows' handlers take any element; React Aria's link props type `onFocus` narrower.
-      {...(itemProps as ComponentProps<typeof Item>)}
-      role={as === 'li' ? 'listitem' : itemProps?.role}
+      role={as === 'li' ? 'listitem' : undefined}
       size={ITEM_SIZE[padding]}
       onContextMenu={onContextMenu}
       className={cn(

@@ -800,19 +800,17 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   folders and notes too; the whole row or tile drags (`useDragAndDrop`, one drag item carrying
   `NODES_DRAG`), folders and the list's empty part take drops (React Aria stops drag events at
   the list: `onRootDrop` puts them into the page's place). The selection box starts only on
-  empty space beside the items. Rows not yet on a GridList (agents, to-dos, Sender's) start it
-  from anywhere but their picture and name (`data-grip`, `lib/marquee-select.ts`).
-- A new list of things on a Cloud page gets picking (box, ⌘/Shift-click, ⌘A, Esc, ⌫, the bar, a
-  right click on the picked) from the list itself, the page untouched: `usePagePicks({ ids, label,
-actions, remove })` (`CloudPage.tsx`), `selectableItemProps(id, selection)` on each item, a
-  `data-grip` on a row's name (a button that opens the item: `data-item-opens`). One list per page;
-  a page picking files (`nodes`) keeps its files. A page that is no `CloudPage` (Sender's
-  Entwürfe, Post) gets the same from `usePicksPage()` – its box, keys, bar and menu; without
-  either it returns null and the list shows unpicked. Things drawn among the files but none
-  are picked with them: `CloudPage`'s `along`. ⌘A and
-  Shift ranges go by the items in the DOM, in shown order (a folded group's stay out); a page
-  with nothing to pick draws no box. Seen in: Aufgaben, Entwürfe, Post (Agenten and
-  Verbindungen pass `picks` to the page instead).
+  empty space beside the items (an item is its list's to pick and drag).
+- Every other list of things picks the same, as a kit GridList (`gridSelectionProps`, items with
+  `SELECT_ID`, controls inside wrapped in `itemControlProps`, a field in `itemFieldProps`): agents,
+  to-dos (each status group its own GridList, one pick over all), Entwürfe, Post. A click picks,
+  a double click or Enter opens (`onAction`); where one picked is shown beside (a mail, a to-do –
+  as a file's details) a single pick opens it there and no bar shows (`CloudPicks.beside`); one
+  Esc ends pick and the to-do's panel together (`CloudPage`). Without a page that picks
+  (`usePagePicks` null: Sender's „Neuer Agent“), a click opens. The list registers its picks with
+  the page: `usePagePicks({ ids, label, actions, remove, beside })` (`CloudPage.tsx`) – box,
+  ⌘/⇧-click, ⌘A, Esc, ⌫, the bar, a right click on the picked. A page picking files (`nodes`)
+  keeps its files. Seen in: Aufgaben, Entwürfe, Post (Agenten pass `picks` to the page instead).
 - Views of a place (`CLOUD_VIEWS`, one choice kept for all lists): list – folders are rows too;
   tiles – folders as cards above; columns (`ColumnBrowser`, only on `FilesPage`) – a click on a
   folder shows its content beside (`trail`, lists via `cloudListQuery` + `useQueries`), a double

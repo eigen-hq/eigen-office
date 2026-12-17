@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ALL_MAILBOXES, mailThreadKind, type MailThreadSummary } from '@slider/shared';
 import {
@@ -17,7 +17,6 @@ import {
   useUnreadMailThread,
 } from '@/lib/api';
 import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
-import { selectableItemProps } from '@/lib/collection-selection';
 import { formatRelativeTime } from '@/lib/format';
 import {
   ButtonLink,
@@ -25,12 +24,17 @@ import {
   ColumnLabel,
   ConfirmDialog,
   ContextMenu,
+  GridList,
+  GridListItem,
+  gridSelectionProps,
+  highlightedRowClass,
   Icon,
+  itemControlProps,
   ListHeader,
   ListRow,
   Menu,
-  RowList,
   rowMarkClass,
+  SELECT_ID,
   selectedRowClass,
   TextLink,
   useDebounced,
@@ -106,21 +110,56 @@ const WORD_LINES: Record<MailLines, string> = {
   2: 'line-clamp-1',
 };
 
-/** A mail row's link (the whole row): its menu also at the pointer – right click, long press. */
-function RowLink({
+/**
+ * A mail in the list (its GridList's item): its menu also at the pointer – right click, long
+ * press, Shift+F10 –, on one of several picked their shared one.
+ */
+function MailItem({
+  id,
+  textValue,
   menuLabel,
   actions,
+  several,
+  onSelectionMenu,
+  onFetch,
   className,
-  ...link
-}: ComponentProps<typeof Link> & { menuLabel: string; actions: readonly MenuAction[] }) {
+  children,
+}: {
+  id: string;
+  textValue: string;
+  menuLabel: string;
+  actions: readonly MenuAction[];
+  /** Picked with others: a right click is for all of them. */
+  several: boolean;
+  onSelectionMenu: ((at: { x: number; y: number }) => void) | undefined;
+  /** Fetched ahead under the pointer or the focus: opened, it is there at once. */
+  onFetch: () => void;
+  className: string;
+  children: ReactNode;
+}) {
   const menu = useRowMenu();
   return (
-    <>
-      <Link {...link} {...menu.props} className={cn(className, ROW_MENU_CLASS)} />
+    <GridListItem
+      id={id}
+      textValue={textValue}
+      {...{ [SELECT_ID]: id, 'data-mail-thread': id }}
+      {...menu.props}
+      onContextMenu={(event: MouseEvent<HTMLElement>) => {
+        if (several && onSelectionMenu && !event.shiftKey) {
+          event.preventDefault();
+          return onSelectionMenu({ x: event.clientX, y: event.clientY });
+        }
+        menu.props.onContextMenu(event);
+      }}
+      onMouseEnter={onFetch}
+      onFocus={onFetch}
+      className={cn(className, ROW_MENU_CLASS)}
+    >
+      {children}
       {menu.at && (
         <ContextMenu label={menuLabel} actions={actions} at={menu.at} onClose={menu.close} />
       )}
-    </>
+    </GridListItem>
   );
 }
 
@@ -324,6 +363,8 @@ export function MailInbox({
   const selection = usePagePicks({
     ids: shown.map((each) => each.id),
     label: 'Ausgewählte Mails',
+    // One picked is the one open beside: what can be done with it stands there.
+    beside: true,
     actions: (ids) => {
       const picked = pickedOf(ids);
       const unreadOnes = picked.filter((each) => each.unread > 0);
@@ -351,6 +392,16 @@ export function MailInbox({
       return picked.length > 0 ? () => setDeleting(picked) : undefined;
     },
   });
+  // As Mail: the open one is the one picked – stepped to by j/k, or opened from elsewhere.
+  const navigate = useNavigate();
+  const openId = view.threadId;
+  const pickOne = selection?.pickOne;
+  const pickedCount = selection?.selected.size ?? 0;
+  useEffect(() => {
+    if (openId && pickOne && pickedCount <= 1) pickOne(openId);
+    // Only when another one opens: a pick of several stays.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId]);
   if (!view.accounts) return null;
   if (!scope) {
     return (
@@ -401,14 +452,22 @@ export function MailInbox({
       </div>
     );
   }
-  const linkProps = (thread: MailThreadSummary) => ({
-    to: view.threadHref(thread.id),
-    // Stepping from one open mail to the next: back still leads to the list.
-    replace: !!view.threadId,
-    'data-mail-thread': thread.id,
-    onMouseEnter: () => prefetchMailThread(queryClient, ui.workspace.id, thread.id),
-    onFocus: () => prefetchMailThread(queryClient, ui.workspace.id, thread.id),
-  });
+  // Opened beside the list – stepping from one open mail to the next, back still leads to the list.
+  const open = (id: string) => void navigate(view.threadHref(id), { replace: !!view.threadId });
+  const ids = shown.map((each) => each.id);
+  // As the Finder and Mail: a click picks – one alone opens beside –, ⌘/⇧ pick more, a double
+  // click or Enter opens. Outside a page that picks, a click opens.
+  const listProps = {
+    ...(selection && {
+      ...gridSelectionProps(selection, ids),
+      onSelectionChange: (keys: Parameters<NonNullable<typeof selection>['select']>[0]) => {
+        selection.select(keys, ids);
+        const picked = keys === 'all' ? ids : [...keys].map(String);
+        if (picked.length === 1 && picked[0] && picked[0] !== view.threadId) open(picked[0]);
+      },
+    }),
+    onAction: (key: unknown) => open(String(key)),
+  };
   // One line: the columns' names – over the scroller where it has a place for them, so they
   // stay as the rows scroll.
   const columnNames = look.lines === 1 && shown.length > 0 && (
@@ -433,12 +492,12 @@ export function MailInbox({
     <>
       {columnNames && (headSlot ? createPortal(columnNames, headSlot) : columnNames)}
       {/* `data-mail-list`: its rows flip on a switch of mailbox (`styles/index.css`). */}
-      <RowList
-        variant="hover"
+      <GridList
+        {...listProps}
         // As a page's rows (`pageRowClass`, `pageRowsClass`): the picked look at the page's edge,
         // its 12px inset inside; 2px apart, so each row of a mail stands level with one of the
         // side bar's.
-        className="gap-0.5"
+        className="flex w-full flex-col gap-0.5"
         aria-label={query ? 'Treffer' : folderName}
         data-mail-list
       >
@@ -446,7 +505,8 @@ export function MailInbox({
           const group = mailThreadKind(thread.people) === 'group';
           const unread = thread.unread > 0;
           const name = group ? mailGroupName(thread) : mailName(thread.person);
-          const open = thread.id === view.threadId;
+          const isOpen = thread.id === view.threadId;
+          const picked = selection?.selected.has(thread.id) ?? false;
           // Who it is with, as the conversation knows them: a colleague's id, signed or not.
           const on = thread.people.find((each) => each.address === thread.person.address);
           // Unread: all its words in `fg` (the user, 2026-12-17) – read, a step back each. The
@@ -491,156 +551,166 @@ export function MailInbox({
             },
           ];
           return (
-            <ListRow
+            <MailItem
               key={thread.id}
-              variant="hover"
-              padding="wide"
-              itemProps={selection ? selectableItemProps(thread.id, selection) : undefined}
-              // The open one: a list's picked row (`surface-2`).
+              id={thread.id}
+              textValue={name}
+              menuLabel={`Aktionen für „${name}“`}
+              actions={actions}
+              several={picked && (selection?.selected.size ?? 0) > 1}
+              onSelectionMenu={selection?.onSelectionMenu}
+              onFetch={() => prefetchMailThread(queryClient, ui.workspace.id, thread.id)}
+              // The open one: a list's picked row (`surface-2`); picked alone, lit as a file.
               className={cn(
-                'relative',
-                // The picture as near the edge as a mark in the side bar, the menu as near the
-                // other (the user, 2026-12-17).
-                'pr-1! pl-1.5!',
-                // Several lines: avatar, time and menu stand in the first, by the name.
-                LINE_HEIGHTS[look.lines],
-                look.lines === 1 && ONE_LINE.row,
-                open && 'bg-surface-2',
-                selection?.selected.has(thread.id) && selectedRowClass,
+                'relative flex rounded-control data-focus-visible:ring-2 data-focus-visible:ring-focus data-focus-visible:ring-inset',
+                isOpen && 'bg-surface-2',
+                picked &&
+                  ((selection?.selected.size ?? 0) === 1 ? highlightedRowClass : selectedRowClass),
               )}
-              titleWeight="medium"
-              titleTone={unread ? 'fg' : 'muted'}
-              leading={
-                // 24px as every row's mark (an area's, an agent's, a person's – `SIDEBAR_MARK`), its
-                // corners a quarter of it (`markRadius`) – in the middle of the first row, however
-                // many a mail takes; a group's sign in the same 24px, so names stand in one line.
-                // Read: the picture faded (the user, 2026-12-17) – only the unread ones stand out.
-                <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
-                  {group ? (
-                    <Icon name="groups" size={20} className="text-fg-muted" />
-                  ) : (
-                    <MailAvatar
-                      person={{ ...thread.person, userId: on?.userId }}
-                      vouched={!!on?.vouched}
-                      size={24}
-                    />
-                  )}
-                </span>
-              }
-              title={
-                // The whole row opens it; the menu stands above that. Its name is the row's, as
-                // a file's: a box starts from the rest of it. In one line sender, subject and words
-                // each in their column (`ONE_LINE`).
-                <span className={cn(look.lines === 1 && 'flex min-w-0')}>
-                  <span
-                    className={cn(
-                      look.lines === 1 && cn('flex items-center gap-2', ONE_LINE.sender),
+            >
+              <ListRow
+                as="div"
+                variant="hover"
+                padding="wide"
+                className={cn(
+                  // The picture as near the edge as a mark in the side bar, the menu as near the
+                  // other (the user, 2026-12-17).
+                  'pr-1! pl-1.5!',
+                  // Several lines: avatar, time and menu stand in the first, by the name.
+                  LINE_HEIGHTS[look.lines],
+                  look.lines === 1 && ONE_LINE.row,
+                )}
+                titleWeight="medium"
+                titleTone={unread ? 'fg' : 'muted'}
+                leading={
+                  // 24px as every row's mark (an area's, an agent's, a person's – `SIDEBAR_MARK`), its
+                  // corners a quarter of it (`markRadius`) – in the middle of the first row, however
+                  // many a mail takes; a group's sign in the same 24px, so names stand in one line.
+                  // Read: the picture faded (the user, 2026-12-17) – only the unread ones stand out.
+                  <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
+                    {group ? (
+                      <Icon name="groups" size={20} className="text-fg-muted" />
+                    ) : (
+                      <MailAvatar
+                        person={{ ...thread.person, userId: on?.userId }}
+                        vouched={!!on?.vouched}
+                        size={24}
+                      />
                     )}
-                  >
-                    <RowLink
-                      {...linkProps(thread)}
-                      data-grip
-                      menuLabel={`Aktionen für „${name}“`}
-                      actions={actions}
-                      aria-current={open ? 'page' : undefined}
+                  </span>
+                }
+                title={
+                  // In one line sender, subject and words each in their column (`ONE_LINE`).
+                  <span className={cn(look.lines === 1 && 'flex min-w-0')}>
+                    <span
                       className={cn(
-                        'outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset',
-                        look.lines === 1
-                          ? 'min-w-0 truncate'
-                          : 'inline-block h-[29px] max-w-full truncate align-top leading-9',
+                        look.lines === 1 && cn('flex items-center gap-2', ONE_LINE.sender),
                       )}
                     >
-                      {name}
-                    </RowLink>
-                    {/* In one line its marks in its own column, after the name. */}
-                    {look.lines === 1 && marks}
-                  </span>
-                  {look.lines === 1 && (
-                    <span className={ONE_LINE.rest}>
                       <span
                         className={cn(
-                          'text-body',
-                          ONE_LINE.subject,
-                          subjectClass,
-                          !unread && 'text-fg-subtle',
+                          look.lines === 1
+                            ? 'min-w-0 truncate'
+                            : 'inline-block h-[29px] max-w-full truncate align-top leading-9',
                         )}
                       >
-                        {group ? '' : thread.subject}
+                        {name}
                       </span>
+                      {/* In one line its marks in its own column, after the name. */}
+                      {look.lines === 1 && marks}
+                    </span>
+                    {look.lines === 1 && (
                       <span className={ONE_LINE.rest}>
                         <span
                           className={cn(
-                            'text-body font-normal',
-                            ONE_LINE.words,
-                            unread ? snippetClass : 'text-fg-subtle',
+                            'text-body',
+                            ONE_LINE.subject,
+                            subjectClass,
+                            !unread && 'text-fg-subtle',
                           )}
                         >
-                          {thread.snippet}
+                          {group ? '' : thread.subject}
+                        </span>
+                        <span className={ONE_LINE.rest}>
+                          <span
+                            className={cn(
+                              'text-body font-normal',
+                              ONE_LINE.words,
+                              unread ? snippetClass : 'text-fg-subtle',
+                            )}
+                          >
+                            {thread.snippet}
+                          </span>
                         </span>
                       </span>
-                    </span>
-                  )}
-                </span>
-              }
-              badge={look.lines === 1 ? undefined : marks}
-              subtitle={
-                look.lines === 1 ? undefined : (
-                  <>
-                    {/* Rows 36px, 2px apart: the name in the first's middle (18px), the words'
+                    )}
+                  </span>
+                }
+                badge={look.lines === 1 ? undefined : marks}
+                subtitle={
+                  look.lines === 1 ? undefined : (
+                    <>
+                      {/* Rows 36px, 2px apart: the name in the first's middle (18px), the words'
                         first line in the second's (56px), the subject between them (37px) and a
                         little bigger – 13px over the words' 12px. The name's box ends at 29px (its
                         line 36px high, so its middle stays): the subject's 16px line comes right
                         under it, nothing pulled up and cut. A group's subject is its name. */}
-                    {!group && (
-                      <span className={cn('block truncate text-body leading-4', subjectClass)}>
-                        {thread.subject}
-                      </span>
-                    )}
-                    <span
-                      className={cn(
-                        // `line-clamp-*` is its display: no `block` beside it.
-                        'leading-4 whitespace-normal',
-                        group ? 'mt-[19px]' : 'mt-[3px]',
-                        WORD_LINES[look.lines],
-                        snippetClass,
+                      {!group && (
+                        <span className={cn('block truncate text-body leading-4', subjectClass)}>
+                          {thread.subject}
+                        </span>
                       )}
-                    >
-                      {thread.snippet}
-                    </span>
-                  </>
-                )
-              }
-              subtitleTitle={`${thread.subject}\n${thread.snippet}`}
-              trailing={
-                <span
-                  className={cn(
-                    'relative flex h-9 items-center gap-2',
-                    look.lines === 1 && ONE_LINE.end,
-                  )}
-                >
+                      <span
+                        className={cn(
+                          // `line-clamp-*` is its display: no `block` beside it.
+                          'leading-4 whitespace-normal',
+                          group ? 'mt-[19px]' : 'mt-[3px]',
+                          WORD_LINES[look.lines],
+                          snippetClass,
+                        )}
+                      >
+                        {thread.snippet}
+                      </span>
+                    </>
+                  )
+                }
+                subtitleTitle={`${thread.subject}\n${thread.snippet}`}
+                trailing={
                   <span
+                    {...itemControlProps}
                     className={cn(
-                      'text-xs whitespace-nowrap',
-                      look.lines === 1 && ONE_LINE.time,
-                      unread ? 'font-medium text-fg' : 'text-fg-subtle',
+                      'relative flex h-9 items-center gap-2',
+                      look.lines === 1 && ONE_LINE.end,
                     )}
                   >
-                    {look.lines === 1
-                      ? dateTimeOf(thread.updatedAt)
-                      : formatRelativeTime(thread.updatedAt)}
-                  </span>
-                  {/* No count to see (the user, 2026-12-17): its words in `fg` say it's unread;
+                    <span
+                      className={cn(
+                        'text-xs whitespace-nowrap',
+                        look.lines === 1 && ONE_LINE.time,
+                        unread ? 'font-medium text-fg' : 'text-fg-subtle',
+                      )}
+                    >
+                      {look.lines === 1
+                        ? dateTimeOf(thread.updatedAt)
+                        : formatRelativeTime(thread.updatedAt)}
+                    </span>
+                    {/* No count to see (the user, 2026-12-17): its words in `fg` say it's unread;
                       said only to screen readers. */}
-                  <span className="sr-only">
-                    <Unread count={thread.unread} />
+                    <span className="sr-only">
+                      <Unread count={thread.unread} />
+                    </span>
+                    <Menu
+                      label={`Aktionen für „${name}“`}
+                      actions={actions}
+                      triggerSize="compact"
+                    />
                   </span>
-                  <Menu label={`Aktionen für „${name}“`} actions={actions} triggerSize="compact" />
-                </span>
-              }
-            />
+                }
+              />
+            </MailItem>
           );
         })}
-      </RowList>
+      </GridList>
       {searchingLine}
       {!query && (
         <ListEnd

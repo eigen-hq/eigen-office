@@ -39,6 +39,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
   type SyntheticEvent,
 } from 'react';
@@ -69,7 +70,6 @@ import {
   useUpdateTodo,
   useWriteTodo,
 } from '@/lib/api';
-import { selectableItemProps, type SelectableItems } from '@/lib/collection-selection';
 import { isTextTarget } from '@/lib/dom';
 import { InHead } from '@/lib/head-row';
 import {
@@ -94,8 +94,14 @@ import {
   ConfirmDialog,
   ContextMenu,
   GlassPanel,
+  GridList,
+  GridListItem,
+  gridSelectionProps,
+  highlightedCardClass,
+  highlightedRowClass,
   Icon,
   IconButton,
+  itemControlProps,
   type IconName,
   LoadingState,
   ListBox,
@@ -105,6 +111,8 @@ import {
   MenuDivider,
   PopoverPanel,
   SegmentedControl,
+  SELECT_ID,
+  SelectedMark,
   SidePanel,
   Spinner,
   cn,
@@ -137,7 +145,7 @@ import { DueCalendar } from './DueCalendar';
 import { TodoActions, useTodoPicks } from './TodoActions';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
-import { TILE_CARD_HEIGHT, TILES_HEAD_ROOM } from '../FileBrowser';
+import { TILE_CARD_HEIGHT, TILES_HEAD_ROOM, type CloudItems } from '../FileBrowser';
 import { heldUpBy } from './timeline';
 import { WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
@@ -253,27 +261,43 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         ? 'Du hast noch keine eigene Aufgabe.'
         : `In „${project ? project.name : own ? DEFAULT_PROJECT_NAME : scope === WORKSPACE_SCOPE ? (target?.name ?? 'Workspace') : (tab?.label ?? '')}“ steht noch keine Aufgabe.`;
   const tiles = view === 'tiles';
-  const rows = (each: readonly Todo[]) =>
-    each.map((todo) =>
-      tiles ? (
-        <TodoCard
-          key={todo.id}
-          todo={todo}
-          open={shown.id === todo.id}
-          onToggle={() => shown.toggle(todo.id)}
-          selection={selection}
-        />
-      ) : (
-        <TodoRow
-          key={todo.id}
-          todo={todo}
-          open={shown.id === todo.id}
-          onToggle={() => shown.toggle(todo.id)}
-          showPlace={!area && !scope}
-          selection={selection}
-        />
-      ),
-    );
+  const listIds = list.map((todo) => todo.id);
+  // Open beside the page, as a file's details – stepping from one to the next replaces it.
+  const openTodo = (id: string) => {
+    if (id !== shown.id) shown.close(id, !!shown.id);
+  };
+  // Each status's own GridList, one pick over all of them (`CloudPage`): as the Finder, a click
+  // picks – one alone opens beside –, ⌘/⇧ pick more, a double click or Enter opens; ⌘A all.
+  const rows = (each: readonly Todo[], label: string) => (className: string) => (
+    <GridList
+      aria-label={label}
+      layout={tiles ? 'grid' : 'stack'}
+      {...(selection && {
+        ...gridSelectionProps(selection, listIds),
+        onSelectionChange: (keys: Parameters<CloudItems['select']>[0]) => {
+          selection.select(keys, listIds);
+          const picked = keys === 'all' ? listIds : [...keys].map(String);
+          if (picked.length === 1 && picked[0]) openTodo(picked[0]);
+        },
+      })}
+      onAction={(key) => openTodo(String(key))}
+      className={className}
+    >
+      {each.map((todo) =>
+        tiles ? (
+          <TodoCard key={todo.id} todo={todo} open={shown.id === todo.id} selection={selection} />
+        ) : (
+          <TodoRow
+            key={todo.id}
+            todo={todo}
+            open={shown.id === todo.id}
+            showPlace={!area && !scope}
+            selection={selection}
+          />
+        ),
+      )}
+    </GridList>
+  );
   return (
     // A free row of the side bar's (38px and its 2) between groups: each head stays level with a row.
     <div className="flex w-full flex-col gap-10 pb-16">
@@ -444,9 +468,8 @@ export function TodoList({ area }: { area: CloudArea | null }) {
                     ? (title) => addTodo(title, { ...newFields, status })
                     : undefined
                 }
-              >
-                {rows(here)}
-              </Group>
+                list={rows(here, TODO_STATUS_LABELS[status])}
+              />
             );
           })}
         </div>
@@ -915,6 +938,7 @@ function Group({
   nested = false,
   tiles = false,
   add,
+  list,
   children,
 }: {
   lead?: ReactNode;
@@ -926,7 +950,10 @@ function Group({
   tiles?: boolean;
   /** Its „+“: a new one typed as its first row, put in with Enter. */
   add?: ((title: string) => void) | undefined;
-  children: ReactNode;
+  /** Its to-dos as a list of their own (a GridList), drawn with the group's look. */
+  list?: ((className: string) => ReactNode) | undefined;
+  /** Else its rows (`li`s). */
+  children?: ReactNode;
 }) {
   const [shut, setShut] = useState(folded);
   const [typing, setTyping] = useState(false);
@@ -975,19 +1002,19 @@ function Group({
           />
         )}
       </div>
-      {!shut && (
-        <ul className={tiles ? GRID : pageRowsClass}>
-          {typing && add && (
-            <NewTodoRow
-              placeholder={`Neue Aufgabe in „${title}“ …`}
-              tiles={tiles}
-              onAdd={add}
-              onClose={() => setTyping(false)}
-            />
-          )}
-          {children}
-        </ul>
+      {!shut && typing && add && (
+        <NewTodoRow
+          placeholder={`Neue Aufgabe in „${title}“ …`}
+          onAdd={add}
+          onClose={() => setTyping(false)}
+        />
       )}
+      {!shut &&
+        (list ? (
+          list(tiles ? GRID : pageRowsClass)
+        ) : (
+          <ul className={tiles ? GRID : pageRowsClass}>{children}</ul>
+        ))}
     </section>
   );
 }
@@ -1129,18 +1156,17 @@ function QuickAdd({
  */
 function NewTodoRow({
   placeholder,
-  tiles,
   onAdd,
   onClose,
 }: {
   placeholder: string;
-  tiles: boolean;
   onAdd: (title: string) => void;
   onClose: () => void;
 }) {
   const [title, setTitle] = useState('');
+  // Over its group's list, not in it: a field among the items would lose its keys to the list.
   return (
-    <li className={cn(tiles && 'col-span-full')}>
+    <div>
       <TextField
         size="lg"
         icon="add"
@@ -1165,7 +1191,7 @@ function NewTodoRow({
           if (!title.trim()) onClose();
         }}
       />
-    </li>
+    </div>
   );
 }
 
@@ -1173,166 +1199,180 @@ const dueFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'sho
 const today = () => new Date().toLocaleDateString('sv-SE');
 const dueLabel = (dueOn: string) => dueFormat.format(new Date(`${dueOn}T12:00:00`));
 
+/**
+ * What a row and a card share – an item of its group's list (GridList), picked as a file is: its
+ * id for the box, its menu at a right click – on one of several picked their shared one.
+ */
+function useTodoItem(todo: Todo, selection: CloudItems | undefined) {
+  // A right click opens its menu at the pointer, as on an agent – where it has one.
+  const { onContextMenu, ...contextMenu } = useContextMenuAt();
+  const selected = selection?.selected.has(todo.id) ?? false;
+  const alone = selected && selection?.selected.size === 1;
+  const props = {
+    id: todo.id,
+    textValue: todo.title,
+    [SELECT_ID]: todo.id,
+    onContextMenu: (event: MouseEvent) => {
+      if (selection && selected && selection.selected.size > 1) {
+        event.preventDefault();
+        return selection.onSelectionMenu({ x: event.clientX, y: event.clientY });
+      }
+      if (todo.canEdit) onContextMenu(event);
+    },
+  };
+  return { props, contextMenu, selected, alone };
+}
+
 function TodoRow({
   todo,
   open,
-  onToggle,
   showPlace = false,
   selection,
 }: {
   todo: Todo;
   open: boolean;
-  onToggle: () => void;
   /** Outside its list: where it stands, an area's dot and name. */
   showPlace?: boolean;
   /** Picked with the others, as a file is – where the page picks. */
-  selection?: SelectableItems | undefined;
+  selection?: CloudItems | undefined;
 }) {
   const change = useChange(todo);
   const ui = useCloud();
   const area = showPlace ? ui.home?.areas.find((each) => each.id === todo.areaId) : undefined;
   const overdue = todo.dueOn !== null && isOpenTodo(todo.status) && todo.dueOn < today();
-  // A right click opens its menu at the pointer, as on an agent – where it has one.
-  const { onContextMenu, ...contextMenu } = useContextMenuAt();
-  const selected = selection?.selected.has(todo.id) ?? false;
+  const { props, contextMenu, selected, alone } = useTodoItem(todo, selection);
   return (
-    <li
-      {...(selection ? selectableItemProps(todo.id, selection) : {})}
-      onContextMenu={todo.canEdit ? onContextMenu : undefined}
+    <GridListItem
+      {...props}
+      className={cn(
+        pageRowClass,
+        // Led by its number, not a mark: 10px in as the head's words (`PLAIN_ROW_INSET`).
+        'flex gap-2 pl-2.5! data-focus-visible:ring-2 data-focus-visible:ring-focus',
+        open && 'bg-selected',
+        selected && (alone ? highlightedRowClass : selectedRowClass),
+      )}
     >
       <TodoActions todo={todo} {...contextMenu} />
-      <div
-        className={cn(
-          pageRowClass,
-          // Led by its number, not a mark: 10px in as the head's words (`PLAIN_ROW_INSET`).
-          'flex gap-2 pl-2.5!',
-          // Its title opens it from anywhere on the row; its pickers and marks stand over that.
-          '[&_[title]]:relative [&_[title]]:z-(--z-raised) [&_button:not([data-item-opens])]:relative [&_button:not([data-item-opens])]:z-(--z-raised)',
-          open && 'bg-selected',
-          selected && selectedRowClass,
-        )}
-      >
-        {/* Its number, state and title are the row's, as an agent's face and name: a box starts
-            from the rest of it. */}
-        <div className="flex min-w-0 flex-1">
-          <span data-grip className="flex max-w-full min-w-0 items-center gap-2">
-            <span className="w-9 shrink-0 text-xs text-fg-faint tabular-nums">#{todo.number}</span>
+      <div className="flex min-w-0 flex-1">
+        <span className="flex max-w-full min-w-0 items-center gap-2">
+          <span className="w-9 shrink-0 text-xs text-fg-faint tabular-nums">#{todo.number}</span>
+          <span {...itemControlProps} className="flex">
             <StatusPicker todo={todo} onChange={change} />
-            <TextLink
-              data-item-opens
-              onClick={onToggle}
-              aria-pressed={open}
-              className={cn(
-                'min-w-0 truncate text-left text-sm after:absolute after:inset-0',
-                isOpenTodo(todo.status)
-                  ? 'text-fg'
-                  : 'text-fg-muted line-through decoration-fg-faint',
-              )}
-            >
-              {todo.title}
-            </TextLink>
           </span>
-        </div>
-        {area && (
-          <span className="flex max-w-40 shrink-0 items-center gap-1.5 text-xs text-fg-muted">
-            <AreaDot color={area.color} />
-            <span className="truncate">
-              {todo.project ? `${area.name} | ${todo.project.name}` : area.name}
-            </span>
-          </span>
-        )}
-        {/* What it carries beyond its title, named on hover. */}
-        {todo.description && (
-          <span title="Hat eine Beschreibung" className="flex">
-            <Icon name="notes" size="sm" className="text-fg-faint" />
-          </span>
-        )}
-        {todo.source && (
-          <span title="Aus einer Mail" className="flex">
-            <Icon name="mail" size="sm" className="text-fg-faint" />
-          </span>
-        )}
-        {todo.milestone && (
-          <span
-            title={`Meilenstein: ${todo.milestone.name}`}
-            className="hidden max-w-36 shrink-0 items-center gap-1 text-xs text-fg-muted md:flex"
-          >
-            <Icon name="flag" size="xs" className="shrink-0 text-fg-faint" />
-            <span className="truncate">{todo.milestone.name}</span>
-          </span>
-        )}
-        {todo.dueOn && (
           <span
             className={cn(
-              'shrink-0 text-xs tabular-nums',
-              overdue ? 'text-danger' : 'text-fg-muted',
+              'min-w-0 truncate text-left text-sm',
+              isOpenTodo(todo.status)
+                ? 'text-fg'
+                : 'text-fg-muted line-through decoration-fg-faint',
             )}
           >
-            {dueLabel(todo.dueOn)}
+            {todo.title}
           </span>
-        )}
-        {/* None set: only on hover, so the right edge stays quiet. */}
-        <span
-          className={cn(
-            'flex shrink-0',
-            todo.priority === 0 &&
-              'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100',
-          )}
-        >
-          <PriorityPicker todo={todo} onChange={change} />
         </span>
-        <SendAgentButton todo={todo} />
-        {/* The agent and the person, each its own mark; no agent given: only on hover. */}
-        <span
-          className={cn(
-            'flex shrink-0',
-            !todo.assigneeAgent &&
-              'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100',
-          )}
-        >
-          <WhoPicker todo={todo} onChange={change} part="agent" />
-        </span>
-        <WhoPicker todo={todo} onChange={change} part="person" />
       </div>
-    </li>
+      {area && (
+        <span className="flex max-w-40 shrink-0 items-center gap-1.5 text-xs text-fg-muted">
+          <AreaDot color={area.color} />
+          <span className="truncate">
+            {todo.project ? `${area.name} | ${todo.project.name}` : area.name}
+          </span>
+        </span>
+      )}
+      {/* What it carries beyond its title, named on hover. */}
+      {todo.description && (
+        <span title="Hat eine Beschreibung" className="flex">
+          <Icon name="notes" size="sm" className="text-fg-faint" />
+        </span>
+      )}
+      {todo.source && (
+        <span title="Aus einer Mail" className="flex">
+          <Icon name="mail" size="sm" className="text-fg-faint" />
+        </span>
+      )}
+      {todo.milestone && (
+        <span
+          title={`Meilenstein: ${todo.milestone.name}`}
+          className="hidden max-w-36 shrink-0 items-center gap-1 text-xs text-fg-muted md:flex"
+        >
+          <Icon name="flag" size="xs" className="shrink-0 text-fg-faint" />
+          <span className="truncate">{todo.milestone.name}</span>
+        </span>
+      )}
+      {todo.dueOn && (
+        <span
+          className={cn('shrink-0 text-xs tabular-nums', overdue ? 'text-danger' : 'text-fg-muted')}
+        >
+          {dueLabel(todo.dueOn)}
+        </span>
+      )}
+      {/* None set: only on hover, so the right edge stays quiet. */}
+      <span
+        {...itemControlProps}
+        className={cn(
+          'flex shrink-0',
+          todo.priority === 0 &&
+            'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 group-data-focus-visible:opacity-100 has-[[aria-expanded=true]]:opacity-100',
+        )}
+      >
+        <PriorityPicker todo={todo} onChange={change} />
+      </span>
+      <span {...itemControlProps} className="flex shrink-0">
+        <SendAgentButton todo={todo} />
+      </span>
+      {/* The agent and the person, each its own mark; no agent given: only on hover. */}
+      <span
+        {...itemControlProps}
+        className={cn(
+          'flex shrink-0',
+          !todo.assigneeAgent &&
+            'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 group-data-focus-visible:opacity-100 has-[[aria-expanded=true]]:opacity-100',
+        )}
+      >
+        <WhoPicker todo={todo} onChange={change} part="agent" />
+      </span>
+      <span {...itemControlProps} className="flex shrink-0">
+        <WhoPicker todo={todo} onChange={change} part="person" />
+      </span>
+    </GridListItem>
   );
 }
 
 /**
  * A to-do as a tile, as an agent's (`AgentCard`): its state, number and when it is due on top,
- * its title and the start of its words under them. A click opens it beside the page.
+ * its title and the start of its words under them. Picked alone, it opens beside the page.
  */
 function TodoCard({
   todo,
   open,
-  onToggle,
   selection,
 }: {
   todo: Todo;
   open: boolean;
-  onToggle: () => void;
   /** Picked with the others, as a file is – where the page picks. */
-  selection?: SelectableItems | undefined;
+  selection?: CloudItems | undefined;
 }) {
   const change = useChange(todo);
   const overdue = todo.dueOn !== null && isOpenTodo(todo.status) && todo.dueOn < today();
-  const { onContextMenu, ...contextMenu } = useContextMenuAt();
-  const selected = selection?.selected.has(todo.id) ?? false;
+  const { props, contextMenu, selected, alone } = useTodoItem(todo, selection);
   return (
-    <li
-      {...(selection ? selectableItemProps(todo.id, selection) : {})}
-      onContextMenu={todo.canEdit ? onContextMenu : undefined}
+    <GridListItem
+      {...props}
       className={cn(
         'group glass relative flex flex-col gap-2 rounded-panel p-4',
         TILE_CARD_HEIGHT,
         // A picker open on it stands over the tiles after it.
-        'has-[[aria-expanded=true]]:z-(--z-raised) has-[button[data-card]:focus-visible]:ring-2 has-[button[data-card]:focus-visible]:ring-focus',
+        'has-[[aria-expanded=true]]:z-(--z-raised) data-focus-visible:ring-2 data-focus-visible:ring-focus',
         open && 'bg-selected',
-        // Picked with others: as an agent's card.
-        selected && 'scale-[0.97] ring-2 ring-(--selection)!',
+        // Picked: as an agent's card – one alone lit, several marked.
+        selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
       )}
     >
-      <div className="relative z-(--z-raised) -mx-1 -mt-1 flex items-center gap-1">
+      {selected && !alone && <SelectedMark />}
+      <div
+        {...itemControlProps}
+        className="relative z-(--z-raised) -mx-1 -mt-1 flex items-center gap-1"
+      >
         <StatusPicker todo={todo} onChange={change} />
         <span className="text-xs text-fg-faint tabular-nums">#{todo.number}</span>
         <span className="flex-1" />
@@ -1352,25 +1392,21 @@ function TodoCard({
         <WhoPicker todo={todo} onChange={change} part="agent" />
         <WhoPicker todo={todo} onChange={change} part="person" />
       </div>
-      <TextLink
-        data-card
-        data-item-opens
-        onClick={onToggle}
-        aria-pressed={open}
+      <span
         className={cn(
-          'line-clamp-2 text-left text-body font-medium outline-none after:absolute after:inset-0',
+          'line-clamp-2 text-left text-body font-medium',
           isOpenTodo(todo.status) ? 'text-fg' : 'text-fg-muted line-through decoration-fg-faint',
         )}
       >
         {todo.title}
-      </TextLink>
+      </span>
       {todo.description && (
         <p className="line-clamp-2 text-xs leading-[17px] text-fg-muted">
           {richPlainText(markdownToRich(todo.description))}
         </p>
       )}
       <TodoActions todo={todo} {...contextMenu} />
-    </li>
+    </GridListItem>
   );
 }
 

@@ -4,7 +4,6 @@ import {
   useRef,
   useState,
   type MouseEvent,
-  type ReactNode,
   type RefObject,
 } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router';
@@ -557,27 +556,12 @@ function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolea
  * The list scrolls in itself in both apps – the same list, its rows rolling away at the top as a
  * chat's messages do.
  */
-export function MailBody({
-  view,
-  scrollRef,
-  contentRef,
-  box,
-}: {
-  view: MailViewState;
-  /**
-   * Sender's own box over the list (`usePicksPage`): the list is its scroller, the box drawn in
-   * it as it scrolls – so it scrolls along at its edge. Cloud's page draws its own around it.
-   */
-  scrollRef?: RefObject<HTMLDivElement | null>;
-  contentRef?: RefObject<HTMLDivElement | null>;
-  box?: ReactNode;
-}) {
-  const ownRef = useRef<HTMLDivElement>(null);
+export function MailBody({ view }: { view: MailViewState }) {
+  const listRef = useRef<HTMLDivElement>(null);
   // The list's column (its width, what the handle sizes) and the place over its scroller where
   // the one-line view's column names stand still (`MailInbox`).
   const columnRef = useRef<HTMLDivElement>(null);
   const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
-  const listRef = scrollRef ?? ownRef;
   const [expanded, setExpandedState] = useState(() => readString(EXPANDED_KEY) === '1');
   const [listWidth, setListWidth] = useKeptWidth(LIST_WIDTH_KEY);
   useMailKeys(view, listRef);
@@ -630,14 +614,7 @@ export function MailBody({
               className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pb-6"
             >
               {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
-              {contentRef ? (
-                <div ref={contentRef} className="relative flex flex-1 flex-col">
-                  <MailInbox view={view} headSlot={headSlot} />
-                  {box}
-                </div>
-              ) : (
-                <MailInbox view={view} headSlot={headSlot} />
-              )}
+              <MailInbox view={view} headSlot={headSlot} />
             </div>
           </div>
           {open && (

@@ -45,13 +45,6 @@ const SCROLL_SPEED = 18;
 const NOT_EMPTY_SPACE =
   'a, button, input, textarea, select, label, [data-overlay], [role="menu"], [data-selection-bar], [data-own-drag]';
 
-/**
- * Marks the parts of an item that drag the item (a list row's picture and name). An item that has
- * some starts a selection box from the rest of it, as a row in the Finder does – unless it is
- * picked (`data-selected`): then all of it drags what is picked.
- */
-export const GRIP = 'data-grip';
-
 /** A right click here is on a control, not on the page's empty space (its own menu, if any). */
 export const isOnControl = (target: EventTarget) =>
   (target as Element).closest('a, button, input, textarea, select, [role="menu"]') !== null;
@@ -118,23 +111,9 @@ export function useMarqueeSelect(
     if (event.button !== 0 || event.defaultPrevented) return;
     const { attribute, ignore } = latest.current;
     const target = event.target as Element;
+    // An item (a GridList's row or tile) is its list's to pick and drag: the box starts beside.
     const item = target.closest(`[${attribute}]`);
-    const grips = item ? [...item.querySelectorAll(`[${GRIP}]`)] : [];
-    if (grips.length > 0 && item && !item.matches('[data-selected]')) {
-      // A row: its picture and name are the row's – where they stand, not where the name's link
-      // reaches (it is stretched over the row, so a click anywhere opens it).
-      const onGrip = grips.some((grip) => {
-        const at = grip.getBoundingClientRect();
-        return (
-          event.clientX >= at.left &&
-          event.clientX <= at.right &&
-          event.clientY >= at.top &&
-          event.clientY <= at.bottom
-        );
-      });
-      const inGrip = grips.some((grip) => grip.contains(target));
-      if (onGrip || (!inGrip && target.closest(NOT_EMPTY_SPACE))) return;
-    } else if (
+    if (
       item ||
       target.closest(NOT_EMPTY_SPACE) ||
       markable(target) ||

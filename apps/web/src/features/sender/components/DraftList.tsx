@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useState, type MouseEvent } from 'react';
+import { useNavigate } from 'react-router';
 import {
   AgentAvatar,
   AGENT_GRID,
@@ -8,7 +8,6 @@ import {
   TILES_HEAD_ROOM,
   usePagePicks,
 } from '@/features/cloud';
-import { selectableItemProps } from '@/lib/collection-selection';
 import { dropDraft } from '@/lib/drafts';
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -16,11 +15,17 @@ import {
   cn,
   ColumnLabel,
   ConfirmDialog,
+  GridList,
+  GridListItem,
+  gridSelectionProps,
+  highlightedCardClass,
+  highlightedRowClass,
   Icon,
+  itemControlProps,
   ListHeader,
   ListRow,
   Menu,
-  RowList,
+  SELECT_ID,
   SelectedMark,
   selectedRowClass,
 } from '@/ui';
@@ -66,8 +71,22 @@ export function DraftList({
     ],
     remove: (keys) => (keys.length > 0 ? () => setDeleting(keys) : undefined),
   });
-  const pick = (key: string) => (selection ? selectableItemProps(key, selection) : {});
+  const navigate = useNavigate();
   const isPicked = (key: string) => selection?.selected.has(key) ?? false;
+  // One picked alone is the one in hand: lit, not marked as one of several (as a file).
+  const alone = (key: string) => isPicked(key) && selection?.selected.size === 1;
+  // An item of the list: its id for the box, its menu at a right click – on one of several
+  // picked their shared one (its own: `Menu` at its end).
+  const itemOf = (key: string, title: string) => ({
+    id: key,
+    textValue: title,
+    [SELECT_ID]: key,
+    onContextMenu: (event: MouseEvent) => {
+      if (!selection || !isPicked(key) || selection.selected.size < 2) return;
+      event.preventDefault();
+      selection.onSelectionMenu({ x: event.clientX, y: event.clientY });
+    },
+  });
   if (!ui.home) return null;
   if (all.length === 0) {
     return (
@@ -110,6 +129,16 @@ export function DraftList({
     if (place.kind === 'mail-new') return ui.mailThreadPath(NEW_MAIL);
     return ui.agentPath(place.agentId);
   };
+  const keys = entries.map((entry) => entry.key);
+  // As the Finder: a click picks, a double click or Enter goes on writing there – where nothing
+  // is picked, a click.
+  const listProps = {
+    ...(selection && gridSelectionProps(selection, keys)),
+    onAction: (key: unknown) => {
+      const entry = entries.find((each) => each.key === key);
+      if (entry) void navigate(pathOf(entry.place));
+    },
+  };
   const menuOf = (key: string, title: string, row = false) => (
     <Menu
       label={`Aktionen für den Entwurf in „${title}“`}
@@ -124,30 +153,36 @@ export function DraftList({
     <>
       {view === 'tiles' ? (
         // As the agents' cards: as many side by side as fit, each as high as the next.
-        <ul aria-label="Entwürfe" className={cn(AGENT_GRID, TILES_HEAD_ROOM)}>
+        <GridList
+          aria-label="Entwürfe"
+          layout="grid"
+          {...listProps}
+          className={cn(AGENT_GRID, TILES_HEAD_ROOM)}
+        >
           {entries.map(({ key, place, name: title, draft }) => (
-            <li
+            <GridListItem
               key={key}
-              {...pick(key)}
+              {...itemOf(key, title)}
               className={cn(
-                'group glass relative flex flex-col gap-2 rounded-panel p-4 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus',
+                'group glass relative flex flex-col gap-2 rounded-panel p-4 data-focus-visible:ring-2 data-focus-visible:ring-focus',
                 TILE_CARD_HEIGHT,
-                // Picked with others: as an agent's card.
-                isPicked(key) && 'scale-[0.97] ring-2 ring-(--selection)!',
+                // Picked: as an agent's card – one alone lit, several marked.
+                isPicked(key) &&
+                  (alone(key) ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
               )}
             >
-              {isPicked(key) && <SelectedMark />}
+              {isPicked(key) && !alone(key) && <SelectedMark />}
               <div className="flex items-start gap-2.5">
                 <span className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center">
                   <PlaceMark place={place} />
                 </span>
-                <Link
-                  to={pathOf(place)}
-                  className="min-w-0 flex-1 truncate text-body font-medium text-fg outline-none after:absolute after:inset-0 after:rounded-panel"
-                >
+                <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">
                   {title}
-                </Link>
-                <span className="relative -mt-1.5 -mr-1 flex h-8 items-center">
+                </span>
+                <span
+                  {...itemControlProps}
+                  className="relative -mt-1.5 -mr-1 flex h-8 items-center"
+                >
                   {menuOf(key, title)}
                 </span>
               </div>
@@ -155,9 +190,9 @@ export function DraftList({
                 {summary(draft)}
               </p>
               <span className="mt-auto text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
-            </li>
+            </GridListItem>
           ))}
-        </ul>
+        </GridList>
       ) : (
         <div>
           {/* Over the rows' name and time, inset as every page's rows (`PAGE_ROW_INSET`). */}
@@ -166,41 +201,39 @@ export function DraftList({
             <ColumnLabel label="Geändert" className="justify-end" />
             <span aria-hidden className="w-7 shrink-0" />
           </ListHeader>
-          <RowList variant="hover" aria-label="Entwürfe">
+          <GridList aria-label="Entwürfe" {...listProps} className="flex w-full flex-col gap-2.5">
             {entries.map(({ key, place, name: title, draft }) => (
-              <ListRow
+              <GridListItem
                 key={key}
-                variant="hover"
-                itemProps={pick(key)}
-                // Inset as every page's row (`PAGE_ROW_INSET`): the mark 6px in, the menu 4px.
-                className={cn('relative pr-1! pl-1.5!', isPicked(key) && selectedRowClass)}
-                leading={
-                  <span className="flex w-6 shrink-0 items-center justify-center">
-                    <PlaceMark place={place} />
-                  </span>
-                }
-                title={
-                  // The whole row opens the conversation; the menu stands above that. Its name is
-                  // the row's, as a file's: a box starts from the rest of it.
-                  <Link
-                    data-grip
-                    to={pathOf(place)}
-                    className="outline-none after:absolute after:inset-0 after:rounded-control focus-visible:after:ring-2 focus-visible:after:ring-focus focus-visible:after:ring-inset"
-                  >
-                    {title}
-                  </Link>
-                }
-                subtitle={summary(draft)}
-                subtitleTitle={draft.text}
-                trailing={
-                  <span className="relative flex items-center gap-2">
-                    <span className="text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
-                    {menuOf(key, title, true)}
-                  </span>
-                }
-              />
+                {...itemOf(key, title)}
+                className={cn(
+                  'relative flex rounded-control data-focus-visible:ring-2 data-focus-visible:ring-focus data-focus-visible:ring-inset',
+                  isPicked(key) && (alone(key) ? highlightedRowClass : selectedRowClass),
+                )}
+              >
+                <ListRow
+                  as="div"
+                  variant="hover"
+                  // Inset as every page's row (`PAGE_ROW_INSET`): the mark 6px in, the menu 4px.
+                  className="pr-1! pl-1.5!"
+                  leading={
+                    <span className="flex w-6 shrink-0 items-center justify-center">
+                      <PlaceMark place={place} />
+                    </span>
+                  }
+                  title={title}
+                  subtitle={summary(draft)}
+                  subtitleTitle={draft.text}
+                  trailing={
+                    <span {...itemControlProps} className="relative flex items-center gap-2">
+                      <span className="text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
+                      {menuOf(key, title, true)}
+                    </span>
+                  }
+                />
+              </GridListItem>
             ))}
-          </RowList>
+          </GridList>
         </div>
       )}
       {deleting && deleting.length > 0 && (

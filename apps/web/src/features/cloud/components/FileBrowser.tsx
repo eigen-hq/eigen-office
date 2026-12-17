@@ -4,9 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent,
   type MouseEvent,
-  type PointerEvent,
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,7 +16,6 @@ import {
   type CloudArea,
   type CloudNode,
 } from '@slider/shared';
-import type { SelectableItems } from '@/lib/collection-selection';
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { prefetchCloudNode } from '@/lib/api/cloud';
 import { CLOUD_FILE_PARAM, routes } from '@/lib/routes';
@@ -31,6 +28,7 @@ import {
   GridList,
   GridListItem,
   gridSelectionProps,
+  itemControlProps,
   Icon,
   IconButton,
   ListHeader,
@@ -81,9 +79,6 @@ export interface CloudItems extends GridSelection {
   /** Nothing picked (stepped from a file to another kind of hit, `SearchResults`). */
   clear?: (() => void) | undefined;
 }
-
-/** The old picking of lists not yet on a GridList (agents, to-dos, Sender's) – `selectableItemProps`. */
-export type CloudPicked = CloudItems & SelectableItems;
 
 interface BrowserProps {
   nodes: readonly CloudNode[];
@@ -253,12 +248,7 @@ export function useFileList(
 }
 
 /** Its own presses: a press on a control in an item neither picks nor drags the item. */
-const OWN_PRESSES = {
-  onPointerDown: (event: PointerEvent) => event.stopPropagation(),
-  onKeyDown: (event: KeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
-  },
-};
+const OWN_PRESSES = itemControlProps;
 
 /** What a row, a tile and a column's row share: its menu, its look while picked or dropped onto. */
 export function useItem(node: CloudNode, selection: CloudItems) {

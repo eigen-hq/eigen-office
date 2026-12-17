@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { cloudAccessAtLeast, type CloudArea } from '@slider/shared';
 import { useCloudAgents, useOrderCloudAgent } from '@/lib/api';
-import type { SelectableItems } from '@/lib/collection-selection';
 import { draftKeys } from '@/lib/drafts';
 import { routes } from '@/lib/routes';
 import { canCreateDecks, ViewSearch } from '@/features/workspaces';
@@ -19,6 +18,7 @@ import {
   useAgentView,
 } from './AgentList';
 import { Empty, LoadFailed } from './Empty';
+import type { CloudItems } from './FileBrowser';
 
 /**
  * The agents an area shows, and what its search leaves of them – known to the page (`CloudPage`
@@ -52,7 +52,7 @@ export function AreaAgents({
 }: {
   area: CloudArea;
   shown: ReturnType<typeof useAreaAgents>;
-  selection: SelectableItems;
+  selection: CloudItems;
   /** What is picked and what to do with it, in the row's place – as on „Agenten“. */
   bar: ReactNode;
 }) {
