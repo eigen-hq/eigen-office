@@ -522,8 +522,9 @@ export function MailInbox({ view }: { view: MailViewState }) {
                   >
                     {formatRelativeTime(thread.updatedAt)}
                   </span>
-                  {/* On a phone the name's weight says it: the count's room goes to the name. */}
-                  <span className="max-sm:sr-only">
+                  {/* No count to see (the user, 2026-12-17): its words in `fg` say it's unread;
+                      said only to screen readers. */}
+                  <span className="sr-only">
                     <Unread count={thread.unread} />
                   </span>
                   <Menu label={`Aktionen für „${name}“`} actions={actions} triggerSize="compact" />
