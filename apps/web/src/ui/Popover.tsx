@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from './cn';
+import { cn } from './shadcn/utils';
 
 export type PopoverSide = 'top' | 'bottom';
 export type PopoverAlign = 'start' | 'end';
@@ -28,9 +28,10 @@ export interface PopoverPanelProps extends HTMLAttributes<HTMLElement> {
   /** Distance to the trigger: `sm` 4px (menus), `md` 8px (popovers, default). */
   offset?: 'sm' | 'md';
   /**
-   * `elevated` (default): `glass-elevated`; `default`: the lighter `glass-control`; `bare`: the
-   * page's own ground, opaque, no border or blur – rows of a side bar opened over it (its head, its
-   * foot), as if they stood in the bar with nothing behind (the user, 2026-12-16).
+   * `elevated` (default) and `default`: shadcn's popover (`ui/shadcn/popover.tsx`) – its ground,
+   * ring, radius and shadow; `bare`: the page's own ground, opaque, no border or blur – rows of a
+   * side bar opened over it (its head, its foot), as if they stood in the bar with nothing behind
+   * (the user, 2026-12-16).
    */
   tone?: 'elevated' | 'default' | 'bare';
   /**
@@ -126,8 +127,24 @@ function keepInView(panel: HTMLElement, side: PopoverSide) {
 }
 
 /**
- * The floating panel of a popover or menu: elevated glass, panel radius, pop-in, the popover
- * layer and – by default – anchored to the `relative` wrapper of its trigger (`usePopover`).
+ * shadcn's popover look as it ships (`ui/shadcn/popover.tsx`, the user 2026-12-17): its ground and
+ * text, radius, ring, shadow and the way it comes in. No way out: the panels leave the tree as
+ * they close.
+ */
+const shadcnPopover =
+  'bg-popover text-sm text-popover-foreground rounded-lg shadow-md ring-1 ring-foreground/10 outline-hidden';
+
+/** shadcn's way in: fades and grows from the trigger's side. */
+const enter = {
+  bottom:
+    'animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-100 motion-reduce:animate-none',
+  top: 'animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 duration-100 motion-reduce:animate-none',
+} as const;
+
+/**
+ * The floating panel of a popover or menu: shadcn's popover look, the popover layer and – by
+ * default – anchored to the `relative` wrapper of its trigger (`usePopover`). Placement, dismissal
+ * and focus stay ours (see `usePopover`, `FloatingPanel`).
  */
 export function PopoverPanel({
   as = 'div',
@@ -146,12 +163,11 @@ export function PopoverPanel({
   const Component = as as ElementType;
   return (
     <Component
-      // A glass it opens in leaves its blur meanwhile (index.css), so this one blurs the page.
+      // Outside clicks, a glass it opens in (index.css) and the page's keys know it by this.
       data-popover-panel=""
       className={cn(
-        tone === 'elevated' ? 'glass-elevated' : tone === 'bare' ? 'bg-canvas' : 'glass-control',
+        tone === 'bare' ? 'gap-0.5 rounded-chip bg-canvas' : [shadcnPopover, enter[side]],
         'z-(--z-popover) flex flex-col',
-        tone === 'bare' ? 'gap-0.5 rounded-chip' : 'rounded-panel',
         paddingClasses[padding],
         anchored && [
           'absolute',
@@ -300,8 +316,8 @@ export function FloatingPanel({
       style={{ opacity: 0, pointerEvents: 'none', ...props.style }}
       className={cn(
         'fixed top-0 left-0',
-        // Not the top layer's own look (centred, bordered, opaque).
-        raised && 'right-auto bottom-auto m-0 border-0 text-fg',
+        // Not the top layer's own look (centred, bordered, its own colours).
+        raised && 'right-auto bottom-auto m-0 border-0',
         className,
       )}
     />,

@@ -52,6 +52,7 @@ const OWN_MOTION: Record<string, string> = {
   'ui/SegmentedControl.tsx': 'shadcn',
   'ui/TextField.tsx': 'shadcn',
   'ui/Toggle.tsx': 'shadcn',
+  'ui/Popover.tsx': 'shadcn',
 };
 /** shadcn's parts (`ui/shadcn/`), copied as they ship. */
 const OWN_MOTION_DIR = 'ui/shadcn/';
