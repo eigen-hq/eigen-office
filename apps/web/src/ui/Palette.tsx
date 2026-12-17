@@ -1,14 +1,32 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useEffectEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { flushSync } from 'react-dom';
 import { isModEnter } from '@/lib/keyboard';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 import { useKeyHints } from '@/lib/preferences/key-hints';
-import { cn } from './cn';
 import { Icon, type IconName } from './Icon';
 import { Kbd, ReturnKey } from './Kbd';
+import {
+  Command,
+  CommandDialog,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from './shadcn/command';
+import { cn } from './shadcn/utils';
 
 /*
  * A palette: a field on top, what it finds and can do below, ↑ ↓ pick, ↵ runs, Esc closes. Cloud's
- * search (⇧⌘F where the side bar has no field) and the command panel (⌘K) alike.
+ * search (⇧⌘F where the side bar has no field) and the command panel (⌘K) alike – shadcn's
+ * command dialog (`ui/shadcn/command.tsx`) on React Aria's Modal, Autocomplete and ListBox.
  */
 
 export interface PaletteEntry {
@@ -27,7 +45,7 @@ export interface PaletteEntry {
 /** The round mark of an entry that is no file or person: a command, a page, a mail. */
 export function PaletteMark({ icon }: { icon: IconName }) {
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
       <Icon name={icon} size={18} />
     </span>
   );
@@ -41,7 +59,7 @@ export function PaletteMarked({ text, query }: { text: string; query: string }) 
   return (
     <>
       {text.slice(0, at)}
-      <span className="font-semibold text-fg">{text.slice(at, at + word.length)}</span>
+      <span className="font-semibold text-foreground">{text.slice(at, at + word.length)}</span>
       {text.slice(at + word.length)}
     </>
   );
@@ -49,60 +67,51 @@ export function PaletteMarked({ text, query }: { text: string; query: string }) 
 
 /*
  * The selection the page had as the palette opened – a caret in a text, words picked. Focus goes
- * back by itself as a modal dialog closes, the selection stays in the dialog: put back, the page
- * types on where it was, and a command for the words picked finds them.
+ * back as the modal closes, the selection stays behind in it: put back, the page types on where it
+ * was, and a command for the words picked finds them.
  */
-type Kept =
+type Kept = {
+  /** Where the focus was: it goes back there, before a command runs. */
+  focus: HTMLElement | null;
+} & (
   | { ranges: Range[] }
   | {
       field: HTMLInputElement | HTMLTextAreaElement;
-      /** What it held: typed into already when the dialog's `close` comes, it is not put back. */
-      value: string;
       start: number | null;
       end: number | null;
       direction: 'forward' | 'backward' | 'none' | null;
-    };
-const keptSelections = new WeakMap<HTMLDialogElement, Kept>();
+    }
+);
 
-const keepSelection = (dialog: HTMLDialogElement) => {
+const keepSelection = (): Kept => {
   const active = document.activeElement;
+  const focus = active instanceof HTMLElement && active !== document.body ? active : null;
   // A field's caret is its own: the document's range lies beside it. Put back with the field's
   // own, so it takes the typing again.
-  if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
-    keptSelections.set(dialog, {
+  if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)
+    return {
+      focus,
       field: active,
-      value: active.value,
       start: active.selectionStart,
       end: active.selectionEnd,
       direction: active.selectionDirection,
-    });
-    return;
-  }
+    };
   const selection = document.getSelection();
-  keptSelections.set(dialog, {
+  return {
+    focus,
     ranges: selection
       ? Array.from({ length: selection.rangeCount }, (_, index) =>
           selection.getRangeAt(index).cloneRange(),
         )
       : [],
-  });
+  };
 };
 
-const restoreSelection = (dialog: HTMLDialogElement) => {
-  const kept = keptSelections.get(dialog);
-  keptSelections.delete(dialog);
-  if (!kept) return;
+const restoreSelection = (kept: Kept) => {
+  if (kept.focus?.isConnected) kept.focus.focus({ preventScroll: true });
   if ('field' in kept) {
-    const { field, value, start, end, direction } = kept;
-    // The `close` event comes a task after the focus went back: letters typed fast in between
-    // already stand where the caret was – putting it back then would move it behind them.
-    if (
-      !field.isConnected ||
-      document.activeElement !== field ||
-      field.value !== value ||
-      start === null ||
-      end === null
-    )
+    const { field, start, end, direction } = kept;
+    if (!field.isConnected || document.activeElement !== field || start === null || end === null)
       return;
     try {
       field.setSelectionRange(start, end, direction ?? undefined);
@@ -129,13 +138,14 @@ const restoreSelection = (dialog: HTMLDialogElement) => {
   for (const range of ranges) selection?.addRange(range);
 };
 
-/** Closes the palette at once and gives the page its selection back, before a command runs. */
-const closePalette = (dialog: HTMLDialogElement) => {
-  if (dialog.open) dialog.close();
-  restoreSelection(dialog);
-};
+/** Closes the palette at once – the focus and the selection back where they were. */
+const ClosePalette = createContext<() => void>(() => {});
 
-/** The dialog around it: opened and closed by `open`, closed by Esc or a click beside it. */
+/**
+ * The dialog around it: opened and closed by `open`, closed by Esc, ⌘K or a press beside it.
+ * Mounted only while open (no closing animation), so it is gone – and the page has its focus and
+ * selection back – the moment it closes (`flushSync`), before a picked command runs.
+ */
 export function PaletteDialog({
   open,
   onClose,
@@ -147,46 +157,58 @@ export function PaletteDialog({
   label: string;
   children: ReactNode;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   // Named: ⌘K over itself is no dialog in the way (`CommandKey`).
   useOpenOverlay(open, 'dialog', label);
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) {
-      keepSelection(element);
-      element.showModal();
-    }
-    if (!open && element.open) closePalette(element);
-  }, [open]);
+  const kept = useRef<Kept | null>(null);
+  const close = () => flushSync(onClose);
+  if (!open) return null;
   return (
-    <dialog
-      ref={dialog}
-      {...{ [OVERLAY_ATTR]: '' }}
-      aria-label={label}
-      onClose={(event) => {
-        // The event comes a task later: opened again meanwhile (⌘K twice at once), it is old.
-        if (event.currentTarget.open) return;
-        // Esc, a pick, ⌘K again or a click beside it – each way gives the selection back.
-        closePalette(event.currentTarget);
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      // The side panel's glass (`glass-floating`: tint, blur, hairline, float shadow), its blur on
-      // the dialog itself – on a `::before` the pop-in's opacity would cut it off while it runs.
-      // The page stays visible behind it: a light dim, no blur.
-      className="glass-panel m-0 mx-auto mt-[min(120px,14vh)] w-[min(660px,calc(100vw-32px))] rounded-panel p-0 text-left text-fg shadow-[inset_0_0_0_1px_var(--color-hairline),var(--shadow-float)] backdrop:bg-well-dark"
-    >
-      {children}
-    </dialog>
+    <>
+      <KeepSelection
+        onKeep={(selection) => {
+          kept.current = selection;
+        }}
+      />
+      <CommandDialog
+        open
+        onOpenChange={(next) => {
+          if (!next) close();
+        }}
+        title={label}
+        description="Tippen, mit ↑ ↓ wählen, mit ↵ ausführen"
+        modalProps={{ [OVERLAY_ATTR]: '' }}
+      >
+        <ClosePalette value={close}>{children}</ClosePalette>
+      </CommandDialog>
+      <GiveSelectionBack
+        onGone={() => {
+          const selection = kept.current;
+          kept.current = null;
+          if (selection) restoreSelection(selection);
+        }}
+      />
+    </>
   );
+}
+
+/** Before the modal: what the page had, kept before the modal's field takes the focus. */
+function KeepSelection({ onKeep }: { onKeep: (kept: Kept) => void }) {
+  const keep = useEffectEvent(onKeep);
+  useLayoutEffect(() => keep(keepSelection()), []);
+  return null;
+}
+
+/** After the modal: once it is gone (its elements out of the page), the page gets it back. */
+function GiveSelectionBack({ onGone }: { onGone: () => void }) {
+  const gone = useEffectEvent(onGone);
+  useLayoutEffect(() => () => gone(), []);
+  return null;
 }
 
 /**
  * The field, the entries in their groups and the keys' line. A pick closes the dialog first – the
- * focus goes back where it was, a caret and a selection with it (`closePalette`) – and runs then.
+ * focus goes back where it was, a caret and a selection with it – and runs then. Until ↑ ↓ pick
+ * one, ↵ runs the first entry (marked with ↵), whatever arrived last.
  */
 export function PaletteBody({
   label,
@@ -217,109 +239,112 @@ export function PaletteBody({
   /** Under the entries: nothing found, more to find, … */
   children?: ReactNode;
 }) {
-  const root = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const listId = useId();
+  const close = useContext(ClosePalette);
   const keyHints = useKeyHints();
-  const [active, setActive] = useState(0);
-  const picked = Math.min(active, Math.max(0, entries.length - 1));
-  useEffect(() => {
-    list.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
-  }, [picked]);
+  // Each row its own id – React Aria's collection takes no two alike (a hit found twice).
+  const ids = new Map<PaletteEntry, string>();
+  const taken = new Set<string>();
+  for (const entry of entries) {
+    const base = `${entry.group}:${entry.key}`;
+    let id = base;
+    for (let n = 2; taken.has(id); n++) id = `${base}#${n}`;
+    taken.add(id);
+    ids.set(entry, id);
+  }
+  const idOf = (entry: PaletteEntry) => ids.get(entry) ?? `${entry.group}:${entry.key}`;
   const run = (entry: PaletteEntry) => {
-    const dialog = root.current?.closest('dialog');
-    if (dialog && !entry.stays) closePalette(dialog);
+    if (!entry.stays) close();
     entry.run();
+  };
+  // Grouped as they come: one heading for each run of entries of one group.
+  const groups: { name: string; entries: PaletteEntry[] }[] = [];
+  for (const entry of entries) {
+    const last = groups.at(-1);
+    if (last?.name === entry.group) last.entries.push(entry);
+    else groups.push({ name: entry.group, entries: [entry] });
+  }
+
+  const onKeyDownCapture = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+    if (onModEnter && isModEnter(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      onModEnter();
+      return;
+    }
+    // A row picked with ↑ ↓: React Aria runs it. None: the first.
+    const command = (event.currentTarget as Element).closest('[data-slot="command"]');
+    if (command?.querySelector('[role="option"][data-focused]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const first = entries[0];
+    if (first) run(first);
   };
 
   return (
-    <div ref={root} className="flex max-h-[min(560px,70vh)] flex-col">
-      <label className="flex h-14 shrink-0 items-center gap-3 border-b border-hairline px-5">
-        <Icon name={icon} size={20} className="text-fg-muted" />
-        <input
-          autoFocus
-          value={query}
-          onChange={(event) => {
-            onQuery(event.target.value);
-            setActive(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') {
-              event.preventDefault();
-              setActive(Math.min(entries.length - 1, picked + 1));
-            } else if (event.key === 'ArrowUp') {
-              event.preventDefault();
-              setActive(Math.max(0, picked - 1));
-            } else if (onModEnter && isModEnter(event)) {
-              event.preventDefault();
-              onModEnter();
-            } else if (event.key === 'Enter') {
-              event.preventDefault();
-              const entry = entries[picked];
-              if (entry) run(entry);
-            }
-          }}
+    <Command
+      inputValue={query}
+      onInputChange={onQuery}
+      // ↵ runs the first entry until ↑ ↓ pick one – the first of what is there then, also hits
+      // that came after the last letter.
+      disableAutoFocusFirst
+      className="max-h-[min(560px,70vh)] rounded-none! p-0"
+    >
+      <div onKeyDownCapture={onKeyDownCapture}>
+        <CommandInput
           aria-label={label}
-          aria-controls={listId}
-          aria-activedescendant={entries[picked] ? `${listId}-${picked}` : undefined}
           placeholder={label}
-          autoComplete="off"
-          spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-subtle"
+          icon={<Icon name={icon} className="size-4 shrink-0 opacity-50" />}
         />
-        <Kbd>esc</Kbd>
-      </label>
-      <div
-        ref={list}
-        id={listId}
-        role="listbox"
+      </div>
+      <CommandList
         aria-label="Treffer"
-        className="flex-1 overflow-y-auto p-2"
+        onAction={(key) => {
+          const entry = entries.find((each) => idOf(each) === key);
+          if (entry) run(entry);
+        }}
+        className="max-h-none min-h-0 flex-1 p-1"
       >
-        {entries.map((entry, index) => {
-          const heading = entries[index - 1]?.group !== entry.group;
-          const current = index === picked;
-          return (
-            <div key={`${entry.group}:${entry.key}`}>
-              {heading && (
-                <p className="px-2.5 pt-2.5 pb-1.5 text-caption font-semibold tracking-wider text-fg-subtle uppercase">
-                  {entry.group}
-                </p>
-              )}
-              <button
-                type="button"
-                role="option"
-                id={`${listId}-${index}`}
-                aria-selected={current}
-                data-active={current}
-                onMouseMove={() => setActive(index)}
-                onClick={() => run(entry)}
-                className={cn(
-                  'flex h-12 w-full items-center gap-3 rounded-control px-2.5 text-left',
-                  current && 'bg-hover',
-                )}
-              >
-                {entry.leading}
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm text-fg-muted">{entry.title}</span>
-                  {entry.subtitle && (
-                    <span className="truncate text-xs text-fg-subtle">{entry.subtitle}</span>
-                  )}
-                </span>
-                {current && (
-                  <Kbd>
+        {groups.map((group, at) => (
+          <CommandGroup key={`${group.name}:${at}`} heading={group.name}>
+            {group.entries.map((entry) => {
+              const first = entry === entries[0];
+              return (
+                <CommandItem
+                  key={idOf(entry)}
+                  id={idOf(entry)}
+                  textValue={
+                    typeof entry.title === 'string' ? entry.title : (entry.subtitle ?? entry.key)
+                  }
+                >
+                  {entry.leading}
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate">{entry.title}</span>
+                    {entry.subtitle && (
+                      <span className="truncate text-xs text-muted-foreground">
+                        {entry.subtitle}
+                      </span>
+                    )}
+                  </span>
+                  {/* ↵ on the row it runs: the one picked, else the first. */}
+                  <Kbd
+                    className={cn(
+                      'hidden group-data-focused/command-item:inline-flex',
+                      first && '[[role=listbox]:not(:has([data-focused]))_&]:inline-flex',
+                    )}
+                  >
                     <ReturnKey />
                   </Kbd>
-                )}
-              </button>
-            </div>
-          );
-        })}
-        {children}
-      </div>
+                </CommandItem>
+              );
+            })}
+          </CommandGroup>
+        ))}
+      </CommandList>
+      {children}
       {/* Without the keys' hints only what `hints` says stands here (the AI at work), if anything. */}
       {(keyHints || hints) && (
-        <footer className="flex shrink-0 items-center gap-4 border-t border-hairline px-5 py-2.5 text-xs text-fg-subtle">
+        <footer className="flex shrink-0 items-center gap-4 border-t px-3 py-2 text-xs text-muted-foreground">
           {keyHints && (
             <>
               <span className="flex items-center gap-1.5">
@@ -336,6 +361,6 @@ export function PaletteBody({
           {hints}
         </footer>
       )}
-    </div>
+    </Command>
   );
 }
