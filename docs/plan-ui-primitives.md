@@ -1,20 +1,36 @@
-# Plan: Eine Bibliothek unter die eigenen ui-Komponenten?
+# Plan: React Aria Components unter den eigenen ui-Komponenten
 
 Stand 2026-12-17. Frage: shadcn, Radix, Base UI oder React Aria unter `apps/web/src/ui/` legen,
 damit Barrierefreiheit (Fokus, Tastatur, Rollen, Schließen) nicht mehr selbst gebaut wird? Das
 Aussehen (Glas, Vorlagen-Farben, Animationen) und die Props bleiben in jedem Fall unsere.
 
-## Ergebnis vorweg
+## Entscheidung: React Aria Components – nach dem Zielbild, nicht dem Bestand
 
-- **Kein shadcn.** Es liefert Vorlagen zum Kopieren, die wir sofort auf unseren Look umbauen
-  würden. Der Gewinn liegt in der Schicht darunter.
-- **Keine Komponenten-Bibliothek (Radix, Base UI) als Ersatz.** Beide bauen Dialoge als
-  portalierte `div role="dialog"`. Bei uns ist der Dialog ein natives `<dialog>` in der Top-Layer,
-  und daran hängen viele Stellen (siehe Verträge). Ein Umstieg müsste alle auf einmal umstellen.
-- **Empfehlung: React-Aria-Hooks (`react-aria`) gezielt in unsere Komponenten**, dort wo die
-  Lücken liegen (Menü, Kontextmenü, Tooltip, Select prüfen). Hooks bringen Verhalten und
-  ARIA, kein Markup: native `<dialog>`, Top-Layer, `role="menu"` und unsere Positionierung bleiben.
-- **Kleine Lücken zuerst ohne Bibliothek schließen** (Schritt 0) – das bringt am meisten pro Stunde.
+Entschieden nach dem, was eine Büro-Suite braucht, nicht danach, was der heutige Code zulässt
+(der Nutzer, 2026-12-17). Die Verträge unten (`dialog[open]`-Proben u. a.) sind Notlösungen,
+die beim Umstieg ohnehin durch richtigen Zustand ersetzt werden.
+
+- **Kein shadcn.** Vorlagen zum Kopieren, die wir sofort auf unseren Look umbauen würden.
+- **Nicht Base UI.** Modern und schlank, für eine schlichte App die richtige Wahl. Aber ihm fehlt,
+  was diese App ausmacht: kein Kalender/Datumsfeld, keine Farbauswahl, kein Baum, keine Tabelle,
+  kein Drag & Drop für Sammlungen.
+- **Nicht Radix.** Gleiche Lücken, für neue Arbeit nicht mehr erste Wahl.
+- **React Aria Components** (Adobe) deckt das Ganze: Menü mit Untermenüs, Dialog/Modal, Popover,
+  Tooltip, Select/ComboBox, Tabs, RadioGroup/ToggleButtonGroup, Toolbar, **Calendar/DatePicker,
+  ColorPicker/ColorArea/ColorSwatchPicker, GridList/Table/Tree mit Mehrfachauswahl und
+  Tastatur, Drag & Drop in und zwischen Sammlungen, Virtualizer**. Die gründlichste
+  Barrierefreiheit, auch mit mobilen Screenreadern, und deutsche Datums-/Zahlformate von Haus aus.
+  Ungestylt, Zustände als `data-*`-Attribute – passt zu Tailwind und unseren Tokens.
+
+Was die App davon braucht (Dateien unter `features/`): Kalender (Monatsraster, Datumsfelder),
+Farben 18, Drag & Drop 50, Kacheln/Listen mit Auswahl 14, Werkzeugleisten (FormatBar). Das
+alles ist heute selbst gebaut.
+
+**Zielbild:** `ui/` bleibt unsere Schicht – gleiche Namen, unser Look, unsere Animationen –,
+aber jede Überlagerung, jede Auswahl-Sammlung und jedes Eingabe-Steuerelement ist darin eine
+gestylte React-Aria-Komponente. Kein eigener Fokus-/Tastatur-/Dismiss-Code mehr (`useDismiss`,
+`useFocusLoop`, `tabStep`, eigene `menu-position`-Rechnung). Was offen ist, fragt man einen
+Zustand, nicht das DOM.
 
 ## Bestandsaufnahme (`apps/web/src/ui/`)
 
@@ -33,7 +49,7 @@ Alles ist von Hand gebaut, 51 Komponenten. Was die Überlagerungen heute können
 | `Toast` | `role="status"`, `aria-live` | Pause bei Hover/Fokus | Top-Layer (über Dialog-Backdrop) |
 | `SegmentedControl` | `radiogroup`/`radio` bzw. `tablist`/`tab`, roving, Pfeile, Home/End | Tabs ohne `aria-controls`/tabpanel | Morph-Animation, feste Breite |
 
-## Verträge, an denen ein Umstieg hängt
+## Verträge, die beim Umstieg durch Zustand ersetzt werden
 
 | Vertrag | Dateien außerhalb `ui/` |
 |---|---|
@@ -53,40 +69,42 @@ bleiben – dann sichern die Specs ihn ab.
 
 ## Die drei Kandidaten (Stand Ende 2026)
 
-| | Radix | Base UI | React Aria |
+| | Radix | Base UI | React Aria Components |
 |---|---|---|---|
-| Stand | gepflegt, nicht abgekündigt; für neue Projekte nicht mehr erste Wahl | 1.0 seit Dez. 2025, festes Team (Radix-/MUI-Leute), shadcn-Standard seit Juli 2026 | stabil seit 2023, Adobe-Produkte darauf, shadcn-Basis seit Juli 2026 |
-| Form | Komponenten | Komponenten (render props) | **Hooks** (`react-aria`) und Komponenten (`react-aria-components`) |
-| Dialog | portaliertes `div` | portaliertes `div` | Hook auf beliebigem Element – auch unserem `<dialog>` |
-| Passt zu uns | schlecht (Dialog-/Top-Layer-Vertrag) | schlecht (gleicher Grund) | **gut**: Verhalten in unsere Komponenten, Markup bleibt |
-| Stärke | verbreitet | modern, schlank | gründlichste Barrierefreiheit (auch mobile Screenreader), Datum/Farbe |
+| Stand | gepflegt, für Neues nicht mehr erste Wahl | 1.0 seit Dez. 2025, shadcn-Standard seit Juli 2026 | stabil seit 2023, Adobe-Produkte darauf, shadcn-Basis seit Juli 2026 |
+| Überlagerungen, Menü, Select, Tabs | ja | ja | ja |
+| Kalender, Datumsfeld | nein | nein | **ja** |
+| Farbauswahl | nein | nein | **ja** |
+| Baum, Tabelle, GridList mit Auswahl | nein | nein | **ja** |
+| Drag & Drop in Sammlungen | nein | nein | **ja** |
+| Barrierefreiheit | gut | gut | **am gründlichsten** (auch mobil) |
+| Kosten | – | schlank | größer, ausführlichere API |
 
-Zu prüfen beim ersten Spike: Ob `useSelect` den Fokus auf dem Knopf lässt (bei uns gewollt) oder in
-die Liste schiebt; ob `useMenu` mit eigener Positionierung und Portal-Ziel ohne Umbau geht.
+## Weg dahin
 
-## Reihenfolge
+Schrittweise, jede Komponente ein eigener Commit, die Props bleiben wo möglich, `bun run e2e`
+vor und nach. Die Rollen, nach denen e2e fragt (`menuitem`, `radio`, `option` …), liefert React
+Aria ebenso.
 
-| Schritt | Was | Aufwand | Risiko | Abgesichert durch |
-|---|---|---|---|---|
-| 0 | Ohne Bibliothek: Tooltip `aria-describedby` + Esc; ConfirmDialog `role="alertdialog"`; Toast pausiert bei Hover/Fokus; Tabs `aria-controls` | ½–1 Tag | klein | e2e `dialog`, `tab`; Unit-Tests |
-| 1 | Spike: `react-aria` `useMenuTrigger`/`useMenu` hinter `Menu`, Props und `role="menu"` gleich, eigene Platzierung bleibt. Bringt Typeahead | 1–2 Tage | mittel | e2e `menuitem` (20) |
-| 2 | `ContextMenu` auf `useMenu` (ohne Trigger), `useRowMenu` bleibt | 1 Tag | mittel | e2e `menuitem`, Kontextmenü-Specs |
-| 3 | `Tooltip` auf `useTooltipTrigger` (Verzögerung, Esc, describedby) – falls Schritt 0 nicht reicht | ½ Tag | klein | – |
-| 4 | `Select` nur, wenn der Spike zeigt, dass `useSelect` unser Fokusverhalten hält; sonst bleibt er (er ist schon gut) | 1 Tag | mittel | e2e `combobox`/`option`/`listbox` |
-| – | **Bleiben eigen:** `Dialog` (nativ, schon gut), `SidePanel`, `SegmentedControl` (korrekt), `usePopover` (Panels in der Seite), `tabStep` | – | – | – |
+| Schritt | Was | Wofür |
+|---|---|---|
+| 1 | Paket `react-aria-components` (mit Zustimmung). Ein Zustand „was ist offen“ (Context/Store) ersetzt die DOM-Proben `dialog[open]`, `[role="menu"]`, `closest('dialog')` (rund 60 Stellen) | Grundlage für alles Weitere |
+| 2 | `Dialog`, `ConfirmDialog` (als `alertdialog`), `Toast` → Modal/Dialog, Toast-Region | Fokus, Scroll-Sperre, Stapel |
+| 3 | `Menu`, `ContextMenu` → Menu/MenuTrigger (Kontextmenü über virtuellen Anker), `useRowMenu` darauf | Typeahead, Untermenüs; 82 Dateien |
+| 4 | `Tooltip`, `Popover`/`usePopover`/`FloatingPanel` → Tooltip, Popover, DialogTrigger; `useDismiss`, `useFocusLoop` fallen weg | ein Dismiss- und Fokusmodell |
+| 5 | `Select` → Select/ComboBox; `SegmentedControl` → ToggleButtonGroup/RadioGroup bzw. Tabs | Eingaben einheitlich |
+| 6 | Sammlungen: Dateien-Kacheln/-Liste, Aufgaben, Mails → GridList/Table mit Auswahl und Drag & Drop; Ordner → Tree | eigene Auswahl- und DnD-Logik weg |
+| 7 | Kalender → Calendar/RangeCalendar, Datumsfelder → DatePicker; Farben → ColorPicker/ColorSwatchPicker; FormatBar → Toolbar | Datum und Farbe barrierefrei |
 
-Jeder Schritt ein eigener Commit; `bun run e2e` vor und nach. Neues Paket (`react-aria`) erst
-mit Zustimmung.
+Bleiben eigen, weil sie Gestaltung sind und kein Verhalten: `SidePanel` (Seite weicht aus,
+Schließ-Animation), die Panels in der Seite selbst (in einem React-Aria-Popover ohne Portal bzw.
+als nicht-modaler Dialog prüfen), Glas, Morph-Animation.
 
-## Lohnt es sich?
-
-Ja, aber klein: Schritt 0 schließt die echten Lücken fast ohne Risiko. Schritte 1–2 bringen
-Typeahead und ein geprüftes Menü-Verhalten für die meistgenutzten Überlagerungen (82 Dateien),
-ohne dass eine Aufrufstelle sich ändert. Ein Komplettwechsel auf eine Komponenten-Bibliothek
-lohnt sich nicht – er bricht die Dialog-, Top-Layer- und Probe-Verträge für wenig Gewinn.
+Größenordnung: Schritte 1–5 einige Tage bis zwei Wochen, 6–7 je nach Sammlung mehrere Tage.
+Schritt 6 bringt am meisten (Auswahl und Drag & Drop sind der größte selbst gebaute Teil).
 
 Quellen: [Base UI v1](https://base-ui.com/react/overview/releases/v1-0-0.md),
 [shadcn: Base UI Standard](https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default),
 [shadcn: React Aria](https://ui.shadcn.com/docs/changelog/2026-07-react-aria),
-[InfoQ: Base UI v1](https://www.infoq.com/news/2026/02/baseui-v1-accessible). Verhalten von Radix,
-Base UI und React Aria im Einzelnen vor Schritt 1 an deren Doku prüfen.
+[InfoQ: Base UI v1](https://www.infoq.com/news/2026/02/baseui-v1-accessible). Verhalten im Einzelnen
+(Toast-Stand, Popover ohne Portal, Kontextmenü-Anker) vor jedem Schritt an der React-Aria-Doku prüfen.
