@@ -105,8 +105,9 @@ function InlineField({
           onDone(null);
         }
       }}
-      // No box of its own (shadcn's input bare): the header's words, typed into where they stand.
-      className="contents"
+      // No box of its own (shadcn's input bare): the header's words, typed into where they stand –
+      // their size from around it (`contents` passes it on) at every width.
+      className={cn('contents', className)}
       inputClassName={cn(
         '-mx-1.5 h-auto w-full rounded-chip border-0 bg-hover px-1.5 py-0 text-[length:inherit] shadow-none focus-visible:ring-1 focus-visible:ring-focus md:text-[length:inherit] dark:bg-hover',
         className,

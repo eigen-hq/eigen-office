@@ -147,7 +147,6 @@ export function AddressField({
             <Tag
               id={key}
               textValue={name || address}
-              removeLabel={`${name || address} entfernen`}
               className={cn(
                 'h-7 max-w-full min-w-0 gap-1 rounded-chip pr-1 pl-2 text-body font-normal',
                 wrong ? 'bg-danger/12 text-danger' : 'bg-surface-2 text-fg',

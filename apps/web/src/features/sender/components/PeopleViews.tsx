@@ -128,7 +128,12 @@ export function PeopleList({
           <TableHead className={COLUMN.birthday}>Geburtstag</TableHead>
           <TableHead className={COLUMN.since}>Dabei seit</TableHead>
         </TableHeader>
-        <TableBody items={people} className="[&_tr]:border-0">
+        <TableBody
+          items={people}
+          // Rows are kept per person: drawn anew when what they show around the person changes.
+          dependencies={[opens, myId, workspaceId, onOpen]}
+          className="[&_tr]:border-0"
+        >
           {(person) => {
             const me = person.userId === myId;
             return (

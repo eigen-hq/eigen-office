@@ -79,7 +79,13 @@ function NewDirect() {
             ))}
           </ul>
         )}
-        <PeoplePicker people={people} picked={ids} multiple onPick={toggle} />
+        <PeoplePicker
+          people={people}
+          picked={ids}
+          multiple
+          onPick={toggle}
+          onEscape={() => void navigate(-1)}
+        />
         {picked.length > 1 && (
           <TextField
             label="Name"

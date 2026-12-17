@@ -64,22 +64,20 @@ export function TagGroup<T extends { id: Key }>({
   );
 }
 
-/** One chip of a `TagGroup`: shadcn's combobox chip, its ✕ named by `removeLabel`. */
+/** One chip of a `TagGroup`: shadcn's combobox chip; React Aria names its ✕ (its word + the chip). */
 export function Tag({
   id,
   textValue,
-  removeLabel,
   className,
   children,
 }: {
   id: Key;
   textValue: string;
-  removeLabel: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <ComboboxChip id={id} textValue={textValue} removeLabel={removeLabel} className={className}>
+    <ComboboxChip id={id} textValue={textValue} className={className}>
       {children}
     </ComboboxChip>
   );

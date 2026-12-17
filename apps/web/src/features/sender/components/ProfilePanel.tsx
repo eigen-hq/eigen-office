@@ -11,7 +11,7 @@ import {
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
 import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
-import { Button, cn, EmptyState, IconButton, SidePanel } from '@/ui';
+import { cn, EmptyState, IconButton, SidePanel, TextLink } from '@/ui';
 import { useSender } from '../hooks/useSender';
 import { PersonProfile } from './PersonProfile';
 import { overlayOpen } from '@/lib/overlays';
@@ -71,16 +71,18 @@ export function ProfileButton({
 }) {
   const { shown, toggle } = useShownProfile();
   return (
-    <Button
-      variant="ghost"
-      size="2xs"
+    // React Aria's button without shadcn's box: the picture is what one presses.
+    <TextLink
       aria-label={`Profil von ${name}`}
       aria-pressed={shown?.kind === kind && shown.id === id}
       onClick={() => toggle(kind, id)}
-      className={cn('flex h-auto shrink-0 rounded-control p-0 hover:opacity-80', className)}
+      className={cn(
+        'flex shrink-0 rounded-control hover:opacity-80 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
+        className,
+      )}
     >
       {children}
-    </Button>
+    </TextLink>
   );
 }
 

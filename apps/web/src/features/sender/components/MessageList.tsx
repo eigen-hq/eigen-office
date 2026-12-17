@@ -173,7 +173,8 @@ function Tools({
             size="2xs"
             aria-label={action.label}
             title={action.label}
-            className="grid size-6 place-items-center rounded-control p-0"
+            // The glyph its own size (shadcn's button would make its svg 12px).
+            className="grid size-6 place-items-center rounded-control p-0 [&_svg:not([class*='size-'])]:size-full"
             onClick={action.onSelect}
           >
             {action.icon}

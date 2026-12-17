@@ -73,7 +73,7 @@ export function MailboxNameInput({
       placeholder={mailboxDefaultLabel(account)}
       aria-label="Name des Postfachs"
       // Where the name stood: no box of its own beside the ring (shadcn's input bare).
-      className="contents"
+      className={cn('contents', className)}
       inputClassName={cn(
         '-mx-1 h-auto w-full min-w-0 rounded-badge border-0 bg-surface-1 px-1 py-0 text-[length:inherit] font-[inherit] leading-[inherit] text-fg shadow-none md:text-[length:inherit] dark:bg-surface-1',
         'ring-2 ring-focus outline-none focus-visible:ring-2 focus-visible:ring-focus',

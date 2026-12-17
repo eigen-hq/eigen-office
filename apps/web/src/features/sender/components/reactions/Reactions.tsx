@@ -58,6 +58,9 @@ export function ReactionChipsOf({
             style={{ '--reaction': REACTION_COLORS[kind] } as CSSProperties}
             className={cn(
               'group/reaction relative z-(--z-raised) inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-[background-color,color,box-shadow,transform] duration-150 enabled:active:scale-95',
+              // shadcn's button: its svg size, its faded disabled – the glyph keeps its own, a chip
+              // one can't press still names who reacted (title).
+              "disabled:pointer-events-auto disabled:opacity-100 [&_svg:not([class*='size-'])]:size-full",
               picked
                 ? 'bg-[color-mix(in_srgb,var(--reaction)_16%,transparent)] text-fg ring-hairline-strong'
                 : authors.length > 0

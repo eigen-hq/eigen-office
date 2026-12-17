@@ -36,7 +36,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '
 import { Icon } from '../Icon';
 
 /*
- * shadcn's combobox (aria). Ours: our `Icon` for lucide's, the chip's ✕ named (`removeLabel`).
+ * shadcn's combobox (aria). Ours: our `Icon` for lucide's; `className` a string.
  */
 
 function ComboboxValue<T>({ ...props }: ComboBoxValueProps<T>) {
@@ -270,13 +270,10 @@ function ComboboxChip({
   className,
   children,
   showRemove = true,
-  removeLabel,
   ...props
 }: Omit<TagProps, 'children' | 'className'> & {
   className?: string;
   showRemove?: boolean;
-  /** Ours: the ✕'s name („Eva entfernen“). */
-  removeLabel?: string;
   children?: React.ReactNode;
 }) {
   return (
@@ -292,7 +289,6 @@ function ComboboxChip({
       {showRemove && (
         <Button
           slot="remove"
-          aria-label={removeLabel}
           variant="ghost"
           size="icon-xs"
           className="-ml-1 opacity-50 hover:opacity-100"
