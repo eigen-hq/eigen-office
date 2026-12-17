@@ -138,6 +138,8 @@ export {
   GridListDragHandle,
   GridListDropIndicator,
   GridListItem,
+  itemControlProps,
+  itemFieldProps,
   gridSelectionProps,
   SELECT_ID,
   useDragAndDrop,

@@ -4,6 +4,8 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -130,6 +132,23 @@ export function gridSelectionProps(selection: GridSelection, all: readonly strin
     onSelectionChange: (keys: Selection) => selection.select(keys, all),
   };
 }
+
+/**
+ * On a control inside an item (its menu, a picker, a button): a press there – or Enter, Space –
+ * neither picks, opens nor drags the item.
+ */
+export const itemControlProps = {
+  onPointerDown: (event: ReactPointerEvent) => event.stopPropagation(),
+  onKeyDown: (event: ReactKeyboardEvent) => {
+    if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+  },
+};
+
+/** On a field inside an item (a name typed anew): its keys and presses its own – no typing ahead, no pick, no drag. */
+export const itemFieldProps = {
+  onPointerDown: (event: ReactPointerEvent) => event.stopPropagation(),
+  onKeyDown: (event: ReactKeyboardEvent) => event.stopPropagation(),
+};
 
 export type GridListProps<T extends object> = Omit<RacGridListProps<T>, 'className'> & {
   className?: string;
