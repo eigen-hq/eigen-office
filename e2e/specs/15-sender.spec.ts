@@ -100,7 +100,7 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(page.getByText('Ich bringe die Kabel').first()).toBeVisible();
 
   // „Aktuell“ opens without the AI (none here). Sender is Cloud's side bar with its own places on
-  // (Kontakte, no Aufgaben or Notizen); an area's row opens its chat, „Dateien“ beside it the
+  // (Kontakte, Post, Entwürfe – no Agenten, Aufgaben, Dateien or Notizen); an area's row opens its chat, „Dateien“ beside it the
   // files sent there.
   await page.goto(`/w/${workspace!.id}/nachrichten`);
   await expect(page.getByRole('heading', { name: 'Aktuell' })).toBeVisible();
@@ -108,6 +108,7 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(bar.getByRole('link', { name: 'Kontakte' })).toBeVisible();
   await expect(bar.getByRole('link', { name: /^Aufgaben/ })).toHaveCount(0);
   await expect(bar.getByRole('link', { name: 'Notizen' })).toHaveCount(0);
+  await expect(bar.getByRole('link', { name: 'Agenten' })).toHaveCount(0);
   await bar.locator('a[href*="/nachrichten/bereich/"]').first().click();
   await expect(page).toHaveURL(/\/nachrichten\/bereich\/[^/]+\/chat$/);
   await page.getByRole('link', { name: 'Dateien', exact: true }).last().click();
