@@ -14,15 +14,19 @@ const full = new Intl.DateTimeFormat('de-DE', {
 
 export const timeOf = (iso: string) => clock.format(new Date(iso));
 
-const numericDay = new Intl.DateTimeFormat('de-DE', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-});
+const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
-/** „17.12.2026 14:32“ – a mail's date in the list's „Datum“ column, the same width in every row. */
-export const dateTimeOf = (iso: string) =>
-  `${numericDay.format(new Date(iso))} ${clock.format(new Date(iso))}`;
+/**
+ * „17. Dez 26 14:32“ – a mail's date in the list's „Datum“ column: the day two digits, the month
+ * its three letters without a dot, the year two digits (the user, 2026-12-17) – the same width in
+ * every row.
+ */
+export function dateTimeOf(iso: string): string {
+  const date = new Date(iso);
+  const day = String(date.getDate()).padStart(2, '0');
+  const year = String(date.getFullYear() % 100).padStart(2, '0');
+  return `${day}. ${MONTHS[date.getMonth()]} ${year} ${clock.format(date)}`;
+}
 
 /** The day a message stands under: „Heute“, „Gestern“, else the date (with the year when not this one). */
 export function dayOf(iso: string, now = new Date()): string {

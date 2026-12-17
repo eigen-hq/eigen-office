@@ -67,7 +67,7 @@ const ONE_LINE = {
   sender: 'w-48 min-w-0 shrink',
   subject: 'w-64 min-w-0 shrink',
   words: 'min-w-0 flex-1',
-  // „17.12.2026 14:32“ (`dateTimeOf`): date and time, not „vor 3 Std.“ – right, one under the other.
+  // „17. Dez 26 14:32“ (`dateTimeOf`): date and time, not „vor 3 Std.“ – right, one under the other.
   time: 'w-28 shrink-0 text-right tabular-nums',
 } as const;
 
