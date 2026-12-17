@@ -62,8 +62,7 @@ const keyOf = (value: string) => `v:${value}`;
  * below it. React Aria gives the keys – ↑/↓ open and step, ↵/Space pick, Esc closes, typed letters
  * jump (also closed, as a native select), ←/→ step a closed one. As wide as its widest option, so
  * a pick never jumps. Needs an accessible name via `aria-label`, `aria-labelledby` or a
- * `<label htmlFor>`. Opened in a modal `<dialog>` (the rest of the page inert), the list opens in
- * it.
+ * `<label htmlFor>`. In the element shown fullscreen, the list opens in it.
  */
 export function Select<T extends string>({
   value,
@@ -144,9 +143,7 @@ export function Select<T extends string>({
       isOpen={open}
       onOpenChange={(next) => {
         if (next) {
-          setContainer(
-            triggerRef.current?.closest('dialog[open]') ?? document.fullscreenElement ?? null,
-          );
+          setContainer(document.fullscreenElement ?? null);
         }
         setOpen(next);
       }}

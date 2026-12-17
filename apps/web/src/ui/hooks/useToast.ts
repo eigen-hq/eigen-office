@@ -23,11 +23,10 @@ const VISIBLE_MS = 4000;
 const WITH_ACTION_MS = 8000;
 
 /**
- * The one region all toasts show in (shadcn's sonner). A modal `<dialog>` makes everything
- * outside it inert – a toast beside it would show but could not be clicked („Rückgängig“) –, so
- * the region moves into the topmost open modal dialog and back. It is a manual popover there,
- * raised anew with each message: in the top layer above the dialog, free of its clipping. The
- * region's own element is moved (not the portal's target changed): sonner keeps its toasts.
+ * The one region all toasts show in (shadcn's sonner), a child of `<body>`. A manual popover,
+ * raised anew with each message: in the top layer above an element shown fullscreen (the
+ * presenter's view) and above React Aria's modals, which leave it pressable
+ * (`data-react-aria-top-layer`) – their „Rückgängig“ works over a dialog.
  */
 let region: HTMLDivElement | null = null;
 
@@ -35,35 +34,23 @@ let region: HTMLDivElement | null = null;
 export function setToastRegion(element: HTMLDivElement | null, leaving?: HTMLDivElement) {
   if (element) {
     region = element;
-    placeToastRegion(true);
+    raiseToastRegion();
   } else if (region === leaving) region = null;
 }
 
-const isModal = (dialog: HTMLDialogElement) => {
-  try {
-    return dialog.matches(':modal');
-  } catch {
-    // Browsers without `:modal` (and the tests' DOM).
-    return dialog.open;
-  }
-};
-
-/** Puts the region where it can be seen and clicked; `raise` lifts it above what opened since. */
-export function placeToastRegion(raise: boolean) {
+/** Puts the region in `<body>` and on top of what opened since (a fullscreen element). */
+function raiseToastRegion() {
   if (!region) return;
-  const modal = [...document.querySelectorAll('dialog')].filter(isModal).at(-1);
-  const parent = modal ?? document.body;
-  const moved = region.parentElement !== parent;
-  if (moved) parent.append(region);
-  // Browsers without popovers (and the tests' DOM) keep it where it is.
-  if (!region.showPopover || !(moved || raise)) return;
+  if (region.parentElement !== document.body) document.body.append(region);
+  // Browsers without popovers (and the tests' DOM) keep it on its z layer.
+  if (!region.showPopover) return;
   if (region.matches(':popover-open')) region.hidePopover();
   region.showPopover();
 }
 
 /** Shows a message in the app's one `<Toaster>`. */
 export function showToast(text: string, tone: ToastTone = 'neutral', action?: ToastAction) {
-  placeToastRegion(true);
+  raiseToastRegion();
   const options = {
     // The same message again (a refused key pressed twice) is the one shown, its time anew.
     id: text,

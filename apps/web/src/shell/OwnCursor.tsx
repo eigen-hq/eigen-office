@@ -250,10 +250,6 @@ export function OwnCursor() {
       attributeOldValue: true,
       attributeFilter: ['class', 'style'],
     });
-    const layers = new MutationObserver((changes) => {
-      if (changes.some((change) => (change.target as Element).matches('dialog[open]'))) onTop();
-    });
-    layers.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['open'] });
     document.addEventListener('fullscreenchange', onTop);
     // Caught on the way down (capture): a part that stops a pointer event on its way up – the
     // layers view does, React stops it at the app's root – would leave the pointer standing.
@@ -266,7 +262,6 @@ export function OwnCursor() {
     window.addEventListener('blur', away);
     return () => {
       observer.disconnect();
-      layers.disconnect();
       restyled.disconnect();
       cancelAnimationFrame(restyleFrame);
       document.removeEventListener('fullscreenchange', onTop);

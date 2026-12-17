@@ -43,7 +43,7 @@ const SCROLL_SPEED = 18;
  * surface whose drags are its own (the to-dos' „Zeitplan“: bars moved, lines drawn on).
  */
 const NOT_EMPTY_SPACE =
-  'a, button, input, textarea, select, label, dialog, [data-modal], [role="menu"], [data-selection-bar], [data-own-drag]';
+  'a, button, input, textarea, select, label, [data-overlay], [role="menu"], [data-selection-bar], [data-own-drag]';
 
 /**
  * Marks the parts of an item that drag the item (a list row's picture and name). An item that has

@@ -183,8 +183,9 @@ interface MenuPopoverProps {
 }
 
 /**
- * The open menu, on a layer of its own in `<body>` – or in the open modal `<dialog>` (the rest of
- * the page is inert then) or the element shown fullscreen (the viewer, F): nothing outside shows.
+ * The open menu, on a layer of its own in `<body>` – or in the element shown fullscreen (the
+ * viewer, F): nothing outside shows. Over a React Aria modal it stays visible and pressable as a
+ * top layer (`data-react-aria-top-layer`).
  * The layer counts as an overlay (`inOverlay`) and as inside for `useDismiss` (`data-floating-menu`),
  * the press that closes the menu outside included.
  */
@@ -212,7 +213,8 @@ export function MenuPopover({
       atX !== undefined && atY !== undefined
         ? (document.elementFromPoint(atX, atY) ?? document.activeElement)
         : triggerRef?.current;
-    setContainer(from?.closest('dialog[open]') ?? document.fullscreenElement ?? document.body);
+    const full = document.fullscreenElement;
+    setContainer(full && from && full.contains(from) ? full : document.body);
   }, [open, atX, atY, triggerRef]);
   // Kept once there (`container`), so the menu can play its way out.
   if (!container) return null;
@@ -284,7 +286,7 @@ export function MenuPopover({
         const step = event.shiftKey ? -1 : 1;
         // Once closed: open, the page outside the menu is inert.
         requestAnimationFrame(() => {
-          const stops = tabStops(trigger.closest('dialog[open], [data-modal]') ?? document.body);
+          const stops = tabStops(trigger.closest('[data-modal]') ?? document.body);
           const at = stops.indexOf(trigger);
           // Hung from no stop (a folded bar's row): the focus goes back where it was.
           if (at >= 0) (stops[at + step] ?? trigger).focus();

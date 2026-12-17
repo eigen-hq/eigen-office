@@ -81,11 +81,9 @@ function useTooltipState() {
   return state;
 }
 
-/** Where the bubble goes: into an open modal `<dialog>` or the fullscreen element it stands in. */
+/** Where the bubble goes: into the fullscreen element it stands in, else `<body>`. */
 function portalFor(trigger: HTMLElement | null) {
   if (!trigger) return undefined;
-  const dialog = trigger.closest('dialog[open]');
-  if (dialog instanceof HTMLElement) return dialog;
   const full = document.fullscreenElement;
   return full instanceof HTMLElement && full.contains(trigger) ? full : undefined;
 }

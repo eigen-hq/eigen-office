@@ -1,10 +1,9 @@
 import { useLayoutEffect } from 'react';
 
 /**
- * What lies open over the page – a dialog, a menu –, asked here instead of the DOM
- * (`dialog[open], [role="menu"]`): the kit's overlays say so themselves while they are open, so
- * the page's keys can step back. Built for the move to React Aria (`docs/plan-ui-primitives.md`),
- * where an overlay is no `<dialog>` any more.
+ * What lies open over the page – a dialog, a menu –, asked here instead of the DOM: the kit's
+ * overlays (React Aria's modals and popovers, portalled into `<body>`) say so themselves while
+ * they are open, so the page's keys can step back.
  */
 export type OverlayKind = 'dialog' | 'menu';
 
