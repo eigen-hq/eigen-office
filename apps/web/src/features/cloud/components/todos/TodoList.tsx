@@ -1508,8 +1508,9 @@ export function Picker({
           aria-label={label}
           title={label}
           className={cn(
-            across && 'w-full min-w-0 justify-start',
-            fluid && 'min-w-0',
+            across && 'w-full min-w-0 shrink justify-start',
+            // Narrows with its line, its words cut short.
+            fluid && 'min-w-0 shrink',
             // What the value says: none yet, past its day.
             className,
           )}
@@ -1601,12 +1602,7 @@ export function PickList({
   if (!filter) return list;
   return (
     <Autocomplete inputValue={filter.value} onInputChange={filter.onChange}>
-      <TextField
-        value={filter.value}
-        aria-label={filter.label}
-        onChange={filter.onChange}
-        className="mb-2"
-      >
+      <TextField value={filter.value} aria-label={filter.label} onChange={filter.onChange}>
         <InputGroup>
           <InputGroupAddon>
             <Icon name="search" size={16} />
@@ -2460,7 +2456,7 @@ function ProjectTabs({
               setRenaming(null);
             }
           }}
-          className="w-56"
+          className="w-56 h-9"
         />
       )}
       {deleting && (
