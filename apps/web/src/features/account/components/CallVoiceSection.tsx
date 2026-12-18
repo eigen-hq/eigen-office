@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { callVoiceSample, useCallVoice, usePickCallVoice } from '@/lib/api';
-import { ErrorText, Section, Select, type ShowToast } from '@/ui';
+import { Section, Select, type ShowToast } from '@/ui';
 import { Icon } from '@/components/icon';
 import {
   genderLabel,
@@ -12,6 +12,7 @@ import {
 } from '../call-voice-choices';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * „Anrufe“ in `/einstellungen`: the voice agents speak with where you call them or bring them into
@@ -47,7 +48,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   };
 
   let rows;
-  if (voices.isError) rows = <ErrorText>{voices.error.message}</ErrorText>;
+  if (voices.isError) rows = <FieldError>{voices.error.message}</FieldError>;
   else if (voices.data && languages.length === 0)
     rows = (
       <p className="flex gap-1.5 text-xs text-fg-subtle">

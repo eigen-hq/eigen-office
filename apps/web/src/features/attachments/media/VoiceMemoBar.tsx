@@ -1,6 +1,6 @@
 import { MAX_MEDIA_DURATION_MS } from '@slider/shared';
 import { useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
-import { ErrorText, Spinner } from '@/ui';
+import { Spinner } from '@/ui';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/format';
 import { isModKey } from '@/lib/keyboard';
@@ -9,6 +9,7 @@ import { LiveLevels } from './RecorderPanel';
 import { useRecorder, type Recording } from './useRecorder';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * A voice memo right in a reply field, like a messenger's: recording starts at once, pause on the
@@ -110,9 +111,7 @@ export function VoiceMemoBar({
       {(!recordingNow || paused) && discard}
       {state.status === 'error' ? (
         <>
-          <ErrorText role="alert" size="xs" className="min-w-0 flex-1">
-            {state.message}
-          </ErrorText>
+          <FieldError className="text-xs min-w-0 flex-1">{state.message}</FieldError>
           <Button variant="ghost" onPress={reset}>
             Erneut
           </Button>

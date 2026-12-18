@@ -14,6 +14,7 @@ import {
   useState,
   type ClipboardEvent,
   type ReactNode,
+  useId,
 } from 'react';
 import { useSearchParams } from 'react-router';
 import {
@@ -34,15 +35,7 @@ import {
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
 import { readString, writeString } from '@/lib/storage';
-import {
-  AutosizeTextarea,
-  Calendar as MonthPicker,
-  ConfirmDialog,
-  Menu,
-  SidePanel,
-  TextField,
-  Toggle,
-} from '@/ui';
+import { ConfirmDialog, Menu, SidePanel } from '@/ui';
 import { Icon } from '@/components/icon';
 import {
   AttachButton,
@@ -65,6 +58,12 @@ import { RepeatField, ScopeDialog } from './RepeatField';
 import { WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
+import { Calendar as MonthPicker } from '@/components/ui/calendar';
+import { dayValue } from '@/lib/date-values';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -820,7 +819,8 @@ function Fields({
   files?: ReactNode;
 }) {
   // Notes from outside (a mail calendar's) stay the plain field: nothing in them is fetched.
-  const Notes = previews ? WebTextarea : AutosizeTextarea;
+  const switchId = useId();
+  const Notes = previews ? WebTextarea : Textarea;
   const set = (change: Partial<Fields>) => onKeep({ ...fields, ...change });
   // The panel takes the focus as it opens (`SidePanel`); a new one's title takes it after.
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -832,7 +832,10 @@ function Fields({
 
   return (
     <>
-      <AutosizeTextarea
+      <Textarea
+        autoResize
+        variant="bare"
+        rows={1}
         value={fields.title}
         ref={titleRef}
         readOnly={!canEdit}
@@ -853,13 +856,16 @@ function Fields({
         className="text-lg leading-snug font-semibold text-fg placeholder:text-fg-faint"
       />
       <div className="flex flex-col gap-2">
-        <Toggle
-          checked={fields.allDay}
-          onChange={(allDay) => set({ allDay })}
-          label="Ganztägig"
-          size="sm"
-          disabled={!canEdit}
-        />
+        <Field orientation="horizontal" data-disabled={!canEdit}>
+          <FieldLabel htmlFor={switchId}>Ganztägig</FieldLabel>
+          <Switch
+            id={switchId}
+            size="sm"
+            isSelected={fields.allDay}
+            onChange={(allDay) => set({ allDay })}
+            isDisabled={!canEdit}
+          />
+        </Field>
         <When
           label="Beginn"
           day={fields.startDay}
@@ -918,7 +924,10 @@ function Fields({
       />
       <div className="flex items-start gap-2">
         <Icon name="location" size="sm" className="mt-0.5 shrink-0 text-fg-subtle" />
-        <AutosizeTextarea
+        <Textarea
+          autoResize
+          variant="bare"
+          rows={1}
           value={fields.location}
           readOnly={!canEdit}
           onChange={(event) =>
@@ -941,6 +950,9 @@ function Fields({
         />
       </div>
       <Notes
+        autoResize
+        variant="bare"
+        rows={1}
         value={fields.notes}
         readOnly={!canEdit}
         onChange={(event) => onFields({ ...fields, notes: event.target.value })}
@@ -995,16 +1007,17 @@ function When({
       >
         {(close) => (
           <MonthPicker
-            value={day}
-            onPick={(next) => {
+            value={dayValue(day)}
+            onChange={(next) => {
               close();
-              onDay(next);
+              onDay(next.toString());
             }}
+            className="mx-auto bg-transparent"
           />
         )}
       </Picker>
       {time !== null && (
-        <TextField
+        <Input
           value={typed}
           disabled={disabled}
           onChange={(event) => setTyped(event.target.value)}
@@ -1015,8 +1028,7 @@ function When({
           inputMode="numeric"
           aria-label={`${label}: Uhrzeit`}
           // Typed as spoken („930“, „9.30“): a text field, read on leaving it.
-          className="w-16"
-          inputClassName="h-7 px-2 tabular-nums"
+          className="w-16 h-7 px-2 tabular-nums"
         />
       )}
     </div>

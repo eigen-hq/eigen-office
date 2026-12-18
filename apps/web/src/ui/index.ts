@@ -1,5 +1,4 @@
 export { AiButton, type AiButtonProps } from '@/components/ai-button';
-export { AutosizeTextarea } from './AutosizeTextarea';
 export {
   Avatar,
   AvatarOverflow,
@@ -8,23 +7,16 @@ export {
   type AvatarSize,
 } from './Avatar';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
-export { Checkbox } from './Checkbox';
 export { GoogleMark } from '@/components/brand/google-mark';
 export { MicrosoftMark } from '@/components/brand/microsoft-mark';
 export { PasskeyMark } from '@/components/brand/passkey-mark';
-export { Calendar } from './Calendar';
 export { cn } from '@/lib/utils';
-export { ColorSwatches, type SwatchRingOffset } from '@/components/color-swatches';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { CropPanel } from './CropPanel';
-export { DateField } from './DateField';
-export { DatePicker } from './DatePicker';
 export { Dialog, type DialogProps } from './Dialog';
 export { Divider, type DividerProps } from './Divider';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
-export { ErrorText, type ErrorTextProps } from './ErrorText';
 export { FileTrigger, type FileTriggerProps } from '@/components/ui/file-trigger';
-export { ColorMixer, HexField, PercentField } from '@/components/color-mixer';
 export { GlassPanel, type GlassPanelTone } from './GlassPanel';
 export { AI_ICON, Icon, type IconName } from '@/components/icon';
 export { ICON_SIZE, iconPx, type IconSize, type IconSizeName } from '@/components/icon';
@@ -63,7 +55,6 @@ export {
 } from './Popover';
 export { PageStrip } from './PageStrip';
 export { ProgressBar } from './ProgressBar';
-export { RadioCard, RadioGroup } from './RadioGroup';
 export { Section, type SectionProps } from './Section';
 export { Subsection, type SubsectionProps } from './Subsection';
 export { FilterChip, SegmentedControl, type Segment, type SegmentSize } from './SegmentedControl';
@@ -84,17 +75,11 @@ export {
   rowMarkClass,
 } from '@/lib/page-row';
 export { Select, type SelectOption } from './Select';
-export { BareSlider, BareSliderThumb, BareSliderTrack, Slider } from './Slider';
 export { Spinner } from './Spinner';
-export { NumberField, ScrubHandle } from '@/components/ui/number-field';
-export { steppedValue, useScrub, type NumberRange, type StepKeys } from '@/hooks/use-scrub';
-export { TextField, type TextFieldProps } from './TextField';
-export { TimeField } from './TimeField';
 // Only for `features/auth/components/LoginBits.tsx` (someone else's change in progress) – the
 // app's links are `@/components/ui/link`; goes with the barrel (batch 8).
 export { BackLink, TextLink, type TextLinkProps } from './TextLink';
 export { Toast, Toaster } from './Toast';
-export { Toggle, type SwitchSize } from './Toggle';
 export { SidePanel, SidePanelHeader } from './SidePanel';
 export { Toolbar, ToolbarDivider, type ToolbarDividerProps, type ToolbarProps } from './Toolbar';
 export { Tooltip, type TooltipProps } from './Tooltip';

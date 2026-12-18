@@ -40,7 +40,6 @@ import { useOnPageRestore } from '@/lib/page-restore';
 import { routes } from '@/lib/routes';
 import { canCreateDecks } from '@/features/workspaces';
 import {
-  AutosizeTextarea,
   Badge,
   ConfirmDialog,
   Divider,
@@ -51,8 +50,6 @@ import {
   type MenuAction,
   Notice,
   RowList,
-  TextField,
-  Toggle,
   Tooltip,
 } from '@/ui';
 import { cn } from '@/lib/utils';
@@ -67,6 +64,18 @@ import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  FieldDescription,
+  FieldError,
+  Field,
+  FieldContent,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 
 interface FormError {
   text: string;
@@ -337,6 +346,7 @@ function AccountForm({
   /** What an agent got ready (`prepare_mailbox`): into the fields, each one once. */
   proposal?: MailPrepared | null;
 }) {
+  const switchId = useId();
   const ui = useSender();
   const add = useAddMailAccount(ui.workspace.id);
   const update = useUpdateMailAccount(ui.workspace.id);
@@ -526,46 +536,45 @@ function AccountForm({
       )}
       <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
         <TextField
-          label="E-Mail-Adresse"
-          type="email"
-          autoComplete="email"
-          autoFocus={!account && oauth.length === 0}
-          required
+          isRequired
           value={draft.address}
-          onChange={(event) => {
-            set('address', event.target.value);
+          onChange={(text) => {
+            set('address', text);
             // Another address, another provider: what the last one's servers said is gone.
             setError(null);
           }}
-          hint={
-            signInVia
+        >
+          <Label>E-Mail-Adresse</Label>
+          <Input type="email" autoComplete="email" autoFocus={!account && oauth.length === 0} />
+          <FieldDescription>
+            {signInVia
               ? `${provider!.name} – Microsoft lässt hier nur „Mit ${MAIL_OAUTH_LABELS[signInVia]} anmelden“ herein, kein Passwort.`
               : provider && !own && !noPassword
                 ? `${provider.name} – die Server tragen sich selbst ein.`
-                : undefined
-          }
-        />
+                : undefined}
+          </FieldDescription>
+          <FieldError />
+        </TextField>
         {!signInVia && (
           <TextField
-            label={account && !moves ? 'Passwort (nur wenn es sich ändert)' : 'Passwort'}
-            type="password"
-            autoComplete="current-password"
-            required={!account || moves}
+            isRequired={!account || moves}
             value={draft.password}
-            onChange={(event) => set('password', event.target.value)}
-            hint={
-              noPassword
+            onChange={(text) => set('password', text)}
+          >
+            <Label>{account && !moves ? 'Passwort (nur wenn es sich ändert)' : 'Passwort'}</Label>
+            <Input type="password" autoComplete="current-password" />
+            <FieldDescription>
+              {noPassword
                 ? undefined
-                : (!own && provider?.hint) || 'Wo dein Anbieter es verlangt, ein App-Passwort.'
-            }
-          />
+                : (!own && provider?.hint) || 'Wo dein Anbieter es verlangt, ein App-Passwort.'}
+            </FieldDescription>
+            <FieldError />
+          </TextField>
         )}
-        <TextField
-          label="Name beim Senden"
-          placeholder={ui.me.name}
-          value={draft.name}
-          onChange={(event) => set('name', event.target.value)}
-        />
+        <TextField value={draft.name} onChange={(text) => set('name', text)}>
+          <Label>Name beim Senden</Label>
+          <Input placeholder={ui.me.name} />
+        </TextField>
         <MailboxLabelField
           value={draft.label}
           onChange={(label) => set('label', label)}
@@ -589,18 +598,22 @@ function AccountForm({
       </div>
       {provider && (
         <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
-          <Toggle size="sm" checked={own} onChange={setOwn} label="Server selbst eintragen" />
+          <Field orientation="horizontal">
+            <FieldLabel htmlFor={switchId}>Server selbst eintragen</FieldLabel>
+            <Switch id={switchId} size="sm" isSelected={own} onChange={setOwn} />
+          </Field>
         </div>
       )}
       {manual && (
         <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
           <TextField
-            label="Benutzername"
-            placeholder={draft.address || 'meist die Adresse'}
             value={draft.username}
-            onChange={(event) => set('username', event.target.value)}
+            onChange={(text) => set('username', text)}
             className="@xl:col-span-2 @4xl:col-span-1"
-          />
+          >
+            <Label>Benutzername</Label>
+            <Input placeholder={draft.address || 'meist die Adresse'} />
+          </TextField>
           {(
             [
               ['imap', 'Posteingang (IMAP)', 'imap.beispiel.de'],
@@ -611,27 +624,33 @@ function AccountForm({
               <legend className="mb-2 text-sm font-medium text-fg">{label}</legend>
               <div className="flex gap-3">
                 <TextField
-                  label="Server"
-                  placeholder={placeholder}
-                  required
+                  isRequired
                   value={draft[`${kind}Host`]}
-                  onChange={(event) => set(`${kind}Host`, event.target.value)}
+                  onChange={(text) => set(`${kind}Host`, text)}
                   className="min-w-0 flex-1"
-                />
+                >
+                  <Label>Server</Label>
+                  <Input placeholder={placeholder} />
+                  <FieldError />
+                </TextField>
                 <TextField
-                  label="Port"
-                  inputMode="numeric"
                   value={draft[`${kind}Port`]}
-                  onChange={(event) => set(`${kind}Port`, event.target.value.replace(/\D/g, ''))}
+                  onChange={(text) => set(`${kind}Port`, text.replace(/\D/g, ''))}
                   className="w-24"
-                />
+                >
+                  <Label>Port</Label>
+                  <Input inputMode="numeric" />
+                </TextField>
               </div>
-              <Toggle
-                size="sm"
-                checked={draft[`${kind}Secure`]}
-                onChange={(on) => set(`${kind}Secure`, on)}
-                label="Verschlüsselt (SSL/TLS)"
-              />
+              <Field orientation="horizontal">
+                <FieldLabel htmlFor={`${switchId}-${kind}`}>Verschlüsselt (SSL/TLS)</FieldLabel>
+                <Switch
+                  id={`${switchId}-${kind}`}
+                  size="sm"
+                  isSelected={draft[`${kind}Secure`]}
+                  onChange={(on) => set(`${kind}Secure`, on)}
+                />
+              </Field>
             </fieldset>
           ))}
         </div>
@@ -694,13 +713,10 @@ function MailboxLabelField({
 }) {
   const fallback = address.includes('@') ? mailboxDefaultLabel({ address, signIn }) : undefined;
   return (
-    <TextField
-      label="Name des Postfachs"
-      placeholder={fallback ?? 'Arbeit, Privat …'}
-      maxLength={MAX_MAILBOX_LABEL}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    />
+    <TextField value={value} onChange={onChange}>
+      <Label>Name des Postfachs</Label>
+      <Input placeholder={fallback ?? 'Arbeit, Privat …'} maxLength={MAX_MAILBOX_LABEL} />
+    </TextField>
   );
 }
 
@@ -716,7 +732,9 @@ function SignatureField({ value, onChange }: { value: string; onChange: (text: s
         Signatur
       </label>
       <div className="glass focus-field rounded-control px-3 py-2.5">
-        <AutosizeTextarea
+        <Textarea
+          autoResize
+          variant="bare"
           id={id}
           rows={2}
           maxHeight={240}
@@ -733,9 +751,13 @@ function SignatureField({ value, onChange }: { value: string; onChange: (text: s
 
 /** The AI reading along – the same switch and words for every mailbox. */
 function AiReads({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const switchId = useId();
   return (
     <div className="flex flex-col gap-2">
-      <Toggle size="sm" checked={on} onChange={onChange} label="KI liest neue Mails mit" />
+      <Field orientation="horizontal">
+        <FieldLabel htmlFor={switchId}>KI liest neue Mails mit</FieldLabel>
+        <Switch id={switchId} size="sm" isSelected={on} onChange={onChange} />
+      </Field>
       <p className="flex items-start gap-2 text-body text-fg-muted">
         <Icon name="info" size={16} className="mt-0.5 shrink-0" />
         {on
@@ -809,12 +831,10 @@ function SignedInForm({
         </p>
       </div>
       <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
-        <TextField
-          label="Name beim Senden"
-          placeholder={ui.me.name}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
+        <TextField value={name} onChange={setName}>
+          <Label>Name beim Senden</Label>
+          <Input placeholder={ui.me.name} />
+        </TextField>
         <MailboxLabelField
           value={label}
           onChange={setLabel}

@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { MenuItem, TextField } from '@/ui';
+import { MenuItem } from '@/ui';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * The workspace menu's other workspaces (`WorkspaceMenu`): each another Eigen Office, by its
@@ -75,25 +78,29 @@ export function InstallationRows({
         <form onSubmit={submit} className="flex items-start gap-2 px-1 py-1">
           <TextField
             aria-label="Adresse oder Einladungslink"
-            placeholder="office.firma.de oder Einladungslink"
-            inputMode="url"
-            autoComplete="url"
-            autoFocus
-            className="min-w-0 flex-1"
             value={typed}
-            onChange={(event) => {
-              setTyped(event.target.value);
+            onChange={(text) => {
+              setTyped(text);
               setWrong(false);
             }}
-            onKeyDown={(event) => {
-              // Esc ends the typing, not the whole panel.
-              if (event.key !== 'Escape') return;
-              event.preventDefault();
-              event.stopPropagation();
-              stop();
-            }}
-            error={wrong ? 'Keine gültige Adresse.' : null}
-          />
+            isInvalid={wrong}
+            className="min-w-0 flex-1"
+          >
+            <Input
+              placeholder="office.firma.de oder Einladungslink"
+              inputMode="url"
+              autoComplete="url"
+              autoFocus
+              onKeyDown={(event) => {
+                // Esc ends the typing, not the whole panel.
+                if (event.key !== 'Escape') return;
+                event.preventDefault();
+                event.stopPropagation();
+                stop();
+              }}
+            />
+            <FieldError>{wrong ? 'Keine gültige Adresse.' : null}</FieldError>
+          </TextField>
           <Button type="submit" isDisabled={!typed.trim()} size="lg">
             Beitreten
           </Button>

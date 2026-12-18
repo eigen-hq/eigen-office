@@ -2,20 +2,15 @@ import { useId, useState } from 'react';
 import { MAX_CHAT_MESSAGE, type CloudAgentDetail } from '@slider/shared';
 import { useRepeatCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import {
-  AutosizeTextarea,
-  PopoverPanel,
-  SegmentedControl,
-  Select,
-  TimeField,
-  Tooltip,
-  usePopover,
-} from '@/ui';
+import { PopoverPanel, SegmentedControl, Select, Tooltip, usePopover } from '@/ui';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { repeatWords, WEEKDAYS } from '../lib/kinds';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
+import { Textarea } from '@/components/ui/textarea';
+import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
+import { hhmm, timeValue } from '@/lib/date-values';
 
 const RHYTHMS = [
   { value: 'day', label: 'Täglich' },
@@ -110,18 +105,25 @@ export function AgentRepeat({
             )}
             <TimeField
               aria-label="Uhrzeit"
-              required
-              value={at}
-              onChange={setAt}
+              isRequired
+              hourCycle={24}
+              value={timeValue(at)}
+              onChange={(time) => setAt(time ? hhmm(time) : '')}
               className={every === 'week' ? 'w-28 shrink-0' : 'flex-1'}
-            />
+            >
+              <DateFieldGroup className="h-9">
+                <DateInput />
+              </DateFieldGroup>
+            </TimeField>
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={textId} className="text-xs text-fg-subtle">
               Auftrag
             </label>
             <div className="field-well focus-field rounded-control px-3 py-2">
-              <AutosizeTextarea
+              <Textarea
+                autoResize
+                variant="bare"
                 id={textId}
                 maxLength={MAX_CHAT_MESSAGE}
                 maxHeight={140}

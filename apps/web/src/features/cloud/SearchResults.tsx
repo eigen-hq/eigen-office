@@ -21,7 +21,7 @@ import {
 } from '@/features/sender';
 import { isModKey } from '@/lib/keyboard';
 import { useSearchKey } from '@/shell/SearchOpener';
-import { Avatar, SELECT_ID, Select, TextField } from '@/ui';
+import { Avatar, SELECT_ID, Select } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useDebounced } from '@/hooks/use-debounced';
@@ -32,6 +32,7 @@ import { FileBrowser, FileBrowserSkeleton } from './components/FileBrowser';
 import { useBarSearch, type SearchPlace } from './hooks/useBarSearch';
 import { useCloud } from './hooks/useCloud';
 import { Button, LinkButton } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 /** A hit: shadcn's ghost button (or link) as a row of the page. */
 const rowClass = 'h-14 w-full justify-start gap-3 px-3 text-left font-normal';
@@ -89,7 +90,7 @@ function SearchField({
   return (
     // `data-bar-search`: where ↑ on the first hit comes back to (`toSearchField`).
     <span data-bar-search="" className="flex min-w-0 flex-1">
-      <TextField
+      <Input
         ref={field}
         type="search"
         aria-label="Dateien, Bereiche, Chats, Personen und Mails suchen"
@@ -109,9 +110,8 @@ function SearchField({
           if (query !== '') onQuery('');
           else onClose();
         }}
-        className="min-w-0 flex-1"
         // Typed where the path stands: the line of the head, no box of its own.
-        inputClassName="h-auto rounded-none border-0 bg-transparent p-0 text-body shadow-none focus-visible:ring-0 md:text-body dark:bg-transparent [&::-webkit-search-cancel-button]:hidden"
+        className="min-w-0 flex-1 h-auto rounded-none border-0 bg-transparent p-0 text-body shadow-none focus-visible:ring-0 md:text-body dark:bg-transparent [&::-webkit-search-cancel-button]:hidden"
       />
     </span>
   );

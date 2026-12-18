@@ -10,14 +10,12 @@ import { useCreateWorkspaceInvite, useRevokeWorkspaceInvite, useWorkspaceInvites
 import {
   Badge,
   ConfirmDialog,
-  ErrorText,
   IconTile,
   ListRow,
   LoadingState,
   Notice,
   RowList,
   Select,
-  TextField,
   type ShowToast,
 } from '@/ui';
 import { Icon } from '@/components/icon';
@@ -31,6 +29,9 @@ import {
 } from '../lib/roles';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { TextField } from '@/components/ui/text-field';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { FieldError } from '@/components/ui/field';
 
 const ROLE_OPTIONS = INVITE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
@@ -92,15 +93,22 @@ export function InviteForm({ workspace, onNotify }: { workspace: Workspace; onNo
         }}
       >
         <TextField
-          type="email"
           aria-label="E-Mail-Adresse"
-          icon="at"
-          placeholder="name@firma.de"
           value={email}
-          error={emailTouched && !emailValid ? 'Gib eine gültige E-Mail-Adresse ein.' : null}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={setEmail}
+          isInvalid={emailTouched && !emailValid ? true : undefined}
           className="min-w-[200px] flex-1"
-        />
+        >
+          <InputGroup>
+            <InputGroupAddon>
+              <Icon name="at" size={16} />
+            </InputGroupAddon>
+            <InputGroupInput type="email" placeholder="name@firma.de" />
+          </InputGroup>
+          <FieldError>
+            {emailTouched && !emailValid ? 'Gib eine gültige E-Mail-Adresse ein.' : null}
+          </FieldError>
+        </TextField>
         <Select<InviteRole>
           aria-label="Rolle der eingeladenen Person"
           value={role}
@@ -149,7 +157,7 @@ export function InviteList({ workspace, onNotify }: { workspace: Workspace; onNo
       {invites.isPending ? (
         <LoadingState padding="sm" />
       ) : invites.isLoadingError ? (
-        <ErrorText>{invites.error.message}</ErrorText>
+        <FieldError>{invites.error.message}</FieldError>
       ) : (
         <RowList variant="flush">
           {sortInvites(invites.data).map((invite) => (
@@ -194,14 +202,17 @@ function CreatedInvite({
       footer={
         <>
           <div className="flex gap-2">
-            <TextField
-              aria-label="Einladungslink"
-              icon="link"
-              readOnly
-              value={created.url}
-              onFocus={(event) => event.currentTarget.select()}
-              className="min-w-0 flex-1"
-            />
+            <InputGroup className="min-w-0 flex-1">
+              <InputGroupAddon>
+                <Icon name="link" size={16} />
+              </InputGroupAddon>
+              <InputGroupInput
+                aria-label="Einladungslink"
+                readOnly
+                value={created.url}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            </InputGroup>
             <Button
               size="lg"
               // The label is hidden on phones; the button keeps its name.

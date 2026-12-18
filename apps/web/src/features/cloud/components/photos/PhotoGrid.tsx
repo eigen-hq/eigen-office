@@ -10,10 +10,12 @@ import { createPortal } from 'react-dom';
 import type { PhotoPages } from '@/lib/api';
 import { isModKey } from '@/lib/keyboard';
 import { cn } from '@/lib/utils';
-import { Spinner, TextField } from '@/ui';
+import { Spinner } from '@/ui';
 import { GridList, GridListItem } from '@/ui/GridList';
 import { useTypeIntoField } from './useTypeIntoField';
 import type { usePhotoTerm } from './photo-term';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Icon } from '@/components/icon';
 
 /**
  * The workspace's photo service (Unsplash, Pexels) searched – a page's cover: the photos found,
@@ -126,21 +128,27 @@ export function PhotoGrid({
   };
 
   const field = (
-    <TextField
-      ref={fieldRef}
-      icon="search"
-      autoFocus={autoFocus}
-      aria-label="Fotos suchen"
-      placeholder="Fotos suchen, z. B. Teamarbeit"
-      value={query}
-      onChange={(event) => setQuery(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key !== 'ArrowDown' || photos.length === 0) return;
-        event.preventDefault();
-        focusPhotos();
-      }}
-      trailing={search.isFetching && !isFetchingNextPage ? <Spinner size="sm" /> : undefined}
-    />
+    <InputGroup>
+      <InputGroupAddon>
+        <Icon name="search" size={16} />
+      </InputGroupAddon>
+      <InputGroupInput
+        ref={fieldRef}
+        autoFocus={autoFocus}
+        aria-label="Fotos suchen"
+        placeholder="Fotos suchen, z. B. Teamarbeit"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowDown' || photos.length === 0) return;
+          event.preventDefault();
+          focusPhotos();
+        }}
+      />
+      <InputGroupAddon align="inline-end">
+        {search.isFetching && !isFetchingNextPage ? <Spinner size="sm" /> : undefined}
+      </InputGroupAddon>
+    </InputGroup>
   );
   const credit = (
     <p className="text-caption text-fg-subtle">

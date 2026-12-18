@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { updateWorkspaceSsoInputSchema, type Workspace, type WorkspaceSso } from '@slider/shared';
 import {
   useDeleteWorkspaceSso,
@@ -6,21 +6,24 @@ import {
   useSetWorkspaceSsoRequired,
   useWorkspaceSso,
 } from '@/lib/api';
-import {
-  Badge,
-  ConfirmDialog,
-  ErrorText,
-  LoadingState,
-  Section,
-  TextField,
-  Toggle,
-  type ShowToast,
-} from '@/ui';
+import { Badge, ConfirmDialog, LoadingState, Section, type ShowToast } from '@/ui';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Label } from '@/components/ui/label';
+import {
+  FieldError,
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Switch } from '@/components/ui/switch';
 
 /**
  * Company login (BER-162): admins connect their own OpenID Connect provider for the addresses at
@@ -59,7 +62,7 @@ export function SsoSection({
           onNotify={onNotify}
         />
       ) : sso.isError ? (
-        <ErrorText>{sso.error.message}</ErrorText>
+        <FieldError>{sso.error.message}</FieldError>
       ) : (
         <LoadingState padding="sm" />
       )}
@@ -76,6 +79,7 @@ function SsoSettings({
   sso: WorkspaceSso;
   onNotify: ShowToast;
 }) {
+  const switchId = useId();
   const [issuer, setIssuer] = useState(sso.issuer ?? '');
   const [clientId, setClientId] = useState(sso.clientId ?? '');
   const [clientSecret, setClientSecret] = useState('');
@@ -119,28 +123,26 @@ function SsoSettings({
           Weiterleitungs-URI ein:
         </p>
         <CopyField label="Weiterleitungs-URI (genau so eintragen)" value={sso.redirectUri} />
-        <TextField
-          label="Issuer-URL"
-          placeholder="https://login.firma.de/realms/firma"
-          value={issuer}
-          inputMode="url"
-          autoComplete="off"
-          onChange={(event) => setIssuer(event.target.value)}
-        />
-        <TextField
-          label="Client ID"
-          value={clientId}
-          autoComplete="off"
-          onChange={(event) => setClientId(event.target.value)}
-        />
-        <TextField
-          label="Client Secret"
-          type="password"
-          value={clientSecret}
-          autoComplete="new-password"
-          placeholder={sso.hasSecret ? 'Gespeichert – leer lassen, um es zu behalten' : undefined}
-          onChange={(event) => setClientSecret(event.target.value)}
-        />
+        <TextField value={issuer} onChange={setIssuer}>
+          <Label>Issuer-URL</Label>
+          <Input
+            placeholder="https://login.firma.de/realms/firma"
+            inputMode="url"
+            autoComplete="off"
+          />
+        </TextField>
+        <TextField value={clientId} onChange={setClientId}>
+          <Label>Client ID</Label>
+          <Input autoComplete="off" />
+        </TextField>
+        <TextField value={clientSecret} onChange={setClientSecret}>
+          <Label>Client Secret</Label>
+          <Input
+            type="password"
+            autoComplete="new-password"
+            placeholder={sso.hasSecret ? 'Gespeichert – leer lassen, um es zu behalten' : undefined}
+          />
+        </TextField>
         <div>
           <Button
             type="submit"
@@ -190,22 +192,27 @@ function SsoSettings({
       )}
 
       {sso.configured && (
-        <Toggle
-          label="Nur Firmen-Login"
-          description={
-            sso.active
-              ? `Alle mit @${sso.domain} melden sich nur noch über euren Login-Anbieter an – nicht per E-Mail-Link, Google, Microsoft oder Passkey. Wer schon angemeldet ist, bleibt es.`
-              : 'Geht, sobald der Firmen-Login aktiv ist.'
-          }
-          checked={sso.required}
-          // Off always works; on only while the login is active.
-          disabled={!sso.active && !sso.required}
-          onChange={(required) =>
-            setRequired.mutate(required, {
-              onError: (error) => onNotify(error.message, 'danger'),
-            })
-          }
-        />
+        <Field orientation="horizontal" data-disabled={!sso.active && !sso.required}>
+          <FieldContent>
+            <FieldLabel htmlFor={switchId}>Nur Firmen-Login</FieldLabel>
+            <FieldDescription id={`${switchId}-description`}>
+              {sso.active
+                ? `Alle mit @${sso.domain} melden sich nur noch über euren Login-Anbieter an – nicht per E-Mail-Link, Google, Microsoft oder Passkey. Wer schon angemeldet ist, bleibt es.`
+                : 'Geht, sobald der Firmen-Login aktiv ist.'}
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id={switchId}
+            isSelected={sso.required}
+            onChange={(required) =>
+              setRequired.mutate(required, {
+                onError: (error) => onNotify(error.message, 'danger'),
+              })
+            }
+            isDisabled={!sso.active && !sso.required}
+            aria-describedby={`${switchId}-description`}
+          />
+        </Field>
       )}
 
       <ConfirmDialog
@@ -238,17 +245,17 @@ function SsoSettings({
 function CopyField({ label, value }: { label: string; value: string }) {
   const { state, copy } = useCopyToClipboard();
   return (
-    <TextField
-      label={label}
-      value={value}
-      readOnly
-      onFocus={(event) => event.currentTarget.select()}
-      trailing={
-        <InlineButton size="xs" onPress={() => void copy(value)}>
-          <Icon name={state === 'copied' ? 'check' : 'contentCopy'} data-icon="inline-start" />
-          {state === 'copied' ? 'Kopiert' : 'Kopieren'}
-        </InlineButton>
-      }
-    />
+    <TextField value={value} isReadOnly>
+      <Label>{label}</Label>
+      <InputGroup>
+        <InputGroupInput onFocus={(event) => event.currentTarget.select()} />
+        <InputGroupAddon align="inline-end">
+          <InlineButton size="xs" onPress={() => void copy(value)}>
+            <Icon name={state === 'copied' ? 'check' : 'contentCopy'} data-icon="inline-start" />
+            {state === 'copied' ? 'Kopiert' : 'Kopieren'}
+          </InlineButton>
+        </InputGroupAddon>
+      </InputGroup>
+    </TextField>
   );
 }

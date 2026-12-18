@@ -18,22 +18,24 @@ import {
   useSetWorkspaceDomain,
   useWorkspaceLogo,
 } from '@/lib/api';
-import {
-  Badge,
-  ConfirmDialog,
-  CropPanel,
-  Section,
-  Select,
-  TextField,
-  Toggle,
-  type ShowToast,
-} from '@/ui';
+import { Badge, ConfirmDialog, CropPanel, Section, Select, type ShowToast } from '@/ui';
 import { canRenameWorkspace, isLastAdmin, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { FileTrigger } from '@/components/ui/file-trigger';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  FieldError,
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Switch } from '@/components/ui/switch';
 
 export function GeneralSection({
   workspace,
@@ -68,14 +70,16 @@ export function GeneralSection({
         }}
       >
         <TextField
-          label="Name"
           value={name}
-          maxLength={80}
-          readOnly={!editable}
-          error={parsed.success ? null : 'Der Name darf nicht leer sein.'}
-          onChange={(event) => setName(event.target.value)}
+          isReadOnly={!editable}
+          onChange={setName}
+          isInvalid={!parsed.success}
           className="min-w-0 flex-1"
-        />
+        >
+          <Label>Name</Label>
+          <Input maxLength={80} />
+          <FieldError>{parsed.success ? null : 'Der Name darf nicht leer sein.'}</FieldError>
+        </TextField>
         {editable && (
           <Button
             type="submit"
@@ -113,6 +117,7 @@ export function DomainSection({
   enabled: boolean;
   onNotify: ShowToast;
 }) {
+  const switchId = useId();
   const setDomain = useSetWorkspaceDomain(workspace.id);
   const own = emailDomain(email);
   const domain = workspace.joinDomain ?? own;
@@ -124,16 +129,24 @@ export function DomainSection({
       title="Beitritt per Domain"
       description="Wer sich mit einer Adresse eurer Firma anmeldet, sieht den Workspace und kann ohne Einladung beitreten."
     >
-      <Toggle
-        checked={workspace.joinDomain !== null}
-        disabled={setDomain.isPending}
-        label={`Alle mit @${domain} können beitreten`}
-        icon="personAdd"
-        description="Sie treten als Mitglied bei. Rollen änderst du danach unter Mitglieder."
-        onChange={(enabled) =>
-          setDomain.mutate(enabled, { onError: (error) => onNotify(error.message, 'danger') })
-        }
-      />
+      <Field orientation="horizontal" data-disabled={setDomain.isPending}>
+        <Icon name="personAdd" size={20} className="shrink-0 text-muted-foreground" />
+        <FieldContent>
+          <FieldLabel htmlFor={switchId}>{`Alle mit @${domain} können beitreten`}</FieldLabel>
+          <FieldDescription id={`${switchId}-description`}>
+            Sie treten als Mitglied bei. Rollen änderst du danach unter Mitglieder.
+          </FieldDescription>
+        </FieldContent>
+        <Switch
+          id={switchId}
+          isSelected={workspace.joinDomain !== null}
+          onChange={(enabled) =>
+            setDomain.mutate(enabled, { onError: (error) => onNotify(error.message, 'danger') })
+          }
+          isDisabled={setDomain.isPending}
+          aria-describedby={`${switchId}-description`}
+        />
+      </Field>
     </Section>
   );
 }
@@ -430,7 +443,7 @@ export function DeleteSection({ workspace }: { workspace: Workspace }) {
         }
       >
         {confirming && (
-          <TextField
+          <Input
             aria-label="Name des Workspace"
             placeholder={workspace.name}
             value={typed}

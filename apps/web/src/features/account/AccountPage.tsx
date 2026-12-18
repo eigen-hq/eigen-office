@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router';
 import { useAuthProviders } from '@/lib/api';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { isLoginError, LoginErrorBanner, useAccount } from '@/features/auth';
-import { Avatar, Section, TextField, useToast } from '@/ui';
+import { Avatar, Section, useToast } from '@/ui';
 import {
   CloudLoginSection,
   LoginsSection,
@@ -14,6 +14,9 @@ import { AppConnectionsSection } from './components/AppConnectionsSection';
 import { LinkedAccountsSection } from './components/LinkedAccountsSection';
 import { ProfilePicture } from './components/ProfilePicture';
 import { ContactFields } from './components/ContactFields';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 /** The groups inside a card, split by hairlines. */
 const GROUPS =
@@ -59,11 +62,17 @@ export function Component() {
         <ProfilePicture author={viewer.author} onNotify={showToast} />
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {managed ? (
-            <TextField label="Name" value={user.name} readOnly />
+            <TextField value={user.name} isReadOnly>
+              <Label>Name</Label>
+              <Input />
+            </TextField>
           ) : (
             <NameField name={user.name} />
           )}
-          <TextField label="E-Mail" value={user.email} readOnly />
+          <TextField value={user.email} isReadOnly>
+            <Label>E-Mail</Label>
+            <Input />
+          </TextField>
           <ContactFields phone={user.phone} birthday={user.birthday} />
         </div>
       </Section>

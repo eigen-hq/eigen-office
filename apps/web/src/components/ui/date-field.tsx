@@ -1,12 +1,18 @@
 import type * as React from 'react';
 import {
   composeRenderProps,
+  DateField as DateFieldPrimitive,
   DateInput as DateInputPrimitive,
   DateSegment as DateSegmentPrimitive,
   Group as GroupPrimitive,
+  TimeField as TimeFieldPrimitive,
+  type DateFieldProps,
   type DateInputProps,
   type DateSegmentProps,
+  type DateValue,
   type GroupProps,
+  type TimeFieldProps,
+  type TimeValue,
 } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 
@@ -16,11 +22,37 @@ import { cn } from '@/lib/utils';
  * segment picked as its `select`'s items are.
  */
 
+/** A day typed in its parts („TT.MM.JJJJ“): label, group with the input, description, error. */
+function DateField<T extends DateValue>({ className, ...props }: DateFieldProps<T>) {
+  return (
+    <DateFieldPrimitive
+      data-slot="date-field"
+      className={composeRenderProps(className, (className) =>
+        cn('flex flex-col gap-1.5', className),
+      )}
+      {...props}
+    />
+  );
+}
+
+/** A time typed in its parts („09:30“), as `DateField`. */
+function TimeField<T extends TimeValue>({ className, ...props }: TimeFieldProps<T>) {
+  return (
+    <TimeFieldPrimitive
+      data-slot="time-field"
+      className={composeRenderProps(className, (className) =>
+        cn('flex flex-col gap-1.5', className),
+      )}
+      {...props}
+    />
+  );
+}
+
 /** shadcn's input box round what a date or time field holds. */
-function FieldGroup({ className, ...props }: GroupProps) {
+function DateFieldGroup({ className, ...props }: GroupProps) {
   return (
     <GroupPrimitive
-      data-slot="field-group"
+      data-slot="date-field-group"
       className={composeRenderProps(className, (className) =>
         cn(
           'flex h-8 w-full min-w-0 items-center gap-1 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none md:text-sm dark:bg-input/30',
@@ -68,6 +100,6 @@ function DateSegment({ className, ...props }: DateSegmentProps) {
   );
 }
 
-type FieldGroupProps = React.ComponentProps<typeof FieldGroup>;
+type DateFieldGroupProps = React.ComponentProps<typeof DateFieldGroup>;
 
-export { DateInput, DateSegment, FieldGroup, type FieldGroupProps };
+export { DateField, DateFieldGroup, DateInput, DateSegment, TimeField, type DateFieldGroupProps };

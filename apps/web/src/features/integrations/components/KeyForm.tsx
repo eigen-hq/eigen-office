@@ -12,12 +12,16 @@ import {
   type IntegrationProvider,
 } from '@slider/shared';
 import { useAddIntegrationKey } from '@/lib/api';
-import { RadioCard, RadioGroup, TextField } from '@/ui';
 import { KEY_PAGES, KEY_PLACEHOLDERS } from '../lib/providers';
 import { ProviderLogo } from './ProviderLogo';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
+import { RadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { FieldDescription, FieldError } from '@/components/ui/field';
 
 /**
  * A new key: its service picked by its mark, then the key – and the address, where the service
@@ -95,33 +99,32 @@ export function KeyForm({
           aria-labelledby={providerLabel}
           value={provider}
           onChange={(option) => {
-            setProvider(option);
+            setProvider(option as typeof provider);
             setErrors({});
           }}
           className="grid grid-cols-2 gap-2 sm:grid-cols-4"
         >
           {providers.map((option) => (
-            <RadioCard key={option} value={option} className="min-h-16 items-center">
+            <RadioGroupCard key={option} value={option} className="min-h-16 items-center">
               <span className="flex flex-col items-center gap-1.5 text-center text-xs text-fg-muted group-data-selected/radio-group-card:text-fg">
                 <ProviderLogo provider={option} size={22} className="text-fg" />
                 {PROVIDER_LABELS[option]}
               </span>
-            </RadioCard>
+            </RadioGroupCard>
           ))}
         </RadioGroup>
       </div>
       {address !== 'none' && (
-        <TextField
-          label={address === 'required' ? 'Adresse des Dienstes' : 'Adresse (optional)'}
-          placeholder={
-            PROVIDER_BASE_URLS[provider] ??
-            (selfHosted ? 'http://stt:8000/v1' : 'https://openrouter.ai/api/v1')
-          }
-          value={baseUrl}
-          onChange={(event) => setBaseUrl(event.target.value)}
-          error={errors.baseUrl}
-          hint={
-            address === 'required'
+        <TextField value={baseUrl} onChange={setBaseUrl} isInvalid={!!errors.baseUrl}>
+          <Label>{address === 'required' ? 'Adresse des Dienstes' : 'Adresse (optional)'}</Label>
+          <Input
+            placeholder={
+              PROVIDER_BASE_URLS[provider] ??
+              (selfHosted ? 'http://stt:8000/v1' : 'https://openrouter.ai/api/v1')
+            }
+          />
+          <FieldDescription>
+            {address === 'required'
               ? selfHosted
                 ? 'Bis vor „/audio/transcriptions“ – z. B. der Whisper-Dienst aus deploy/stt. Die Aufnahmen verlassen euer Netz nicht.'
                 : isSpeechKind(kind)
@@ -131,24 +134,25 @@ export function KeyForm({
                     : 'Bis vor „/chat/completions“ – z. B. OpenRouter, Azure oder ein eigener Server mit OpenAI-kompatibler Schnittstelle.'
               : provider === 'black-forest-labs'
                 ? `Leer: ${PROVIDER_BASE_URLS[provider]} – Rechenzentren in der EU. Weltweit: https://api.bfl.ai/v1.`
-                : `Leer: ${PROVIDER_BASE_URLS[provider]}. Für eine eigene Installation deren Adresse.`
-          }
-        />
+                : `Leer: ${PROVIDER_BASE_URLS[provider]}. Für eine eigene Installation deren Adresse.`}
+          </FieldDescription>
+          <FieldError>{errors.baseUrl}</FieldError>
+        </TextField>
       )}
-      <TextField
-        label={selfHosted ? 'API-Key (optional)' : 'API-Key'}
-        type="password"
-        autoComplete="new-password"
-        placeholder={KEY_PLACEHOLDERS[provider]}
-        value={apiKey}
-        onChange={(event) => setApiKey(event.target.value)}
-        error={errors.apiKey}
-        hint={
-          selfHosted
+      <TextField value={apiKey} onChange={setApiKey} isInvalid={!!errors.apiKey}>
+        <Label>{selfHosted ? 'API-Key (optional)' : 'API-Key'}</Label>
+        <Input
+          type="password"
+          autoComplete="new-password"
+          placeholder={KEY_PLACEHOLDERS[provider]}
+        />
+        <FieldDescription>
+          {selfHosted
             ? `Nur falls der Dienst einen verlangt. ${PRODUCT_NAME} fragt ihn nach seinen Modellen und wählt ein passendes.`
-            : `${PRODUCT_NAME} prüft den Key bei ${named}${kind === 'photos' ? '' : ', wählt ein passendes Modell'} und speichert ihn verschlüsselt. Angezeigt wird danach nur sein Ende.`
-        }
-      />
+            : `${PRODUCT_NAME} prüft den Key bei ${named}${kind === 'photos' ? '' : ', wählt ein passendes Modell'} und speichert ihn verschlüsselt. Angezeigt wird danach nur sein Ende.`}
+        </FieldDescription>
+        <FieldError>{errors.apiKey}</FieldError>
+      </TextField>
       {keyPage && (
         <Link href={keyPage} target="_blank" rel="noreferrer" className="self-start text-sm">
           Key bei {label} anlegen

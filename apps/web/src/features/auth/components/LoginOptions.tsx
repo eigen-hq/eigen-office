@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AuthProviders, LoginProvider } from '@slider/shared';
-import { Divider, ErrorText, Notice } from '@/ui';
+import { Divider, Notice } from '@/ui';
 import { cn } from '@/lib/utils';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
@@ -20,6 +20,7 @@ import { EmailSignIn } from './EmailSignIn';
 import { PRODUCT_COMPOUND } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { FieldError } from '@/components/ui/field';
 
 const PROVIDER_ORDER: LoginProvider['id'][] = ['microsoft', 'google', 'oidc'];
 
@@ -149,11 +150,7 @@ function PasskeyButton({ returnTo }: { returnTo: string }) {
         {!busy && <PasskeyMark size={18} />}
         Mit Passkey anmelden
       </Button>
-      {error && (
-        <ErrorText role="alert" size="xs" className="text-left">
-          {error}
-        </ErrorText>
-      )}
+      {error && <FieldError className="text-xs text-left">{error}</FieldError>}
     </div>
   );
 }

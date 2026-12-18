@@ -4,9 +4,10 @@ import { useEditorState } from '@tiptap/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { TextField, Toolbar, ToolbarDivider } from '@/ui';
+import { Toolbar, ToolbarDivider } from '@/ui';
 import { type IconName, Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 /** How far above the selected words the bar floats. */
 const GAP = 10;
@@ -170,13 +171,11 @@ function PageFormatToolbar({
           } else chain().extendMarkRange('link').setLink({ href: url }).run();
         }}
       >
-        <TextField
+        <Input
           autoFocus
           value={linking}
           placeholder="https://"
           aria-label="Adresse des Links"
-          className="w-56"
-          inputClassName="h-7"
           onChange={(event) => setLinking(event.target.value)}
           onKeyDown={(event) => {
             event.stopPropagation();
@@ -186,6 +185,7 @@ function PageFormatToolbar({
               editor.commands.focus();
             }
           }}
+          className="w-56 h-7"
         />
         <Button
           type="submit"

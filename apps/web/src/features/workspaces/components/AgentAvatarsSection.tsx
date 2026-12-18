@@ -2,7 +2,8 @@ import { AGENT_AVATAR_STYLES, type AgentAvatarStyle, type Workspace } from '@sli
 import { generatedAgentAvatar } from '@/lib/generated-avatar';
 import { useSetAgentAvatars } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { RadioCard, RadioGroup, Section, type ShowToast } from '@/ui';
+import { Section, type ShowToast } from '@/ui';
+import { RadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
 
 /** Each style's name, and whose it is. */
 const STYLES: Record<AgentAvatarStyle, { label: string; source: string }> = {
@@ -49,12 +50,12 @@ export function AgentAvatarsSection({
       <RadioGroup
         aria-label="Bilder der Agenten"
         value={picked}
-        onChange={pick}
-        readOnly={!editable}
+        onChange={(style) => pick(style as typeof picked)}
+        isReadOnly={!editable}
         className="grid gap-2 sm:grid-cols-2"
       >
         {AGENT_AVATAR_STYLES.map((style) => (
-          <RadioCard
+          <RadioGroupCard
             key={style}
             value={style}
             className={cn(!editable && style !== picked && 'opacity-60')}
@@ -74,7 +75,7 @@ export function AgentAvatarsSection({
               <span className="text-sm font-medium text-fg">{STYLES[style].label}</span>
               <span className="text-xs text-fg-subtle">{STYLES[style].source}</span>
             </span>
-          </RadioCard>
+          </RadioGroupCard>
         ))}
       </RadioGroup>
     </Section>

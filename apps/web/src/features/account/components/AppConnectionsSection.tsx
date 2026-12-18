@@ -11,7 +11,6 @@ import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import {
   Badge,
   ConfirmDialog,
-  ErrorText,
   IconTile,
   ListRow,
   LoadingState,
@@ -19,12 +18,16 @@ import {
   Notice,
   RowList,
   Section,
-  TextField,
   type ShowToast,
 } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { Button } from '@/components/ui/button';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 /*
  * „KI-Apps“ on `/konto`: Claude, ChatGPT, Claude Code … reach Office over MCP with the person's
@@ -47,14 +50,19 @@ export function CopyField({
   const { state, copy } = useCopyToClipboard();
   return (
     <div className="flex gap-2">
-      <TextField
-        aria-label={label}
-        icon={icon}
-        readOnly
-        value={value}
-        onFocus={(event) => event.currentTarget.select()}
-        className="min-w-0 flex-1 font-mono"
-      />
+      <InputGroup className="min-w-0 flex-1 font-mono">
+        {icon && (
+          <InputGroupAddon>
+            <Icon name={icon} size={16} />
+          </InputGroupAddon>
+        )}
+        <InputGroupInput
+          aria-label={label}
+          readOnly
+          value={value}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      </InputGroup>
       <Button
         size="lg"
         variant="outline"
@@ -90,7 +98,7 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
       {connections.isPending ? (
         <LoadingState padding="sm" />
       ) : connections.isError ? (
-        <ErrorText>{connections.error.message}</ErrorText>
+        <FieldError>{connections.error.message}</FieldError>
       ) : (
         <>
           <div className="flex flex-col gap-2">
@@ -303,14 +311,11 @@ function CreateTokenDialog({
           save();
         }}
       >
-        <TextField
-          label="Name"
-          value={name}
-          maxLength={MAX_APP_NAME}
-          autoFocus
-          error={name.trim() ? null : 'Gib dem Token einen Namen.'}
-          onChange={(event) => setName(event.target.value)}
-        />
+        <TextField value={name} onChange={setName} isInvalid={!name.trim()}>
+          <Label>Name</Label>
+          <Input maxLength={MAX_APP_NAME} autoFocus />
+          <FieldError>{name.trim() ? null : 'Gib dem Token einen Namen.'}</FieldError>
+        </TextField>
       </form>
     </ConfirmDialog>
   );

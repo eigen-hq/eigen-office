@@ -2,10 +2,14 @@ import { useId, useMemo, useState } from 'react';
 import type { CloudArea } from '@slider/shared';
 import { useCloudPeople, useSetCloudAreaMembers } from '@/lib/api';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Avatar, Checkbox, Dialog, TextField } from '@/ui';
+import { Avatar, Dialog } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Icon } from '@/components/icon';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung
@@ -85,14 +89,18 @@ export function AreaPeopleDialog({
       }
     >
       <div className="flex flex-col gap-3">
-        <TextField
-          aria-label="Person suchen"
-          placeholder="Person suchen"
-          icon="search"
-          autoComplete="off"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <InputGroup>
+          <InputGroupAddon>
+            <Icon name="search" size={16} />
+          </InputGroupAddon>
+          <InputGroupInput
+            aria-label="Person suchen"
+            placeholder="Person suchen"
+            autoComplete="off"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </InputGroup>
         <ul className="-mx-1 flex h-80 flex-col gap-0.5 overflow-y-auto">
           {people.isPending
             ? [0, 1, 2].map((row) => (
@@ -122,7 +130,7 @@ export function AreaPeopleDialog({
               >
                 <Checkbox
                   id={`${rowId}-${person.id}`}
-                  checked={inArea}
+                  isSelected={inArea}
                   onChange={() => toggle(person.id)}
                   aria-label={`${person.name} gehört dazu`}
                 />
@@ -140,7 +148,7 @@ export function AreaPeopleDialog({
                   </span>
                 </label>
                 {inArea && (
-                  <TextField
+                  <Input
                     aria-label={`Was ${person.name} im Bereich macht`}
                     placeholder="Aufgabe, z. B. Leitung"
                     maxLength={80}

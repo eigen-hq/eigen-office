@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   keptSideBarPlacesKey,
   keptSideBarPlacesSchema,
@@ -6,7 +6,7 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { ContextMenu, Toggle, Tree } from '@/ui';
+import { ContextMenu, Tree } from '@/ui';
 import { cn } from '@/lib/utils';
 import { useRowMenu } from '@/hooks/use-row-menu';
 import { type IconName, Icon } from '@/components/icon';
@@ -19,6 +19,8 @@ import {
 } from '@/ui/GridList';
 import { useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
 export interface SideBarPlace {
@@ -75,6 +77,7 @@ export function SideBarPlaces({
   selectedRoute: string | null;
   className?: string;
 }) {
+  const switchId = useId();
   const folded = useSideBarFolded();
   const [kept, keep] = useKept(
     keptSideBarPlacesKey(app),
@@ -179,14 +182,16 @@ export function SideBarPlaces({
                   move(place.id, event.key === 'ArrowUp' ? -1 : 1);
                 }}
               />
-              <Toggle
-                size="sm"
-                icon={place.icon}
-                label={place.label}
-                checked={shown}
-                onChange={(on) => toggle(place.id, on)}
-                className="min-w-0 flex-1"
-              />
+              <Field orientation="horizontal" className="min-w-0 flex-1">
+                <Icon name={place.icon} size={20} className="shrink-0 text-muted-foreground" />
+                <FieldLabel htmlFor={`${switchId}-${place.id}`}>{place.label}</FieldLabel>
+                <Switch
+                  id={`${switchId}-${place.id}`}
+                  size="sm"
+                  isSelected={shown}
+                  onChange={(on) => toggle(place.id, on)}
+                />
+              </Field>
             </GridListItem>
           )}
         </GridList>

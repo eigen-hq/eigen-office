@@ -10,7 +10,7 @@ import {
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { ErrorText, LoadingState } from '@/ui';
+import { LoadingState } from '@/ui';
 import { Icon } from '@/components/icon';
 import { SuccessorPicker } from './components/SuccessorPicker';
 import { successorsComplete } from './successors';
@@ -19,6 +19,7 @@ import { PRODUCT_NAME } from '@slider/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { InlineButton, Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * `/daten/:token` – the link of a data request mail (BER-146) or of a reminder for an unused
@@ -101,7 +102,7 @@ export function Component() {
             {confirm.isPending && <Spinner data-icon="inline-start" />}
             Konto behalten
           </Button>
-          {confirm.error && <ErrorText>{confirm.error.message}</ErrorText>}
+          {confirm.error && <FieldError>{confirm.error.message}</FieldError>}
         </CenteredCard>
       ) : (
         <CenteredCard
@@ -118,12 +119,12 @@ export function Component() {
             <SuccessorPicker choices={choices.data} value={successors} onChange={setSuccessors} />
           )}
           {choices.isError && (
-            <ErrorText>
+            <FieldError>
               {choices.error.message}{' '}
               <InlineButton variant="inline" onPress={() => void choices.refetch()}>
                 Erneut versuchen
               </InlineButton>
-            </ErrorText>
+            </FieldError>
           )}
           <Button
             variant="destructive"
@@ -147,7 +148,7 @@ export function Component() {
             {confirm.isPending && <Spinner data-icon="inline-start" />}
             Endgültig löschen
           </Button>
-          {confirm.error && <ErrorText>{confirm.error.message}</ErrorText>}
+          {confirm.error && <FieldError>{confirm.error.message}</FieldError>}
         </CenteredCard>
       )}
     </CenteredLayout>

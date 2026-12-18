@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import type { EventRepeat, EventScope } from '@slider/shared';
-import { Calendar, ConfirmDialog, RadioCard, RadioGroup, Select } from '@/ui';
+import { ConfirmDialog, Select } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
 import { at } from './days';
 import { linkVariants } from '@/components/ui/link';
+import { Calendar } from '@/components/ui/calendar';
+import { dayValue } from '@/lib/date-values';
+import { RadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
 
 /** What „Wiederholen“ offers – a series made elsewhere (every 3 weeks) is named as it is. */
 const CHOICES: { label: string; repeat: Omit<EventRepeat, 'until'> | null }[] = [
@@ -122,11 +125,13 @@ export function RepeatField({
                 <PickItem id={NO_END} label="Ohne Ende" />
               </PickList>
               <Calendar
-                value={repeat.until ?? firstDay}
-                onPick={(day) => {
+                value={dayValue(repeat.until ?? firstDay)}
+                onChange={(next) => {
+                  const day = next.toString();
                   close();
                   onChange({ ...repeat, until: day < firstDay ? firstDay : day });
                 }}
+                className="mx-auto bg-transparent"
               />
             </div>
           )}
@@ -175,9 +180,9 @@ export function ScopeDialog({
         onChange={(next) => setScope(next as EventScope)}
       >
         {options.map((option) => (
-          <RadioCard key={option.scope} value={option.scope}>
+          <RadioGroupCard key={option.scope} value={option.scope}>
             {option.label}
-          </RadioCard>
+          </RadioGroupCard>
         ))}
       </RadioGroup>
     </ConfirmDialog>

@@ -1,7 +1,8 @@
 import { useMe, useOtherAccounts } from '@/lib/api';
-import { Avatar, ErrorText } from '@/ui';
+import { Avatar } from '@/ui';
 import { useAccountSwitch } from '../hooks/useAccountSwitch';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * Where the account in use gets no further (no access, an invitation for someone else): the other
@@ -39,11 +40,7 @@ export function OtherAccounts({
           <span className="min-w-0 truncate">{label(other.user.email)}</span>
         </Button>
       ))}
-      {accounts.error && (
-        <ErrorText role="alert" size="xs">
-          {accounts.error}
-        </ErrorText>
-      )}
+      {accounts.error && <FieldError className="text-xs">{accounts.error}</FieldError>}
     </div>
   );
 }

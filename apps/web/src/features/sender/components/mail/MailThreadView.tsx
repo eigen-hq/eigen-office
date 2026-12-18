@@ -7,6 +7,7 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  useId,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import {
@@ -45,7 +46,6 @@ import {
   ContextMenu,
   EmptyState,
   Menu,
-  Toggle,
   type MenuAction,
 } from '@/ui';
 import { cn } from '@/lib/utils';
@@ -85,6 +85,8 @@ import { SpamMark } from './SpamMark';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { Switch } from '@/components/ui/switch';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 /** The AI's column beside the mail; from this width of the mail's body both stand side by side. */
@@ -553,6 +555,7 @@ function MailChat({ thread }: { thread: MailThread }) {
  * it beside it. Opened, it is read.
  */
 export function MailThreadView({ threadId }: { threadId: string }) {
+  const switchId = useId();
   const ui = useSender();
   const navigate = useNavigate();
   // Beside the list the focus stays there, so ↑/↓ go on to the next mail.
@@ -1109,16 +1112,21 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                     book={book.data}
                     aside={
                       others.length > 0 && (
-                        <Toggle
-                          size="sm"
-                          checked={all}
-                          onChange={(next) => {
-                            setAll(next);
-                            // The choice anew: whom it picks, not what was set by hand.
-                            pick();
-                          }}
-                          label={`Allen antworten (${others.length + 1})`}
-                        />
+                        <Field orientation="horizontal">
+                          <FieldLabel
+                            htmlFor={switchId}
+                          >{`Allen antworten (${others.length + 1})`}</FieldLabel>
+                          <Switch
+                            id={switchId}
+                            size="sm"
+                            isSelected={all}
+                            onChange={(next) => {
+                              setAll(next);
+                              // The choice anew: whom it picks, not what was set by hand.
+                              pick();
+                            }}
+                          />
+                        </Field>
                       )
                     }
                   />

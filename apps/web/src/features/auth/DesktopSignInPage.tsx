@@ -4,12 +4,12 @@ import { handCodeToDesktop, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { routes } from '@/lib/routes';
 import { APP_NAMES } from '@/lib/apps';
-import { ErrorText } from '@/ui';
 import { Icon } from '@/components/icon';
 import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { linkVariants } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * Any app may claim the app's scheme and open this page with its own challenge: the page says to go
@@ -128,11 +128,7 @@ export function Component() {
           >
             Anderes Konto verwenden
           </a>
-          {error && (
-            <ErrorText role="alert" size="xs">
-              {error}
-            </ErrorText>
-          )}
+          {error && <FieldError className="text-xs">{error}</FieldError>}
         </div>
       </CenteredCard>
     </CenteredLayout>

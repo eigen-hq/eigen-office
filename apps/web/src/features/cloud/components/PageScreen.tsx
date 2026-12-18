@@ -5,7 +5,7 @@ import { useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
-import { LoadingState, Menu, TextField, type MenuAction } from '@/ui';
+import { LoadingState, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { usePageCover } from '../hooks/usePageCover';
 import { FoldForPage } from '../lib/page-fold';
@@ -15,6 +15,7 @@ import { Empty, LoadFailed } from './Empty';
 import { useCloudPageHost, type PagePlace } from './PageLive';
 import { PageOutline } from './PageOutline';
 import { PageRow } from './PageRow';
+import { Input } from '@/components/ui/input';
 
 /*
  * A page open in Cloud: its title, the row under it (the tools on the left, its search on the
@@ -134,14 +135,10 @@ export function PageScreen({
   const heading =
     title ??
     (writing && canEdit ? (
-      <TextField
-        key={`${name} ${titleRound}`}
+      <Input
         defaultValue={name}
         aria-label="Titel"
         placeholder="Ohne Titel"
-        className="w-full min-w-0"
-        // The heading itself, typed into: no box of its own, the heading's type.
-        inputClassName="h-auto rounded-none border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit] shadow-none placeholder:text-fg-faint focus-visible:ring-0 md:text-[length:inherit] dark:bg-transparent"
         onBlur={(event) => commitName(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === 'Escape') {
@@ -160,6 +157,8 @@ export function PageScreen({
             }
           }
         }}
+        // The heading itself, typed into: no box of its own, the heading's type.
+        className="w-full min-w-0 h-auto rounded-none border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit] shadow-none placeholder:text-fg-faint focus-visible:ring-0 md:text-[length:inherit] dark:bg-transparent"
       />
     ) : (
       name || ' '

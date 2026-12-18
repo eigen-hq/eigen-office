@@ -1,9 +1,11 @@
 import { useId } from 'react';
 import { useSetShowExtensions } from '@/lib/api';
-import { Section, SegmentedControl, Select, Toggle, type ShowToast } from '@/ui';
+import { Section, SegmentedControl, Select, type ShowToast } from '@/ui';
 import { useShowExtensions } from '../hooks/useShowExtensions';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import { CLOUD_SORTS, SIDEBAR_KEY, SIDEBAR_STATES, SORT_LABELS } from '../lib/kinds';
+import { Switch } from '@/components/ui/switch';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 
 const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
 const SIDEBAR_SEGMENTS = [
@@ -17,6 +19,7 @@ const SIDEBAR_SEGMENTS = [
  * Rows or tiles is everyone's („Darstellung“, `ViewDefaultChoice`).
  */
 export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
+  const switchId = useId();
   const [sort, setSort] = useStoredChoice('slider.cloud.sort', CLOUD_SORTS, 'name');
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
   const extensions = useShowExtensions();
@@ -49,17 +52,24 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
           </span>
           <Select aria-labelledby={sortId} value={sort} onChange={setSort} options={SORT_OPTIONS} />
         </div>
-        <Toggle
-          className="pt-3"
-          label="Dateiendungen zeigen"
-          description="„Bericht.pdf“ statt „Bericht“, auf allen deinen Geräten"
-          checked={extensions}
-          onChange={(shown) =>
-            setExtensions.mutate(shown, {
-              onError: () => onNotify('Einstellung konnte nicht gespeichert werden.', 'danger'),
-            })
-          }
-        />
+        <Field orientation="horizontal" className="pt-3">
+          <FieldContent>
+            <FieldLabel htmlFor={switchId}>Dateiendungen zeigen</FieldLabel>
+            <FieldDescription id={`${switchId}-description`}>
+              „Bericht.pdf“ statt „Bericht“, auf allen deinen Geräten
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id={switchId}
+            isSelected={extensions}
+            onChange={(shown) =>
+              setExtensions.mutate(shown, {
+                onError: () => onNotify('Einstellung konnte nicht gespeichert werden.', 'danger'),
+              })
+            }
+            aria-describedby={`${switchId}-description`}
+          />
+        </Field>
       </div>
     </Section>
   );

@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { USER_PHONE_MAX, userBirthdaySchema, userPhoneSchema } from '@slider/shared';
 import { useUpdateMe } from '@/lib/api';
-import { DateField, TextField } from '@/ui';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { FieldDescription, FieldError } from '@/components/ui/field';
+import { DateField, DateFieldGroup, DateInput } from '@/components/ui/date-field';
+import { dayValue } from '@/lib/date-values';
 
 /**
  * Konto › Profil: phone and birthday – how the others reach one, shown in a direct chat's
@@ -71,32 +76,38 @@ function ContactField({
     }
     mutate({ [field]: next || null }, { onSuccess: () => setDraft(null) });
   };
+  const message = problem ?? error?.message ?? null;
   if (input.type === 'date')
     return (
       <DateField
-        label={label}
-        value={value}
-        hint={hint}
-        error={problem ?? error?.message ?? null}
-        onChange={setDraft}
+        value={dayValue(value)}
+        onChange={(day) => setDraft(day ? day.toString() : '')}
+        isInvalid={!!message}
         onBlur={save}
         onKeyDown={(event) => {
           if (event.key === 'Enter') save();
         }}
-      />
+      >
+        <Label>{label}</Label>
+        <DateFieldGroup className="h-9">
+          <DateInput />
+        </DateFieldGroup>
+        {hint && <FieldDescription>{hint}</FieldDescription>}
+        <FieldError>{message}</FieldError>
+      </DateField>
     );
   return (
-    <TextField
-      label={label}
-      value={value}
-      hint={hint}
-      error={problem ?? error?.message ?? null}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={save}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') save();
-      }}
-      {...input}
-    />
+    <TextField value={value} onChange={setDraft} isInvalid={!!message}>
+      <Label>{label}</Label>
+      <Input
+        onBlur={save}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') save();
+        }}
+        {...input}
+      />
+      {hint && <FieldDescription>{hint}</FieldDescription>}
+      <FieldError>{message}</FieldError>
+    </TextField>
   );
 }

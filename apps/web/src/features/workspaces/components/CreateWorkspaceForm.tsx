@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import type { Workspace } from '@slider/shared';
 import { useCreateWorkspace } from '@/lib/api';
-import { TextField } from '@/ui';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { FieldDescription, FieldError } from '@/components/ui/field';
 
 const MAX_NAME = 80;
 
@@ -37,19 +40,25 @@ export function CreateWorkspaceForm({
       }}
     >
       <TextField
-        label="Name"
-        size="lg"
-        placeholder="z. B. Marketing oder Agentur Nord"
         value={name}
-        maxLength={MAX_NAME}
-        autoFocus={autoFocus}
-        error={error ?? null}
-        hint="Den Namen sehen alle Mitglieder. Du kannst ihn später ändern."
-        onChange={(event) => {
-          setName(event.target.value);
+        onChange={(text) => {
+          setName(text);
           if (create.error) create.reset();
         }}
-      />
+        isInvalid={!!error}
+      >
+        <Label>Name</Label>
+        <Input
+          placeholder="z. B. Marketing oder Agentur Nord"
+          maxLength={MAX_NAME}
+          autoFocus={autoFocus}
+          className="h-9"
+        />
+        <FieldDescription>
+          Den Namen sehen alle Mitglieder. Du kannst ihn später ändern.
+        </FieldDescription>
+        <FieldError>{error ?? null}</FieldError>
+      </TextField>
       <div className="flex justify-end gap-2">
         {secondaryAction}
         <Button type="submit" size="xl" isPending={create.isPending}>

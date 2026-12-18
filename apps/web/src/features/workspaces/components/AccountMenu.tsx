@@ -16,7 +16,6 @@ import {
 import { type ThemePreference, useThemePreference } from '@/lib/theme';
 import {
   Avatar,
-  ErrorText,
   MenuDivider,
   MenuItem,
   PopoverScope,
@@ -36,6 +35,7 @@ import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { atLeast } from '../lib/roles';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 const THEMES: readonly Segment<ThemePreference>[] = [
   { value: 'light', label: 'Hell', icon: 'lightMode' },
@@ -278,9 +278,7 @@ export function AccountMenu({
                       </p>
                     )}
                     {accountError && (
-                      <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
-                        {accountError}
-                      </ErrorText>
+                      <FieldError className="text-xs px-3 pt-0.5 pb-1.5">{accountError}</FieldError>
                     )}
                   </>
                 )}
@@ -368,9 +366,9 @@ export function AccountMenu({
                         </MenuItem>
                       )}
                       {startCloud.isError && (
-                        <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
+                        <FieldError className="text-xs px-3 pt-0.5 pb-1.5">
                           {startCloud.error.message}
-                        </ErrorText>
+                        </FieldError>
                       )}
                     </>
                   )}
@@ -404,9 +402,9 @@ export function AccountMenu({
                         {allLabel}
                       </MenuItem>
                       {logoutFailed && (
-                        <ErrorText role="alert" size="xs" className="px-3 pt-0.5 pb-1.5">
+                        <FieldError className="text-xs px-3 pt-0.5 pb-1.5">
                           Abmelden hat nicht geklappt. Bitte erneut versuchen.
-                        </ErrorText>
+                        </FieldError>
                       )}
                     </>
                   )}

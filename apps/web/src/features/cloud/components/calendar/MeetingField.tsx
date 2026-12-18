@@ -3,12 +3,13 @@ import { meetingUrlSchema } from '@slider/shared';
 import { useState } from 'react';
 import { useOpenSenderDirect, useSenderHome } from '@/lib/api';
 import { useCallsOrNull } from '@/features/calls';
-import { Avatar, ListBoxSeparator, TextField } from '@/ui';
+import { Avatar, ListBoxSeparator } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 /** Where a meeting is held, as one says it: Sender's conversation by name, a link by its host. */
 export function meetingPlace(meeting: EventMeeting, channel: SenderChannel | undefined): string {
@@ -321,7 +322,7 @@ export function MeetingField({
       </div>
       {linkShown && (
         <div className="flex items-center gap-2 pl-6">
-          <TextField
+          <Input
             value={typing ?? (meeting?.kind === 'link' ? meeting.url : '')}
             readOnly={!canEdit}
             onFocus={() => {
@@ -335,8 +336,7 @@ export function MeetingField({
             inputMode="url"
             placeholder="https://zoom.us/j/…"
             aria-label="Link zum Meeting"
-            className="min-w-0 flex-1"
-            inputClassName="h-7 px-2"
+            className="min-w-0 flex-1 h-7 px-2"
           />
         </div>
       )}

@@ -3,7 +3,8 @@ import type { Calendar } from '@slider/shared';
 import { useCalendarOverview, useOrderCloudAgent } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { createStoredStore } from '@/lib/storage';
-import { Calendar as MonthPicker } from '@/ui';
+import { Calendar as MonthPicker } from '@/components/ui/calendar';
+import { dayValue } from '@/lib/date-values';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../../hooks/useCloud';
 import { AsideAgent, AsideBullets, AsidePart } from '../AsidePart';
@@ -80,11 +81,11 @@ export function CalendarAside({
         {/* Its month's name on the parts' edge below. */}
         <div className="-mx-2 shrink-0">
           <MonthPicker
-            fill
             key={iso(anchor).slice(0, 7)}
-            value={iso(anchor)}
-            onPick={onPick}
-            marked={busy}
+            value={dayValue(iso(anchor))}
+            onChange={(day) => onPick(day.toString())}
+            isDateMarked={(day) => busy.has(day.toString())}
+            className="w-full bg-transparent"
           />
         </div>
         {data?.state !== 'off' && (

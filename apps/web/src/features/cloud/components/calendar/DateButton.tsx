@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { Calendar, PopoverPanel } from '@/ui';
+import { PopoverPanel } from '@/ui';
+import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { dayFormat, iso, todayNoon } from './days';
@@ -123,7 +124,13 @@ export function DateButton({
               : 'w-72',
           )}
         >
-          <Calendar key={iso(today)} value={null} onPick={go} marked={marked} fill={row} />
+          <Calendar
+            key={iso(today)}
+            value={null}
+            onChange={(day) => go(day.toString())}
+            isDateMarked={marked && ((day) => marked.has(day.toString()))}
+            className={cn('bg-transparent', row ? 'w-full' : 'mx-auto')}
+          />
         </PopoverPanel>
       )}
     </div>

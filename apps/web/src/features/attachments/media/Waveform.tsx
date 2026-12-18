@@ -1,5 +1,5 @@
-import { BareSlider, BareSliderThumb, BareSliderTrack } from '@/ui';
 import { cn } from '@/lib/utils';
+import { Slider, SliderThumb, SliderTrack } from 'react-aria-components';
 
 /** Fallback when a recording has no peaks: a calm, even line of bars. */
 const FLAT = Array.from({ length: 32 }, () => 0.35);
@@ -63,7 +63,7 @@ export function Waveform({ peaks, progress = 0, onSeek, label, className }: Wave
   const shape = 'flex h-7 min-w-0 flex-1 items-center gap-[2px] overflow-hidden';
   if (!onSeek) return <div className={cn(shape, className)}>{bars}</div>;
   return (
-    <BareSlider
+    <Slider
       aria-label={label}
       value={progress}
       onChange={onSeek}
@@ -73,15 +73,15 @@ export function Waveform({ peaks, progress = 0, onSeek, label, className }: Wave
       formatOptions={{ style: 'percent' }}
       className={cn('flex min-w-0 flex-1', className)}
     >
-      <BareSliderTrack
+      <SliderTrack
         className={cn(
           shape,
           'relative cursor-pointer rounded-badge has-focus-visible:ring-1 has-focus-visible:ring-border-focus',
         )}
       >
         {bars}
-        <BareSliderThumb className="top-1/2 h-full w-0 outline-none" />
-      </BareSliderTrack>
-    </BareSlider>
+        <SliderThumb className="top-1/2 h-full w-0 outline-none" />
+      </SliderTrack>
+    </Slider>
   );
 }

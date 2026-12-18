@@ -9,15 +9,7 @@ import {
 } from 'react';
 import { speechOf } from '../lib/video-digest';
 import { formatDuration } from '@/lib/format';
-import {
-  Badge,
-  BareSlider,
-  BareSliderThumb,
-  BareSliderTrack,
-  ErrorText,
-  ProgressBar,
-  Spinner,
-} from '@/ui';
+import { Badge, ProgressBar, Spinner } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import {
@@ -29,6 +21,8 @@ import {
   type TimeRange,
 } from './lib/cut-video';
 import { Button } from '@/components/ui/button';
+import { Slider, SliderThumb, SliderTrack } from 'react-aria-components';
+import { FieldError } from '@/components/ui/field';
 
 /** A part the AI would cut, and why („Pause“, „Versprecher“). */
 export interface SuggestedCut extends TimeRange {
@@ -391,7 +385,7 @@ export function VideoEditor({
               }}
             />
           )}
-          <BareSlider
+          <Slider
             aria-label="Zeitleiste – Ziehen markiert einen Teil, ⌫ schneidet ihn heraus"
             value={at}
             onChange={seek}
@@ -402,14 +396,14 @@ export function VideoEditor({
             isDisabled={progress !== null}
             className="pointer-events-none absolute inset-0"
           >
-            <BareSliderTrack className="absolute inset-0">
-              <BareSliderThumb
+            <SliderTrack className="absolute inset-0">
+              <SliderThumb
                 inputRef={playhead}
                 className="top-1/2 h-full w-0.5 bg-fg outline-none"
               />
-            </BareSliderTrack>
-          </BareSlider>
-          <BareSlider
+            </SliderTrack>
+          </Slider>
+          <Slider
             aria-label="Anfang und Ende"
             value={[share(trim.start), share(trim.end)]}
             onChange={onTrim}
@@ -420,9 +414,9 @@ export function VideoEditor({
             isDisabled={progress !== null}
             className="pointer-events-none absolute inset-0"
           >
-            <BareSliderTrack className="absolute inset-0">
+            <SliderTrack className="absolute inset-0">
               {(['start', 'end'] as const).map((edge, index) => (
-                <BareSliderThumb
+                <SliderThumb
                   key={edge}
                   index={index}
                   inputRef={edge === 'start' ? startThumb : endThumb}
@@ -436,10 +430,10 @@ export function VideoEditor({
                   )}
                 >
                   <span className="h-4 w-0.5 rounded-full bg-canvas" />
-                </BareSliderThumb>
+                </SliderThumb>
               ))}
-            </BareSliderTrack>
-          </BareSlider>
+            </SliderTrack>
+          </Slider>
         </div>
       )}
 
@@ -490,9 +484,7 @@ export function VideoEditor({
         </div>
       )}
       {error ? (
-        <ErrorText role="alert" size="xs">
-          {error}
-        </ErrorText>
+        <FieldError className="text-xs">{error}</FieldError>
       ) : (
         note && (
           <p role="status" className="text-xs text-fg-muted">

@@ -6,9 +6,9 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { AutosizeTextarea } from '@/ui/AutosizeTextarea';
 import { cn } from '@/lib/utils';
 import { WebText } from './WebText';
+import { Textarea } from '@/components/ui/textarea';
 
 /** A web address written out somewhere in the text. */
 const HAS_WRITTEN_URL = /https?:\/\/\S/i;
@@ -29,7 +29,9 @@ export function WebTextarea({
   onBlur,
   shown,
   ...props
-}: Omit<ComponentProps<typeof AutosizeTextarea>, 'ref'> & {
+}: Omit<ComponentProps<typeof Textarea>, 'ref' | 'value' | 'className'> & {
+  value: string;
+  className?: string;
   shown?: (text: string) => ReactNode;
 }) {
   const [typing, setTyping] = useState(false);
@@ -96,7 +98,10 @@ export function WebTextarea({
     );
   }
   return (
-    <AutosizeTextarea
+    <Textarea
+      autoResize
+      variant="bare"
+      rows={1}
       ref={field}
       value={value}
       readOnly={readOnly}

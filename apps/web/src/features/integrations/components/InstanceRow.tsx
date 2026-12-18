@@ -8,7 +8,7 @@ import {
   type IntegrationKind,
 } from '@slider/shared';
 import { useInheritedModels, useSetInheritedModel, useUpdateIntegrationKey } from '@/lib/api';
-import { Badge, ErrorText, Select } from '@/ui';
+import { Badge, Select } from '@/ui';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { AppModels } from './AppModels';
 import { ModelLine } from './ModelLine';
@@ -16,6 +16,7 @@ import { ProviderLogo } from './ProviderLogo';
 import { RoleModelSelect } from './RoleModelSelect';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * The instance's default as a row beside the workspace's own keys, laid out like one of them and
@@ -170,9 +171,9 @@ export function InstanceRow({
           </ModelLine>
         )}
       </ModelsBox>
-      {error && <ErrorText>{error.message}</ErrorText>}
+      {error && <FieldError>{error.message}</FieldError>}
       {models.isError && (
-        <ErrorText>Die Modelle ließen sich nicht laden: {models.error.message}</ErrorText>
+        <FieldError>Die Modelle ließen sich nicht laden: {models.error.message}</FieldError>
       )}
     </li>
   );

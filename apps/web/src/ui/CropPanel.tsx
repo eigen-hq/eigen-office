@@ -19,7 +19,7 @@ import {
   type Crop,
 } from '@/lib/image-crop';
 import { GUIDE_COLORS } from '@/lib/palette';
-import { Slider } from './Slider';
+import { Slider } from '@/components/ui/slider';
 import { Icon } from '@/components/icon';
 import { PopoverScope } from './Popover';
 import { SidePanel, SidePanelHeader } from './SidePanel';
@@ -222,9 +222,9 @@ export function CropPanel({
             <div className="flex min-w-0 flex-1 items-center gap-3 text-sm text-fg">
               <span aria-hidden>Zoom</span>
               <Slider
-                label="Zoom"
-                min={range.min}
-                max={range.max}
+                aria-label="Zoom"
+                minValue={range.min}
+                maxValue={range.max}
                 step={(range.max - range.min) / 1000}
                 value={crop.zoom}
                 onChange={(zoom) => setCrop(zoomCrop(width, height, crop, zoom, cover))}

@@ -22,7 +22,7 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/features/sender';
-import { Avatar, ConfirmDialog, Menu, TextField } from '@/ui';
+import { Avatar, ConfirmDialog, Menu } from '@/ui';
 import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -43,6 +43,8 @@ import {
 } from './timeline';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 
 /** One day's width, one line's height (px). */
 const DAY = 28;
@@ -1069,7 +1071,7 @@ function MilestoneLine({
           )}
         />
         {adding && onAdd ? (
-          <TextField
+          <Input
             autoFocus
             value={title}
             maxLength={300}
@@ -1091,11 +1093,10 @@ function MilestoneLine({
               setTitle('');
               onAdd(text);
             }}
-            className="min-w-0 flex-1"
-            inputClassName="h-7 px-2"
+            className="min-w-0 flex-1 h-7 px-2"
           />
         ) : naming && milestone ? (
-          <TextField
+          <Input
             autoFocus
             value={name}
             maxLength={MAX_MILESTONE_NAME}
@@ -1109,8 +1110,7 @@ function MilestoneLine({
                 setNaming(false);
               }
             }}
-            className="min-w-0 flex-1 font-medium"
-            inputClassName="h-7 px-2"
+            className="min-w-0 flex-1 font-medium h-7 px-2"
           />
         ) : (
           <InlineButton
@@ -1207,26 +1207,28 @@ function NewMilestone({
         className="sticky left-0 z-(--z-raised) flex shrink-0 items-center border-r border-hairline bg-canvas px-2"
         style={{ width: names }}
       >
-        <TextField
-          icon="add"
-          value={name}
-          maxLength={MAX_MILESTONE_NAME}
-          placeholder="Neuer Meilenstein …"
-          aria-label="Neuer Meilenstein"
-          onChange={(event) => setName(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') setName('');
-            if (event.key !== 'Enter' || !name.trim()) return;
-            const text = name.trim();
-            setName('');
-            create.mutate(
-              { name: text, areaId, projectId },
-              { onError: (error) => ui.notify(error.message, 'danger') },
-            );
-          }}
-          className="min-w-0 flex-1"
-          fieldClassName="h-7"
-        />
+        <InputGroup className="min-w-0 flex-1 h-7">
+          <InputGroupAddon>
+            <Icon name="add" size={16} />
+          </InputGroupAddon>
+          <InputGroupInput
+            value={name}
+            maxLength={MAX_MILESTONE_NAME}
+            placeholder="Neuer Meilenstein …"
+            aria-label="Neuer Meilenstein"
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setName('');
+              if (event.key !== 'Enter' || !name.trim()) return;
+              const text = name.trim();
+              setName('');
+              create.mutate(
+                { name: text, areaId, projectId },
+                { onError: (error) => ui.notify(error.message, 'danger') },
+              );
+            }}
+          />
+        </InputGroup>
       </div>
     </div>
   );

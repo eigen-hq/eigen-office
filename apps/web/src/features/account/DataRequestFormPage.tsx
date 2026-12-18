@@ -2,12 +2,16 @@ import { useState, type FormEvent } from 'react';
 import { useCreateDataRequest } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { ErrorText, SegmentedControl, TextField } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { Icon } from '@/components/icon';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 type Purpose = 'export' | 'delete';
 
@@ -54,18 +58,16 @@ export function Component() {
               value={purpose}
               onChange={setPurpose}
             />
-            <TextField
-              label="E-Mail-Adresse"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
+            <TextField value={email} onChange={setEmail}>
+              <Label>E-Mail-Adresse</Label>
+              <Input type="email" autoComplete="email" />
+              <FieldError />
+            </TextField>
             <Button type="submit" size="xl" isPending={create.isPending} isDisabled={!email.trim()}>
               {create.isPending && <Spinner data-icon="inline-start" />}
               Link anfordern
             </Button>
-            {create.error && <ErrorText>{create.error.message}</ErrorText>}
+            {create.error && <FieldError>{create.error.message}</FieldError>}
           </form>
         </CenteredCard>
       )}

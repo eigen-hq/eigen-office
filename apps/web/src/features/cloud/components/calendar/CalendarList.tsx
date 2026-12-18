@@ -15,15 +15,7 @@ import {
 import { Link } from 'react-router';
 import { useCreateCalendar, useDeleteCalendar, useKept, useUpdateCalendar } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import {
-  Checkbox,
-  ConfirmDialog,
-  ContextMenu,
-  Menu,
-  TextField,
-  Tooltip,
-  type MenuAction,
-} from '@/ui';
+import { ConfirmDialog, ContextMenu, Menu, Tooltip, type MenuAction } from '@/ui';
 import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
@@ -32,6 +24,8 @@ import { useCalendarAccounts, type CalendarAccount } from './CalendarAccounts';
 import { colorOf, TODOS } from './entries';
 import { WORKSPACE_SOURCE } from './sources';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 
 const hiddenKey = (workspaceId: string) => `slider.calendar.hidden:${workspaceId}`;
 const NONE_HIDDEN: readonly string[] = [];
@@ -370,7 +364,7 @@ function Check({
       {/* shadcn's checkbox in the calendar's colour; its label beside it clicks it too. */}
       <Checkbox
         id={id}
-        checked={checked}
+        isSelected={checked}
         onChange={onChange}
         aria-labelledby={`${id}-label`}
         className="border-(--check) data-selected:border-(--check) data-selected:bg-(--check) data-selected:text-white dark:data-selected:bg-(--check)"
@@ -604,7 +598,7 @@ function NameField({
   const [name, setName] = useState(initial);
   return (
     <li className="flex h-8 items-center pl-2">
-      <TextField
+      <Input
         autoFocus
         value={name}
         onChange={(event) => setName(event.target.value)}
@@ -619,8 +613,7 @@ function NameField({
         maxLength={80}
         placeholder={label}
         aria-label={label}
-        className="min-w-0 flex-1"
-        inputClassName="h-7 px-2"
+        className="min-w-0 flex-1 h-7 px-2"
       />
     </li>
   );

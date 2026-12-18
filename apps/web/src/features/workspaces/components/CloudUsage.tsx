@@ -1,9 +1,10 @@
 import { formatFileSize, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useCloudOverview } from '@/lib/api';
-import { ErrorText, LoadingState, Section } from '@/ui';
+import { LoadingState, Section } from '@/ui';
 import { LinkButton } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
+import { FieldError } from '@/components/ui/field';
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -61,7 +62,7 @@ function Links({ workspaceId }: { workspaceId: string }) {
 function Evaluation({ workspaceId }: { workspaceId: string }) {
   const overview = useCloudOverview(workspaceId);
   if (overview.isPending) return <LoadingState padding="lg" />;
-  if (overview.isError) return <ErrorText role="alert">{overview.error.message}</ErrorText>;
+  if (overview.isError) return <FieldError>{overview.error.message}</FieldError>;
   const { totals, byArea } = overview.data;
   const largest = Math.max(1, ...byArea.map((area) => area.bytes));
   return (

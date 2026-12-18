@@ -64,7 +64,6 @@ import {
   itemFieldProps,
   MenuPopover,
   PopoverPanel,
-  TextField,
   Tooltip,
   Tree,
   TreeCount,
@@ -92,6 +91,7 @@ import { AreaMark } from './AreaMark';
 import { StorageBar, StorageLegend, StorageMeter, StorageRing, usedText } from './StorageMeter';
 import { isMine } from './todos/order';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
 const FOOT_BOX = 'h-[46px] px-2.5 py-1.5';
@@ -604,7 +604,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
       >
         <AreaAvatar area={{ name: name.trim() || '?', color }} size={24} />
       </Button>
-      <TextField
+      <Input
         ref={inputRef}
         autoFocus
         aria-label={label}
@@ -613,8 +613,6 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         autoComplete="off"
         value={name}
         disabled={create.isPending}
-        className="min-w-0 flex-1"
-        inputClassName="h-7"
         onChange={(event) => setName(event.target.value)}
         onPointerDown={itemFieldProps.onPointerDown}
         onKeyDown={(event) => {
@@ -628,6 +626,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
             ui.endAreaDraft();
           }
         }}
+        className="min-w-0 flex-1 h-7"
       />
       <span className="absolute top-1.5 right-1 flex">
         <Button

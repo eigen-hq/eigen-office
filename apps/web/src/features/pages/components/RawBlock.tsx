@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { AutosizeTextarea } from '@/ui';
 import { cn } from '@/lib/utils';
 import type { RawKind } from '@slider/shared/page';
 import { useBlockPick } from './useBlockPick';
+import { Textarea } from '@/components/ui/textarea';
 
 /** A table's rows as cells: the line under the head left out, `\|` a bar in a cell. */
 export function tableRows(text: string): string[][] {
@@ -38,7 +38,10 @@ export function RawBlock({ text, raw }: { text: string; raw: RawKind }) {
 
   if (editable && typing !== null) {
     return (
-      <AutosizeTextarea
+      <Textarea
+        autoResize
+        variant="bare"
+        rows={1}
         autoFocus
         value={typing}
         aria-label="Markdown"

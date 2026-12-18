@@ -34,7 +34,6 @@ import {
   ListRow,
   Menu,
   RowList,
-  TextField,
   type MenuAction,
 } from '@/ui';
 import { GoogleMark } from '@/components/brand/google-mark';
@@ -45,6 +44,7 @@ import { CalendarFeed } from './CalendarFeed';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
+import { Input } from '@/components/ui/input';
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
@@ -266,7 +266,7 @@ function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDon
     finish();
   };
   return (
-    <TextField
+    <Input
       ref={ref}
       value={name}
       onChange={(event) => setName(event.target.value)}
@@ -286,9 +286,8 @@ function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDon
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={account.address}
       aria-label="Name des Kontos"
-      className="w-full max-w-80 min-w-0"
       // As tall as the title it stands in for, its font the row's.
-      inputClassName="h-auto px-1 py-0 text-[length:inherit] md:text-[length:inherit]"
+      className="w-full max-w-80 min-w-0 h-auto px-1 py-0 text-[length:inherit] md:text-[length:inherit]"
     />
   );
 }

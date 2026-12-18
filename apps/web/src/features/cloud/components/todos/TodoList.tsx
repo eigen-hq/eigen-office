@@ -87,7 +87,6 @@ import { RichText } from '../chat/rich-text';
 import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces';
 import {
   Autocomplete,
-  AutosizeTextarea,
   Avatar,
   ConfirmDialog,
   ContextMenu,
@@ -109,7 +108,6 @@ import {
   SidePanel,
   Spinner,
   usePopover,
-  TextField,
 } from '@/ui';
 import {
   highlightedCardClass,
@@ -147,6 +145,10 @@ import { WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Textarea } from '@/components/ui/textarea';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
 export interface TodosArrival {
@@ -1187,30 +1189,33 @@ function NewTodoRow({
   // Over its group's list, not in it: a field among the items would lose its keys to the list.
   return (
     <div>
-      <TextField
-        size="lg"
-        icon="add"
-        autoFocus
-        value={title}
-        maxLength={300}
-        placeholder={placeholder}
-        aria-label="Neue Aufgabe"
-        onChange={(event) => setTitle(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            onClose();
-          }
-          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-          const text = title.trim();
-          if (!text) return;
-          setTitle('');
-          onAdd(text);
-        }}
-        onBlur={() => {
-          if (!title.trim()) onClose();
-        }}
-      />
+      <InputGroup className="h-9">
+        <InputGroupAddon>
+          <Icon name="add" size={16} />
+        </InputGroupAddon>
+        <InputGroupInput
+          autoFocus
+          value={title}
+          maxLength={300}
+          placeholder={placeholder}
+          aria-label="Neue Aufgabe"
+          onChange={(event) => setTitle(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              onClose();
+            }
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+            const text = title.trim();
+            if (!text) return;
+            setTitle('');
+            onAdd(text);
+          }}
+          onBlur={() => {
+            if (!title.trim()) onClose();
+          }}
+        />
+      </InputGroup>
     </div>
   );
 }
@@ -1591,23 +1596,30 @@ export function PickList({
   return (
     <Autocomplete inputValue={filter.value} onInputChange={filter.onChange}>
       <TextField
-        icon="search"
-        autoFocus
         value={filter.value}
-        placeholder={filter.placeholder}
         aria-label={filter.label}
-        onChange={(event) => filter.onChange(event.target.value)}
-        onKeyDownCapture={(event) => {
-          if (event.key === 'Escape') filter.onEscape();
-        }}
-        onKeyDown={(event) => {
-          // Moved to one (↑ ↓): the Autocomplete took it already.
-          if (event.key !== 'Enter' || event.defaultPrevented) return;
-          event.preventDefault();
-          filter.onEnter();
-        }}
+        onChange={filter.onChange}
         className="mb-2"
-      />
+      >
+        <InputGroup>
+          <InputGroupAddon>
+            <Icon name="search" size={16} />
+          </InputGroupAddon>
+          <InputGroupInput
+            autoFocus
+            placeholder={filter.placeholder}
+            onKeyDownCapture={(event) => {
+              if (event.key === 'Escape') filter.onEscape();
+            }}
+            onKeyDown={(event) => {
+              // Moved to one (↑ ↓): the Autocomplete took it already.
+              if (event.key !== 'Enter' || event.defaultPrevented) return;
+              event.preventDefault();
+              filter.onEnter();
+            }}
+          />
+        </InputGroup>
+      </TextField>
       {list}
     </Autocomplete>
   );
@@ -2130,34 +2142,37 @@ function MilestonePicker({
               <MenuDivider />
             </>
           )}
-          <TextField
-            icon="add"
-            autoFocus={!todo.milestone && here.length === 0}
-            value={name}
-            maxLength={MAX_MILESTONE_NAME}
-            placeholder="Neuer Meilenstein …"
-            aria-label="Neuer Meilenstein"
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              // Typed letters stay in the field; Esc closes the picker as anywhere in it.
-              if (event.key !== 'Escape') event.stopPropagation();
-              if (event.key !== 'Enter' || !name.trim()) return;
-              const text = name.trim();
-              setName('');
-              close();
-              create
-                .mutateAsync({
-                  name: text,
-                  areaId: todo.areaId,
-                  projectId: todo.project?.id ?? null,
-                })
-                .then(
-                  (made) => onChange({ milestoneId: made.id }),
-                  (error: Error) => ui.notify(error.message, 'danger'),
-                );
-            }}
-            className="mt-1"
-          />
+          <InputGroup className="mt-1">
+            <InputGroupAddon>
+              <Icon name="add" size={16} />
+            </InputGroupAddon>
+            <InputGroupInput
+              autoFocus={!todo.milestone && here.length === 0}
+              value={name}
+              maxLength={MAX_MILESTONE_NAME}
+              placeholder="Neuer Meilenstein …"
+              aria-label="Neuer Meilenstein"
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => {
+                // Typed letters stay in the field; Esc closes the picker as anywhere in it.
+                if (event.key !== 'Escape') event.stopPropagation();
+                if (event.key !== 'Enter' || !name.trim()) return;
+                const text = name.trim();
+                setName('');
+                close();
+                create
+                  .mutateAsync({
+                    name: text,
+                    areaId: todo.areaId,
+                    projectId: todo.project?.id ?? null,
+                  })
+                  .then(
+                    (made) => onChange({ milestoneId: made.id }),
+                    (error: Error) => ui.notify(error.message, 'danger'),
+                  );
+              }}
+            />
+          </InputGroup>
         </>
       )}
     </Picker>
@@ -2427,7 +2442,7 @@ function ProjectTabs({
         />
       )}
       {renaming && (
-        <TextField
+        <Input
           autoFocus
           value={name}
           maxLength={MAX_PROJECT_NAME}
@@ -2447,8 +2462,7 @@ function ProjectTabs({
               setRenaming(null);
             }
           }}
-          size="lg"
-          className="w-56"
+          className="w-56 h-9"
         />
       )}
       {deleting && (
@@ -2508,7 +2522,7 @@ function NewProject({
       </Button>
     );
   return (
-    <TextField
+    <Input
       autoFocus
       value={name}
       maxLength={MAX_PROJECT_NAME}
@@ -2531,8 +2545,7 @@ function NewProject({
           (error: Error) => ui.notify(error.message, 'danger'),
         );
       }}
-      className="w-44 shrink-0"
-      inputClassName="h-7"
+      className="w-44 shrink-0 h-7"
     />
   );
 }
@@ -2578,27 +2591,30 @@ function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: Todo
             ))}
           </PickList>
           <MenuDivider />
-          <TextField
-            icon="add"
-            value={name}
-            maxLength={MAX_PROJECT_NAME}
-            placeholder="Neues Projekt …"
-            aria-label="Neues Projekt"
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              // Typed letters stay in the field; Esc closes the picker as anywhere in it.
-              if (event.key !== 'Escape') event.stopPropagation();
-              if (event.key !== 'Enter' || !name.trim()) return;
-              const text = name.trim();
-              setName('');
-              close();
-              create.mutateAsync({ name: text, areaId: todo.areaId }).then(
-                (made) => onChange({ projectId: made.id }),
-                (error: Error) => ui.notify(error.message, 'danger'),
-              );
-            }}
-            className="mt-1"
-          />
+          <InputGroup className="mt-1">
+            <InputGroupAddon>
+              <Icon name="add" size={16} />
+            </InputGroupAddon>
+            <InputGroupInput
+              value={name}
+              maxLength={MAX_PROJECT_NAME}
+              placeholder="Neues Projekt …"
+              aria-label="Neues Projekt"
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => {
+                // Typed letters stay in the field; Esc closes the picker as anywhere in it.
+                if (event.key !== 'Escape') event.stopPropagation();
+                if (event.key !== 'Enter' || !name.trim()) return;
+                const text = name.trim();
+                setName('');
+                close();
+                create.mutateAsync({ name: text, areaId: todo.areaId }).then(
+                  (made) => onChange({ projectId: made.id }),
+                  (error: Error) => ui.notify(error.message, 'danger'),
+                );
+              }}
+            />
+          </InputGroup>
         </>
       )}
     </Picker>
@@ -2847,7 +2863,10 @@ function TodoDetail({
         }}
       >
         {/* A long title wraps, as Linear's; it stays one line of words – Enter puts it in. */}
-        <AutosizeTextarea
+        <Textarea
+          autoResize
+          variant="bare"
+          rows={1}
           value={title}
           readOnly={!todo.canEdit}
           onChange={(event) => setTitle(event.target.value.replace(/\s*\n\s*/g, ' '))}

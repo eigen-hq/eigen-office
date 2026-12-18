@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { answerAppRequest, useAppRequest, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { ErrorText } from '@/ui';
 import { Icon } from '@/components/icon';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * The connection is to all the apps (the MCP server „Eigen Office“): the page says Eigen Office, its head
@@ -123,11 +123,7 @@ export function Component() {
           <p className="text-xs text-fg-subtle">
             Unter Konto → KI-Apps kannst du die Verbindung jederzeit entfernen.
           </p>
-          {error && (
-            <ErrorText role="alert" size="xs">
-              {error}
-            </ErrorText>
-          )}
+          {error && <FieldError className="text-xs">{error}</FieldError>}
         </div>
       </CenteredCard>
     </CenteredLayout>

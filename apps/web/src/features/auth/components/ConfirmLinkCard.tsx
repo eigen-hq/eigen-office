@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { ErrorText } from '@/ui';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * The page a mailed link opens (login link): what happens, and a button that
@@ -55,12 +55,12 @@ export function ConfirmLinkCard({
             {label}
           </Button>
           {error && (
-            <ErrorText role="alert" size="xs">
+            <FieldError className="text-xs">
               {error}{' '}
               <Link href={routes.login()} className="text-fg-muted">
                 Zur Anmeldung
               </Link>
-            </ErrorText>
+            </FieldError>
           )}
         </div>
       </CenteredCard>

@@ -8,12 +8,16 @@ import {
   type IntegrationRule,
 } from '@slider/shared';
 import { useInstanceWorkspaces, useIntegrationModels, useSetIntegrationPolicy } from '@/lib/api';
-import { ErrorText, SegmentedControl, Select, Subsection, TextField, type ShowToast } from '@/ui';
+import { SegmentedControl, Select, Subsection, type ShowToast } from '@/ui';
 import { Icon } from '@/components/icon';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { RoleModelSelect } from './RoleModelSelect';
 import { Autocomplete, ListBox, ListBoxItem } from '@/ui/ListBox';
 import { Button } from '@/components/ui/button';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * The instance's rules of a kind: one for all workspaces, below it single workspaces treated
@@ -388,7 +392,7 @@ function ModelPick({
         </span>
       )}
       {models.isError && (
-        <ErrorText>Die Modelle ließen sich nicht laden: {models.error.message}</ErrorText>
+        <FieldError>Die Modelle ließen sich nicht laden: {models.error.message}</FieldError>
       )}
     </span>
   );
@@ -415,24 +419,25 @@ function PickWorkspace({
     <div className="flex flex-col gap-2">
       <Autocomplete inputValue={q} onInputChange={setQ}>
         <div className="flex items-start gap-2">
-          <TextField
-            label="Workspace suchen"
-            autoFocus
-            placeholder="Name"
-            onKeyDown={(event) => {
-              // Moved to one (↑ ↓): the Autocomplete took it already.
-              if (event.key !== 'Enter' || event.defaultPrevented) return;
-              event.preventDefault();
-              const first = found[0];
-              if (first) onPick(first);
-            }}
-            className="min-w-0 flex-1"
-          />
+          <TextField className="min-w-0 flex-1">
+            <Label>Workspace suchen</Label>
+            <Input
+              autoFocus
+              placeholder="Name"
+              onKeyDown={(event) => {
+                // Moved to one (↑ ↓): the Autocomplete took it already.
+                if (event.key !== 'Enter' || event.defaultPrevented) return;
+                event.preventDefault();
+                const first = found[0];
+                if (first) onPick(first);
+              }}
+            />
+          </TextField>
           <Button size="lg" variant="ghost" onPress={onCancel} className="mt-[22px]">
             Abbrechen
           </Button>
         </div>
-        {list.isError && <ErrorText>{list.error.message}</ErrorText>}
+        {list.isError && <FieldError>{list.error.message}</FieldError>}
         {list.data && found.length === 0 && (
           <p className="text-sm text-fg-subtle">Kein weiterer Workspace gefunden.</p>
         )}

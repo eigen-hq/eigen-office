@@ -19,7 +19,7 @@ import {
 } from '@/lib/drafts';
 import { isModEnter } from '@/lib/keyboard';
 import { isApplePlatform } from '@/lib/platform';
-import { AutosizeTextarea, EmptyState, Kbd, ReturnKey, Select, TextField } from '@/ui';
+import { EmptyState, Kbd, ReturnKey, Select } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useMailListLook } from '../../hooks/useMailListLook';
@@ -36,6 +36,8 @@ import { MailUploads } from './MailUploads';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Addresses {
   to: string[];
@@ -525,7 +527,7 @@ export function MailCompose() {
           </>
         )}
         <Row label="Betreff" htmlFor={ids.subject}>
-          <TextField
+          <Input
             id={ids.subject}
             aria-label="Betreff"
             value={subject}
@@ -535,8 +537,7 @@ export function MailCompose() {
               keep({ subject: event.target.value });
             }}
             onKeyDown={onFieldKey}
-            className="w-full min-w-0"
-            inputClassName={FIELD}
+            className={cn('w-full min-w-0', FIELD)}
           />
         </Row>
         {((forward && forwarded && forwarded.attachments.length > 0) ||
@@ -580,7 +581,10 @@ export function MailCompose() {
             if (event.target === event.currentTarget) textRef.current?.focus();
           }}
         >
-          <AutosizeTextarea
+          <Textarea
+            autoResize
+            variant="bare"
+            rows={1}
             ref={textRef}
             aria-label="Text"
             aria-invalid={refusal?.field === 'text' || undefined}

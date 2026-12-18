@@ -1,9 +1,14 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { CloudArea, CloudAreaColor, CloudAreaVisibility } from '@slider/shared';
 import { useUpdateCloudArea } from '@/lib/api';
-import { ConfirmDialog, TextField, Toggle } from '@/ui';
+import { ConfirmDialog } from '@/ui';
 import { isWorkspaceOwn } from '../lib/areas';
 import { AreaColorPicker } from './AreaColorPicker';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 
 /**
  * „Bereich bearbeiten“: a name, what it is for, its colour, and whether everyone in the workspace
@@ -21,6 +26,7 @@ export function AreaDialog({
   onClose: () => void;
   onSaved: (area: CloudArea) => void;
 }) {
+  const switchId = useId();
   const formId = useId();
   const colorLabel = useId();
   // The workspace's own two keep their names and who sees them.
@@ -54,25 +60,20 @@ export function AreaDialog({
       <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
         {/* The workspace's own two: their names and who sees them stay. */}
         {!fixed && (
-          <TextField
-            label="Name"
-            placeholder="z. B. Vertrieb"
-            maxLength={60}
-            autoFocus
-            autoComplete="off"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
+          <TextField value={name} onChange={setName}>
+            <Label>Name</Label>
+            <Input placeholder="z. B. Vertrieb" maxLength={60} autoFocus autoComplete="off" />
+          </TextField>
         )}
-        <TextField
-          label="Wofür"
-          placeholder="z. B. Angebote, Pitches und Verträge"
-          maxLength={200}
-          autoFocus={fixed}
-          autoComplete="off"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
+        <TextField value={description} onChange={setDescription}>
+          <Label>Wofür</Label>
+          <Input
+            placeholder="z. B. Angebote, Pitches und Verträge"
+            maxLength={200}
+            autoFocus={fixed}
+            autoComplete="off"
+          />
+        </TextField>
         {/* The workspace's own shows the workspace's mark, not a colour. */}
         {!area.root && (
           <div className="flex flex-col gap-2">
@@ -87,12 +88,20 @@ export function AreaDialog({
           </div>
         )}
         {!fixed && (
-          <Toggle
-            checked={visibility === 'members'}
-            onChange={(only) => setVisibility(only ? 'members' : 'workspace')}
-            label="Nur für die Personen des Bereichs"
-            description="Aus: alle im Workspace sehen den Bereich. An: nur wer dazugehört und die Admins."
-          />
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor={switchId}>Nur für die Personen des Bereichs</FieldLabel>
+              <FieldDescription id={`${switchId}-description`}>
+                Aus: alle im Workspace sehen den Bereich. An: nur wer dazugehört und die Admins.
+              </FieldDescription>
+            </FieldContent>
+            <Switch
+              id={switchId}
+              isSelected={visibility === 'members'}
+              onChange={(only) => setVisibility(only ? 'members' : 'workspace')}
+              aria-describedby={`${switchId}-description`}
+            />
+          </Field>
         )}
       </form>
     </ConfirmDialog>

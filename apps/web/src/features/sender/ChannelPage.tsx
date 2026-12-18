@@ -43,7 +43,7 @@ import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaDot, CoverHead, useHeadCover } from '@/features/cloud';
 import { chatHead } from '@slider/shared/page';
 import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
-import { AvatarStack, ConfirmDialog, EmptyState, Menu, TextField, type MenuAction } from '@/ui';
+import { AvatarStack, ConfirmDialog, EmptyState, Menu, type MenuAction } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AddPeople } from './components/AddPeople';
@@ -64,6 +64,7 @@ import { useUnreadAction } from './hooks/useUnreadAction';
 import { useSender } from './hooks/useSender';
 import { PAGE_HEADER } from './lib/title';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
 function InlineField({
@@ -81,7 +82,7 @@ function InlineField({
 }) {
   const [text, setText] = useState(value);
   return (
-    <TextField
+    <Input
       aria-label={label}
       autoFocus
       value={text}
@@ -98,10 +99,7 @@ function InlineField({
           onDone(null);
         }
       }}
-      // No box of its own (shadcn's input bare): the header's words, typed into where they stand –
-      // their size from around it (`contents` passes it on) at every width.
-      className={cn('contents', className)}
-      inputClassName={cn(
+      className={cn(
         '-mx-1.5 h-auto w-full rounded-chip border-0 bg-hover px-1.5 py-0 text-[length:inherit] shadow-none focus-visible:ring-1 focus-visible:ring-focus md:text-[length:inherit] dark:bg-hover',
         className,
       )}

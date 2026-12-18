@@ -32,14 +32,12 @@ import {
 import {
   Badge,
   ConfirmDialog,
-  ErrorText,
   IconTile,
   ListRow,
   Menu,
   Notice,
   RowList,
   Subsection,
-  TextField,
   type ShowToast,
 } from '@/ui';
 import { GoogleMark } from '@/components/brand/google-mark';
@@ -48,6 +46,11 @@ import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { PasskeyMark } from '@/components/brand/passkey-mark';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 /** Groups of `/konto`'s "Anmeldung" card: connected logins and passkeys. */
 
@@ -100,16 +103,18 @@ export function NameField({ name }: { name: string }) {
         save();
       }}
     >
-      <TextField
-        label="Name"
-        value={draft}
-        maxLength={USER_NAME_MAX}
-        autoComplete="name"
-        error={!trimmed ? 'Der Name darf nicht leer sein.' : (error?.message ?? null)}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={save}
-        trailing={isPending ? <Spinner className="text-fg-subtle" /> : undefined}
-      />
+      <TextField value={draft} onChange={setDraft} isInvalid={!trimmed || !!error}>
+        <Label>Name</Label>
+        <InputGroup>
+          <InputGroupInput maxLength={USER_NAME_MAX} autoComplete="name" onBlur={save} />
+          <InputGroupAddon align="inline-end">
+            {isPending ? <Spinner className="text-fg-subtle" /> : undefined}
+          </InputGroupAddon>
+        </InputGroup>
+        <FieldError>
+          {!trimmed ? 'Der Name darf nicht leer sein.' : (error?.message ?? null)}
+        </FieldError>
+      </TextField>
     </form>
   );
 }
@@ -178,9 +183,7 @@ export function CloudLoginSection() {
           />
           {startCloud.isError && !choosing && (
             <li>
-              <ErrorText role="alert" size="xs">
-                {startCloud.error.message}
-              </ErrorText>
+              <FieldError className="text-xs">{startCloud.error.message}</FieldError>
             </li>
           )}
           {!account &&
@@ -191,16 +194,20 @@ export function CloudLoginSection() {
                   className="motion-pop flex flex-col gap-3 rounded-panel p-3 glass-control"
                 >
                   <TextField
-                    label={`Adresse des ${PRODUCT_COMPOUND}-Servers`}
-                    placeholder="office.firma.de"
-                    inputMode="url"
-                    autoComplete="url"
-                    autoFocus
                     value={typed}
-                    onChange={(event) => setTyped(event.target.value)}
-                    disabled={startOther.isPending}
-                    error={startOther.isError ? startOther.error.message : null}
-                  />
+                    onChange={setTyped}
+                    isDisabled={startOther.isPending}
+                    isInvalid={startOther.isError}
+                  >
+                    <Label>{`Adresse des ${PRODUCT_COMPOUND}-Servers`}</Label>
+                    <Input
+                      placeholder="office.firma.de"
+                      inputMode="url"
+                      autoComplete="url"
+                      autoFocus
+                    />
+                    <FieldError>{startOther.isError ? startOther.error.message : null}</FieldError>
+                  </TextField>
                   <div className="flex items-center gap-2">
                     <Button
                       type="submit"
@@ -490,14 +497,11 @@ function RenameDialog({ passkey, onClose }: { passkey: Passkey; onClose: () => v
           save();
         }}
       >
-        <TextField
-          label="Name"
-          value={name}
-          maxLength={60}
-          autoFocus
-          error={parsed.success ? null : 'Der Name darf nicht leer sein.'}
-          onChange={(event) => setName(event.target.value)}
-        />
+        <TextField value={name} onChange={setName} isInvalid={!parsed.success}>
+          <Label>Name</Label>
+          <Input maxLength={60} autoFocus />
+          <FieldError>{parsed.success ? null : 'Der Name darf nicht leer sein.'}</FieldError>
+        </TextField>
       </form>
     </ConfirmDialog>
   );

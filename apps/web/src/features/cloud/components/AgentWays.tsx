@@ -7,11 +7,12 @@ import {
 } from '@slider/shared';
 import { useInstructCloudAgent, useRememberCloudAgent } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { AutosizeTextarea, ConfirmDialog, ProgressBar } from '@/ui';
+import { ConfirmDialog, ProgressBar } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { Textarea } from '@/components/ui/textarea';
 
 const tokens = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -58,7 +59,9 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
             Anweisungen
           </label>
           <div className="field-well focus-field rounded-control px-3 py-2">
-            <AutosizeTextarea
+            <Textarea
+              autoResize
+              variant="bare"
               id={fieldId}
               maxLength={MAX_CLOUD_AGENT_INSTRUCTIONS}
               maxHeight={180}
@@ -211,7 +214,9 @@ function MemoryFile({
       {open &&
         (canWrite ? (
           <div className="field-well focus-field rounded-control px-3 py-2">
-            <AutosizeTextarea
+            <Textarea
+              autoResize
+              variant="bare"
               aria-label={fileName(file.path)}
               maxHeight={240}
               rows={3}

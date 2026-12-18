@@ -18,12 +18,13 @@ import { AudioPlayer } from './media/MediaPlayer';
 import { useActiveWorkspace } from '@/features/workspaces';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { ErrorText, PageStrip } from '@/ui';
+import { PageStrip } from '@/ui';
 import { Icon } from '@/components/icon';
 import type { Attachments, FieldAttachment } from './useAttachments';
 import { referenceRoute } from './useFileDrop';
 import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
+import { FieldError } from '@/components/ui/field';
 
 /** A file's chip symbol: a Cloud folder or file pointed to, else the clip. */
 const chipIcon = (one: Pick<Attachment, 'type' | 'nodeId'>) =>
@@ -170,11 +171,7 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
           {files.items.map(chip)}
         </ul>
       )}
-      {files.error && (
-        <ErrorText role="alert" size="xs">
-          {files.error}
-        </ErrorText>
-      )}
+      {files.error && <FieldError className="text-xs">{files.error}</FieldError>}
     </div>
   );
 }

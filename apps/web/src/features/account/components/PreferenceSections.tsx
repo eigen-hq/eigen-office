@@ -13,7 +13,10 @@ import { storeKeyHints, useKeyHints } from '@/lib/preferences/key-hints';
 import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
-import { ColorSwatches, Section, SegmentedControl, Toggle, type ShowToast } from '@/ui';
+import { Section, SegmentedControl, type ShowToast } from '@/ui';
+import { Switch } from '@/components/ui/switch';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { ColorSwatches } from '@/components/color-swatches';
 
 /** Sections of `/einstellungen`: your colour, how lists and pages show, where apps open. */
 
@@ -128,15 +131,23 @@ export function PageAlignChoice() {
 
 /** „⇧⌘F“ and the like beside a field or a button (`Kbd`): shown unless turned off here. */
 export function KeyHintsChoice() {
+  const switchId = useId();
   const on = useKeyHints();
   return (
-    <Toggle
-      className="pt-3"
-      label="Tastaturkürzel anzeigen"
-      description="Hinweise wie ⌘F oder ⇧⌘F neben Feldern und Knöpfen – in diesem Browser"
-      checked={on}
-      onChange={storeKeyHints}
-    />
+    <Field orientation="horizontal" className="pt-3">
+      <FieldContent>
+        <FieldLabel htmlFor={switchId}>Tastaturkürzel anzeigen</FieldLabel>
+        <FieldDescription id={`${switchId}-description`}>
+          Hinweise wie ⌘F oder ⇧⌘F neben Feldern und Knöpfen – in diesem Browser
+        </FieldDescription>
+      </FieldContent>
+      <Switch
+        id={switchId}
+        isSelected={on}
+        onChange={storeKeyHints}
+        aria-describedby={`${switchId}-description`}
+      />
+    </Field>
   );
 }
 

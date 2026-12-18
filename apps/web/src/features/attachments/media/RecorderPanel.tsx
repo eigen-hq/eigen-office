@@ -8,7 +8,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { ErrorText, Kbd, SegmentedControl, Spinner, type Segment } from '@/ui';
+import { Kbd, SegmentedControl, Spinner, type Segment } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AudioPlayer, VideoPlayer } from './MediaPlayer';
@@ -18,6 +18,7 @@ import { useRecorder, type Recording } from './useRecorder';
 import { VideoEditor, type SuggestedCut } from './VideoEditor';
 import { isModKey } from '@/lib/keyboard';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 interface RecorderPanelProps {
   kind: MediaKind;
@@ -261,9 +262,7 @@ function RecorderBody({
 
       {state.status === 'error' ? (
         <div className="flex items-start gap-2 rounded-control-sm bg-danger/10 px-3 py-2">
-          <ErrorText role="alert" size="xs" className="flex-1">
-            {state.message}
-          </ErrorText>
+          <FieldError className="text-xs flex-1">{state.message}</FieldError>
           <Button variant="ghost" onPress={reset}>
             Erneut
           </Button>

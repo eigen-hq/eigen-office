@@ -9,10 +9,11 @@ import {
 import { useDeleteCloudAgent, useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
 import { withCount } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { ConfirmDialog, ContextMenu, Menu, TextField, type MenuAction } from '@/ui';
+import { ConfirmDialog, ContextMenu, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { useAgentShare } from './AgentShare';
 import type { CloudPicks } from './CloudPage';
+import { Input } from '@/components/ui/input';
 
 /** Whether an agent has a menu at all: its owner names and shares it, they or an admin delete it. */
 export const hasAgentActions = (agent: CloudAgentSummary) => agent.mine || agent.canDelete;
@@ -223,7 +224,7 @@ export function AgentTitleInput({
     finish();
   };
   return (
-    <TextField
+    <Input
       ref={ref}
       value={title}
       onChange={(event) => setTitle(event.target.value)}
@@ -243,9 +244,11 @@ export function AgentTitleInput({
       onClick={(event) => event.stopPropagation()}
       maxLength={CLOUD_AGENT_TITLE_MAX}
       aria-label="Name des Agenten"
-      className={cn('-mx-1 w-full min-w-0', className)}
       // As tall as the name it stands in for: its font from the row.
-      inputClassName="h-auto px-1 py-0 text-[length:inherit] md:text-[length:inherit]"
+      className={cn(
+        cn('-mx-1 w-full min-w-0', className),
+        'h-auto px-1 py-0 text-[length:inherit] md:text-[length:inherit]',
+      )}
     />
   );
 }

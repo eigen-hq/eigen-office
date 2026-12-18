@@ -9,22 +9,15 @@ import {
   useUpdateCloudShare,
 } from '@/lib/api';
 import { formatDay } from '@/lib/format';
-import {
-  Avatar,
-  Dialog,
-  MenuItem,
-  PopoverPanel,
-  PopoverScope,
-  Select,
-  TextField,
-  usePopover,
-} from '@/ui';
+import { Avatar, Dialog, MenuItem, PopoverPanel, PopoverScope, Select, usePopover } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { FILE_KINDS } from '../lib/kinds';
 import { AreaAvatar } from './AreaDot';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -169,27 +162,31 @@ export function ShareDialog({
         {/* The field keeps the focus; Escape or a press beside it closes the names first. */}
         <PopoverScope popover={{ ...picker, isOpen: pickerOpen && candidates.length > 0 }}>
           <div ref={pickerRef} className="relative">
-            <TextField
-              aria-label="Person aus dem Workspace"
-              placeholder="Name oder E-Mail"
-              icon="personAdd"
-              autoFocus
-              autoComplete="off"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setPickerOpen(true);
-              }}
-              onFocus={() => setPickerOpen(true)}
-              onKeyDown={(event) => {
-                const first = candidates[0];
-                // Only for a name typed: Enter in the empty field shares with nobody.
-                if (event.key === 'Enter' && first && query.trim()) {
-                  event.preventDefault();
-                  share(first);
-                }
-              }}
-              trailing={
+            <InputGroup>
+              <InputGroupAddon>
+                <Icon name="personAdd" size={16} />
+              </InputGroupAddon>
+              <InputGroupInput
+                aria-label="Person aus dem Workspace"
+                placeholder="Name oder E-Mail"
+                autoFocus
+                autoComplete="off"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPickerOpen(true);
+                }}
+                onFocus={() => setPickerOpen(true)}
+                onKeyDown={(event) => {
+                  const first = candidates[0];
+                  // Only for a name typed: Enter in the empty field shares with nobody.
+                  if (event.key === 'Enter' && first && query.trim()) {
+                    event.preventDefault();
+                    share(first);
+                  }
+                }}
+              />
+              <InputGroupAddon align="inline-end">
                 <Select
                   aria-label="Was die Person darf"
                   size="sm"
@@ -197,8 +194,8 @@ export function ShareDialog({
                   onChange={setRole}
                   options={ROLES}
                 />
-              }
-            />
+              </InputGroupAddon>
+            </InputGroup>
             {pickerOpen && candidates.length > 0 && (
               <PopoverPanel id={pickerId} padding="sm" className="w-full" offset="sm">
                 <ul className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
@@ -314,13 +311,14 @@ export function ShareDialog({
               </div>
             )}
             {link?.url && shownLink && (
-              <TextField
-                aria-label="Link"
-                readOnly
-                value={link.url}
-                onFocus={(event) => event.currentTarget.select()}
-                className="pl-11"
-              />
+              <div className="pl-11">
+                <Input
+                  aria-label="Link"
+                  readOnly
+                  value={link.url}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              </div>
             )}
             {link && (
               <div className="flex items-center justify-between gap-2 pl-11">

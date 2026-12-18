@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { emailDomain, isCompanyDomain, workspaceNameSchema, type Workspace } from '@slider/shared';
 import { useRenameWorkspace, useSetWorkspaceDomain } from '@/lib/api';
-import { Dialog, TextField } from '@/ui';
+import { Dialog } from '@/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * Right after sign-up (BER-148): the workspace Slider founded for a company address – is it
@@ -35,13 +39,11 @@ export function AudienceDialog({ workspace, email }: { workspace: Workspace; ema
       description="Wir haben dir einen Workspace angelegt. Das kannst du später in den Einstellungen ändern."
     >
       <div className="flex flex-col gap-4">
-        <TextField
-          label="Name"
-          value={name}
-          maxLength={80}
-          error={parsed.success ? null : 'Der Name darf nicht leer sein.'}
-          onChange={(event) => setName(event.target.value)}
-        />
+        <TextField value={name} onChange={setName} isInvalid={!parsed.success}>
+          <Label>Name</Label>
+          <Input maxLength={80} />
+          <FieldError>{parsed.success ? null : 'Der Name darf nicht leer sein.'}</FieldError>
+        </TextField>
         <div className="flex flex-col gap-2">
           <Choice
             icon="person"

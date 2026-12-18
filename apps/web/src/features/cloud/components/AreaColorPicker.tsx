@@ -8,11 +8,11 @@ import {
 } from '@slider/shared';
 import { ACCENT_COLOR_NAMES, onAccentClass } from '@/lib/accent';
 import { cn } from '@/lib/utils';
-import { ColorMixer } from '@/ui';
 import { Icon } from '@/components/icon';
 import { usePickAgain } from '@/hooks/use-pick-again';
 import { areaColor } from './AreaDot';
 import { Button } from '@/components/ui/button';
+import { ColorMixer } from '@/components/color-mixer';
 
 /** The colours on offer: the brand's four (`BRAND_COLORS`), then one's own. */
 export const AREA_COLORS: readonly { color: CloudAreaColor; name: string }[] = BRAND_COLORS.map(

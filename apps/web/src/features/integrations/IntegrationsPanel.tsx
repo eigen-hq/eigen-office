@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import {
   CALL_MODELS,
   DEFAULT_AI_NAME,
@@ -16,16 +16,7 @@ import {
   type Integrations,
 } from '@slider/shared';
 import { useIntegrations, useUpdateWorkspaceAi } from '@/lib/api';
-import {
-  ErrorText,
-  LoadingState,
-  Notice,
-  Section,
-  Select,
-  TextField,
-  Toggle,
-  type ShowToast,
-} from '@/ui';
+import { LoadingState, Notice, Section, Select, type ShowToast } from '@/ui';
 import { Icon } from '@/components/icon';
 import { AppModelsOverview } from './components/AppModels';
 import { AI_MODEL_ROLES } from './lib/ai-models';
@@ -43,6 +34,17 @@ import {
 } from './lib/providers';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  FieldError,
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Switch } from '@/components/ui/switch';
 
 /** Kinds that work without a key of their own – the form does not open by itself for them. */
 const OPTIONAL: ReadonlySet<IntegrationKind> = new Set(['voice', 'live']);
@@ -65,7 +67,7 @@ export function IntegrationsPanel({
   onNotify: ShowToast;
 }) {
   const integrations = useIntegrations(workspaceId);
-  if (integrations.isError) return <ErrorText>{integrations.error.message}</ErrorText>;
+  if (integrations.isError) return <FieldError>{integrations.error.message}</FieldError>;
   if (!integrations.data) return <LoadingState padding="lg" />;
   const { areas, aiName, callNotes, callModel, platform } = integrations.data;
   const hearsCalls = hearsCallsOf(integrations.data);
@@ -331,27 +333,36 @@ function CallNotesToggle({
   on: boolean;
   onNotify: ShowToast;
 }) {
+  const switchId = useId();
   const [on, setOn] = useState(saved);
   const update = useUpdateWorkspaceAi(workspaceId);
   return (
-    <Toggle
-      checked={on}
-      icon="autoAwesome"
-      label="Ein Agent schreibt in Anrufen mit"
-      description="Alle im Anruf sehen es an einem Zeichen. Gilt ab dem nächsten Anruf."
-      onChange={(next) => {
-        setOn(next);
-        update.mutate(
-          { callNotes: next },
-          {
-            onError: (error) => {
-              setOn(!next);
-              onNotify(error.message, 'danger');
+    <Field orientation="horizontal">
+      <Icon name="autoAwesome" size={20} className="shrink-0 text-muted-foreground" />
+      <FieldContent>
+        <FieldLabel htmlFor={switchId}>Ein Agent schreibt in Anrufen mit</FieldLabel>
+        <FieldDescription id={`${switchId}-description`}>
+          Alle im Anruf sehen es an einem Zeichen. Gilt ab dem nächsten Anruf.
+        </FieldDescription>
+      </FieldContent>
+      <Switch
+        id={switchId}
+        isSelected={on}
+        onChange={(next) => {
+          setOn(next);
+          update.mutate(
+            { callNotes: next },
+            {
+              onError: (error) => {
+                setOn(!next);
+                onNotify(error.message, 'danger');
+              },
             },
-          },
-        );
-      }}
-    />
+          );
+        }}
+        aria-describedby={`${switchId}-description`}
+      />
+    </Field>
   );
 }
 
@@ -434,14 +445,15 @@ function NameForm({
       }}
     >
       <TextField
-        label="Name"
         value={name}
-        maxLength={MAX_AI_NAME_LENGTH}
-        placeholder={DEFAULT_AI_NAME}
-        error={parsed.success ? null : parsed.error.issues[0]?.message}
-        onChange={(event) => setName(event.target.value)}
+        onChange={setName}
+        isInvalid={!parsed.success}
         className="min-w-0 flex-1"
-      />
+      >
+        <Label>Name</Label>
+        <Input maxLength={MAX_AI_NAME_LENGTH} placeholder={DEFAULT_AI_NAME} />
+        <FieldError>{parsed.success ? null : parsed.error.issues[0]?.message}</FieldError>
+      </TextField>
       <Button
         type="submit"
         size="lg"

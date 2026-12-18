@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { SERVER_PROVIDER, defaultQuickModel, type IntegrationKey } from '@slider/shared';
 import { useIntegrationModels, useRemoveIntegrationKey, useUpdateIntegrationKey } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { Badge, ConfirmDialog, ErrorText, Notice, Select, type ShowToast } from '@/ui';
+import { Badge, ConfirmDialog, Notice, Select, type ShowToast } from '@/ui';
 import { serviceName } from '../lib/providers';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { AppModels } from './AppModels';
@@ -12,6 +12,7 @@ import { RoleModelSelect } from './RoleModelSelect';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * One stored key: its service, model and state – set active (or no longer use it), another
@@ -162,9 +163,9 @@ export function KeyRow({
           </ModelLine>
         )}
       </ModelsBox>
-      {update.error && <ErrorText>{update.error.message}</ErrorText>}
+      {update.error && <FieldError>{update.error.message}</FieldError>}
       {models.isError && !key.error && (
-        <ErrorText>Die Modelle ließen sich nicht laden: {models.error.message}</ErrorText>
+        <FieldError>Die Modelle ließen sich nicht laden: {models.error.message}</FieldError>
       )}
       {key.error && (
         <Notice tone="warning" variant="plain" size="sm" title={`${name} nimmt keine Aufträge an`}>

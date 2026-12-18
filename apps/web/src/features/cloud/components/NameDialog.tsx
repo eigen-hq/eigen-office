@@ -1,7 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { cloudNameSchema } from '@slider/shared';
-import { ConfirmDialog, TextField } from '@/ui';
+import { ConfirmDialog } from '@/ui';
 import type { IconName } from '@/components/icon';
+import { TextField } from '@/components/ui/text-field';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { FieldError } from '@/components/ui/field';
+import { Icon } from '@/components/icon';
 
 /**
  * A version's name: one name field. (Files and folders are named where they stand,
@@ -58,18 +62,26 @@ export function NameDialog({
     >
       <form id={formId} onSubmit={submit}>
         <TextField
-          ref={field}
           aria-label={label}
-          placeholder={placeholder}
-          icon={icon}
-          maxLength={200}
-          autoFocus
-          autoComplete="off"
-          spellCheck={false}
           value={name}
-          error={problem ?? error}
-          onChange={(event) => setName(event.target.value)}
-        />
+          onChange={setName}
+          isInvalid={!!(problem ?? error)}
+        >
+          <InputGroup>
+            <InputGroupAddon>
+              <Icon name={icon} size={16} />
+            </InputGroupAddon>
+            <InputGroupInput
+              ref={field}
+              placeholder={placeholder}
+              maxLength={200}
+              autoFocus
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </InputGroup>
+          <FieldError>{problem ?? error}</FieldError>
+        </TextField>
       </form>
     </ConfirmDialog>
   );

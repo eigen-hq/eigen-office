@@ -5,9 +5,13 @@ import { ApiError } from '@/lib/api-client';
 import { DELETION_RULES } from '../deletion-rules';
 import { successorsComplete } from '../successors';
 import { SuccessorPicker } from './SuccessorPicker';
-import { ConfirmDialog, Section, TextField } from '@/ui';
+import { ConfirmDialog, Section } from '@/ui';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * Data rights (BER-145, DSGVO Art. 15/17/20): a copy of everything stored about you, and deleting
@@ -89,14 +93,11 @@ function DeleteOwnAccountDialog({ email, onClose }: { email: string; onClose: ()
         {choices.data && (
           <SuccessorPicker choices={choices.data} value={successors} onChange={setSuccessors} />
         )}
-        <TextField
-          label="E-Mail-Adresse"
-          type="email"
-          autoComplete="off"
-          value={typed}
-          autoFocus
-          onChange={(event) => setTyped(event.target.value)}
-        />
+        <TextField value={typed} onChange={setTyped}>
+          <Label>E-Mail-Adresse</Label>
+          <Input type="email" autoComplete="off" autoFocus />
+          <FieldError />
+        </TextField>
         {reauth && (
           <Button
             type="button"

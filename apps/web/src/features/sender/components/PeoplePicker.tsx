@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { searchFold, type AccountAuthor } from '@slider/shared';
-import { Avatar, TextField } from '@/ui';
+import { Avatar } from '@/ui';
 import { Autocomplete, ListBox, ListBoxItem } from '@/ui/ListBox';
+import { TextField } from '@/components/ui/text-field';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Icon } from '@/components/icon';
 
 /**
  * The workspace's people to pick from, typed into where they stand: a field filters them, a
@@ -31,22 +34,27 @@ export function PeoplePicker({
   return (
     <div className="flex min-h-0 flex-col gap-2">
       <Autocomplete inputValue={query} onInputChange={setQuery}>
-        <TextField
-          aria-label="Personen suchen"
-          icon="search"
-          placeholder="Name"
-          autoFocus={autoFocus}
-          onKeyDownCapture={(event) => {
-            if (event.key === 'Escape') onEscape?.();
-          }}
-          onKeyDown={(event) => {
-            // Moved to one (↑ ↓, or typed): the Autocomplete took it already.
-            if (event.key !== 'Enter' || event.defaultPrevented) return;
-            event.preventDefault();
-            const first = shown[0];
-            if (first) onPick(first);
-          }}
-        />
+        <TextField aria-label="Personen suchen">
+          <InputGroup>
+            <InputGroupAddon>
+              <Icon name="search" size={16} />
+            </InputGroupAddon>
+            <InputGroupInput
+              placeholder="Name"
+              autoFocus={autoFocus}
+              onKeyDownCapture={(event) => {
+                if (event.key === 'Escape') onEscape?.();
+              }}
+              onKeyDown={(event) => {
+                // Moved to one (↑ ↓, or typed): the Autocomplete took it already.
+                if (event.key !== 'Enter' || event.defaultPrevented) return;
+                event.preventDefault();
+                const first = shown[0];
+                if (first) onPick(first);
+              }}
+            />
+          </InputGroup>
+        </TextField>
         <ListBox
           aria-label="Personen"
           items={shown}

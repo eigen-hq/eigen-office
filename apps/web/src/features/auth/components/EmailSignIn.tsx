@@ -3,13 +3,17 @@ import { createPortal } from 'react-dom';
 import { confirmEmailCode, discoverSso, startEmailLogin } from '@/lib/api';
 import { ApiError, signedInAnew } from '@/lib/api-client';
 import { useOnPageRestore } from '@/lib/page-restore';
-import { ErrorText, Notice, TextField } from '@/ui';
+import { Notice } from '@/ui';
 import { Icon } from '@/components/icon';
 import { loadPage } from '../lib/load-page';
 import { providerLoginUrl } from '../lib/return-to';
 import { EmailWelcome } from './EmailWelcome';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 /**
  * The address field of the login page. With login links (`links`, BER-168) it is always there –
@@ -99,17 +103,21 @@ export function EmailSignIn({
         <form onSubmit={signInByCode} className="flex items-start gap-2 text-left">
           <TextField
             aria-label="Code aus der Mail"
-            placeholder="Code aus der Mail"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={7}
-            size="lg"
-            className="flex-1"
             value={code}
-            onChange={(event) => setCode(event.target.value)}
-            disabled={checking}
-            error={codeError}
-          />
+            onChange={setCode}
+            isDisabled={checking}
+            isInvalid={!!codeError}
+            className="flex-1"
+          >
+            <Input
+              placeholder="Code aus der Mail"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={7}
+              className="h-9"
+            />
+            <FieldError>{codeError}</FieldError>
+          </TextField>
           <Button
             type="submit"
             size="xl"
@@ -129,11 +137,7 @@ export function EmailSignIn({
             Andere Adresse
           </Button>
         </div>
-        {error && (
-          <ErrorText role="alert" size="xs">
-            {error}
-          </ErrorText>
-        )}
+        {error && <FieldError className="text-xs">{error}</FieldError>}
       </div>
     );
   }
@@ -154,16 +158,15 @@ export function EmailSignIn({
 
   const field = (
     <TextField
-      label={links ? 'E-Mail-Adresse' : 'Deine Firmen-Adresse'}
-      type="email"
-      placeholder="name@firma.de"
-      autoComplete="email"
-      autoFocus={!links}
       value={email}
-      onChange={(event) => setEmail(event.target.value)}
-      disabled={busy}
-      error={error}
-    />
+      onChange={setEmail}
+      isDisabled={busy}
+      isInvalid={error ? true : undefined}
+    >
+      <Label>{links ? 'E-Mail-Adresse' : 'Deine Firmen-Adresse'}</Label>
+      <Input type="email" placeholder="name@firma.de" autoComplete="email" autoFocus={!links} />
+      <FieldError>{error}</FieldError>
+    </TextField>
   );
 
   if (links) {

@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { TextField } from '@/ui';
 import { parseInviteToken } from '../lib/invites';
 import { Button } from '@/components/ui/button';
+import { TextField } from '@/components/ui/text-field';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { FieldError } from '@/components/ui/field';
+import { Icon } from '@/components/icon';
 
 /** Paste an invite link or code → the `/join/:token` page with its preview and "Beitreten". */
 export function JoinByCodeForm({ onJoin }: { onJoin: (token: string) => void }) {
@@ -25,15 +28,19 @@ export function JoinByCodeForm({ onJoin }: { onJoin: (token: string) => void }) 
     >
       <TextField
         aria-label="Einladungslink oder Code"
-        icon="link"
-        size="lg"
-        placeholder="Einladungslink oder Code"
-        autoComplete="off"
         value={value}
-        error={error}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={setValue}
+        isInvalid={!!error}
         className="min-w-0 flex-1"
-      />
+      >
+        <InputGroup className="h-9">
+          <InputGroupAddon>
+            <Icon name="link" size={16} />
+          </InputGroupAddon>
+          <InputGroupInput placeholder="Einladungslink oder Code" autoComplete="off" />
+        </InputGroup>
+        <FieldError>{error}</FieldError>
+      </TextField>
       <Button type="submit" size="xl" variant="outline" isDisabled={value.trim() === ''}>
         Beitreten
       </Button>

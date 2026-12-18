@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { MAX_SENDER_NAME, type AccountAuthor } from '@slider/shared';
 import { useCreateSenderGroup, useOpenSenderDirect } from '@/lib/api';
 import { canCreateDecks } from '@/features/workspaces';
-import { Avatar, SegmentedControl, TextField } from '@/ui';
+import { Avatar, SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import type { IconName } from '@/components/icon';
 import { useSender, type ChannelPlace } from '../hooks/useSender';
@@ -14,6 +14,9 @@ import { NewAgent } from './NewAgent';
 import { PeoplePicker } from './PeoplePicker';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 /** A form under the page's choice: what it is says the choice above, nothing more. */
 function Frame({ label, children }: { label: string; children: ReactNode }) {
@@ -91,13 +94,13 @@ function NewDirect() {
           onEscape={() => void navigate(-1)}
         />
         {picked.length > 1 && (
-          <TextField
-            label="Name"
-            placeholder={picked.map((person) => person.name.split(/\s+/)[0]).join(', ')}
-            maxLength={MAX_SENDER_NAME}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
+          <TextField value={name} onChange={setName}>
+            <Label>Name</Label>
+            <Input
+              placeholder={picked.map((person) => person.name.split(/\s+/)[0]).join(', ')}
+              maxLength={MAX_SENDER_NAME}
+            />
+          </TextField>
         )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onPress={() => void navigate(-1)} size="lg">

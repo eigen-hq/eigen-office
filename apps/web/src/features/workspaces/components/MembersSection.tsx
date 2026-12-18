@@ -7,7 +7,6 @@ import {
   Avatar,
   Badge,
   ConfirmDialog,
-  ErrorText,
   ListRow,
   LoadingState,
   RowList,
@@ -29,6 +28,7 @@ import { INVITE_SECTION_ID } from '../lib/invites';
 import { InviteForm, InviteList } from './Invites';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
+import { FieldError } from '@/components/ui/field';
 
 /** Members with their roles; admins invite (first row), change roles and remove people. */
 export function MembersSection({
@@ -65,7 +65,7 @@ export function MembersSection({
       {members.isPending ? (
         <LoadingState />
       ) : members.isLoadingError ? (
-        <ErrorText>{members.error.message}</ErrorText>
+        <FieldError>{members.error.message}</FieldError>
       ) : (
         <RowList variant="hover">
           {list.map((member) => (

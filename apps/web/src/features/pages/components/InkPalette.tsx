@@ -4,7 +4,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
-import { ColorSwatches, SegmentedControl, Toolbar, ToolbarDivider } from '@/ui';
+import { SegmentedControl, Toolbar, ToolbarDivider } from '@/ui';
 import { cn } from '@/lib/utils';
 import { type IconName, Icon } from '@/components/icon';
 import { parseInk, strokeKey, type InkColor, type InkStroke } from '../lib/ink';
@@ -22,6 +22,7 @@ import {
 } from '../lib/pen';
 import { usePageHost } from './PageHost';
 import { Button } from '@/components/ui/button';
+import { ColorSwatches } from '@/components/color-swatches';
 
 /*
  * The tools of a page, always there for who may change it – first in the row under its title (as

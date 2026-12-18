@@ -1,6 +1,9 @@
+import { useId } from 'react';
 import { askToNotify, NOTIFY_ABOUT as ABOUT, useNotifyPrefs } from '@/lib/notify-prefs';
-import { Section, Toggle } from '@/ui';
+import { Section } from '@/ui';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 
 /**
  * Sender's notifications in `/einstellungen`: allow them (browsers ask only at a click), silence
@@ -8,6 +11,8 @@ import { Button } from '@/components/ui/button';
  * browser's to lift – it says where.
  */
 export function NotifyPreferences() {
+  const switchId = useId();
+  const switchId2 = useId();
   const { state, later, muted, setLater, setMuted } = useNotifyPrefs();
   return (
     <Section
@@ -18,13 +23,21 @@ export function NotifyPreferences() {
     >
       <div className="flex flex-col divide-y divide-hairline">
         {state === 'on' && (
-          <Toggle
-            className="pb-3"
-            label="Am Computer melden"
-            description="Nachrichten aus anderen Chats als dem offenen, Erwähnungen und Anrufe; Nachrichten auch, wenn Sender geschlossen ist"
-            checked={!muted}
-            onChange={(on) => setMuted(!on)}
-          />
+          <Field orientation="horizontal" className="pb-3">
+            <FieldContent>
+              <FieldLabel htmlFor={switchId}>Am Computer melden</FieldLabel>
+              <FieldDescription id={`${switchId}-description`}>
+                Nachrichten aus anderen Chats als dem offenen, Erwähnungen und Anrufe; Nachrichten
+                auch, wenn Sender geschlossen ist
+              </FieldDescription>
+            </FieldContent>
+            <Switch
+              id={switchId}
+              isSelected={!muted}
+              onChange={(on) => setMuted(!on)}
+              aria-describedby={`${switchId}-description`}
+            />
+          </Field>
         )}
         {state === 'ask' && (
           <>
@@ -37,13 +50,20 @@ export function NotifyPreferences() {
               </span>
               <Button onPress={() => void askToNotify()}>Einschalten</Button>
             </div>
-            <Toggle
-              className="pt-3"
-              label="Im Kontomenü anbieten"
-              description="„Nichts verpassen“ im Kontomenü, bis du es einschaltest"
-              checked={!later}
-              onChange={(on) => setLater(!on)}
-            />
+            <Field orientation="horizontal" className="pt-3">
+              <FieldContent>
+                <FieldLabel htmlFor={switchId2}>Im Kontomenü anbieten</FieldLabel>
+                <FieldDescription id={`${switchId2}-description`}>
+                  „Nichts verpassen“ im Kontomenü, bis du es einschaltest
+                </FieldDescription>
+              </FieldContent>
+              <Switch
+                id={switchId2}
+                isSelected={!later}
+                onChange={(on) => setLater(!on)}
+                aria-describedby={`${switchId2}-description`}
+              />
+            </Field>
           </>
         )}
         {state === 'off' && (

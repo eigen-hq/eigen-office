@@ -1,9 +1,10 @@
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import type { MailPerson } from '@slider/shared';
 import { cn } from '@/lib/utils';
-import { TextField } from '@/ui';
 import { Autocomplete, ListBox, ListBoxItem, Tag, TagGroup } from '@/ui/ListBox';
 import { addressesFitting, addressesIn, MAIL_ADDRESS } from '../../lib/mail-address';
+import { TextField } from '@/components/ui/text-field';
+import { Input } from '@/components/ui/input';
 
 /** Without twice the same address (as typed, case aside). */
 const withoutTwice = (addresses: string[]) => {
@@ -167,26 +168,24 @@ export function AddressField({
           setDismissed(false);
         }}
       >
-        <TextField
-          ref={inputRef}
-          id={id}
-          aria-label={label}
-          type="text"
-          inputMode="email"
-          autoComplete="email"
-          spellCheck={false}
-          autoFocus={autoFocus}
-          placeholder={value.length === 0 ? placeholder : undefined}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
-          maxLength={1000}
-          onKeyDownCapture={onKey}
-          onPaste={onPaste}
-          onBlur={() => close()}
-          // In the row of chips as the words of a line (shadcn's input bare).
-          className="contents"
-          inputClassName="h-7 w-auto min-w-24 flex-1 rounded-none border-0 bg-transparent px-0 py-0 text-body text-fg shadow-none outline-none placeholder:text-fg-subtle focus-visible:ring-0 aria-invalid:ring-0 md:text-body dark:bg-transparent"
-        />
+        {/* In the row of chips as the words of a line (shadcn's input bare). */}
+        <TextField id={id} aria-label={label} aria-describedby={describedBy} className="contents">
+          <Input
+            ref={inputRef}
+            type="text"
+            inputMode="email"
+            autoComplete="email"
+            spellCheck={false}
+            autoFocus={autoFocus}
+            placeholder={value.length === 0 ? placeholder : undefined}
+            aria-invalid={invalid || undefined}
+            maxLength={1000}
+            onKeyDownCapture={onKey}
+            onPaste={onPaste}
+            onBlur={() => close()}
+            className="h-7 w-auto min-w-24 flex-1 rounded-none border-0 bg-transparent px-0 py-0 text-body text-fg shadow-none outline-none placeholder:text-fg-subtle focus-visible:ring-0 aria-invalid:ring-0 md:text-body dark:bg-transparent"
+          />
+        </TextField>
         {fitting.length > 0 && (
           <ListBox
             ref={listRef}

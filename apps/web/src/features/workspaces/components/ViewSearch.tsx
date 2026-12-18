@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Kbd, Spinner, TextField } from '@/ui';
+import { Kbd, Spinner } from '@/ui';
 import { searchKeyLabel } from '@/lib/platform';
 import { useSearchShortcut } from '../hooks/useSearchShortcut';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 
 interface ViewSearchProps {
   /** "Präsentationen durchsuchen" – the field's name, and its placeholder (with "…"). */
@@ -81,34 +82,39 @@ export function ViewSearch({
         className,
       )}
     >
-      <TextField
-        ref={inputRef}
-        type="search"
-        icon="search"
-        aria-label={label}
-        placeholder={content && contentPlaceholder ? contentPlaceholder : `${label}…`}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
+      <InputGroup
         // Only the magnifier, folded and open: no glass, no ring – the caret and the text say it is
         // on. Folded, the input lies over the whole field: a click anywhere on it opens it.
-        fieldClassName={cn(
+        className={cn(
           'relative overflow-hidden bg-transparent! shadow-none! [backdrop-filter:none]!',
           !open && 'sm:cursor-pointer sm:px-2',
         )}
-        inputClassName={cn(!open && 'sm:absolute sm:inset-0 sm:cursor-pointer sm:opacity-0')}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && value !== '') {
-            event.preventDefault();
-            onChange('');
-          } else if (event.key === 'Escape') {
-            event.preventDefault();
-            inputRef.current?.blur();
-          } else if (event.key === 'Enter' && onStep && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            onStep(event.shiftKey);
-          }
-        }}
-        trailing={
+      >
+        <InputGroupAddon>
+          <Icon name="search" size={16} />
+        </InputGroupAddon>
+        <InputGroupInput
+          ref={inputRef}
+          type="search"
+          aria-label={label}
+          placeholder={content && contentPlaceholder ? contentPlaceholder : `${label}…`}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && value !== '') {
+              event.preventDefault();
+              onChange('');
+            } else if (event.key === 'Escape') {
+              event.preventDefault();
+              inputRef.current?.blur();
+            } else if (event.key === 'Enter' && onStep && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              onStep(event.shiftKey);
+            }
+          }}
+          className={cn(!open && 'sm:absolute sm:inset-0 sm:cursor-pointer sm:opacity-0')}
+        />
+        <InputGroupAddon align="inline-end">
           <span className={cn('flex items-center gap-1.5', !open && 'sm:hidden')}>
             {searching ? (
               <Spinner size={16} className="text-fg-subtle" label="Sucht in den Inhalten" />
@@ -136,8 +142,8 @@ export function ViewSearch({
               </Button>
             )}
           </span>
-        }
-      />
+        </InputGroupAddon>
+      </InputGroup>
     </search>
   );
 }

@@ -1,4 +1,6 @@
-import { Calendar, MenuDivider, MenuItem } from '@/ui';
+import { MenuDivider, MenuItem } from '@/ui';
+import { Calendar } from '@/components/ui/calendar';
+import { dayValue } from '@/lib/date-values';
 import { iso, plus, todayNoon } from '../calendar/days';
 
 const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
@@ -36,7 +38,11 @@ export function DueCalendar({
       ))}
       {value && <MenuItem onClick={() => onPick(null)}>Kein Datum</MenuItem>}
       <MenuDivider />
-      <Calendar value={value} onPick={onPick} />
+      <Calendar
+        value={dayValue(value)}
+        onChange={(day) => onPick(day.toString())}
+        className="mx-auto bg-transparent"
+      />
     </>
   );
 }

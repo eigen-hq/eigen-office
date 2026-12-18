@@ -32,18 +32,7 @@ import { isModEnter, isModKey } from '@/lib/keyboard';
 import { useTallField } from '@/lib/useTallField';
 import { useTypeInto } from '@/lib/useTypeInto';
 import { isApplePlatform } from '@/lib/platform';
-import {
-  AutosizeTextarea,
-  Avatar,
-  ContextMenu,
-  DatePicker,
-  Divider,
-  FloatingPanel,
-  Menu,
-  Spinner,
-  TimeField,
-  type MenuAction,
-} from '@/ui';
+import { Avatar, ContextMenu, Divider, FloatingPanel, Menu, Spinner, type MenuAction } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
@@ -58,6 +47,10 @@ import { RichField } from './LazyRichField';
 import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
+import { Textarea } from '@/components/ui/textarea';
+import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
+import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
+import { dayValue, hhmm, timeValue } from '@/lib/date-values';
 const SUGGESTIONS = 8;
 
 /**
@@ -655,19 +648,30 @@ export function Composer({
           <DatePicker
             aria-label="Tag"
             autoFocus
-            required
-            min={dayInput(new Date())}
-            value={picking.day}
-            onChange={(day) => pickTime({ ...picking, day })}
+            isRequired
+            minValue={dayValue(dayInput(new Date()))}
+            value={dayValue(picking.day)}
+            onChange={(day) => pickTime({ ...picking, day: day ? day.toString() : '' })}
             className="w-40"
-          />
+          >
+            <DateFieldGroup className="h-9 pr-1">
+              <DateInput />
+              <DatePickerButton />
+            </DateFieldGroup>
+            <DatePickerContent />
+          </DatePicker>
           <TimeField
             aria-label="Uhrzeit"
-            required
-            value={picking.time}
-            onChange={(time) => pickTime({ ...picking, time })}
+            isRequired
+            hourCycle={24}
+            value={timeValue(picking.time)}
+            onChange={(time) => pickTime({ ...picking, time: time ? hhmm(time) : '' })}
             className="w-20"
-          />
+          >
+            <DateFieldGroup className="h-9">
+              <DateInput />
+            </DateFieldGroup>
+          </TimeField>
           <Button
             isDisabled={!pickedLate || !canSend}
             title={pickedAt && !pickedLate ? 'Dieser Zeitpunkt ist schon vorbei.' : undefined}
@@ -881,7 +885,10 @@ export function Composer({
                       )}
                     />
                   ) : (
-                    <AutosizeTextarea
+                    <Textarea
+                      autoResize
+                      variant="bare"
+                      rows={1}
                       ref={mergeRefs<HTMLTextAreaElement>(fieldRef, suggest.ref)}
                       aria-label="Nachricht"
                       role="combobox"
