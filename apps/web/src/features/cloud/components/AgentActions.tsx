@@ -135,7 +135,7 @@ export function useAgentPicks(agents: readonly CloudAgentSummary[]): {
           },
         ];
       },
-      // As for presentations: ⌫ only when all of them are one's to delete.
+      // As for files: ⌫ only when all of them are one's to delete.
       remove: (ids) => {
         const picked = pickedOf(ids);
         return picked.length > 0 && picked.every((agent) => agent.canDelete)
@@ -186,7 +186,7 @@ export function useDeleteAgentAction({
 }
 
 /**
- * „Umbenennen“ in place, as a presentation's title does it: the name itself turns into a field.
+ * „Umbenennen“ in place, as a file's name does it: the name itself turns into a field.
  * Enter or leaving the field saves, Escape cancels; an empty or unchanged name just ends the edit.
  * The lists and its page show the new name at once; a refusal toasts and the old one is back.
  */
@@ -255,7 +255,7 @@ export function AgentTitleInput({
 }
 
 /**
- * The ⋯ menu of an agent's tile or row, as a presentation's (`DeckActions`): „Umbenennen“ and who
+ * The ⋯ menu of an agent's tile or row: „Umbenennen“ and who
  * sees it, for its owner, and „Löschen“ for who may. The same actions open at `contextAt` for a right click.
  * Nothing for who can do neither – the list it stands in says whose it is.
  */

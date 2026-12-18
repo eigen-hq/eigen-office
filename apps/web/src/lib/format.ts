@@ -40,7 +40,7 @@ export function pluralize(count: number, singular: string, plural: string): stri
 
 /**
  * An action on several selected items that applies to only some of them: „Archivieren (2)“ –
- * decks, comments alike.
+ * agents, to-dos alike.
  */
 export const withCount = (label: string, count: number, selected: number) =>
   count > 0 && count < selected ? `${label} (${count})` : label;

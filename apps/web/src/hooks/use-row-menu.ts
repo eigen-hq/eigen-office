@@ -17,7 +17,7 @@ const LONG_PRESS_MS = 500;
 const LONG_PRESS_SLOP = 10;
 
 /**
- * A row's menu at the pointer (`ContextMenu`), as a presentation's: a right click (Shift + right
+ * A row's menu at the pointer (`ContextMenu`): a right click (Shift + right
  * click keeps the browser's own – open in a new tab), Shift+F10 or the menu key (under the row),
  * a long press on touch – which does not also open the row. Spread `props` on the row's link.
  */

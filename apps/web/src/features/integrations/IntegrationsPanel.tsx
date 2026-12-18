@@ -500,7 +500,7 @@ function CallModelSelect({
   );
 }
 
-/** What the AI is called in comments and beside the people in a deck; empty gives back `KI`. */
+/** What the AI is called in chats and comments; empty gives back `KI`. */
 function NameForm({
   workspaceId,
   name: saved,

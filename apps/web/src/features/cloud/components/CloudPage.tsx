@@ -308,8 +308,8 @@ function usePickedBar({
 
 /**
  * One page of Cloud: its header, and around its list everything lists share – picking several
- * (⌘/Shift-click, ⌘A, a dragged box) with their actions in the toolbar's place (as Slider's
- * presentations: nothing lies over the list), ⌫ to delete,
+ * (⌘/Shift-click, ⌘A, a dragged box) with their actions in the toolbar's place (nothing lies
+ * over the list), ⌫ to delete,
  * a right click on empty space, and files dragged in from the desktop.
  */
 /**
@@ -523,7 +523,7 @@ export function CloudPage({
       // As the menu: only when every one of them is the caller's to delete.
       if (!ui.actionsFor(selected).some((action) => action.tone === 'danger')) return;
       event.preventDefault();
-      // Asked first; the picks stay on „Abbrechen“ and leave with what goes, as over Slider's.
+      // Asked first; the picks stay on „Abbrechen“ and leave with what goes.
       if (selected[0]?.deleted) ui.purge(selected);
       else ui.trash(selected);
     }
@@ -535,7 +535,7 @@ export function CloudPage({
 
   // „Details“ only while they are not beside already.
   const detailsShown = selected.length === 1 && selected[0]?.id === shownId;
-  // In the toolbar's place, as over Slider's presentations; what does not fit beside the details
+  // In the toolbar's place; what does not fit beside the details
   // goes behind its „…“.
   const picked = usePickedBar({
     label: picks?.label ?? 'Ausgewählte Dateien',
@@ -660,7 +660,7 @@ export function CloudPage({
           ) : (
             lead
           )}
-          {/* Words stand right of the title, on its line – as beside „Präsentationen“; under
+          {/* Words stand right of the title, on its line; under
                 it only where the window is too narrow. */}
           <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="-m-1 min-w-0 truncate p-1 text-display leading-tight font-semibold tracking-tight text-fg">

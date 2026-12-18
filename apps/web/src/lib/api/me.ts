@@ -32,7 +32,7 @@ export const useOwnColor = () =>
     select: (me) => me.viewer.author.color,
   }).data;
 
-/** Picks the viewer's colour; their comments are recoloured, so everything deck-related reloads. */
+/** Saves the viewer's own (name, colour …): what shows them reloads (calendar, „Profil“). */
 export function useUpdateMe() {
   const queryClient = useQueryClient();
   return useMutation({

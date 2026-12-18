@@ -211,7 +211,7 @@ export function Preview() {
     : [];
 
   return (
-    // Slider's side panel: the header's right end steps aside for it (`data-cloud-panel`,
+    // The side panel: the header's right end steps aside for it (`data-cloud-panel`,
     // `AppHeader`).
     <SidePanel aria-label={node ? `Details zu „${node.name}“` : 'Details'} data-cloud-panel>
       {/* 12px from the panel's edges, as its content; its rows level with the page's beside it

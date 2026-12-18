@@ -11,7 +11,7 @@ export interface ReactionState {
 }
 
 /**
- * Reactions as the chips and menus take them – a slide's comment and a document's (Writer) alike:
+ * Reactions as the chips and menus take them – a message's (`MessageList`):
  * the same kind again takes one's own back (`send(null)`), another one replaces it.
  */
 export function reactionState(

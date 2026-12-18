@@ -64,7 +64,7 @@ export function playingVideo(stream: MediaStream): HTMLVideoElement {
 
 /**
  * The camera as a rounded rectangle lifted off what is under it (a soft shadow, a hairline edge),
- * its middle filling `bubble` – the screen recording's and the slide show recording's alike.
+ * its middle filling `bubble` – over the screen recording.
  */
 export function drawCameraBubble(
   context: CanvasRenderingContext2D,

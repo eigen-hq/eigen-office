@@ -3,8 +3,8 @@ import { usePinSender } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
 
 /**
- * The menu's „Anpinnen“ / „Lösen“ for a chat or a mail – label and icon as a presentation's
- * (`DeckActions`) and a Cloud folder's; no toast, the row moves. A refusal toasts.
+ * The menu's „Anpinnen“ / „Lösen“ for a chat or a mail – label and icon as a Cloud folder's;
+ * no toast, the row moves. A refusal toasts.
  */
 export function usePinAction(
   workspaceId: string,

@@ -16,7 +16,7 @@ import { currentPath, routes } from '@/lib/routes';
  * every list and action failing on its own, go to the login and come back here afterwards.
  *
  * Only for `unauthorized`, and only while `me` says signed in – signed-out pages
- * (login, setup, join) and the deck page handle their own 401s.
+ * (login, setup, join) handle their own 401s.
  */
 function signedOutHandler(
   getClient: () => QueryClient,
@@ -39,11 +39,11 @@ function signedOutHandler(
  * Every query's fetch (the `persister` hook wraps its query function): the server out of reach
  * for a moment (no connection, its proxy answering 502–504), the service worker answers a read
  * from its store (`public/sw.js`) – kept by its URL alone, perhaps from before what the query
- * holds (the edit state a step back, the slides of an earlier step after an edit's answer was
- * stored). Only a query with nothing yet takes it: opened offline, the stored answer is what
- * there is. One holding data – asked when the tab comes back, or by a live update – keeps it:
- * no error shown over what is on screen, nothing drawn again (the same data, shared as it is).
- * Stored answers taken are asked for again once the server answers (`refreshStoredAnswers`).
+ * holds (a folder's list from before an edit whose answer was stored meanwhile). Only a query
+ * with nothing yet takes it: opened offline, the stored answer is what there is. One holding
+ * data – asked when the tab comes back, or by a live update – keeps it: no error shown over
+ * what is on screen, nothing drawn again (the same data, shared as it is). Stored answers taken
+ * are asked for again once the server answers (`refreshStoredAnswers`).
  *
  * A query with a `persister` of its own would go without this – none has one.
  */
@@ -57,8 +57,8 @@ const keepNewerData: QueryPersister<unknown, QueryKey> = async (queryFn, context
 /**
  * Queries showing a stored answer (taken while the server was out of reach) are asked again
  * once it is back – the first real answer of any query says so, as do the connection coming back
- * and the tab coming to the front. Without it a query that never goes stale (a slide taken apart
- * at a step) would keep the stored one for good.
+ * and the tab coming to the front. Without it a query that never goes stale (a file's pages at a
+ * version, `PagePreview`) would keep the stored one for good.
  */
 function refreshStoredAnswers(client: QueryClient): void {
   let asking = false;

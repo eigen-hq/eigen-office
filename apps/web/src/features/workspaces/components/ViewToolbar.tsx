@@ -12,16 +12,16 @@ interface ViewToolbarProps {
    * coming changes nothing else in the row.
    */
   filter: (iconOnly: boolean, measure?: boolean) => ReactNode;
-  /** Right next to the filter – "Neue Präsentation", "Neues Asset"; only its icon when asked. */
+  /** Right next to the filter – the area's select in „Kontakte“; only its icon when asked. */
   action?: ((iconOnly: boolean) => ReactNode) | undefined;
   /** Left of the sort select – a `<search>` field, 352px wide (full width below sm). */
   search: ReactNode;
   /** The sort `Select`. */
   sort: ReactNode;
   /**
-   * What `sort` holds for each of the filter's choices (Bibliothek: whose and the sort, none for
-   * symbols). The row is fitted to the widest, so picking another choice never changes whether
-   * filter and action show their labels or how wide the search is – only the sort part morphs.
+   * What `sort` holds for each of the filter's choices (a sort for one, none for another). The
+   * row is fitted to the widest, so picking another choice never changes whether filter and
+   * action show their labels or how wide the search is – only the sort part morphs.
    */
   sortVariants?: readonly ReactNode[] | undefined;
   view: CollectionView;
@@ -48,10 +48,10 @@ interface Fit {
 }
 
 /**
- * The toolbar of a workspace's views (Projekte, Bibliothek): filter and action left, search,
- * sort and grid/list right. Both views share it, so switching between them (`WorkspaceViews`)
- * keeps it in place: each part (`data-view-part`) morphs to the other view's size and only what
- * is in it crossfades – see `styles/index.css`.
+ * A view's toolbar („Kontakte“, `usePeopleDirectory`): filter and action left, search, sort and
+ * grid/list right. Views that share it keep it in place when one switches between them: each part
+ * (`data-view-part`) morphs to the other view's size and only what is in it crossfades – see
+ * `styles/index.css`.
  *
  * One row as long as it fits: when it gets too narrow the filter drops its labels (icon and
  * count stay), then the action, then the search narrows (352 → 200px) – only then does anything

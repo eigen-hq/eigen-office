@@ -23,7 +23,7 @@ function useBurstToggle(
   return { pick, burstOf };
 }
 
-/** The chips for reactions held elsewhere (`reactionState`) – a document's comment (Writer). */
+/** The chips for reactions held elsewhere (`reactionState`) – a message's (`MessageList`). */
 export function ReactionChipsOf({
   state: { mine, canReact, toggle, byKind },
   all = false,

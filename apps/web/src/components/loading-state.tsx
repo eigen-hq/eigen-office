@@ -9,7 +9,7 @@ const PADDING = {
 
 interface LoadingStateProps {
   /**
-   * Fills the page on the dot grid (`<main>`), e.g. while the account or a deck loads. Without
+   * Fills the page on the dot grid (`<main>`), e.g. while the account or a page loads. Without
    * it the spinner is centred in a block with vertical `padding`.
    */
   fullPage?: boolean;

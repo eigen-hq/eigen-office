@@ -54,7 +54,7 @@ export function CallBoxes({
 }
 
 /**
- * The call one is in, wherever the AI's side panel is open (its chat in Cloud, Sender, Slider):
+ * The call one is in, wherever the AI's side panel is open (its chat in Cloud, Sender):
  * the same card and orders at the panel's top. Closed, the call goes on in it unseen (✨ turns
  * into its sign) – it floats in the corner only once let float („Schweben lassen“).
  */

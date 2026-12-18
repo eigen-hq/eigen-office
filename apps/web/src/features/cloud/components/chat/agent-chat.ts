@@ -9,10 +9,9 @@ import { ApiError } from '@/lib/api-client';
 import type { Chat, ChatEntry } from './ChatPanel';
 
 /*
- * One person's chat with the workspace's AI that works with tools – beside the files in Cloud,
- * beside the presentations on Slider's start. The chat is held here per place (`key`), so
- * closing the panel or going elsewhere keeps it; „Neuer Chat“ begins anew. It is not kept on
- * the server: each message brings the talk so far.
+ * One person's chat with the workspace's AI that works with tools – beside the files in Cloud.
+ * The chat is held here per place (`key`), so closing the panel or going elsewhere keeps it;
+ * „Neuer Chat“ begins anew. It is not kept on the server: each message brings the talk so far.
  */
 
 const open = new Map<string, readonly ChatEntry[]>();

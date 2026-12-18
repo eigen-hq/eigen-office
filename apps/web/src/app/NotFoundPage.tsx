@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 
 export function Component() {
   const navigate = useNavigate();
-  // No page of any app: the one last open (an unknown address would otherwise count as Slider's).
+  // No page of any app: the one last open (an unknown address would otherwise count as Cloud's).
   const app = appBetween();
   const home = appStart(app);
   return (

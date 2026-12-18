@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 
-/** A chat or mail pinned to the top of its list – as a presentation's („Angepinnt“). */
+/** A chat or mail pinned to the top of its list („Angepinnt“). */
 export function PinnedMark({ className }: { className?: string }) {
   return (
     <Icon

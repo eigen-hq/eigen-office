@@ -20,7 +20,7 @@ import { Badge } from '@/components/ui/badge';
 
 /**
  * A file's versions („Fassungen“): who saved each and when, named ones starred – downloaded,
- * named, restored, deleted from its menu. Cloud's details and Writer's tools show the same list.
+ * named, restored, deleted from its menu. Shown in Cloud's details.
  */
 export function VersionList({
   node,

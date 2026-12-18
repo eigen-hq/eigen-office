@@ -9,16 +9,16 @@ import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
 
 interface ViewSearchProps {
-  /** "Präsentationen durchsuchen" – the field's name, and its placeholder (with "…"). */
+  /** "Dateien durchsuchen" – the field's name, and its placeholder (with "…"). */
   label: string;
   value: string;
   onChange: (value: string) => void;
   /**
-   * What the button adds to the names – "Auch Folien und Kommentare durchsuchen". Without it (and
-   * `onContentChange`) no button: `content` says what is always searched.
+   * What the button adds to the names. Without it (and `onContentChange`) no button: `content`
+   * says what is always searched.
    */
   contentLabel?: string;
-  /** The placeholder while it is on – "Namen, Folien, Kommentare…". */
+  /** The placeholder while it is on. */
   contentPlaceholder?: string;
   /** The contents are searched too, not only the names (switched on by hand). */
   content?: boolean;
@@ -33,14 +33,13 @@ interface ViewSearchProps {
 }
 
 /**
- * A page's own search (Präsentationen, Bibliothek, Post, Gelöscht, a chat …), in the toolbar left
+ * A page's own search (Dateien, Agenten, Post, Papierkorb, a chat …), in the toolbar left
  * of the sort select – every page's the same component, so it behaves alike everywhere. Folded
  * to its magnifier until it is wanted: a click, Tab or ⌘F / Strg F (⇧⌘F is the header's) opens it
  * to its width (`--view-search-width`, 352px – a toolbar narrows it when room is short), and it
  * stays open while it holds a query or the focus. Escape clears it, then folds it. Below sm it is
  * always open, on a line of its own. By default it filters the names; the button in the field adds
- * the contents – a deck's slides and comments (BER-175), a template's layouts, a font's stand-ins
- * and origin.
+ * the contents.
  */
 export function ViewSearch({
   label,

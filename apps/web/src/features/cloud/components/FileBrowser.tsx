@@ -1087,7 +1087,7 @@ function FileTile({
               data-flown
               className={cn('absolute inset-0 isolate flex flex-col justify-end', frame)}
             >
-              {/* Among several picked: marked as Präsentationen are. */}
+              {/* Among several picked: marked (`SelectedMark`). */}
               {selected && !alone && <SelectedMark />}
               <FolderPicture node={node} over={!!isDropTarget} />
               {caption('pl-3.5 pr-2 pb-3')}

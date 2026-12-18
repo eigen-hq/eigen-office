@@ -75,7 +75,7 @@ export function InstanceRow({
   }
   const error = update.error ?? setModel.error;
   const nameOf = (id: string) => offered.find((m) => m.id === id)?.name ?? id;
-  // The AI's second model, to create decks on: without one, the first.
+  // The AI's second model, for calls (`create`): without one, the first.
   const isAi = kind === 'ai';
   const createStandard = inherited.defaultCreateModel ?? inherited.model;
   const createModel = inherited.createModel ?? inherited.model;

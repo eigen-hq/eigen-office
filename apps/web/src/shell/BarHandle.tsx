@@ -150,8 +150,7 @@ export function BarHandle({
       {across ? null : line ? (
         <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-hairline group-focus-visible:w-0.5 group-focus-visible:bg-focus" />
       ) : (
-        // Upright, a grip as Slider's (`SplitHandle`): a short pill in the window's middle, the
-        // whole height takes the drag.
+        // Upright, a grip: a short pill in the window's middle, the whole height takes the drag.
         <div
           style={{ top: gripTop ?? '50%' }}
           className="absolute left-1/2 h-24 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-handle group-focus-visible:h-28 group-focus-visible:bg-fg-muted group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus"

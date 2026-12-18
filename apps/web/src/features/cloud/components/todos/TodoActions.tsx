@@ -114,7 +114,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
           },
         ];
       },
-      // As for presentations: ⌫ only when all of them are one's to delete.
+      // As for files: ⌫ only when all of them are one's to delete.
       remove: (ids) => {
         const picked = pickedOf(ids);
         return picked.length > 0 && picked.every((todo) => todo.canEdit)

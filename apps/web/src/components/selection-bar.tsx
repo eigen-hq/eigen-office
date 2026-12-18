@@ -62,7 +62,7 @@ export function SelectionBar({
         element ? element.getBoundingClientRect().width / (scale || 1) : 0;
       const part = (name: string) => width(measure.querySelector(`[data-measure='${name}']`));
       // The room the bar may take – its container's, not its own: a bar as wide as what it shows
-      // (centred under the slides, over a text) would never get back what went behind „…“.
+      // would never get back what went behind „…“.
       const style = getComputedStyle(root);
       const frame =
         px(root, 'paddingLeft', 'paddingRight') +

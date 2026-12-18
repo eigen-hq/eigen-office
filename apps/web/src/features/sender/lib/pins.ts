@@ -1,7 +1,7 @@
 import type { MailThreadSummary, SenderAgent, SenderChannel, SenderPinKind } from '@slider/shared';
 
 /**
- * „Anpinnen“ (as Präsentationen and Cloud's folders): pinned ones first, the latest pinned on
+ * „Anpinnen“ (as Cloud's folders): pinned ones first, the latest pinned on
  * top (Slack, WhatsApp, Apple Mail); the rest in the order they came.
  */
 export function pinnedFirst<T extends { pinnedAt?: string | null }>(list: readonly T[]): T[] {

@@ -21,7 +21,7 @@ export function startViewSwitch() {
 }
 
 /**
- * Clicks while a view transition still runs (Slider's): what moves is pictures over the page, and
+ * Clicks while a view transition still runs: what moves is pictures over the page, and
  * the real things under them take no click (the browser's rule) – so the click lands on the
  * page's root. It ends the transition at once and goes on to what stands there now.
  */

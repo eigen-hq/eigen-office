@@ -44,7 +44,7 @@ const tabStops = (root: Element) =>
  * (`data-floating-menu`). Tab leaves the menu – on to the control after the trigger (Shift+Tab:
  * before it), as if it had never been open. `focusFirst`: the first item takes the focus (opened
  * by a key), else the menu itself, so ↑/↓ still work. A context menu's events stay its own (a
- * portal still bubbles them to its owner – a press in it must not place a comment on the slide).
+ * portal still bubbles them to its owner – a press in it must not reach the row under it).
  */
 function MenuLayer({
   isOpen,

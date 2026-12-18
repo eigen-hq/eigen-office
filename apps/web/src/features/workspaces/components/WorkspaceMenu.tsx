@@ -44,7 +44,8 @@ export function WorkspaceMenu({
   if (!me?.user || !current || desktop) return null;
   const host = installationHost(window.location.origin);
   // Cloud and Sender name the workspace alone – in their side bar and in their header on a phone
-  // or tablet (the user, 2026-12-16: „Adresse weg“). Writer, Reader and Slider keep it.
+  // or tablet (the user, 2026-12-16: „Adresse weg“). The pages between them (Konto,
+  // Einstellungen) keep it.
   const showHost =
     !row &&
     !pathname.startsWith(routes.cloudApp(current.id)) &&

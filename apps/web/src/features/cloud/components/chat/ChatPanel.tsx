@@ -16,8 +16,7 @@ import { UserAvatar } from '@/components/user-avatar';
 
 /*
  * A chat with the AI in a side panel, as with Claude or ChatGPT: the talk, what the AI does
- * while it writes, the field below. One look and one set of keys wherever the AI is asked –
- * beside the files in Cloud, on Slider's start page.
+ * while it writes, the field below. One look and one set of keys wherever the AI is asked.
  */
 
 export interface ChatEntry {

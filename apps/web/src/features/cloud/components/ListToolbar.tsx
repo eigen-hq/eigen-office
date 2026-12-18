@@ -30,8 +30,8 @@ const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[val
 
 /**
  * Over a list: what kind of files, in which order, as rows or tiles; `lead` stands first, the
- * page's search (`ViewSearch`) right before the sort – as Post's and the presentations'.
- * The parts are Slider's (`ViewToolbar` over the presentations): the filter as a
+ * page's search (`ViewSearch`) right before the sort – as Post's and the contacts'.
+ * The parts are `ViewToolbar`'s (over „Kontakte“): the filter as a
  * `SegmentedControl` with icons, the same sort select, tiles and list as one of icons only – and
  * columns where the list is a place with folders to step into.
  *

@@ -5,7 +5,7 @@ import { useCloud } from '../hooks/useCloud';
 import { Input } from '@/components/ui/input';
 
 /**
- * „Umbenennen“ in place, as a presentation's title does it: the name itself turns into a field.
+ * „Umbenennen“ in place: the name itself turns into a field.
  * Enter or leaving the field saves, Escape cancels; an empty or unchanged name just ends the
  * edit – so a folder just made, its field still empty, stays „Neuer Ordner“. A file's name is
  * marked without its ending, as the Finder does – typing keeps what kind of file it is. The list

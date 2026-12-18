@@ -123,8 +123,8 @@ export interface CloudUi {
   /** Where its link leads: into the folder, or to the file's details beside this page. */
   hrefOf: (node: CloudNode) => string;
   /**
-   * Opened where it belongs: a folder here, a presentation in Slider, any other file in its app
-   * on the computer.
+   * Opened where it belongs: a folder here, a page in Cloud, any other file in its app on the
+   * computer (Cloud's app) – in the browser it is downloaded.
    */
   open: (node: CloudNode) => void;
   /**
@@ -153,7 +153,7 @@ export interface CloudUi {
   /** A drag out of this page ended on another: the lists here ask again. */
   sentAway: () => void;
   /**
-   * „X löschen?“ – asked as for presentations and documents; once confirmed into the trash.
+   * „X löschen?“ – asked first; once confirmed into the trash.
    * `onTrashed` runs then (not on „Abbrechen“): leave a page that went, clear a selection.
    */
   trash: (nodes: readonly CloudNode[], onTrashed?: () => void) => void;
@@ -251,7 +251,7 @@ const isPage = (node: CloudNode) => node.kind === 'file' && pageTitle(node.name)
 const askedName = (node: CloudNode, extensions: boolean) =>
   isPage(node) ? pageTitle(node.name) : shownName(node, extensions);
 
-/** What „Löschen“ does with them – said as for presentations and documents. */
+/** What „Löschen“ does with them. */
 const inTrash = (nodes: readonly CloudNode[]) => {
   const [first] = nodes;
   const days = `noch ${CLOUD_TRASH_DAYS} Tage im Papierkorb`;
@@ -835,7 +835,7 @@ export function CloudProvider({
             onSelect: () => setDialog({ kind: 'share', node: first }),
           });
         }
-        // As in Slider: „Anpinnen“ / „Lösen“ – a pinned folder is a link in the side bar.
+        // „Anpinnen“ / „Lösen“ – a pinned folder is a link in the side bar.
         if (first.kind === 'folder') {
           actions.push({
             label: first.pinned ? 'Lösen' : 'Anpinnen',
@@ -889,8 +889,8 @@ export function CloudProvider({
           onSelect: () => setDialog({ kind: 'place', nodes: [...nodes], copy: true }),
         });
       }
-      // The presentations and text documents of `PDF_ABLE`: each as a PDF of its own beside it,
-      // as in Slider's „Exportieren“ – while it is made a line in the uploads, which opens it.
+      // The presentations and text documents of `PDF_ABLE`: each as a PDF of its own beside it –
+      // while it is made a line in the uploads, which opens it.
       if (editable && nodes.every((node) => node.kind === 'file' && pdfAble(node))) {
         actions.push({
           label: 'Als PDF ablegen',

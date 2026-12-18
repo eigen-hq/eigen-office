@@ -91,7 +91,7 @@ const isPopup = () => typeof window !== 'undefined' && !!window.opener;
 
 /**
  * Calls everywhere: around the whole app (all routes, every app of the family), so a call rings
- * on whatever page is open and goes on while one moves through Slider, Cloud, Writer or Sender.
+ * on whatever page is open and goes on while one moves through Cloud or Sender.
  * It reads who is signed in from the `/me` already asked for by the page – it asks for nothing
  * itself, so pages without a login stay without a stream.
  */
@@ -166,7 +166,7 @@ export function CallProvider({
     setCallStays(stays);
     return () => setCallStays(null);
   }, [stays]);
-  // Opened to take over a call (Cloud opened a presentation in Slider's window): once this window
+  // Opened to take over a call (a desktop app opened the other app's page): once this window
   // hears of it, it is joined here and the other window steps out. The desktop app names its tab
   // in front later, and again each time it comes in front – each naming is one handover.
   const [handOver, setHandOver] = useState(() => toHandOver(takeHandOver()));

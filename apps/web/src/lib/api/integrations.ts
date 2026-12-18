@@ -52,7 +52,7 @@ export const useInheritedModels = (
 
 /**
  * After a change: the answer is the place's new state; the instance's change what every
- * workspace inherits, and whether decks show the AI.
+ * workspace inherits.
  */
 function useSettle(workspaceId: string | null) {
   const queryClient = useQueryClient();
@@ -67,7 +67,7 @@ function useSettle(workspaceId: string | null) {
   };
 }
 
-/** Names the workspace's AI; open decks show the new name once they load again. */
+/** Names the workspace's AI (`aiName`). */
 export function useUpdateWorkspaceAi(workspaceId: string) {
   const settle = useSettle(workspaceId);
   const queryClient = useQueryClient();
@@ -110,8 +110,8 @@ export function useRemoveIntegrationKey(workspaceId: string | null) {
 }
 
 /**
- * The model a workspace runs the instance's key on, or (AI) creates decks on; `null`: the
- * instance's.
+ * The model a workspace runs the instance's key on, or (AI) its call model (`createModel`) or
+ * quick one; `null`: the instance's.
  */
 export function useSetInheritedModel(workspaceId: string | null) {
   const settle = useSettle(workspaceId);
@@ -141,7 +141,7 @@ export function useSetIntegrationPolicy() {
       rule: IntegrationRule | null;
       /** A workspace apart: the model of the instance's active key there; `null` its own. */
       model?: string | null;
-      /** A workspace apart (AI): the model it creates decks on there; `null` the key's own. */
+      /** A workspace apart (AI): the call model (`create`) there; `null` the key's own. */
       createModel?: string | null;
       /** A workspace apart (AI): the model of quick requests there; `null` the key's own. */
       quickModel?: string | null;

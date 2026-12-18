@@ -1,6 +1,6 @@
 /**
- * A call moves with the person into a window opened for another app (installed: Cloud opens a
- * presentation in Slider's window): the window is named after the call this one is in, and the
+ * A call moves with the person into a window opened for another app (a desktop app opens the
+ * other app's page, `windowForApp`): the window is named after the call this one is in, and the
  * new one takes it over as soon as it hears of it (`CallProvider`). The desktop app does the same
  * for the tab it shows: it reads `data-call` off the page in front before, names the page now in
  * front and tells it with {@link HAND_OVER_EVENT} (`desktop/tabs.mjs`).

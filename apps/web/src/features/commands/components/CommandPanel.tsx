@@ -195,7 +195,7 @@ function CommandBody({
   // Read once as the panel opens: what the page lends stays as it is while one types.
   const [lent] = useState(pageCommands);
   const workspaces = me?.workspaces ?? [];
-  // A presentation, document or PDF open: its workspace, which the address does not say.
+  // The workspace a page lends (`usePageCommands`), where the address does not say it.
   const pageWorkspaceId = lent.find((each) => each.workspaceId)?.workspaceId;
   const workspace: Workspace | null =
     workspaces.find((each) => each.id === pageWorkspaceId) ?? active;
@@ -230,7 +230,7 @@ function CommandBody({
       ? search.data.nodes.slice(0, MAX_HITS).map((node) => ({
           key: node.id,
           // Called so, or only saying so – the latter after the areas, mails and chats: „Vertrieb“
-          // is the area „Vertrieb Nord“ before a presentation that speaks of sales.
+          // is the area „Vertrieb Nord“ before a file that speaks of sales.
           group: search.data?.snippets?.[node.id] === undefined ? 'Dateien' : 'Im Inhalt',
           leading: <FileIcon kind={node.kind} type={node.fileType} />,
           // A page by its title, as Cloud's lists show it.
@@ -341,7 +341,7 @@ function CommandBody({
           close();
           void navigate(to);
         } else
-          // Closed meanwhile: the page stays, as for a presentation being made.
+          // Closed meanwhile: the page stays, as for an agent ordered (`ask`).
           notify(`Chat mit ${person.name} begonnen.`, 'neutral', {
             label: 'Öffnen',
             run: () => void navigate(to),
@@ -568,7 +568,7 @@ function CommandBody({
             <Spinner className="size-3.5" /> Die KI legt los …
           </span>
         ) : refused ? (
-          // Also a presentation that could not be made of its file.
+          // A chat not begun, an order the agent did not take (`ask`).
           <span className="min-w-0 leading-snug text-danger">{refused}</span>
         ) : (
           mayOrder &&

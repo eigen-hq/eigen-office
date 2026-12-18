@@ -36,7 +36,7 @@ interface SettingsLayoutProps {
    * wrapping the section (`SectionNav`).
    */
   nav?: readonly { id: string; title: string; icon: IconName }[];
-  /** Where Slider's logo in the `app` header leads; the reviews by default. */
+  /** Where the logo in the `app` header leads; the start page by default. */
   logoLink?: { to: string; label: string };
   /** The sections, stacked with 24px gaps in a 720px column. */
   children: ReactNode;

@@ -12,7 +12,7 @@ export type AppWhere = 'tab' | 'own';
 export type CloudApps = Partial<Record<PlacedApp, { where: AppWhere; installed: boolean }>>;
 
 interface CloudBridge {
-  /** The app's window shows Slider's and Writer's pages in its tabs. Not in apps from before it. */
+  /** The app's window shows every app's pages in its tabs. Not in apps from before it. */
   tabs?: boolean;
   /**
    * Where each app's pages open there („Apps“ in the settings): in the window's tabs (`tab`) or

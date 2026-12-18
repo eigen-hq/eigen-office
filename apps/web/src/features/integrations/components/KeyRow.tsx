@@ -52,7 +52,7 @@ export function KeyRow({
     ? models.data.models
     : [{ id: key.model, name: key.model }, ...(models.data?.models ?? [])];
   const nameOf = (id: string) => options.find((model) => model.id === id)?.name ?? id;
-  // The AI's second model, to create decks on: none of its own runs on the first.
+  // The AI's second model, for calls (`create`): none of its own runs on the first.
   const isAi = key.kind === 'ai';
   // The AI's models are Slider's own, in its box; the key's state stays with the key above.
   const ModelsBox = isAi ? AppModels : Fragment;

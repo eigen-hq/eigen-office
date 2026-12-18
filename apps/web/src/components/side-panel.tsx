@@ -45,11 +45,11 @@ function slideOut(node: HTMLElement) {
 }
 
 /**
- * Side panel over the track (thread B4, deleted slides): a floating glass card at the right edge
- * from tablet up, a bottom sheet on phones. It slides in when it mounts and takes the focus
- * itself (`tabIndex={-1}`), so callers focus it from an effect – and slides out the same way when
- * it goes (`slideOut`). `data-side-panel` lets
- * `revealSlide` keep slides clear of it; callers add their own `data-*` hook.
+ * Side panel over the page (a file's details, a call, cropping a picture): a floating glass card at
+ * the right edge from tablet up, a bottom sheet on phones. It slides in when it mounts and takes
+ * the focus itself (`tabIndex={-1}`), so callers focus it from an effect – and slides out the same
+ * way when it goes (`slideOut`). `data-side-panel` tells `slideOut` another panel took its place;
+ * callers add their own `data-*` hook.
  */
 export function SidePanel({
   className,

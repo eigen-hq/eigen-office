@@ -61,10 +61,10 @@ function bars(peaks: readonly number[]): number[] {
 }
 
 /**
- * A recorded video cut before it goes (a message in Sender, a video comment in Slider): its start and
- * end drawn in, parts in between marked by dragging and cut out (⌫), the AI's suggestions where
- * one asks it (Beta). The preview plays as it will be – over what is cut. `onDone` gets the file
- * as kept: cut in the browser when anything is cut (a bar shows how far), else the take itself.
+ * A recorded video cut before it goes (a message in Sender): its start and end drawn in, parts
+ * in between marked by dragging and cut out (⌫), the AI's suggestions where one asks it (Beta).
+ * The preview plays as it will be – over what is cut. `onDone` gets the file as kept: cut in the
+ * browser when anything is cut (a bar shows how far), else the take itself.
  */
 export function VideoEditor({
   blob,
@@ -85,7 +85,7 @@ export function VideoEditor({
   doneLabel: string;
   /** The file as kept, how long it is now and which of the peaks are left. */
   onDone: (file: Blob, kept: { durationMs: number; peaks: number[] }) => void;
-  /** The main button only once something is cut (the take goes on its own, as in Slider). */
+  /** The main button only once something is cut (the take itself goes on its own). */
   onlyWhenCut?: boolean;
   /** The AI's cuts from the recording's speech – none offered without it. */
   autoCut?: (speech: Blob, signal: AbortSignal) => Promise<SuggestedCut[]>;

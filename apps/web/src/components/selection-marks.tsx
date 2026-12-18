@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 
 /**
- * Tick in the corner of a selected item's picture – decks, fonts, templates alike. `compact` for
+ * Tick in the corner of a selected item's picture – folders, files, agents alike. `compact` for
  * the small pictures of the list rows.
  */
 export function SelectedMark({ compact = false }: { compact?: boolean }) {
@@ -22,7 +22,7 @@ export function SelectedMark({ compact = false }: { compact?: boolean }) {
 /**
  * The box dragged over empty space to select what it touches (`useMarqueeSelect` writes its
  * position). In the viewer's selection colour – `selectionStyle` on an ancestor. Over panels on
- * a page; `raised` only above the cards inside a panel (the comments under the slides).
+ * a page; `raised` only above the cards inside a panel.
  */
 export function SelectionBox({
   ref,

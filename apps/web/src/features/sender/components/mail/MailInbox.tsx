@@ -524,7 +524,7 @@ export function MailInbox({
                 <SpamMark thread={thread} />
               </>
             ) : undefined;
-          // The same in its „…“ menu and at the pointer: pin it first, as a presentation's.
+          // The same in its „…“ menu and at the pointer: pin it first.
           const actions: MenuAction[] = [
             pinAction('mail', thread.id, thread.pinnedAt),
             // As a mail program: read or new again, its row bold at once.

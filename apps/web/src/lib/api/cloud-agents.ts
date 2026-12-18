@@ -42,10 +42,10 @@ export const cloudAgentKeys = {
 };
 
 /**
- * The workspace's agents (their summaries: not light). `own`: the caller minds one's own alone
- * (✨ in the header, on every page of Cloud, Sender, Slider's start, Writer, Reader) – it asks
- * again quickly only while one of one's own runs or waits for one, not while someone else's is at
- * work. Each caller polls by its own clock: a list of all agents beside it keeps its pace.
+ * The workspace's agents (their summaries: not light). `own`: the caller minds one's own alone –
+ * it asks again quickly only while one of one's own runs or waits for one, not while someone
+ * else's is at work. Each caller polls by its own clock: a list of all agents beside it keeps its
+ * pace.
  */
 export function useCloudAgents(workspaceId: string, { own = false }: { own?: boolean } = {}) {
   return useQuery({

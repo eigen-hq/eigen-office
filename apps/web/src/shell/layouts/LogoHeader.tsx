@@ -13,7 +13,7 @@ export function LogoHeader({
   end,
 }: {
   app: AppId;
-  /** Makes the logo a link, e.g. `{ to: routes.reviews(), label: 'Slider' }`. */
+  /** Makes the logo a link, e.g. `appStart(app)` – the app's start. */
   logoLink?: { to: To; label: string };
   end?: ReactNode;
 }) {

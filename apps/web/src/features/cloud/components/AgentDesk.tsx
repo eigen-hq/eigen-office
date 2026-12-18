@@ -432,8 +432,8 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
 
 /**
  * The agent's desk wherever it is shown – beside its chats in Cloud and in Sender. What lies on
- * it opens where Cloud opens it: a presentation in Slider, a PDF in Reader, a document in Writer,
- * a folder and anything else in Cloud.
+ * it opens in a tab of its own, as a link of Cloud's (`fileHref`): a folder and a page in Cloud,
+ * any other file as its details there.
  */
 export function AgentDesk({
   agent,

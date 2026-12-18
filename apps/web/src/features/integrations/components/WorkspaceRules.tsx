@@ -324,8 +324,8 @@ function KeyModel({ apiKey: key }: { apiKey: IntegrationKey }) {
 
 /**
  * The model of the instance's key in a workspace apart – fixed there, or (`free`) the one it
- * starts on until it picks its own. Empty: the key's own, as for all. The AI's models to create
- * decks on and for quick requests beside it, alike.
+ * starts on until it picks its own. Empty: the key's own, as for all. The AI's models for calls
+ * (`create`) and for quick requests beside it, alike.
  */
 function ModelPick({
   name,
@@ -360,7 +360,7 @@ function ModelPick({
     options.push({ value: model, label: model });
   }
   const isAi = key.kind === 'ai';
-  // Decks are created on the key's own for that, else on the model it runs on there.
+  // Calls (`create`) on the key's own for that, else on the model it runs on there.
   const createStandard = key.createModel ?? model ?? key.model;
   // Quick requests on the key's own for them, else Haiku on Anthropic, else the model there.
   const quickStandard = key.quickModel ?? defaultQuickModel(key.provider, model ?? key.model);

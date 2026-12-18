@@ -2,10 +2,10 @@ import { STOCK_PAGE_SIZE, STOCK_PAGES, type StockSearch } from '@slider/shared';
 import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
 
 /**
- * A photo search as pages (`PhotoGrid`'s for a slide, a document, a page's head, the background
- * picture): the first page for the term, the next (`?page=`) as the grid scrolls to its end – till
- * a page comes back short or {@link STOCK_PAGES} were asked. Nothing typed: photos at random, one
- * page. One letter is no search yet.
+ * A photo search as pages (`PhotoGrid`'s for a page's „Hintergrundbild“): the first page for the
+ * term, the next (`?page=`) as the grid scrolls to its end – till a page comes back short or
+ * {@link STOCK_PAGES} were asked. Nothing typed: photos at random, one page. One letter is no
+ * search yet.
  */
 export function usePhotoPages(
   queryKey: QueryKey,

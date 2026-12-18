@@ -27,7 +27,7 @@ export type CursorShape =
 
 /**
  * The shape for a CSS cursor, and which way it points (degrees) – `null`: one we do not draw (a
- * picture of its own), the system's shows; `'none'`: no pointer at all (a presentation).
+ * picture of its own), the system's shows; `'none'`: no pointer at all.
  */
 function cursorShape(
   cursor: string,

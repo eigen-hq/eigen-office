@@ -28,8 +28,8 @@ const GROUPS =
  * `/konto` – "Konto & Anmeldung": who you are, how you sign in ("Anmeldung": Microsoft, Google,
  * SSO, passkeys), what each account at a mail provider is linked for („Verknüpfte Konten“), AI
  * apps let in over MCP („KI-Apps“), and your data: download it, delete the account (BER-145).
- * `?linkError=` after a failed "Verbinden". Your colour, how decks open and the instance settings
- * live on `/einstellungen`.
+ * `?linkError=` after a failed "Verbinden". Your colour, how files open and the rest of your own
+ * settings live on `/einstellungen`.
  */
 export function Component() {
   const { user, viewer } = useAccount();

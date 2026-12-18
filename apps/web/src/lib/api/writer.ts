@@ -12,9 +12,8 @@ import { useEffect } from 'react';
 import { api } from '../api-client';
 
 /**
- * Writer – text documents. A document is a file in Cloud: its list, its text and its comments
- * are read here; renaming, deleting and restoring it are Cloud's own calls with its id, and
- * both apps' lists follow.
+ * Text documents – Cloud's pages. A document is a file in Cloud: its text and its comments are
+ * read here; renaming, deleting and restoring it are Cloud's own calls with its id.
  */
 
 export type DocumentScope = 'all' | 'trash';
@@ -51,7 +50,7 @@ export const useDocument = (documentId: string | null) =>
 /** Where a „Hintergrundbild“ is looked for: a page's workspace, or one's own (a head's). */
 export type CoverPhotosAt = { pageId: string } | { workspaceId: string };
 
-/** Photos of the workspace's photo service for a search, as for a slide; empty: at random. */
+/** Photos of the workspace's photo service for a search; empty: at random. */
 export const useCoverPhotos = (at: CoverPhotosAt, query: string) =>
   usePhotoPages(
     [
@@ -85,7 +84,7 @@ export const setHeadCover = (workspaceId: string, head: HeadKey, input: SetPageC
     input,
   );
 
-/** The workspace's services the picture panel offers, as on a slide. */
+/** The workspace's services the picture panel offers. */
 export const documentToolsQuery = (documentId: string) => ({
   queryKey: ['documents', documentId, 'tools'],
   queryFn: () => api.get<WriterTools>(`${documentPath(documentId)}/tools`),

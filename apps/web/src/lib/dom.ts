@@ -37,7 +37,7 @@ let watchingPointer = false;
 /**
  * Notes from now on whether the mouse, a pen or touch was used at all in this session – one
  * document-wide listener, installed once (repeat calls do nothing). Capture: also presses whose
- * handlers stop them (the viewer's tool bar, the slide).
+ * handlers stop them.
  */
 export function watchPointer(): void {
   if (watchingPointer) return;

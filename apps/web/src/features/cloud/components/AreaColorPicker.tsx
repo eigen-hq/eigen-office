@@ -146,7 +146,7 @@ export function AreaColorPicker({
               </span>
             </Radio>
           ))}
-          {/* One's own colour: the swatch opens the mixer under the row – the same one as in Slider. */}
+          {/* One's own colour: the swatch opens the mixer under the row (`ColorMixer`). */}
           <Radio
             value={OWN}
             data-swatch={OWN}

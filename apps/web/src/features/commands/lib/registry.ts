@@ -4,11 +4,11 @@ import { type MenuAction } from '@/components/action-menu';
 /*
  * What a page lends the command panel (⌘K): its own actions – the same `MenuAction`s its menus
  * show, so label, icon, confirm and who may are one – and the workspace it is in where the
- * address does not say it (a presentation, a document, a PDF open).
+ * address does not say it.
  */
 
 export interface PageCommands {
-  /** The heading they stand under in the panel: „Neu“, „Präsentation“, „Dokument“ … */
+  /** The heading they stand under in the panel: „Neu“ … */
   group: string;
   actions: readonly MenuAction[];
   workspaceId?: string | null;
@@ -39,8 +39,8 @@ export const pageCommands = (): PageCommands[] =>
 const claims: { current: () => void }[] = [];
 
 /**
- * ⌘K means something else here for now – the Writer's link while text is picked, nothing while
- * presenting: `run` takes the key instead of the panel (`null`: not now).
+ * ⌘K means something else here for now: `run` takes the key instead of the panel (`null`: not
+ * now).
  */
 export function useCommandKeyClaim(run: (() => void) | null) {
   const latest = useRef(run);

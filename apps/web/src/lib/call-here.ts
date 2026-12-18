@@ -4,12 +4,12 @@ import { MAX_CALL_HERE } from '@slider/shared';
 /**
  * What the person has in front of them, told to the agent with each turn they speak in a call
  * (`call-client` reads it as the turn goes out): the app and its pages set lines under a key
- * (`useCallHere`) – the file or folder, the slide, what is picked, marked or being written. Kept
+ * (`useCallHere`) – the file or folder, what is picked, marked or being written. Kept
  * outside React, as `CallProvider` stands above the router. Only the agent hears it, never the
  * call's notes.
  *
- * The call lives in one window, the person may work in another (installed: Cloud's window while
- * the call went on in Slider's): the window last focused tells its lines to the others, and a
+ * The call lives in one window, the person may work in another (a desktop app: Cloud's window
+ * while the call goes on in Sender's): the window last focused tells its lines to the others, and a
  * window without the focus tells those.
  */
 const parts = new Map<string, string>();
@@ -28,7 +28,7 @@ let focused = false;
 let focusedAt = 0;
 let elsewhere: Elsewhere | null = null;
 
-/** This window's own lines, the parts by key – a page's (`slider`) before its parts'. */
+/** This window's own lines, the parts by key (`cloud`, `sender`). */
 const own = () =>
   [...parts.keys()]
     .sort()

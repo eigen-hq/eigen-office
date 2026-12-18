@@ -75,11 +75,11 @@ export function apiErrorFromText(status: number, text: string): ApiError {
 }
 
 /**
- * Ids from the address bar end up in API paths (`/d/:deckId` → `/decks/${deckId}`), and React
- * Router decodes `%2F` in params: `/d/..%2Fworkspaces%2Fx` would turn into `/api/workspaces/x`
- * once the browser resolves the dot segments (`%2e` counts as a dot, too; tabs and line breaks
- * the URL parser drops: `.\t.`). Such a path never names a real resource – it answers 404
- * without a request.
+ * Ids from the address bar end up in API paths (`agenten/:agentId` → `/cloud/agents/${agentId}`),
+ * and React Router decodes `%2F` in params: an id `..%2F..%2Fworkspaces%2Fx` would turn into
+ * `/api/workspaces/x` once the browser resolves the dot segments (`%2e` counts as a dot, too;
+ * tabs and line breaks the URL parser drops: `.\t.`). Such a path never names a real resource –
+ * it answers 404 without a request.
  */
 const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i;
 function checkPath(path: string): void {
@@ -97,7 +97,7 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
 
 /**
  * Set by the service worker (`public/sw.js`) on an answer it gave from its store because the
- * server could not be reached: an older answer, perhaps of an earlier step of the deck.
+ * server could not be reached: an older answer, perhaps from before the latest edit.
  */
 export const STORED_ANSWER_HEADER = 'X-Slider-Offline';
 
@@ -279,7 +279,7 @@ export async function apiFile(path: string, fallbackName: string): Promise<File>
 }
 
 /**
- * A file the API makes on asking (a PDF of a deck), saved by the browser under the name the
+ * A file the API makes on asking (a file's content), saved by the browser under the name the
  * answer gives – fetched first, so the page can show it is being made and say why it failed.
  */
 export async function apiDownload(path: string, fallbackName: string): Promise<void> {

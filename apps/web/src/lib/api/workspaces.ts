@@ -253,8 +253,7 @@ export function useRemoveMember(workspaceId: string) {
     // Awaited: after leaving, the start page must not pick the workspace just left.
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: workspaceKeys.members(workspaceId) });
-      // `me` and the deck lists: their linked reviews are gone, their uploads have a new owner
-      // (BER-165).
+      // `me`: after leaving, the workspace is gone from one's own.
       return reloadMembership();
     },
   });

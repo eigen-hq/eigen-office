@@ -9,7 +9,7 @@ import {
 import { AI_MODEL_ROLES, createModelOptions } from '../lib/ai-models';
 
 /**
- * The pick of the AI's model to create decks on or for quick requests – for a key, the
+ * The pick of the AI's model for calls (`create`) or for quick requests – for a key, the
  * instance's key in a workspace, or a workspace apart. First the model it falls back to
  * (`standardLabel` as shown, `standard` its id), then what the service offers. `current`: its
  * own model, `null` none – the fallback applies; picking that gives `null`.
