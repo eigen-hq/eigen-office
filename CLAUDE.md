@@ -76,7 +76,7 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
 - Focus in popovers, dialogs, menus and lists comes from React Aria (through shadcn's files); rows of choices
   have one always picked with its panel shown.
 - Rows of choices (filters, tabs, segments, grid/list) are always `SegmentedControl` – one look
-  everywhere, nothing special; `bare` only inside a pill that holds more.
+  everywhere, nothing special – shadcn's tabs as they come, no variant of their own.
 - No spinners for one's own edits: instant/optimistic, refusals toast, panels close on pick.
   Spinners only for downloads and the AI.
 - Every shortcut works wherever the focus is (typing, a menu, a picked row) – use `isTextTarget`.

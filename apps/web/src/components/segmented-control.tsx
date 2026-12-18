@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX, type ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
 import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/lib/utils';
@@ -21,22 +21,12 @@ export interface Segment<T extends string> {
   shortcut?: string;
 }
 
-/** Kept for the call sites; both sizes are shadcn's one size for now. */
-type SegmentSize = 'sm' | 'md';
-
 interface SegmentedControlProps<T extends string> {
   segments: readonly Segment<T>[];
   value: T;
   onChange: (value: T) => void;
   /** Accessible name of the group, e.g. "Kommentare filtern". */
   label: string;
-  size?: SegmentSize;
-  /**
-   * It already stands in a pill that holds more, so it draws none: `true` a `Toolbar` or a
-   * floating bar (32px segments, as the bar's buttons); `pill` a page's pill (the mail's folders
-   * with „Weitere“, the to-dos' projects – 28px segments). Never for a look of its own.
-   */
-  bare?: boolean | 'pill';
   /** Full width, the segments grow to share it (the composer's kinds, flush with its field). */
   fill?: boolean;
   /** Icon and count only: the label becomes the segment's accessible name and tooltip. */
@@ -50,108 +40,23 @@ interface SegmentedControlProps<T extends string> {
 const toKey = (value: string) => `#${value}`;
 const fromKey = (key: Key) => String(key).slice(1);
 
-/** The row: shadcn's tab list (muted pill), or none where it stands in a pill already. */
-function listClasses(bare: boolean | 'pill', fill: boolean, className: string | undefined) {
-  return cn(
-    bare
-      ? // Its segments' height, not the list's 36px.
-        'h-auto justify-start gap-1 rounded-none bg-transparent p-0 group-data-horizontal/tabs:h-auto'
-      : // 36px as everything standing in one of the side bar's rows (design-system.md, „Rows and
-        // edges“), not shadcn's 32.
-        'scrollbar-none h-9 max-w-full min-w-0 justify-start overflow-x-auto group-data-horizontal/tabs:h-9',
-    fill ? 'w-full' : 'w-fit',
-    className,
-  );
-}
-
-/** One segment (on shadcn's tab trigger), at the bar's height where it has no pill of its own. */
-function itemClasses({
-  bare,
-  fill,
-  square,
-  animate,
-  hint,
-}: {
-  bare: boolean | 'pill';
-  fill: boolean;
-  square: boolean;
-  animate: boolean;
-  hint: boolean;
-}) {
-  return cn(
-    // Margins (below), not a gap: a folded label takes its space along.
-    'min-w-0 gap-0',
-    bare === true ? 'h-8' : bare === 'pill' && 'h-7',
-    square ? 'justify-center px-1.5' : 'px-2',
-    fill ? 'flex-1' : 'flex-none',
-    // „Seite weicht“: as long as its column moves beside a panel; elsewhere nothing moves.
-    animate && 'motion-morph',
-    // A disabled segment with a reason keeps its hover for the reason (`title`).
-    hint &&
-      'disabled:pointer-events-auto disabled:cursor-not-allowed data-[disabled]:pointer-events-auto',
-  );
-}
-
 /**
  * Single-select row of segments (e.g. Alle | Offen | Erledigt, or Text | Audio | Video | Bild):
- * shadcn's tabs (a tab list) – one look for every row of choices. One Tab stop; the arrow keys
- * and Home/End (React Aria's) pick and focus the next segment, disabled ones skipped, and never
- * reach page shortcuts behind it. Labels fold away and back (`iconOnly`) at once – only
- * beside a panel coming or going they fold as long as the column moves (`--morph-duration`).
- * Picking the picked segment again calls `onChange` again (React Aria's tabs report it, pressed or
- * ↵: the viewer's „Text“ starts typing).
+ * shadcn's tabs as they come – one look for every row of choices, nothing of its own. One Tab
+ * stop; the arrow keys and Home/End (React Aria's) pick and focus the next segment, disabled ones
+ * skipped. Picking the picked segment again calls `onChange` again (React Aria's tabs report it,
+ * pressed or ↵: the viewer's „Text“ starts typing).
  */
 export function SegmentedControl<T extends string>({
   segments,
   value,
   onChange,
   label,
-  size = 'md',
-  bare = false,
   fill = false,
   iconOnly = false,
   className,
   ...data
 }: SegmentedControlProps<T>) {
-  // Labels fold only from the first frame on: what a toolbar fits them to before it (`ViewToolbar`
-  // measures in a layout effect) is how the page opens, not a change to watch.
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setSettled(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  const item = (segment: Segment<T>) => {
-    const folded = iconOnly || !!segment.iconOnly;
-    return {
-      className: itemClasses({
-        bare,
-        fill,
-        square: folded && segment.count === undefined && !fill,
-        animate: settled,
-        hint: !!segment.disabled && !!segment.title,
-      }),
-      // What React Aria doesn't pass on to the element.
-      attributes: {
-        title: folded ? (segment.title ?? segment.label) : segment.title,
-        'aria-label': folded ? segment.label : undefined,
-        'aria-keyshortcuts': segment.shortcut,
-      },
-      content: (
-        <SegmentContent
-          icon={segment.icon}
-          lead={segment.lead}
-          count={segment.count}
-          folded={folded}
-          animate={settled}
-          size={size}
-        >
-          {segment.label}
-        </SegmentContent>
-      ),
-    };
-  };
-
   return (
     <Tabs
       className="contents"
@@ -159,67 +64,49 @@ export function SegmentedControl<T extends string>({
       onSelectionChange={(key) => onChange(fromKey(key) as T)}
       disabledKeys={segments.filter((s) => s.disabled).map((s) => toKey(s.value))}
     >
-      <TabsList aria-label={label} {...data} className={listClasses(bare, fill, className)}>
+      <TabsList
+        aria-label={label}
+        {...data}
+        // 36px as everything standing in one of the side bar's rows (design-system.md, „Rows and
+        // edges“); wider than its room it scrolls.
+        className={cn(
+          'scrollbar-none h-9 max-w-full min-w-0 overflow-x-auto group-data-horizontal/tabs:h-9',
+          fill && 'w-full',
+          className,
+        )}
+      >
         {segments.map((segment) => {
-          const { className: itemClass, attributes, content } = item(segment);
+          const folded = iconOnly || !!segment.iconOnly;
           return (
             <TabsTrigger
               key={segment.value}
               id={toKey(segment.value)}
               data-segment={segment.value}
-              className={itemClass}
+              className={cn(
+                !fill && 'flex-none',
+                // A disabled segment with a reason keeps its hover for the reason (`title`).
+                segment.disabled &&
+                  segment.title &&
+                  'disabled:pointer-events-auto data-[disabled]:pointer-events-auto',
+              )}
               render={(props) => (
-                <div {...(props as JSX.IntrinsicElements['div'])} {...attributes} />
+                <div
+                  {...(props as JSX.IntrinsicElements['div'])}
+                  title={folded ? (segment.title ?? segment.label) : segment.title}
+                  aria-label={folded ? segment.label : undefined}
+                  aria-keyshortcuts={segment.shortcut}
+                />
               )}
             >
-              {content}
+              {segment.lead ?? (segment.icon && <Icon name={segment.icon} />)}
+              {!folded && segment.label}
+              {segment.count !== undefined && (
+                <span className="text-muted-foreground">{segment.count}</span>
+              )}
             </TabsTrigger>
           );
         })}
       </TabsList>
     </Tabs>
-  );
-}
-
-const ICON_PX = 16;
-
-/** Icon or picture, label (folding away when `folded`) and count – a segment's. */
-function SegmentContent({
-  icon,
-  lead,
-  count,
-  folded,
-  animate,
-  size,
-  children,
-}: {
-  icon?: IconName | undefined;
-  lead?: ReactNode | undefined;
-  count?: number | undefined;
-  folded: boolean;
-  animate: boolean;
-  size: SegmentSize;
-  children: string;
-}) {
-  // Between icon, label and count; the label's folds away with it.
-  const spaced = size === 'sm' ? 'ml-1 first:ml-0' : 'ml-1.5 first:ml-0';
-  return (
-    <>
-      {lead ?? (icon && <Icon name={icon} size={ICON_PX} />)}
-      {/* Always there, folded to nothing when only the icon shows: it folds away and back. */}
-      <span
-        aria-hidden={folded || undefined}
-        className={cn(
-          'grid',
-          animate && 'motion-morph',
-          folded ? 'ml-0 grid-cols-[0fr]' : cn('grid-cols-[1fr]', spaced),
-        )}
-      >
-        <span className="min-w-0 overflow-hidden">{children}</span>
-      </span>
-      {count !== undefined && (
-        <span className={cn('text-xs font-medium text-muted-foreground', spaced)}>{count}</span>
-      )}
-    </>
   );
 }

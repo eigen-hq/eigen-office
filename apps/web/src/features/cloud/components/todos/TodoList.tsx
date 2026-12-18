@@ -145,7 +145,6 @@ import { ActionContextMenu } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { LoadingState } from '@/components/loading-state';
 import { Spinner } from '@/components/ui/spinner';
-import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
@@ -981,11 +980,7 @@ function Group({
   return (
     // Its rows 4px apart, as the side bar's – each level with one of the bar's.
     <section
-      className={cn(
-        'flex flex-col',
-        tiles ? 'gap-2' : 'gap-1',
-        tiles && nested && 'col-span-full',
-      )}
+      className={cn('flex flex-col', tiles ? 'gap-2' : 'gap-1', tiles && nested && 'col-span-full')}
     >
       <div className="relative flex items-center gap-1">
         {/* The arrow in the middle of the whole line, its „+“ counted – a click anywhere folds it. */}
@@ -2372,10 +2367,9 @@ function ProjectTabs({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       {!renaming && (
-        // The segments and „+“ in one pill, as Post's folders and „Weitere“.
-        <Card
-          // As every pill of choices (`SegmentedControl`): 12px round, its segments 8px within.
-          className="flex w-fit max-w-full min-w-0 flex-row items-center gap-1 overflow-visible rounded-control! p-1"
+        // The segments (shadcn's tabs) and „+“ beside them.
+        <div
+          className="flex max-w-full min-w-0 items-center gap-2"
           onContextMenu={onProject(menu.props.onContextMenu)}
           onKeyDown={(event) => {
             // Shift+F10 or the menu key: under the focused segment, as a right click there.
@@ -2401,17 +2395,16 @@ function ProjectTabs({
         >
           <SegmentedControl
             label="Projekte"
-            bare="pill"
             segments={[
               { value: '', label: DEFAULT_PROJECT_NAME },
               ...projects.map((each) => ({ value: each.id, label: each.name })),
             ]}
             value={current?.id ?? ''}
             onChange={(value) => onPick(value || null)}
-            className={cn('min-w-0 overflow-x-auto [scrollbar-width:none]', ROW_MENU_CLASS)}
+            className={ROW_MENU_CLASS}
           />
           {newIn !== undefined && <NewProject areaId={newIn} onMade={onPick} />}
-        </Card>
+        </div>
       )}
       {menu.at && menuFor && (
         <ActionContextMenu

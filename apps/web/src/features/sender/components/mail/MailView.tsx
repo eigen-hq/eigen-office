@@ -16,7 +16,6 @@ import { FIELD_AT_FOOT, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved, stillToSlide } from '@/lib/page-give';
 import { BarHandle } from '@/shell/BarHandle';
 import {
-  HeaderPopover,
   startViewSwitch,
   useViewSwitchTop,
   VIEW_LINK_CLASS,
@@ -38,8 +37,14 @@ import { MailInbox } from './MailInbox';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { ActionContextMenu } from '@/components/action-menu';
-import { Card } from '@/components/ui/card';
-import { ListBox, ListBoxItem } from '@/components/ui/list-box';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 /**
  * Before the switch's snapshot: the list at its top (Cloud's page, or Sender's list scrolling in
@@ -230,16 +235,11 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
   return (
-    // As Cloud's filter (`ViewToolbar`): the segments in a glass pill, „Weitere“ one of them.
+    // The special folders as shadcn's tabs, the others in shadcn's select beside them.
     // `data-mail-folders`: stays as it is through a mailbox switch (`watchEntering`).
-    <Card
-      // As every pill of choices (`SegmentedControl`): 12px round, its segments 8px within.
-      className="flex w-fit max-w-full shrink-0 flex-row items-center gap-1 overflow-visible rounded-control! p-1"
-      data-mail-folders
-    >
+    <div className="flex max-w-full min-w-0 shrink-0 items-center gap-2" data-mail-folders>
       <SegmentedControl
         label="Ordner"
-        bare="pill"
         value={folder}
         onChange={setFolder}
         segments={special.map((each) => ({
@@ -251,54 +251,30 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
         }))}
       />
       {own.length > 0 && (
-        <HeaderPopover
-          label={picked ? `Ordner: ${picked.name}` : 'Weitere Ordner'}
-          className="min-w-0"
-          triggerClassName={cn(
-            // A segment's look (md, in a pill): picked backed, else bare until hover.
-            'flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-control pr-2 pl-2.5 text-body outline-none focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-hover',
-            picked ? 'bg-selected font-medium text-fg' : 'text-fg-muted',
-          )}
-          trigger={() => (
-            <>
-              <Icon name="folder" size={18} className="shrink-0" />
-              <span className={cn('truncate', narrow && !picked && 'sr-only')}>
-                {picked?.name ?? 'Weitere'}
-              </span>
-              <Icon name="expandMore" size={16} className="shrink-0" />
-            </>
-          )}
+        <Select
+          aria-label="Weitere Ordner"
+          placeholder="Weitere"
+          value={picked?.key ?? null}
+          onChange={(key) => {
+            if (key !== null) setFolder(String(key));
+          }}
         >
-          {(close) => (
-            // The folder picked here ticked (as `PickList`): a press opens one and closes the
-            // list – on the ticked one too.
-            <ListBox
-              aria-label="Weitere Ordner"
-              selectionMode="single"
-              selectedKeys={picked ? [picked.key] : []}
-              escapeKeyBehavior="none"
-              autoFocus
-              onSelectionChange={(keys) => {
-                if (keys === 'all') return;
-                const key = [...keys][0] ?? picked?.key;
-                close();
-                if (key !== undefined) setFolder(String(key));
-              }}
-              className="-m-1 max-h-80"
-            >
+          <SelectTrigger size="lg">
+            <Icon name="folder" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
               {own.map((each) => (
-                <ListBoxItem key={each.key} id={each.key} textValue={each.name} className="h-7">
-                  <Icon name="folder" />
-                  <span title={each.name} className="min-w-0 flex-1 truncate">
-                    {each.name}
-                  </span>
-                </ListBoxItem>
+                <SelectItem key={each.key} id={each.key} textValue={each.name}>
+                  {each.name}
+                </SelectItem>
               ))}
-            </ListBox>
-          )}
-        </HeaderPopover>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       )}
-    </Card>
+    </div>
   );
 }
 

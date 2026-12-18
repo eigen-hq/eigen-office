@@ -175,14 +175,11 @@ export function InkPalette({ editor }: { editor: Editor }) {
   return (
     <Toolbar
       aria-label="Werkzeuge (Tab wechselt)"
-      // 36px high (its 28px buttons) as every page's row of choices beside it: level with
-      // „Aktuell“ in the side bar, 4px in from its picture's edges.
-      className="page-palette max-w-full min-w-0 overflow-x-auto rounded-control!"
+      className="page-palette max-w-full min-w-0 overflow-x-auto"
       // The page keeps its caret and its selection while a tool is picked.
       onMouseDown={(event) => event.preventDefault()}
     >
       <SegmentedControl
-        bare="pill"
         iconOnly
         label="Werkzeug"
         segments={TOOLS}
@@ -245,8 +242,6 @@ export function InkPalette({ editor }: { editor: Editor }) {
         <>
           <ToolbarSeparator />
           <SegmentedControl
-            bare="pill"
-            size="sm"
             label="Radieren"
             segments={ERASER_MODES}
             value={pen.eraser}
@@ -258,8 +253,6 @@ export function InkPalette({ editor }: { editor: Editor }) {
         <>
           <ToolbarSeparator />
           <SegmentedControl
-            bare="pill"
-            size="sm"
             iconOnly
             label="Stärke"
             segments={sizes.map((each, n) => ({
