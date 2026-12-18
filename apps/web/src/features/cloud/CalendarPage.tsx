@@ -12,7 +12,7 @@ import {
   CLOUD_VIEW_PARAM,
   routes,
 } from '@/lib/routes';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { CloudPage } from './components/CloudPage';

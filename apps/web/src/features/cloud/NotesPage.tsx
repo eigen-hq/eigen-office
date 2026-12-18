@@ -18,7 +18,7 @@ import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { InHead } from '@/lib/head-row';
 import { cn } from '@/lib/utils';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { CloudPage } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowser, FileBrowserSkeleton, type CloudItems } from './components/FileBrowser';

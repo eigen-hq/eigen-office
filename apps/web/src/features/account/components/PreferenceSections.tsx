@@ -13,7 +13,7 @@ import { storeKeyHints, useKeyHints } from '@/lib/preferences/key-hints';
 import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { ColorSwatches } from '@/components/color-swatches';

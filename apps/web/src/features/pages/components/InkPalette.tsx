@@ -4,7 +4,8 @@ import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
-import { SegmentedControl, Toolbar, ToolbarDivider } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
+import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { cn } from '@/lib/utils';
 import { type IconName, Icon } from '@/components/icon';
 import { parseInk, strokeKey, type InkColor, type InkStroke } from '../lib/ink';
@@ -173,7 +174,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
   const colorShown = tool !== 'eraser' && tool !== 'select' && tool !== 'view';
   return (
     <Toolbar
-      label="Werkzeuge (Tab wechselt)"
+      aria-label="Werkzeuge (Tab wechselt)"
       // 36px high (its 28px buttons) as every page's row of choices beside it: level with
       // „Aktuell“ in the side bar, 4px in from its picture's edges.
       className="page-palette max-w-full min-w-0 overflow-x-auto rounded-control!"
@@ -188,7 +189,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
         value={tool}
         onChange={(next) => setPen({ tool: next })}
       />
-      <ToolbarDivider />
+      <ToolbarSeparator />
       <Button
         aria-label="Rückgängig"
         size="icon-sm"
@@ -211,7 +212,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
       </Button>
       {colorShown && (
         <>
-          <ToolbarDivider />
+          <ToolbarSeparator />
           <Button
             variant="ghost"
             aria-label="Farbe Text"
@@ -242,7 +243,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
           whatever tool is picked, the page under it stays put. */}
       {tool === 'eraser' && (
         <>
-          <ToolbarDivider />
+          <ToolbarSeparator />
           <SegmentedControl
             bare="pill"
             size="sm"
@@ -255,7 +256,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
       )}
       {(tool === 'pen' || tool === 'marker') && (
         <>
-          <ToolbarDivider />
+          <ToolbarSeparator />
           <SegmentedControl
             bare="pill"
             size="sm"
@@ -278,7 +279,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
       )}
       {tool === 'lasso' && (
         <>
-          <ToolbarDivider />
+          <ToolbarSeparator />
           <Button
             size="icon-sm"
             aria-label="Löschen"

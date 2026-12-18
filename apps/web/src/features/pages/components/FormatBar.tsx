@@ -4,7 +4,7 @@ import { useEditorState } from '@tiptap/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { Toolbar, ToolbarDivider } from '@/ui';
+import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { type IconName, Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -207,7 +207,7 @@ function PageFormatToolbar({
           .setHeading({ level: next === 'h1' ? 1 : 2 })
           .run();
   return (
-    <Toolbar label="Text formatieren">
+    <Toolbar aria-label="Text formatieren">
       {button('formatBold', 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}
       {button('formatItalic', 'Kursiv (⌘I)', state.italic, () => chain().toggleItalic().run())}
       {button('formatUnderlined', 'Unterstrichen (⌘U)', state.underline, () =>
@@ -217,13 +217,13 @@ function PageFormatToolbar({
         chain().toggleStrike().run(),
       )}
       {button('code', 'Code (`)', state.code, () => chain().toggleCode().run())}
-      <ToolbarDivider />
+      <ToolbarSeparator />
       {button('formatListBulleted', 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
       {button('formatListNumbered', 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
       {button('formatQuote', 'Zitat (> )', state.block === 'quote', () =>
         chain().toggleBlockquote().run(),
       )}
-      <ToolbarDivider />
+      <ToolbarSeparator />
       {(
         [
           ['paragraph', 'Text', 'textFields'],
@@ -233,7 +233,7 @@ function PageFormatToolbar({
       ).map(([tag, label, icon]) =>
         button(icon as IconName, label, state.block === tag, () => block(tag)),
       )}
-      <ToolbarDivider />
+      <ToolbarSeparator />
       {button('link', state.link ? 'Link entfernen' : 'Link', state.link, () =>
         state.link ? chain().extendMarkRange('link').unsetLink().run() : setLinking(''),
       )}

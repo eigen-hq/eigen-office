@@ -6,7 +6,7 @@ import { CLOUD_PROFILE_PARAM, routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { Empty, TILE_GRID, TILES_HEAD_ROOM } from '@/features/cloud';
 import { ROLE_LABELS, ViewSearch, ViewToolbar } from '@/features/workspaces';
-import { SegmentedControl, type Segment } from '@/ui';
+import { SegmentedControl, type Segment } from '@/components/segmented-control';
 import {
   Select,
   SelectContent,

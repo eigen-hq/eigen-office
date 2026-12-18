@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useCreateDataRequest } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { Icon } from '@/components/icon';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';

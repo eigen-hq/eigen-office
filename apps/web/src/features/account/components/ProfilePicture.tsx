@@ -2,7 +2,7 @@ import type { Author } from '@slider/shared';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { makeProfessionalPicture, useDeletePicture, useMePicture, useSetPicture } from '@/lib/api';
 import { drawCrop, loadPicture } from '@/lib/image-crop';
-import { CropPanel } from '@/ui';
+import { CropPanel } from '@/components/crop-panel';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';

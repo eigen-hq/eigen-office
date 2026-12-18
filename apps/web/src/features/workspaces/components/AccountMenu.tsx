@@ -14,7 +14,8 @@ import {
   useStartCloudSignIn,
 } from '@/lib/api';
 import { type ThemePreference, useThemePreference } from '@/lib/theme';
-import { type Segment, SegmentedControl, SidePanel, SidePanelHeader } from '@/ui';
+import { type Segment, SegmentedControl } from '@/components/segmented-control';
+import { SidePanel, SidePanelHeader } from '@/components/side-panel';
 import { Icon } from '@/components/icon';
 import { PasskeyMark } from '@/components/brand/passkey-mark';
 import { MAX_OTHER_ACCOUNTS } from '../hooks/useAccountSwitch';

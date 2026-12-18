@@ -10,7 +10,7 @@ import {
   CLOUD_TODO_PARAM,
   routes,
 } from '@/lib/routes';
-import { SidePanel } from '@/ui';
+import { SidePanel } from '@/components/side-panel';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { CallMeta, CallRecordStack } from './CallRecord';

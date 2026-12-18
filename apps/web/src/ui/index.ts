@@ -3,7 +3,6 @@ export { GoogleMark } from '@/components/brand/google-mark';
 export { MicrosoftMark } from '@/components/brand/microsoft-mark';
 export { PasskeyMark } from '@/components/brand/passkey-mark';
 export { cn } from '@/lib/utils';
-export { CropPanel } from './CropPanel';
 export { FileTrigger, type FileTriggerProps } from '@/components/ui/file-trigger';
 export { AI_ICON, Icon, type IconName } from '@/components/icon';
 export { ICON_SIZE, iconPx, type IconSize, type IconSizeName } from '@/components/icon';
@@ -12,11 +11,6 @@ export { LOGO_ANIMATIONS, type LogoAnimation } from '@/components/logo-animation
 // Only for `features/auth/components/LoginBits.tsx` (someone else's change in progress) – the app
 // composes shadcn's alert (`@/components/ui/alert`); goes with the barrel (batch 8).
 export { Notice, type NoticeProps, type NoticeTone, type NoticeVariant } from './Notice';
-export { PageHeader, type PageHeaderProps } from './PageHeader';
-export { PageStrip } from './PageStrip';
-export { FilterChip, SegmentedControl, type Segment, type SegmentSize } from './SegmentedControl';
-export { SelectionBar } from './SelectionBar';
-export { SelectedMark, SelectionBox } from './SelectionMarks';
 export {
   highlightedCardClass,
   highlightedRowClass,
@@ -33,8 +27,6 @@ export {
 // Only for `features/auth/components/LoginBits.tsx` (someone else's change in progress) – the
 // app's links are `@/components/ui/link`; goes with the barrel (batch 8).
 export { BackLink, TextLink, type TextLinkProps } from './TextLink';
-export { SidePanel, SidePanelHeader } from './SidePanel';
-export { Toolbar, ToolbarDivider, type ToolbarDividerProps, type ToolbarProps } from './Toolbar';
 export { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 export { useDebounced } from '@/hooks/use-debounced';
 export { useDragSort } from '@/hooks/use-drag-sort';

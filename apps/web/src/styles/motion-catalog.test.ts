@@ -32,7 +32,7 @@ const LOOSE_MOTION = [
 /** Where motion or hover stands outside the catalog, and why. Nothing else may. */
 const OWN_MOTION: Record<string, string> = {
   // „Panel kommt“: the panel that went slides out as a still copy (`slideOut`).
-  'ui/SidePanel.tsx': 'Panel kommt',
+  'components/side-panel.tsx': 'Panel kommt',
   // „Seite weicht“: a toolbar part's width eased in script as long as its column moves.
   'lib/useWidthMorph.ts': 'Seite weicht',
   // The motion tokens' script side (`motionMs`).
@@ -49,9 +49,6 @@ const OWN_MOTION: Record<string, string> = {
   'features/cloud/components/photos/PhotoGrid.tsx': 'from Slider',
   'features/sender/components/reactions/ReactionGlyph.tsx': 'from Slider',
   'features/sender/components/reactions/Reactions.tsx': 'from Slider',
-  // shadcn's look as it ships (its transitions and hovers) until we settle our own (the user,
-  // 2026-12-17) – its parts and the kit's parts dressed in them.
-  'ui/SegmentedControl.tsx': 'shadcn',
 };
 /** shadcn's parts (`components/ui/`), copied as they ship: their own hovers and transitions stay
  *  (the user, 2026-12-18: „alles raus“ meant our own effects, not the defaults shadcn or other

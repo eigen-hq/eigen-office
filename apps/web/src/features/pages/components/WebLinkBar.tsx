@@ -4,7 +4,7 @@ import type { Editor } from '@tiptap/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLinkScope } from '@/lib/links';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { setWebLook, webTargetOf, type WebLook, type WebTarget } from '../lib/web-links';
 
 /** How far above the address the bar floats. */

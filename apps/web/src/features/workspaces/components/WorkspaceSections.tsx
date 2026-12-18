@@ -18,7 +18,7 @@ import {
   useSetWorkspaceDomain,
   useWorkspaceLogo,
 } from '@/lib/api';
-import { CropPanel } from '@/ui';
+import { CropPanel } from '@/components/crop-panel';
 import {
   Select,
   SelectContent,

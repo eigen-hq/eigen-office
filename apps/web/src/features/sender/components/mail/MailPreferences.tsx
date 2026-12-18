@@ -1,6 +1,6 @@
 import type { MailSyncMinutes } from '@slider/shared';
 import { useMailSync, useSetMailSync } from '@/lib/api';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { useMailListLook, type MailDelay, type MailPictures } from '../../hooks/useMailListLook';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';

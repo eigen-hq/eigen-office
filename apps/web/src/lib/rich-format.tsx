@@ -24,7 +24,7 @@ import {
 } from 'lexical';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Toolbar, ToolbarDivider } from '@/ui';
+import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { type IconName, Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,7 +39,7 @@ import { Input } from '@/components/ui/input';
 type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote';
 
 /** The buttons without the pill around them – standing in a field („Aa“). */
-function BareBar({ label, children }: { label: string; children: ReactNode }) {
+function BareBar({ 'aria-label': label, children }: { 'aria-label': string; children: ReactNode }) {
   return (
     <div role="toolbar" aria-label={label} className="flex flex-wrap items-center gap-1">
       {children}
@@ -183,7 +183,7 @@ export function RichFormatToolbar({
     );
   const Bar = bare ? BareBar : Toolbar;
   return (
-    <Bar label="Text formatieren">
+    <Bar aria-label="Text formatieren">
       {button('formatBold', 'Fett (⌘B)', state.formats.has('bold'), () => format('bold'))}
       {button('formatItalic', 'Kursiv (⌘I)', state.formats.has('italic'), () => format('italic'))}
       {button('formatUnderlined', 'Unterstrichen (⌘U)', state.formats.has('underline'), () =>
@@ -193,14 +193,14 @@ export function RichFormatToolbar({
         format('strikethrough'),
       )}
       {chat && button('code', 'Code (`)', state.formats.has('code'), () => format('code'))}
-      <ToolbarDivider />
+      <ToolbarSeparator />
       {button('formatListBulleted', 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
       {button('formatListNumbered', 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
       {chat &&
         button('formatQuote', 'Zitat (> )', state.block === 'quote', () =>
           block(state.block === 'quote' ? 'paragraph' : 'quote'),
         )}
-      <ToolbarDivider />
+      <ToolbarSeparator />
       {(
         [
           ['paragraph', 'Text', 'textFields'],
@@ -210,7 +210,7 @@ export function RichFormatToolbar({
       ).map(([tag, label, icon]) =>
         button(icon as IconName, label, state.block === tag, () => block(tag)),
       )}
-      <ToolbarDivider />
+      <ToolbarSeparator />
       {button('link', state.link ? 'Link entfernen' : 'Link', state.link, () =>
         state.link ? editor.dispatchCommand(TOGGLE_LINK_COMMAND, null) : setLinking(''),
       )}

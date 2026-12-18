@@ -5,7 +5,8 @@ import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
-import { SegmentedControl, SelectedMark } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
+import { SelectedMark } from '@/components/selection-marks';
 import {
   GridList,
   GridListItem,

@@ -12,7 +12,7 @@ import {
 } from '@/lib/routes';
 import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
 import { cn } from '@/lib/utils';
-import { SidePanel } from '@/ui';
+import { SidePanel } from '@/components/side-panel';
 import { useSender } from '../hooks/useSender';
 import { PersonProfile } from './PersonProfile';
 import { overlayOpen } from '@/lib/overlays';

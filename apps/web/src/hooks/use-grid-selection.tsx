@@ -5,7 +5,7 @@ import { isModKey } from '@/lib/keyboard';
 import { useMarqueeSelect } from '@/lib/marquee-select';
 import { overlayOpen } from '@/lib/overlays';
 import { SELECT_ID } from '@/components/ui/grid-list';
-import { SelectionBox } from '@/ui/SelectionMarks';
+import { SelectionBox } from '@/components/selection-marks';
 
 /*
  * A page's lists of things (Cloud's files) as the Finder's: one set of picks over its

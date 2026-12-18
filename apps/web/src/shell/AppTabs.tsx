@@ -1,4 +1,4 @@
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import type { IconName } from '@/components/icon';
 
 /**

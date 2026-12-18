@@ -19,7 +19,7 @@ import {
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { prefetchCloudNode } from '@/lib/api/cloud';
 import { CLOUD_FILE_PARAM, routes } from '@/lib/routes';
-import { SelectedMark } from '@/ui';
+import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps, type GridSelection } from '@/hooks/use-grid-selection';
 import { useDragAndDrop, type DropItem } from 'react-aria-components';

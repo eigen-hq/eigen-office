@@ -6,7 +6,7 @@ import { formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AREA_COLORS, AreaColorPicker, freeAreaColor } from './components/AreaColorPicker';

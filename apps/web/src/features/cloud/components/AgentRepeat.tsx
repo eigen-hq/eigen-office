@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { MAX_CHAT_MESSAGE, type CloudAgentDetail } from '@slider/shared';
 import { useRepeatCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import {
   Select,
   SelectContent,

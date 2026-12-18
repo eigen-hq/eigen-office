@@ -1,5 +1,5 @@
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
-import { SegmentedControl, type Segment } from '@/ui';
+import { SegmentedControl, type Segment } from '@/components/segmented-control';
 
 /**
  * „Einstellungen › Darstellung“: light or dark – the same choice as in the account menu, in this

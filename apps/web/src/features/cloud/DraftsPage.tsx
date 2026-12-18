@@ -8,7 +8,7 @@ import {
   type DraftKind,
 } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { CloudPage } from './components/CloudPage';
 import { ListToolbar } from './components/ListToolbar';
 

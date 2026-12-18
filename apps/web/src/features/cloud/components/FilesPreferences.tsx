@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useSetShowExtensions } from '@/lib/api';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import {
   Select,
   SelectContent,

@@ -18,7 +18,7 @@ import { AudioPlayer } from './media/MediaPlayer';
 import { useActiveWorkspace } from '@/features/workspaces';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { PageStrip } from '@/ui';
+import { PageStrip } from '@/components/page-strip';
 import { Icon } from '@/components/icon';
 import type { Attachments, FieldAttachment } from './useAttachments';
 import { referenceRoute } from './useFileDrop';

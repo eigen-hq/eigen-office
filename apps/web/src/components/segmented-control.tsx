@@ -9,7 +9,6 @@ import {
   tabsListVariants,
   tabsTriggerClasses,
 } from '@/components/ui/tabs';
-import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 export interface Segment<T extends string> {
@@ -94,7 +93,7 @@ function itemClasses({
   return cn(
     tabsTriggerClasses,
     // Margins (below), not a gap: a folded label takes its space along.
-    'min-w-0 gap-0 hover:bg-transparent',
+    'min-w-0 gap-0',
     bare === true ? 'h-8' : bare === 'pill' && 'h-7',
     square ? 'justify-center px-1.5' : 'px-2',
     fill ? 'flex-1' : 'flex-none',
@@ -286,7 +285,7 @@ export function SegmentedControl<T extends string>({
 
 const ICON_PX = 16;
 
-/** Icon or picture, label (folding away when `folded`) and count – a segment's or a chip's. */
+/** Icon or picture, label (folding away when `folded`) and count – a segment's. */
 function SegmentContent({
   icon,
   lead,
@@ -324,67 +323,5 @@ function SegmentContent({
         <span className={cn('text-xs font-medium text-muted-foreground', spaced)}>{count}</span>
       )}
     </>
-  );
-}
-
-interface FilterChipProps {
-  selected: boolean;
-  icon?: IconName | undefined;
-  lead?: ReactNode | undefined;
-  count?: number | undefined;
-  disabled?: boolean | undefined;
-  title?: string | undefined;
-  shortcut?: string | undefined;
-  onClick: () => void;
-  children: string;
-  size?: SegmentSize | undefined;
-  /** Hides the label: it names the chip (`aria-label`) and is its tooltip unless `title` is set. */
-  iconOnly?: boolean | undefined;
-}
-
-/**
- * A filter that is on or off (a status in the comments, a kind of symbol): shadcn's toggle – a
- * button with `aria-pressed`, backed while on. Several stand in a `role="group"`.
- */
-export function FilterChip({
-  selected,
-  icon,
-  lead,
-  count,
-  disabled = false,
-  title,
-  shortcut,
-  onClick,
-  children,
-  size = 'md',
-  iconOnly = false,
-}: FilterChipProps) {
-  return (
-    <Toggle
-      isSelected={selected}
-      onChange={() => onClick()}
-      isDisabled={disabled}
-      size={size === 'sm' ? 'sm' : 'default'}
-      className="gap-0"
-      render={(props) => (
-        <button
-          {...props}
-          title={iconOnly ? (title ?? children) : title}
-          aria-label={iconOnly ? children : undefined}
-          aria-keyshortcuts={shortcut}
-        />
-      )}
-    >
-      <SegmentContent
-        icon={icon}
-        lead={lead}
-        count={count}
-        folded={iconOnly}
-        animate={false}
-        size={size}
-      >
-        {children}
-      </SegmentContent>
-    </Toggle>
   );
 }

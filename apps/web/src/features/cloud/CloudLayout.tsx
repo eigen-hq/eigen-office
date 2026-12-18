@@ -14,7 +14,7 @@ import { useWorkspace } from '@/features/workspaces';
 import { HeaderCenter } from '@/shell/HeaderCenter';
 import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { SearchOpener, useSearchKey } from '@/shell/SearchOpener';
-import { SidePanel, SidePanelHeader } from '@/ui';
+import { SidePanel, SidePanelHeader } from '@/components/side-panel';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';

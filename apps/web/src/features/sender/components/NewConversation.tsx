@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { MAX_SENDER_NAME, type AccountAuthor } from '@slider/shared';
 import { useCreateSenderGroup, useOpenSenderDirect } from '@/lib/api';
 import { canCreateDecks } from '@/features/workspaces';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import type { IconName } from '@/components/icon';
 import { useSender, type ChannelPlace } from '../hooks/useSender';

@@ -9,7 +9,7 @@ import {
 } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';

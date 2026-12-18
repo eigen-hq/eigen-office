@@ -35,7 +35,7 @@ import {
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
 import { readString, writeString } from '@/lib/storage';
-import { SidePanel } from '@/ui';
+import { SidePanel } from '@/components/side-panel';
 import { Icon } from '@/components/icon';
 import {
   AttachButton,

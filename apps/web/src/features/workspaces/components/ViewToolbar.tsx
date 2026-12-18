@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { onSidePanelMoved, stillToGive } from '@/lib/page-give';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { useWidthMorph } from '@/lib/useWidthMorph';
 
 export type CollectionView = 'grid' | 'list';

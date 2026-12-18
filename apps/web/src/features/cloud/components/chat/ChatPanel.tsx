@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { AI_ICON, Icon } from '@/components/icon';
 import { LogoMark } from '@/components/logo';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
-import { SidePanel, SidePanelHeader } from '@/ui';
+import { SidePanel, SidePanelHeader } from '@/components/side-panel';
 import { useRestoreFocus } from './useRestoreFocus';
 import { RichText } from './rich-text';
 import { Button } from '@/components/ui/button';

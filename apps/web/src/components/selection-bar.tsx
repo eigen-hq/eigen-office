@@ -2,10 +2,10 @@ import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'rea
 import { cn } from '@/lib/utils';
 import { type IconName, Icon } from '@/components/icon';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
-import { Toolbar, type ToolbarProps } from './Toolbar';
+import { Toolbar, type ToolbarProps } from '@/components/ui/toolbar';
 import { Button } from '@/components/ui/button';
 
-interface SelectionBarProps extends Omit<ToolbarProps, 'label' | 'role' | 'children'> {
+interface SelectionBarProps extends Omit<ToolbarProps, 'aria-label' | 'role' | 'children'> {
   count: number;
   actions: readonly MenuAction[];
   onClear: () => void;
@@ -128,7 +128,7 @@ export function SelectionBar({
     <Toolbar
       ref={rootRef}
       data-selection-bar
-      label={label}
+      aria-label={label}
       className={cn('min-h-9', className)}
       {...props}
     >

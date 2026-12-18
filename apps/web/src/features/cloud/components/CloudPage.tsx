@@ -28,7 +28,7 @@ import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
 import type { HeadKey } from '@slider/shared/page';
 import { cn } from '@/lib/utils';
-import { SelectionBar } from '@/ui';
+import { SelectionBar } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
 import { Icon } from '@/components/icon';
 import { CoverPhotoHeadContext } from '../hooks/useCoverPhotoHead';

@@ -8,7 +8,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { SegmentedControl, type Segment } from '@/ui';
+import { SegmentedControl, type Segment } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AudioPlayer, VideoPlayer } from './MediaPlayer';

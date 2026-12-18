@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { appHome, appTitle, useCurrentApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { AppHeader } from '@/shell/AppHeader';
-import { PageHeader } from '@/ui';
+import { PageHeader } from '@/components/page-header';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';

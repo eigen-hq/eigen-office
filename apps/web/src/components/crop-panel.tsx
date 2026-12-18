@@ -22,7 +22,7 @@ import { GUIDE_COLORS } from '@/lib/palette';
 import { Slider } from '@/components/ui/slider';
 import { Icon } from '@/components/icon';
 import { PopoverScope } from '@/components/ui/popover';
-import { SidePanel, SidePanelHeader } from './SidePanel';
+import { SidePanel, SidePanelHeader } from '@/components/side-panel';
 import { Button } from '@/components/ui/button';
 
 /** The picture as `crop` shows it, filling its (clipping) frame – the stage's and every preview's. */

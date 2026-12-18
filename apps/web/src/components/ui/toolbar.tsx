@@ -5,15 +5,19 @@ import { Card } from '@/components/ui/card';
 import { ButtonGroupSeparator } from '@/components/ui/button-group';
 import { cn } from '@/lib/utils';
 
-export interface ToolbarProps extends Omit<ComponentPropsWithRef<'div'>, 'role'> {
-  /** Accessible name, e.g. "Werkzeuge (Tab wechselt)" or "Ansicht". */
-  label?: string;
+/*
+ * A row of tools in a pill: React Aria's Toolbar in shadcn's way – shadcn has no tool bar of its
+ * own (the aria-nova registry, 2026-12-18), so the pill is its card and the line between groups
+ * its button group's separator.
+ */
+
+type ToolbarProps = Omit<ComponentPropsWithRef<'div'>, 'role'> & {
   /**
    * `toolbar` (default) for a set of tools, `group` for a small related set (view switch),
    * `false` for a plain pill without a role (e.g. session or revision controls).
    */
   role?: 'toolbar' | 'group' | false;
-}
+};
 
 /** What steps with the arrows itself – the tool bar leaves its keys to it. */
 const OWN_ARROWS = [
@@ -36,14 +40,14 @@ const OWN_ARROWS = [
   .join(', ');
 
 /**
- * Glass control pill holding a row of controls (`p-1`, `gap-1`), separated by `ToolbarDivider`.
+ * Glass control pill holding a row of controls (`p-1`, `gap-1`), separated by `ToolbarSeparator`.
  * `role="toolbar"` is React Aria's Toolbar: ← → (↑ ↓ in a `flex-col` one) step through its
  * buttons. Only there: not in a field or a control that steps by itself, not with a modifier
  * (shortcuts), and Tab goes on through every control as before (React Aria's Tab would jump past
  * the bar; the editor's „Tab wechselt“ tool bars). `group`/`false` stay a plain pill. Other props
  * (e.g. an `onMouseDown` that keeps the focus off the tools) pass through.
  */
-export function Toolbar({ label, role = 'toolbar', className, ref, ...props }: ToolbarProps) {
+function Toolbar({ role = 'toolbar', className, ref, ...props }: ToolbarProps) {
   // shadcn's card as a box only: no padding, gap or column of its own, nothing clipped (a focus
   // ring at its edge).
   const classes = cn('flex flex-row items-center gap-1 overflow-visible p-1', className);
@@ -51,8 +55,8 @@ export function Toolbar({ label, role = 'toolbar', className, ref, ...props }: T
     return (
       <Card
         ref={ref}
+        data-slot="toolbar"
         role={role === false ? undefined : role}
-        aria-label={label}
         className={classes}
         {...props}
       />
@@ -61,13 +65,14 @@ export function Toolbar({ label, role = 'toolbar', className, ref, ...props }: T
   return (
     <ToolbarPrimitive
       ref={ref}
-      aria-label={label}
+      aria-label={props['aria-label']}
       orientation={/(^|\s)flex-col(\s|$)/.test(className ?? '') ? 'vertical' : 'horizontal'}
       // React Aria's focus memory (back to the last tool on Tab) goes with its Tab: dropped.
       render={({ onKeyDownCapture, onFocusCapture: _focus, onBlurCapture: _blur, ...aria }) => (
         <Card
           {...aria}
           {...props}
+          data-slot="toolbar"
           className={classes}
           onKeyDownCapture={(event: KeyboardEvent<HTMLDivElement>) => {
             props.onKeyDownCapture?.(event);
@@ -90,33 +95,19 @@ export function Toolbar({ label, role = 'toolbar', className, ref, ...props }: T
   );
 }
 
-export interface ToolbarDividerProps {
-  /** Height: `sm` 16px (inline in a composer row), `md` 20px (default, toolbar pills). */
-  size?: 'sm' | 'md';
-  /** `strong` (default): `hairline-strong`; `subtle`: `hairline` (busy panels). */
-  tone?: 'strong' | 'subtle';
-  /** Side margin on top of the toolbar gap: `none`, `sm` 2px (default), `md` 4px. */
-  spacing?: 'none' | 'sm' | 'md';
-  className?: string;
-}
-
-/** The 1px vertical line between control groups: shadcn's button-group separator. */
-export function ToolbarDivider({
-  size = 'md',
-  tone = 'strong',
-  spacing = 'sm',
+/** The 1px vertical line between control groups (20px, 2px beside the bar's gap). */
+function ToolbarSeparator({
   className,
-}: ToolbarDividerProps) {
+  ...props
+}: ComponentPropsWithRef<typeof ButtonGroupSeparator>) {
   return (
     <ButtonGroupSeparator
-      className={cn(
-        'aria-[orientation=vertical]:self-center',
-        size === 'sm' ? 'h-4' : 'h-5',
-        tone === 'subtle' && 'bg-border',
-        spacing === 'sm' && 'mx-0.5',
-        spacing === 'md' && 'mx-1',
-        className,
-      )}
+      data-slot="toolbar-separator"
+      className={cn('mx-0.5 h-5 aria-[orientation=vertical]:self-center', className)}
+      {...props}
     />
   );
 }
+
+export { Toolbar, ToolbarSeparator };
+export type { ToolbarProps };

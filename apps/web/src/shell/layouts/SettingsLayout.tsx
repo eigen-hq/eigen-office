@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { PageHeader } from '@/ui';
+import { PageHeader } from '@/components/page-header';
 import type { IconName } from '@/components/icon';
 import { appHome, appStart, appTitle, useBackApp, useCurrentApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';

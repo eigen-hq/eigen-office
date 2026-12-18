@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
+import { Button } from '@/components/ui/button';
 
 /**
  * A file's pages one at a time – swiped, scrolled sideways, stepped with the arrows beside it or
@@ -94,14 +95,14 @@ export function PageStrip({
               icon="chevronLeft"
               label="Vorige Seite"
               disabled={current === 0}
-              onClick={() => go(current - 1)}
+              onPress={() => go(current - 1)}
               className="left-2"
             />
             <Step
               icon="chevronRight"
               label="Nächste Seite"
               disabled={current === count - 1}
-              onClick={() => go(current + 1)}
+              onPress={() => go(current + 1)}
               className="right-2"
             />
           </>
@@ -116,35 +117,40 @@ export function PageStrip({
   );
 }
 
-/** An arrow over the page, on its scrim as everything over a slide (light in either theme). */
+/**
+ * An arrow over the page, on its scrim as everything over a slide (light in either theme). Out of
+ * the Tab order: ← → step once the strip has the focus.
+ */
 function Step({
   icon,
   label,
   disabled,
-  onClick,
+  onPress,
   className,
 }: {
   icon: IconName;
   label: string;
   disabled: boolean;
-  onClick: () => void;
+  onPress: () => void;
   className: string;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="icon"
       aria-label={label}
       title={label}
       tabIndex={-1}
-      disabled={disabled}
-      onClick={onClick}
+      isDisabled={disabled}
+      onPress={onPress}
       className={cn(
-        'glass-dark absolute top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-fg opacity-0 group-hover:opacity-100 disabled:invisible pointer-coarse:hidden',
+        // Centred by its margins, not a translate (the button's own moves it 1px when pressed).
+        'glass-dark absolute inset-y-0 my-auto rounded-full text-fg opacity-0 group-hover:opacity-100 disabled:invisible pointer-coarse:hidden',
         className,
       )}
     >
-      <Icon name={icon} size={18} />
-    </button>
+      <Icon name={icon} className="size-[18px]" />
+    </Button>
   );
 }
 

@@ -23,7 +23,7 @@ import {
   VIEW_TITLE_CLASS,
   ViewSearch,
 } from '@/features/workspaces';
-import { SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -254,7 +254,7 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
           label={picked ? `Ordner: ${picked.name}` : 'Weitere Ordner'}
           className="min-w-0"
           triggerClassName={cn(
-            // A segment's look (`FilterChip`, md in a pill): picked backed, else bare until hover.
+            // A segment's look (md, in a pill): picked backed, else bare until hover.
             'flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-control pr-2 pl-2.5 text-body outline-none focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-hover',
             picked ? 'bg-selected font-medium text-fg' : 'text-fg-muted',
           )}

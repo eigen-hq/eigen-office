@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { API_PREFIX, cloudPaths, type CloudNode } from '@slider/shared';
 import { api } from '@/lib/api-client';
-import { PageStrip } from '@/ui';
+import { PageStrip } from '@/components/page-strip';
 
 const pagePath = (nodeId: string, page: number | null, versionId: string | null) =>
   `/cloud/nodes/${encodeURIComponent(nodeId)}/pages${page ? `/${page}` : ''}${
