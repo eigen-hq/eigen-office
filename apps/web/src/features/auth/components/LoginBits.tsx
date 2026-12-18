@@ -1,14 +1,18 @@
 import type { AuthProviders, LoginError } from '@slider/shared';
 import { routes } from '@/lib/routes';
-import { Notice, TextLink } from '@/ui';
+import { Icon } from '@/components/icon';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Link } from '@/components/ui/link';
 import { loginErrorCopy, loginPath, signupHintCopy } from '../lib/return-to';
 
 export function LoginErrorBanner({ code }: { code: LoginError }) {
   const copy = loginErrorCopy(code);
   return (
-    <Notice tone="danger" variant="tinted" role="alert" animated title={copy.title}>
-      {copy.message}
-    </Notice>
+    <Alert role="alert" variant="destructive">
+      <Icon name="error" />
+      <AlertTitle>{copy.title}</AlertTitle>
+      <AlertDescription>{copy.message}</AlertDescription>
+    </Alert>
   );
 }
 
@@ -28,15 +32,13 @@ export function SignupHint({
       {mode === 'register' && (
         <p>
           Schon ein Konto?{' '}
-          <TextLink to={loginPath(returnTo)} tone="muted" weight="medium">
+          <Link href={loginPath(returnTo)} className="font-medium text-fg-muted">
             Anmelden
-          </TextLink>
+          </Link>
         </p>
       )}
       <p className="mt-3">
-        <TextLink to={routes.dataRequestForm()}>
-          Kein Zugang mehr? Daten anfragen oder löschen
-        </TextLink>
+        <Link href={routes.dataRequestForm()}>Kein Zugang mehr? Daten anfragen oder löschen</Link>
       </p>
     </div>
   );

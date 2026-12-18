@@ -22,7 +22,7 @@ export function App() {
         <CallProvider navigate={navigate}>
           <RouterProvider router={router} />
         </CallProvider>
-        {/* Every toast of every page shows here – above an open dialog too (ui/Toast.tsx). */}
+        {/* Every toast of every page shows here – above an open dialog too (components/ui/sonner.tsx). */}
         <Toaster />
         {/* Own pointer (`shell/OwnCursor`) off for now: the system's cursors everywhere. */}
       </QueryClientProvider>

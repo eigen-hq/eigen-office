@@ -12,7 +12,7 @@ const DEEP_FEATURE_IMPORT = {
 /** `app/` is wiring only; nothing below it may depend on it. */
 const APP_IMPORT = {
   group: ['@/app', '@/app/**'],
-  message: '`app/` is wiring only – move what you need to lib/, ui/ or shell/.',
+  message: '`app/` is wiring only – move what you need to lib/, components/, hooks/ or shell/.',
 };
 
 export default tseslint.config(
@@ -89,7 +89,6 @@ export default tseslint.config(
   },
   {
     files: [
-      'apps/web/src/ui/**/*.{ts,tsx}',
       'apps/web/src/components/**/*.{ts,tsx}',
       'apps/web/src/hooks/**/*.{ts,tsx}',
       'apps/web/src/lib/**/*.{ts,tsx}',
@@ -103,7 +102,7 @@ export default tseslint.config(
             {
               group: ['@/features', '@/features/**', '@/shell', '@/shell/**'],
               message:
-                'ui/, components/, hooks/ and lib/ are app-wide building blocks and never import features or the shell.',
+                'components/, hooks/ and lib/ are app-wide building blocks and never import features or the shell.',
             },
           ],
         },
