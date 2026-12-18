@@ -13,6 +13,10 @@ const badgeVariants = cva(
         outline: 'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
         link: 'text-primary underline-offset-4 hover:underline',
+        // Status pills (connected, needs attention, new): tinted as `destructive` is.
+        success: 'bg-success/10 text-success',
+        warning: 'bg-warning/10 text-warning',
+        info: 'bg-info/10 text-info',
       },
     },
     defaultVariants: {

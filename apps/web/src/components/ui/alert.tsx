@@ -10,6 +10,10 @@ const alertVariants = cva(
         default: 'bg-card text-card-foreground',
         destructive:
           'bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current',
+        // The tone on the icon only.
+        success: 'bg-card text-card-foreground *:[svg]:text-success',
+        warning: 'bg-card text-card-foreground *:[svg]:text-warning',
+        info: 'bg-card text-card-foreground *:[svg]:text-info',
       },
     },
     defaultVariants: {
@@ -24,12 +28,9 @@ function Alert({
   ...props
 }: React.ComponentProps<'div'> & VariantProps<typeof alertVariants>) {
   return (
-    <div
-      data-slot="alert"
-      role="alert"
-      className={cn(alertVariants({ variant }), className)}
-      {...props}
-    />
+    // No `role="alert"` of its own: a hint on the page is no live region – give it where one
+    // appears after an action (`role="alert"` / `"status"`).
+    <div data-slot="alert" className={cn(alertVariants({ variant }), className)} {...props} />
   );
 }
 
