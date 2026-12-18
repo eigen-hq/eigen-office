@@ -21,6 +21,7 @@ import {
 } from 'react-aria-components';
 import { Icon } from '@/components/icon';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
+import { MODAL_ATTR } from '@/hooks/use-modal';
 
 const FOCUSABLE =
   'button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -83,7 +84,9 @@ function MenuLayer({
     if (context) event.stopPropagation();
   };
   const inMenu = (target: EventTarget) =>
-    (target as Element).closest('[data-slot$="-menu-content"]') !== null;
+    (target as Element).closest(
+      '[data-slot$="-menu-content"], [data-slot$="-menu-sub-content"]',
+    ) !== null;
 
   return createPortal(
     <div
@@ -124,7 +127,7 @@ function MenuLayer({
         const step = event.shiftKey ? -1 : 1;
         // Once closed: open, the page outside the menu is inert.
         requestAnimationFrame(() => {
-          const stops = tabStops(trigger.closest('[data-modal]') ?? document.body);
+          const stops = tabStops(trigger.closest(`[${MODAL_ATTR}]`) ?? document.body);
           const index = stops.indexOf(trigger);
           // Hung from no stop (a folded bar's row): the focus goes back where it was.
           if (index >= 0) (stops[index + step] ?? trigger).focus();

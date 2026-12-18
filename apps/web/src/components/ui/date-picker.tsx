@@ -22,41 +22,28 @@ import { cn } from '@/lib/utils';
  *   <DatePickerContent /></DatePicker>
  */
 
-/** Where the month opens: in fullscreen only the fullscreen element shows (as `Select`'s list). */
-const ContainerContext = React.createContext<Element | null>(null);
-
 function DatePicker<T extends DateValue>({
   className,
   isOpen,
   onOpenChange,
   ...props
 }: DatePickerProps<T>) {
-  const rootRef = React.useRef<HTMLDivElement>(null);
   const [ownOpen, setOwnOpen] = React.useState(false);
   const open = isOpen ?? ownOpen;
-  const [container, setContainer] = React.useState<Element | null>(null);
   useOpenOverlay(open, 'menu');
   return (
-    <ContainerContext.Provider value={container}>
-      <DatePickerPrimitive
-        ref={rootRef}
-        data-slot="date-picker"
-        isOpen={open}
-        onOpenChange={(next) => {
-          if (next) {
-            setContainer(
-              rootRef.current?.closest('dialog[open]') ?? document.fullscreenElement ?? null,
-            );
-          }
-          setOwnOpen(next);
-          onOpenChange?.(next);
-        }}
-        className={composeRenderProps(className, (className) =>
-          cn('flex flex-col gap-1.5', className),
-        )}
-        {...props}
-      />
-    </ContainerContext.Provider>
+    <DatePickerPrimitive
+      data-slot="date-picker"
+      isOpen={open}
+      onOpenChange={(next) => {
+        setOwnOpen(next);
+        onOpenChange?.(next);
+      }}
+      className={composeRenderProps(className, (className) =>
+        cn('flex flex-col gap-1.5', className),
+      )}
+      {...props}
+    />
   );
 }
 
@@ -76,13 +63,11 @@ function DatePickerButton({ className, ...props }: React.ComponentProps<typeof B
   );
 }
 
-/** The month to pick from, in a popover under the field's end. */
+/** The month to pick from, in a popover under the field's end (in fullscreen: in its element). */
 function DatePickerContent({ className }: { className?: string }) {
-  const container = React.useContext(ContainerContext);
   return (
     <Popover
       {...{ [OVERLAY_ATTR]: '', 'data-popover-panel': '', 'data-floating-menu': '' }}
-      UNSTABLE_portalContainer={container ?? undefined}
       placement="bottom end"
       className={cn('w-auto p-0', className)}
     >

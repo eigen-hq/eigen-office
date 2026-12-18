@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import {
   DialogTrigger,
   Heading,
+  OverlayTriggerStateContext,
   Popover as PopoverPrimitive,
   type DialogTriggerProps,
 } from 'react-aria-components';
@@ -29,9 +30,16 @@ function Popover({
 }: Omit<React.ComponentProps<typeof PopoverPrimitive>, 'className'> & {
   className?: string;
 }) {
-  // Ours: in the element shown fullscreen (the viewer, F) while there is one – fixed once
-  // there, so it can play its way out where it came in.
-  const [fullscreen] = React.useState(() => document.fullscreenElement ?? undefined);
+  // Ours: in the element shown fullscreen (the viewer, F) while there is one – read as it opens
+  // (the popover stays mounted shut), kept while open, so it can play its way out where it came in.
+  const triggerState = React.useContext(OverlayTriggerStateContext);
+  const isOpen = props.isOpen ?? triggerState?.isOpen ?? false;
+  const [opened, setOpened] = React.useState<{ isOpen: boolean; in?: Element | undefined }>({
+    isOpen: false,
+  });
+  if (opened.isOpen !== isOpen) {
+    setOpened({ isOpen, in: isOpen ? (document.fullscreenElement ?? undefined) : opened.in });
+  }
   return (
     <PopoverPrimitive
       data-slot="popover-content"
@@ -40,7 +48,9 @@ function Popover({
       placement={placement}
       offset={offset}
       crossOffset={crossOffset}
-      UNSTABLE_portalContainer={UNSTABLE_portalContainer ?? fullscreen}
+      // React Aria keeps 12px from the window's edge; ours 8 (the panels at the page's edge).
+      containerPadding={8}
+      UNSTABLE_portalContainer={UNSTABLE_portalContainer ?? opened.in}
       // Ours: a press on a toast (its „Rückgängig“) or a menu floating over the page keeps it open.
       shouldCloseOnInteractOutside={(element) =>
         keepsOpen(element) && (shouldCloseOnInteractOutside?.(element) ?? true)
