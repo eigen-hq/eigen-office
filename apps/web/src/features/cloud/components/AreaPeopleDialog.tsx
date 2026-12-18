@@ -63,11 +63,7 @@ export function AreaPeopleDialog({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      // shadcn's box, wide enough for our forms.
-      className={cn(
-        'max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain sm:max-w-[480px]',
-        'w-[min(540px,calc(100vw-32px))]',
-      )}
+      size="lg"
     >
       <DialogHeader className="pr-8">
         <DialogTitle>{`Personen in „${area.name}“`}</DialogTitle>

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 import {
   Dialog as DialogPrimitive,
@@ -60,8 +61,27 @@ function DialogOverlay({
   );
 }
 
+const dialogContentVariants = cva(
+  // Ours: never taller than the window less 16px around, its content scrolls inside.
+  'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-32px)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95',
+  {
+    variants: {
+      // Ours beside shadcn's (`default`): wide enough for a form (`md`), a list of people with
+      // their roles (`lg`), a file beside its talk (`xl`).
+      size: {
+        default: 'sm:max-w-sm',
+        md: 'sm:max-w-[480px]',
+        lg: 'sm:max-w-[540px]',
+        xl: 'sm:max-w-[760px]',
+      },
+    },
+    defaultVariants: { size: 'default' },
+  },
+);
+
 function Dialog({
   className,
+  size,
   children,
   showCloseButton = true,
   isDismissable = true,
@@ -85,7 +105,7 @@ function Dialog({
       Record<`data-${string}`, string>;
     /** Ours: props for the dialog inside (role, description). */
     dialogProps?: Omit<DialogPrimitiveProps, 'className' | 'children'>;
-  }) {
+  } & VariantProps<typeof dialogContentVariants>) {
   // Ours: Escape for the focused modal only, `data-autofocus`, the overlay count (`useModal`).
   const modal = useModal({
     isOpen,
@@ -106,10 +126,7 @@ function Dialog({
         {...modalProps}
         {...modal.boxProps}
         data-slot="dialog-content"
-        className={cn(
-          'fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95 sm:max-w-sm',
-          className,
-        )}
+        className={cn(dialogContentVariants({ size }), className)}
       >
         <DialogPrimitive
           aria-describedby={modal.describedBy}

@@ -43,8 +43,7 @@ export function AudienceDialog({ workspace, email }: { workspace: Workspace; ema
       onOpenChange={(next) => {
         if (!next) setDismissed(true);
       }}
-      // shadcn's box, wide enough for our forms.
-      className="max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain sm:max-w-[480px]"
+      size="md"
     >
       <DialogHeader className="pr-8">
         <DialogTitle>Für wen ist dieser Workspace?</DialogTitle>
@@ -79,12 +78,12 @@ export function AudienceDialog({ workspace, email }: { workspace: Workspace; ema
             {error.message}
           </p>
         )}
-        <div className="flex justify-end">
-          <Button variant="ghost" onPress={() => setDismissed(true)} size="lg">
-            Später
-          </Button>
-        </div>
       </div>
+      <DialogFooter className="flex-wrap">
+        <Button variant="ghost" onPress={() => setDismissed(true)} size="lg">
+          Später
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }
