@@ -27,7 +27,7 @@ export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; curren
   return (
     // On a phone the row fades out at its end: there is more to scroll to.
     <span className="-m-1 flex min-w-0 items-baseline gap-5 overflow-x-auto p-1 [scrollbar-width:none] max-sm:pr-8 max-sm:mask-r-from-80%">
-      {tabs.map((tab, at) => {
+      {tabs.map((tab) => {
         const title = tab.hint ? `${tab.label} | ${tab.hint}` : undefined;
         return tab.key === current ? (
           <span
