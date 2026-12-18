@@ -146,7 +146,7 @@ export function PhotoGrid({
         }}
       />
       <InputGroupAddon align="inline-end">
-        {search.isFetching && !isFetchingNextPage ? <Spinner className="size-3.5" /> : undefined}
+        {search.isFetching && !isFetchingNextPage ? <Spinner /> : undefined}
       </InputGroupAddon>
     </InputGroup>
   );
@@ -240,7 +240,7 @@ export function PhotoGrid({
                 </a>
                 {picking === photo.id && (
                   <span className="absolute inset-0 flex items-center justify-center bg-scrim">
-                    <Spinner aria-label="Foto wird geholt" className="size-3.5" />
+                    <Spinner aria-label="Foto wird geholt" />
                   </span>
                 )}
               </GridListItem>

@@ -1004,7 +1004,6 @@ function When({
         label={`${label}: Tag`}
         calendar
         disabled={disabled}
-        className="px-2"
         trigger={<span className="text-fg tabular-nums">{dayLabel.format(at(day))}</span>}
       >
         {(close) => (

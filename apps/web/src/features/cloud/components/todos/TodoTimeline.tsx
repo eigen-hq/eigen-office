@@ -1058,9 +1058,8 @@ function MilestoneLine({
           onPress={onFold}
           variant="ghost"
           title={folded ? 'Aufklappen' : 'Zuklappen'}
-          className={cn('', !folded && 'rotate-90')}
         >
-          <Icon name="chevronRight" />
+          <Icon name="chevronRight" className={cn(!folded && 'rotate-90')} />
         </Button>
         {lead}
         <Icon
@@ -1095,7 +1094,7 @@ function MilestoneLine({
               setTitle('');
               onAdd(text);
             }}
-            className="min-w-0 flex-1 h-7 px-2"
+            className="min-w-0 flex-1"
           />
         ) : naming && milestone ? (
           <Input
@@ -1112,7 +1111,7 @@ function MilestoneLine({
                 setNaming(false);
               }
             }}
-            className="min-w-0 flex-1 font-medium h-7 px-2"
+            className="min-w-0 flex-1"
           />
         ) : (
           <InlineButton
@@ -1132,7 +1131,7 @@ function MilestoneLine({
             onPress={startAdding}
             variant="ghost"
             title={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
-            className="shrink-0 text-fg-subtle"
+            className="shrink-0"
           >
             <Icon name="add" />
           </Button>
@@ -1209,7 +1208,7 @@ function NewMilestone({
         className="sticky left-0 z-(--z-raised) flex shrink-0 items-center border-r border-hairline bg-canvas px-2"
         style={{ width: names }}
       >
-        <InputGroup className="min-w-0 flex-1 h-7">
+        <InputGroup className="min-w-0 flex-1">
           <InputGroupAddon>
             <Icon name="add" size={16} />
           </InputGroupAddon>

@@ -46,25 +46,24 @@ export function DueCalendar({
           const day = quick.find(([label]) => label === key)?.[1];
           if (day) onPick(iso(day));
         }}
-        className="-m-1"
       >
         {quick.map(([label, day]) => (
-          <ListBoxItem key={label} id={label} textValue={label} className="h-7">
+          <ListBoxItem key={label} id={label} textValue={label}>
             <span className="min-w-0 flex-1 truncate">{label}</span>
             <span className="text-xs text-fg-subtle">{weekdayFormat.format(day)}</span>
           </ListBoxItem>
         ))}
         {value && (
-          <ListBoxItem id={NONE} textValue="Kein Datum" className="h-7">
+          <ListBoxItem id={NONE} textValue="Kein Datum">
             <span className="min-w-0 flex-1 truncate">Kein Datum</span>
           </ListBoxItem>
         )}
       </ListBox>
-      <Separator className="-mx-1 my-1" />
+      <Separator />
       <Calendar
         value={dayValue(value)}
         onChange={(day) => onPick(day.toString())}
-        className="mx-auto bg-transparent"
+        className="mx-auto"
       />
     </>
   );

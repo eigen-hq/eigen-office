@@ -388,7 +388,7 @@ function NoteField({
       />
       {writing > 0 && (
         <p role="status" className="flex items-center gap-2 px-3 text-caption text-fg-subtle">
-          <Spinner className="size-3.5" />
+          <Spinner />
           Die KI schreibt die Notiz …
         </p>
       )}

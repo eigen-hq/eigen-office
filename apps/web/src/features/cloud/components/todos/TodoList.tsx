@@ -146,6 +146,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { LoadingState } from '@/components/loading-state';
 import { Spinner } from '@/components/ui/spinner';
 import { Separator } from '@/components/ui/separator';
+import { Card, CardContent } from '@/components/ui/card';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
 interface TodosArrival {
@@ -596,11 +597,10 @@ export function AssignedFilter() {
   const [on, set] = useAssignedOnly();
   return (
     <Button
-      variant="ghost"
+      variant={on ? 'secondary' : 'ghost'}
       aria-pressed={on}
       title={on ? 'Nur mir zugeteilte – alle zeigen' : 'Nur mir zugeteilte zeigen'}
       onPress={() => set(!on)}
-      className="aria-pressed:bg-selected aria-pressed:text-fg"
     >
       <Icon name="person" data-icon="inline-start" />
       <span className={cn(narrow && 'sr-only')}>Mir zugeteilt</span>
@@ -1011,7 +1011,7 @@ function Group({
             onPress={startTyping}
             variant="ghost"
             title={`Neue Aufgabe in „${title}“`}
-            className="shrink-0 text-fg-subtle"
+            className="shrink-0"
           >
             <Icon name="add" />
           </Button>
@@ -1157,7 +1157,7 @@ function QuickAdd({
       />
       {writing > 0 && (
         <p role="status" className="flex items-center gap-2 px-2.5 text-caption text-fg-subtle">
-          <Spinner className="size-3.5" />
+          <Spinner />
           Die KI schreibt die Aufgabe …
         </p>
       )}
@@ -1484,26 +1484,39 @@ export function Picker({
       ref={wrapperRef}
       className={cn('relative flex', across ? 'w-full' : fluid ? 'min-w-0' : 'shrink-0')}
     >
-      <InlineButton
-        {...triggerProps}
-        isDisabled={disabled}
-        aria-label={label}
-        title={label}
-        className={cn(
-          'flex items-center text-sm',
-          {
-            plain: 'h-7 gap-1.5 rounded-control-sm px-1',
-            chip: 'h-7 gap-1.5 rounded-full border border-hairline pr-2.5 pl-1.5',
-            row: 'h-9 w-full min-w-0 gap-2.5 rounded-control px-2',
-            card: 'min-h-12 w-full min-w-0 gap-3 rounded-control px-2 py-1.5 text-left',
-          }[look],
-          fluid && 'min-w-0',
-          disabled ? 'cursor-default' : 'aria-expanded:bg-hover',
-          className,
-        )}
-      >
-        {trigger}
-      </InlineButton>
+      {look === 'card' ? (
+        // The agent docked at the panel's foot: its face and two lines – taller than a button.
+        <InlineButton
+          {...triggerProps}
+          isDisabled={disabled}
+          aria-label={label}
+          title={label}
+          className={cn(
+            'flex min-h-12 w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left text-sm',
+            disabled ? 'cursor-default' : 'aria-expanded:bg-hover',
+            className,
+          )}
+        >
+          {trigger}
+        </InlineButton>
+      ) : (
+        <Button
+          {...triggerProps}
+          variant={look === 'chip' ? 'outline' : 'ghost'}
+          size={look === 'row' ? 'lg' : 'sm'}
+          isDisabled={disabled}
+          aria-label={label}
+          title={label}
+          className={cn(
+            across && 'w-full min-w-0 justify-start',
+            fluid && 'min-w-0',
+            // What the value says: none yet, past its day.
+            className,
+          )}
+        >
+          {trigger}
+        </Button>
+      )}
       {open && (
         <Popover
           {...popoverProps}
@@ -1511,7 +1524,7 @@ export function Picker({
           offset={8}
           // A dialog (React Aria's popover), named as its button.
           aria-label={label}
-          className={cn('gap-0 overflow-y-auto p-1.5', calendar ? 'w-72' : wide ? 'w-64' : 'w-52')}
+          className={cn('overflow-y-auto', calendar ? 'w-72' : wide ? 'w-64' : 'w-52')}
         >
           {children(close)}
         </Popover>
@@ -1580,7 +1593,7 @@ export function PickList({
       renderEmptyState={
         empty ? () => <p className="px-2 py-1.5 text-sm text-fg-muted">{empty}</p> : undefined
       }
-      className={cn('-m-1 max-h-80', className)}
+      className={cn('max-h-80', className)}
     >
       {children}
     </ListBox>
@@ -1636,7 +1649,7 @@ export function PickItem({
   children?: ReactNode;
 }) {
   return (
-    <ListBoxItem id={id} textValue={label} className="min-h-8">
+    <ListBoxItem id={id} textValue={label}>
       {icon !== undefined && icon !== null && (
         <span className="flex size-5 shrink-0 items-center justify-center">
           {typeof icon === 'string' ? <Icon name={icon as IconName} size="sm" /> : icon}
@@ -2127,10 +2140,10 @@ function MilestonePicker({
                   />
                 ))}
               </PickList>
-              <Separator className="-mx-1 my-1" />
+              <Separator />
             </>
           )}
-          <InputGroup className="mt-1">
+          <InputGroup>
             <InputGroupAddon>
               <Icon name="add" size={16} />
             </InputGroupAddon>
@@ -2447,7 +2460,7 @@ function ProjectTabs({
               setRenaming(null);
             }
           }}
-          className="w-56 h-9"
+          className="w-56"
         />
       )}
       {deleting && (
@@ -2497,11 +2510,9 @@ function NewProject({
         aria-label="Neues Projekt"
         size="icon-sm"
         onPress={() => setTyping(true)}
-        // As the segments beside it: 28px, 12 round in the 36px pill.
         variant="ghost"
         title="Neues Projekt"
-        // As the segments beside it: 28px, 12 round in the 36px pill.
-        className="shrink-0 rounded-control"
+        className="shrink-0"
       >
         <Icon name="add" />
       </Button>
@@ -2530,7 +2541,7 @@ function NewProject({
           (error: Error) => ui.notify(error.message, 'danger'),
         );
       }}
-      className="w-44 shrink-0 h-7"
+      className="w-44 shrink-0"
     />
   );
 }
@@ -2575,8 +2586,8 @@ function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: Todo
               <PickItem key={each.id} id={each.id} label={each.name} icon="dashboard" />
             ))}
           </PickList>
-          <Separator className="-mx-1 my-1" />
-          <InputGroup className="mt-1">
+          <Separator />
+          <InputGroup>
             <InputGroupAddon>
               <Icon name="add" size={16} />
             </InputGroupAddon>
@@ -2694,8 +2705,6 @@ function PlacePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoCh
  * (`?aufgabe=` goes along); a way to where one already is is not offered.
  */
 /** A face as an icon button: 32px square, the picture its icon. */
-const FACE = 'w-8 px-0';
-
 function TodoJumps({ todo }: { todo: Todo }) {
   const ui = useCloud();
   const navigate = useNavigate();
@@ -2740,10 +2749,10 @@ function TodoJumps({ todo }: { todo: Todo }) {
       {agent && agentPath && !pathname.startsWith(agentPath) && (
         <Button
           variant="ghost"
+          size="icon"
           aria-label={`Chat mit ${agent.title}`}
           title={`Chat mit ${agent.title}`}
           onPress={() => go(agentPath)}
-          className={FACE}
         >
           <AgentAvatar id={agent.id} size={20} />
         </Button>
@@ -2751,10 +2760,10 @@ function TodoJumps({ todo }: { todo: Todo }) {
       {person && pathname !== directPath && (
         <Button
           variant="ghost"
+          size="icon"
           aria-label={`Chat mit ${person.name}`}
           title={`Chat mit ${person.name}`}
           onPress={chatWithPerson}
-          className={FACE}
         >
           <UserAvatar author={person} size={20} nativeTitle={false} />
         </Button>
@@ -2934,20 +2943,19 @@ function TodoDetail({
         {/* At its foot, whatever the words' length: the agent that works on it, who made it. */}
         <div className="mt-auto flex flex-col gap-3 pt-6">
           {agentShown && (
-            <section
-              aria-label="Agent"
-              className="flex flex-col gap-2 rounded-panel border border-hairline p-2"
-            >
-              <PickerLook value="card">
-                <WhoPicker todo={todo} onChange={onChange} part="agent" />
-              </PickerLook>
-              {canSend && (
-                <Button onPress={send} size="lg" className="w-full">
-                  <Icon name="send" data-icon="inline-start" />
-                  Losschicken
-                </Button>
-              )}
-            </section>
+            <Card size="sm" role="region" aria-label="Agent">
+              <CardContent className="flex flex-col gap-2">
+                <PickerLook value="card">
+                  <WhoPicker todo={todo} onChange={onChange} part="agent" />
+                </PickerLook>
+                {canSend && (
+                  <Button onPress={send} size="lg" className="w-full">
+                    <Icon name="send" data-icon="inline-start" />
+                    Losschicken
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
           )}
           <p className="flex flex-wrap items-center gap-x-3 border-t border-hairline pt-3 text-xs text-fg-faint">
             <span>
