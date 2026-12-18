@@ -38,7 +38,7 @@ function Row({
         </span>
         {note && <span className="text-caption text-fg-subtle">{note}</span>}
       </div>
-      {children && <span className="-mt-1 -mr-1 flex shrink-0 items-center">{children}</span>}
+      {children && <span className="flex shrink-0 items-center">{children}</span>}
     </li>
   );
 }

@@ -12,7 +12,7 @@ import { useViewChoice } from '@/lib/view-choice';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
-import { pageRowClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { fileHref, namedBy, namedHref, type Named } from '../lib/named';
 import { DeskIcon, DeskPicture } from './DeskPicture';
 import { NamedIcon } from './Named';
@@ -88,7 +88,7 @@ function DeskFileDialog({
       }}
       size="lg"
     >
-      <DialogHeader className="pr-8">
+      <DialogHeader>
         <DialogTitle>{file.name}</DialogTitle>
         {deskLine(file) && <DialogDescription>{deskLine(file)}</DialogDescription>}
       </DialogHeader>
@@ -102,11 +102,11 @@ function DeskFileDialog({
         />
       )}
       {content.isPending ? (
-        <div aria-hidden className="skeleton h-64 rounded-control" />
+        <div aria-hidden className="skeleton h-64 rounded-lg" />
       ) : content.isError ? (
         <p className="text-body text-danger">{content.error.message}</p>
       ) : (
-        <pre className="max-h-[60vh] overflow-auto rounded-control bg-surface-2 p-4 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-fg select-text">
+        <pre className="max-h-[60vh] overflow-auto rounded-lg bg-surface-2 p-4 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-fg select-text">
           {side === 'before' && original !== null ? original : content.data.content}
         </pre>
       )}
@@ -259,14 +259,14 @@ function DeskItem({
         <DeskPicture file={file} />
         {state && <span className="absolute bottom-1.5 left-1.5 flex">{state}</span>}
       </div>
-      <div className="flex min-w-0 items-start gap-2.5 px-0.5">
+      <div className="flex min-w-0 items-start gap-2.5">
         <DeskIcon file={file} size={20} />
         <span className="flex min-w-0 flex-1 flex-col">
           {name}
           {/* Under the name, not over the picture: nothing covers what is to be judged. */}
           <span className="flex min-h-7 min-w-0 items-center gap-1">
             <span className="flex min-w-0 flex-1">{meta}</span>
-            {actions && <span className="-mr-1.5 flex shrink-0">{actions}</span>}
+            {actions && <span className="flex shrink-0">{actions}</span>}
           </span>
         </span>
       </div>
@@ -323,7 +323,7 @@ function FoundItem({ named, view }: { named: Named; view: (typeof DESK_VIEWS)[nu
           </span>
         )}
       </div>
-      <div className="flex min-w-0 items-start gap-2.5 px-0.5">
+      <div className="flex min-w-0 items-start gap-2.5">
         <NamedIcon named={named} />
         <span className="flex min-w-0 flex-1 flex-col">
           {name}
@@ -409,8 +409,8 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
               view === 'tiles'
                 ? // Room for the focus ring and the hairline, which the scroll box would cut.
                   'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-x-3 gap-y-5 p-px pb-1'
-                : '-mx-1 flex flex-col',
-              // After the view's: its right edge (room for the scroll bar) wins over `p-px`/`-mx-1`.
+                : pageRowsClass,
+              // After the view's: its right edge (room for the scroll bar) wins over `p-px`.
               '-mr-2 min-h-0 overflow-y-auto overscroll-contain pr-2',
             )}
           >

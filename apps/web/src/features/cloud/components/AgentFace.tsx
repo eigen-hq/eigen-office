@@ -68,7 +68,7 @@ export function AgentFace({
               aria-label={label}
               className={cn(
                 'flex items-center justify-center overflow-hidden bg-surface-1 ring-canvas',
-                small ? 'size-2.5 rounded-[3px] ring-[1.5px]' : 'size-[18px] rounded-[6px] ring-2',
+                small ? 'size-2.5 rounded-xs ring-1' : 'size-4.5 rounded-sm ring-2',
               )}
             >
               {secret ? (
@@ -76,7 +76,7 @@ export function AgentFace({
               ) : area ? (
                 // Small, the colour fills the mark; large, its dot stands in it.
                 <span
-                  className={small ? 'size-full' : 'size-2.5 rounded-mark'}
+                  className={small ? 'size-full' : 'size-2.5 rounded-xs'}
                   style={{ backgroundColor: areaColor(area.color) }}
                 />
               ) : agent.areaId ? (

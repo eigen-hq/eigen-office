@@ -114,7 +114,7 @@ export function Component() {
       lead={
         agent ? (
           // At work: the green dot on its picture, as a person's who is there. A click: its profile.
-          <ProfileButton kind="agent" id={agent.id} name={agent.title} className="rounded-control">
+          <ProfileButton kind="agent" id={agent.id} name={agent.title} className="rounded-lg">
             <AgentAvatar id={agent.id} size={28} working={agent.running} />
           </ProfileButton>
         ) : (

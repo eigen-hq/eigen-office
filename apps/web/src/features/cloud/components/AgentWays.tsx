@@ -190,7 +190,7 @@ function MemoryFile({
         <InlineButton
           aria-expanded={open}
           onPress={onToggle}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-control text-left"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left"
         >
           <Icon name="description" size={16} className="shrink-0 text-fg-muted" />
           <span className="flex min-w-0 flex-1 flex-col">

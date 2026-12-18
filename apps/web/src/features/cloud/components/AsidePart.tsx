@@ -66,7 +66,7 @@ export function AsidePart({
       className={cn('flex flex-col gap-2.5', last ? 'grow justify-end' : 'shrink-0')}
     >
       {actions ? (
-        <div className="-my-1 flex items-center gap-1">
+        <div className="flex items-center gap-1">
           {heading}
           {actions}
         </div>
@@ -85,7 +85,7 @@ export function AsideBullets({ label, items }: { label: string; items: string[] 
       {/* Two equal bullets may stand: keyed by place (the list is drawn anew as a whole). */}
       {items.map((item, index) => (
         <li key={index} className="flex items-start gap-2 text-body text-fg">
-          <span aria-hidden className="mt-[7px] size-1 shrink-0 rounded-full bg-fg-subtle" />
+          <span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-fg-subtle" />
           <span>{item}</span>
         </li>
       ))}

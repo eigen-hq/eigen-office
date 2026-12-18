@@ -9,6 +9,7 @@ import { namedHref } from '../lib/named';
 import { AgentAvatar } from './AgentAvatar';
 import { useAgentAside } from './AgentAside';
 import { NamedIcon } from './Named';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { UserAvatar, AvatarStack } from '@/components/user-avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -148,25 +149,31 @@ function Links({
   agentHref: (agentId: string) => string;
 }) {
   return (
-    <ul className="-mx-2 flex flex-col">
+    <ul className={pageRowsClass}>
       {links.map((link) => (
         <li key={`${link.kind}:${link.id}`}>
+          {/* A row of the page's lists: its mark, its name, why muted after it. */}
           <Link
             to={
               link.kind === 'agent'
                 ? agentHref(link.id)
                 : namedHref(workspaceId, { kind: link.kind, id: link.id, name: link.name })
             }
-            className="flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1.5 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-          >
-            {link.kind === 'agent' ? (
-              <AgentAvatar id={link.id} size={20} />
-            ) : (
-              <NamedIcon named={{ kind: link.kind, id: link.id, name: link.name }} />
+            className={cn(
+              pageRowClass,
+              'flex min-w-0 gap-3 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
             )}
-            <span className="flex min-w-0 flex-1 flex-col">
+          >
+            <span className={rowMarkClass}>
+              {link.kind === 'agent' ? (
+                <AgentAvatar id={link.id} size={20} />
+              ) : (
+                <NamedIcon named={{ kind: link.kind, id: link.id, name: link.name }} />
+              )}
+            </span>
+            <span className="flex min-w-0 flex-1 items-center gap-2">
               <span className="truncate text-body text-fg">{link.name}</span>
-              <span className="text-caption text-fg-subtle">{WHY[link.why]}</span>
+              <span className="truncate text-xs text-fg-subtle">{WHY[link.why]}</span>
             </span>
           </Link>
         </li>

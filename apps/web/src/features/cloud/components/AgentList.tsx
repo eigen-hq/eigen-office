@@ -131,7 +131,7 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
       {...props}
       className={cn(
         pageRowClass,
-        'flex gap-3.5',
+        'flex gap-3',
         selected && (alone ? highlightedRowClass : selectedRowClass),
       )}
     >
@@ -151,7 +151,6 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
               <AgentTitleInput
                 agent={agent}
                 onDone={() => setRenaming(false)}
-                className="text-sm"
               />
             </span>
           ) : (
@@ -215,7 +214,7 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
     <GridListItem
       {...props}
       className={cn(
-        'group glass relative flex flex-col gap-3 rounded-panel p-4',
+        'group glass relative flex flex-col gap-3 rounded-xl p-4',
         CARD_HEIGHT,
         // Picked: as a file's card – one alone lit, several marked.
         selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
@@ -233,13 +232,13 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
           className="shadow-soft"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <div className="flex items-start gap-2">
+          {/* Its name and menu on one middle line. */}
+          <div className="flex items-center gap-2">
             {renaming ? (
               <span {...itemFieldProps} className="relative z-(--z-raised) flex min-w-0 flex-1">
                 <AgentTitleInput
                   agent={agent}
                   onDone={() => setRenaming(false)}
-                  className="text-body font-medium"
                 />
               </span>
             ) : (
@@ -249,7 +248,7 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
             )}
             <span
               {...itemControlProps}
-              className="relative z-(--z-raised) -mt-1.5 -mr-1 flex h-8 items-center"
+              className="relative z-(--z-raised) ml-auto flex shrink-0"
             >
               <AgentActions agent={agent} {...contextMenu} onRename={() => setRenaming(true)} />
             </span>
@@ -277,7 +276,7 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
           ) : (
             // Nothing made yet: how its last answer begins.
             agent.summary && (
-              <p className="line-clamp-3 text-xs leading-[17px] text-fg-muted">{agent.summary}</p>
+              <p className="line-clamp-3 text-xs text-fg-muted">{agent.summary}</p>
             )
           )}
         </div>
@@ -343,7 +342,7 @@ export function AgentListSkeleton({ headed = false }: { headed?: boolean }) {
   return (
     <div aria-hidden className={cn(GRID, headed && TILES_HEAD_ROOM)}>
       {[0, 1, 2].map((row) => (
-        <div key={row} className={cn('skeleton rounded-panel', CARD_HEIGHT)} />
+        <div key={row} className={cn('skeleton rounded-xl', CARD_HEIGHT)} />
       ))}
     </div>
   );

@@ -8,7 +8,6 @@ import {
 } from '@slider/shared';
 import { useDeleteCloudAgent, useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
 import { withCount } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { useAgentShare } from './AgentShare';
 import type { CloudPicks } from './CloudPage';
@@ -193,12 +192,10 @@ export function useDeleteAgentAction({
 export function AgentTitleInput({
   agent,
   onDone,
-  className,
 }: {
   agent: Pick<CloudAgentSummary, 'id' | 'title'>;
   /** The edit ended; `hadFocus`: by Enter or Escape, not by leaving the field. */
   onDone: (hadFocus: boolean) => void;
-  className?: string;
 }) {
   const ui = useCloud();
   const rename = useRenameCloudAgent(ui.workspace.id);
@@ -245,7 +242,7 @@ export function AgentTitleInput({
       onClick={(event) => event.stopPropagation()}
       maxLength={CLOUD_AGENT_TITLE_MAX}
       aria-label="Name des Agenten"
-      className={cn('w-full min-w-0', className)}
+      className="w-full min-w-0"
     />
   );
 }
