@@ -89,7 +89,7 @@ function ContactField({
         }}
       >
         <Label>{label}</Label>
-        <DateFieldGroup className="h-9">
+        <DateFieldGroup>
           <DateInput />
         </DateFieldGroup>
         {hint && <FieldDescription>{hint}</FieldDescription>}

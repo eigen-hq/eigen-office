@@ -54,9 +54,9 @@ export function ExportDataSection() {
 export function DeleteAccountSection({ email }: { email: string }) {
   const [confirming, setConfirming] = useState(false);
   return (
-    <Card role="region" aria-label="Konto löschen" className="scroll-mt-4 ring-destructive/30">
+    <Card role="region" aria-label="Konto löschen" className="scroll-mt-4">
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="text-destructive">
+        <CardTitle role="heading" aria-level={2}>
           Konto löschen
         </CardTitle>
         <CardDescription>{`Löscht dein Konto endgültig. ${DELETION_RULES}`}</CardDescription>

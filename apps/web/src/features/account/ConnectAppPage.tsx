@@ -104,7 +104,7 @@ export function Component() {
             isPending={busy === 'approve'}
             isDisabled={busy !== null}
             onPress={() => void answer('approve')}
-            className="shadow-glow w-full"
+            className="w-full"
           >
             {busy === 'approve' && <Spinner data-icon="inline-start" />}
             Zulassen
@@ -123,7 +123,7 @@ export function Component() {
           <p className="text-xs text-fg-subtle">
             Unter Konto → KI-Apps kannst du die Verbindung jederzeit entfernen.
           </p>
-          {error && <FieldError className="text-xs">{error}</FieldError>}
+          {error && <FieldError>{error}</FieldError>}
         </div>
       </CenteredCard>
     </CenteredLayout>

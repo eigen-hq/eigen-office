@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { LinkedMailAccount, LoginIdentity, MailSignIn } from '@slider/shared';
 import { providerLoginUrl } from '@/features/auth';
@@ -20,6 +20,7 @@ import {
   ItemMedia,
   ItemDescription,
   ItemActions,
+  ItemSeparator,
 } from '@/components/ui/item';
 
 /**
@@ -141,38 +142,36 @@ export function LinkedAccountsSection() {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-(--card-spacing)">
-        <ItemGroup className="gap-0">
-          {linked.map((row) => (
-            <Item
-              key={row.key}
-              role="listitem"
-              size="sm"
-              className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
-            >
-              <ItemMedia>
-                <IconTile tone="inherit">
-                  {row.signIn === 'microsoft' ? (
-                    <MicrosoftMark size={18} />
-                  ) : row.signIn === 'google' ? (
-                    <GoogleMark size={18} />
-                  ) : (
-                    <Icon name="mail" size={20} className="text-fg-muted" />
-                  )}
-                </IconTile>
-              </ItemMedia>
-              <ItemContent className="min-w-0 gap-0">
-                <ItemTitle className="max-w-full min-w-0">
-                  <span className="truncate">{row.address}</span>
-                  {row.mailboxes.some((one) => one.signedOut) ? (
-                    <Badge variant="warning">Neu anmelden</Badge>
-                  ) : null}
-                </ItemTitle>
-                <ItemDescription className="line-clamp-none truncate">{`${SIGN_IN_LABELS[row.signIn]} | ${usesLine(row, severalWorkspaces)}`}</ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
-              </ItemActions>
-            </Item>
+        <ItemGroup>
+          {linked.map((row, index) => (
+            <Fragment key={row.key}>
+              {index > 0 && <ItemSeparator />}
+              <Item role="listitem" size="sm" className="flex-nowrap">
+                <ItemMedia>
+                  <IconTile tone="inherit">
+                    {row.signIn === 'microsoft' ? (
+                      <MicrosoftMark size={18} />
+                    ) : row.signIn === 'google' ? (
+                      <GoogleMark size={18} />
+                    ) : (
+                      <Icon name="mail" size={20} className="text-fg-muted" />
+                    )}
+                  </IconTile>
+                </ItemMedia>
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="max-w-full min-w-0">
+                    <span className="truncate">{row.address}</span>
+                    {row.mailboxes.some((one) => one.signedOut) ? (
+                      <Badge variant="warning">Neu anmelden</Badge>
+                    ) : null}
+                  </ItemTitle>
+                  <ItemDescription className="line-clamp-none truncate">{`${SIGN_IN_LABELS[row.signIn]} | ${usesLine(row, severalWorkspaces)}`}</ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
+                </ItemActions>
+              </Item>
+            </Fragment>
           ))}
         </ItemGroup>
         {unlinking && <UnlinkDialog identity={unlinking} onClose={() => setUnlinking(null)} />}

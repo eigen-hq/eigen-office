@@ -224,7 +224,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
             <Square blob={step.photo} label="Dein Foto" />
             {step.kind === 'making' && (
               <div className="flex size-48 flex-col items-center justify-center gap-2 rounded-card bg-surface-2 text-body text-fg-subtle">
-                <Spinner className="size-5" />
+                <Spinner />
                 Die KI macht dein Bild …
               </div>
             )}

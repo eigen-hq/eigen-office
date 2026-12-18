@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import {
   createAppTokenInputSchema,
   MAX_APP_NAME,
@@ -39,6 +39,7 @@ import {
   ItemMedia,
   ItemDescription,
   ItemActions,
+  ItemSeparator,
 } from '@/components/ui/item';
 
 /*
@@ -62,7 +63,7 @@ function CopyField({
   const { state, copy } = useCopyToClipboard();
   return (
     <div className="flex gap-2">
-      <InputGroup className="min-w-0 flex-1 font-mono">
+      <InputGroup className="min-w-0 flex-1">
         {icon && (
           <InputGroupAddon>
             <Icon name={icon} size={16} />
@@ -141,13 +142,15 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
                   <AlertDescription>Noch keine KI-App verbunden.</AlertDescription>
                 </Alert>
               ) : (
-                <ItemGroup className="gap-0">
-                  {data!.connections.map((connection) => (
-                    <ConnectionRow
-                      key={connection.id}
-                      connection={connection}
-                      onRemove={() => setRemoving(connection)}
-                    />
+                <ItemGroup>
+                  {data!.connections.map((connection, index) => (
+                    <Fragment key={connection.id}>
+                      {index > 0 && <ItemSeparator />}
+                      <ConnectionRow
+                        connection={connection}
+                        onRemove={() => setRemoving(connection)}
+                      />
+                    </Fragment>
                   ))}
                 </ItemGroup>
               )}
@@ -218,17 +221,13 @@ function ConnectionRow({
   onRemove: () => void;
 }) {
   return (
-    <Item
-      role="listitem"
-      size="sm"
-      className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
-    >
+    <Item role="listitem" size="sm" className="flex-nowrap">
       <ItemMedia>
         <IconTile>
           <Icon name={connection.kind === 'token' ? 'key' : 'autoAwesome'} size={20} />
         </IconTile>
       </ItemMedia>
-      <ItemContent className="min-w-0 gap-0.5">
+      <ItemContent className="min-w-0">
         <ItemTitle className="max-w-full min-w-0">
           <span className="truncate">{connection.name}</span>
           <Badge variant="secondary">{connection.workspaceName ?? 'Alle Workspaces'}</Badge>

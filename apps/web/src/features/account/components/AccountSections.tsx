@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -29,7 +30,6 @@ import {
   useUnlinkIdentity,
   useUpdateMe,
 } from '@/lib/api';
-import { CardAction, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
@@ -55,8 +55,8 @@ import {
   ItemMedia,
   ItemDescription,
   ItemActions,
+  ItemSeparator,
 } from '@/components/ui/item';
-import { cn } from '@/lib/utils';
 
 /** Groups of `/konto`'s "Anmeldung" card: connected logins and passkeys. */
 
@@ -114,7 +114,7 @@ export function NameField({ name }: { name: string }) {
         <InputGroup>
           <InputGroupInput maxLength={USER_NAME_MAX} autoComplete="name" onBlur={save} />
           <InputGroupAddon align="inline-end">
-            {isPending ? <Spinner className="text-fg-subtle" /> : undefined}
+            {isPending ? <Spinner /> : undefined}
           </InputGroupAddon>
         </InputGroup>
         <FieldError>
@@ -152,29 +152,21 @@ export function CloudLoginSection() {
 
   return (
     <section aria-label="Anmelden mit" className="flex flex-col gap-3">
-      <CardHeader className="px-0">
-        <CardTitle role="heading" aria-level={3} className="text-sm">
-          Anmelden mit
-        </CardTitle>
-      </CardHeader>
+      <h3 className="text-sm font-medium">Anmelden mit</h3>
       {cloud.isPending ? (
-        <Spinner className="size-5 text-fg-subtle" />
+        <Spinner />
       ) : cloud.isError ? (
         <p className="text-sm text-danger">{cloud.error.message}</p>
       ) : (
-        <ItemGroup className="gap-0">
-          <Item
-            role="listitem"
-            size="sm"
-            className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
-          >
-            <ItemMedia className={cn(!account && 'opacity-60')}>
+        <ItemGroup>
+          <Item role="listitem" size="sm" className="flex-nowrap">
+            <ItemMedia>
               <IconTile tone="inherit">
                 <Icon name="person" size={20} className="text-fg-muted" />
               </IconTile>
             </ItemMedia>
-            <ItemContent className="min-w-0 gap-0">
-              <ItemTitle className={cn('max-w-full min-w-0', !account && 'text-muted-foreground')}>
+            <ItemContent className="min-w-0">
+              <ItemTitle className="max-w-full min-w-0">
                 <span className="truncate">{account ? account.name : `Konto auf ${host}`}</span>
               </ItemTitle>
               <ItemDescription className="line-clamp-none truncate">
@@ -200,16 +192,13 @@ export function CloudLoginSection() {
           </Item>
           {startCloud.isError && !choosing && (
             <li>
-              <FieldError className="text-xs">{startCloud.error.message}</FieldError>
+              <FieldError>{startCloud.error.message}</FieldError>
             </li>
           )}
           {!account &&
             (choosing ? (
               <li>
-                <form
-                  onSubmit={submit}
-                  className="motion-pop flex flex-col gap-3 rounded-panel p-3 glass-control"
-                >
+                <form onSubmit={submit} className="flex flex-col gap-3">
                   <TextField
                     value={typed}
                     onChange={setTyped}
@@ -281,51 +270,45 @@ export function LoginsSection() {
 
   return (
     <section aria-label="Anmelden mit" className="flex flex-col gap-3">
-      <CardHeader className="px-0">
-        <CardTitle role="heading" aria-level={3} className="text-sm">
-          Anmelden mit
-        </CardTitle>
-      </CardHeader>
+      <h3 className="text-sm font-medium">Anmelden mit</h3>
       {identities.isPending ? (
-        <Spinner className="size-5 text-fg-subtle" />
+        <Spinner />
       ) : identities.isError ? (
         <p className="text-sm text-danger">{identities.error.message}</p>
       ) : (
-        <ItemGroup className="gap-0">
-          {identities.data.map((identity) => (
-            <Item
-              key={`${identity.provider}:${identity.email ?? ''}:${identity.createdAt}`}
-              role="listitem"
-              size="sm"
-              className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
-            >
-              <ItemMedia>
-                <IconTile tone="inherit">{providerIcon(identity.provider)}</IconTile>
-              </ItemMedia>
-              <ItemContent className="min-w-0 gap-0">
-                <ItemTitle className="max-w-full min-w-0">
-                  <span className="truncate">{PROVIDER_LABELS[identity.provider]}</span>
-                </ItemTitle>
-                <ItemDescription className="line-clamp-none truncate">
-                  {identity.email ?? '–'}
-                </ItemDescription>
-              </ItemContent>
-              {canUnlink && (
-                <ItemActions>
-                  <ActionMenu
-                    label={`Aktionen für ${PROVIDER_LABELS[identity.provider]}`}
-                    actions={[
-                      {
-                        label: 'Entfernen',
-                        icon: 'delete',
-                        tone: 'danger',
-                        onSelect: () => setUnlinking(identity),
-                      },
-                    ]}
-                  />
-                </ItemActions>
-              )}
-            </Item>
+        <ItemGroup>
+          {identities.data.map((identity, index) => (
+            <Fragment key={`${identity.provider}:${identity.email ?? ''}:${identity.createdAt}`}>
+              {index > 0 && <ItemSeparator />}
+              <Item role="listitem" size="sm" className="flex-nowrap">
+                <ItemMedia>
+                  <IconTile tone="inherit">{providerIcon(identity.provider)}</IconTile>
+                </ItemMedia>
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="max-w-full min-w-0">
+                    <span className="truncate">{PROVIDER_LABELS[identity.provider]}</span>
+                  </ItemTitle>
+                  <ItemDescription className="line-clamp-none truncate">
+                    {identity.email ?? '–'}
+                  </ItemDescription>
+                </ItemContent>
+                {canUnlink && (
+                  <ItemActions>
+                    <ActionMenu
+                      label={`Aktionen für ${PROVIDER_LABELS[identity.provider]}`}
+                      actions={[
+                        {
+                          label: 'Entfernen',
+                          icon: 'delete',
+                          tone: 'danger',
+                          onSelect: () => setUnlinking(identity),
+                        },
+                      ]}
+                    />
+                  </ItemActions>
+                )}
+              </Item>
+            </Fragment>
           ))}
           {identities.data.length === 0 && (
             <li className="text-body text-fg-subtle">
@@ -334,37 +317,35 @@ export function LoginsSection() {
                 : 'Noch keine Anmeldung verknüpft.'}
             </li>
           )}
-          {linkable.map((provider) => (
-            <Item
-              key={provider.id}
-              role="listitem"
-              size="sm"
-              className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
-            >
-              <ItemMedia className="opacity-60">
-                <IconTile tone="inherit">{providerIcon(provider.id)}</IconTile>
-              </ItemMedia>
-              <ItemContent className="min-w-0 gap-0">
-                <ItemTitle className="max-w-full min-w-0 text-muted-foreground">
-                  <span className="truncate">{PROVIDER_LABELS[provider.id]}</span>
-                </ItemTitle>
-                <ItemDescription className="line-clamp-none truncate">
-                  Nicht verbunden
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <Button
-                  variant="outline"
-                  onPress={() =>
-                    window.location.assign(
-                      providerLoginUrl(`${provider.loginUrl}?intent=connect`, '/konto'),
-                    )
-                  }
-                >
-                  Verbinden
-                </Button>
-              </ItemActions>
-            </Item>
+          {linkable.map((provider, index) => (
+            <Fragment key={provider.id}>
+              {(index > 0 || identities.data.length > 0) && <ItemSeparator />}
+              <Item role="listitem" size="sm" className="flex-nowrap">
+                <ItemMedia>
+                  <IconTile tone="inherit">{providerIcon(provider.id)}</IconTile>
+                </ItemMedia>
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="max-w-full min-w-0">
+                    <span className="truncate">{PROVIDER_LABELS[provider.id]}</span>
+                  </ItemTitle>
+                  <ItemDescription className="line-clamp-none truncate">
+                    Nicht verbunden
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button
+                    variant="outline"
+                    onPress={() =>
+                      window.location.assign(
+                        providerLoginUrl(`${provider.loginUrl}?intent=connect`, '/konto'),
+                      )
+                    }
+                  >
+                    Verbinden
+                  </Button>
+                </ItemActions>
+              </Item>
+            </Fragment>
           ))}
         </ItemGroup>
       )}
@@ -415,34 +396,34 @@ export function PasskeysSection({ onNotify }: { onNotify: ShowToast }) {
 
   return (
     <section aria-label="Passkeys" className="flex flex-col gap-3">
-      <CardHeader className="px-0">
-        <CardTitle role="heading" aria-level={3} className="flex items-center gap-2 text-sm">
-          <PasskeyMark size={16} />
-          Passkeys
-        </CardTitle>
-        <CardDescription>{`Anmelden mit Fingerabdruck, Gesicht oder Geräte-PIN – ohne Passwort und ohne Mail. Ein Passkey gilt nur für dieses Konto und diese ${PRODUCT_COMPOUND}-Adresse.`}</CardDescription>
+      <div className="flex items-start gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h3 className="flex items-center gap-2 text-sm font-medium">
+            <PasskeyMark size={16} />
+            Passkeys
+          </h3>
+          <p className="text-sm text-muted-foreground">{`Anmelden mit Fingerabdruck, Gesicht oder Geräte-PIN – ohne Passwort und ohne Mail. Ein Passkey gilt nur für dieses Konto und diese ${PRODUCT_COMPOUND}-Adresse.`}</p>
+        </div>
         {supported && (
-          <CardAction>
-            <Button
-              variant="outline"
-              onPress={add}
-              isPending={register.isPending}
-              className="max-sm:hidden"
-            >
-              {register.isPending && <Spinner data-icon="inline-start" />}
-              Passkey hinzufügen
-            </Button>
-          </CardAction>
+          <Button
+            variant="outline"
+            onPress={add}
+            isPending={register.isPending}
+            className="max-sm:hidden"
+          >
+            {register.isPending && <Spinner data-icon="inline-start" />}
+            Passkey hinzufügen
+          </Button>
         )}
-      </CardHeader>
+      </div>
       {!supported && (
-        <Alert variant="warning" className="border-0 bg-transparent p-0">
+        <Alert variant="warning">
           <Icon name="warning" />
           <AlertDescription>Dieser Browser unterstützt keine Passkeys.</AlertDescription>
         </Alert>
       )}
       {passkeys.isPending ? (
-        <Spinner className="size-5 text-fg-subtle" />
+        <Spinner />
       ) : passkeys.isError ? (
         <p className="text-sm text-danger">{passkeys.error.message}</p>
       ) : passkeys.data.length === 0 ? (
@@ -453,59 +434,57 @@ export function PasskeysSection({ onNotify }: { onNotify: ShowToast }) {
           </AlertDescription>
         </Alert>
       ) : (
-        <ItemGroup className="gap-0">
-          {passkeys.data.map((passkey) => (
-            <Item
-              key={passkey.id}
-              role="listitem"
-              size="sm"
-              className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
-            >
-              <ItemMedia>
-                <IconTile>
-                  <PasskeyMark size={20} />
-                </IconTile>
-              </ItemMedia>
-              <ItemContent className="min-w-0 gap-0.5">
-                <ItemTitle className="max-w-full min-w-0">
-                  <span className="truncate">{passkey.name}</span>
-                  {passkey.synced && <Badge variant="info">Synchronisiert</Badge>}
-                </ItemTitle>
-                <ItemDescription className="line-clamp-none truncate">
-                  <>
-                    Erstellt{' '}
-                    <span title={formatDateTime(passkey.createdAt)}>
-                      {formatRelativeTime(passkey.createdAt)}
-                    </span>
-                    {' | '}
-                    {passkey.lastUsedAt ? (
-                      <>
-                        Zuletzt verwendet{' '}
-                        <span title={formatDateTime(passkey.lastUsedAt)}>
-                          {formatRelativeTime(passkey.lastUsedAt)}
-                        </span>
-                      </>
-                    ) : (
-                      'Noch nie verwendet'
-                    )}
-                  </>
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <ActionMenu
-                  label={`Aktionen für „${passkey.name}“`}
-                  actions={[
-                    { label: 'Umbenennen', icon: 'edit', onSelect: () => setRenaming(passkey) },
-                    {
-                      label: 'Entfernen',
-                      icon: 'delete',
-                      tone: 'danger',
-                      onSelect: () => setRemoving(passkey),
-                    },
-                  ]}
-                />
-              </ItemActions>
-            </Item>
+        <ItemGroup>
+          {passkeys.data.map((passkey, index) => (
+            <Fragment key={passkey.id}>
+              {index > 0 && <ItemSeparator />}
+              <Item role="listitem" size="sm" className="flex-nowrap">
+                <ItemMedia>
+                  <IconTile>
+                    <PasskeyMark size={20} />
+                  </IconTile>
+                </ItemMedia>
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="max-w-full min-w-0">
+                    <span className="truncate">{passkey.name}</span>
+                    {passkey.synced && <Badge variant="info">Synchronisiert</Badge>}
+                  </ItemTitle>
+                  <ItemDescription className="line-clamp-none truncate">
+                    <>
+                      Erstellt{' '}
+                      <span title={formatDateTime(passkey.createdAt)}>
+                        {formatRelativeTime(passkey.createdAt)}
+                      </span>
+                      {' | '}
+                      {passkey.lastUsedAt ? (
+                        <>
+                          Zuletzt verwendet{' '}
+                          <span title={formatDateTime(passkey.lastUsedAt)}>
+                            {formatRelativeTime(passkey.lastUsedAt)}
+                          </span>
+                        </>
+                      ) : (
+                        'Noch nie verwendet'
+                      )}
+                    </>
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <ActionMenu
+                    label={`Aktionen für „${passkey.name}“`}
+                    actions={[
+                      { label: 'Umbenennen', icon: 'edit', onSelect: () => setRenaming(passkey) },
+                      {
+                        label: 'Entfernen',
+                        icon: 'delete',
+                        tone: 'danger',
+                        onSelect: () => setRemoving(passkey),
+                      },
+                    ]}
+                  />
+                </ItemActions>
+              </Item>
+            </Fragment>
           ))}
         </ItemGroup>
       )}
