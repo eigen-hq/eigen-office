@@ -1,11 +1,17 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Icon, type IconName } from '@/components/icon';
-import { Button } from '@/components/ui/button';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+  type CarouselApi,
+} from '@/components/ui/carousel';
 
 /**
- * A file's pages one at a time – swiped, scrolled sideways, stepped with the arrows beside it or
- * ← → once in it, „Seite 2 von 6“ under it. The first page is its small picture (`small`), the
+ * A file's pages one at a time – shadcn's carousel (Embla): dragged or swiped, stepped with the
+ * arrows over it or ← → once in it, „Seite 2 von 6“ under it. The first page is its small picture (`small`), the
  * sharp one drawn over it; the box takes the pages' shape (`ratio`), so nothing jumps. Cloud's
  * preview of a file and a document sent in Sender are this one strip; they say where the pages
  * come from.
@@ -38,22 +44,17 @@ export function PageStrip({
   maxWidth?: number;
   className?: string;
 }) {
-  const strip = useRef<HTMLDivElement>(null);
+  const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
-
-  const go = (index: number) => {
-    const box = strip.current;
-    if (!box) return;
-    const to = Math.max(0, Math.min(count - 1, index));
-    box.scrollTo({ left: to * box.clientWidth });
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!step || event.metaKey || event.altKey || event.ctrlKey) return;
-    event.preventDefault();
-    event.stopPropagation();
-    go(current + step);
-  };
+  useEffect(() => {
+    if (!api) return;
+    const read = () => setCurrent(api.selectedScrollSnap());
+    read();
+    api.on('select', read).on('reInit', read);
+    return () => {
+      api.off('select', read).off('reInit', read);
+    };
+  }, [api]);
 
   return (
     <section
@@ -65,49 +66,47 @@ export function PageStrip({
           : undefined
       }
     >
-      <div className="group relative">
-        <div
-          ref={strip}
-          tabIndex={0}
-          aria-roledescription="Seiten"
-          aria-label={`Seite ${current + 1} von ${count}`}
-          onKeyDown={onKeyDown}
-          onScroll={(event) => {
-            const box = event.currentTarget;
-            setCurrent(Math.round(box.scrollLeft / Math.max(1, box.clientWidth)));
-          }}
-          className="scrollbar-none flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-thumb bg-surface-1 ring-hairline outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          style={{ aspectRatio: ratio }}
-        >
+      <Carousel
+        setApi={setApi}
+        tabIndex={0}
+        aria-roledescription="Seiten"
+        aria-label={`Seite ${current + 1} von ${count}`}
+        className="group overflow-hidden rounded-thumb bg-surface-1 ring-hairline outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      >
+        <CarouselContent className="ml-0">
           {Array.from({ length: count }, (_, index) => (
-            <Page
-              key={index}
-              src={pageSrc(index)}
-              under={index === 0 ? small : null}
-              label={`Seite ${index + 1}`}
-              onShape={index === 0 ? onShape : undefined}
-            />
+            <CarouselItem key={index} className="pl-0">
+              <Page
+                src={pageSrc(index)}
+                under={index === 0 ? small : null}
+                ratio={ratio}
+                label={`Seite ${index + 1}`}
+                onShape={index === 0 ? onShape : undefined}
+              />
+            </CarouselItem>
           ))}
-        </div>
+        </CarouselContent>
         {count > 1 && (
           <>
-            <Step
-              icon="chevronLeft"
-              label="Vorige Seite"
-              disabled={current === 0}
-              onPress={() => go(current - 1)}
-              className="left-2"
+            <CarouselPrevious
+              variant="ghost"
+              size="icon"
+              aria-label="Vorige Seite"
+              title="Vorige Seite"
+              tabIndex={-1}
+              className={cn(STEP, 'left-2')}
             />
-            <Step
-              icon="chevronRight"
-              label="Nächste Seite"
-              disabled={current === count - 1}
-              onPress={() => go(current + 1)}
-              className="right-2"
+            <CarouselNext
+              variant="ghost"
+              size="icon"
+              aria-label="Nächste Seite"
+              title="Nächste Seite"
+              tabIndex={-1}
+              className={cn(STEP, 'right-2')}
             />
           </>
         )}
-      </div>
+      </Carousel>
       {count > 1 && (
         <p className="text-center text-xs text-fg-subtle tabular-nums">
           Seite {current + 1} von {count}
@@ -118,58 +117,31 @@ export function PageStrip({
 }
 
 /**
- * An arrow over the page, on its scrim as everything over a slide (light in either theme). Out of
- * the Tab order: ← → step once the strip has the focus.
+ * The arrows over the page, on its scrim as everything over a slide (light in either theme), in
+ * from the edges. Out of the Tab order: ← → step once the strip has the focus.
  */
-function Step({
-  icon,
-  label,
-  disabled,
-  onPress,
-  className,
-}: {
-  icon: IconName;
-  label: string;
-  disabled: boolean;
-  onPress: () => void;
-  className: string;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label={label}
-      title={label}
-      tabIndex={-1}
-      isDisabled={disabled}
-      onPress={onPress}
-      className={cn(
-        // Centred by its margins, not a translate (the button's own moves it 1px when pressed).
-        'glass-dark absolute inset-y-0 my-auto rounded-full text-fg opacity-0 group-hover:opacity-100 disabled:invisible pointer-coarse:hidden',
-        className,
-      )}
-    >
-      <Icon name={icon} className="size-[18px]" />
-    </Button>
-  );
-}
+const STEP =
+  'glass-dark text-fg opacity-0 group-hover:opacity-100 disabled:invisible pointer-coarse:hidden';
 
 /** One page: its picture once drawn, over the small one (the first page) or a quiet ground. */
 function Page({
   src,
   under,
+  ratio,
   label,
   onShape,
 }: {
   src: string | null;
   under: string | null;
+  ratio: number;
   label: string;
   onShape?: ((ratio: number) => void) | undefined;
 }) {
   const [shown, setShown] = useState(false);
   return (
     <div
-      className={cn('relative h-full w-full shrink-0 snap-center', !under && !shown && 'skeleton')}
+      className={cn('relative w-full', !under && !shown && 'skeleton')}
+      style={{ aspectRatio: ratio }}
     >
       {under && (
         <img
