@@ -68,12 +68,12 @@ const dialogContentVariants = cva(
   'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-32px)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95',
   {
     variants: {
-      // Ours beside shadcn's (`default`): wide enough for a form (`md`), a list of people with
-      // their roles (`lg`).
+      // Beside shadcn's (`default`), on Tailwind's own widths: wide enough for a form (`md`), a
+      // list of people with their roles (`lg`).
       size: {
         default: 'sm:max-w-sm',
-        md: 'sm:max-w-[480px]',
-        lg: 'sm:max-w-[540px]',
+        md: 'sm:max-w-md',
+        lg: 'sm:max-w-lg',
       },
     },
     defaultVariants: { size: 'default' },
