@@ -9,14 +9,6 @@ import { accentColorSchema, workspaceRoleSchema } from './model';
 
 // ── Login ───────────────────────────────────────────────────────────────────
 
-/**
- * How new accounts were created before the platform ran them (`SIGNUP`) – the API no longer has
- * sign-up; kept until the web stops naming it.
- */
-export const SIGNUP_MODES = ['invite', 'open', 'domains', 'company'] as const;
-export const signupModeSchema = z.enum(SIGNUP_MODES);
-export type SignupMode = z.infer<typeof signupModeSchema>;
-
 /** The platform's login (`OIDC_MANAGED`) – the only one. */
 export const loginProviderSchema = z.object({
   id: z.literal('oidc'),
@@ -53,29 +45,10 @@ export const signOutResultSchema = z.object({ redirectTo: z.string().nullable() 
 export type SignOutResult = z.infer<typeof signOutResultSchema>;
 
 /**
- * `?error=` on `/login` after a failed sign-in. The API sends `no_email` (the provider sent no
- * usable address), `denied`, `failed` and `account_blocked`; the others are from the logins
- * before the platform – kept until the web stops naming them.
+ * `?error=` on `/login` after a failed sign-in at the platform: `no_email` (the provider sent no
+ * usable address), `denied`, `failed`, and `account_blocked` (the instance admin blocked it).
  */
-export const LOGIN_ERRORS = [
-  'signup_closed',
-  'account_exists',
-  'no_email',
-  'email_unverified',
-  'admin_consent',
-  'denied',
-  'failed',
-  /** The workspace's company login is off (deleted, domain changed). */
-  'sso_unavailable',
-  /** The company login sent an address outside the workspace's domain. */
-  'sso_domain',
-  /** Too many sign-in attempts from this client address; it may try again in a few minutes. */
-  'rate_limited',
-  /** The instance admin blocked the account (BER-167). */
-  'account_blocked',
-  /** The address's workspace allows its company login alone („Nur Firmen-Login“). */
-  'sso_required',
-] as const;
+export const LOGIN_ERRORS = ['no_email', 'denied', 'failed', 'account_blocked'] as const;
 export type LoginError = (typeof LOGIN_ERRORS)[number];
 
 // ── Account ─────────────────────────────────────────────────────────────────

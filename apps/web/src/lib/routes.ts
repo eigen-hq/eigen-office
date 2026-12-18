@@ -30,7 +30,6 @@ export const routes = {
   /** "Einstellungen": your colour and the like – kept apart from the account. */
   preferences: () => '/einstellungen',
   /** Ask for a copy or deletion of one's data without login (BER-146). */
-  dataRequestForm: () => '/datenanfrage',
   /** Cloud – the workspace's files; its start is „Aktuell“. */
   cloud: place,
   /** Cloud itself, from wherever one is (the app menu, „In Cloud öffnen“). */
