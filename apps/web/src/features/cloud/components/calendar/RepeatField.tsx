@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import type { EventRepeat, EventScope } from '@slider/shared';
-import { Select } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
@@ -79,29 +86,43 @@ export function RepeatField({
     <div className="flex min-w-0 items-center gap-2 text-sm">
       <Icon name="repeat" size="sm" className="shrink-0 text-fg-subtle" />
       <Select
-        bare
         aria-label="Wiederholen"
-        title={`Wiederholen: ${repeatLabel(repeat)}`}
-        disabled={disabled}
+        isDisabled={disabled}
         // A series made elsewhere („Alle 3 Wochen“) is none of them: nothing ticked.
         value={repeatLabel(repeat)}
-        options={CHOICES.map((choice) => ({ value: choice.label, label: choice.label }))}
-        onChange={(label) => {
-          const choice = CHOICES.find((each) => each.label === label);
+        onChange={(key) => {
+          const choice = CHOICES.find((each) => each.label === key);
           if (!choice || sameRule(choice.repeat, repeat)) return;
           onChange(choice.repeat && { ...choice.repeat, until: repeat?.until ?? null });
         }}
-        shown={
-          <span className={repeat ? 'text-fg' : 'text-fg-faint'}>
-            {repeat ? repeatLabel(repeat) : 'Nicht wiederholen'}
-          </span>
-        }
-        // As the pickers beside it (`Picker`): words in a small field that lights while open.
-        triggerClassName={cn(
-          linkVariants(),
-          'flex h-7 items-center gap-1.5 rounded-control-sm px-1 text-sm aria-expanded:bg-hover data-disabled:cursor-default',
-        )}
-      />
+      >
+        <SelectTrigger
+          title={`Wiederholen: ${repeatLabel(repeat)}`}
+          variant="bare"
+          // As the pickers beside it (`Picker`): words in a small field that lights while open.
+          className={cn(
+            linkVariants(),
+            'flex h-7 items-center gap-1.5 rounded-control-sm px-1 text-sm aria-expanded:bg-hover data-disabled:cursor-default',
+          )}
+        >
+          <SelectValue className="contents">
+            {() => (
+              <span className={repeat ? 'text-fg' : 'text-fg-faint'}>
+                {repeat ? repeatLabel(repeat) : 'Nicht wiederholen'}
+              </span>
+            )}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {CHOICES.map((choice) => (
+              <SelectItem key={choice.label} id={choice.label}>
+                {choice.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
       {repeat && (
         <Picker
           label={`Endet: ${repeat.until ? dayLabel.format(at(repeat.until)) : 'nie'}`}

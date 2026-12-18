@@ -16,7 +16,15 @@ import {
   type Integrations,
 } from '@slider/shared';
 import { useIntegrations, useUpdateWorkspaceAi } from '@/lib/api';
-import { LoadingState, Notice, Section, Select } from '@/ui';
+import { LoadingState, Notice, Section } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Icon } from '@/components/icon';
 import { AppModelsOverview } from './components/AppModels';
 import { AI_MODEL_ROLES } from './lib/ai-models';
@@ -384,18 +392,15 @@ function CallModelSelect({
   const update = useUpdateWorkspaceAi(workspaceId);
   return (
     <div className="mt-4 flex flex-col gap-1.5">
-      <label htmlFor="call-model" className="text-sm font-medium text-fg">
+      <label htmlFor="call-model" id="call-model-label" className="text-sm font-medium text-fg">
         Der Agent im Anruf denkt mit
       </label>
       <Select
-        id="call-model"
+        aria-labelledby="call-model-label"
         className="sm:max-w-sm"
         value={model}
-        options={CALL_MODELS.map((value) => ({
-          value,
-          label: `Modell für ${AI_MODEL_ROLES[value].label}${value === 'review' ? ' (Standard)' : ''}`,
-        }))}
-        onChange={(next) => {
+        onChange={(key) => {
+          const next = key as typeof model;
           const before = model;
           setModel(next);
           update.mutate(
@@ -408,7 +413,20 @@ function CallModelSelect({
             },
           );
         }}
-      />
+      >
+        <SelectTrigger id="call-model" size="lg">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {CALL_MODELS.map((value) => (
+              <SelectItem key={value} id={value}>
+                {`Modell für ${AI_MODEL_ROLES[value].label}${value === 'review' ? ' (Standard)' : ''}`}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
       <span className="text-xs text-fg-subtle">
         Schaut nach, was er nicht sicher weiß – in Dateien, Mails, Terminen und im Web – und
         arbeitet mit allen Werkzeugen. Die Stimme, die sofort antwortet, bleibt dieselbe.

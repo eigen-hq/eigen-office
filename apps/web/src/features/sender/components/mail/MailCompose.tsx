@@ -19,7 +19,15 @@ import {
 } from '@/lib/drafts';
 import { isModEnter } from '@/lib/keyboard';
 import { isApplePlatform } from '@/lib/platform';
-import { EmptyState, Kbd, ReturnKey, Select } from '@/ui';
+import { EmptyState, Kbd, ReturnKey } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useMailListLook } from '../../hooks/useMailListLook';
@@ -459,20 +467,28 @@ export function MailCompose() {
         <Row label="Von" htmlFor={ids.from}>
           {accounts.length > 1 ? (
             <Select
-              id={ids.from}
+              aria-label="Von"
+              className="max-w-full"
               value={from.id}
-              onChange={(id) => {
+              onChange={(key) => {
+                const id = String(key);
                 setPicked(id);
                 keep({ accountId: id });
               }}
-              options={accounts.map((account) => ({
-                value: account.id,
-                label: `${view.labels.get(account.id) ?? account.address} | ${account.address}`,
-              }))}
-              size="sm"
-              className="max-w-full"
-              onKeyDown={onFieldKey}
-            />
+            >
+              <SelectTrigger id={ids.from} onKeyDown={onFieldKey} size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {accounts.map((account) => (
+                    <SelectItem key={account.id} id={account.id}>
+                      {`${view.labels.get(account.id) ?? account.address} | ${account.address}`}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           ) : (
             <output id={ids.from} className="truncate text-body text-fg-muted">
               {from.address}

@@ -21,7 +21,15 @@ import {
 } from '@/features/sender';
 import { isModKey } from '@/lib/keyboard';
 import { useSearchKey } from '@/shell/SearchOpener';
-import { Avatar, Select } from '@/ui';
+import { Avatar } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { SELECT_ID } from '@/components/ui/grid-list';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
@@ -240,20 +248,34 @@ export function SearchResults() {
       target={null}
       toolbar={
         <div className="flex flex-wrap items-center gap-2">
-          <Select
-            aria-label="Ort"
-            size="toolbar"
-            value={place}
-            onChange={setPlace}
-            options={places}
-          />
-          <Select
-            aria-label="Von"
-            size="toolbar"
-            value={owner}
-            onChange={setOwner}
-            options={owners}
-          />
+          <Select aria-label="Ort" value={place} onChange={(key) => setPlace(key as typeof place)}>
+            <SelectTrigger size="lg">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {places.map((option) => (
+                  <SelectItem key={option.value} id={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <Select aria-label="Von" value={owner} onChange={(key) => setOwner(key as typeof owner)}>
+            <SelectTrigger size="lg">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {owners.map((option) => (
+                  <SelectItem key={option.value} id={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
       }
     >

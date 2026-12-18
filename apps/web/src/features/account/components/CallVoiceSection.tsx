@@ -1,6 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { callVoiceSample, useCallVoice, usePickCallVoice } from '@/lib/api';
-import { Section, Select } from '@/ui';
+import { Section } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Icon } from '@/components/icon';
 import {
   genderLabel,
@@ -59,7 +67,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
       </p>
     );
   else {
-    const loading = [{ value: '', label: 'Wird geladen …' }];
+    const loading = <SelectItem id="">Wird geladen …</SelectItem>;
     const speakers = (language?.speakers ?? []).map((each) => ({
       value: each.key,
       label: [each.name, genderLabel(each.gender)].filter(Boolean).join(' | '),
@@ -74,18 +82,30 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
           hint="Im Anruf sprechen alle Deutsch – mit ihrem Akzent."
         >
           <Select
-            className="min-w-0 sm:w-[19.5rem]"
             aria-labelledby={languageId}
+            className="min-w-0 sm:w-[19.5rem]"
+            isDisabled={!voices.data}
             value={language?.key ?? ''}
-            disabled={!voices.data}
-            options={
-              language ? languages.map((each) => ({ value: each.key, label: each.label })) : loading
-            }
             onChange={(key) => {
               const next = languages.find((each) => each.key === key)?.speakers[0];
               if (next) choose(sameMood(next, place?.mood ?? null).id);
             }}
-          />
+          >
+            <SelectTrigger size="lg">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {language
+                  ? languages.map((each) => (
+                      <SelectItem key={each.key} id={each.key}>
+                        {each.label}
+                      </SelectItem>
+                    ))
+                  : loading}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </Row>
         <Row
           id={voiceId}
@@ -95,24 +115,36 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
         >
           <div className="flex min-w-0 items-center gap-2">
             <Select
-              className="min-w-0 sm:w-48"
               aria-labelledby={voiceId}
+              className="min-w-0 sm:w-48"
+              isDisabled={!voices.data}
               value={voices.data ? (speaker?.key ?? current) : ''}
-              disabled={!voices.data}
-              options={
-                !voices.data
-                  ? loading
-                  : // A voice picked before that is offered no more stays shown until another is.
-                    [
-                      ...(speaker || !current ? [] : [{ value: current, label: current }]),
-                      ...speakers,
-                    ]
-              }
               onChange={(key) => {
                 const next = language?.speakers.find((each) => each.key === key);
                 if (next) choose(sameMood(next, place?.mood ?? null).id);
               }}
-            />
+            >
+              <SelectTrigger size="lg">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {!voices.data ? (
+                    loading
+                  ) : (
+                    <>
+                      {/* A voice picked before that is offered no more stays shown until another is. */}
+                      {!speaker && current && <SelectItem id={current}>{current}</SelectItem>}
+                      {speakers.map((option) => (
+                        <SelectItem key={option.value} id={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </>
+                  )}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
             <Button
               variant="outline"
               isPending={sample.loading}
@@ -141,15 +173,24 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
             hint="Dieselbe Stimme, anders gestimmt."
           >
             <Select
-              className="min-w-0 sm:w-[19.5rem]"
               aria-labelledby={moodId}
+              className="min-w-0 sm:w-[19.5rem]"
               value={current}
-              options={speaker.moods.map((each) => ({
-                value: each.id,
-                label: moodLabel(each.mood),
-              }))}
-              onChange={choose}
-            />
+              onChange={(key) => choose(key as typeof current)}
+            >
+              <SelectTrigger size="lg">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {speaker.moods.map((each) => (
+                    <SelectItem key={each.id} id={each.id}>
+                      {moodLabel(each.mood)}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           </Row>
         )}
       </div>

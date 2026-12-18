@@ -18,7 +18,15 @@ import {
   useSetWorkspaceDomain,
   useWorkspaceLogo,
 } from '@/lib/api';
-import { Badge, CropPanel, Section, Select } from '@/ui';
+import { Badge, CropPanel, Section } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { canRenameWorkspace, isLastAdmin, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
@@ -383,14 +391,24 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
         {mustHandOver && successor && (
           <label className="flex flex-col gap-1.5 text-body text-fg-muted">
             Neuer Admin
-            <Select<string>
+            <Select
+              aria-label="Neuer Admin"
               value={successor.userId}
-              onChange={setPicked}
-              options={others.map((member) => ({
-                value: member.userId,
-                label: `${member.name} | ${ROLE_LABELS[member.role]}`,
-              }))}
-            />
+              onChange={(key) => setPicked(String(key))}
+            >
+              <SelectTrigger size="lg">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {others.map((member) => (
+                    <SelectItem key={member.userId} id={member.userId}>
+                      {`${member.name} | ${ROLE_LABELS[member.role]}`}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           </label>
         )}
       </ConfirmDialog>

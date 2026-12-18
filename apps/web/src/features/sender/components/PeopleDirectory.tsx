@@ -6,7 +6,15 @@ import { CLOUD_PROFILE_PARAM, routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { Empty, TILE_GRID, TILES_HEAD_ROOM } from '@/features/cloud';
 import { ROLE_LABELS, ViewSearch, ViewToolbar } from '@/features/workspaces';
-import { SegmentedControl, Select, type Segment } from '@/ui';
+import { SegmentedControl, type Segment } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useSenderOrNull } from '../hooks/useSender';
 import { BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay } from '../lib/person';
@@ -142,14 +150,23 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
           ? () => (
               <Select
                 aria-label="Bereich"
-                size="toolbar"
                 value={area}
-                onChange={setArea}
-                options={[
-                  { value: '', label: 'Alle Bereiche' },
-                  ...areas.map((each) => ({ value: each.id, label: each.name })),
-                ]}
-              />
+                onChange={(key) => setArea(key as typeof area)}
+              >
+                <SelectTrigger size="lg">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem id="">Alle Bereiche</SelectItem>
+                    {areas.map((each) => (
+                      <SelectItem key={each.id} id={each.id}>
+                        {each.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             )
           : undefined
       }
@@ -166,11 +183,22 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
       sort={
         <Select
           aria-label="Sortieren nach"
-          size="toolbar"
           value={sort}
-          onChange={setSort}
-          options={SORTS}
-        />
+          onChange={(key) => setSort(key as typeof sort)}
+        >
+          <SelectTrigger size="lg">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {SORTS.map((option) => (
+                <SelectItem key={option.value} id={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       }
       view={view}
       onViewChange={setView}

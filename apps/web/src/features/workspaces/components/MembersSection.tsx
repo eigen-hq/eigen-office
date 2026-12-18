@@ -3,7 +3,15 @@ import { WORKSPACE_ROLES } from '@slider/shared';
 import { useState } from 'react';
 import { useAuthProviders, useMembers, useRemoveMember, useUpdateMemberRole } from '@/lib/api';
 import { useAccount } from '@/features/auth';
-import { Avatar, Badge, ListRow, LoadingState, RowList, Section, Select } from '@/ui';
+import { Avatar, Badge, ListRow, LoadingState, RowList, Section } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   assignableRoles,
   canRemoveMember,
@@ -183,19 +191,27 @@ function MemberRow({
         subtitle={member.email}
         trailing={
           roles.length > 0 ? (
-            <Select<WorkspaceRole>
-              size="sm"
+            <Select
               aria-label={`Rolle von ${member.name}`}
-              value={member.role}
-              disabled={updateRole.isPending}
-              onChange={pickRole}
-              options={WORKSPACE_ROLES.filter((role) => roles.includes(role)).map((role) => ({
-                value: role,
-                label: ROLE_LABELS[role],
-              }))}
               // Phones: as wide as the longest role, so the name keeps the room.
               className="shrink-0 sm:w-[120px]"
-            />
+              isDisabled={updateRole.isPending}
+              value={member.role}
+              onChange={(key) => pickRole(key as WorkspaceRole)}
+            >
+              <SelectTrigger size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {WORKSPACE_ROLES.filter((role) => roles.includes(role)).map((role) => (
+                    <SelectItem key={role} id={role}>
+                      {ROLE_LABELS[role]}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           ) : (
             <span
               className="flex shrink-0 justify-end sm:w-[120px]"

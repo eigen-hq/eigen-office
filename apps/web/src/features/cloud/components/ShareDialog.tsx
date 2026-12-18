@@ -9,7 +9,15 @@ import {
   useUpdateCloudShare,
 } from '@/lib/api';
 import { formatDay } from '@/lib/format';
-import { Avatar, MenuItem, Select } from '@/ui';
+import { Avatar, MenuItem } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { FILE_KINDS } from '../lib/kinds';
@@ -202,11 +210,22 @@ export function ShareDialog({
               <InputGroupAddon align="inline-end">
                 <Select
                   aria-label="Was die Person darf"
-                  size="sm"
                   value={role}
-                  onChange={setRole}
-                  options={ROLES}
-                />
+                  onChange={(key) => setRole(key as typeof role)}
+                >
+                  <SelectTrigger size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {ROLES.map((option) => (
+                        <SelectItem key={option.value} id={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
               </InputGroupAddon>
             </InputGroup>
             {pickerOpen && candidates.length > 0 && (
@@ -337,9 +356,9 @@ export function ShareDialog({
               <div className="flex items-center justify-between gap-2 pl-11">
                 <Select
                   aria-label="Wie lange der Link gilt"
-                  size="sm"
                   value={link.expiresAt ? 'kept' : 'never'}
-                  onChange={(value: Expiry) => {
+                  onChange={(key) => {
+                    const value = key as Expiry;
                     if (value !== 'kept') {
                       update.mutate(
                         { id: link.id, expiresAt: expiryOf(value) },
@@ -347,14 +366,24 @@ export function ShareDialog({
                       );
                     }
                   }}
-                  options={EXPIRIES.filter(
-                    (option) => option.value !== 'kept' || link.expiresAt,
-                  ).map((option) =>
-                    option.value === 'kept' && link.expiresAt
-                      ? { value: option.value, label: `Läuft am ${formatDay(link.expiresAt)} ab` }
-                      : option,
-                  )}
-                />
+                >
+                  <SelectTrigger size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {EXPIRIES.filter((option) => option.value !== 'kept' || link.expiresAt).map(
+                        (option) => (
+                          <SelectItem key={option.value} id={option.value}>
+                            {option.value === 'kept' && link.expiresAt
+                              ? `Läuft am ${formatDay(link.expiresAt)} ab`
+                              : option.label}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
                 <Button
                   variant="ghost"
                   onPress={() =>
@@ -423,11 +452,22 @@ function PersonShare({
         <span className="flex items-center gap-1">
           <Select
             aria-label={`Was ${share.user.name} darf`}
-            size="sm"
             value={share.role}
-            onChange={onRole}
-            options={ROLES}
-          />
+            onChange={(key) => onRole(key as typeof share.role)}
+          >
+            <SelectTrigger size="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {ROLES.map((option) => (
+                  <SelectItem key={option.value} id={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
           <Button
             aria-label={`Freigabe für ${share.user.name} entfernen`}
             size="icon-sm"

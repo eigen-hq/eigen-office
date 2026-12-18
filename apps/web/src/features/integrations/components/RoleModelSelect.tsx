@@ -1,4 +1,11 @@
-import { Select } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { AI_MODEL_ROLES, createModelOptions } from '../lib/ai-models';
 
 /**
@@ -31,13 +38,24 @@ export function RoleModelSelect({
 }) {
   return (
     <Select
-      className={className}
       aria-label={`Modell für ${AI_MODEL_ROLES[role].label} ${where}`}
-      size="sm"
+      className={className}
+      isDisabled={disabled}
       value={current ?? ''}
-      disabled={disabled}
-      options={createModelOptions(offered, standardLabel, standard, current)}
-      onChange={(value) => onPick(value || null)}
-    />
+      onChange={(key) => onPick(String(key) || null)}
+    >
+      <SelectTrigger size="sm">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {createModelOptions(offered, standardLabel, standard, current).map((option) => (
+            <SelectItem key={option.value} id={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   );
 }

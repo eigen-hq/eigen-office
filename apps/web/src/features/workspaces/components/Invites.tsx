@@ -7,7 +7,15 @@ import type {
 } from '@slider/shared';
 import { formatDateTime, isEmailAddress } from '@/lib/format';
 import { useCreateWorkspaceInvite, useRevokeWorkspaceInvite, useWorkspaceInvites } from '@/lib/api';
-import { Badge, IconTile, ListRow, LoadingState, Notice, RowList, Select } from '@/ui';
+import { Badge, IconTile, ListRow, LoadingState, Notice, RowList } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import {
@@ -101,13 +109,25 @@ export function InviteForm({ workspace, onNotify }: { workspace: Workspace; onNo
             {emailTouched && !emailValid ? 'Gib eine gültige E-Mail-Adresse ein.' : null}
           </FieldError>
         </TextField>
-        <Select<InviteRole>
+        <Select
           aria-label="Rolle der eingeladenen Person"
-          value={role}
-          onChange={setRole}
-          options={ROLE_OPTIONS}
           className="h-10 w-[120px] [&>select]:h-10"
-        />
+          value={role}
+          onChange={(key) => setRole(key as InviteRole)}
+        >
+          <SelectTrigger size="lg">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {ROLE_OPTIONS.map((option) => (
+                <SelectItem key={option.value} id={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
         <Button type="submit" size="lg" isDisabled={busy} isPending={pendingKind === 'email'}>
           {pendingKind === 'email' ? (
             <Spinner data-icon="inline-start" />

@@ -9,8 +9,10 @@ import {
   ListBoxSection as ListBoxSectionPrimitive,
   Popover as PopoverPrimitive,
   Select as SelectPrimitive,
+  SelectStateContext,
   SelectValue as SelectValuePrimitive,
   Separator as SeparatorPrimitive,
+  type Key,
   type ListBoxProps,
   type ListBoxSectionProps as SelectGroupProps,
   type SelectProps,
@@ -18,12 +20,41 @@ import {
 } from 'react-aria-components';
 
 import { Icon } from '@/components/icon';
+import { renderNative, type NativeProps } from '@/lib/aria-native';
+import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
+
+/*
+ * shadcn's select (aria). Ours: open, it counts as a menu over the page (`useOpenOverlay` – the
+ * page's keys step back) and its list opens in the element shown fullscreen; the value is as wide
+ * as the widest option (a pick never jumps); the trigger takes a `title`, a raw `onKeyDown`, a
+ * 36px `lg` size and a `bare` variant (no look of its own: a field drawn by its place).
+ */
+
+/** Ours: the element shown fullscreen as the list opened – it opens in it. */
+const SelectContainerContext = React.createContext<Element | undefined>(undefined);
 
 function Select<T extends object, M extends 'single' | 'multiple' = 'single'>({
   className,
+  onOpenChange,
   ...props
 }: SelectProps<T, M>) {
-  return <SelectPrimitive data-slot="select" className={cn('w-fit', className)} {...props} />;
+  const [open, setOpen] = React.useState(false);
+  const [container, setContainer] = React.useState<Element | undefined>(undefined);
+  useOpenOverlay(open, 'menu');
+  return (
+    <SelectContainerContext.Provider value={container}>
+      <SelectPrimitive
+        data-slot="select"
+        className={cn('w-fit', className)}
+        onOpenChange={(next) => {
+          if (next) setContainer(document.fullscreenElement ?? undefined);
+          setOpen(next);
+          onOpenChange?.(next);
+        }}
+        {...props}
+      />
+    </SelectContainerContext.Provider>
+  );
 }
 
 function SelectGroup<T extends object>({ className, ...props }: SelectGroupProps<T>) {
@@ -36,7 +67,30 @@ function SelectGroup<T extends object>({ className, ...props }: SelectGroupProps
   );
 }
 
+interface OptionNode {
+  type: string;
+  key: Key;
+  textValue: string;
+}
+
+/** Ours: every option's text (in groups too). */
+function optionTexts(state: React.ContextType<typeof SelectStateContext>): string[] {
+  if (!state) return [];
+  const { collection } = state;
+  const texts: string[] = [];
+  const walk = (nodes: Iterable<OptionNode>) => {
+    for (const node of nodes) {
+      if (node.type === 'item') texts.push(node.textValue);
+      else if (node.type === 'section' && collection.getChildren)
+        walk(collection.getChildren(node.key) as Iterable<OptionNode>);
+    }
+  };
+  walk(collection as Iterable<OptionNode>);
+  return texts;
+}
+
 function SelectValue<T extends object>({ className, children, ...props }: SelectValueProps<T>) {
+  const texts = optionTexts(React.useContext(SelectStateContext));
   return (
     <SelectValuePrimitive
       data-slot="select-value"
@@ -45,8 +99,27 @@ function SelectValue<T extends object>({ className, children, ...props }: Select
     >
       {typeof children === 'function'
         ? children
-        : ({ selectedItems, selectedText, defaultChildren }) =>
-            selectedItems.length > 1 ? selectedText : defaultChildren}
+        : ({ selectedItems, selectedText, defaultChildren, isPlaceholder }) =>
+            children ?? (
+              // Ours: every option's text in one cell, unseen – as wide as the widest, so a pick
+              // never jumps; the chosen one's text cut short („…“).
+              <span className="grid min-w-0 grid-cols-[minmax(0,auto)]">
+                {texts.map((text, index) => (
+                  <span
+                    key={index}
+                    aria-hidden
+                    className="invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-nowrap"
+                  >
+                    {text}
+                  </span>
+                ))}
+                <span className="col-start-1 row-start-1 truncate">
+                  {isPlaceholder || (selectedItems.length === 1 && !selectedText)
+                    ? defaultChildren
+                    : selectedText}
+                </span>
+              </span>
+            )}
     </SelectValuePrimitive>
   );
 }
@@ -54,18 +127,39 @@ function SelectValue<T extends object>({ className, children, ...props }: Select
 function SelectTrigger({
   className,
   size = 'default',
+  variant = 'default',
   children,
+  title,
+  onKeyDown,
   ...props
-}: Omit<React.ComponentProps<typeof ButtonPrimitive>, 'children'> & {
-  children?: React.ReactNode;
-  size?: 'sm' | 'default';
-}) {
+}: Omit<React.ComponentProps<typeof ButtonPrimitive>, 'children' | 'className' | 'onKeyDown'> &
+  Pick<NativeProps<HTMLButtonElement>, 'title' | 'onKeyDown'> & {
+    className?: string;
+    children?: React.ReactNode;
+    size?: 'sm' | 'default' | 'lg';
+    /** Ours: `bare` – no look of its own, no chevron: only what `className` makes it. */
+    variant?: 'default' | 'bare';
+  }) {
+  const render = renderNative<HTMLButtonElement>({ title, onKeyDown }, 'button');
+  if (variant === 'bare')
+    return (
+      <ButtonPrimitive
+        data-slot="select-trigger"
+        data-variant="bare"
+        className={className}
+        render={render}
+        {...props}
+      >
+        {children}
+      </ButtonPrimitive>
+    );
   return (
     <ButtonPrimitive
       data-slot="select-trigger"
       data-size={size}
+      render={render}
       className={cn(
-        "flex w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=lg]:h-9 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -79,7 +173,7 @@ function SelectTrigger({
 function SelectContent({
   className,
   children,
-  placement = 'bottom',
+  placement = 'bottom start',
   offset = 4,
   crossOffset = 0,
   ...props
@@ -106,19 +200,26 @@ function SelectPopover({
   placement = 'bottom start',
   offset = 4,
   crossOffset = 0,
+  maxHeight = 320,
   ...props
 }: Omit<React.ComponentProps<typeof PopoverPrimitive>, 'className' | 'children'> & {
   className?: string;
   children?: React.ReactNode;
 }) {
+  const container = React.useContext(SelectContainerContext);
   return (
     <PopoverPrimitive
       data-slot="select-content"
+      // Ours: a menu over the page – outside presses, the page's keys and the glass know it by these.
+      {...{ [OVERLAY_ATTR]: '', 'data-popover-panel': '', 'data-floating-menu': '' }}
+      UNSTABLE_portalContainer={container}
       placement={placement}
       offset={offset}
       crossOffset={crossOffset}
+      maxHeight={maxHeight}
       className={cn(
-        'relative isolate z-50 w-(--trigger-width) min-w-36 origin-(--trigger-anchor-point) overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95 data-[placement=bottom]:slide-in-from-top-2 data-[placement=left]:slide-in-from-right-2 data-[placement=right]:slide-in-from-left-2 data-[placement=top]:slide-in-from-bottom-2 **:data-[slot$=-item]:data-focused:bg-foreground/10',
+        // Ours: as wide as its options (at least the trigger), never wider than the window.
+        'relative isolate z-50 w-auto max-w-[calc(100vw-32px)] min-w-(--trigger-width) origin-(--trigger-anchor-point) overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95 data-[placement=bottom]:slide-in-from-top-2 data-[placement=left]:slide-in-from-right-2 data-[placement=right]:slide-in-from-left-2 data-[placement=top]:slide-in-from-bottom-2 **:data-[slot$=-item]:data-focused:bg-foreground/10',
         className,
       )}
       {...props}

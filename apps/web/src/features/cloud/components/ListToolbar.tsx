@@ -1,5 +1,13 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { SegmentedControl, Select } from '@/ui';
+import { SegmentedControl } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   CLOUD_SORTS,
   SORT_LABELS,
@@ -180,11 +188,22 @@ export function ListToolbar({
         {sort && onSortChange && (
           <Select
             aria-label="Sortieren nach"
-            size="toolbar"
             value={sort}
-            onChange={onSortChange}
-            options={SORT_OPTIONS}
-          />
+            onChange={(key) => onSortChange(key as typeof sort)}
+          >
+            <SelectTrigger size="lg">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {SORT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} id={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         )}
         {view && (
           <SegmentedControl<CloudView>

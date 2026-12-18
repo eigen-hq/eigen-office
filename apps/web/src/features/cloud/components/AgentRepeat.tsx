@@ -2,7 +2,15 @@ import { useId, useState } from 'react';
 import { MAX_CHAT_MESSAGE, type CloudAgentDetail } from '@slider/shared';
 import { useRepeatCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { SegmentedControl, Select } from '@/ui';
+import { SegmentedControl } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { repeatWords, WEEKDAYS } from '../lib/kinds';
@@ -99,11 +107,23 @@ export function AgentRepeat({
             {every === 'week' && (
               <Select
                 aria-label="Wochentag"
-                value={day}
-                onChange={setDay}
-                options={DAYS}
                 className="min-w-0 flex-1"
-              />
+                value={day}
+                onChange={(key) => setDay(key as typeof day)}
+              >
+                <SelectTrigger size="lg">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {DAYS.map((option) => (
+                      <SelectItem key={option.value} id={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             )}
             <TimeField
               aria-label="Uhrzeit"

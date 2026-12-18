@@ -8,7 +8,15 @@ import {
   type IntegrationRule,
 } from '@slider/shared';
 import { useInstanceWorkspaces, useIntegrationModels, useSetIntegrationPolicy } from '@/lib/api';
-import { SegmentedControl, Select, Subsection } from '@/ui';
+import { SegmentedControl, Subsection } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Icon } from '@/components/icon';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { RoleModelSelect } from './RoleModelSelect';
@@ -334,7 +342,6 @@ function ModelPick({
   const quickStandard = key.quickModel ?? defaultQuickModel(key.provider, model ?? key.model);
   const pick = (
     <Select
-      className="min-w-0"
       aria-label={
         free
           ? `Modell, mit dem ${name} startet`
@@ -342,12 +349,24 @@ function ModelPick({
             ? `Modell für ${AI_MODEL_ROLES.review.label} in ${name}`
             : `Modell für ${name}`
       }
-      size="sm"
+      className="min-w-0"
+      isDisabled={disabled}
       value={model ?? ''}
-      disabled={disabled}
-      options={options}
-      onChange={(value) => onChange({ model: value || null })}
-    />
+      onChange={(key) => onChange({ model: String(key) || null })}
+    >
+      <SelectTrigger size="sm">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {options.map((option) => (
+            <SelectItem key={option.value} id={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   );
   return (
     <span className="flex min-w-0 flex-col gap-2 text-sm text-fg-muted">

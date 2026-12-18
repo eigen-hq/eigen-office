@@ -1,6 +1,14 @@
 import { useId } from 'react';
 import { useSetShowExtensions } from '@/lib/api';
-import { Section, SegmentedControl, Select } from '@/ui';
+import { Section, SegmentedControl } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useShowExtensions } from '../hooks/useShowExtensions';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import { CLOUD_SORTS, SIDEBAR_KEY, SIDEBAR_STATES, SORT_LABELS } from '../lib/kinds';
@@ -51,7 +59,24 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
             Sortieren nach
             <span className="block text-xs text-fg-subtle">Die Reihenfolge in jedem Ordner</span>
           </span>
-          <Select aria-labelledby={sortId} value={sort} onChange={setSort} options={SORT_OPTIONS} />
+          <Select
+            aria-labelledby={sortId}
+            value={sort}
+            onChange={(key) => setSort(key as typeof sort)}
+          >
+            <SelectTrigger size="lg">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {SORT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} id={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
         <Field orientation="horizontal" className="pt-3">
           <FieldContent>

@@ -2,7 +2,15 @@ import { Fragment, useState } from 'react';
 import { SERVER_PROVIDER, defaultQuickModel, type IntegrationKey } from '@slider/shared';
 import { useIntegrationModels, useRemoveIntegrationKey, useUpdateIntegrationKey } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { Badge, Notice, Select } from '@/ui';
+import { Badge, Notice } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { serviceName } from '../lib/providers';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { AppModels } from './AppModels';
@@ -120,13 +128,24 @@ export function KeyRow({
                   ? `Modell für ${AI_MODEL_ROLES.review.label} mit ${name}`
                   : `Modell für ${name}`
               }
-              size="sm"
+              isDisabled={update.isPending}
               value={key.model}
-              disabled={update.isPending}
-              // Until the service answered (or when it does not): just the current one.
-              options={options.map((model) => ({ value: model.id, label: model.name }))}
-              onChange={(model) => update.mutate({ keyId: key.id, model })}
-            />
+              onChange={(model) => update.mutate({ keyId: key.id, model: String(model) })}
+            >
+              <SelectTrigger size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {/* Until the service answered (or when it does not): just the current one. */}
+                  {options.map((model) => (
+                    <SelectItem key={model.id} id={model.id}>
+                      {model.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
             {models.isFetching && !models.data && (
               <Spinner aria-label="Modelle werden geladen" className="size-3.5" />
             )}

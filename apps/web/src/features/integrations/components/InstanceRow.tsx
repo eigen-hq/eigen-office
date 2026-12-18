@@ -8,7 +8,15 @@ import {
   type IntegrationKind,
 } from '@slider/shared';
 import { useInheritedModels, useSetInheritedModel, useUpdateIntegrationKey } from '@/lib/api';
-import { Badge, Select } from '@/ui';
+import { Badge } from '@/ui';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { AppModels } from './AppModels';
 import { ModelLine } from './ModelLine';
@@ -109,12 +117,23 @@ export function InstanceRow({
                       ? `Modell für ${AI_MODEL_ROLES.review.label} mit dem Key der ${PLATFORM_NAME}`
                       : `Modell für den Key der ${PLATFORM_NAME}`
                   }
-                  size="sm"
+                  isDisabled={setModel.isPending}
                   value={inherited.model === inherited.defaultModel ? '' : inherited.model}
-                  disabled={setModel.isPending}
-                  options={options}
-                  onChange={(model) => setModel.mutate({ kind, model: model || null })}
-                />
+                  onChange={(key) => setModel.mutate({ kind, model: String(key) || null })}
+                >
+                  <SelectTrigger size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {options.map((option) => (
+                        <SelectItem key={option.value} id={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
                 {models.isFetching && !models.data && (
                   <Spinner aria-label="Modelle werden geladen" className="size-3.5" />
                 )}
