@@ -138,7 +138,7 @@ export function GridListDragHandle({
       }}
       className={cn('cursor-grab', className)}
     >
-      <Icon name="dragIndicator" size={20} />
+      <Icon name="dragIndicator" />
     </Button>
   );
 }

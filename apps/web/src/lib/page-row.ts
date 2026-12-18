@@ -8,7 +8,7 @@
  * that edge, as a mark in the side bar, the menu 4px from the other (`PAGE_ROW_INSET`).
  */
 export const PAGE_ROW_INSET = 'pr-1 pl-1';
-export const pageRowClass = `group relative h-8 items-center rounded-control ${PAGE_ROW_INSET}`;
+export const pageRowClass = `group relative h-8 items-center rounded-md ${PAGE_ROW_INSET}`;
 /** Where a row's mark stands: 24px wide, the row's 32 high, the mark in its middle. */
 export const rowMarkClass = 'flex h-8 w-6 shrink-0 items-center justify-center';
 /** A row without a mark (`plain` notes): its words where the head's are, 10px in. */

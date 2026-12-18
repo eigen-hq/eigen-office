@@ -40,7 +40,7 @@ function ColumnRow({
     <GridListItem
       {...props}
       className={cn(
-        'group relative flex h-8 shrink-0 items-center gap-2.5 rounded-control-sm pr-1.5 pl-2',
+        'group relative flex h-8 shrink-0 items-center gap-2 rounded-md px-2',
         open && 'bg-surface-2',
         selected && (alone ? highlightedRowClass : selectedRowClass),
         'data-drop-target:bg-selected data-drop-target:ring-1 data-drop-target:ring-focus',
@@ -48,7 +48,7 @@ function ColumnRow({
     >
       <RowIcon node={node} size={20} />
       <span className="flex min-w-0 flex-1">
-        <NodeName node={node} className="text-body text-fg" />
+        <NodeName node={node} className="text-sm text-fg" />
       </span>
       <Marks node={node} />
       {node.kind === 'folder' && (
