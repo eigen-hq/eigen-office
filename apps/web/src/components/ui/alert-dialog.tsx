@@ -12,6 +12,7 @@ import {
 } from 'react-aria-components';
 
 import { Button } from '@/components/ui/button';
+import { ModalDescriptionContext, useModal, useModalDescriptionId } from '@/hooks/use-modal';
 
 function AlertDialogTrigger({ ...props }: AlertDialogTriggerPrimitiveProps) {
   return <AlertDialogTriggerPrimitive data-slot="alert-dialog-trigger" {...props} />;
@@ -43,6 +44,10 @@ function AlertDialog({
   className,
   size = 'default',
   children,
+  isOpen,
+  onOpenChange,
+  isKeyboardDismissDisabled,
+  shouldCloseOnInteractOutside,
   modalProps,
   dialogProps,
   ...props
@@ -56,10 +61,23 @@ function AlertDialog({
     /** Ours: props for the dialog inside (its description). */
     dialogProps?: Omit<AlertDialogPrimitiveProps, 'className' | 'children' | 'role'>;
   }) {
+  // Ours: Escape for the focused modal only, `data-autofocus`, the overlay count (`useModal`).
+  const modal = useModal({
+    isOpen,
+    onOpenChange,
+    isKeyboardDismissDisabled,
+    shouldCloseOnInteractOutside,
+  });
   return (
-    <AlertDialogOverlay {...props}>
+    <AlertDialogOverlay
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      {...props}
+      {...modal.overlayProps}
+    >
       <ModalPrimitive
         {...modalProps}
+        {...modal.boxProps}
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
@@ -68,12 +86,13 @@ function AlertDialog({
         )}
       >
         <AlertDialogPrimitive
+          aria-describedby={modal.describedBy}
           {...dialogProps}
           data-slot="alert-dialog"
           role="alertdialog"
           className="[display:inherit] [gap:inherit] outline-none"
         >
-          {children}
+          <ModalDescriptionContext value={modal.description}>{children}</ModalDescriptionContext>
         </AlertDialogPrimitive>
       </ModalPrimitive>
     </AlertDialogOverlay>
@@ -153,8 +172,11 @@ function AlertDialogDescription({
   className,
   ...props
 }: Omit<React.ComponentProps<'div'>, 'slot'>) {
+  // Ours: the dialog is described by it (`aria-describedby`).
+  const id = useModalDescriptionId();
   return (
     <div
+      id={id}
       data-slot="alert-dialog-description"
       className={cn(
         'text-sm text-balance text-muted-foreground md:text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground',

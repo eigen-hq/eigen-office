@@ -24,9 +24,7 @@ import {
   SidePanel,
   SidePanelHeader,
   Spinner,
-  Toast,
   usePopover,
-  useToast,
 } from '@/ui';
 import { Icon } from '@/components/icon';
 import { PasskeyMark } from '@/components/brand/passkey-mark';
@@ -36,6 +34,7 @@ import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { atLeast } from '../lib/roles';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
+import { showToast } from '@/components/ui/sonner';
 
 const THEMES: readonly Segment<ThemePreference>[] = [
   { value: 'light', label: 'Hell', icon: 'lightMode' },
@@ -95,7 +94,6 @@ export function AccountMenu({
   const accountsShown = Boolean(me?.user) && !desktop;
   const signOutOther = useSignOutOtherAccount();
   // On another account than this browser was on before: said once, whoever changed it.
-  const [toast, showToast] = useToast();
   const {
     open,
     close: shut,
@@ -415,7 +413,6 @@ export function AccountMenu({
           document.body,
         )}
       {signOutDialog}
-      <Toast toast={toast} />
     </div>
   );
 }

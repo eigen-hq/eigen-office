@@ -23,7 +23,6 @@ import {
   takeHandOver,
 } from '@/lib/call-handover';
 import { mayNotify } from '@/lib/notify-prefs';
-import { Toast, useToast } from '@/ui';
 import { CallDock } from './components/CallDock';
 import { CallAudio } from './components/CallTile';
 import { IncomingCall } from './components/IncomingCall';
@@ -31,6 +30,7 @@ import { CallClient, type CallsSnapshot } from './lib/call-client';
 import { agentPath, callPath, callTitle } from './lib/names';
 import { ring, ringBack } from './lib/sounds';
 import { wakeVoice } from './lib/speaker';
+import { showToast } from '@/components/ui/sonner';
 
 interface CallsUi {
   snap: CallsSnapshot;
@@ -115,7 +115,7 @@ export function CallProvider({
     queryClient.getQueryData<MeResponse>(queryKeys.me),
   );
   const userId = isPopup() ? null : (me?.user?.id ?? null);
-  const [toast, notify] = useToast();
+  const notify = showToast;
   const [expanded, setExpanded] = useState(false);
   const [hosts, setHosts] = useState<readonly { callId: string; place: CallHost }[]>([]);
   const host = useCallback((callId: string, place: CallHost = 'page') => {
@@ -308,7 +308,6 @@ export function CallProvider({
           </div>
         )}
       </CallGuard>
-      <Toast toast={toast} />
     </Context>
   );
 }

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useCalendarFeed, useRenewCalendarFeed } from '@/lib/api';
-import { ConfirmDialog, ListRow, Menu, RowList } from '@/ui';
+import { ListRow, Menu, RowList } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useCloud } from '../../hooks/useCloud';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
 

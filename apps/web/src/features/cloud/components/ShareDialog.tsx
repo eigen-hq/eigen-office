@@ -9,7 +9,7 @@ import {
   useUpdateCloudShare,
 } from '@/lib/api';
 import { formatDay } from '@/lib/format';
-import { Avatar, Dialog, MenuItem, PopoverPanel, PopoverScope, Select, usePopover } from '@/ui';
+import { Avatar, MenuItem, PopoverPanel, PopoverScope, Select, usePopover } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { FILE_KINDS } from '../lib/kinds';
@@ -18,6 +18,14 @@ import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -146,17 +154,20 @@ export function ShareDialog({
 
   return (
     <Dialog
-      open
-      onClose={onClose}
-      title={`„${node.name}“ teilen`}
-      description={subtitle}
-      className="w-[min(540px,calc(100vw-32px))]"
-      footer={
-        <Button variant="secondary" onPress={onClose} size="lg">
-          Fertig
-        </Button>
-      }
+      isOpen
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      // shadcn's box, wide enough for our forms.
+      className={cn(
+        'max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain sm:max-w-[480px]',
+        'w-[min(540px,calc(100vw-32px))]',
+      )}
     >
+      <DialogHeader className="pr-8">
+        <DialogTitle>{`„${node.name}“ teilen`}</DialogTitle>
+        {subtitle && <DialogDescription>{subtitle}</DialogDescription>}
+      </DialogHeader>
       <div className="flex flex-col gap-5">
         {/* A person and what they may do. */}
         {/* The field keeps the focus; Escape or a press beside it closes the names first. */}
@@ -359,6 +370,11 @@ export function ShareDialog({
           </section>
         )}
       </div>
+      <DialogFooter className="flex-wrap">
+        <Button variant="secondary" onPress={onClose} size="lg">
+          Fertig
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }

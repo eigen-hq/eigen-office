@@ -7,7 +7,6 @@ import {
   SenderMenuContext,
   SenderChrome,
   SenderProvider,
-  SenderToast,
   useSenderOrNull,
   ProfilePanel,
 } from '@/features/sender';
@@ -190,7 +189,6 @@ export function Component() {
           </HeaderCenter>
         )}
         <CloudCommands />
-        <SenderToast />
       </CloudProvider>
     </SenderProvider>
   );

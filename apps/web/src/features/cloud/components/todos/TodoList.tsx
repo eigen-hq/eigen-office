@@ -88,7 +88,6 @@ import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces
 import {
   Autocomplete,
   Avatar,
-  ConfirmDialog,
   ContextMenu,
   GlassPanel,
   GridList,
@@ -149,6 +148,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Textarea } from '@/components/ui/textarea';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
 export interface TodosArrival {

@@ -22,7 +22,7 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/features/sender';
-import { Avatar, ConfirmDialog, Menu } from '@/ui';
+import { Avatar, Menu } from '@/ui';
 import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -45,6 +45,7 @@ import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** One day's width, one line's height (px). */
 const DAY = 28;

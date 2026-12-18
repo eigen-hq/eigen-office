@@ -43,13 +43,11 @@ import {
   ReturnKey,
   Spinner,
   type PaletteEntry,
-  type ShowToast,
-  Toast,
-  useToast,
 } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { useDebounced } from '@/hooks/use-debounced';
 import { pageCommands } from '../lib/registry';
+import { showToast, type ShowToast } from '@/components/ui/sonner';
 
 /*
  * The command panel (⌘K), in every app: what the page one is on can do (its own menus' actions,
@@ -148,7 +146,7 @@ const fromActions = (group: string, actions: readonly MenuAction[], words?: stri
  * panel has closed (the AI's agent), and signing out's questions, asked once it has closed.
  */
 export function CommandPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [toast, notify] = useToast();
+  const notify = showToast;
   const signOut = useSignOut();
   // As the account menu says it under its row – here, where no question stands to say it.
   const failed = signOut.failed;
@@ -161,7 +159,6 @@ export function CommandPanel({ open, onClose }: { open: boolean; onClose: () => 
         {open && <CommandBody close={onClose} notify={notify} account={signOut.actions} />}
       </PaletteDialog>
       {signOut.dialog}
-      <Toast toast={toast} />
     </>
   );
 }

@@ -3,7 +3,7 @@ import { useAccount } from '@/features/auth';
 import { canPlaceApps, FilesPreferences } from '@/features/cloud';
 import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
-import { Section, useToast } from '@/ui';
+import { Section } from '@/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemeChoice } from './components/AppearanceChoices';
 import { CallVoiceSection } from './components/CallVoiceSection';
@@ -15,6 +15,7 @@ import {
   ViewDefaultChoice,
 } from './components/PreferenceSections';
 import { Button } from '@/components/ui/button';
+import { showToast } from '@/components/ui/sonner';
 
 /** The page's sections, in order, for the nav at the side. */
 const NAV = [
@@ -41,7 +42,6 @@ export function Component() {
   // The release this page runs – `/me` already names the server's, newer once one came out.
   const running = loadedVersion() ?? version;
   const newer = useNewerVersion();
-  const [toast, showToast] = useToast();
 
   return (
     <SettingsLayout
@@ -50,7 +50,6 @@ export function Component() {
       leading={<Icon name="settings" size={32} className="text-fg-muted" />}
       back="app"
       nav={NAV}
-      toast={toast}
     >
       <Section
         id="darstellung"

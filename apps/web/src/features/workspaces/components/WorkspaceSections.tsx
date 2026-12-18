@@ -18,7 +18,7 @@ import {
   useSetWorkspaceDomain,
   useWorkspaceLogo,
 } from '@/lib/api';
-import { Badge, ConfirmDialog, CropPanel, Section, Select, type ShowToast } from '@/ui';
+import { Badge, CropPanel, Section, Select } from '@/ui';
 import { canRenameWorkspace, isLastAdmin, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
@@ -36,6 +36,8 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
+import { type ShowToast } from '@/components/ui/sonner';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 export function GeneralSection({
   workspace,

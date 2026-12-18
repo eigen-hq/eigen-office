@@ -3,7 +3,6 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { routes } from '@/lib/routes';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { AppTabs } from '@/shell/AppTabs';
-import { useToast } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { useAccount } from '@/features/auth';
 import { useIntegrations } from '@/lib/api';
@@ -29,6 +28,7 @@ import { Part } from './components/SettingsPart';
 import { WorkspaceMark } from './components/WorkspaceMark';
 import { canDeleteWorkspace, canManageIntegrations } from './lib/roles';
 import { useWorkspace } from './hooks/useWorkspace';
+import { showToast } from '@/components/ui/sonner';
 
 /** The page's sections, in order – each wrapped by `Part`, listed in the nav at the side. */
 const SECTIONS = {
@@ -97,7 +97,6 @@ export function Component() {
             : true,
   );
   const show = (key: SectionKey) => shown.includes(key);
-  const [toast, showToast] = useToast();
   const { hash } = useLocation();
   const navigate = useNavigate();
   const { tab: tabParam } = useParams();
@@ -139,7 +138,6 @@ export function Component() {
           ? shown.map((key) => SECTIONS[key])
           : workspaceIntegrationsNav(tab, !loaded.data || hearsCallsOf(loaded.data))
       }
-      toast={toast}
     >
       {integrations && (
         <AppTabs<SettingsTab>

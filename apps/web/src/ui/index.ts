@@ -11,9 +11,7 @@ export { GoogleMark } from '@/components/brand/google-mark';
 export { MicrosoftMark } from '@/components/brand/microsoft-mark';
 export { PasskeyMark } from '@/components/brand/passkey-mark';
 export { cn } from '@/lib/utils';
-export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { CropPanel } from './CropPanel';
-export { Dialog, type DialogProps } from './Dialog';
 export { Divider, type DividerProps } from './Divider';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { FileTrigger, type FileTriggerProps } from '@/components/ui/file-trigger';
@@ -79,7 +77,6 @@ export { Spinner } from './Spinner';
 // Only for `features/auth/components/LoginBits.tsx` (someone else's change in progress) – the
 // app's links are `@/components/ui/link`; goes with the barrel (batch 8).
 export { BackLink, TextLink, type TextLinkProps } from './TextLink';
-export { Toast, Toaster } from './Toast';
 export { SidePanel, SidePanelHeader } from './SidePanel';
 export { Toolbar, ToolbarDivider, type ToolbarDividerProps, type ToolbarProps } from './Toolbar';
 export { Tooltip, type TooltipProps } from './Tooltip';
@@ -92,13 +89,6 @@ export { useMenuButton } from './hooks/useMenuButton';
 export { usePointerSpot } from '@/hooks/use-pointer-spot';
 export { usePopover, type UsePopover, type UsePopoverOptions } from './hooks/usePopover';
 export { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
-export {
-  showToast,
-  useToast,
-  type ShowToast,
-  type ToastMessage,
-  type ToastTone,
-} from './hooks/useToast';
 export {
   GridList,
   GridListDragHandle,

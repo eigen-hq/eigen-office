@@ -3,17 +3,7 @@ import { WORKSPACE_ROLES } from '@slider/shared';
 import { useState } from 'react';
 import { useAuthProviders, useMembers, useRemoveMember, useUpdateMemberRole } from '@/lib/api';
 import { useAccount } from '@/features/auth';
-import {
-  Avatar,
-  Badge,
-  ConfirmDialog,
-  ListRow,
-  LoadingState,
-  RowList,
-  Section,
-  Select,
-  type ShowToast,
-} from '@/ui';
+import { Avatar, Badge, ListRow, LoadingState, RowList, Section, Select } from '@/ui';
 import {
   assignableRoles,
   canRemoveMember,
@@ -29,6 +19,8 @@ import { InviteForm, InviteList } from './Invites';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { FieldError } from '@/components/ui/field';
+import { type ShowToast } from '@/components/ui/sonner';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** Members with their roles; admins invite (first row), change roles and remove people. */
 export function MembersSection({

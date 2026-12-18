@@ -2,8 +2,9 @@ import { AGENT_AVATAR_STYLES, type AgentAvatarStyle, type Workspace } from '@sli
 import { generatedAgentAvatar } from '@/lib/generated-avatar';
 import { useSetAgentAvatars } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { Section, type ShowToast } from '@/ui';
+import { Section } from '@/ui';
 import { RadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
+import { type ShowToast } from '@/components/ui/sonner';
 
 /** Each style's name, and whose it is. */
 const STYLES: Record<AgentAvatarStyle, { label: string; source: string }> = {

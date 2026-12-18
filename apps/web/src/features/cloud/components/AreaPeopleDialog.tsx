@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import type { CloudArea } from '@slider/shared';
 import { useCloudPeople, useSetCloudAreaMembers } from '@/lib/api';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Avatar, Dialog } from '@/ui';
+import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -10,6 +10,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Icon } from '@/components/icon';
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung
@@ -52,42 +59,24 @@ export function AreaPeopleDialog({
 
   return (
     <Dialog
-      open
-      onClose={onClose}
-      title={`Personen in „${area.name}“`}
-      description={
-        area.visibility === 'members'
-          ? 'Nur diese Personen und die Admins sehen den Bereich.'
-          : 'Alle im Workspace sehen den Bereich. Hier steht, wer dazugehört.'
-      }
-      className="w-[min(540px,calc(100vw-32px))]"
-      footer={
-        <>
-          <Button variant="ghost" onPress={onClose} size="lg">
-            Abbrechen
-          </Button>
-          <Button
-            isPending={save.isPending}
-            onPress={() =>
-              save.mutate(
-                {
-                  id: area.id,
-                  members: [...picked].map(([userId, title]) => ({
-                    userId,
-                    title: title.trim() || null,
-                  })),
-                },
-                { onSuccess: onSaved },
-              )
-            }
-            size="lg"
-          >
-            {save.isPending && <Spinner data-icon="inline-start" />}
-            Sichern
-          </Button>
-        </>
-      }
+      isOpen
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      // shadcn's box, wide enough for our forms.
+      className={cn(
+        'max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain sm:max-w-[480px]',
+        'w-[min(540px,calc(100vw-32px))]',
+      )}
     >
+      <DialogHeader className="pr-8">
+        <DialogTitle>{`Personen in „${area.name}“`}</DialogTitle>
+        <DialogDescription>
+          {area.visibility === 'members'
+            ? 'Nur diese Personen und die Admins sehen den Bereich.'
+            : 'Alle im Workspace sehen den Bereich. Hier steht, wer dazugehört.'}
+        </DialogDescription>
+      </DialogHeader>
       <div className="flex flex-col gap-3">
         <InputGroup>
           <InputGroupAddon>
@@ -169,6 +158,30 @@ export function AreaPeopleDialog({
           </p>
         )}
       </div>
+      <DialogFooter className="flex-wrap">
+        <Button variant="ghost" onPress={onClose} size="lg">
+          Abbrechen
+        </Button>
+        <Button
+          isPending={save.isPending}
+          onPress={() =>
+            save.mutate(
+              {
+                id: area.id,
+                members: [...picked].map(([userId, title]) => ({
+                  userId,
+                  title: title.trim() || null,
+                })),
+              },
+              { onSuccess: onSaved },
+            )
+          }
+          size="lg"
+        >
+          {save.isPending && <Spinner data-icon="inline-start" />}
+          Sichern
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }

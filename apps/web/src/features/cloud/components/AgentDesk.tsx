@@ -9,7 +9,7 @@ import {
 } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { Badge, Dialog, SegmentedControl } from '@/ui';
+import { Badge, SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
@@ -18,6 +18,13 @@ import { DeskIcon, DeskPicture } from './DeskPicture';
 import { NamedIcon } from './Named';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 /** Where the desk stands: Cloud's agent page or Sender's chat with the agent. */
 type DeskNotify = (text: string, tone?: 'danger') => void;
@@ -73,17 +80,20 @@ function DeskFileDialog({
   const original = content.data?.original ?? null;
   return (
     <Dialog
-      open
-      onClose={onClose}
-      title={file.name}
-      description={deskLine(file)}
-      className="w-[min(92vw,760px)]"
-      footer={
-        <Button variant="ghost" onPress={onClose} size="lg">
-          Schließen
-        </Button>
-      }
+      isOpen
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      // shadcn's box, wide enough for our forms.
+      className={cn(
+        'max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain sm:max-w-[480px]',
+        'w-[min(92vw,760px)]',
+      )}
     >
+      <DialogHeader className="pr-8">
+        <DialogTitle>{file.name}</DialogTitle>
+        {deskLine(file) && <DialogDescription>{deskLine(file)}</DialogDescription>}
+      </DialogHeader>
       {original !== null && (
         <SegmentedControl
           label="Fassung"
@@ -102,6 +112,11 @@ function DeskFileDialog({
           {side === 'before' && original !== null ? original : content.data.content}
         </pre>
       )}
+      <DialogFooter className="flex-wrap">
+        <Button variant="ghost" onPress={onClose} size="lg">
+          Schließen
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }

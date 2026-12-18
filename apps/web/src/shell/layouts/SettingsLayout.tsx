@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { PageHeader, Toast, type ToastMessage } from '@/ui';
+import { PageHeader } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { appHome, appStart, appTitle, useBackApp, useCurrentApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';
@@ -38,8 +38,6 @@ export interface SettingsLayoutProps {
   nav?: readonly { id: string; title: string; icon: IconName }[];
   /** Where Slider's logo in the `app` header leads; the reviews by default. */
   logoLink?: { to: string; label: string };
-  /** The page's toast (from `useToast`), rendered at the bottom. */
-  toast?: ToastMessage | null;
   /** The sections, stacked with 24px gaps in a 720px column. */
   children: ReactNode;
 }
@@ -61,7 +59,6 @@ export function SettingsLayout({
   header = 'app',
   nav,
   logoLink = { to: routes.home(), label: 'Startseite' },
-  toast,
   children,
 }: SettingsLayoutProps) {
   const logoOnly = header === 'logo';
@@ -114,7 +111,6 @@ export function SettingsLayout({
           )}
         </div>
       </main>
-      {toast !== undefined && <Toast toast={toast} />}
     </div>
   );
 }

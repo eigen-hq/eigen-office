@@ -4,16 +4,7 @@ import { useNavigate } from 'react-router';
 import { appHome, appTitle, useCurrentApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { AppHeader } from '@/shell/AppHeader';
-import {
-  Badge,
-  Divider,
-  IconTile,
-  PageHeader,
-  Section,
-  Toast,
-  useToast,
-  type ShowToast,
-} from '@/ui';
+import { Badge, Divider, IconTile, PageHeader, Section } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useAccount } from '@/features/auth';
@@ -28,6 +19,7 @@ import { SpaceBackdrop } from './SpaceBackdrop';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { showToast, type ShowToast } from '@/components/ui/sonner';
 
 /**
  * Without a workspace (BER-130): join the company workspace of one's domain (BER-148), or join
@@ -41,7 +33,6 @@ export function WorkspaceOnboarding() {
   const navigate = useNavigate();
   // The new workspace opens in the app last open, else in Cloud – where the start page leads.
   const app = useCurrentApp();
-  const [toast, showToast] = useToast();
   const firstName = user.name.split(/\s+/)[0] ?? user.name;
   const invited = pendingInvites.length > 0;
   const available = invited || domainWorkspace !== null;
@@ -77,7 +68,6 @@ export function WorkspaceOnboarding() {
         </ul>
         <Divider label="oder" />
         {byCode}
-        <Toast toast={toast} />
       </Page>
     );
   }
@@ -92,7 +82,6 @@ export function WorkspaceOnboarding() {
           subtitle="Hier geht es mit einer Einladung weiter. Frag im Team nach dem Link und steig unten ein."
         />
         {byCode}
-        <Toast toast={toast} />
       </Page>
     );
   }
@@ -117,7 +106,6 @@ export function WorkspaceOnboarding() {
       </Section>
       <Divider label="oder" />
       {byCode}
-      <Toast toast={toast} />
     </Page>
   );
 }

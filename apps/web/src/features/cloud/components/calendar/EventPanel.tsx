@@ -35,7 +35,7 @@ import {
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
 import { readString, writeString } from '@/lib/storage';
-import { ConfirmDialog, Menu, SidePanel } from '@/ui';
+import { Menu, SidePanel } from '@/ui';
 import { Icon } from '@/components/icon';
 import {
   AttachButton,
@@ -64,6 +64,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {

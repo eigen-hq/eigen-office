@@ -15,7 +15,7 @@ import {
 import { Link } from 'react-router';
 import { useCreateCalendar, useDeleteCalendar, useKept, useUpdateCalendar } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { ConfirmDialog, ContextMenu, Menu, Tooltip, type MenuAction } from '@/ui';
+import { ContextMenu, Menu, Tooltip, type MenuAction } from '@/ui';
 import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
@@ -26,6 +26,7 @@ import { WORKSPACE_SOURCE } from './sources';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 const hiddenKey = (workspaceId: string) => `slider.calendar.hidden:${workspaceId}`;
 const NONE_HIDDEN: readonly string[] = [];

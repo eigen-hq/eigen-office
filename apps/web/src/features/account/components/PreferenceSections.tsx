@@ -13,10 +13,11 @@ import { storeKeyHints, useKeyHints } from '@/lib/preferences/key-hints';
 import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
-import { Section, SegmentedControl, type ShowToast } from '@/ui';
+import { Section, SegmentedControl } from '@/ui';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { ColorSwatches } from '@/components/color-swatches';
+import { type ShowToast } from '@/components/ui/sonner';
 
 /** Sections of `/einstellungen`: your colour, how lists and pages show, where apps open. */
 

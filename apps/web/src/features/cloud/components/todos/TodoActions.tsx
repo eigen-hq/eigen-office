@@ -2,9 +2,10 @@ import { useState, type ReactNode } from 'react';
 import type { Todo } from '@slider/shared';
 import { useDeleteTodos } from '@/lib/api';
 import { withCount } from '@/lib/format';
-import { ConfirmDialog, ContextMenu, Menu, type MenuAction } from '@/ui';
+import { ContextMenu, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import type { CloudPicks } from '../CloudPage';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * „Aufgabe löschen?“ – asked the same for one (its menu) and for several picked together. Their

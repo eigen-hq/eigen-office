@@ -82,6 +82,10 @@ function CommandDialog({
       className={cn('top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0', className)}
       showCloseButton={showCloseButton}
       isDismissable
+      // Ours: counts as open under its title (⌘K over its own panel closes it); Escape is React
+      // Aria's (the field's first).
+      overlayName={title}
+      isKeyboardDismissDisabled={false}
       {...props}
     >
       <DialogHeader className="sr-only">

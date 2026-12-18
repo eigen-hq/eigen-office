@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { SenderScheduled } from '@slider/shared';
-import { ConfirmDialog } from '@/ui';
 import { Icon } from '@/components/icon';
 import { whenPlanned } from '../lib/later';
 import { markupPlain } from '../lib/markup';
 import { InlineButton } from '@/components/ui/link';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 const LINK = 'shrink-0 rounded-chip px-1.5 py-0.5 font-semibold text-primary';
 

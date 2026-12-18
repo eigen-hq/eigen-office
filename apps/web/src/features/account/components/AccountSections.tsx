@@ -29,17 +29,7 @@ import {
   useUnlinkIdentity,
   useUpdateMe,
 } from '@/lib/api';
-import {
-  Badge,
-  ConfirmDialog,
-  IconTile,
-  ListRow,
-  Menu,
-  Notice,
-  RowList,
-  Subsection,
-  type ShowToast,
-} from '@/ui';
+import { Badge, IconTile, ListRow, Menu, Notice, RowList, Subsection } from '@/ui';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
@@ -51,6 +41,8 @@ import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
+import { type ShowToast } from '@/components/ui/sonner';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** Groups of `/konto`'s "Anmeldung" card: connected logins and passkeys. */
 

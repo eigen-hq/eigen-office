@@ -16,7 +16,7 @@ import {
   type Integrations,
 } from '@slider/shared';
 import { useIntegrations, useUpdateWorkspaceAi } from '@/lib/api';
-import { LoadingState, Notice, Section, Select, type ShowToast } from '@/ui';
+import { LoadingState, Notice, Section, Select } from '@/ui';
 import { Icon } from '@/components/icon';
 import { AppModelsOverview } from './components/AppModels';
 import { AI_MODEL_ROLES } from './lib/ai-models';
@@ -45,6 +45,7 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
+import { type ShowToast } from '@/components/ui/sonner';
 
 /** Kinds that work without a key of their own – the form does not open by itself for them. */
 const OPTIONAL: ReadonlySet<IntegrationKind> = new Set(['voice', 'live']);

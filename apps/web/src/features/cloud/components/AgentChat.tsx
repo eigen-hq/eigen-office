@@ -26,7 +26,6 @@ import { FileDropHint, useFileDrop, useHandedToChat } from '@/features/attachmen
 import { AnswerBody } from './chat/ChatPanel';
 import { MessageList, quoteOf, ReplyQuote, TypingLine, useSenderOrNull } from '@/features/sender';
 import { cn } from '@/lib/utils';
-import { ConfirmDialog } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloudOrNull, type CloudUi } from '../hooks/useCloud';
 import { choicesIn, withoutChoices } from '../lib/choices';
@@ -39,6 +38,7 @@ import { useShownCall } from './CallPanel';
 import { WithNamed } from './Named';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** Opens what an answer named in Cloud: a file shows its details beside, the rest is gone to. */
 function useOpenNamed(cloud: CloudUi | null) {

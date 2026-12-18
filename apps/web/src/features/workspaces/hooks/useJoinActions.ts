@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import type { DomainWorkspace, PendingInvite } from '@slider/shared';
 import { useAcceptInvite, useJoinByDomain } from '@/lib/api';
 import { appHome, useCurrentApp } from '@/lib/apps';
-import type { ShowToast } from '@/ui';
+import { type ShowToast } from '@/components/ui/sonner';
 
 interface JoinOptions {
   onError: ShowToast;

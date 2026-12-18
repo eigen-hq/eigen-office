@@ -26,16 +26,7 @@ import {
 import { desktopBridge } from '@/lib/desktop-bridge';
 import { useOnPageRestore } from '@/lib/page-restore';
 import { routes } from '@/lib/routes';
-import {
-  Badge,
-  ConfirmDialog,
-  ContextMenu,
-  EmptyState,
-  ListRow,
-  Menu,
-  RowList,
-  type MenuAction,
-} from '@/ui';
+import { Badge, ContextMenu, EmptyState, ListRow, Menu, RowList, type MenuAction } from '@/ui';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
@@ -45,6 +36,7 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected

@@ -43,7 +43,7 @@ import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaDot, CoverHead, useHeadCover } from '@/features/cloud';
 import { chatHead } from '@slider/shared/page';
 import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
-import { AvatarStack, ConfirmDialog, EmptyState, Menu, type MenuAction } from '@/ui';
+import { AvatarStack, EmptyState, Menu, type MenuAction } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AddPeople } from './components/AddPeople';
@@ -65,6 +65,7 @@ import { useSender } from './hooks/useSender';
 import { PAGE_HEADER } from './lib/title';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
 function InlineField({

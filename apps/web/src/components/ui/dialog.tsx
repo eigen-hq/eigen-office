@@ -14,6 +14,7 @@ import {
 
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
+import { ModalDescriptionContext, useModal, useModalDescriptionId } from '@/hooks/use-modal';
 
 function DialogTrigger({ ...props }: DialogTriggerPrimitiveProps) {
   return <DialogTriggerPrimitive data-slot="dialog-trigger" {...props} />;
@@ -64,6 +65,11 @@ function Dialog({
   children,
   showCloseButton = true,
   isDismissable = true,
+  isOpen,
+  onOpenChange,
+  isKeyboardDismissDisabled,
+  shouldCloseOnInteractOutside,
+  overlayName,
   modalProps,
   dialogProps,
   ...props
@@ -72,16 +78,33 @@ function Dialog({
     className?: string;
     children: React.ReactNode;
     showCloseButton?: boolean;
+    /** Ours: the name it counts as open under (`useModal`). */
+    overlayName?: string;
     /** Ours: props for the modal box itself (`data-*` our kit keys on). */
     modalProps?: Omit<ModalOverlayProps, 'className' | 'children'> &
       Record<`data-${string}`, string>;
     /** Ours: props for the dialog inside (role, description). */
     dialogProps?: Omit<DialogPrimitiveProps, 'className' | 'children'>;
   }) {
+  // Ours: Escape for the focused modal only, `data-autofocus`, the overlay count (`useModal`).
+  const modal = useModal({
+    isOpen,
+    onOpenChange,
+    isKeyboardDismissDisabled,
+    shouldCloseOnInteractOutside,
+    overlayName,
+  });
   return (
-    <DialogOverlay isDismissable={isDismissable} {...props}>
+    <DialogOverlay
+      isDismissable={isDismissable}
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      {...props}
+      {...modal.overlayProps}
+    >
       <ModalPrimitive
         {...modalProps}
+        {...modal.boxProps}
         data-slot="dialog-content"
         className={cn(
           'fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95 sm:max-w-sm',
@@ -89,11 +112,12 @@ function Dialog({
         )}
       >
         <DialogPrimitive
+          aria-describedby={modal.describedBy}
           {...dialogProps}
           data-slot="dialog"
           className="[display:inherit] [gap:inherit] outline-none"
         >
-          {children}
+          <ModalDescriptionContext value={modal.description}>{children}</ModalDescriptionContext>
           {showCloseButton && (
             <DialogClose variant="ghost" className="absolute top-2 right-2" size="icon-sm">
               <Icon name="close" />
@@ -147,8 +171,11 @@ function DialogTitle({ className, ...props }: Omit<React.ComponentProps<typeof H
 }
 
 function DialogDescription({ className, ...props }: Omit<React.ComponentProps<'div'>, 'slot'>) {
+  // Ours: the dialog is described by it (`aria-describedby`).
+  const id = useModalDescriptionId();
   return (
     <div
+      id={id}
       data-slot="dialog-description"
       className={cn(
         'text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground',

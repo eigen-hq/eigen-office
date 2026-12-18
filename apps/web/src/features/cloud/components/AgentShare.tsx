@@ -1,11 +1,12 @@
 import { cloudAccessAtLeast, type CloudAgentSummary } from '@slider/shared';
 import { useState } from 'react';
 import { useShareCloudAgent } from '@/lib/api';
-import { ConfirmDialog, Menu, type MenuAction } from '@/ui';
+import { Menu, type MenuAction } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { areaTree, isWorkspaceOwn } from '../lib/areas';
 import { AreaDot } from './AreaDot';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * Who sees an agent: its owner alone („Nur ich“ – it stays where it stands), the workspace, or

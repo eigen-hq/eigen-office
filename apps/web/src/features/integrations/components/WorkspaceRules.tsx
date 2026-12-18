@@ -8,7 +8,7 @@ import {
   type IntegrationRule,
 } from '@slider/shared';
 import { useInstanceWorkspaces, useIntegrationModels, useSetIntegrationPolicy } from '@/lib/api';
-import { SegmentedControl, Select, Subsection, type ShowToast } from '@/ui';
+import { SegmentedControl, Select, Subsection } from '@/ui';
 import { Icon } from '@/components/icon';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { RoleModelSelect } from './RoleModelSelect';
@@ -18,6 +18,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
+import { type ShowToast } from '@/components/ui/sonner';
 
 /**
  * The instance's rules of a kind: one for all workspaces, below it single workspaces treated

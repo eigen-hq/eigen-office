@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import type { CloudNode } from '@slider/shared';
 import { cloudAccessAtLeast } from '@slider/shared';
 import { useCloudHome, useCloudList, type CloudPlace } from '@/lib/api';
-import { Dialog } from '@/ui';
 import { Icon } from '@/components/icon';
 import { ListBox, ListBoxItem } from '@/ui/ListBox';
 import { areaTree } from '../lib/areas';
@@ -10,6 +9,14 @@ import { AreaDot } from './AreaDot';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 /** A folder, an area's top, or one's own files' top. */
 export interface Destination {
@@ -143,31 +150,16 @@ export function DestinationDialog({
 
   return (
     <Dialog
-      open
-      onClose={onClose}
-      title={title}
-      footer={
-        <>
-          <Button variant="ghost" onPress={onClose} size="lg">
-            Abbrechen
-          </Button>
-          <Button
-            isPending={pending}
-            isDisabled={!here || !mayPut || same}
-            title={same ? 'Liegt schon hier' : undefined}
-            onPress={() => here && onPick(here)}
-            size="lg"
-          >
-            {pending && <Spinner data-icon="inline-start" />}
-            {verb === 'verschieben'
-              ? 'Hierher verschieben'
-              : verb === 'kopieren'
-                ? 'Hierher kopieren'
-                : 'Hier ablegen'}
-          </Button>
-        </>
-      }
+      isOpen
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      // shadcn's box, wide enough for our forms.
+      className="max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain sm:max-w-[480px]"
     >
+      <DialogHeader className="pr-8">
+        <DialogTitle>{title}</DialogTitle>
+      </DialogHeader>
       <div className="flex flex-col gap-2">
         <div className="flex h-7 min-w-0 items-center gap-1.5 text-body text-fg-subtle">
           {step.at === 'top' ? (
@@ -232,6 +224,25 @@ export function DestinationDialog({
           </p>
         )}
       </div>
+      <DialogFooter className="flex-wrap">
+        <Button variant="ghost" onPress={onClose} size="lg">
+          Abbrechen
+        </Button>
+        <Button
+          isPending={pending}
+          isDisabled={!here || !mayPut || same}
+          title={same ? 'Liegt schon hier' : undefined}
+          onPress={() => here && onPick(here)}
+          size="lg"
+        >
+          {pending && <Spinner data-icon="inline-start" />}
+          {verb === 'verschieben'
+            ? 'Hierher verschieben'
+            : verb === 'kopieren'
+              ? 'Hierher kopieren'
+              : 'Hier ablegen'}
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }

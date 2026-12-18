@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router';
 import { useAuthProviders } from '@/lib/api';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { isLoginError, LoginErrorBanner, useAccount } from '@/features/auth';
-import { Avatar, Section, useToast } from '@/ui';
+import { Avatar, Section } from '@/ui';
 import {
   CloudLoginSection,
   LoginsSection,
@@ -17,6 +17,7 @@ import { ContactFields } from './components/ContactFields';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { showToast } from '@/components/ui/sonner';
 
 /** The groups inside a card, split by hairlines. */
 const GROUPS =
@@ -31,7 +32,6 @@ const GROUPS =
  */
 export function Component() {
   const { user, viewer } = useAccount();
-  const [toast, showToast] = useToast();
   const [searchParams] = useSearchParams();
   const linkError = searchParams.get('linkError');
   const providers = useAuthProviders().data;
@@ -47,7 +47,6 @@ export function Component() {
       title="Konto & Anmeldung"
       leading={<Avatar author={viewer.author} size={32} />}
       back="app"
-      toast={toast}
     >
       {isLoginError(linkError) && <LoginErrorBanner code={linkError} />}
 

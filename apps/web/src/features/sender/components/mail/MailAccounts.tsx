@@ -41,7 +41,6 @@ import { routes } from '@/lib/routes';
 import { canCreateDecks } from '@/features/workspaces';
 import {
   Badge,
-  ConfirmDialog,
   Divider,
   EmptyState,
   ListRow,
@@ -70,6 +69,7 @@ import { Label } from '@/components/ui/label';
 import { FieldDescription, FieldError, Field, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 interface FormError {
   text: string;

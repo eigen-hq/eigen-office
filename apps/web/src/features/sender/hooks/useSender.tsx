@@ -23,7 +23,7 @@ import { syncPush } from '@/lib/push';
 import { routes } from '@/lib/routes';
 import { badgeCount, showBadge, tell, worthTelling } from '../lib/notify';
 import { newPath, type NewKind } from '../lib/new';
-import { useToast, type ShowToast, type ToastMessage } from '@/ui';
+import { showToast, type ShowToast } from '@/components/ui/sonner';
 
 /** How long „X schreibt …“ stays after the last sign. */
 const TYPING_SHOWN_MS = 4500;
@@ -35,7 +35,6 @@ interface SenderUi {
   me: AccountAuthor;
   home: SenderHome | undefined;
   notify: ShowToast;
-  toast: ToastMessage | null;
   /** Who writes in a conversation right now, the caller left out. */
   /** Who writes there now – people, and the workspace's AI while it answers (⌘↵). */
   typingIn: (channelId: string) => Author[];
@@ -101,7 +100,7 @@ export function SenderProvider({
   const newBase = routes.cloud(workspace.id);
   const me = useMe().data?.viewer.author ?? null;
   const home = useSenderHome(workspace.id);
-  const [toast, notify] = useToast();
+  const notify = showToast;
   const open = useRef<string | null>(null);
   const navigate = useNavigate();
   // Read when an event comes: the newest, not the first render's.
@@ -202,7 +201,6 @@ export function SenderProvider({
         me,
         home: data,
         notify,
-        toast,
         typingIn,
         setOpenChannel,
         channel,

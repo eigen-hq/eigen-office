@@ -13,7 +13,6 @@ export { MenuButton, SenderMenuContext } from './components/MenuButton';
 export { useWorkspaceDrafts } from './hooks/useWorkspaceDrafts';
 export { NewConversation } from './components/NewConversation';
 export { NotifyPreferences } from './components/NotifyPreferences';
-export { SenderToast } from './components/SenderToast';
 export { SenderChrome } from './components/SenderChrome';
 export { useUnreadNow } from './hooks/useUnreadNow';
 export { Unread } from './components/Unread';

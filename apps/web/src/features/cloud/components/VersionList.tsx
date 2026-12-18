@@ -9,11 +9,12 @@ import {
 } from '@slider/shared';
 import { useDeleteCloudVersion, useLabelCloudVersion, useRestoreCloudVersion } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
-import { Avatar, Badge, ConfirmDialog, Menu, type MenuAction } from '@/ui';
+import { Avatar, Badge, Menu, type MenuAction } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { NameDialog } from './NameDialog';
 import { InlineButton } from '@/components/ui/link';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * A file's versions („Fassungen“): who saved each and when, named ones starred – downloaded,

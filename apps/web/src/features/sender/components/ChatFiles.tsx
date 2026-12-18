@@ -13,9 +13,10 @@ import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format
 import { routes } from '@/lib/routes';
 import { referenceRoute } from '@/features/attachments';
 import { DestinationDialog, type Destination } from '@/features/cloud';
-import { EmptyState, Menu, type MenuAction, type ShowToast } from '@/ui';
+import { EmptyState, Menu, type MenuAction } from '@/ui';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
+import { type ShowToast } from '@/components/ui/sonner';
 
 /** A file in the list: a conversation's, or one put on an agent's chat (no time, not in Cloud). */
 export type ChatFile = Omit<SenderFile, 'createdAt'> & { createdAt: string | null };

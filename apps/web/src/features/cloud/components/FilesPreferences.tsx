@@ -1,11 +1,12 @@
 import { useId } from 'react';
 import { useSetShowExtensions } from '@/lib/api';
-import { Section, SegmentedControl, Select, type ShowToast } from '@/ui';
+import { Section, SegmentedControl, Select } from '@/ui';
 import { useShowExtensions } from '../hooks/useShowExtensions';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import { CLOUD_SORTS, SIDEBAR_KEY, SIDEBAR_STATES, SORT_LABELS } from '../lib/kinds';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { type ShowToast } from '@/components/ui/sonner';
 
 const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
 const SIDEBAR_SEGMENTS = [

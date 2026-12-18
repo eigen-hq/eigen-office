@@ -8,18 +8,7 @@ import {
 } from '@slider/shared';
 import { useAppConnections, useCreateAppToken, useRemoveAppConnection } from '@/lib/api';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
-import {
-  Badge,
-  ConfirmDialog,
-  IconTile,
-  ListRow,
-  LoadingState,
-  Menu,
-  Notice,
-  RowList,
-  Section,
-  type ShowToast,
-} from '@/ui';
+import { Badge, IconTile, ListRow, LoadingState, Menu, Notice, RowList, Section } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { Button } from '@/components/ui/button';
@@ -28,6 +17,8 @@ import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
+import { type ShowToast } from '@/components/ui/sonner';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /*
  * „KI-Apps“ on `/konto`: Claude, ChatGPT, Claude Code … reach Office over MCP with the person's

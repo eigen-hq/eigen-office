@@ -13,6 +13,7 @@ import {
 
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
+import { ModalDescriptionContext, useModal, useModalDescriptionId } from '@/hooks/use-modal';
 
 function SheetTrigger({ ...props }: SheetTriggerPrimitiveProps) {
   return <SheetTriggerPrimitive data-slot="sheet-trigger" {...props} />;
@@ -64,6 +65,10 @@ function Sheet({
   children,
   side = 'right',
   showCloseButton = true,
+  isOpen,
+  onOpenChange,
+  isKeyboardDismissDisabled,
+  shouldCloseOnInteractOutside,
   modalProps,
   dialogProps,
   ...props
@@ -78,10 +83,18 @@ function Sheet({
     /** Ours: props for the dialog inside (role, description). */
     dialogProps?: Omit<SheetPrimitiveProps, 'className' | 'children'>;
   }) {
+  // Ours: Escape for the focused modal only, `data-autofocus`, the overlay count (`useModal`).
+  const modal = useModal({
+    isOpen,
+    onOpenChange,
+    isKeyboardDismissDisabled,
+    shouldCloseOnInteractOutside,
+  });
   return (
-    <SheetOverlay {...props}>
+    <SheetOverlay isOpen={isOpen} onOpenChange={onOpenChange} {...props} {...modal.overlayProps}>
       <ModalPrimitive
         {...modalProps}
+        {...modal.boxProps}
         data-slot="sheet-content"
         data-side={side}
         className={cn(
@@ -90,11 +103,12 @@ function Sheet({
         )}
       >
         <SheetPrimitive
+          aria-describedby={modal.describedBy}
           {...dialogProps}
           data-slot="sheet"
           className="[display:inherit] h-full max-h-[inherit] [flex-direction:inherit] [gap:inherit] outline-none"
         >
-          {children}
+          <ModalDescriptionContext value={modal.description}>{children}</ModalDescriptionContext>
           {showCloseButton && (
             <SheetClose variant="ghost" className="absolute top-3 right-3" size="icon-sm">
               <Icon name="close" />
@@ -156,8 +170,11 @@ function SheetTitle({ className, ...props }: Omit<React.ComponentProps<typeof He
 }
 
 function SheetDescription({ className, ...props }: Omit<React.ComponentProps<'div'>, 'slot'>) {
+  // Ours: the dialog is described by it (`aria-describedby`).
+  const id = useModalDescriptionId();
   return (
     <div
+      id={id}
       data-slot="sheet-description"
       className={cn('text-sm text-muted-foreground', className)}
       {...props}

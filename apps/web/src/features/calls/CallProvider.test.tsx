@@ -7,7 +7,7 @@ import { HAND_OVER_EVENT, handOverName } from '@/lib/call-handover';
 import { queryKeys } from '@/lib/api/keys';
 import { CallProvider, useCallsOrNull, usePanelForCalls } from './CallProvider';
 import type { CallsSnapshot } from './lib/call-client';
-import { Toaster } from '@/ui/Toast';
+import { Toaster } from '@/components/ui/sonner';
 
 const me: AccountAuthor = { id: 'u1', name: 'Robert Hofmann', type: 'owner', color: 'red' };
 const anna: AccountAuthor = { id: 'u2', name: 'Anna Beck', type: 'owner', color: 'blue' };

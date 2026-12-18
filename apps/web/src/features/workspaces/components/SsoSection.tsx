@@ -6,7 +6,7 @@ import {
   useSetWorkspaceSsoRequired,
   useWorkspaceSso,
 } from '@/lib/api';
-import { Badge, ConfirmDialog, LoadingState, Section, type ShowToast } from '@/ui';
+import { Badge, LoadingState, Section } from '@/ui';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
@@ -24,6 +24,8 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
+import { type ShowToast } from '@/components/ui/sonner';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * Company login (BER-162): admins connect their own OpenID Connect provider for the addresses at
@@ -251,7 +253,11 @@ function CopyField({ label, value }: { label: string; value: string }) {
         <InputGroupInput onFocus={(event) => event.currentTarget.select()} />
         <InputGroupAddon align="inline-end">
           <InlineButton size="xs" onPress={() => void copy(value)}>
-            <Icon name={state === 'copied' ? 'check' : 'contentCopy'} size={16} data-icon="inline-start" />
+            <Icon
+              name={state === 'copied' ? 'check' : 'contentCopy'}
+              size={16}
+              data-icon="inline-start"
+            />
             {state === 'copied' ? 'Kopiert' : 'Kopieren'}
           </InlineButton>
         </InputGroupAddon>

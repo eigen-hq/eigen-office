@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { SERVER_PROVIDER, defaultQuickModel, type IntegrationKey } from '@slider/shared';
 import { useIntegrationModels, useRemoveIntegrationKey, useUpdateIntegrationKey } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { Badge, ConfirmDialog, Notice, Select, type ShowToast } from '@/ui';
+import { Badge, Notice, Select } from '@/ui';
 import { serviceName } from '../lib/providers';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { AppModels } from './AppModels';
@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
+import { type ShowToast } from '@/components/ui/sonner';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * One stored key: its service, model and state – set active (or no longer use it), another

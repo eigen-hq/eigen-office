@@ -5,13 +5,14 @@ import { ApiError } from '@/lib/api-client';
 import { DELETION_RULES } from '../deletion-rules';
 import { successorsComplete } from '../successors';
 import { SuccessorPicker } from './SuccessorPicker';
-import { ConfirmDialog, Section } from '@/ui';
+import { Section } from '@/ui';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * Data rights (BER-145, DSGVO Art. 15/17/20): a copy of everything stored about you, and deleting

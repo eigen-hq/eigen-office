@@ -3,9 +3,9 @@ import { I18nProvider } from 'react-aria-components';
 import { RouterProvider } from 'react-router/dom';
 import { CallProvider } from '@/features/calls';
 import { followAccountSwitches } from '@/lib/api';
-import { Toaster } from '@/ui';
 import { createQueryClient } from './query-client';
 import { router } from './router';
+import { Toaster } from '@/components/ui/sonner';
 
 const queryClient = createQueryClient();
 // Another tab switched accounts or signed out: this one follows.

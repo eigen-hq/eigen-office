@@ -1,7 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { CloudArea, CloudAreaColor, CloudAreaVisibility } from '@slider/shared';
 import { useUpdateCloudArea } from '@/lib/api';
-import { ConfirmDialog } from '@/ui';
 import { isWorkspaceOwn } from '../lib/areas';
 import { AreaColorPicker } from './AreaColorPicker';
 import { TextField } from '@/components/ui/text-field';
@@ -9,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * „Bereich bearbeiten“: a name, what it is for, its colour, and whether everyone in the workspace

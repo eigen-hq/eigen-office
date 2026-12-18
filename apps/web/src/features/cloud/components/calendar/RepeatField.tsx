@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { EventRepeat, EventScope } from '@slider/shared';
-import { ConfirmDialog, Select } from '@/ui';
+import { Select } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
@@ -9,6 +9,7 @@ import { linkVariants } from '@/components/ui/link';
 import { Calendar } from '@/components/ui/calendar';
 import { dayValue } from '@/lib/date-values';
 import { RadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** What „Wiederholen“ offers – a series made elsewhere (every 3 weeks) is named as it is. */
 const CHOICES: { label: string; repeat: Omit<EventRepeat, 'until'> | null }[] = [

@@ -52,11 +52,11 @@ import {
 import { useAccount } from '@/features/auth';
 import { handToNewMail, NEW_MAIL } from '@/features/sender';
 import { canCreateDecks } from '@/features/workspaces';
-import { ConfirmDialog, type MenuAction } from '@/ui';
+import { type MenuAction } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { AreaDialog } from '../components/AreaDialog';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
-import { CloudToast, useCloudToast, type Notify } from '../components/CloudToast';
+import { showToast, type ShowToast as Notify } from '@/components/ui/sonner';
 import type { FetchState } from '../components/Fetching';
 import { FolderColorDialog } from '../components/FolderColorDialog';
 import { DestinationDialog, type Destination } from '../components/DestinationDialog';
@@ -75,6 +75,7 @@ import { pickFromDisk, type PickedFile, type UploadTarget } from '../lib/upload'
 import { useUploads, type Uploads } from './useUploads';
 import { shownName, useShowExtensions } from './useShowExtensions';
 import { Input } from '@/components/ui/input';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** Where something new goes; `name` is what the place is called, for messages. */
 export interface CloudTarget extends UploadTarget {
@@ -306,7 +307,7 @@ export function CloudProvider({
   const [, setSearchParams] = useSearchParams();
   const { user } = useAccount();
   const home = useCloudHome(workspace.id).data;
-  const { toast, notify, dismiss } = useCloudToast();
+  const notify = showToast;
   const uploads = useUploads(workspace.id);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [areaDraft, setAreaDraft] = useState<CloudUi['areaDraft']>(null);
@@ -1236,7 +1237,6 @@ export function CloudProvider({
       )}
 
       <UploadTray uploads={uploads} onOpen={openFile} />
-      <CloudToast toast={toast} onDismiss={dismiss} />
     </CloudContext>
   );
 }

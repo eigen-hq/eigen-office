@@ -7,17 +7,7 @@ import type {
 } from '@slider/shared';
 import { formatDateTime, isEmailAddress } from '@/lib/format';
 import { useCreateWorkspaceInvite, useRevokeWorkspaceInvite, useWorkspaceInvites } from '@/lib/api';
-import {
-  Badge,
-  ConfirmDialog,
-  IconTile,
-  ListRow,
-  LoadingState,
-  Notice,
-  RowList,
-  Select,
-  type ShowToast,
-} from '@/ui';
+import { Badge, IconTile, ListRow, LoadingState, Notice, RowList, Select } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import {
@@ -32,6 +22,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { FieldError } from '@/components/ui/field';
+import { type ShowToast } from '@/components/ui/sonner';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 const ROLE_OPTIONS = INVITE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 

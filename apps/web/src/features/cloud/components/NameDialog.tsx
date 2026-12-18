@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { cloudNameSchema } from '@slider/shared';
-import { ConfirmDialog } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { TextField } from '@/components/ui/text-field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { FieldError } from '@/components/ui/field';
 import { Icon } from '@/components/icon';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * A version's name: one name field. (Files and folders are named where they stand,

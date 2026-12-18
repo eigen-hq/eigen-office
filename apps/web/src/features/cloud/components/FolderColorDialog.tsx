@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import type { CloudArea, CloudAreaColor, CloudNode } from '@slider/shared';
-import { ConfirmDialog } from '@/ui';
 import { folderColor } from '../lib/areas';
 import { AreaColorPicker } from './AreaColorPicker';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * „Farbe“: a folder's colour – none (its area's, or the plain folder), one on offer, or one of

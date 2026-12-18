@@ -20,7 +20,6 @@ import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
 import { formatRelativeTime } from '@/lib/format';
 import {
   ColumnLabel,
-  ConfirmDialog,
   ContextMenu,
   GridList,
   GridListItem,
@@ -53,6 +52,7 @@ import { SpamMark } from './SpamMark';
 import type { MailViewState } from '../../hooks/useMailView';
 import { LinkButton } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /**
  * „Ansicht“ (`MailLinesPicker`): a mail's height in the page's rows – 36px each, 2px between

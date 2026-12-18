@@ -14,7 +14,6 @@ import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import {
   ColumnLabel,
-  ConfirmDialog,
   GridList,
   GridListItem,
   gridSelectionProps,
@@ -36,6 +35,7 @@ import { useWorkspaceDrafts, type DraftPlace } from '../hooks/useWorkspaceDrafts
 import { DRAFT_KINDS, draftsOf, summary, type DraftKind, type DraftView } from '../lib/draft-kinds';
 import { NEW_MAIL } from '../lib/mail';
 import { ConversationMark } from './ConversationSearch';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** A draft's mark: the conversation's, the agent's picture, a mail's or a new agent's sign. */
 function PlaceMark({ place }: { place: DraftPlace }) {

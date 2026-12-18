@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { emailDomain, isCompanyDomain, workspaceNameSchema, type Workspace } from '@slider/shared';
 import { useRenameWorkspace, useSetWorkspaceDomain } from '@/lib/api';
-import { Dialog } from '@/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 /**
  * Right after sign-up (BER-148): the workspace Slider founded for a company address – is it
@@ -33,11 +39,19 @@ export function AudienceDialog({ workspace, email }: { workspace: Workspace; ema
   if (!isCompanyDomain(domain)) return null;
   return (
     <Dialog
-      open={!dismissed}
-      onClose={() => setDismissed(true)}
-      title="Für wen ist dieser Workspace?"
-      description="Wir haben dir einen Workspace angelegt. Das kannst du später in den Einstellungen ändern."
+      isOpen={!dismissed}
+      onOpenChange={(next) => {
+        if (!next) setDismissed(true);
+      }}
+      // shadcn's box, wide enough for our forms.
+      className="max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain sm:max-w-[480px]"
     >
+      <DialogHeader className="pr-8">
+        <DialogTitle>Für wen ist dieser Workspace?</DialogTitle>
+        <DialogDescription>
+          Wir haben dir einen Workspace angelegt. Das kannst du später in den Einstellungen ändern.
+        </DialogDescription>
+      </DialogHeader>
       <div className="flex flex-col gap-4">
         <TextField value={name} onChange={setName} isInvalid={!parsed.success}>
           <Label>Name</Label>

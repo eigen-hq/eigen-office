@@ -39,15 +39,7 @@ import {
 import { isTextTarget } from '@/lib/dom';
 import { draftFor, draftKeys, hasWords, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';
 import { formatDateTime, formatFileSize } from '@/lib/format';
-import {
-  Avatar,
-  AvatarStack,
-  ConfirmDialog,
-  ContextMenu,
-  EmptyState,
-  Menu,
-  type MenuAction,
-} from '@/ui';
+import { Avatar, AvatarStack, ContextMenu, EmptyState, Menu, type MenuAction } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { GIVE_WAY_TO_PANEL, useAgentAside } from '@/features/cloud';
@@ -87,6 +79,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 /** The AI's column beside the mail; from this width of the mail's body both stand side by side. */
