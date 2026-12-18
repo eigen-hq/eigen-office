@@ -18,7 +18,7 @@ const EMPTY_FRAME = 'data-empty-frame';
  * room above it) – whatever stands between: tabs, a field, chips, nothing.
  */
 const FRAME_TOP = 116;
-/** The box's own room above the picture (`EmptyState`'s `py-20`): it may give that up. */
+/** The box's own room above the picture (its `Empty`'s `py-20`): it may give that up. */
 const OWN_ROOM = 80;
 
 /**

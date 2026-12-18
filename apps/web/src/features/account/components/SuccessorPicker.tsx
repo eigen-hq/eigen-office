@@ -29,33 +29,30 @@ export function SuccessorPicker({
         Du bist einziger Admin {choices.length === 1 ? 'dieses Workspace' : 'dieser Workspaces'}.
         Wähle, wer dort Admin wird.
       </p>
-      {choices.map((choice) => {
-        const id = `successor-${choice.workspaceId}`;
-        return (
-          <label key={choice.workspaceId} htmlFor={id} className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-fg">{choice.workspaceName}</span>
-            <Select
-              aria-label={choice.workspaceName}
-              value={value[choice.workspaceId] ?? ''}
-              onChange={(key) => onChange({ ...value, [choice.workspaceId]: String(key) })}
-            >
-              <SelectTrigger id={id} size="lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem id="">Bitte wählen …</SelectItem>
-                  {choice.candidates.map((candidate) => (
-                    <SelectItem key={candidate.userId} id={candidate.userId}>
-                      {`${candidate.name} (${ROLE_LABELS[candidate.role]})`}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </label>
-        );
-      })}
+      {choices.map((choice) => (
+        <div key={choice.workspaceId} className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-fg">{choice.workspaceName}</span>
+          <Select
+            aria-label={choice.workspaceName}
+            value={value[choice.workspaceId] ?? ''}
+            onChange={(key) => onChange({ ...value, [choice.workspaceId]: String(key) })}
+          >
+            <SelectTrigger size="lg">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem id="">Bitte wählen …</SelectItem>
+                {choice.candidates.map((candidate) => (
+                  <SelectItem key={candidate.userId} id={candidate.userId}>
+                    {`${candidate.name} (${ROLE_LABELS[candidate.role]})`}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+      ))}
     </div>
   );
 }

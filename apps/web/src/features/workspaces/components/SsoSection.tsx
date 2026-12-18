@@ -221,6 +221,7 @@ function SsoSettings({
                 onError: (error) => onNotify(error.message, 'danger'),
               })
             }
+            // Off always works; on only while the login is active.
             isDisabled={!sso.active && !sso.required}
             aria-describedby={`${switchId}-description`}
           />

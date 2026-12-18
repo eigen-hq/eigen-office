@@ -21,7 +21,7 @@ export function InstallationRows({
   close: () => void;
   /** Opened for „Workspace beitreten“ (a folded side bar's „+“): its field at once. */
   joining?: boolean;
-  /** At a side bar's foot: rows as the bar's (`MenuItem` `bar`). */
+  /** At a side bar's foot: rows as the bar's (36px, `lg`, its icons' size and tone). */
   bar?: boolean;
 }) {
   const { others, join, remove, goTo } = useInstallations();
