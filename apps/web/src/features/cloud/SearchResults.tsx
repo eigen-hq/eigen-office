@@ -21,7 +21,8 @@ import {
 } from '@/features/sender';
 import { isModKey } from '@/lib/keyboard';
 import { useSearchKey } from '@/shell/SearchOpener';
-import { Avatar, SELECT_ID, Select } from '@/ui';
+import { Avatar, Select } from '@/ui';
+import { SELECT_ID } from '@/components/ui/grid-list';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useDebounced } from '@/hooks/use-debounced';

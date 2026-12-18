@@ -1,7 +1,9 @@
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import type { MailPerson } from '@slider/shared';
 import { cn } from '@/lib/utils';
-import { Autocomplete, ListBox, ListBoxItem, Tag, TagGroup } from '@/ui/ListBox';
+import { Autocomplete } from 'react-aria-components';
+import { ListBox, ListBoxItem } from '@/components/ui/list-box';
+import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
 import { addressesFitting, addressesIn, MAIL_ADDRESS } from '../../lib/mail-address';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
@@ -138,28 +140,29 @@ export function AddressField({
       className={cn('relative flex min-w-0 flex-1 flex-wrap items-center gap-1 py-1.5', className)}
     >
       <TagGroup
-        label={`${label}: Adressen`}
-        items={chips}
+        aria-label={`${label}: Adressen`}
         onRemove={(keys) => onChange(value.filter((_, at) => !keys.has(chips[at]!.id)))}
       >
-        {({ id: key, address }) => {
-          const name = nameOf(address);
-          const wrong = !MAIL_ADDRESS.test(address);
-          return (
-            <Tag
-              id={key}
-              textValue={name || address}
-              className={cn(
-                'h-7 max-w-full min-w-0 gap-1 rounded-chip pr-1 pl-2 text-body font-normal',
-                wrong ? 'bg-danger/12 text-danger' : 'bg-surface-2 text-fg',
-              )}
-            >
-              <span title={name ? `${name} <${address}>` : address} className="truncate">
-                {name || address}
-              </span>
-            </Tag>
-          );
-        }}
+        <TagList items={chips}>
+          {({ id: key, address }) => {
+            const name = nameOf(address);
+            const wrong = !MAIL_ADDRESS.test(address);
+            return (
+              <Tag
+                id={key}
+                textValue={name || address}
+                className={cn(
+                  'h-7 max-w-full min-w-0 gap-1 rounded-chip pr-1 pl-2 text-body font-normal',
+                  wrong ? 'bg-danger/12 text-danger' : 'bg-surface-2 text-fg',
+                )}
+              >
+                <span title={name ? `${name} <${address}>` : address} className="truncate">
+                  {name || address}
+                </span>
+              </Tag>
+            );
+          }}
+        </TagList>
       </TagGroup>
       <Autocomplete
         inputValue={typed}

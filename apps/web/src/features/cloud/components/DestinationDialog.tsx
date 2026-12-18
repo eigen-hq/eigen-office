@@ -3,20 +3,13 @@ import type { CloudNode } from '@slider/shared';
 import { cloudAccessAtLeast } from '@slider/shared';
 import { useCloudHome, useCloudList, type CloudPlace } from '@/lib/api';
 import { Icon } from '@/components/icon';
-import { ListBox, ListBoxItem } from '@/ui/ListBox';
+import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { areaTree } from '../lib/areas';
 import { AreaDot } from './AreaDot';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
-import {
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 /** A folder, an area's top, or one's own files' top. */
 export interface Destination {

@@ -18,16 +18,9 @@ import {
 } from '@/lib/api';
 import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
 import { formatRelativeTime } from '@/lib/format';
-import {
-  ColumnLabel,
-  GridList,
-  GridListItem,
-  gridSelectionProps,
-  itemControlProps,
-  ListHeader,
-  ListRow,
-  SELECT_ID,
-} from '@/ui';
+import { ColumnLabel, ListHeader, ListRow } from '@/ui';
+import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
+import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { Icon } from '@/components/icon';

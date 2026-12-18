@@ -11,7 +11,7 @@ import type { PhotoPages } from '@/lib/api';
 import { isModKey } from '@/lib/keyboard';
 import { cn } from '@/lib/utils';
 import { Spinner } from '@/ui';
-import { GridList, GridListItem } from '@/ui/GridList';
+import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { useTypeIntoField } from './useTypeIntoField';
 import type { usePhotoTerm } from './photo-term';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';

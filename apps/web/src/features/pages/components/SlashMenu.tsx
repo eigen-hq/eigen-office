@@ -6,8 +6,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { Icon, type IconName } from '@/components/icon';
-import { AutocompleteEditor, type AutocompleteEditorField } from '@/ui/AutocompleteEditor';
-import { Autocomplete, ListBox, ListBoxItem } from '@/ui/ListBox';
+import {
+  AutocompleteEditor,
+  type AutocompleteEditorField,
+} from '@/components/ui/autocomplete-editor';
+import { Autocomplete } from 'react-aria-components';
+import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { keepPos, placeBlock } from '../lib/blocks';
 import { usePageHost, type PageHost } from './PageHost';
 

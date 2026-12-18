@@ -26,7 +26,7 @@ const take = (option: Element | null | undefined) =>
   option?.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true }));
 
 /**
- * A rich text editor (Lexical's, Tiptap's) as the field of an `Autocomplete` (`ui/ListBox`) around it
+ * A rich text editor (Lexical's, Tiptap's) as the field of React Aria's `Autocomplete` around it
  * and its `ListBox`: the contenteditable takes what React Aria hands its field (`FieldInputContext`),
  * as React Aria's own TokenField does – the list's id, the option moved to (virtual focus,
  * `aria-activedescendant`), ↑ ↓ ↵ for the list while it is `open`. Every other key stays the

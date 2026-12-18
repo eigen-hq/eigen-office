@@ -2,7 +2,14 @@ import type { WorkspacePerson } from '@slider/shared';
 import { AreaDot } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { authorOf, BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';
 import { PersonFace } from './PersonFace';

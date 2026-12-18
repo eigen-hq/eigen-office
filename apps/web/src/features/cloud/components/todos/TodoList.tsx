@@ -86,25 +86,25 @@ import { Composer, ROW_MENU_CLASS, useRowMenu, useSenderOrNull } from '@/feature
 import { RichText } from '../chat/rich-text';
 import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces';
 import {
-  Autocomplete,
   Avatar,
   GlassPanel,
-  GridList,
-  GridListItem,
-  gridSelectionProps,
-  itemControlProps,
   LoadingState,
-  ListBox,
-  ListBoxItem,
-  ListBoxSection,
-  ListBoxSeparator,
   MenuDivider,
   SegmentedControl,
-  SELECT_ID,
   SelectedMark,
   SidePanel,
   Spinner,
 } from '@/ui';
+import { Autocomplete } from 'react-aria-components';
+import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
+import { gridSelectionProps } from '@/hooks/use-grid-selection';
+import {
+  ListBox,
+  ListBoxHeader,
+  ListBoxItem,
+  ListBoxSection,
+  ListBoxSeparator,
+} from '@/components/ui/list-box';
 import {
   highlightedCardClass,
   highlightedRowClass,
@@ -668,10 +668,10 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
           {places.map((place) => {
             const here = milestones.filter((milestone) => placeOf(milestone) === place);
             return (
-              <ListBoxSection
-                key={place}
-                title={places.length > 1 && here[0] ? titleOf(here[0]) : undefined}
-              >
+              <ListBoxSection key={place}>
+                {places.length > 1 && here[0] && (
+                  <ListBoxHeader className="truncate">{titleOf(here[0])}</ListBoxHeader>
+                )}
                 {here.map((milestone) => (
                   <PickItem
                     key={milestone.id}

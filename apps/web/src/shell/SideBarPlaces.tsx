@@ -6,17 +6,17 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { Tree } from '@/ui';
-import { cn } from '@/lib/utils';
-import { useRowMenu } from '@/hooks/use-row-menu';
-import { type IconName, Icon } from '@/components/icon';
+import { Tree } from '@/components/ui/tree';
 import {
   GridList,
   GridListDragHandle,
   GridListDropIndicator,
   GridListItem,
-  useDragAndDrop,
-} from '@/ui/GridList';
+} from '@/components/ui/grid-list';
+import { useDragAndDrop } from 'react-aria-components';
+import { cn } from '@/lib/utils';
+import { useRowMenu } from '@/hooks/use-row-menu';
+import { type IconName, Icon } from '@/components/icon';
 import { useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';

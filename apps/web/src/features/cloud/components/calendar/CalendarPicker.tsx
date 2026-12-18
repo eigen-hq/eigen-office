@@ -1,7 +1,7 @@
 import type { Calendar } from '@slider/shared';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
-import { ListBoxSection } from '@/ui';
+import { ListBoxHeader, ListBoxSection } from '@/components/ui/list-box';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
@@ -120,7 +120,8 @@ export function CalendarPicker({
           }}
         >
           {groups.map((group) => (
-            <ListBoxSection key={group.title} title={group.title}>
+            <ListBoxSection key={group.title}>
+              <ListBoxHeader className="truncate">{group.title}</ListBoxHeader>
               {group.list.map(({ calendar }) => (
                 <PickItem
                   key={calendar.id}

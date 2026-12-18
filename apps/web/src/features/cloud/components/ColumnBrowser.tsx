@@ -3,7 +3,7 @@ import { readString, writeString } from '@/lib/storage';
 import { BarHandle } from '@/shell/BarHandle';
 import type { CloudNode } from '@slider/shared';
 import { cn } from '@/lib/utils';
-import { GridList, GridListItem } from '@/ui';
+import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { Icon } from '@/components/icon';
 import type { CloudTarget } from '../hooks/useCloud';

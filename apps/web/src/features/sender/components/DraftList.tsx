@@ -12,17 +12,9 @@ import { dropDraft } from '@/lib/drafts';
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import {
-  ColumnLabel,
-  GridList,
-  GridListItem,
-  gridSelectionProps,
-  itemControlProps,
-  ListHeader,
-  ListRow,
-  SELECT_ID,
-  SelectedMark,
-} from '@/ui';
+import { ColumnLabel, ListHeader, ListRow, SelectedMark } from '@/ui';
+import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
+import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import {
   highlightedCardClass,
   highlightedRowClass,

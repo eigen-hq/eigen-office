@@ -58,16 +58,15 @@ import {
   useUnreadNow,
   useWorkspaceDrafts,
 } from '@/features/sender';
+import { itemControlProps, itemFieldProps } from '@/components/ui/grid-list';
 import {
-  itemControlProps,
-  itemFieldProps,
   Tree,
   TreeCount,
   TreeExpandButton,
   TreeItem,
   TreeLink,
   type TreeItemRenderProps,
-} from '@/ui';
+} from '@/components/ui/tree';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';

@@ -5,19 +5,15 @@ import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
+import { Avatar, ColumnLabel, ListHeader, SegmentedControl, SelectedMark } from '@/ui';
 import {
-  Avatar,
-  ColumnLabel,
   GridList,
   GridListItem,
-  gridSelectionProps,
   itemControlProps,
   itemFieldProps,
-  ListHeader,
-  SegmentedControl,
   SELECT_ID,
-  SelectedMark,
-} from '@/ui';
+} from '@/components/ui/grid-list';
+import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
 import {
   highlightedCardClass,

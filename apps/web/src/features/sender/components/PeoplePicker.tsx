@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { searchFold, type AccountAuthor } from '@slider/shared';
 import { Avatar } from '@/ui';
-import { Autocomplete, ListBox, ListBoxItem } from '@/ui/ListBox';
+import { Autocomplete } from 'react-aria-components';
+import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Icon } from '@/components/icon';
