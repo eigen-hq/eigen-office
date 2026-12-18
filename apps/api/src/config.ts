@@ -353,7 +353,7 @@ const envSchema = z.object({
   CLOUD_PUBLIC_LINKS: z.enum(['true', 'false']).optional(),
   CLOUD_SHARING: z.enum(['true', 'false']).optional(),
   DEV_OWNER_NAME: z.string().min(1).default('Robert Hofmann'),
-  DEV_OWNER_EMAIL: z.email().default('robert@example.org'),
+  DEV_OWNER_EMAIL: z.email().default('robert@eigen-platform.com'),
   AUTH_DEV_LOGIN: booleanEnv.optional(),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   OIDC_ISSUER: z.url().optional(),
