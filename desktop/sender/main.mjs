@@ -238,7 +238,7 @@ const SENDER_PAGE = /^\/(sender|w\/[^/]+\/nachrichten(\/.*)?)\/?$/;
  * they keep the app one came from.
  */
 const BETWEEN_PAGE =
-  /^\/(w\/[^/]+\/einstellungen(\/.*)?|nutzung|instanz|konto|einstellungen|woerterbuch|verbinden|desktop-anmelden|login|registrieren|konto-bestaetigen\/.*|anmelden\/.*|einrichtung|join\/.*|datenschutz|impressum|datenanfrage|daten\/.*)?\/?$/;
+  /^\/(w\/[^/]+\/einstellungen(\/.*)?|nutzung|instanz|konto|einstellungen|woerterbuch|verbinden|desktop-anmelden|login|datenschutz|impressum)?\/?$/;
 /**
  * The app is Sender only: a page of another app reached in it (an agent in Cloud, a file a
  * message names) opens in the browser, where one moves between the apps.

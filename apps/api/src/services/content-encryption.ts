@@ -60,7 +60,7 @@ export async function setUpDataKey(
   if (loaded.created) log.info(`Generated a data key for encryption at rest in ${loaded.file}.`);
   if (production && loaded.source === 'data-dir') {
     log.warn(
-      `The data key lies in the data folder (${loaded.file}) – backups of that folder carry the key next to the files it encrypts. Keep a copy elsewhere and set OFFICE_DATA_KEY or OFFICE_DATA_KEY_FILE (see docs/self-hosting.md).`,
+      `The data key lies in the data folder (${loaded.file}) – backups of that folder carry the key next to the files it encrypts. Keep a copy elsewhere and set OFFICE_DATA_KEY or OFFICE_DATA_KEY_FILE.`,
     );
   }
   await checkDataKey(db, loaded.key);

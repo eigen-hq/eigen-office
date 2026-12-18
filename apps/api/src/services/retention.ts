@@ -22,7 +22,7 @@ import { sweepDeckTrash } from './decks';
 import { purgeIfEmpty } from './workspaces/workspaces';
 
 /**
- * Deletion deadlines (BER-143, see `docs/self-hosting.md` → Datenschutz), enforced by one
+ * Deletion deadlines (BER-143), enforced by one
  * hourly job: old invitations and expired sessions, files due to go. Accounts are the platform's:
  * none goes for being unused. Decks are no longer deleted for going unused: main cannot open them, so
  * nobody could keep one by opening it, and a deck takes its file in Cloud with it.
