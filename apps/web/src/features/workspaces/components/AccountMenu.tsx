@@ -244,7 +244,7 @@ export function AccountMenu({
                             isDisabled={signOutOther.isPending}
                             onPress={() => signOutOther.mutate(other.user.id)}
                             title={`${other.user.email} abmelden`}
-                            className="text-muted-foreground absolute top-1/2 right-1 -translate-y-1/2"
+                            className="text-muted-foreground absolute inset-y-0 right-1 my-auto"
                           >
                             <Icon name="logout" />
                           </Button>

@@ -371,7 +371,7 @@ export function VideoEditor({
                   size="icon-xs"
                   onPointerDown={(event) => event.stopPropagation()}
                   onPress={() => restore(cut as Cut)}
-                  className="text-muted-foreground rounded-full absolute top-1/2 left-1/2 size-5 -translate-1/2 glass-dark"
+                  className="text-muted-foreground rounded-full absolute inset-0 m-auto size-5 glass-dark"
                 >
                   <Icon name="close" />
                 </Button>
