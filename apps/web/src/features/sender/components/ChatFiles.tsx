@@ -89,7 +89,7 @@ export function ChatFiles({
   if (files.length === 0) {
     return (
       <div className="m-auto">
-        <Empty className="py-20">
+        <Empty>
           <EmptyHeader>
             <EmptyTitle role="heading" aria-level={2}>
               {wanted ? 'Nichts gefunden' : 'Noch keine Dateien'}

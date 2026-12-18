@@ -49,6 +49,8 @@ import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { Textarea } from '@/components/ui/textarea';
+import { InputGroup } from '@/components/ui/input-group';
+import { PopoverInline } from '@/components/ui/popover';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
 import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
 import { dayValue, hhmm, timeValue } from '@/lib/date-values';
@@ -659,7 +661,7 @@ export function Composer({
             onChange={(day) => pickTime({ ...picking, day: day ? day.toString() : '' })}
             className="w-40"
           >
-            <DateFieldGroup className="h-9 pr-1">
+            <DateFieldGroup className="h-9">
               <DateInput />
               <DatePickerButton />
             </DateFieldGroup>
@@ -693,7 +695,6 @@ export function Composer({
               focusField();
             }}
             title="Nicht planen"
-            className="text-muted-foreground"
           >
             <Icon name="close" />
           </Button>
@@ -707,436 +708,433 @@ export function Composer({
           send();
         }}
         {...drop.props}
-        className={cn(
-          'relative flex shrink-0 items-end gap-0.5 pr-1 pl-3',
-          // A page's field stands in its head row beside its row of choices and toolbar buttons:
-          // as high (36) and as round (`rounded-control`, 12 as every 36px button) as they are.
-          variant === 'top'
-            ? 'glass focus-field min-h-9 rounded-control py-1'
-            : cn(variant === 'inline' ? 'glass-control' : 'glass-elevated', 'rounded-control py-1'),
-          // More than a line: the words take the whole width, the buttons a row of their own below.
-          tall && 'flex-wrap justify-end',
-          // A line at a page's top: exactly the side bar's row (36), whatever stands in front (a
-          // status, a colour) – its toolbar beside stays level with the bar's rows.
-          variant === 'top' && !tall && 'h-9 items-center',
-          // A mail's reply: one of the page's rows (36) while it is a line.
-          variant === 'flat' && 'min-h-9 shadow-[inset_0_0_0_1px_var(--color-hairline-strong)]!',
-          drop.over && 'ring-2 ring-focus',
-        )}
+        className="relative shrink-0"
       >
-        {filming && attach && (
-          <FloatingPanel
-            ref={filmRef}
-            anchor={formRef}
-            role="region"
-            aria-label="Video aufnehmen"
-            // Over the field – under it where the field stands at a page's top; turned where the
-            // other side has the room.
-            side={variant === 'top' ? 'bottom' : 'top'}
-            align="end"
-            // As wide as a video in a message: the camera's picture does not fill the page.
-            className="w-[min(36rem,calc(100vw-2rem))] p-3"
-          >
-            <RecorderPanel
-              kind="video"
-              autoFocus
-              onChange={() => undefined}
-              onDiscard={() => setFilming(false)}
-              editor={{
-                doneLabel: 'Anhängen',
-                onDone: (file) => {
-                  attach.add([recordingFile(file, 'video')]);
-                  setFilming(false);
-                  focusField();
-                },
-                autoCut: attach.workspaceId
-                  ? (speech, signal) => suggestVideoCuts(attach.workspaceId ?? '', speech, signal)
-                  : undefined,
-              }}
-            />
-          </FloatingPanel>
-        )}
-        {/* Taller than a line: it stays at the start of the buttons' row below the words. */}
-        {leading && (
-          <div className={cn('-ml-2 flex shrink-0 items-center self-end', tall && 'mr-auto')}>
-            {leading}
-          </div>
-        )}
-        <div
+        {/* shadcn's input group as it ships, one look wherever the field stands; its row inside is
+            ours (the words, then the buttons) – hence the inner spacing. */}
+        <InputGroup
           className={cn(
-            'flex min-w-0 flex-1 flex-col py-[5px]',
-            tall && 'basis-full pr-2',
-            tall && leading && 'order-first',
+            'h-auto min-h-9 items-end gap-0.5 py-1 pr-1 pl-3',
+            // More than a line: the words take the whole width, the buttons a row of their own
+            // below.
+            tall && 'flex-wrap justify-end',
+            // A line at a page's top: exactly the side bar's row (36), whatever stands in front
+            // (a status, a colour) – its toolbar beside stays level with the bar's rows.
+            variant === 'top' && !tall && 'h-9 items-center',
+            // Files held over it: where they go.
+            drop.over && 'ring-2 ring-focus',
           )}
         >
-          {voice && (
-            <VoiceMemoBar
-              onChange={setMemo}
-              onRecordingChange={setMemoRunning}
-              onDiscard={() => {
-                closeVoice();
-                focusField();
-              }}
-              onSend={({ askAi }) => (memoWithWords && askAi && onAsk ? deliver(onAsk) : send())}
-              onSendNow={{
-                run: () => {
-                  sendWhenRecorded.current = true;
-                },
-                ai: false,
-              }}
-            />
-          )}
-          {/* Kept, not shown, while the memo stands in its place: the words come back after. */}
-          <div className={voice ? 'hidden' : 'contents'}>
-            <Autocomplete>
-              {/* The people and agents to name: React Aria's ListBox in the Autocomplete
-                    around the field – ↑ ↓ move the pick (the focus stays in the field), ↵ or ⇥
-                    takes it, the first until then; anew with each letter typed. */}
-              {open && (
-                <ListBox
-                  key={mention?.query}
-                  ref={listRef}
-                  aria-label="Personen und Agenten"
-                  autoFocus="first"
-                  shouldFocusWrap
-                  onAction={(key) => {
-                    const named = suggestions.find((one) => keyOf(one) === key);
-                    if (named) pick(named);
-                  }}
-                  data-popover-panel=""
-                  className="glass-elevated absolute right-0 bottom-full left-0 mb-2 flex max-h-[min(28rem,60vh)] max-w-80 flex-col gap-0.5 overflow-y-auto rounded-control p-1.5"
-                >
-                  {suggestions.map((named, index) => (
-                    <ListBoxItem
-                      key={keyOf(named)}
-                      id={keyOf(named)}
-                      textValue={nameOf(named)}
-                      className={cn(
-                        'h-8 shrink-0 cursor-pointer gap-2.5 rounded-chip px-2 text-sm text-fg-muted data-focused:bg-selected data-focused:text-fg',
-                        // The line between the agents and the people.
-                        index === agentRows.length && index > 0 && 'mt-2.5',
-                      )}
-                    >
-                      {index === agentRows.length && index > 0 && (
-                        // Decorative: React Aria's separator passes no `aria-hidden` on.
-                        <span aria-hidden className="contents">
-                          <Separator className="pointer-events-none absolute inset-x-2 -top-1.5" />
-                        </span>
-                      )}
-                      {named.kind === 'person' ? (
-                        <UserAvatar author={named.person} size={20} nativeTitle={false} />
-                      ) : named.kind === 'everyone' ? (
-                        <span className="flex size-5 shrink-0 items-center justify-center">
-                          <Icon name="groups" size={16} />
-                        </span>
-                      ) : named.id ? (
-                        <AgentAvatar id={named.id} size={20} />
-                      ) : (
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-mark bg-selected">
-                          <Icon name="autoAwesome" size={14} />
-                        </span>
-                      )}
-                      <span className="truncate">{nameOf(named)}</span>
-                      {named.kind === 'everyone' && (
-                        <span className="ml-auto shrink-0 text-xs text-fg-subtle">Alle hier</span>
-                      )}
-                      {named.kind === 'agent' && named.name !== 'Agent' && (
-                        <span className="ml-auto shrink-0 text-xs text-fg-subtle">Agent</span>
-                      )}
-                    </ListBoxItem>
-                  ))}
-                </ListBox>
-              )}
-              <AutocompleteEditor open={open} list={listRef} onEscape={() => setMention(null)}>
-                {(suggest) =>
-                  rich ? (
-                    <RichField
-                      ref={richRef}
-                      fieldRef={richElementRef}
-                      label="Nachricht"
-                      placeholder={placeholder}
-                      value={body}
-                      onChange={(text) => {
-                        change(text);
-                        if (text.trim()) onTyping?.();
-                      }}
-                      onMention={(query) =>
-                        setMention(query === null ? null : { start: -1, query })
-                      }
-                      combobox={{
-                        ref: suggest.ref,
-                        expanded: suggest.aria['aria-expanded'],
-                        controls: suggest.aria['aria-controls'],
-                        activeDescendant: suggest.aria['aria-activedescendant'],
-                      }}
-                      readOnly={assisting}
-                      maxLength={maxLength}
-                      maxHeight={maxHeight}
-                      // A field at a page's top: the bar under it.
-                      barSide={variant === 'top' ? 'bottom' : 'top'}
-                      barOpen={formatting}
-                      onKeyDownCapture={(event) => {
-                        suggest.onKeyDownCapture(event);
-                        if (event.isPropagationStopped()) return;
-                        fieldKeys(event);
-                        // Taken here: not the editor's too.
-                        if (event.defaultPrevented) event.stopPropagation();
-                      }}
-                      onKeyDown={pageKeys}
-                      onPasteCapture={paste}
-                      // The list's own moves of the focus (React Aria's virtual focus) keep it open.
-                      onBlur={(event) => event.nativeEvent.isTrusted && setMention(null)}
-                      className={cn(
-                        variant === 'top' ? 'text-sm' : 'text-body',
-                        'leading-4.5 text-fg',
-                      )}
-                    />
-                  ) : (
-                    <Textarea
-                      autoResize
-                      variant="bare"
-                      rows={1}
-                      ref={mergeRefs<HTMLTextAreaElement>(fieldRef, suggest.ref)}
-                      aria-label="Nachricht"
-                      role="combobox"
-                      {...suggest.aria}
-                      placeholder={placeholder}
-                      maxLength={maxLength}
-                      maxHeight={maxHeight}
-                      readOnly={assisting}
-                      aria-busy={assisting || undefined}
-                      value={body}
-                      onChange={(event) => {
-                        change(event.target.value);
-                        if (event.target.value.trim()) onTyping?.();
-                        look();
-                      }}
-                      onSelect={look}
-                      onBlur={(event) => event.nativeEvent.isTrusted && setMention(null)}
-                      onPaste={paste}
-                      onKeyDownCapture={suggest.onKeyDownCapture}
-                      onKeyDown={(event) => {
-                        pageKeys(event);
-                        fieldKeys(event);
-                      }}
-                      className={cn(
-                        variant === 'top' ? 'text-sm' : 'text-body',
-                        'leading-4.5 text-fg placeholder:text-fg-subtle',
-                      )}
-                    />
-                  )
-                }
-              </AutocompleteEditor>
-            </Autocomplete>
-          </div>
-          {signature && body.trim() && (
-            <p
-              aria-label="Signatur"
-              className="pt-3 pb-1 text-body leading-4.5 whitespace-pre-wrap text-fg-subtle select-none"
+          {filming && attach && (
+            <FloatingPanel
+              ref={filmRef}
+              anchor={formRef}
+              role="region"
+              aria-label="Video aufnehmen"
+              // Over the field – under it where the field stands at a page's top; turned where the
+              // other side has the room.
+              side={variant === 'top' ? 'bottom' : 'top'}
+              align="end"
+              // As wide as a video in a message: the camera's picture does not fill the page.
+              className="w-[min(36rem,calc(100vw-2rem))] p-3"
             >
-              {signature}
-            </p>
+              <RecorderPanel
+                kind="video"
+                autoFocus
+                onChange={() => undefined}
+                onDiscard={() => setFilming(false)}
+                editor={{
+                  doneLabel: 'Anhängen',
+                  onDone: (file) => {
+                    attach.add([recordingFile(file, 'video')]);
+                    setFilming(false);
+                    focusField();
+                  },
+                  autoCut: attach.workspaceId
+                    ? (speech, signal) => suggestVideoCuts(attach.workspaceId ?? '', speech, signal)
+                    : undefined,
+                }}
+              />
+            </FloatingPanel>
           )}
-          {attach && <AttachmentChips files={attach} className="pt-2 pb-1" />}
-        </div>
-        {crowded && (
-          <>
-            {attach?.enabled && (
-              <FileTrigger
-                ref={attachRef}
-                accept={
-                  attach.accept === 'pictures'
-                    ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
-                    : undefined
-                }
-                multiple
-                onFiles={attach.add}
+          {/* Taller than a line: it stays at the start of the buttons' row below the words. */}
+          {leading && (
+            <div className={cn('-ml-2 flex shrink-0 items-center self-end', tall && 'mr-auto')}>
+              {leading}
+            </div>
+          )}
+          <div
+            className={cn(
+              'flex min-w-0 flex-1 flex-col py-[5px]',
+              tall && 'basis-full pr-2',
+              tall && leading && 'order-first',
+            )}
+          >
+            {voice && (
+              <VoiceMemoBar
+                onChange={setMemo}
+                onRecordingChange={setMemoRunning}
+                onDiscard={() => {
+                  closeVoice();
+                  focusField();
+                }}
+                onSend={({ askAi }) => (memoWithWords && askAi && onAsk ? deliver(onAsk) : send())}
+                onSendNow={{
+                  run: () => {
+                    sendWhenRecorded.current = true;
+                  },
+                  ai: false,
+                }}
               />
             )}
-            {/* A flex box: its button's own height, no line's under it (the field stays 36). */}
-            <ActionMenu label="Mehr" actions={tools} triggerSize="icon-sm" className="flex" />
-          </>
-        )}
-        {attach && !voice && !crowded && <AttachButton files={attach} />}
-        {attach?.enabled && canFilm && !voice && !crowded && (
-          <Button
-            aria-label={filming ? 'Aufnahme schließen' : 'Video aufnehmen'}
-            title={
-              filming ? 'Aufnahme schließen' : 'Video aufnehmen – Bildschirm, Kamera oder beides'
-            }
-            aria-pressed={filming}
-            size="icon-sm"
-            onPointerDown={(event) => event.preventDefault()}
-            onPress={() => setFilming((now) => !now)}
-            variant="ghost"
-          >
-            <Icon name="videocam" />
-          </Button>
-        )}
-        {attach?.enabled && canFilm && !filming && !crowded && (
-          <Button
-            aria-label={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
-            size="icon-sm"
-            onPointerDown={(event) => event.preventDefault()}
-            onPress={() => {
-              if (voice) {
-                closeVoice();
-                focusField();
-              } else setVoice(true);
-            }}
-            variant="ghost"
-            title={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
-            aria-pressed={voice}
-            className="aria-pressed:bg-muted aria-pressed:text-foreground"
-          >
-            <Icon name="mic" />
-          </Button>
-        )}
-        {onFiles && !voice && (
-          // Crowded: its button is in „Mehr“, which opens it through `pickerRef`.
-          <FileTrigger ref={pickerRef} multiple onFiles={onFiles}>
-            {!crowded && (
-              <Button
-                aria-label="Datei anhängen"
-                size="icon-sm"
-                onPointerDown={(event) => event.preventDefault()}
-                variant="ghost"
-                title="Datei anhängen"
+            {/* Kept, not shown, while the memo stands in its place: the words come back after. */}
+            <div className={voice ? 'hidden' : 'contents'}>
+              <Autocomplete>
+                {/* The people and agents to name: React Aria's ListBox in the Autocomplete
+                    around the field – ↑ ↓ move the pick (the focus stays in the field), ↵ or ⇥
+                    takes it, the first until then; anew with each letter typed. */}
+                {open && (
+                  <PopoverInline className="absolute right-0 bottom-full left-0 mb-2 w-auto max-w-80">
+                    <ListBox
+                      key={mention?.query}
+                      ref={listRef}
+                      aria-label="Personen und Agenten"
+                      autoFocus="first"
+                      shouldFocusWrap
+                      onAction={(key) => {
+                        const named = suggestions.find((one) => keyOf(one) === key);
+                        if (named) pick(named);
+                      }}
+                      className="max-h-[min(28rem,60vh)] overflow-y-auto"
+                    >
+                      {suggestions.map((named, index) => (
+                        <ListBoxItem
+                          key={keyOf(named)}
+                          id={keyOf(named)}
+                          textValue={nameOf(named)}
+                          // The line between the agents and the people.
+                          className={cn(index === agentRows.length && index > 0 && 'mt-2.5')}
+                        >
+                          {index === agentRows.length && index > 0 && (
+                            // Decorative: React Aria's separator passes no `aria-hidden` on.
+                            <span aria-hidden className="contents">
+                              <Separator className="pointer-events-none absolute inset-x-2 -top-1.5" />
+                            </span>
+                          )}
+                          {named.kind === 'person' ? (
+                            <UserAvatar author={named.person} size={20} nativeTitle={false} />
+                          ) : named.kind === 'everyone' ? (
+                            <span className="flex size-5 shrink-0 items-center justify-center">
+                              <Icon name="groups" size={16} />
+                            </span>
+                          ) : named.id ? (
+                            <AgentAvatar id={named.id} size={20} />
+                          ) : (
+                            <span className="flex size-5 shrink-0 items-center justify-center rounded-mark bg-selected">
+                              <Icon name="autoAwesome" size={14} />
+                            </span>
+                          )}
+                          <span className="truncate">{nameOf(named)}</span>
+                          {named.kind === 'everyone' && (
+                            <span className="ml-auto shrink-0 text-xs text-fg-subtle">
+                              Alle hier
+                            </span>
+                          )}
+                          {named.kind === 'agent' && named.name !== 'Agent' && (
+                            <span className="ml-auto shrink-0 text-xs text-fg-subtle">Agent</span>
+                          )}
+                        </ListBoxItem>
+                      ))}
+                    </ListBox>
+                  </PopoverInline>
+                )}
+                <AutocompleteEditor open={open} list={listRef} onEscape={() => setMention(null)}>
+                  {(suggest) =>
+                    rich ? (
+                      <RichField
+                        ref={richRef}
+                        fieldRef={richElementRef}
+                        label="Nachricht"
+                        placeholder={placeholder}
+                        value={body}
+                        onChange={(text) => {
+                          change(text);
+                          if (text.trim()) onTyping?.();
+                        }}
+                        onMention={(query) =>
+                          setMention(query === null ? null : { start: -1, query })
+                        }
+                        combobox={{
+                          ref: suggest.ref,
+                          expanded: suggest.aria['aria-expanded'],
+                          controls: suggest.aria['aria-controls'],
+                          activeDescendant: suggest.aria['aria-activedescendant'],
+                        }}
+                        readOnly={assisting}
+                        maxLength={maxLength}
+                        maxHeight={maxHeight}
+                        // A field at a page's top: the bar under it.
+                        barSide={variant === 'top' ? 'bottom' : 'top'}
+                        barOpen={formatting}
+                        onKeyDownCapture={(event) => {
+                          suggest.onKeyDownCapture(event);
+                          if (event.isPropagationStopped()) return;
+                          fieldKeys(event);
+                          // Taken here: not the editor's too.
+                          if (event.defaultPrevented) event.stopPropagation();
+                        }}
+                        onKeyDown={pageKeys}
+                        onPasteCapture={paste}
+                        // The list's own moves of the focus (React Aria's virtual focus) keep it open.
+                        onBlur={(event) => event.nativeEvent.isTrusted && setMention(null)}
+                      />
+                    ) : (
+                      // `bare` stays: shadcn's InputGroupTextarea takes no `autoResize` (ui file).
+                      <Textarea
+                        autoResize
+                        variant="bare"
+                        data-slot="input-group-control"
+                        rows={1}
+                        ref={mergeRefs<HTMLTextAreaElement>(fieldRef, suggest.ref)}
+                        aria-label="Nachricht"
+                        role="combobox"
+                        {...suggest.aria}
+                        placeholder={placeholder}
+                        maxLength={maxLength}
+                        maxHeight={maxHeight}
+                        readOnly={assisting}
+                        aria-busy={assisting || undefined}
+                        value={body}
+                        onChange={(event) => {
+                          change(event.target.value);
+                          if (event.target.value.trim()) onTyping?.();
+                          look();
+                        }}
+                        onSelect={look}
+                        onBlur={(event) => event.nativeEvent.isTrusted && setMention(null)}
+                        onPaste={paste}
+                        onKeyDownCapture={suggest.onKeyDownCapture}
+                        onKeyDown={(event) => {
+                          pageKeys(event);
+                          fieldKeys(event);
+                        }}
+                      />
+                    )
+                  }
+                </AutocompleteEditor>
+              </Autocomplete>
+            </div>
+            {signature && body.trim() && (
+              <p
+                aria-label="Signatur"
+                className="pt-3 pb-1 text-body leading-4.5 whitespace-pre-wrap text-fg-subtle select-none"
               >
-                <Icon name="attachFile" />
-              </Button>
+                {signature}
+              </p>
             )}
-          </FileTrigger>
-        )}
-        {assist &&
-          !voice &&
-          (!crowded || assisting) &&
-          (assisting ? (
-            <span className="flex size-7 shrink-0 items-center justify-center">
-              <Spinner aria-label="Die KI schreibt" className="size-4" />
-            </span>
-          ) : (
+            {attach && <AttachmentChips files={attach} className="pt-2 pb-1" />}
+          </div>
+          {crowded && (
+            <>
+              {attach?.enabled && (
+                <FileTrigger
+                  ref={attachRef}
+                  accept={
+                    attach.accept === 'pictures'
+                      ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+                      : undefined
+                  }
+                  multiple
+                  onFiles={attach.add}
+                />
+              )}
+              {/* A flex box: its button's own height, no line's under it (the field stays 36). */}
+              <ActionMenu label="Mehr" actions={tools} triggerSize="icon-sm" className="flex" />
+            </>
+          )}
+          {attach && !voice && !crowded && <AttachButton files={attach} />}
+          {attach?.enabled && canFilm && !voice && !crowded && (
             <Button
-              aria-label={
-                body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
+              aria-label={filming ? 'Aufnahme schließen' : 'Video aufnehmen'}
+              title={
+                filming ? 'Aufnahme schließen' : 'Video aufnehmen – Bildschirm, Kamera oder beides'
               }
+              aria-pressed={filming}
               size="icon-sm"
               onPointerDown={(event) => event.preventDefault()}
-              onPress={() => void write()}
+              onPress={() => setFilming((now) => !now)}
               variant="ghost"
-              title={body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'}
+              className="aria-pressed:bg-muted aria-pressed:text-foreground"
+            >
+              <Icon name="videocam" />
+            </Button>
+          )}
+          {attach?.enabled && canFilm && !filming && !crowded && (
+            <Button
+              aria-label={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
+              size="icon-sm"
+              onPointerDown={(event) => event.preventDefault()}
+              onPress={() => {
+                if (voice) {
+                  closeVoice();
+                  focusField();
+                } else setVoice(true);
+              }}
+              variant="ghost"
+              title={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
+              aria-pressed={voice}
+              className="aria-pressed:bg-muted aria-pressed:text-foreground"
+            >
+              <Icon name="mic" />
+            </Button>
+          )}
+          {onFiles && !voice && (
+            // Crowded: its button is in „Mehr“, which opens it through `pickerRef`.
+            <FileTrigger ref={pickerRef} multiple onFiles={onFiles}>
+              {!crowded && (
+                <Button
+                  aria-label="Datei anhängen"
+                  size="icon-sm"
+                  onPointerDown={(event) => event.preventDefault()}
+                  variant="ghost"
+                  title="Datei anhängen"
+                >
+                  <Icon name="attachFile" />
+                </Button>
+              )}
+            </FileTrigger>
+          )}
+          {assist &&
+            !voice &&
+            (!crowded || assisting) &&
+            (assisting ? (
+              <span className="flex size-7 shrink-0 items-center justify-center">
+                <Spinner aria-label="Die KI schreibt" className="size-4" />
+              </span>
+            ) : (
+              <Button
+                aria-label={
+                  body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
+                }
+                size="icon-sm"
+                onPointerDown={(event) => event.preventDefault()}
+                onPress={() => void write()}
+                variant="ghost"
+                title={
+                  body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
+                }
+              >
+                <Icon name="autoAwesome" />
+              </Button>
+            ))}
+          {rich && !voice && !crowded && (
+            <Button
+              aria-label="Formatieren"
+              size="icon-sm"
+              aria-pressed={formatting}
+              onPointerDown={(event) => event.preventDefault()}
+              onPress={() => {
+                setFormatting((on) => !on);
+                focusField();
+              }}
+              variant="ghost"
+              title="Formatieren"
+              className="aria-pressed:bg-muted aria-pressed:text-foreground"
+            >
+              <Icon name="textFormat" />
+            </Button>
+          )}
+          {/* Only where someone can be named (a mail's reply has no one). */}
+          {(agents.length > 0 || people.length > 0) && !voice && !crowded && (
+            <Button
+              aria-label="Jemanden erwähnen"
+              size="icon-sm"
+              onPointerDown={(event) => event.preventDefault()}
+              onPress={atSign}
+              variant="ghost"
+              title="Jemanden erwähnen"
+            >
+              <Icon name="at" />
+            </Button>
+          )}
+          {working && onStop && (
+            <Button
+              aria-label="Stoppen"
+              size="icon-sm"
+              onPress={onStop}
+              variant="ghost"
+              title="Stoppen"
+            >
+              <Icon name="stop" />
+            </Button>
+          )}
+          {onAsk && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
+            <Button
+              aria-label={askLabel ?? 'Senden und die KI fragen'}
+              title={`${askLabel ?? 'Senden und die KI fragen'} (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
+              size="icon-sm"
+              isDisabled={!canSend}
+              onPointerDown={(event) => event.preventDefault()}
+              onPress={() => {
+                deliver(onAsk);
+                focusField();
+              }}
+              variant="ghost"
             >
               <Icon name="autoAwesome" />
             </Button>
-          ))}
-        {rich && !voice && !crowded && (
-          <Button
-            aria-label="Formatieren"
-            size="icon-sm"
-            aria-pressed={formatting}
-            onPointerDown={(event) => event.preventDefault()}
-            onPress={() => {
-              setFormatting((on) => !on);
-              focusField();
-            }}
-            variant="ghost"
-            title="Formatieren"
-            className={cn(formatting && 'bg-selected text-fg')}
-          >
-            <Icon name="textFormat" />
-          </Button>
-        )}
-        {/* Only where someone can be named (a mail's reply has no one). */}
-        {(agents.length > 0 || people.length > 0) && !voice && !crowded && (
-          <Button
-            aria-label="Jemanden erwähnen"
-            size="icon-sm"
-            onPointerDown={(event) => event.preventDefault()}
-            onPress={atSign}
-            variant="ghost"
-            title="Jemanden erwähnen"
-          >
-            <Icon name="at" />
-          </Button>
-        )}
-        {working && onStop && (
-          <Button
-            aria-label="Stoppen"
-            size="icon-sm"
-            onPress={onStop}
-            variant="ghost"
-            title="Stoppen"
-          >
-            <Icon name="stop" />
-          </Button>
-        )}
-        {onAsk && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
-          <Button
-            aria-label={askLabel ?? 'Senden und die KI fragen'}
-            title={`${askLabel ?? 'Senden und die KI fragen'} (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
-            size="icon-sm"
-            isDisabled={!canSend}
-            onPointerDown={(event) => event.preventDefault()}
-            onPress={() => {
-              deliver(onAsk);
-              focusField();
-            }}
-            variant="ghost"
-          >
-            <Icon name="autoAwesome" />
-          </Button>
-        )}
-        {/* While the memo records, its bar has its own. */}
-        {!(voice && memoRunning) && (
-          <span
-            className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
-            {...(!onSchedule
-              ? {}
-              : canSend
-                ? laterMenu.props
-                : { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
-          >
-            <Button
-              type="submit"
-              aria-label="Senden"
-              title={
-                (sendKey === 'mod-enter'
-                  ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
-                  : 'Senden (Enter)') +
-                (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
-              }
-              size="icon-sm"
-              isDisabled={!canSend}
-              variant="ghost"
-              className={cn(canSend && 'text-success')}
+          )}
+          {/* While the memo records, its bar has its own. */}
+          {!(voice && memoRunning) && (
+            <span
+              className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
+              {...(!onSchedule
+                ? {}
+                : canSend
+                  ? laterMenu.props
+                  : { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
             >
-              <Icon name="arrowUpward" />
-            </Button>
-          </span>
-        )}
-        {laterMenu.at && (
-          <ActionContextMenu
-            label="Später senden"
-            at={laterMenu.at}
-            onClose={laterMenu.close}
-            actions={[
-              ...laterChoices().map(({ label, at }) => ({
-                label,
-                icon: 'schedule' as const,
-                onSelect: () => later(at),
-              })),
-              {
-                label: 'Zeit wählen …',
-                icon: 'calendar' as const,
-                divider: true,
-                onSelect: () => {
-                  const tomorrow = laterChoices()[1]!.at;
-                  pickTime({ day: dayInput(tomorrow), time: timeInput(tomorrow) });
+              <Button
+                type="submit"
+                aria-label="Senden"
+                title={
+                  (sendKey === 'mod-enter'
+                    ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
+                    : 'Senden (Enter)') +
+                  (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
+                }
+                size="icon-sm"
+                isDisabled={!canSend}
+                variant="ghost"
+              >
+                <Icon name="arrowUpward" />
+              </Button>
+            </span>
+          )}
+          {laterMenu.at && (
+            <ActionContextMenu
+              label="Später senden"
+              at={laterMenu.at}
+              onClose={laterMenu.close}
+              actions={[
+                ...laterChoices().map(({ label, at }) => ({
+                  label,
+                  icon: 'schedule' as const,
+                  onSelect: () => later(at),
+                })),
+                {
+                  label: 'Zeit wählen …',
+                  icon: 'calendar' as const,
+                  divider: true,
+                  onSelect: () => {
+                    const tomorrow = laterChoices()[1]!.at;
+                    pickTime({ day: dayInput(tomorrow), time: timeInput(tomorrow) });
+                  },
                 },
-              },
-            ]}
-          />
-        )}
+              ]}
+            />
+          )}
+        </InputGroup>
       </form>
     </>
   );

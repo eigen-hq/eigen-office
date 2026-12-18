@@ -81,7 +81,7 @@ function InlineField({
   value: string;
   max: number;
   onDone: (value: string | null) => void;
-  className: string;
+  className?: string;
 }) {
   const [text, setText] = useState(value);
   return (
@@ -102,11 +102,8 @@ function InlineField({
           onDone(null);
         }
       }}
-      // No box of its own (shadcn's input bare): the header's words, typed into where they stand.
-      className={cn(
-        '-mx-1.5 h-auto w-full rounded-chip border-0 bg-hover px-1.5 py-0 text-[length:inherit] shadow-none focus-visible:ring-1 focus-visible:ring-focus md:text-[length:inherit] dark:bg-hover',
-        className,
-      )}
+      // shadcn's input as it ships, where the header's words stood.
+      className={cn('w-full', className)}
     />
   );
 }
@@ -346,7 +343,7 @@ export function Conversation({
       <div className="flex min-h-0 flex-1 flex-col">
         <MenuButton />
         <div className="m-auto">
-          <Empty className="py-20">
+          <Empty>
             <EmptyHeader>
               <EmptyTitle role="heading" aria-level={2}>
                 Unterhaltung nicht gefunden
@@ -521,7 +518,7 @@ export function Conversation({
                   label="Name"
                   value={channel.name}
                   max={MAX_SENDER_NAME}
-                  className="h-9 text-display font-semibold tracking-tight text-fg"
+                  className="h-9"
                   onDone={(value) => {
                     setRenaming(null);
                     if (value !== null) update.mutate({ name: value }, { onError: fail });
@@ -542,7 +539,6 @@ export function Conversation({
                   label="Thema"
                   value={channel.topic}
                   max={MAX_SENDER_TOPIC}
-                  className="h-5 text-xs text-fg-muted"
                   onDone={(value) => {
                     setRenaming(null);
                     if (value !== null) update.mutate({ topic: value }, { onError: fail });
@@ -662,7 +658,6 @@ export function Conversation({
                         variant="ghost"
                         onPress={() => setReplyingTo(null)}
                         title="Nicht antworten"
-                        className="text-muted-foreground"
                       >
                         <Icon name="close" />
                       </Button>

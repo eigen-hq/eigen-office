@@ -6,7 +6,7 @@ import { markupPlain } from '../lib/markup';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 
-const LINK = 'shrink-0 rounded-chip px-1.5 py-0.5 font-semibold text-primary';
+const LINK = 'shrink-0';
 
 /** Now, anew each minute – „heute“ turns into „morgen“ while the page stands. */
 function useMinute() {
@@ -88,7 +88,7 @@ export function ScheduledLines({
                 </span>
               </span>
               {one.state !== 'sending' && (
-                <span className="flex shrink-0 items-center">
+                <span className="flex shrink-0 items-center gap-3">
                   <InlineButton onPress={() => onSendNow(one)} className={LINK}>
                     {failed ? 'Erneut senden' : 'Jetzt senden'}
                   </InlineButton>

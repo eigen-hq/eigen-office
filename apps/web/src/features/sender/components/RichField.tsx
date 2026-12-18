@@ -51,6 +51,7 @@ import {
 } from 'react';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichFormatToolbar } from '@/lib/rich-format';
+import { PopoverInline } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { MARKUP_LOOK } from '../lib/markup';
 import { $getMarkup, $markupNodes, $setMarkup, RICH_MARKUP_NODES } from '../lib/rich-markup';
@@ -211,6 +212,8 @@ export function RichField({
             contentEditable={
               <ContentEditable
                 ref={editableRef}
+                // The control of the input group around it (`Composer`): its focus ring.
+                data-slot="input-group-control"
                 ariaLabel={label}
                 role={combobox ? 'combobox' : 'textbox'}
                 ariaMultiline
@@ -452,14 +455,14 @@ function FloatingBar({ side }: { side: 'top' | 'bottom' }) {
   );
   if (!selected && !linking) return null;
   return (
-    <div
-      data-popover-panel=""
+    // shadcn's popover panel, over or under the field.
+    <PopoverInline
       className={cn(
-        'glass-elevated absolute left-0 z-(--z-raised) rounded-panel',
+        'absolute left-0 z-(--z-raised) w-auto',
         side === 'top' ? 'bottom-full mb-3' : 'top-full mt-3',
       )}
     >
       <RichFormatToolbar chat onLinking={setLinking} />
-    </div>
+    </PopoverInline>
   );
 }

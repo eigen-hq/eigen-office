@@ -126,8 +126,8 @@ export function PeopleList({
 }) {
   return (
     <div className="pb-6">
-      <Table aria-label="Kontakte" className="table-fixed text-caption">
-        <TableHeader className="text-caption text-fg-subtle [&_tr]:border-0">
+      <Table aria-label="Kontakte" className="table-fixed">
+        <TableHeader>
           <TableHead isRowHeader className={COLUMN.name}>
             Name
           </TableHead>
@@ -140,7 +140,6 @@ export function PeopleList({
           items={people}
           // Rows are kept per person: drawn anew when what they show around the person changes.
           dependencies={[opens, myId, workspaceId, onOpen]}
-          className="[&_tr]:border-0"
         >
           {(person) => {
             const me = person.userId === myId;
@@ -155,7 +154,6 @@ export function PeopleList({
                         me={me}
                         opens={opens || me}
                         onOpen={() => onOpen(person)}
-                        className="text-body font-medium text-fg"
                       />
                       <span className="relative z-10 truncate">
                         {person.email.includes('…') ? (
@@ -193,7 +191,7 @@ export function PeopleList({
                 <TableCell className={cn(COLUMN.birthday, 'truncate')}>
                   {person.birthday && <BirthdayText birthday={person.birthday} />}
                 </TableCell>
-                <TableCell className={cn(COLUMN.since, 'truncate text-fg-muted')}>
+                <TableCell className={cn(COLUMN.since, 'truncate')}>
                   {longDay.format(new Date(person.joinedAt))}
                 </TableCell>
               </TableRow>

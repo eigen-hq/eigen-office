@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { pageRowsClass } from '@/lib/page-row';
 import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
+import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import {
   highlightedCardClass,
@@ -168,7 +169,7 @@ export function DraftList({
               key={key}
               {...itemOf(key, title)}
               className={cn(
-                'group glass relative flex flex-col gap-2 rounded-panel p-4 data-focus-visible:ring-2 data-focus-visible:ring-focus',
+                'group relative flex flex-col',
                 TILE_CARD_HEIGHT,
                 // Picked: as an agent's card – one alone lit, several marked.
                 isPicked(key) &&
@@ -176,24 +177,32 @@ export function DraftList({
               )}
             >
               {isPicked(key) && !alone(key) && <SelectedMark />}
-              <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center">
-                  <PlaceMark place={place} />
-                </span>
-                <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">
-                  {title}
-                </span>
-                <span
-                  {...itemControlProps}
-                  className="relative -mt-1.5 -mr-1 flex h-8 items-center"
-                >
-                  {menuOf(key, title)}
-                </span>
-              </div>
-              <p title={draft.text} className="line-clamp-3 text-xs leading-[17px] text-fg-muted">
-                {summary(draft)}
-              </p>
-              <span className="mt-auto text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
+              {/* shadcn's card as it ships. */}
+              <Card size="sm" className="h-full">
+                <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center">
+                      <PlaceMark place={place} />
+                    </span>
+                    <CardTitle className="min-w-0 flex-1 truncate">{title}</CardTitle>
+                    <span
+                      {...itemControlProps}
+                      className="relative -mt-1.5 -mr-1 flex h-8 items-center"
+                    >
+                      {menuOf(key, title)}
+                    </span>
+                  </div>
+                  <p
+                    title={draft.text}
+                    className="line-clamp-3 text-xs leading-[17px] text-fg-muted"
+                  >
+                    {summary(draft)}
+                  </p>
+                  <span className="mt-auto text-xs text-fg-subtle">
+                    {formatRelativeTime(draft.at)}
+                  </span>
+                </CardContent>
+              </Card>
             </GridListItem>
           ))}
         </GridList>
@@ -213,7 +222,7 @@ export function DraftList({
                 key={key}
                 {...itemOf(key, title)}
                 className={cn(
-                  'relative flex rounded-control data-focus-visible:ring-2 data-focus-visible:ring-focus data-focus-visible:ring-inset',
+                  'relative flex data-focus-visible:ring-inset',
                   isPicked(key) && (alone(key) ? highlightedRowClass : selectedRowClass),
                 )}
               >

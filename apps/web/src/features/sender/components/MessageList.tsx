@@ -27,6 +27,7 @@ import { ReplyQuote } from './ReplyQuote';
 import { ReactionChipsOf } from './reactions/Reactions';
 import { reactionMenuActions, reactionState, type ReactionState } from './reactions/reaction-state';
 import { Button } from '@/components/ui/button';
+import { InputGroup } from '@/components/ui/input-group';
 import { InlineButton } from '@/components/ui/link';
 import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
@@ -75,7 +76,8 @@ function Editor({
   };
   return (
     <div className="mt-1 flex flex-col gap-2">
-      <div className="glass-elevated rounded-control px-3 py-[9px]">
+      {/* shadcn's input group around the words, as the composer's. */}
+      <InputGroup className="h-auto px-3 py-2">
         <RichField
           ref={ref}
           label="Nachricht ändern"
@@ -104,9 +106,9 @@ function Editor({
             }
           }}
           onKeyDown={(event) => event.stopPropagation()}
-          className="text-body leading-4.5 text-fg"
+          className="w-full"
         />
-      </div>
+      </InputGroup>
       <div className="flex items-center gap-2 text-xs text-fg-subtle">
         <Button variant="ghost" onPress={onCancel}>
           Abbrechen
@@ -174,12 +176,12 @@ function Tools({
           <Button
             key={action.label}
             variant="ghost"
-            size="xs"
+            size="icon-xs"
             aria-label={action.label}
             title={action.label}
             onPress={action.onSelect}
-            // The glyph its own size (shadcn's button would make its svg 12px).
-            className="grid size-6 place-items-center rounded-control p-0 [&_svg:not([class*='size-'])]:size-full"
+            // The glyph its own size (shadcn's button would make its svg 12px – and its parts).
+            className="[&_svg:not([class*='size-'])]:size-full"
           >
             {action.icon}
           </Button>
@@ -191,7 +193,6 @@ function Tools({
           variant="ghost"
           onPress={onReply}
           title="Antworten"
-          className="text-muted-foreground"
         >
           <Icon name="reply" />
         </Button>
@@ -202,7 +203,6 @@ function Tools({
         variant="ghost"
         onPress={() => void copy(copyText)}
         title={copied ? 'Kopiert' : 'Kopieren'}
-        className="text-muted-foreground"
       >
         <Icon name={copied ? 'check' : 'contentCopy'} />
       </Button>
@@ -213,7 +213,6 @@ function Tools({
           variant="ghost"
           onPress={onEdit}
           title="Bearbeiten"
-          className="text-muted-foreground"
         >
           <Icon name="edit" />
         </Button>
@@ -225,7 +224,6 @@ function Tools({
           variant="ghost"
           onPress={onDelete}
           title="Löschen"
-          className="text-muted-foreground"
         >
           <Icon name="delete" />
         </Button>
@@ -578,15 +576,11 @@ export function MessageList({
             <p role="alert" className="flex flex-wrap items-center gap-x-2 text-xs text-danger">
               <Icon name="error" size={14} className="shrink-0" />
               <span>{notSent ? `Nicht gesendet: ${notSent}` : 'Nicht gesendet'}</span>
-              <InlineButton onPress={() => onRetry?.(message)} className="font-medium text-fg">
-                Erneut senden
-              </InlineButton>
+              <InlineButton onPress={() => onRetry?.(message)}>Erneut senden</InlineButton>
               <span aria-hidden className="text-fg-subtle">
                 |
               </span>
-              <InlineButton onPress={() => onDiscard?.(message)} className="font-medium text-fg">
-                Löschen
-              </InlineButton>
+              <InlineButton onPress={() => onDiscard?.(message)}>Löschen</InlineButton>
             </p>
           )}
           {!head && tools(false)}
@@ -628,7 +622,7 @@ export function MessageList({
             const list = listRef.current;
             if (list) list.scrollTo({ top: list.scrollHeight });
           }}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-lg"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2"
         >
           <Icon name="keyboardArrowDown" data-icon="inline-start" />
           Zu den neuesten

@@ -75,10 +75,10 @@ export function PeoplePicker({
                 : 'Niemand mit diesem Namen.'}
             </p>
           )}
-          className="flex max-h-80 min-h-0 flex-col gap-0.5 overflow-y-auto"
+          className="max-h-80 min-h-0 overflow-y-auto"
         >
           {(person) => (
-            <ListBoxItem id={person.id} textValue={person.name} className="h-10 gap-3 px-2.5">
+            <ListBoxItem id={person.id} textValue={person.name}>
               <UserAvatar author={person} size={24} nativeTitle={false} />
               <span className="min-w-0 flex-1 truncate">{person.name}</span>
             </ListBoxItem>

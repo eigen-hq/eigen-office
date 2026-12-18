@@ -81,10 +81,7 @@ export function ProfileButton({
       aria-label={`Profil von ${name}`}
       aria-pressed={shown?.kind === kind && shown.id === id}
       onPress={() => toggle(kind, id)}
-      className={cn(
-        'flex shrink-0 rounded-control hover:opacity-80 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
-        className,
-      )}
+      className={cn('flex shrink-0 hover:opacity-80', className)}
     >
       {children}
     </InlineButton>
@@ -129,7 +126,7 @@ function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }
         {author ? (
           <PersonProfile person={author} />
         ) : person.isError ? (
-          <Empty className="py-20">
+          <Empty>
             <EmptyHeader>
               <EmptyTitle role="heading" aria-level={2}>
                 Nicht gefunden
@@ -162,7 +159,7 @@ function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void 
             <AgentDesk agent={agent} workspaceId={ui.workspace.id} notify={ui.notify} />
           </>
         ) : found.isError ? (
-          <Empty className="py-20">
+          <Empty>
             <EmptyHeader>
               <EmptyTitle role="heading" aria-level={2}>
                 Agent nicht gefunden

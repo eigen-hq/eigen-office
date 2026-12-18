@@ -47,7 +47,8 @@ export function ReactionChipsOf({
         return (
           <Button
             key={kind}
-            variant="ghost"
+            // shadcn's variants: picked secondary, others' outline, none yet ghost.
+            variant={picked ? 'secondary' : authors.length > 0 ? 'outline' : 'ghost'}
             aria-pressed={picked}
             aria-label={`${label}${authors.length > 0 ? ` (${authors.length})` : ''}`}
             title={names ? `${label}: ${names}` : label}
@@ -57,16 +58,10 @@ export function ReactionChipsOf({
             onClick={(event) => event.stopPropagation()}
             style={{ '--reaction': REACTION_COLORS[kind] } as CSSProperties}
             className={cn(
-              'group/reaction relative z-(--z-raised) inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-[background-color,color,box-shadow,transform] duration-150 enabled:active:scale-95',
-              // shadcn's button: its svg size, its faded disabled – the glyph keeps its own, a chip
-              // one can't press still names who reacted (title).
+              'group/reaction relative z-(--z-raised)',
+              // Behaviour: a chip one can't press still names who reacted (its title on hover);
+              // the glyph keeps its own size (shadcn's button would make its parts 16px).
               "disabled:pointer-events-auto disabled:opacity-100 [&_svg:not([class*='size-'])]:size-full",
-              picked
-                ? 'bg-[color-mix(in_srgb,var(--reaction)_16%,transparent)] text-fg ring-hairline-strong'
-                : authors.length > 0
-                  ? 'text-fg-subtle ring-hairline-strong enabled:hover:bg-hover enabled:hover:text-fg'
-                  : // Not picked by anyone yet: quiet until hovered.
-                    'text-fg-subtle enabled:hover:bg-hover enabled:hover:text-fg enabled:hover:ring-hairline-strong',
               !canReact && 'cursor-default',
             )}
           >

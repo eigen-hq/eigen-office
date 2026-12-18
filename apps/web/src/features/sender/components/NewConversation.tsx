@@ -13,6 +13,7 @@ import { MenuButton } from './MenuButton';
 import { NewAgent } from './NewAgent';
 import { PeoplePicker } from './PeoplePicker';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
@@ -22,12 +23,10 @@ import { UserAvatar } from '@/components/user-avatar';
 /** A form under the page's choice: what it is says the choice above, nothing more. */
 function Frame({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section
-      aria-label={label}
-      className="glass flex w-full max-w-[560px] flex-col gap-5 rounded-panel p-6"
-    >
-      {children}
-    </section>
+    // shadcn's card as it ships.
+    <Card role="region" aria-label={label} className="w-full max-w-[560px]">
+      <CardContent className="flex flex-col gap-5">{children}</CardContent>
+    </Card>
   );
 }
 
@@ -78,7 +77,6 @@ function NewDirect() {
                   size="xs"
                   onPress={() => toggle(person)}
                   aria-label={`${person.name} herausnehmen`}
-                  className="h-7 gap-1.5 rounded-full pr-2.5 pl-1"
                 >
                   <UserAvatar author={person} size={20} nativeTitle={false} />
                   {person.name}
