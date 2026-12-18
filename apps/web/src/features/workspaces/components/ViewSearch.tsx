@@ -84,12 +84,10 @@ export function ViewSearch({
       )}
     >
       <InputGroup
-        // Only the magnifier, folded and open: no glass, no ring – the caret and the text say it is
-        // on. Folded, the input lies over the whole field: a click anywhere on it opens it.
-        className={cn(
-          'relative overflow-hidden bg-transparent! shadow-none! [backdrop-filter:none]!',
-          !open && 'sm:cursor-pointer sm:px-2',
-        )}
+        // Only the magnifier, folded and open (`bare`). Folded, the input lies over the whole
+        // field: a click anywhere on it opens it.
+        variant="bare"
+        className={cn('relative overflow-hidden', !open && 'sm:cursor-pointer sm:px-2')}
       >
         <InputGroupAddon>
           <Icon name="search" size={16} />
