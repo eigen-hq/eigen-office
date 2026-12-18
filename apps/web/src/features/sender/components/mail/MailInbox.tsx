@@ -54,14 +54,14 @@ import {
 } from '@/components/ui/item';
 
 /**
- * „Ansicht“ (`MailLinesPicker`): a mail's height in the page's rows – 36px each, 2px between
+ * „Ansicht“ (`MailLinesPicker`): a mail's height in the page's rows – 36px each, 4px between
  * (as a note's two, `FileBrowser`). The first holds the picture (24px, as every row's mark) with
  * the name beside it in its middle, as time and menu; the rows under it subject and words, as many
  * lines as fit. `!` because `cn` merges nothing (design-system §1.4).
  */
 const LINE_HEIGHTS: Record<MailLines, string> = {
   1: 'h-9! py-0!',
-  2: 'h-[4.625rem]! py-0! items-start!',
+  2: 'h-[4.75rem]! py-0! items-start!',
 };
 /**
  * „Listenansicht“: only „Datum“ sorts it – newest first, clicked the oldest first (the user,
@@ -499,9 +499,9 @@ export function MailInbox({
       <GridList
         {...listProps}
         // As a page's rows (`pageRowClass`, `pageRowsClass`): the picked look at the page's edge,
-        // its 12px inset inside; 2px apart, so each row of a mail stands level with one of the
+        // its 12px inset inside; 4px apart, so each row of a mail stands level with one of the
         // side bar's.
-        className="flex w-full flex-col gap-0.5"
+        className="flex w-full flex-col gap-1"
         aria-label={query ? 'Treffer' : folderName}
         data-mail-list
       >

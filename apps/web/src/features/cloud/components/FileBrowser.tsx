@@ -762,9 +762,9 @@ function FileRow({
         ROW_GRID[mode],
         // No mark: the name where the head's words are (`PLAIN_ROW_INSET`).
         plain && 'pl-2.5!',
-        // With more to say (a note's start, a found line) two of the bar's rows and the 2px
+        // With more to say (a note's start, a found line) two of the bar's rows and the 4px
         // between: name and columns in the first, the rest under the name in the second.
-        more && 'h-[4.625rem]! grid-rows-[2.25rem_2.25rem] gap-y-0.5',
+        more && 'h-[4.75rem]! grid-rows-[2.25rem_2.25rem] gap-y-1',
         selected && (alone ? highlightedRowClass : selectedRowClass),
         'data-drop-target:bg-selected data-drop-target:ring-1 data-drop-target:ring-focus',
       )}
@@ -1228,7 +1228,7 @@ export const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] g
 /** A card among them (agent, to-do, draft): as tall as a file's tile with its name, ~215px wide. */
 export const TILE_CARD_HEIGHT = 'h-[176px]';
 /** Over tiles a row left free, as high as the rows' header (`ListHeader`): the head breathes. */
-export const TILES_HEAD_ROOM = 'pt-9';
+export const TILES_HEAD_ROOM = 'pt-10';
 
 /**
  * Files and folders of one list – as rows or as tiles, the same items either way, picked as in
@@ -1323,7 +1323,7 @@ export function FileBrowserSkeleton({
     );
   }
   return (
-    <div aria-hidden className={cn(pageRowsClass, headed && 'pt-9')}>
+    <div aria-hidden className={cn(pageRowsClass, headed && TILES_HEAD_ROOM)}>
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex h-9 items-center gap-2.5 px-3">
           <div className="skeleton size-5 rounded-mark" />

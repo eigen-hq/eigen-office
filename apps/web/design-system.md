@@ -167,7 +167,10 @@ The side bar is rows of **40px** (the user, 2026-12-18): everything in it is one
 fold button with the search, each place, area and chat, a free row between groups, the foot. What
 stands in a row is 36px (`h-9`, as fields, buttons and `SegmentedControl`), 4px between (`gap-1`,
 also `Tree`'s) – no other gaps. A row holds a heading (`text-display`) or two small lines. The page's
-head takes the same rows: title on the app's, path on the fold button's, toolbar on „Aktuell“.
+head takes the same rows: title on the app's, path on the fold button's, toolbar on „Aktuell“ (its
+field, choices and search 36 high, the page's field too). Under it every page's list keeps them: a
+header (`ListHeader`, 4px under it) and rows (`pageRowsClass`) on the next, a two-line row two rows
+high (76); tiles leave the header's row free (`TILES_HEAD_ROOM`, 40).
 Edges: 10px from the window at top, left and right; 20px from the side bar to the page.
 
 ## 5. Radius

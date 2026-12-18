@@ -54,9 +54,11 @@ const fromKey = (key: Key) => String(key).slice(1);
 function listClasses(bare: boolean | 'pill', fill: boolean, className: string | undefined) {
   return cn(
     bare
-      ? // Its segments' height, not the list's 32px (shadcn sets that on horizontal tabs).
+      ? // Its segments' height, not the list's 36px.
         'h-auto justify-start gap-1 rounded-none bg-transparent p-0 group-data-horizontal/tabs:h-auto'
-      : 'scrollbar-none h-8 max-w-full min-w-0 justify-start overflow-x-auto',
+      : // 36px as everything standing in one of the side bar's rows (design-system.md, „Rows and
+        // edges“), not shadcn's 32.
+        'scrollbar-none h-9 max-w-full min-w-0 justify-start overflow-x-auto group-data-horizontal/tabs:h-9',
     fill ? 'w-full' : 'w-fit',
     className,
   );

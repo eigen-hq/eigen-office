@@ -979,11 +979,11 @@ function Group({
     setTyping(true);
   };
   return (
-    // Its rows 2px apart, as the side bar's – each level with one of the bar's.
+    // Its rows 4px apart, as the side bar's – each level with one of the bar's.
     <section
       className={cn(
         'flex flex-col',
-        tiles ? 'gap-2' : 'gap-0.5',
+        tiles ? 'gap-2' : 'gap-1',
         tiles && nested && 'col-span-full',
       )}
     >
