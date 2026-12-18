@@ -22,7 +22,8 @@ export function AppModelsOverview() {
     <ul aria-label="Apps mit eigenen Modellen" className="grid gap-2 sm:grid-cols-2">
       {APPS.map(({ app, name, models }) => (
         <li key={app} className="min-w-0">
-          <Item variant="muted" className="h-full">
+          {/* Equal heights side by side, its words from the top as in the other card. */}
+          <Item variant="muted" className="h-full items-start">
             <ItemContent>
               <ItemTitle>
                 <AppMark app={app} width={18} />

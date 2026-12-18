@@ -517,7 +517,6 @@ function NameForm({
   return (
     <form
       noValidate
-      className="flex flex-col gap-2 sm:flex-row sm:items-start"
       onSubmit={(event) => {
         event.preventDefault();
         if (!changed) return;
@@ -527,26 +526,18 @@ function NameForm({
         });
       }}
     >
-      <TextField
-        value={name}
-        onChange={setName}
-        isInvalid={!parsed.success}
-        className="min-w-0 flex-1"
-      >
+      <TextField value={name} onChange={setName} isInvalid={!parsed.success}>
         <Label>Name</Label>
-        <Input maxLength={MAX_AI_NAME_LENGTH} placeholder={DEFAULT_AI_NAME} />
+        {/* The field and its button in one row (shadcn's input with a button). */}
+        <div className="flex items-center gap-2">
+          <Input maxLength={MAX_AI_NAME_LENGTH} placeholder={DEFAULT_AI_NAME} />
+          <Button type="submit" isDisabled={!changed} isPending={update.isPending}>
+            {update.isPending && <Spinner data-icon="inline-start" />}
+            Speichern
+          </Button>
+        </div>
         <FieldError>{parsed.success ? null : parsed.error.issues[0]?.message}</FieldError>
       </TextField>
-      <Button
-        type="submit"
-        size="lg"
-        isDisabled={!changed}
-        isPending={update.isPending}
-        className="sm:mt-[22px]"
-      >
-        {update.isPending && <Spinner data-icon="inline-start" />}
-        Speichern
-      </Button>
     </form>
   );
 }

@@ -456,7 +456,7 @@ function PickWorkspace({
   return (
     <div className="flex flex-col gap-2">
       <Autocomplete inputValue={q} onInputChange={setQ}>
-        <div className="flex items-start gap-2">
+        <div className="flex items-end gap-2">
           <TextField className="min-w-0 flex-1">
             <Label>Workspace suchen</Label>
             <Input
@@ -471,7 +471,7 @@ function PickWorkspace({
               }}
             />
           </TextField>
-          <Button size="lg" variant="ghost" onPress={onCancel} className="mt-[22px]">
+          <Button variant="ghost" onPress={onCancel}>
             Abbrechen
           </Button>
         </div>
