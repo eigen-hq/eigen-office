@@ -1,4 +1,10 @@
 import { useMemo, useState } from 'react';
+import {
+  Autocomplete,
+  FieldInputContext,
+  Provider,
+  SelectableCollectionContext,
+} from 'react-aria-components';
 import type { CloudNode, CloudPerson, CloudShare, CloudShareRole } from '@slider/shared';
 import {
   useCloudHome,
@@ -33,8 +39,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { PopoverInline, PopoverScope } from '@/components/ui/popover';
-import { usePopover } from '@/hooks/use-popover';
+import { PopoverInline } from '@/components/ui/popover';
+import { ListBox, ListBoxItem } from '@/components/ui/list-box';
+import { TextField } from '@/components/ui/text-field';
 import { UserAvatar } from '@/components/user-avatar';
 
 const ROLES = [
@@ -79,14 +86,9 @@ export function ShareDialog({
   const [query, setQuery] = useState('');
   const [role, setRole] = useState<CloudShareRole>('view');
   const [shownLink, setShownLink] = useState(false);
-  const {
-    open: pickerOpen,
-    setOpen: setPickerOpen,
-    close: closePicker,
-    wrapperRef: pickerRef,
-    panelId: pickerId,
-    popover: picker,
-  } = usePopover({ returnFocus: false, loopFocus: false, autoFocus: false });
+  // The names under the field: shown while it has the focus, gone on Escape or a pick.
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const closePicker = () => setPickerOpen(false);
 
   const shares = detail.data?.shares ?? [];
   const link = shares.find((share) => share.kind === 'link') ?? null;
@@ -180,78 +182,107 @@ export function ShareDialog({
       </DialogHeader>
       <div className="flex flex-col gap-5">
         {/* A person and what they may do. */}
-        {/* The field keeps the focus; Escape or a press beside it closes the names first. */}
-        <PopoverScope popover={{ ...picker, isOpen: pickerOpen && candidates.length > 0 }}>
-          <div ref={pickerRef} className="relative">
-            <InputGroup>
-              <InputGroupAddon>
-                <Icon name="personAdd" size={16} />
-              </InputGroupAddon>
-              <InputGroupInput
-                aria-label="Person aus dem Workspace"
-                placeholder="Name oder E-Mail"
-                autoFocus
-                autoComplete="off"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setPickerOpen(true);
-                }}
-                onFocus={() => setPickerOpen(true)}
-                onKeyDown={(event) => {
-                  const first = candidates[0];
-                  // Only for a name typed: Enter in the empty field shares with nobody.
-                  if (event.key === 'Enter' && first && query.trim()) {
-                    event.preventDefault();
-                    share(first);
-                  }
-                }}
-              />
-              <InputGroupAddon align="inline-end">
-                <Select
-                  aria-label="Was die Person darf"
-                  value={role}
-                  onChange={(key) => setRole(key as typeof role)}
-                >
-                  <SelectTrigger size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {ROLES.map((option) => (
-                        <SelectItem key={option.value} id={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </InputGroupAddon>
-            </InputGroup>
+        {/* React Aria's Autocomplete around the field and its names (as `PeoplePicker`): ↑ ↓ move
+          the pick while the focus stays in the field, ↵ takes it; Escape or leaving the field
+          closes the names first. */}
+        <div className="relative">
+          <Autocomplete
+            inputValue={query}
+            onInputChange={(text) => {
+              setQuery(text);
+              setPickerOpen(true);
+            }}
+          >
+            <TextField aria-label="Person aus dem Workspace">
+              <InputGroup>
+                <InputGroupAddon>
+                  <Icon name="personAdd" size={16} />
+                </InputGroupAddon>
+                <InputGroupInput
+                  placeholder="Name oder E-Mail"
+                  autoFocus
+                  autoComplete="off"
+                  onFocus={() => setPickerOpen(true)}
+                  // Only when the focus leaves it: a name moved to (↑ ↓, hover) blurs it virtually.
+                  onBlur={(event) => {
+                    if (event.currentTarget.ownerDocument.activeElement !== event.currentTarget)
+                      closePicker();
+                  }}
+                  onKeyDownCapture={(event) => {
+                    if (event.key === 'Escape' && pickerOpen && candidates.length > 0) {
+                      // The names go; the dialog stays.
+                      event.preventDefault();
+                      event.stopPropagation();
+                      closePicker();
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    // Moved to one (↑ ↓, or typed): the Autocomplete took it already.
+                    if (event.key !== 'Enter' || event.defaultPrevented) return;
+                    const first = candidates[0];
+                    // Only for a name typed: Enter in the empty field shares with nobody.
+                    if (first && query.trim()) {
+                      event.preventDefault();
+                      share(first);
+                    }
+                  }}
+                />
+                <InputGroupAddon align="inline-end">
+                  {/* Not one of the Autocomplete's: its list is its own. */}
+                  <Provider
+                    values={[
+                      [FieldInputContext, null],
+                      [SelectableCollectionContext, null],
+                    ]}
+                  >
+                    <Select
+                      aria-label="Was die Person darf"
+                      value={role}
+                      onChange={(key) => setRole(key as typeof role)}
+                    >
+                      <SelectTrigger size="sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {ROLES.map((option) => (
+                            <SelectItem key={option.value} id={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Provider>
+                </InputGroupAddon>
+              </InputGroup>
+            </TextField>
             {pickerOpen && candidates.length > 0 && (
-              <PopoverInline id={pickerId} className="absolute top-full left-0 mt-1 w-full p-1">
-                <ul className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
-                  {candidates.map((person) => (
-                    <li key={person.id}>
-                      <Button
-                        variant="ghost"
-                        size="default"
-                        onPress={() => share(person)}
-                        className="w-full justify-start font-normal"
-                      >
-                        <UserAvatar author={person} size={24} nativeTitle={false} />
-                        <span className="min-w-0 flex-1 truncate">
-                          <span className="truncate">{person.name}</span>
-                          <span className="truncate text-xs text-fg-subtle">{person.email}</span>
-                        </span>
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
+              <PopoverInline className="absolute top-full left-0 mt-1 w-full p-1">
+                <ListBox
+                  aria-label="Personen"
+                  items={candidates}
+                  shouldFocusOnHover
+                  onAction={(key) => {
+                    const person = candidates.find((each) => each.id === key);
+                    if (person) share(person);
+                  }}
+                  className="flex max-h-64 flex-col gap-0.5 p-0"
+                >
+                  {(person) => (
+                    <ListBoxItem id={person.id} textValue={person.name} className="h-8 gap-2 px-2">
+                      <UserAvatar author={person} size={24} nativeTitle={false} />
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="truncate">{person.name}</span>
+                        <span className="truncate text-xs text-fg-subtle">{person.email}</span>
+                      </span>
+                    </ListBoxItem>
+                  )}
+                </ListBox>
               </PopoverInline>
             )}
-          </div>
-        </PopoverScope>
+          </Autocomplete>
+        </div>
 
         <section aria-label="Zugriff" className="flex flex-col gap-1">
           <h3 className="pb-1 text-caption font-semibold tracking-wider text-fg-subtle uppercase">
