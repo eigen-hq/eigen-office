@@ -6,7 +6,7 @@
 		# trusted and {client_ip} is the connection's own address. Never trust private ranges here:
 		# Caddy is the edge, and Docker hands IPv6 visitors over from its bridge gateway (172.x, a
 		# private address) – they could then pick any IP via these headers and dodge the rate
-		# limits. See docs/self-hosting.md, "Proxy und Cloudflare".
+		# limits.
 		trusted_proxies static {$TRUSTED_PROXIES}
 		client_ip_headers CF-Connecting-IP X-Forwarded-For
 	}

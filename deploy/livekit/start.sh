@@ -24,7 +24,7 @@ QUIET_FROM="${CERT_RESTART_FROM_HOUR:-2}"
 QUIET_TO="${CERT_RESTART_TO_HOUR:-4}"
 
 if [ -z "$DOMAIN" ]; then
-  echo "CALL_DOMAIN is not set: the call profile needs it in deploy/.env (docs/self-hosting.md)." >&2
+  echo "CALL_DOMAIN is not set: the call profile needs it in deploy/.env (deploy/.env.example)." >&2
   exit 1
 fi
 while [ ! -s "$KEYS" ]; do

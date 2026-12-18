@@ -1,4 +1,4 @@
-# Speech to text for Slider (optional, docs/self-hosting.md → „Sprache zu Text“): Whisper through
+# Speech to text for Slider (optional, SPEECH_URL in .env.example): Whisper through
 # faster-whisper, answering OpenAI's transcription API. Builds on amd64 and arm64.
 FROM python:3.12-slim
 

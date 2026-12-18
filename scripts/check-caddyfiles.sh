@@ -11,7 +11,6 @@
 #                           (website.caddy of eigen-website, mounted by docker-compose.website.yml)
 #                           when that checkout is found: WEBSITE_DIR, or ../eigen-website next to
 #                           this repository
-#   deploy/proxy/Caddyfile  with the templates of deploy/proxy/examples
 # each without Cloudflare (TRUSTED_PROXIES empty, the default) and with the Cloudflare list of
 # deploy/.env.example.
 #
@@ -63,8 +62,6 @@ for trusted in "" "$cloudflare"; do
     adapt "${root}/deploy/Caddyfile" "${root}/deploy/sites" "$trusted" "$website"
     echo "ok   deploy/Caddyfile + eigen-website's website.caddy (${label})"
   fi
-  adapt "${root}/deploy/proxy/Caddyfile" "${root}/deploy/proxy/examples" "$trusted"
-  echo "ok   deploy/proxy/Caddyfile + examples/*.caddy (${label})"
 done
 
 [ -n "$website" ] || echo "skip the website's rules: no eigen-website checkout at ${website_dir}"
