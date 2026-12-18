@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
@@ -67,12 +69,11 @@ const dialogContentVariants = cva(
   {
     variants: {
       // Ours beside shadcn's (`default`): wide enough for a form (`md`), a list of people with
-      // their roles (`lg`), a file beside its talk (`xl`).
+      // their roles (`lg`).
       size: {
         default: 'sm:max-w-sm',
         md: 'sm:max-w-[480px]',
         lg: 'sm:max-w-[540px]',
-        xl: 'sm:max-w-[760px]',
       },
     },
     defaultVariants: { size: 'default' },
