@@ -97,7 +97,7 @@ function CrumbLink({ crumb, to }: { crumb: Crumb; to: string }) {
     <Link
       to={to}
       className={cn(
-        '-mx-1 truncate rounded-control-sm px-1 text-fg-subtle',
+        'truncate rounded-md text-fg-subtle',
         drop.over && 'bg-selected text-fg ring-1 ring-focus',
       )}
       {...drop.handlers}
@@ -648,7 +648,7 @@ export function CloudPage({
             'relative flex flex-col gap-5',
             // Its width at once when a panel comes or goes, while the column eases (`panel.ts`).
             PAGE_KEEPS_WIDTH,
-            fill ? 'h-full min-h-[560px]' : 'min-h-full',
+            fill ? 'h-full min-h-140' : 'min-h-full',
           )}
         >
           {/* The head has the menu's button: a conversation shown in the page (an area's chat,

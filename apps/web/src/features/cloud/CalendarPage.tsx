@@ -361,7 +361,7 @@ export function Component() {
                 data-page-aside={wide || undefined}
                 className={
                   wide
-                    ? 'flex min-h-0 w-[320px] shrink-0 flex-col'
+                    ? 'flex min-h-0 w-80 shrink-0 flex-col'
                     : 'absolute inset-0 z-10 flex min-h-0 flex-col bg-canvas'
                 }
               >
