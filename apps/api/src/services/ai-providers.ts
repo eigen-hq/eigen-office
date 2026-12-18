@@ -387,7 +387,7 @@ async function fetchService(
       const body = JSON.parse(text) as {
         error?:
           { message?: string; code?: string | number; type?: string; status?: string } | string;
-        /** Self-hosted speech to text (deploy/stt, FastAPI). */
+        /** Self-hosted speech to text (a FastAPI Whisper service). */
         detail?: unknown;
       };
       const error = Array.isArray(body) ? body[0]?.error : body.error;

@@ -54,7 +54,7 @@ export const aiProviderSchema = z.enum(AI_PROVIDERS);
 export type AiProvider = z.infer<typeof aiProviderSchema>;
 
 /**
- * Speech to text hosted by the customer (deploy/stt or any Whisper speaking OpenAI's API): its
+ * Speech to text hosted by the customer (any Whisper speaking OpenAI's API): its
  * address and model, a key only where it asks for one – the recordings stay in-house.
  * `SPEECH_URL` in the server's environment is taken over as one of the instance's.
  */

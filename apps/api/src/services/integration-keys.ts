@@ -683,7 +683,7 @@ const ENV_KEYS: {
     },
   },
   {
-    // Speech to text on the server itself (deploy/stt): no key, its address and model.
+    // Speech to text from a Whisper service (`SPEECH_URL`): no key, its address and model.
     setting: 'INTEGRATION_ENV_SPEECH',
     kind: 'speech',
     provider: SERVER_PROVIDER,

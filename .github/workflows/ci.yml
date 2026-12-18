@@ -2,8 +2,8 @@ name: CI
 
 # Every check of the repository: lint, typecheck, build, the Vitest suite (API on PGlite in five
 # groups), e2e, Postgres driver/migrations, the container image built and smoke-tested (amd64 and
-# arm64), Caddyfiles and the secret scan. It runs by hand (Actions → CI → Run workflow) and is
-# called by publish.yml on every release before anything is deployed – a release whose checks fail
+# arm64) and the secret scan. It runs by hand (Actions → CI → Run workflow) and is
+# called by publish.yml on every release before anything goes out – a release whose checks fail
 # goes nowhere. What a release builds and uploads (container image, desktop apps) is release.yml,
 # after these checks.
 #
@@ -140,7 +140,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        # Same major as deploy/docker-compose.yml.
+        # eigen-platform runs Postgres 18 (CloudNativePG); kept at 17 until bumped on purpose.
         image: postgres:17-bookworm
         env:
           POSTGRES_PASSWORD: postgres
@@ -200,17 +200,6 @@ jobs:
             type=gha
           cache-to: type=gha,mode=max,scope=smoke-${{ matrix.arch }}
       - run: scripts/smoke-image.sh slider:smoke
-
-  # The Caddyfiles of deploy/ (built-in and shared Caddy, with the sites shipped for them),
-  # parsed and provisioned by the caddy:2 image Compose runs – with and without Cloudflare.
-  caddy:
-    name: Caddyfiles (caddy adapt)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ inputs.ref }}
-      - run: scripts/check-caddyfiles.sh
 
   secrets:
     name: Secret scan

@@ -25,8 +25,3 @@ e2e/.shots/
 e2e/.live-data/
 e2e/.live-results/
 apps/web/live-parity/
-# Company fonts of a server install (deploy/docker-compose.yml mounts them).
-deploy/fonts/
-# Whisper model of a local deploy/stt run (WHISPER_MODELS=./models).
-deploy/stt/models/
-deploy/stt/__pycache__/

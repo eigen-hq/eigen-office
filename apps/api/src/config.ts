@@ -102,7 +102,7 @@ export interface Config {
    * `CALL_TURN_SECRET`: coturn's `static-auth-secret` (`use-auth-secret`) – then each one who
    * joins a call gets their own TURN password for a few hours, instead of the list's static one.
    * `sfu`: a LiveKit server that forwards the calls' sound and pictures (`LIVEKIT_URL`, or
-   * `wss://<CALL_DOMAIN>` for the one in deploy/docker-compose.yml) – then a call holds up to
+   * `wss://<CALL_DOMAIN>`) – then a call holds up to
    * `MAX_SFU_CALL_PEERS` and the mesh above is not used. `null`: the mesh, up to 8 people.
    * Absent in tests that don't care.
    */
@@ -171,7 +171,7 @@ export interface Config {
   rspamdPassword?: string | null;
   rspamdControllerUrl?: string | null;
   /**
-   * Speech to text on the server itself (deploy/stt); `null` (or absent) until SPEECH_URL is set.
+   * Speech to text from a Whisper service (`SPEECH_URL`); `null` (or absent) until SPEECH_URL is set.
    * Taken over once as a self-hosted key of the instance (`integration-keys`).
    */
   speech?: SpeechServerConfig | null;
@@ -418,8 +418,8 @@ const envSchema = z.object({
   AI_ALLOW_INTERNAL_URLS: booleanEnv.optional(),
   CALL_ICE_SERVERS: z.string().optional(),
   CALL_TURN_SECRET: z.string().min(16).optional(),
-  // LiveKit for calls of many (`sfuFrom`): its address for the browsers, or the call domain of
-  // deploy/docker-compose.yml; its room API; its key pair (else generated into the data volume).
+  // LiveKit for calls of many (`sfuFrom`): its address for the browsers, or `CALL_DOMAIN`;
+  // its room API; its key pair (else generated into the data volume).
   LIVEKIT_URL: z
     .url()
     .regex(/^wss?:\/\//, 'LIVEKIT_URL beginnt mit wss:// (oder ws:// lokal).')
@@ -500,7 +500,7 @@ export function loadConfig(
     // Login cookies are `Secure` in production; a browser drops them on a plain-http address,
     // so nobody could ever sign in – and nothing else would say why.
     throw new Error(
-      `OFFICE_URL must start with https:// in production (got ${webOrigin}): login cookies are Secure and browsers drop them on http://. Put ${PRODUCT_NAME} behind HTTPS, e.g. with the Caddy setup in deploy/.`,
+      `OFFICE_URL must start with https:// in production (got ${webOrigin}): login cookies are Secure and browsers drop them on http://. Put ${PRODUCT_NAME} behind HTTPS.`,
     );
   }
   let secret = parsed.OFFICE_SECRET;
@@ -709,13 +709,12 @@ function loadOrCreateSecret(dataDir: string): string {
 
 /** The key pair of `livekit-server --dev` – for a LiveKit on this computer only. */
 const LIVEKIT_DEV_KEYS = { apiKey: 'devkey', apiSecret: 'secret' };
-/** Where the generated LiveKit key pair lives; deploy/docker-compose.yml hands it to LiveKit. */
+/** Where the generated LiveKit key pair lives, for a LiveKit that reads it from the data folder. */
 const LIVEKIT_KEY_FILE = path.join('livekit', 'keys.yaml');
 
 /**
  * The LiveKit server of the calls, if there is one: `LIVEKIT_URL`, else `wss://<CALL_DOMAIN>`
- * (deploy/docker-compose.yml's own, its room API then at `http://livekit:7880` on the Compose
- * network). Its key pair comes from `LIVEKIT_API_KEY`/`LIVEKIT_API_SECRET` (required with
+ * (its room API then at `http://livekit:7880`). Its key pair comes from `LIVEKIT_API_KEY`/`LIVEKIT_API_SECRET` (required with
  * `LIVEKIT_URL` in production), else – for the bundled one in production – it is generated on the first start into `<dataDir>/livekit/keys.yaml`, the file LiveKit reads
  * (`--key-file`), so nobody has to make one.
  */

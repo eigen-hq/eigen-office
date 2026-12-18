@@ -6,7 +6,7 @@ import type { AppDeps } from '../deps';
 import { headerFields } from '../mail/dkim';
 
 /**
- * The instance's spam filter (Rspamd, `deploy/rspamd`, `RSPAMD_URL`): it checks what the
+ * The instance's spam filter (Rspamd, `RSPAMD_URL`): it checks what the
  * mailboxes bring and learns – instance-wide, Bayes in Redis – only from what people decide (the
  * menu's „Als Spam markieren“/„Kein Spam“, their rules), never from the AI or itself.
  */

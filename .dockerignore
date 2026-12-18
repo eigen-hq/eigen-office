@@ -20,9 +20,6 @@
 .env
 .env.*
 !.env.example
-deploy/.env
-deploy/**/.env
-deploy/**/data
 docs
 packages/*/samples
 packages/*/test

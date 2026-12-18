@@ -124,7 +124,7 @@ export function KeyForm({
           <FieldDescription>
             {address === 'required'
               ? selfHosted
-                ? 'Bis vor „/audio/transcriptions“ – z. B. der Whisper-Dienst aus deploy/stt. Die Aufnahmen verlassen euer Netz nicht.'
+                ? 'Bis vor „/audio/transcriptions“ – z. B. ein eigener Whisper-Dienst. Die Aufnahmen verlassen euer Netz nicht.'
                 : isSpeechKind(kind)
                   ? 'Bis vor „/audio/transcriptions“ – ein Dienst mit OpenAI-kompatibler Schnittstelle.'
                   : kind === 'images'

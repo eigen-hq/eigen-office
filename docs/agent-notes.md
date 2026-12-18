@@ -61,7 +61,9 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   founding workspaces, invites and joining (link, domain), more accounts per browser, deleting or
   blocking accounts, data requests, the sweep of unused accounts; env `SIGNUP`, `SIGNUP_DOMAINS`,
   `DELETE_UNUSED`, `INVITE_RATE_LIMIT`, `MS_*`, `GOOGLE_*`, `GOOGLE_MAILBOXES`; `docs/self-hosting.md`,
-  `deploy/proxy`, `docker-compose.shared-proxy.yml` and `docker-compose.image.yml`. Stays: IMAP/SMTP
+  `deploy/proxy`, `docker-compose.shared-proxy.yml` and `docker-compose.image.yml`; then the whole
+  server chain of our own (deploy.yml, `deploy/`: compose, Caddy, LiveKit, Rspamd, Whisper, website –
+  in git history before its deletion). Stays: IMAP/SMTP
   with password, the cell's mailboxes (`CELL_MAIL_*`), CalDAV/ICS, the desktop app.
 - Accounts, admins, how long a sign-in lasts and who exists belong to the platform's OIDC
   provider (Keycloak realm `cell`, admin group `cell-admins`); what the platform brings is not
@@ -250,10 +252,8 @@ a scratch clone) plus Office's tests.
 - Environment variables are `OFFICE_…` (the product is Eigen Office) – never add a new `SLIDER_…`
   one, in code, compose, Caddy, scripts, workflows or GitHub variables. The names up to 0.1.3
   (`SLIDER_X`) still count as `OFFICE_X`: `apps/api/src/env-names.ts` (server and supervisor,
-  first thing), compose `${OFFICE_X:-${SLIDER_X}}`, `deploy.yml` writes the secret's keys as
-  `OFFICE_…`. „Slider“ stays only in old code names and stored ids (`SLIDER_TEMPLATE_PREFIX`,
-  `slider:` ids, `slider_at_` tokens, `slider.*` browser keys) and the compose project, volumes
-  and Postgres user `slider` – renaming those starts production on empty volumes.
+  first thing). „Slider“ stays only in old code names and stored ids (`SLIDER_TEMPLATE_PREFIX`,
+  `slider:` ids, `slider_at_` tokens, `slider.*` browser keys).
 - Names people read come from `packages/shared/src/brand.ts` (2026-12-15, the user's call):
   `BRAND_NAME` „Eigen“, `PRODUCT_NAME` „Eigen Office“, `PRODUCT_COMPOUND` for compounds
   („Eigen-Office-Server“), `PLATFORM_NAME` „Eigen-Plattform“ – where keys, models, logins and
@@ -556,9 +556,9 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 
 ## Local services (dev)
 
-- Whisper (faster-whisper large-v3-turbo) from `deploy/stt` via the uvx command in `.env.example`,
-  port 7002, `WHISPER_MODELS=./models` (~1.6 GB, gitignored). No Docker on the
-  dev Mac. Transcripts stuck „pending“ → check 7002 listens.
+- Whisper: any OpenAI-compatible one at `SPEECH_URL` (our own `deploy/stt` FastAPI server went
+  with the server chain, 2026-12-18; in git history). No Docker on the dev Mac. Transcripts stuck
+  „pending“ → check the address listens.
 - `SPEECH_URL`/`SPEECH_MODEL` are taken over once as an instance key (provider `self-hosted`);
   instance self-hosted keys may use internal addresses without `AI_ALLOW_INTERNAL_URLS`.
 - Never print values from `.env`. Scratch scripts take keys from the main checkout's `.env`.
@@ -2104,8 +2104,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`ruleActions`, 1:1 rows and the open mail – a group row has no single sender), listed under
   „Postfächer“ (`MailRules.tsx`), exported as `mail-regeln.json`. `orgDomain` lives in
   `@slider/shared` now (web names the domain as the server keeps it).
-- Own spam filter (Rspamd, compose profile `spam`: `rspamd` + `rspamd-redis` + `rspamd-dns`,
-  config in `deploy/rspamd/local.d`; `services/mail-filter.ts`): `filterCheck` posts the raw mail to
+- Own spam filter (Rspamd at `RSPAMD_URL`, `services/mail-filter.ts`; our compose stack with its
+  config went 2026-12-18 – on the platform Stalwart filters the cell's mailboxes): `filterCheck` posts the raw mail to
   `/checkv2` with `From` (Return-Path), `Rcpt` and `IP`/`Helo` from `senderHop` – only the
   provider's own `Received` run from the top down to the first outside server, and a
   `Received-SPF client-ip` / `Authentication-Results` „sender IP is“ above it (fields below are
@@ -2115,8 +2115,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `RSPAMD_PASSWORD`, background, 208 = learned before) only from `markMailSpam` and a new rule's
   placed threads – never the AI or the filter. Rspamd must use `rspamd-dns`: Spamhaus answers no
   public resolver (checked: stopping it drops `DBL_SPAM`). The raw mail is not kept, learning sends
-  it rebuilt by MailComposer. Locally: colima + standalone `docker-compose` (the `docker compose`
-  plugin is missing).
+  it rebuilt by MailComposer.
 - Mail as it looks (HTML, migration 0151, `services/mail-html.ts`, `MailHtml.tsx`): a mail's
   HTML part is sanitized with `sanitize-html` (pinned 2.18.1; allowlist – no script, handlers,
   form/input, iframe/object/embed, svg, base, meta, link; links only http(s)/mailto/tel, made
@@ -2736,8 +2735,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   `DATA_DIR/livekit/keys.yaml` (`slider<hex>: <secret>`, 0600) with `CALL_DOMAIN` (production),
   else dev's `devkey`/`secret` with a warning. API address: `LIVEKIT_API_URL`, else LIVEKIT_URL's
   http(s), else `http://livekit:7880`. CSP: `sfuOrigins` puts its wss + https origin into the
-  page's `connect-src`. Deploy: compose profile `call`, `deploy/livekit/start.sh` (keys from
-  Slider's volume, TURN/TLS with Caddy's certificate – restart at once when it first appears, a renewed one only 2–4 h UTC: LiveKit's SIGTERM drains, taking no new rooms until every call in it ends).
+  page's `connect-src`.
 - Many people (`CallDock`): small view with more than 4 tiles = the speaker (`useSpokeAt`, last
   spoke wins, the agent too) + a chip „{n} im Anruf“ that enlarges; large = a grid up to 4 × 4,
   first page self + those who spoke last (kept in join order), the rest paged („Vorherige /
@@ -3124,12 +3122,9 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   it is eigen-hq/eigen-website (locally `~/Developer/eigen-website`), with its own image,
   `deploy/website/` and `deploy-website.yml`; older notes here that say `apps/site` mean it.
   It renders a snapshot of a few app components (`src/app/` there), so changes to the app's
-  look no longer reach it. Still in this repo: the stack's side (`deploy/docker-compose.website.yml`,
-  `WEBSITE_DOMAIN`/`WEBSITE_DIR` in deploy/.env – Caddy mounts the site's `website.caddy` from
-  that checkout at `/opt/slider-site`) and the API routes the site calls (`/api/contact`,
+  look no longer reach it. Still in this repo: the API routes the site calls (`/api/contact`,
   `/api/site-live`, `packages/shared/src/site-live.ts`; the site keeps a copy of that file –
-  change both). `deploy.sh` no longer builds the site's image: it stops while it is missing.
-  The site needs a domain of its own (`WEBSITE_DOMAIN`) before it is served again.
+  change both).
 
 ## Desktop app (`desktop/`)
 
@@ -3270,26 +3265,15 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
   native shells around the web app, `mobile/ios` (SwiftUI) and `mobile/android` (Kotlin), not yet
   in any release workflow (no Capacitor/React Native/Expo project). The Mac stays Apple
   Silicon only, for every app (Desktop, Cloud, Sender): no Intel build is to come back.
-- The release chain (2026-11-29): a published GitHub release → publish.yml („Publish“, the full
-  ci.yml on its tag) → on success, by `workflow_run`: release.yml (image and desktop apps), whose
-  job `deploy` calls deploy.yml (`workflow_call`) once `image-tags` is done (not when Release is
-  run again by hand: an older tag would take the server back) – the server pulls
-  `ghcr.io/eigen-hq/eigen-office:<version>` (`OFFICE_IMAGE` in deploy/.env, written by deploy.yml)
-  instead of building: each release built on the server had filled the build cache (12 GB beside
-  32 GB used, 2026-11-29). The package is private, so deploy.sh logs in for that one pull with the
-  run's token (stdin, a throwaway `DOCKER_CONFIG`), then drops every other tag of the image and
-  the old `slider:local`. Without `OFFICE_IMAGE` (an old tag) Slider is built as before. The website (deploy-website.yml) is built in CI too, for the server's
-  platform (arm64), and handed to `deploy-website.sh --load` as a `docker save` on stdin. Still
-  built on the server: speech to text (once, its image holds the model), the spam filter's small
-  resolver. release.yml runs on main's workflow files with `TAG` from
+- The release chain: a published GitHub release → publish.yml („Publish“, the full ci.yml on its
+  tag) → on success, by `workflow_run`: release.yml (image and desktop apps). No server of ours
+  runs it any more (2026-12-18, the user's call: deploy.yml and `deploy/` deleted); eigen-platform
+  pulls the image by `cell.yaml`. release.yml runs on main's workflow files with `TAG` from
   `workflow_run.head_branch` (GITHUB_REF_NAME is main there); the release event itself reads the
   tag's. Container image: release.yml builds each platform on its own runner (ubuntu-24.04,
   ubuntu-24.04-arm – the tag's smoke caches are out of main's reach), pushes by digest and tags
   `ghcr.io/eigen-hq/eigen-office:<version>`, `:<major.minor>`, `:latest`. GHCR makes the package
-  private on its first push – set it public once by hand. Since 2026-12-18 (platform only) the
-  server's `DEPLOY_ENV` needs the platform's `OIDC_MANAGED`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`,
-  `OIDC_CLIENT_SECRET`, `OIDC_ADMIN_GROUP`, else the release does not start there; a cell pulls
-  the image by `cell.yaml`.
+  private on its first push – set it public once by hand.
 - Linux: system window frame with the menu bar hidden (Alt shows it, „Datei“ in place of the app
   menu). `eigen-office://` links arrive as an argument (first start or `second-instance`), not
   `open-url`; the .desktop file registers `x-scheme-handler/slider`. electron-updater updates
