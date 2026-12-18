@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AuthProviders, LoginProvider } from '@slider/shared';
-import { Divider, Notice } from '@/ui';
+import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
@@ -21,6 +21,7 @@ import { PRODUCT_COMPOUND } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 const PROVIDER_ORDER: LoginProvider['id'][] = ['microsoft', 'google', 'oidc'];
 
@@ -50,10 +51,14 @@ export function LoginOptions({ config, returnTo }: { config: AuthProviders; retu
     // Passkeys keep working without any provider.
     return (
       <div className="flex w-full flex-col gap-3">
-        <Notice tone="warning" variant="plain" title="Anmeldung nicht eingerichtet">
-          Für diese {PRODUCT_COMPOUND}-Instanz ist keine Anmeldung über Microsoft, Google oder SSO
-          eingerichtet. Das richtet die Plattform ein, auf der sie läuft.
-        </Notice>
+        <Alert variant="warning">
+          <Icon name="warning" />
+          <AlertTitle>Anmeldung nicht eingerichtet</AlertTitle>
+          <AlertDescription>
+            Für diese {PRODUCT_COMPOUND}-Instanz ist keine Anmeldung über Microsoft, Google oder SSO
+            eingerichtet. Das richtet die Plattform ein, auf der sie läuft.
+          </AlertDescription>
+        </Alert>
         {passkeys && <PasskeyButton returnTo={returnTo} />}
       </div>
     );
@@ -75,7 +80,17 @@ export function LoginOptions({ config, returnTo }: { config: AuthProviders; retu
         </div>
       )}
       {!config.emailLogin && email}
-      {hasButtons && (config.emailLogin || passkeys) && <Divider label="oder" className="my-1" />}
+      {hasButtons && (config.emailLogin || passkeys) && (
+        <p className="flex items-center gap-3 text-xs text-muted-foreground my-1">
+          <span aria-hidden className="contents">
+            <Separator elementType="span" className="h-px w-auto flex-1" />
+          </span>
+          oder
+          <span aria-hidden className="contents">
+            <Separator elementType="span" className="h-px w-auto flex-1" />
+          </span>
+        </p>
+      )}
       {config.emailLogin && email}
       {passkeys && <PasskeyButton returnTo={returnTo} />}
     </div>

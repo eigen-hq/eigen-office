@@ -6,7 +6,6 @@ import { useCloudList } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { routes } from '@/lib/routes';
-import { LoadingState } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { areaTrail } from '../lib/areas';
 import { isHomePage, useCreatePage, type NewPage } from '../lib/pages';
@@ -15,6 +14,7 @@ import { AreaViews } from './AreaViews';
 import { CloudPage, type Crumb } from './CloudPage';
 import { PageRow } from './PageRow';
 import { PageScreen } from './PageScreen';
+import { LoadingState } from '@/components/loading-state';
 
 /*
  * A place's Startseite – an area's, the workspace's (its own area's), one's own: the page

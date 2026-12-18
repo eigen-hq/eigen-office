@@ -1,8 +1,8 @@
 import { useMe, useOtherAccounts } from '@/lib/api';
-import { Avatar } from '@/ui';
 import { useAccountSwitch } from '../hooks/useAccountSwitch';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
+import { UserAvatar } from '@/components/user-avatar';
 
 /**
  * Where the account in use gets no further (no access, an invitation for someone else): the other
@@ -36,7 +36,7 @@ export function OtherAccounts({
           onPress={() => accounts.switchTo(other.user.id, to)}
           className="w-full"
         >
-          <Avatar author={{ ...other.user, type: 'owner' }} size={20} nativeTitle={false} />
+          <UserAvatar author={{ ...other.user, type: 'owner' }} size={20} nativeTitle={false} />
           <span className="min-w-0 truncate">{label(other.user.email)}</span>
         </Button>
       ))}

@@ -26,7 +26,6 @@ import {
 import { desktopBridge } from '@/lib/desktop-bridge';
 import { useOnPageRestore } from '@/lib/page-restore';
 import { routes } from '@/lib/routes';
-import { Badge, EmptyState, ListRow, RowList } from '@/ui';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
@@ -38,6 +37,23 @@ import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { Badge } from '@/components/ui/badge';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+} from '@/components/ui/empty';
+import {
+  ItemGroup,
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemMedia,
+  ItemDescription,
+  ItemActions,
+} from '@/components/ui/item';
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
@@ -428,14 +444,18 @@ export function CalendarAccounts() {
   return (
     <div className="flex flex-col gap-6">
       {accounts.length === 0 && off.length === 0 ? (
-        <EmptyState
-          title="Noch kein Konto"
-          message={
-            providers.length > 0
-              ? `Verbinde deinen Kalender bei ${providers.map((one) => MAIL_OAUTH_LABELS[one]).join(' oder ')} – oder füge in Post ein Postfach hinzu, seine Kalender kommen mit.`
-              : 'Füge in Post ein Postfach hinzu – seine Kalender kommen mit.'
-          }
-          action={
+        <Empty className="py-20">
+          <EmptyHeader>
+            <EmptyTitle role="heading" aria-level={2}>
+              Noch kein Konto
+            </EmptyTitle>
+            <EmptyDescription>
+              {providers.length > 0
+                ? `Verbinde deinen Kalender bei ${providers.map((one) => MAIL_OAUTH_LABELS[one]).join(' oder ')} – oder füge in Post ein Postfach hinzu, seine Kalender kommen mit.`
+                : 'Füge in Post ein Postfach hinzu – seine Kalender kommen mit.'}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
             <div className="flex flex-wrap justify-center gap-2">
               {providers.map((provider) => (
                 <Button
@@ -455,62 +475,76 @@ export function CalendarAccounts() {
                 Postfach hinzufügen
               </LinkButton>
             </div>
-          }
-        />
+          </EmptyContent>
+        </Empty>
       ) : (
         <>
-          <RowList variant="hover" aria-label="Konten">
+          <ItemGroup aria-label="Konten">
             {accounts.map((account) => (
-              <ListRow
+              <Item
                 key={account.id}
-                variant="hover"
-                padding="wide"
-                leading={<ProviderMark signIn={account.signIn} />}
-                title={
-                  renaming === account.id ? (
-                    <AccountNameInput account={account} onDone={() => setRenaming(null)} />
-                  ) : (
-                    account.name
-                  )
-                }
-                badge={
-                  account.signedOut ? (
-                    <Badge tone="warning">Neu anmelden</Badge>
-                  ) : account.readOnly ? (
-                    <Badge>Nur ansehen</Badge>
-                  ) : null
-                }
-                subtitle={stateLine(account, signIns)}
-                subtitleTitle={stateLine(account, signIns)}
+                role="listitem"
+                size="sm"
                 onContextMenu={(event) => {
                   if (event.shiftKey || renaming === account.id) return;
                   event.preventDefault();
                   setMenu({ account, at: { x: event.clientX, y: event.clientY } });
                 }}
-                trailing={
+                className="flex-nowrap"
+              >
+                <ItemMedia>
+                  <ProviderMark signIn={account.signIn} />
+                </ItemMedia>
+                <ItemContent className="min-w-0 gap-0">
+                  <ItemTitle className="max-w-full min-w-0">
+                    <span className="truncate">
+                      {renaming === account.id ? (
+                        <AccountNameInput account={account} onDone={() => setRenaming(null)} />
+                      ) : (
+                        account.name
+                      )}
+                    </span>
+                    {account.signedOut ? (
+                      <Badge variant="warning">Neu anmelden</Badge>
+                    ) : account.readOnly ? (
+                      <Badge variant="secondary">Nur ansehen</Badge>
+                    ) : null}
+                  </ItemTitle>
+                  <ItemDescription
+                    className="line-clamp-none truncate"
+                    title={stateLine(account, signIns)}
+                  >
+                    {stateLine(account, signIns)}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
                   <ActionMenu
                     label={`Aktionen für ${account.name}`}
                     actions={actionsFor(account)}
                   />
-                }
-              />
+                </ItemActions>
+              </Item>
             ))}
             {off.map((mailbox) => (
-              <ListRow
-                key={mailbox.id}
-                variant="hover"
-                padding="wide"
-                dimmed
-                leading={<ProviderMark signIn={mailbox.signIn} />}
-                title={mailbox.label || mailbox.address}
-                subtitle={[
-                  mailbox.label ? mailbox.address : null,
-                  'Kalender nicht verbunden',
-                  ...alsoOf({ ...mailbox, mailbox: true }, signIns),
-                ]
-                  .filter(Boolean)
-                  .join(' | ')}
-                trailing={
+              <Item key={mailbox.id} role="listitem" size="sm" className="flex-nowrap">
+                <ItemMedia className="opacity-60">
+                  <ProviderMark signIn={mailbox.signIn} />
+                </ItemMedia>
+                <ItemContent className="min-w-0 gap-0">
+                  <ItemTitle className="max-w-full min-w-0 text-muted-foreground">
+                    <span className="truncate">{mailbox.label || mailbox.address}</span>
+                  </ItemTitle>
+                  <ItemDescription className="line-clamp-none truncate">
+                    {[
+                      mailbox.label ? mailbox.address : null,
+                      'Kalender nicht verbunden',
+                      ...alsoOf({ ...mailbox, mailbox: true }, signIns),
+                    ]
+                      .filter(Boolean)
+                      .join(' | ')}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
                   <Button
                     variant="outline"
                     isPending={addCalendars.isPending && addCalendars.variables === mailbox.id}
@@ -522,10 +556,10 @@ export function CalendarAccounts() {
                     )}
                     Verbinden
                   </Button>
-                }
-              />
+                </ItemActions>
+              </Item>
             ))}
-          </RowList>
+          </ItemGroup>
           <p className="flex items-start gap-2 px-2.5 text-body text-fg-muted">
             <Icon name="info" size={16} className="mt-0.5 shrink-0" />
             <span>{addMailboxNote}</span>

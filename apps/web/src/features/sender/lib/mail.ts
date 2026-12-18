@@ -16,7 +16,6 @@ import {
   type SenderAgent,
   type SenderChannel,
 } from '@slider/shared';
-import type { BadgeTone } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { byLatest } from './direct';
 import { pinnedFirst } from './pins';
@@ -161,7 +160,8 @@ type SpamPlaced = Pick<MailThreadSummary, 'spam' | 'spamBy' | 'spamSymbols'>;
 interface SpamMarkLook {
   label: string;
   title: string;
-  tone: BadgeTone;
+  /** The badge's look (`components/ui/badge.tsx`). */
+  variant: 'destructive' | 'secondary' | 'warning';
   icon: IconName;
 }
 
@@ -201,7 +201,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       label: 'Von KI aussortiert',
       title:
         'Kam im Posteingang an – die KI hält sie für Spam oder Phishing. Stimmt das nicht: „Kein Spam“.',
-      tone: 'danger',
+      variant: 'destructive',
       icon: 'report',
     };
   if (thread.spam && thread.spamBy === 'filter') {
@@ -209,7 +209,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
     return {
       label: 'Vom Filter aussortiert',
       title: `Kam im Posteingang an – der Spamfilter hält sie für Spam${why.length ? `: ${why.join(', ')}` : ''}. Stimmt das nicht: „Kein Spam“.`,
-      tone: 'danger',
+      variant: 'destructive',
       icon: 'report',
     };
   }
@@ -218,7 +218,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       label: 'Blockiert',
       title:
         'Du hast den Absender blockiert – seine Mails landen hier. Aufheben im Menü oder unter Postfächer.',
-      tone: 'neutral',
+      variant: 'secondary',
       icon: 'personRemove',
     };
   if (!thread.spam && thread.spamBy === 'ai')
@@ -226,7 +226,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       label: 'Aus Spam geholt',
       title:
         'Dein Postfach hat sie in Spam gelegt – die KI hält sie für in Ordnung. Ist sie doch Spam: „Als Spam markieren“.',
-      tone: 'warning',
+      variant: 'warning',
       icon: 'undo',
     };
   return null;

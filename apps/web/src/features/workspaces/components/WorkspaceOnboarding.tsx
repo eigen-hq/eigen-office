@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router';
 import { appHome, appTitle, useCurrentApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { AppHeader } from '@/shell/AppHeader';
-import { Badge, Divider, IconTile, PageHeader, Section } from '@/ui';
+import { PageHeader } from '@/ui';
+import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useAccount } from '@/features/auth';
@@ -20,6 +21,9 @@ import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { showToast, type ShowToast } from '@/components/ui/sonner';
+import { IconTile } from '@/components/icon-tile';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /**
  * Without a workspace (BER-130): join the company workspace of one's domain (BER-148), or join
@@ -38,14 +42,20 @@ export function WorkspaceOnboarding() {
   const available = invited || domainWorkspace !== null;
 
   const byCode = (
-    <Section
-      density="compact"
-      icon="link"
-      title="Mit Einladungslink beitreten"
-      description="Füge den Einladungslink oder -code ein, den du bekommen hast."
-    >
-      <JoinByCodeForm onJoin={(token) => void navigate(routes.join(token))} />
-    </Section>
+    <Card role="region" aria-label="Mit Einladungslink beitreten" className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+          <Icon name="link" size={20} className="text-muted-foreground" />
+          Mit Einladungslink beitreten
+        </CardTitle>
+        <CardDescription>
+          Füge den Einladungslink oder -code ein, den du bekommen hast.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        <JoinByCodeForm onJoin={(token) => void navigate(routes.join(token))} />
+      </CardContent>
+    </Card>
   );
 
   if (available) {
@@ -66,7 +76,15 @@ export function WorkspaceOnboarding() {
             <InviteCard key={invite.id} invite={invite} onError={showToast} />
           ))}
         </ul>
-        <Divider label="oder" />
+        <p className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span aria-hidden className="contents">
+            <Separator elementType="span" className="h-px w-auto flex-1" />
+          </span>
+          oder
+          <span aria-hidden className="contents">
+            <Separator elementType="span" className="h-px w-auto flex-1" />
+          </span>
+        </p>
         {byCode}
       </Page>
     );
@@ -93,18 +111,30 @@ export function WorkspaceOnboarding() {
         title={`Willkommen an Bord, ${firstName}`}
         subtitle="Starte den Workspace und teile Dateien, Bereiche und Chats mit deinem Team. Eingeladen? Dann steig unten mit dem Link ein."
       />
-      <Section
-        density="compact"
-        icon="add"
-        title="Workspace erstellen"
-        description="Du bist Admin und kannst danach dein Team einladen."
-      >
-        <CreateWorkspaceForm
-          autoFocus
-          onCreated={(workspace) => void navigate(appHome(app, workspace.id).to)}
-        />
-      </Section>
-      <Divider label="oder" />
+      <Card role="region" aria-label="Workspace erstellen" className="scroll-mt-4">
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+            <Icon name="add" size={20} className="text-muted-foreground" />
+            Workspace erstellen
+          </CardTitle>
+          <CardDescription>Du bist Admin und kannst danach dein Team einladen.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-(--card-spacing)">
+          <CreateWorkspaceForm
+            autoFocus
+            onCreated={(workspace) => void navigate(appHome(app, workspace.id).to)}
+          />
+        </CardContent>
+      </Card>
+      <p className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span aria-hidden className="contents">
+          <Separator elementType="span" className="h-px w-auto flex-1" />
+        </span>
+        oder
+        <span aria-hidden className="contents">
+          <Separator elementType="span" className="h-px w-auto flex-1" />
+        </span>
+      </p>
       {byCode}
     </Page>
   );
@@ -139,7 +169,7 @@ function InviteCard({ invite, onError }: { invite: PendingInvite; onError: ShowT
         </IconTile>
       }
       title={invite.workspaceName}
-      badge={<Badge>{ROLE_LABELS[invite.role]}</Badge>}
+      badge={<Badge variant="secondary">{ROLE_LABELS[invite.role]}</Badge>}
       subtitle={inviteDetails(invite)}
       action={
         <Button size="lg" isPending={pending} onPress={join}>

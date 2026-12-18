@@ -3,7 +3,6 @@ import { useAccount } from '@/features/auth';
 import { canPlaceApps, FilesPreferences } from '@/features/cloud';
 import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
-import { Section } from '@/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemeChoice } from './components/AppearanceChoices';
 import { CallVoiceSection } from './components/CallVoiceSection';
@@ -16,6 +15,7 @@ import {
 } from './components/PreferenceSections';
 import { Button } from '@/components/ui/button';
 import { showToast } from '@/components/ui/sonner';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /** The page's sections, in order, for the nav at the side. */
 const NAV = [
@@ -51,41 +51,53 @@ export function Component() {
       back="app"
       nav={NAV}
     >
-      <Section
-        id="darstellung"
-        title="Darstellung"
-        icon="palette"
-        description="Gilt überall, in jeder App."
-      >
-        <div className="flex flex-col divide-y divide-hairline">
-          <div className="pb-3">
-            <ColorPicker color={user.color} onNotify={showToast} />
+      <Card id="darstellung" role="region" aria-label="Darstellung" className="scroll-mt-4">
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+            <Icon name="palette" size={20} className="text-muted-foreground" />
+            Darstellung
+          </CardTitle>
+          <CardDescription>Gilt überall, in jeder App.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-(--card-spacing)">
+          <div className="flex flex-col divide-y divide-hairline">
+            <div className="pb-3">
+              <ColorPicker color={user.color} onNotify={showToast} />
+            </div>
+            <ThemeChoice />
+            <ViewDefaultChoice />
+            <PageAlignChoice />
+            <KeyHintsChoice />
           </div>
-          <ThemeChoice />
-          <ViewDefaultChoice />
-          <PageAlignChoice />
-          <KeyHintsChoice />
-        </div>
-      </Section>
+        </CardContent>
+      </Card>
       <CallVoiceSection onNotify={showToast} />
       <NotifyPreferences />
       <AppsSection />
       <FilesPreferences onNotify={showToast} />
       <MailPreferences />
-      <Section id="version" title="Version" icon="info">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p className="text-sm text-fg">
-            {running ? `Version ${running}` : 'Entwicklungsversion'}
-            {newer && <span className="text-fg-muted"> | Version {newer} ist da</span>}
-          </p>
-          {newer && (
-            <Button onPress={() => window.location.reload()}>
-              <Icon name="refresh" data-icon="inline-start" />
-              Neu laden
-            </Button>
-          )}
-        </div>
-      </Section>
+      <Card id="version" role="region" aria-label="Version" className="scroll-mt-4">
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+            <Icon name="info" size={20} className="text-muted-foreground" />
+            Version
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-(--card-spacing)">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="text-sm text-fg">
+              {running ? `Version ${running}` : 'Entwicklungsversion'}
+              {newer && <span className="text-fg-muted"> | Version {newer} ist da</span>}
+            </p>
+            {newer && (
+              <Button onPress={() => window.location.reload()}>
+                <Icon name="refresh" data-icon="inline-start" />
+                Neu laden
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </SettingsLayout>
   );
 }

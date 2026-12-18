@@ -5,7 +5,7 @@ import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
-import { Avatar, ColumnLabel, ListHeader, SegmentedControl, SelectedMark } from '@/ui';
+import { SegmentedControl, SelectedMark } from '@/ui';
 import {
   GridList,
   GridListItem,
@@ -31,6 +31,8 @@ import { DeskSheet } from './DeskPicture';
 import { Empty } from './Empty';
 import { TILE_CARD_HEIGHT, TILE_GRID, TILES_HEAD_ROOM, type CloudItems } from './FileBrowser';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { UserAvatar } from '@/components/user-avatar';
+import { ColumnLabel, ListHeader } from '@/components/list-header';
 
 /*
  * Agents as a list – on „Agenten“ (one's own, the workspace's) and in an area (its own): the
@@ -174,7 +176,7 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
         </span>
       )}
       <span className="flex w-36 shrink-0 items-center gap-2 text-body text-fg-muted max-lg:hidden">
-        <Avatar author={agent.owner} size={20} nativeTitle={false} />
+        <UserAvatar author={agent.owner} size={20} nativeTitle={false} />
         <span className="truncate">{agent.mine ? 'Du' : agent.owner.name}</span>
       </span>
       <span className="w-24 shrink-0 truncate text-body text-fg-muted max-md:hidden">
@@ -280,7 +282,7 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
         </div>
       </div>
       <div className="mt-auto flex items-center gap-2 text-xs text-fg-muted">
-        <Avatar author={agent.owner} size={20} nativeTitle={false} />
+        <UserAvatar author={agent.owner} size={20} nativeTitle={false} />
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           <span className="shrink-0 truncate">
             {agent.mine ? 'Du' : agent.owner.name} | {formatRelativeTime(agent.updatedAt)}

@@ -1,12 +1,20 @@
 import { useState } from 'react';
 import { useCalendarFeed, useRenewCalendarFeed } from '@/lib/api';
-import { ListRow, RowList } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useCloud } from '../../hooks/useCloud';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
+import {
+  ItemGroup,
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemMedia,
+  ItemDescription,
+  ItemActions,
+} from '@/components/ui/item';
 
 const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
 
@@ -25,19 +33,22 @@ export function CalendarFeed() {
   const description = 'Privat und deine Bereiche in Apple- oder Google-Kalender, dort zum Ansehen.';
   return (
     <>
-      <RowList variant="hover" aria-label="Kalender abonnieren">
-        <ListRow
-          variant="hover"
-          padding="wide"
-          leading={
+      <ItemGroup aria-label="Kalender abonnieren">
+        <Item role="listitem" size="sm" className="flex-nowrap">
+          <ItemMedia>
             <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
               <Icon name="sync" size={18} />
             </span>
-          }
-          title="Kalender abonnieren"
-          subtitle={description}
-          subtitleTitle={description}
-          trailing={
+          </ItemMedia>
+          <ItemContent className="min-w-0 gap-0">
+            <ItemTitle className="max-w-full min-w-0">
+              <span className="truncate">Kalender abonnieren</span>
+            </ItemTitle>
+            <ItemDescription className="line-clamp-none truncate" title={description}>
+              {description}
+            </ItemDescription>
+          </ItemContent>
+          <ItemActions>
             <div className="flex items-center gap-1.5">
               <Button
                 variant="outline"
@@ -67,9 +78,9 @@ export function CalendarFeed() {
                 ]}
               />
             </div>
-          }
-        />
-      </RowList>
+          </ItemActions>
+        </Item>
+      </ItemGroup>
       <p role="status" className="sr-only">
         {state === 'copied' ? 'Link kopiert' : state === 'failed' ? 'Kopieren fehlgeschlagen' : ''}
       </p>

@@ -2,7 +2,7 @@ import type { Author } from '@slider/shared';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { makeProfessionalPicture, useDeletePicture, useMePicture, useSetPicture } from '@/lib/api';
 import { drawCrop, loadPicture } from '@/lib/image-crop';
-import { Avatar, CropPanel } from '@/ui';
+import { CropPanel } from '@/ui';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** Width and height a photo is sent at – the server draws the kept picture smaller still. */
 const PHOTO_SIDE = 1024;
@@ -141,7 +142,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-4">
-        <Avatar author={author} size={64} picture={url} />
+        <UserAvatar author={author} size={64} picture={url} />
         <div className="flex flex-wrap gap-2">
           <FileTrigger
             accept={['image/*']}

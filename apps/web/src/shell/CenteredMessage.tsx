@@ -2,7 +2,14 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { AppLogo } from '@/features/cloud';
 import { appStart, useCurrentApp, type AppId } from '@/lib/apps';
-import { EmptyState } from '@/ui';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+} from '@/components/ui/empty';
 
 /**
  * Full-page message on the dot grid: the logo of the app one is in (back to its start), title,
@@ -25,17 +32,20 @@ export function CenteredMessage({
   const home = appStart(app);
   return (
     <main className="dot-grid flex min-h-full flex-col items-center justify-center p-6">
-      <EmptyState
-        size="lg"
-        illustration={
-          <Link to={home.to} aria-label={home.label} className="hover:opacity-80">
-            <AppLogo app={app} />
-          </Link>
-        }
-        title={title}
-        message={message}
-        action={children}
-      />
+      <Empty className="p-0">
+        <EmptyHeader>
+          <EmptyMedia>
+            <Link to={home.to} aria-label={home.label} className="hover:opacity-80">
+              <AppLogo app={app} />
+            </Link>
+          </EmptyMedia>
+          <EmptyTitle role="heading" aria-level={1} className="text-2xl">
+            {title}
+          </EmptyTitle>
+          <EmptyDescription>{message}</EmptyDescription>
+        </EmptyHeader>
+        {children && <EmptyContent>{children}</EmptyContent>}
+      </Empty>
     </main>
   );
 }

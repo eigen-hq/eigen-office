@@ -1,10 +1,10 @@
 import type { CallState } from '@slider/shared';
-import { Avatar } from '@/ui';
 import { useCalls } from '../CallProvider';
 import { callTitle } from '../lib/names';
 import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** A call that rings here: who calls, from where – „Ablehnen“ or „Annehmen“ (a video call with the camera on, or with sound only). */
 export function IncomingCall({ call }: { call: CallState }) {
@@ -21,7 +21,7 @@ export function IncomingCall({ call }: { call: CallState }) {
       <div className="flex items-center gap-3">
         <span className="relative grid shrink-0 place-items-center">
           <span className="absolute inset-0 rounded-[8px] ring-2 ring-success" aria-hidden />
-          <Avatar author={call.startedBy} size={32} />
+          <UserAvatar author={call.startedBy} size={32} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-body font-medium text-fg">{call.startedBy.name} ruft an</p>

@@ -4,7 +4,6 @@ import { bringsIntoCall, type CallState } from '@slider/shared';
 import { useWorkspaceAgentAvatars } from '@/features/workspaces';
 import { AgentAsks } from '@/features/cloud';
 import { cloudAgentKeys, useCloudAgent, useCloudAgents, useMembers } from '@/lib/api';
-import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useCalls } from '../CallProvider';
@@ -15,6 +14,7 @@ import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** Ticks once a second while shown – the call's clock. */
 function useNow(): number {
@@ -369,7 +369,7 @@ export function CallDock({
         <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-control bg-surface-1 ring-hairline">
           <div className="flex -space-x-2">
             {rung.map((person) => (
-              <Avatar key={person.id} author={person} size={expanded ? 64 : 32} />
+              <UserAvatar key={person.id} author={person} size={expanded ? 64 : 32} />
             ))}
           </div>
           <p className="text-xs text-fg-muted">Klingelt …</p>
@@ -534,7 +534,10 @@ function AddToCall({
         label: member.name,
         key: member.userId,
         icon: (
-          <Avatar author={{ name: member.name, color: member.color, type: 'owner' }} size={20} />
+          <UserAvatar
+            author={{ name: member.name, color: member.color, type: 'owner' }}
+            size={20}
+          />
         ),
         onSelect: () => void client.invite(member.userId),
         disabled: ringing,

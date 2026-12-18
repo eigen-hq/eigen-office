@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { MAX_SENDER_NAME, type AccountAuthor } from '@slider/shared';
 import { useCreateSenderGroup, useOpenSenderDirect } from '@/lib/api';
 import { canCreateDecks } from '@/features/workspaces';
-import { Avatar, SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import type { IconName } from '@/components/icon';
 import { useSender, type ChannelPlace } from '../hooks/useSender';
@@ -17,6 +17,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** A form under the page's choice: what it is says the choice above, nothing more. */
 function Frame({ label, children }: { label: string; children: ReactNode }) {
@@ -79,7 +80,7 @@ function NewDirect() {
                   aria-label={`${person.name} herausnehmen`}
                   className="h-7 gap-1.5 rounded-full pr-2.5 pl-1"
                 >
-                  <Avatar author={person} size={20} nativeTitle={false} />
+                  <UserAvatar author={person} size={20} nativeTitle={false} />
                   {person.name}
                 </Button>
               </li>

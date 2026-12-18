@@ -32,7 +32,6 @@ import { isApplePlatform } from '@/lib/platform';
 import { useKeyHints } from '@/lib/preferences/key-hints';
 import { routes } from '@/lib/routes';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
-import { Avatar, Kbd, ReturnKey, Spinner } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { useDebounced } from '@/hooks/use-debounced';
 import { pageCommands } from '../lib/registry';
@@ -45,6 +44,9 @@ import {
   type PaletteEntry,
 } from '@/components/command-palette';
 import { type MenuAction } from '@/components/action-menu';
+import { UserAvatar } from '@/components/user-avatar';
+import { Kbd, ReturnKey } from '@/components/ui/kbd';
+import { Spinner } from '@/components/ui/spinner';
 
 /*
  * The command panel (⌘K), in every app: what the page one is on can do (its own menus' actions,
@@ -315,7 +317,7 @@ function CommandBody({
   const chatMark = (chat: SenderChannel | SenderAgent) => {
     if ('title' in chat)
       return markSlot(<AgentAvatar id={chat.id} workspaceId={workspace?.id} size={32} />);
-    if (chat.person) return markSlot(<Avatar author={chat.person} size={32} />);
+    if (chat.person) return markSlot(<UserAvatar author={chat.person} size={32} />);
     if (chat.kind === 'group') return <PaletteMark icon="groups" />;
     const area = areas.find((each) => each.id === chat.areaId);
     return area && chat.kind === 'area' ? (
@@ -361,10 +363,10 @@ function CommandBody({
               leading:
                 openDirect.isPending && openDirect.variables === chat.id ? (
                   <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
-                    <Spinner size={18} />
+                    <Spinner className="size-[18px]" />
                   </span>
                 ) : (
-                  markSlot(<Avatar author={chat} size={32} />)
+                  markSlot(<UserAvatar author={chat} size={32} />)
                 ),
               title: <PaletteMarked text={chat.name} query={query} />,
               subtitle: 'Noch kein Chat – ein Klick beginnt ihn',
@@ -531,7 +533,7 @@ function CommandBody({
             group: 'KI',
             leading: order.isPending ? (
               <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
-                <Spinner size={18} />
+                <Spinner className="size-[18px]" />
               </span>
             ) : (
               <PaletteMark icon="autoAwesome" />
@@ -564,7 +566,7 @@ function CommandBody({
       hints={
         mayOrder && order.isPending ? (
           <span className="flex items-center gap-1.5 text-fg-muted">
-            <Spinner size={14} /> Die KI legt los …
+            <Spinner className="size-3.5" /> Die KI legt los …
           </span>
         ) : refused ? (
           // Also a presentation that could not be made of its file.

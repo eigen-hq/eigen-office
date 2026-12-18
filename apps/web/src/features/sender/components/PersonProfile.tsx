@@ -7,12 +7,12 @@ import { usePersonPicture } from '@/lib/people-pictures';
 import { routes } from '@/lib/routes';
 import { AreaDot, AsidePart } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Badge } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { useSender } from '../hooks/useSender';
 import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
 import { Link as TextLink } from '@/components/ui/link';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * The other person of a direct chat, at the top of the column beside it (the user, 2026-12-01 –
@@ -36,7 +36,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
         <Portrait person={person} />
         {profile && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted">
-            <Badge>{ROLE_LABELS[profile.role]}</Badge>
+            <Badge variant="secondary">{ROLE_LABELS[profile.role]}</Badge>
             <span>
               Seit {longDay.format(new Date(profile.joinedAt))} in {ui.workspace.name}
             </span>

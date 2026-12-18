@@ -9,7 +9,6 @@ import { routes } from '@/lib/routes';
 import { ViewSearch } from '@/features/workspaces';
 import { agentFiles, ChatFiles, ChatViews, ProfileButton, useChatView } from '@/features/sender';
 import { AgentCallButton } from '@/features/calls';
-import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -21,6 +20,7 @@ import { useCloud } from './hooks/useCloud';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** The agent's one chat – its id the agent's (the chats of calls in conversations stay there). */
 function Chats({
@@ -55,7 +55,12 @@ function Here({ agent }: { agent: CloudAgentDetail }) {
       {shown.map((person) => (
         <li key={person.id} className="flex">
           <TooltipTrigger decorative>
-            <Avatar author={person} size={28} nativeTitle={false} className="ring-2 ring-canvas" />
+            <UserAvatar
+              author={person}
+              size={28}
+              nativeTitle={false}
+              className="ring-2 ring-canvas"
+            />
             <Tooltip>{person.name}</Tooltip>
           </TooltipTrigger>
         </li>

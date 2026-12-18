@@ -129,7 +129,6 @@ export function SelectionBar({
       ref={rootRef}
       data-selection-bar
       label={label}
-      tone="elevated"
       className={cn('min-h-9', className)}
       {...props}
     >

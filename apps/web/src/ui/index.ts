@@ -1,42 +1,19 @@
 export { AiButton, type AiButtonProps } from '@/components/ai-button';
-export {
-  Avatar,
-  AvatarOverflow,
-  AvatarStack,
-  type AvatarOverflowProps,
-  type AvatarSize,
-} from './Avatar';
-export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { GoogleMark } from '@/components/brand/google-mark';
 export { MicrosoftMark } from '@/components/brand/microsoft-mark';
 export { PasskeyMark } from '@/components/brand/passkey-mark';
 export { cn } from '@/lib/utils';
 export { CropPanel } from './CropPanel';
-export { Divider, type DividerProps } from './Divider';
-export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { FileTrigger, type FileTriggerProps } from '@/components/ui/file-trigger';
-export { GlassPanel, type GlassPanelTone } from './GlassPanel';
 export { AI_ICON, Icon, type IconName } from '@/components/icon';
 export { ICON_SIZE, iconPx, type IconSize, type IconSizeName } from '@/components/icon';
-export { IconTile, type IconTileProps, type IconTileSize } from './IconTile';
-export { Kbd, ReturnKey } from './Kbd';
-export {
-  ListRow,
-  RowList,
-  type ListRowProps,
-  type ListRowVariant,
-  type RowListProps,
-} from './ListRow';
-export { LoadingState, type LoadingStateProps } from './LoadingState';
 export { Logo, LogoMark } from '@/components/logo';
 export { LOGO_ANIMATIONS, type LogoAnimation } from '@/components/logo-animations';
-export { MenuDivider, MenuHeading, MenuItem, type MenuItemProps } from './MenuItem';
+// Only for `features/auth/components/LoginBits.tsx` (someone else's change in progress) – the app
+// composes shadcn's alert (`@/components/ui/alert`); goes with the barrel (batch 8).
 export { Notice, type NoticeProps, type NoticeTone, type NoticeVariant } from './Notice';
 export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { PageStrip } from './PageStrip';
-export { ProgressBar } from './ProgressBar';
-export { Section, type SectionProps } from './Section';
-export { Subsection, type SubsectionProps } from './Subsection';
 export { FilterChip, SegmentedControl, type Segment, type SegmentSize } from './SegmentedControl';
 export { SelectionBar } from './SelectionBar';
 export { SelectedMark, SelectionBox } from './SelectionMarks';
@@ -46,7 +23,6 @@ export {
   selectedRowClass,
 } from '@/lib/selection-classes';
 export { markRadius } from '@/lib/mark-radius';
-export { ColumnLabel, ListHeader, type ColumnSort } from './ListHeader';
 export {
   PAGE_ROW_INSET,
   PLAIN_ROW_INSET,
@@ -54,7 +30,6 @@ export {
   pageRowsClass,
   rowMarkClass,
 } from '@/lib/page-row';
-export { Spinner } from './Spinner';
 // Only for `features/auth/components/LoginBits.tsx` (someone else's change in progress) – the
 // app's links are `@/components/ui/link`; goes with the barrel (batch 8).
 export { BackLink, TextLink, type TextLinkProps } from './TextLink';

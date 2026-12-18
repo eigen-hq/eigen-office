@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { MenuHeading, MenuItem } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
@@ -140,22 +139,38 @@ export function WorkspaceMenu({
         ) : (
           <>
             {/* In a side bar its trigger says what this is: no heading over the list. */}
-            {!row && <MenuHeading>Workspaces</MenuHeading>}
+            {!row && (
+              <p className="px-1.5 py-1 text-xs font-medium text-muted-foreground">Workspaces</p>
+            )}
             {/* In a side bar the workspace's settings at its row's end, as an installation's
                 „Entfernen“ (the user, 2026-12-16) – no longer in the account's panel there. */}
             <div className="group relative">
-              <MenuItem
-                size={row ? 'bar' : 'md'}
-                selected
-                icon={<WorkspaceMark name={current.name} logoUrl={current.logoUrl} />}
-                className={cn(row && 'pr-10')}
-                onClick={close}
-              >
-                <span className="truncate">{current.name}</span>
-                {showHost && (
-                  <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
+              <Button
+                variant="ghost"
+                size={row ? 'lg' : 'default'}
+                aria-current="true"
+                onPress={close}
+                className={cn(
+                  'w-full justify-start font-normal bg-muted',
+                  row && 'gap-2.5',
+                  row && 'pr-10',
                 )}
-              </MenuItem>
+              >
+                <span
+                  className={cn(
+                    'flex shrink-0 items-center justify-center',
+                    row && '-mx-[3px] size-6',
+                  )}
+                >
+                  <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
+                </span>
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="truncate">{current.name}</span>
+                  {showHost && (
+                    <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
+                  )}
+                </span>
+              </Button>
               {row && (
                 <Button
                   aria-label="Workspace-Einstellungen"

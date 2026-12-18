@@ -5,7 +5,7 @@ import { AI_ICON, Icon } from '@/components/icon';
 import { generatedAvatar } from '@/lib/generated-avatar';
 import { usePersonPicture } from '@/lib/people-pictures';
 import {
-  Avatar as ShadcnAvatar,
+  Avatar,
   AvatarFallback,
   AvatarGroup,
   AvatarGroupCount,
@@ -44,13 +44,13 @@ const initials = (name: string) =>
     .join('');
 
 /**
- * UI kit "Avatar": shadcn's avatar (`components/ui/avatar.tsx`) – the person's own picture, else a
+ * A person's avatar on shadcn's avatar (`components/ui/avatar.tsx`) – the person's own picture, else a
  * DiceBear avatar seeded by the name, so everyone has one (authors of imported comments too); its
  * initials if a picture fails. One's own in the header has the person's pastel ring (`ring`). A
  * deleted account shows a plain person icon – no avatar that could still point to who it was
  * (BER-145); the AI its own sign (the sparkles of „KI“) in white on a grey circle.
  */
-export function Avatar({
+export function UserAvatar({
   author,
   size = 24,
   nativeTitle = true,
@@ -62,7 +62,7 @@ export function Avatar({
   const own = usePersonPicture(author.type === 'owner' ? author.id : undefined);
   const src = picture ?? own ?? generatedAvatar(author.name);
   return (
-    <ShadcnAvatar
+    <Avatar
       data-mark=""
       size={shadcnSize(size)}
       className={cn('inline-flex', className)}
@@ -98,7 +98,7 @@ export function Avatar({
         </>
       )}
       {children}
-    </ShadcnAvatar>
+    </Avatar>
   );
 }
 
@@ -112,7 +112,7 @@ interface AvatarStackProps {
 }
 
 /**
- * UI kit "Avatar Stack": shadcn's avatar group – overlapping avatars with a "+n" overflow chip
+ * Several people's avatars on shadcn's avatar group – overlapping avatars with a "+n" overflow chip
  * (n ≥ 2).
  */
 export function AvatarStack({
@@ -136,7 +136,7 @@ export function AvatarStack({
     >
       {visible.map((author) => (
         <StackItem key={author.id} label={author.name} interactive={interactive}>
-          <Avatar
+          <UserAvatar
             author={author}
             size={size}
             nativeTitle={!interactive}

@@ -1,5 +1,5 @@
 import type { Author } from '@slider/shared';
-import { Avatar } from '@/ui';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** „Anna schreibt …“ under the messages – a line that is always there, so nothing jumps. */
 export function TypingLine({ people }: { people: readonly Author[] }) {
@@ -11,7 +11,7 @@ export function TypingLine({ people }: { people: readonly Author[] }) {
     >
       {first && (
         <>
-          <Avatar author={first} size={16} nativeTitle={false} />
+          <UserAvatar author={first} size={16} nativeTitle={false} />
           {more.length === 0
             ? `${first.name} schreibt …`
             : `${first.name} und ${more.length === 1 ? (more[0]?.name ?? '') : `${more.length} weitere`} schreiben …`}

@@ -10,7 +10,6 @@ import {
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { LoadingState } from '@/ui';
 import { Icon } from '@/components/icon';
 import { SuccessorPicker } from './components/SuccessorPicker';
 import { successorsComplete } from './successors';
@@ -20,6 +19,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { InlineButton, Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
+import { LoadingState } from '@/components/loading-state';
 
 /**
  * `/daten/:token` – the link of a data request mail (BER-146) or of a reminder for an unused

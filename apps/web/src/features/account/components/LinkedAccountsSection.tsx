@@ -4,12 +4,23 @@ import type { LinkedMailAccount, LoginIdentity, MailSignIn } from '@slider/share
 import { providerLoginUrl } from '@/features/auth';
 import { useAuthProviders, useIdentities, useLinkedMailAccounts } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { Badge, IconTile, ListRow, RowList, Section } from '@/ui';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { UnlinkDialog } from './AccountSections';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { IconTile } from '@/components/icon-tile';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import {
+  ItemGroup,
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemMedia,
+  ItemDescription,
+  ItemActions,
+} from '@/components/ui/item';
 
 /**
  * „Verknüpfte Konten“ on `/konto`: each address at Microsoft, Google or a mail server once, with
@@ -120,39 +131,52 @@ export function LinkedAccountsSection() {
     ];
   };
   return (
-    <Section
-      title="Verknüpfte Konten"
-      description="Wofür jedes deiner Konten bei Microsoft, Google oder einem Mail-Server hier verknüpft ist."
-    >
-      <RowList>
-        {linked.map((row) => (
-          <ListRow
-            key={row.key}
-            leading={
-              <IconTile tone="inherit">
-                {row.signIn === 'microsoft' ? (
-                  <MicrosoftMark size={18} />
-                ) : row.signIn === 'google' ? (
-                  <GoogleMark size={18} />
-                ) : (
-                  <Icon name="mail" size={20} className="text-fg-muted" />
-                )}
-              </IconTile>
-            }
-            title={row.address}
-            badge={
-              row.mailboxes.some((one) => one.signedOut) ? (
-                <Badge tone="warning">Neu anmelden</Badge>
-              ) : null
-            }
-            subtitle={`${SIGN_IN_LABELS[row.signIn]} | ${usesLine(row, severalWorkspaces)}`}
-            trailing={
-              <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
-            }
-          />
-        ))}
-      </RowList>
-      {unlinking && <UnlinkDialog identity={unlinking} onClose={() => setUnlinking(null)} />}
-    </Section>
+    <Card role="region" aria-label="Verknüpfte Konten" className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>
+          Verknüpfte Konten
+        </CardTitle>
+        <CardDescription>
+          Wofür jedes deiner Konten bei Microsoft, Google oder einem Mail-Server hier verknüpft ist.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        <ItemGroup className="gap-0">
+          {linked.map((row) => (
+            <Item
+              key={row.key}
+              role="listitem"
+              size="sm"
+              className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
+            >
+              <ItemMedia>
+                <IconTile tone="inherit">
+                  {row.signIn === 'microsoft' ? (
+                    <MicrosoftMark size={18} />
+                  ) : row.signIn === 'google' ? (
+                    <GoogleMark size={18} />
+                  ) : (
+                    <Icon name="mail" size={20} className="text-fg-muted" />
+                  )}
+                </IconTile>
+              </ItemMedia>
+              <ItemContent className="min-w-0 gap-0">
+                <ItemTitle className="max-w-full min-w-0">
+                  <span className="truncate">{row.address}</span>
+                  {row.mailboxes.some((one) => one.signedOut) ? (
+                    <Badge variant="warning">Neu anmelden</Badge>
+                  ) : null}
+                </ItemTitle>
+                <ItemDescription className="line-clamp-none truncate">{`${SIGN_IN_LABELS[row.signIn]} | ${usesLine(row, severalWorkspaces)}`}</ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
+              </ItemActions>
+            </Item>
+          ))}
+        </ItemGroup>
+        {unlinking && <UnlinkDialog identity={unlinking} onClose={() => setUnlinking(null)} />}
+      </CardContent>
+    </Card>
   );
 }

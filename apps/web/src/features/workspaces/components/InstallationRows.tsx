@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { MenuItem } from '@/ui';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
+import { cn } from '@/lib/utils';
 
 /**
  * The workspace menu's other workspaces (`WorkspaceMenu`): each another Eigen Office, by its
@@ -49,18 +49,21 @@ export function InstallationRows({
         return (
           // As an account's row: its own button over the right edge – here „Entfernen“.
           <div key={origin} className="group relative">
-            <MenuItem
-              size={bar ? 'bar' : 'md'}
-              icon="public"
+            <Button
+              variant="ghost"
+              size={bar ? 'lg' : 'default'}
               title={`Zu ${host} wechseln`}
-              className="pr-10"
-              onClick={() => {
+              onPress={() => {
                 close();
                 goTo(origin);
               }}
+              className={cn('w-full justify-start font-normal pr-10', bar && 'gap-2.5')}
             >
-              <span className="truncate">{host}</span>
-            </MenuItem>
+              <Icon name="public" className={cn(bar && 'size-[18px] text-fg-subtle')} />
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="truncate">{host}</span>
+              </span>
+            </Button>
             <Button
               aria-label={`${host} entfernen`}
               variant="ghost"
@@ -106,9 +109,15 @@ export function InstallationRows({
           </Button>
         </form>
       ) : (
-        <MenuItem size={bar ? 'bar' : 'md'} icon="add" onClick={() => setTyping(true)}>
-          Workspace beitreten …
-        </MenuItem>
+        <Button
+          variant="ghost"
+          size={bar ? 'lg' : 'default'}
+          onPress={() => setTyping(true)}
+          className={cn('w-full justify-start font-normal', bar && 'gap-2.5')}
+        >
+          <Icon name="add" className={cn(bar && 'size-[18px] text-fg-subtle')} />
+          <span className="flex min-w-0 flex-1 items-center gap-2">Workspace beitreten …</span>
+        </Button>
       )}
     </>
   );

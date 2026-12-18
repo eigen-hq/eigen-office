@@ -1,9 +1,9 @@
 import type { SenderAgent, SenderChannel } from '@slider/shared';
 import { AgentAvatar, AreaDot } from '@/features/cloud';
 import { WorkspaceMark } from '@/features/workspaces';
-import { Avatar } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useSender } from '../hooks/useSender';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** A hit of the search's page – ↑↓ step through them all, files and chats alike. */
 export const HIT = 'data-bar-hit';
@@ -25,7 +25,7 @@ export const toSearchField = () =>
 export function ConversationMark({ conversation }: { conversation: SenderChannel | SenderAgent }) {
   const ui = useSender();
   if ('title' in conversation) return <AgentAvatar id={conversation.id} size={18} />;
-  if (conversation.person) return <Avatar author={conversation.person} size={18} />;
+  if (conversation.person) return <UserAvatar author={conversation.person} size={18} />;
   if (conversation.kind === 'group') return <Icon name="groups" size={18} />;
   if (conversation.kind === 'channel') return <Icon name="chatBubble" size={16} />;
   const area = ui.home?.areas.find((each) => each.id === conversation.areaId);

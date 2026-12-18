@@ -10,12 +10,12 @@ import { createPortal } from 'react-dom';
 import type { PhotoPages } from '@/lib/api';
 import { isModKey } from '@/lib/keyboard';
 import { cn } from '@/lib/utils';
-import { Spinner } from '@/ui';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { useTypeIntoField } from './useTypeIntoField';
 import type { usePhotoTerm } from './photo-term';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Icon } from '@/components/icon';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * The workspace's photo service (Unsplash, Pexels) searched – a page's cover: the photos found,
@@ -146,7 +146,7 @@ export function PhotoGrid({
         }}
       />
       <InputGroupAddon align="inline-end">
-        {search.isFetching && !isFetchingNextPage ? <Spinner size="sm" /> : undefined}
+        {search.isFetching && !isFetchingNextPage ? <Spinner className="size-3.5" /> : undefined}
       </InputGroupAddon>
     </InputGroup>
   );
@@ -240,7 +240,7 @@ export function PhotoGrid({
                 </a>
                 {picking === photo.id && (
                   <span className="absolute inset-0 flex items-center justify-center bg-scrim">
-                    <Spinner size="sm" label="Foto wird geholt" />
+                    <Spinner aria-label="Foto wird geholt" className="size-3.5" />
                   </span>
                 )}
               </GridListItem>

@@ -2,7 +2,6 @@ import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { CallBrief, CallRecord, CallRecordLink } from '@slider/shared';
 import { formatDateTime } from '@/lib/format';
-import { Avatar, AvatarStack, IconTile } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { callMinutes, callTime, callWhen } from '../lib/calls';
@@ -10,6 +9,8 @@ import { namedHref } from '../lib/named';
 import { AgentAvatar } from './AgentAvatar';
 import { useAgentAside } from './AgentAside';
 import { NamedIcon } from './Named';
+import { UserAvatar, AvatarStack } from '@/components/user-avatar';
+import { IconTile } from '@/components/icon-tile';
 
 /*
  * A call that is over, as one's chat with an agent shows it: one entry („Anruf“, when, how long,
@@ -64,7 +65,7 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
             <span className="w-7 shrink-0">
               {!same &&
                 (person ? (
-                  <Avatar author={person} size={28} nativeTitle={false} />
+                  <UserAvatar author={person} size={28} nativeTitle={false} />
                 ) : (
                   <AgentAvatar id={agentId ?? line.name} size={28} />
                 ))}

@@ -5,7 +5,6 @@ import { useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
-import { LoadingState } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { usePageCover } from '../hooks/usePageCover';
 import { FoldForPage } from '../lib/page-fold';
@@ -17,6 +16,7 @@ import { PageOutline } from './PageOutline';
 import { PageRow } from './PageRow';
 import { Input } from '@/components/ui/input';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { LoadingState } from '@/components/loading-state';
 
 /*
  * A page open in Cloud: its title, the row under it (the tools on the left, its search on the

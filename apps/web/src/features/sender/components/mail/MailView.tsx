@@ -23,7 +23,7 @@ import {
   VIEW_TITLE_CLASS,
   ViewSearch,
 } from '@/features/workspaces';
-import { GlassPanel, MenuItem, SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -38,6 +38,7 @@ import { MailInbox } from './MailInbox';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { ActionContextMenu } from '@/components/action-menu';
+import { Card } from '@/components/ui/card';
 
 /**
  * Before the switch's snapshot: the list at its top (Cloud's page, or Sender's list scrolling in
@@ -230,10 +231,9 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
   return (
     // As Cloud's filter (`ViewToolbar`): the segments in a glass pill, „Weitere“ one of them.
     // `data-mail-folders`: stays as it is through a mailbox switch (`watchEntering`).
-    <GlassPanel
+    <Card
+      className="flex w-fit max-w-full shrink-0 flex-row items-center gap-1 overflow-visible rounded-control! p-1"
       data-mail-folders
-      // As every pill of choices (`SegmentedControl`): 12px round, its segments 8px within.
-      className="flex w-fit max-w-full shrink-0 items-center gap-1 rounded-control! p-1"
     >
       <SegmentedControl
         label="Ordner"
@@ -270,25 +270,30 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
           {(close) => (
             <div className="-m-1 flex max-h-80 flex-col overflow-y-auto p-1">
               {own.map((each) => (
-                <MenuItem
+                <Button
                   key={each.key}
-                  icon="folder"
-                  selected={each.key === folder}
-                  truncate
+                  variant="ghost"
+                  size="sm"
+                  aria-current={each.key === folder ? 'true' : undefined}
                   title={each.name}
-                  onClick={() => {
+                  onPress={() => {
                     setFolder(each.key);
                     close();
                   }}
+                  className={cn(
+                    'w-full justify-start font-normal text-sm',
+                    each.key === folder && 'bg-muted',
+                  )}
                 >
-                  {each.name}
-                </MenuItem>
+                  <Icon name="folder" />
+                  <span className="min-w-0 flex-1 truncate">{each.name}</span>
+                </Button>
               ))}
             </div>
           )}
         </HeaderPopover>
       )}
-    </GlassPanel>
+    </Card>
   );
 }
 

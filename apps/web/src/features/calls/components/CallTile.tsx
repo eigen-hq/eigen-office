@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import type { AccountAuthor, CallAgent } from '@slider/shared';
 import { useWorkspaceAgentAvatars } from '@/features/workspaces';
-import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import type { VideoAttach } from '../lib/mesh';
 import { Button } from '@/components/ui/button';
+import { UserAvatar } from '@/components/user-avatar';
 
 /**
  * A stream shown in a `<video>` – silent: voices play in their own `<audio>` (`CallAudio`).
@@ -103,7 +103,7 @@ export function CallTile({
         <StreamVideo stream={stream} attach={attach} mirrored={mirrored} />
       ) : (
         <div className="absolute inset-0 grid place-items-center">
-          <Avatar author={author} size={big ? 64 : 32} nativeTitle={false} />
+          <UserAvatar author={author} size={big ? 64 : 32} nativeTitle={false} />
         </div>
       )}
       <span className="glass-dark absolute bottom-1 left-1 flex max-w-[calc(100%-8px)] items-center gap-1 rounded-badge px-1.5 py-0.5 text-caption text-fg">

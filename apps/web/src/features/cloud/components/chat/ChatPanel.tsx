@@ -4,7 +4,6 @@ import { SentAttachments, useAttachments, FileDropHint, useFileDrop } from '@/fe
 import { Composer } from '@/features/sender';
 import { useMe } from '@/lib/api';
 import { CurrentCallBoxes, OwnAgentCallButton } from '@/features/calls';
-import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { AI_ICON, Icon } from '@/components/icon';
 import { LogoMark } from '@/components/logo';
@@ -13,6 +12,7 @@ import { SidePanel, SidePanelHeader } from '@/ui';
 import { useRestoreFocus } from './useRestoreFocus';
 import { RichText } from './rich-text';
 import { Button } from '@/components/ui/button';
+import { UserAvatar } from '@/components/user-avatar';
 
 /*
  * A chat with the AI in a side panel, as with Claude or ChatGPT: the talk, what the AI does
@@ -242,7 +242,7 @@ export function ChatPanel({
                 <ChatMessage
                   text={entry.text}
                   attachments={entry.attachments}
-                  above={me && <Avatar author={me} size={20} nativeTitle={false} />}
+                  above={me && <UserAvatar author={me} size={20} nativeTitle={false} />}
                   onCopied={(ok) =>
                     toast(ok ? 'Nachricht kopiert' : 'Nicht kopiert', ok ? undefined : 'danger')
                   }

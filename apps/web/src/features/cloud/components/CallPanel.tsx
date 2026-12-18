@@ -10,12 +10,13 @@ import {
   CLOUD_TODO_PARAM,
   routes,
 } from '@/lib/routes';
-import { EmptyState, SidePanel } from '@/ui';
+import { SidePanel } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { CallMeta, CallRecordStack } from './CallRecord';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 /** `?anruf=` beside the page – one panel at a time: a file's, a to-do's or an event's makes way. */
 function withCall(search: string, callId: string | null): string {
@@ -92,10 +93,16 @@ export function CallPanel() {
           <div aria-hidden className="skeleton h-40 rounded-panel" />
         ) : !call ? (
           <div className="m-auto">
-            <EmptyState
-              title="Anruf nicht gefunden"
-              message={record.error?.message ?? 'Diesen Anruf gibt es nicht.'}
-            />
+            <Empty className="py-20">
+              <EmptyHeader>
+                <EmptyTitle role="heading" aria-level={2}>
+                  Anruf nicht gefunden
+                </EmptyTitle>
+                <EmptyDescription>
+                  {record.error?.message ?? 'Diesen Anruf gibt es nicht.'}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </div>
         ) : (
           <CallRecordStack

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { searchFold, type AccountAuthor } from '@slider/shared';
-import { Avatar } from '@/ui';
 import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Icon } from '@/components/icon';
+import { UserAvatar } from '@/components/user-avatar';
 
 /**
  * The workspace's people to pick from, typed into where they stand: a field filters them, a
@@ -79,7 +79,7 @@ export function PeoplePicker({
         >
           {(person) => (
             <ListBoxItem id={person.id} textValue={person.name} className="h-10 gap-3 px-2.5">
-              <Avatar author={person} size={24} nativeTitle={false} />
+              <UserAvatar author={person} size={24} nativeTitle={false} />
               <span className="min-w-0 flex-1 truncate">{person.name}</span>
             </ListBoxItem>
           )}

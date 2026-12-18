@@ -18,7 +18,7 @@ import {
   useSetWorkspaceDomain,
   useWorkspaceLogo,
 } from '@/lib/api';
-import { Badge, CropPanel, Section } from '@/ui';
+import { CropPanel } from '@/ui';
 import {
   Select,
   SelectContent,
@@ -46,6 +46,15 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Badge } from '@/components/ui/badge';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardAction,
+} from '@/components/ui/card';
 
 export function GeneralSection({
   workspace,
@@ -61,53 +70,58 @@ export function GeneralSection({
   const changed = parsed.success && parsed.data !== workspace.name;
 
   return (
-    <Section
-      title="Allgemein"
-      description={
-        editable
-          ? 'Name und Logo sehen alle Mitglieder.'
-          : 'Nur Admins können Name und Logo ändern.'
-      }
-    >
-      <LogoRow workspace={workspace} editable={editable} onNotify={onNotify} />
-      <form
-        noValidate
-        className="flex flex-col gap-2 sm:flex-row sm:items-start"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!changed) return;
-          rename.mutate(parsed.data, { onError: (error) => onNotify(error.message, 'danger') });
-        }}
-      >
-        <TextField
-          value={name}
-          isReadOnly={!editable}
-          onChange={setName}
-          isInvalid={!parsed.success}
-          className="min-w-0 flex-1"
+    <Card role="region" aria-label="Allgemein" className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>
+          Allgemein
+        </CardTitle>
+        <CardDescription>
+          {editable
+            ? 'Name und Logo sehen alle Mitglieder.'
+            : 'Nur Admins können Name und Logo ändern.'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        <LogoRow workspace={workspace} editable={editable} onNotify={onNotify} />
+        <form
+          noValidate
+          className="flex flex-col gap-2 sm:flex-row sm:items-start"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!changed) return;
+            rename.mutate(parsed.data, { onError: (error) => onNotify(error.message, 'danger') });
+          }}
         >
-          <Label>Name</Label>
-          <Input maxLength={80} />
-          <FieldError>{parsed.success ? null : 'Der Name darf nicht leer sein.'}</FieldError>
-        </TextField>
-        {editable && (
-          <Button
-            type="submit"
-            size="lg"
-            isDisabled={!changed}
-            isPending={rename.isPending}
-            className="sm:mt-[22px]"
+          <TextField
+            value={name}
+            isReadOnly={!editable}
+            onChange={setName}
+            isInvalid={!parsed.success}
+            className="min-w-0 flex-1"
           >
-            {rename.isPending && <Spinner data-icon="inline-start" />}
-            Speichern
-          </Button>
-        )}
-      </form>
-      <p className="flex items-center gap-2 text-xs text-fg-subtle">
-        <Badge>{ROLE_LABELS[workspace.role]}</Badge>
-        {ROLE_HINTS[workspace.role]}
-      </p>
-    </Section>
+            <Label>Name</Label>
+            <Input maxLength={80} />
+            <FieldError>{parsed.success ? null : 'Der Name darf nicht leer sein.'}</FieldError>
+          </TextField>
+          {editable && (
+            <Button
+              type="submit"
+              size="lg"
+              isDisabled={!changed}
+              isPending={rename.isPending}
+              className="sm:mt-[22px]"
+            >
+              {rename.isPending && <Spinner data-icon="inline-start" />}
+              Speichern
+            </Button>
+          )}
+        </form>
+        <p className="flex items-center gap-2 text-xs text-fg-subtle">
+          <Badge variant="secondary">{ROLE_LABELS[workspace.role]}</Badge>
+          {ROLE_HINTS[workspace.role]}
+        </p>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -135,29 +149,37 @@ export function DomainSection({
   if (!workspace.joinDomain && !isCompanyDomain(own)) return null;
 
   return (
-    <Section
-      title="Beitritt per Domain"
-      description="Wer sich mit einer Adresse eurer Firma anmeldet, sieht den Workspace und kann ohne Einladung beitreten."
-    >
-      <Field orientation="horizontal" data-disabled={setDomain.isPending}>
-        <Icon name="personAdd" size={20} className="shrink-0 text-muted-foreground" />
-        <FieldContent>
-          <FieldLabel htmlFor={switchId}>{`Alle mit @${domain} können beitreten`}</FieldLabel>
-          <FieldDescription id={`${switchId}-description`}>
-            Sie treten als Mitglied bei. Rollen änderst du danach unter Mitglieder.
-          </FieldDescription>
-        </FieldContent>
-        <Switch
-          id={switchId}
-          isSelected={workspace.joinDomain !== null}
-          onChange={(enabled) =>
-            setDomain.mutate(enabled, { onError: (error) => onNotify(error.message, 'danger') })
-          }
-          isDisabled={setDomain.isPending}
-          aria-describedby={`${switchId}-description`}
-        />
-      </Field>
-    </Section>
+    <Card role="region" aria-label="Beitritt per Domain" className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>
+          Beitritt per Domain
+        </CardTitle>
+        <CardDescription>
+          Wer sich mit einer Adresse eurer Firma anmeldet, sieht den Workspace und kann ohne
+          Einladung beitreten.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        <Field orientation="horizontal" data-disabled={setDomain.isPending}>
+          <Icon name="personAdd" size={20} className="shrink-0 text-muted-foreground" />
+          <FieldContent>
+            <FieldLabel htmlFor={switchId}>{`Alle mit @${domain} können beitreten`}</FieldLabel>
+            <FieldDescription id={`${switchId}-description`}>
+              Sie treten als Mitglied bei. Rollen änderst du danach unter Mitglieder.
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id={switchId}
+            isSelected={workspace.joinDomain !== null}
+            onChange={(enabled) =>
+              setDomain.mutate(enabled, { onError: (error) => onNotify(error.message, 'danger') })
+            }
+            isDisabled={setDomain.isPending}
+            aria-describedby={`${switchId}-description`}
+          />
+        </Field>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -340,79 +362,83 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
   const descriptionId = useId();
 
   return (
-    <Section
-      title="Workspace verlassen"
-      description={
-        // The id ties the reason to the disabled button.
-        <span id={descriptionId}>
-          {noSuccessor
-            ? 'Du bist allein in diesem Workspace. Lade jemanden ein und übergib ihn, oder lösche ihn.'
-            : mustHandOver
-              ? 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Als einziger Admin übergibst du ihn beim Verlassen an ein anderes Mitglied.'
-              : 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Was du in Bereiche gelegt und geschrieben hast, bleibt hier; deine Postfächer und eigenen To-dos hier gehen.'}
-        </span>
-      }
-      aside={
-        <Button
-          variant="outline"
-          isDisabled={noSuccessor || (mustHandOver && !members.isSuccess)}
-          aria-describedby={noSuccessor ? descriptionId : undefined}
-          onPress={() => setConfirming(true)}
-          size="lg"
+    <Card role="region" aria-label="Workspace verlassen" className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>
+          Workspace verlassen
+        </CardTitle>
+        <CardDescription>
+          <span id={descriptionId}>
+            {noSuccessor
+              ? 'Du bist allein in diesem Workspace. Lade jemanden ein und übergib ihn, oder lösche ihn.'
+              : mustHandOver
+                ? 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Als einziger Admin übergibst du ihn beim Verlassen an ein anderes Mitglied.'
+                : 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Was du in Bereiche gelegt und geschrieben hast, bleibt hier; deine Postfächer und eigenen To-dos hier gehen.'}
+          </span>
+        </CardDescription>
+        <CardAction>
+          <Button
+            variant="outline"
+            isDisabled={noSuccessor || (mustHandOver && !members.isSuccess)}
+            aria-describedby={noSuccessor ? descriptionId : undefined}
+            onPress={() => setConfirming(true)}
+            size="lg"
+          >
+            <Icon name="logout" data-icon="inline-start" />
+            Verlassen
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        <ConfirmDialog
+          open={confirming}
+          onClose={() => {
+            setConfirming(false);
+            leave.reset();
+          }}
+          title={`„${workspace.name}“ verlassen?`}
+          description={
+            mustHandOver && successor
+              ? `${successor.name} wird Admin. Zurück kommst du nur mit einer neuen Einladung.`
+              : 'Zurück kommst du nur mit einer neuen Einladung.'
+          }
+          confirmLabel={mustHandOver ? 'Übergeben & verlassen' : 'Verlassen'}
+          pending={leave.isPending}
+          // In the dialog: a toast would sit behind its backdrop.
+          error={leave.error?.message}
+          onConfirm={() =>
+            leave.mutate(
+              { userId, successor: mustHandOver ? successor?.userId : undefined },
+              { onSuccess: () => void navigate(routes.home(), { replace: true }) },
+            )
+          }
         >
-          <Icon name="logout" data-icon="inline-start" />
-          Verlassen
-        </Button>
-      }
-    >
-      <ConfirmDialog
-        open={confirming}
-        onClose={() => {
-          setConfirming(false);
-          leave.reset();
-        }}
-        title={`„${workspace.name}“ verlassen?`}
-        description={
-          mustHandOver && successor
-            ? `${successor.name} wird Admin. Zurück kommst du nur mit einer neuen Einladung.`
-            : 'Zurück kommst du nur mit einer neuen Einladung.'
-        }
-        confirmLabel={mustHandOver ? 'Übergeben & verlassen' : 'Verlassen'}
-        pending={leave.isPending}
-        // In the dialog: a toast would sit behind its backdrop.
-        error={leave.error?.message}
-        onConfirm={() =>
-          leave.mutate(
-            { userId, successor: mustHandOver ? successor?.userId : undefined },
-            { onSuccess: () => void navigate(routes.home(), { replace: true }) },
-          )
-        }
-      >
-        {mustHandOver && successor && (
-          <label className="flex flex-col gap-1.5 text-body text-fg-muted">
-            Neuer Admin
-            <Select
-              aria-label="Neuer Admin"
-              value={successor.userId}
-              onChange={(key) => setPicked(String(key))}
-            >
-              <SelectTrigger size="lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {others.map((member) => (
-                    <SelectItem key={member.userId} id={member.userId}>
-                      {`${member.name} | ${ROLE_LABELS[member.role]}`}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </label>
-        )}
-      </ConfirmDialog>
-    </Section>
+          {mustHandOver && successor && (
+            <label className="flex flex-col gap-1.5 text-body text-fg-muted">
+              Neuer Admin
+              <Select
+                aria-label="Neuer Admin"
+                value={successor.userId}
+                onChange={(key) => setPicked(String(key))}
+              >
+                <SelectTrigger size="lg">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {others.map((member) => (
+                      <SelectItem key={member.userId} id={member.userId}>
+                        {`${member.name} | ${ROLE_LABELS[member.role]}`}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </label>
+          )}
+        </ConfirmDialog>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -429,49 +455,56 @@ export function DeleteSection({ workspace }: { workspace: Workspace }) {
   };
 
   return (
-    <Section
-      tone="danger"
-      title="Workspace löschen"
-      description="Löscht den Workspace mit allen Dateien, Bereichen, Chats, Aufnahmen und Einladungen. Das lässt sich nicht rückgängig machen."
-      aside={
-        <Button variant="destructive" onPress={() => setConfirming(true)} size="lg">
-          <Icon name="delete" data-icon="inline-start" />
-          Löschen
-        </Button>
-      }
-    >
-      <ConfirmDialog
-        open={confirming}
-        onClose={close}
-        title={`„${workspace.name}“ endgültig löschen?`}
-        description={
-          <>
-            Alle Dateien, Chats und Mitgliedschaften gehen verloren. Tippe zur Bestätigung den Namen
-            des Workspace ein.
-          </>
-        }
-        confirmLabel="Endgültig löschen"
-        confirmIcon="delete"
-        confirmDisabled={typed.trim() !== workspace.name}
-        pending={remove.isPending}
-        // In the dialog: a toast would sit behind its backdrop.
-        error={remove.error?.message}
-        onConfirm={() =>
-          remove.mutate(undefined, {
-            onSuccess: () => void navigate(routes.home(), { replace: true }),
-          })
-        }
-      >
-        {confirming && (
-          <Input
-            aria-label="Name des Workspace"
-            placeholder={workspace.name}
-            value={typed}
-            autoFocus
-            onChange={(event) => setTyped(event.target.value)}
-          />
-        )}
-      </ConfirmDialog>
-    </Section>
+    <Card role="region" aria-label="Workspace löschen" className="scroll-mt-4 ring-destructive/30">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="text-destructive">
+          Workspace löschen
+        </CardTitle>
+        <CardDescription>
+          Löscht den Workspace mit allen Dateien, Bereichen, Chats, Aufnahmen und Einladungen. Das
+          lässt sich nicht rückgängig machen.
+        </CardDescription>
+        <CardAction>
+          <Button variant="destructive" onPress={() => setConfirming(true)} size="lg">
+            <Icon name="delete" data-icon="inline-start" />
+            Löschen
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        <ConfirmDialog
+          open={confirming}
+          onClose={close}
+          title={`„${workspace.name}“ endgültig löschen?`}
+          description={
+            <>
+              Alle Dateien, Chats und Mitgliedschaften gehen verloren. Tippe zur Bestätigung den
+              Namen des Workspace ein.
+            </>
+          }
+          confirmLabel="Endgültig löschen"
+          confirmIcon="delete"
+          confirmDisabled={typed.trim() !== workspace.name}
+          pending={remove.isPending}
+          // In the dialog: a toast would sit behind its backdrop.
+          error={remove.error?.message}
+          onConfirm={() =>
+            remove.mutate(undefined, {
+              onSuccess: () => void navigate(routes.home(), { replace: true }),
+            })
+          }
+        >
+          {confirming && (
+            <Input
+              aria-label="Name des Workspace"
+              placeholder={workspace.name}
+              value={typed}
+              autoFocus
+              onChange={(event) => setTyped(event.target.value)}
+            />
+          )}
+        </ConfirmDialog>
+      </CardContent>
+    </Card>
   );
 }

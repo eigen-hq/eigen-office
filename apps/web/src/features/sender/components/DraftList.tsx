@@ -12,7 +12,7 @@ import { dropDraft } from '@/lib/drafts';
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { ColumnLabel, ListHeader, ListRow, SelectedMark } from '@/ui';
+import { SelectedMark } from '@/ui';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import {
@@ -28,6 +28,15 @@ import { NEW_MAIL } from '../lib/mail';
 import { ConversationMark } from './ConversationSearch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
+import { ColumnLabel, ListHeader } from '@/components/list-header';
+import {
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemMedia,
+  ItemDescription,
+  ItemActions,
+} from '@/components/ui/item';
 
 /** A draft's mark: the conversation's, the agent's picture, a mail's or a new agent's sign. */
 function PlaceMark({ place }: { place: DraftPlace }) {
@@ -205,26 +214,27 @@ export function DraftList({
                   isPicked(key) && (alone(key) ? highlightedRowClass : selectedRowClass),
                 )}
               >
-                <ListRow
-                  as="div"
-                  variant="hover"
-                  // Inset as every page's row (`PAGE_ROW_INSET`): the mark 6px in, the menu 4px.
-                  className="pr-1! pl-1.5!"
-                  leading={
+                <Item size="sm" className="flex-nowrap pr-1! pl-1.5!">
+                  <ItemMedia>
                     <span className="flex w-6 shrink-0 items-center justify-center">
                       <PlaceMark place={place} />
                     </span>
-                  }
-                  title={title}
-                  subtitle={summary(draft)}
-                  subtitleTitle={draft.text}
-                  trailing={
+                  </ItemMedia>
+                  <ItemContent className="min-w-0 gap-0">
+                    <ItemTitle className="max-w-full min-w-0">
+                      <span className="truncate">{title}</span>
+                    </ItemTitle>
+                    <ItemDescription className="line-clamp-none truncate" title={draft.text}>
+                      {summary(draft)}
+                    </ItemDescription>
+                  </ItemContent>
+                  <ItemActions>
                     <span {...itemControlProps} className="relative flex items-center gap-2">
                       <span className="text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
                       {menuOf(key, title, true)}
                     </span>
-                  }
-                />
+                  </ItemActions>
+                </Item>
               </GridListItem>
             ))}
           </GridList>

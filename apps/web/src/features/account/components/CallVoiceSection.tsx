@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { callVoiceSample, useCallVoice, usePickCallVoice } from '@/lib/api';
-import { Section } from '@/ui';
 import {
   Select,
   SelectContent,
@@ -22,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /**
  * „Anrufe“ in `/einstellungen`: the voice agents speak with where you call them or bring them into
@@ -198,14 +198,19 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   }
 
   return (
-    <Section
-      id="anrufe"
-      title="Anrufe"
-      icon="call"
-      description="Wenn du einen Agent anrufst oder in einen Anruf holst, spricht er mit deiner Stimme – für alle im Anruf."
-    >
-      {rows}
-    </Section>
+    <Card id="anrufe" role="region" aria-label="Anrufe" className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+          <Icon name="call" size={20} className="text-muted-foreground" />
+          Anrufe
+        </CardTitle>
+        <CardDescription>
+          Wenn du einen Agent anrufst oder in einen Anruf holst, spricht er mit deiner Stimme – für
+          alle im Anruf.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">{rows}</CardContent>
+    </Card>
   );
 }
 

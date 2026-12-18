@@ -15,7 +15,6 @@ import { isPending } from '@/lib/api';
 import { isModEnter } from '@/lib/keyboard';
 import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
-import { Avatar, Badge } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
@@ -29,6 +28,8 @@ import { ReactionChipsOf } from './reactions/Reactions';
 import { reactionMenuActions, reactionState, type ReactionState } from './reactions/reaction-state';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { UserAvatar } from '@/components/user-avatar';
+import { Badge } from '@/components/ui/badge';
 
 /** Messages of one author this close together stand as one block, under one name. */
 const BLOCK_MS = 5 * 60_000;
@@ -42,10 +43,10 @@ const whoOf = (message: SenderMessage) =>
 
 /** Above a block: who wrote it, as small as in an agent's chat (an agent's mark a little larger). */
 function Who({ message, aiName }: { message: SenderMessage; aiName?: string | null }) {
-  if (message.ai) return <Avatar author={aiAuthor(aiName)} size={20} nativeTitle={false} />;
+  if (message.ai) return <UserAvatar author={aiAuthor(aiName)} size={20} nativeTitle={false} />;
   if (message.agent) return <AgentAvatar id={message.agent.id} size={22} />;
   return (
-    <Avatar
+    <UserAvatar
       author={message.author ?? { name: DELETED_ACCOUNT_NAME, type: 'deleted', color: 'deleted' }}
       size={20}
       nativeTitle={false}
@@ -494,8 +495,8 @@ export function MessageList({
               <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
                 <Who message={message} aiName={aiName} />
                 <span className="truncate">{name}</span>
-                {message.agent && <Badge tone="info">Agent</Badge>}
-                {message.ai && name !== DEFAULT_AI_NAME && <Badge tone="info">KI</Badge>}
+                {message.agent && <Badge variant="info">Agent</Badge>}
+                {message.ai && name !== DEFAULT_AI_NAME && <Badge variant="info">KI</Badge>}
                 {time}
                 {tools(true)}
               </div>

@@ -7,7 +7,6 @@ import type {
 } from '@slider/shared';
 import { formatDateTime, isEmailAddress } from '@/lib/format';
 import { useCreateWorkspaceInvite, useRevokeWorkspaceInvite, useWorkspaceInvites } from '@/lib/api';
-import { Badge, IconTile, ListRow, LoadingState, Notice, RowList } from '@/ui';
 import {
   Select,
   SelectContent,
@@ -32,6 +31,20 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { IconTile } from '@/components/icon-tile';
+import { LoadingState } from '@/components/loading-state';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription, AlertAction } from '@/components/ui/alert';
+import {
+  ItemGroup,
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemMedia,
+  ItemDescription,
+  ItemActions,
+} from '@/components/ui/item';
+import { cn } from '@/lib/utils';
 
 const ROLE_OPTIONS = INVITE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
@@ -171,7 +184,7 @@ export function InviteList({ workspace, onNotify }: { workspace: Workspace; onNo
       ) : invites.isLoadingError ? (
         <FieldError>{invites.error.message}</FieldError>
       ) : (
-        <RowList variant="flush">
+        <ItemGroup>
           {sortInvites(invites.data).map((invite) => (
             <InviteRow
               key={invite.id}
@@ -180,7 +193,7 @@ export function InviteList({ workspace, onNotify }: { workspace: Workspace; onNo
               onNotify={onNotify}
             />
           ))}
-        </RowList>
+        </ItemGroup>
       )}
     </div>
   );
@@ -203,15 +216,15 @@ function CreatedInvite({
   const { state, copy } = useCopyToClipboard();
   const { invite } = created;
   return (
-    <Notice
-      tone="info"
-      variant="tinted"
-      size="sm"
-      icon="checkCircle"
-      animated
-      onDismiss={onDismiss}
-      dismissLabel="Schließen"
-      footer={
+    <Alert variant="info">
+      <Icon name="checkCircle" />
+      <AlertDescription>
+        {invite.email
+          ? `Einladung für ${invite.email} erstellt. Die E-Mail konnte nicht verschickt werden – schick den Link selbst.`
+          : `Einladungslink als ${ROLE_LABELS[invite.role]} erstellt.`}{' '}
+        <span className="text-fg-muted">Er wird nur jetzt angezeigt.</span>
+      </AlertDescription>
+      <div className="col-span-full mt-2">
         <>
           <div className="flex gap-2">
             <InputGroup className="min-w-0 flex-1">
@@ -243,13 +256,19 @@ function CreatedInvite({
                 : ''}
           </p>
         </>
-      }
-    >
-      {invite.email
-        ? `Einladung für ${invite.email} erstellt. Die E-Mail konnte nicht verschickt werden – schick den Link selbst.`
-        : `Einladungslink als ${ROLE_LABELS[invite.role]} erstellt.`}{' '}
-      <span className="text-fg-muted">Er wird nur jetzt angezeigt.</span>
-    </Notice>
+      </div>
+      <AlertAction>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Schließen"
+          title="Schließen"
+          onPress={onDismiss}
+        >
+          <Icon name="close" />
+        </Button>
+      </AlertAction>
+    </Alert>
   );
 }
 
@@ -291,27 +310,36 @@ function InviteRow({
     .join(' | ');
 
   return (
-    <ListRow
-      variant="flush"
-      size="body"
-      titleWeight="normal"
-      titleTone={open ? 'fg' : 'subtle'}
-      leading={
+    <Item role="listitem" size="sm" className="flex-nowrap">
+      <ItemMedia>
         <IconTile size={32}>
           <Icon name={invite.email ? 'at' : 'link'} size={16} />
         </IconTile>
-      }
-      title={invite.email ?? 'Einladungslink'}
-      badge={<Badge>{ROLE_LABELS[invite.role]}</Badge>}
-      subtitle={detail}
-      subtitleTitle={`Erstellt ${formatDateTime(invite.createdAt)}`}
-      trailing={
-        <Badge tone={open ? 'info' : invite.state === 'used' ? 'success' : 'neutral'}>
+      </ItemMedia>
+      <ItemContent className="min-w-0 gap-0">
+        <ItemTitle
+          className={cn(
+            'max-w-full min-w-0 text-body font-normal',
+            !open && 'text-muted-foreground',
+          )}
+        >
+          <span className="truncate">{invite.email ?? 'Einladungslink'}</span>
+          <Badge variant="secondary">{ROLE_LABELS[invite.role]}</Badge>
+        </ItemTitle>
+        <ItemDescription
+          className="line-clamp-none truncate"
+          title={`Erstellt ${formatDateTime(invite.createdAt)}`}
+        >
+          {detail}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Badge variant={open ? 'info' : invite.state === 'used' ? 'success' : 'secondary'}>
           {INVITE_STATE_LABELS[invite.state]}
         </Badge>
-      }
-      actionSlot={
-        open && (
+      </ItemActions>
+      <ItemActions className="w-8 shrink-0 justify-end">
+        {open && (
           <>
             <Button
               size="icon"
@@ -343,8 +371,8 @@ function InviteRow({
               />
             )}
           </>
-        )
-      }
-    />
+        )}
+      </ItemActions>
+    </Item>
   );
 }

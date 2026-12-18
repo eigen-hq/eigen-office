@@ -39,7 +39,7 @@ import { formatRelativeTime } from '@/lib/format';
 import { useOnPageRestore } from '@/lib/page-restore';
 import { routes } from '@/lib/routes';
 import { canCreateDecks } from '@/features/workspaces';
-import { Badge, Divider, EmptyState, ListRow, Notice, RowList } from '@/ui';
+import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
@@ -61,6 +61,24 @@ import { Switch } from '@/components/ui/switch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { Badge } from '@/components/ui/badge';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+} from '@/components/ui/empty';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import {
+  ItemGroup,
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemMedia,
+  ItemDescription,
+  ItemActions,
+} from '@/components/ui/item';
 
 interface FormError {
   text: string;
@@ -495,16 +513,23 @@ function AccountForm({
       {/* What the agent put in: said first, above what it filled – servers not of the address's
           domain as a warning, before the password field. */}
       {foreign.length > 0 ? (
-        <Notice tone="warning" variant="tinted" size="sm" title="Server prüfen">
-          {`Vom Agenten eingetragen – ${foreign.join(' und ')} ${foreign.length > 1 ? 'gehören' : 'gehört'} nicht zu ${draft.address.split('@')[1]?.trim() || 'der Adresse'}. Gib dein Passwort nur ein, wenn dein Anbieter genau diese Server nennt.`}
-        </Notice>
+        <Alert variant="warning">
+          <Icon name="warning" />
+          <AlertTitle>Server prüfen</AlertTitle>
+          <AlertDescription>
+            {`Vom Agenten eingetragen – ${foreign.join(' und ')} ${foreign.length > 1 ? 'gehören' : 'gehört'} nicht zu ${draft.address.split('@')[1]?.trim() || 'der Adresse'}. Gib dein Passwort nur ein, wenn dein Anbieter genau diese Server nennt.`}
+          </AlertDescription>
+        </Alert>
       ) : (
         taken && (
-          <Notice tone="info" variant="tinted" size="sm" icon="autoAwesome">
-            {isMailOAuth(taken.signIn)
-              ? `Vom Agenten eingetragen – melde dich mit ${MAIL_OAUTH_LABELS[taken.signIn]} an.`
-              : 'Vom Agenten eingetragen – prüf die Angaben, gib dein Passwort ein und füge das Postfach hinzu.'}
-          </Notice>
+          <Alert variant="info">
+            <Icon name="autoAwesome" />
+            <AlertDescription>
+              {isMailOAuth(taken.signIn)
+                ? `Vom Agenten eingetragen – melde dich mit ${MAIL_OAUTH_LABELS[taken.signIn]} an.`
+                : 'Vom Agenten eingetragen – prüf die Angaben, gib dein Passwort ein und füge das Postfach hinzu.'}
+            </AlertDescription>
+          </Alert>
         )
       )}
       {!account && (oauth.length > 0 || googlePending) && (
@@ -516,7 +541,12 @@ function AccountForm({
             ))}
             {googlePending && <GoogleMailPending />}
           </div>
-          <Divider label="oder mit Adresse und Passwort" labelPosition="start" />
+          <p className="flex items-center gap-3 text-xs text-muted-foreground">
+            oder mit Adresse und Passwort
+            <span aria-hidden className="contents">
+              <Separator elementType="span" className="h-px w-auto flex-1" />
+            </span>
+          </p>
         </>
       )}
       <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
@@ -570,15 +600,11 @@ function AccountForm({
           <SignatureField value={draft.signature} onChange={(text) => set('signature', text)} />
         )}
         {noPassword && !signInVia && error?.text !== noPassword && (
-          <Notice
-            tone="warning"
-            variant="tinted"
-            size="sm"
-            title={`${provider!.name} geht hier noch nicht`}
-            className="@xl:col-span-2 @4xl:col-span-3"
-          >
-            {noPassword}
-          </Notice>
+          <Alert variant="warning" className="@xl:col-span-2 @4xl:col-span-3">
+            <Icon name="warning" />
+            <AlertTitle>{`${provider!.name} geht hier noch nicht`}</AlertTitle>
+            <AlertDescription>{noPassword}</AlertDescription>
+          </Alert>
         )}
       </div>
       {provider && (
@@ -644,15 +670,15 @@ function AccountForm({
         <AiReads on={draft.aiReads} onChange={(on) => set('aiReads', on)} />
       </div>
       {error && (
-        <Notice
-          tone="danger"
-          variant="tinted"
-          size="sm"
-          role="alert"
-          footer={error.check && <CheckSteps check={error.check} />}
-        >
-          {error.text}
-        </Notice>
+        <Alert role="alert" variant="destructive">
+          <Icon name="error" />
+          <AlertDescription>{error.text}</AlertDescription>
+          {error.check && (
+            <div className="col-span-full mt-2">
+              <CheckSteps check={error.check} />
+            </div>
+          )}
+        </Alert>
       )}
       <div className="flex justify-end gap-2">
         {canCancel && (
@@ -832,15 +858,15 @@ function SignedInForm({
         <AiReads on={aiReads} onChange={setAiReads} />
       </div>
       {error && (
-        <Notice
-          tone="danger"
-          variant="tinted"
-          size="sm"
-          role="alert"
-          footer={error.check && <CheckSteps check={error.check} />}
-        >
-          {error.text}
-        </Notice>
+        <Alert role="alert" variant="destructive">
+          <Icon name="error" />
+          <AlertDescription>{error.text}</AlertDescription>
+          {error.check && (
+            <div className="col-span-full mt-2">
+              <CheckSteps check={error.check} />
+            </div>
+          )}
+        </Alert>
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onPress={onDone} size="lg">
@@ -1128,18 +1154,22 @@ export function MailAccounts() {
   return (
     <div className="flex flex-col gap-6">
       {list.length === 0 && mailboxless.length === 0 ? (
-        <EmptyState
-          title="Noch kein Postfach"
-          message={noMailbox}
-          action={
+        <Empty className="py-20">
+          <EmptyHeader>
+            <EmptyTitle role="heading" aria-level={2}>
+              Noch kein Postfach
+            </EmptyTitle>
+            <EmptyDescription>{noMailbox}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
             <LinkButton href={ui.newMailboxPath} size="lg">
               <Icon name="add" data-icon="inline-start" />
               Postfach hinzufügen
             </LinkButton>
-          }
-        />
+          </EmptyContent>
+        </Empty>
       ) : (
-        <RowList variant="hover" aria-label="Postfächer">
+        <ItemGroup aria-label="Postfächer">
           {list.map((account) =>
             editing === account.id ? (
               <li key={account.id} className="p-2">
@@ -1154,83 +1184,91 @@ export function MailAccounts() {
                 )}
               </li>
             ) : (
-              <ListRow
+              <Item
                 key={account.id}
-                variant="hover"
-                padding="wide"
-                leading={
-                  <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
-                    <Icon name="mail" size={18} />
-                  </span>
-                }
-                title={
-                  renaming === account.id ? (
-                    <MailboxNameInput
-                      account={account}
-                      shown={labels.get(account.id) ?? account.address}
-                      onDone={() => setRenaming(null)}
-                      // Inside the row's truncated title: a ring outside it would be cut off.
-                      className="mx-0 w-full max-w-80 ring-inset"
-                    />
-                  ) : (
-                    (labels.get(account.id) ?? account.address)
-                  )
-                }
-                badge={
-                  account.state === 'error' ? (
-                    <Badge tone="danger">Fehler</Badge>
-                  ) : account.state === 'signin' ? (
-                    <Badge tone="warning">Neu anmelden</Badge>
-                  ) : null
-                }
-                subtitle={
-                  account.state === 'error' || account.state === 'signin'
-                    ? (account.error ?? 'Nicht erreichbar')
-                    : [
-                        account.address,
-                        account.lastSyncAt
-                          ? `Abgerufen ${formatRelativeTime(account.lastSyncAt)}`
-                          : null,
-                        ...alsoOf(account, hasCalendars(account)),
-                      ]
-                        .filter(Boolean)
-                        .join(' | ')
-                }
-                subtitleTitle={account.error ?? undefined}
+                role="listitem"
+                size="sm"
                 onContextMenu={(event) => {
                   if (event.shiftKey || renaming === account.id) return;
                   event.preventDefault();
                   setMenu({ account, at: { x: event.clientX, y: event.clientY } });
                 }}
-                trailing={
+                className="flex-nowrap"
+              >
+                <ItemMedia>
+                  <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
+                    <Icon name="mail" size={18} />
+                  </span>
+                </ItemMedia>
+                <ItemContent className="min-w-0 gap-0">
+                  <ItemTitle className="max-w-full min-w-0">
+                    <span className="truncate">
+                      {renaming === account.id ? (
+                        <MailboxNameInput
+                          account={account}
+                          shown={labels.get(account.id) ?? account.address}
+                          onDone={() => setRenaming(null)}
+                          // Inside the row's truncated title: a ring outside it would be cut off.
+                          className="mx-0 w-full max-w-80 ring-inset"
+                        />
+                      ) : (
+                        (labels.get(account.id) ?? account.address)
+                      )}
+                    </span>
+                    {account.state === 'error' ? (
+                      <Badge variant="destructive">Fehler</Badge>
+                    ) : account.state === 'signin' ? (
+                      <Badge variant="warning">Neu anmelden</Badge>
+                    ) : null}
+                  </ItemTitle>
+                  <ItemDescription
+                    className="line-clamp-none truncate"
+                    title={account.error ?? undefined}
+                  >
+                    {account.state === 'error' || account.state === 'signin'
+                      ? (account.error ?? 'Nicht erreichbar')
+                      : [
+                          account.address,
+                          account.lastSyncAt
+                            ? `Abgerufen ${formatRelativeTime(account.lastSyncAt)}`
+                            : null,
+                          ...alsoOf(account, hasCalendars(account)),
+                        ]
+                          .filter(Boolean)
+                          .join(' | ')}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
                   <ActionMenu
                     label={`Aktionen für ${account.address}`}
                     actions={actionsFor(account)}
                   />
-                }
-              />
+                </ItemActions>
+              </Item>
             ),
           )}
           {mailboxless.map((connection) => (
-            <ListRow
-              key={connection.accountId}
-              variant="hover"
-              padding="wide"
-              dimmed
-              leading={
+            <Item key={connection.accountId} role="listitem" size="sm" className="flex-nowrap">
+              <ItemMedia className="opacity-60">
                 <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
                   <Icon name="mail" size={18} />
                 </span>
-              }
-              title={connection.label || connection.address}
-              subtitle={[
-                connection.label ? connection.address : null,
-                'Postfach nicht verbunden',
-                ...alsoOf(connection, true),
-              ]
-                .filter(Boolean)
-                .join(' | ')}
-              trailing={
+              </ItemMedia>
+              <ItemContent className="min-w-0 gap-0">
+                <ItemTitle className="max-w-full min-w-0 text-muted-foreground">
+                  <span className="truncate">{connection.label || connection.address}</span>
+                </ItemTitle>
+                <ItemDescription className="line-clamp-none truncate">
+                  {[
+                    connection.label ? connection.address : null,
+                    'Postfach nicht verbunden',
+                    ...alsoOf(connection, true),
+                  ]
+                    .filter(Boolean)
+                    .join(' | ')}
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions>
                 <Button
                   variant="outline"
                   isPending={addMailbox.isPending && addMailbox.variables === connection.accountId}
@@ -1241,10 +1279,10 @@ export function MailAccounts() {
                   )}
                   Verbinden
                 </Button>
-              }
-            />
+              </ItemActions>
+            </Item>
           ))}
-        </RowList>
+        </ItemGroup>
       )}
       {list.length > 0 && <MailRules />}
       {menu && (

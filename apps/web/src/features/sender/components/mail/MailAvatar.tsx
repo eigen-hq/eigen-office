@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { API_PREFIX, emailDomain, FREEMAIL_DOMAINS, type MailPerson } from '@slider/shared';
 import { generatedInitials } from '@/lib/generated-avatar';
-import { Avatar, type AvatarSize } from '@/ui';
 import { markRadius } from '@/lib/mark-radius';
 import { useSender } from '../../hooks/useSender';
 import { mailAuthor } from '../../lib/mail';
+import { UserAvatar, type AvatarSize } from '@/components/user-avatar';
 
 /** What each firm's picture came to in this tab: shown at once next time, or never asked again. */
 const logos = new Map<string, 'shown' | 'none'>();
@@ -40,7 +40,7 @@ export function MailAvatar({
     setLogo(firm ? (logos.get(firm) ?? 'loading') : 'none');
   }
   if (person.userId && author.id === person.userId) {
-    return <Avatar author={author} size={size} nativeTitle={nativeTitle} />;
+    return <UserAvatar author={author} size={size} nativeTitle={nativeTitle} />;
   }
   const src = firm
     ? `${API_PREFIX}/workspaces/${ui.workspace.id}/mail/logos/${encodeURIComponent(firm)}`
@@ -62,7 +62,7 @@ export function MailAvatar({
       </span>
     );
   return (
-    <Avatar
+    <UserAvatar
       author={author}
       size={size}
       nativeTitle={nativeTitle}
@@ -87,6 +87,6 @@ export function MailAvatar({
           className="absolute inset-0 size-full opacity-0"
         />
       )}
-    </Avatar>
+    </UserAvatar>
   );
 }

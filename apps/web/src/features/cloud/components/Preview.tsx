@@ -5,7 +5,7 @@ import { useCloudNode } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
 import { isTextTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
-import { Avatar, SegmentedControl, SidePanel } from '@/ui';
+import { SegmentedControl, SidePanel } from '@/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { useOnThisComputer } from '../lib/computer';
@@ -21,6 +21,7 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { ActionMenu } from '@/components/action-menu';
+import { UserAvatar } from '@/components/user-avatar';
 
 const TABS = [
   { value: 'details', label: 'Details' },
@@ -59,7 +60,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
             {area ? (
               <AreaMark area={area} size="md" />
             ) : (
-              own && <Avatar author={node.owner} size={24} nativeTitle={false} />
+              own && <UserAvatar author={node.owner} size={24} nativeTitle={false} />
             )}
             <span className="truncate">{[top, ...path.map((each) => each.name)].join(' › ')}</span>
           </span>
@@ -97,7 +98,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
           (share) =>
             share.user && (
               <p key={share.id} className="flex items-center gap-2.5 text-body text-fg-muted">
-                <Avatar author={share.user} size={18} nativeTitle={false} />
+                <UserAvatar author={share.user} size={18} nativeTitle={false} />
                 <span className="min-w-0 flex-1 truncate">{share.user.name}</span>
                 <span className="text-fg-subtle">
                   {share.role === 'edit' ? 'Kann bearbeiten' : 'Kann ansehen'}

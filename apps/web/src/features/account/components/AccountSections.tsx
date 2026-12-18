@@ -29,7 +29,7 @@ import {
   useUnlinkIdentity,
   useUpdateMe,
 } from '@/lib/api';
-import { Badge, IconTile, ListRow, Notice, RowList, Subsection } from '@/ui';
+import { CardAction, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
@@ -44,6 +44,19 @@ import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
+import { IconTile } from '@/components/icon-tile';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  ItemGroup,
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemMedia,
+  ItemDescription,
+  ItemActions,
+} from '@/components/ui/item';
+import { cn } from '@/lib/utils';
 
 /** Groups of `/konto`'s "Anmeldung" card: connected logins and passkeys. */
 
@@ -138,31 +151,42 @@ export function CloudLoginSection() {
   };
 
   return (
-    <Subsection title="Anmelden mit">
+    <section aria-label="Anmelden mit" className="flex flex-col gap-3">
+      <CardHeader className="px-0">
+        <CardTitle role="heading" aria-level={3} className="text-sm">
+          Anmelden mit
+        </CardTitle>
+      </CardHeader>
       {cloud.isPending ? (
         <Spinner className="size-5 text-fg-subtle" />
       ) : cloud.isError ? (
         <p className="text-sm text-danger">{cloud.error.message}</p>
       ) : (
-        <RowList>
-          <ListRow
-            dimmed={!account}
-            leading={
+        <ItemGroup className="gap-0">
+          <Item
+            role="listitem"
+            size="sm"
+            className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
+          >
+            <ItemMedia className={cn(!account && 'opacity-60')}>
               <IconTile tone="inherit">
                 <Icon name="person" size={20} className="text-fg-muted" />
               </IconTile>
-            }
-            title={account ? account.name : `Konto auf ${host}`}
-            subtitle={
-              account
-                ? account.email
-                  ? `${account.email} | ${host}`
-                  : host
-                : 'Nicht angemeldet. Im Browser mit Microsoft, Google oder Passkey.'
-            }
-            trailing={
-              !account &&
-              !choosing && (
+            </ItemMedia>
+            <ItemContent className="min-w-0 gap-0">
+              <ItemTitle className={cn('max-w-full min-w-0', !account && 'text-muted-foreground')}>
+                <span className="truncate">{account ? account.name : `Konto auf ${host}`}</span>
+              </ItemTitle>
+              <ItemDescription className="line-clamp-none truncate">
+                {account
+                  ? account.email
+                    ? `${account.email} | ${host}`
+                    : host
+                  : 'Nicht angemeldet. Im Browser mit Microsoft, Google oder Passkey.'}
+              </ItemDescription>
+            </ItemContent>
+            {!account && !choosing && (
+              <ItemActions>
                 <Button
                   variant="outline"
                   isPending={startCloud.isPending}
@@ -171,9 +195,9 @@ export function CloudLoginSection() {
                   {startCloud.isPending && <Spinner data-icon="inline-start" />}
                   Anmelden
                 </Button>
-              )
-            }
-          />
+              </ItemActions>
+            )}
+          </Item>
           {startCloud.isError && !choosing && (
             <li>
               <FieldError className="text-xs">{startCloud.error.message}</FieldError>
@@ -238,9 +262,9 @@ export function CloudLoginSection() {
                 </Button>
               </li>
             ))}
-        </RowList>
+        </ItemGroup>
       )}
-    </Subsection>
+    </section>
   );
 }
 
@@ -256,21 +280,38 @@ export function LoginsSection() {
     providers.data?.providers.filter((provider) => !connected.has(provider.id)) ?? [];
 
   return (
-    <Subsection title="Anmelden mit">
+    <section aria-label="Anmelden mit" className="flex flex-col gap-3">
+      <CardHeader className="px-0">
+        <CardTitle role="heading" aria-level={3} className="text-sm">
+          Anmelden mit
+        </CardTitle>
+      </CardHeader>
       {identities.isPending ? (
         <Spinner className="size-5 text-fg-subtle" />
       ) : identities.isError ? (
         <p className="text-sm text-danger">{identities.error.message}</p>
       ) : (
-        <RowList>
+        <ItemGroup className="gap-0">
           {identities.data.map((identity) => (
-            <ListRow
+            <Item
               key={`${identity.provider}:${identity.email ?? ''}:${identity.createdAt}`}
-              leading={<IconTile tone="inherit">{providerIcon(identity.provider)}</IconTile>}
-              title={PROVIDER_LABELS[identity.provider]}
-              subtitle={identity.email ?? '–'}
-              trailing={
-                canUnlink && (
+              role="listitem"
+              size="sm"
+              className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
+            >
+              <ItemMedia>
+                <IconTile tone="inherit">{providerIcon(identity.provider)}</IconTile>
+              </ItemMedia>
+              <ItemContent className="min-w-0 gap-0">
+                <ItemTitle className="max-w-full min-w-0">
+                  <span className="truncate">{PROVIDER_LABELS[identity.provider]}</span>
+                </ItemTitle>
+                <ItemDescription className="line-clamp-none truncate">
+                  {identity.email ?? '–'}
+                </ItemDescription>
+              </ItemContent>
+              {canUnlink && (
+                <ItemActions>
                   <ActionMenu
                     label={`Aktionen für ${PROVIDER_LABELS[identity.provider]}`}
                     actions={[
@@ -282,9 +323,9 @@ export function LoginsSection() {
                       },
                     ]}
                   />
-                )
-              }
-            />
+                </ItemActions>
+              )}
+            </Item>
           ))}
           {identities.data.length === 0 && (
             <li className="text-body text-fg-subtle">
@@ -294,13 +335,24 @@ export function LoginsSection() {
             </li>
           )}
           {linkable.map((provider) => (
-            <ListRow
+            <Item
               key={provider.id}
-              dimmed
-              leading={<IconTile tone="inherit">{providerIcon(provider.id)}</IconTile>}
-              title={PROVIDER_LABELS[provider.id]}
-              subtitle="Nicht verbunden"
-              trailing={
+              role="listitem"
+              size="sm"
+              className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
+            >
+              <ItemMedia className="opacity-60">
+                <IconTile tone="inherit">{providerIcon(provider.id)}</IconTile>
+              </ItemMedia>
+              <ItemContent className="min-w-0 gap-0">
+                <ItemTitle className="max-w-full min-w-0 text-muted-foreground">
+                  <span className="truncate">{PROVIDER_LABELS[provider.id]}</span>
+                </ItemTitle>
+                <ItemDescription className="line-clamp-none truncate">
+                  Nicht verbunden
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions>
                 <Button
                   variant="outline"
                   onPress={() =>
@@ -311,13 +363,13 @@ export function LoginsSection() {
                 >
                   Verbinden
                 </Button>
-              }
-            />
+              </ItemActions>
+            </Item>
           ))}
-        </RowList>
+        </ItemGroup>
       )}
       {unlinking && <UnlinkDialog identity={unlinking} onClose={() => setUnlinking(null)} />}
-    </Subsection>
+    </section>
   );
 }
 
@@ -362,70 +414,84 @@ export function PasskeysSection({ onNotify }: { onNotify: ShowToast }) {
     });
 
   return (
-    <Subsection
-      title="Passkeys"
-      icon={<PasskeyMark size={16} />}
-      description={`Anmelden mit Fingerabdruck, Gesicht oder Geräte-PIN – ohne Passwort und ohne Mail. Ein Passkey gilt nur für dieses Konto und diese ${PRODUCT_COMPOUND}-Adresse.`}
-      aside={
-        supported ? (
-          <Button
-            variant="outline"
-            onPress={add}
-            isPending={register.isPending}
-            className="max-sm:hidden"
-          >
-            {register.isPending && <Spinner data-icon="inline-start" />}
-            Passkey hinzufügen
-          </Button>
-        ) : undefined
-      }
-    >
+    <section aria-label="Passkeys" className="flex flex-col gap-3">
+      <CardHeader className="px-0">
+        <CardTitle role="heading" aria-level={3} className="flex items-center gap-2 text-sm">
+          <PasskeyMark size={16} />
+          Passkeys
+        </CardTitle>
+        <CardDescription>{`Anmelden mit Fingerabdruck, Gesicht oder Geräte-PIN – ohne Passwort und ohne Mail. Ein Passkey gilt nur für dieses Konto und diese ${PRODUCT_COMPOUND}-Adresse.`}</CardDescription>
+        {supported && (
+          <CardAction>
+            <Button
+              variant="outline"
+              onPress={add}
+              isPending={register.isPending}
+              className="max-sm:hidden"
+            >
+              {register.isPending && <Spinner data-icon="inline-start" />}
+              Passkey hinzufügen
+            </Button>
+          </CardAction>
+        )}
+      </CardHeader>
       {!supported && (
-        <Notice tone="warning" variant="inline">
-          Dieser Browser unterstützt keine Passkeys.
-        </Notice>
+        <Alert variant="warning" className="border-0 bg-transparent p-0">
+          <Icon name="warning" />
+          <AlertDescription>Dieser Browser unterstützt keine Passkeys.</AlertDescription>
+        </Alert>
       )}
       {passkeys.isPending ? (
         <Spinner className="size-5 text-fg-subtle" />
       ) : passkeys.isError ? (
         <p className="text-sm text-danger">{passkeys.error.message}</p>
       ) : passkeys.data.length === 0 ? (
-        <Notice tone="neutral" variant="plain">
-          Noch kein Passkey. Mit einem Passkey meldest du dich auf diesem Gerät mit einem Klick an.
-        </Notice>
+        <Alert>
+          <AlertDescription>
+            Noch kein Passkey. Mit einem Passkey meldest du dich auf diesem Gerät mit einem Klick
+            an.
+          </AlertDescription>
+        </Alert>
       ) : (
-        <RowList>
+        <ItemGroup className="gap-0">
           {passkeys.data.map((passkey) => (
-            <ListRow
+            <Item
               key={passkey.id}
-              textGap="tight"
-              leading={
+              role="listitem"
+              size="sm"
+              className="flex-nowrap rounded-none border-0 border-b border-border last:border-b-0"
+            >
+              <ItemMedia>
                 <IconTile>
                   <PasskeyMark size={20} />
                 </IconTile>
-              }
-              title={passkey.name}
-              badge={passkey.synced && <Badge tone="info">Synchronisiert</Badge>}
-              subtitle={
-                <>
-                  Erstellt{' '}
-                  <span title={formatDateTime(passkey.createdAt)}>
-                    {formatRelativeTime(passkey.createdAt)}
-                  </span>
-                  {' | '}
-                  {passkey.lastUsedAt ? (
-                    <>
-                      Zuletzt verwendet{' '}
-                      <span title={formatDateTime(passkey.lastUsedAt)}>
-                        {formatRelativeTime(passkey.lastUsedAt)}
-                      </span>
-                    </>
-                  ) : (
-                    'Noch nie verwendet'
-                  )}
-                </>
-              }
-              trailing={
+              </ItemMedia>
+              <ItemContent className="min-w-0 gap-0.5">
+                <ItemTitle className="max-w-full min-w-0">
+                  <span className="truncate">{passkey.name}</span>
+                  {passkey.synced && <Badge variant="info">Synchronisiert</Badge>}
+                </ItemTitle>
+                <ItemDescription className="line-clamp-none truncate">
+                  <>
+                    Erstellt{' '}
+                    <span title={formatDateTime(passkey.createdAt)}>
+                      {formatRelativeTime(passkey.createdAt)}
+                    </span>
+                    {' | '}
+                    {passkey.lastUsedAt ? (
+                      <>
+                        Zuletzt verwendet{' '}
+                        <span title={formatDateTime(passkey.lastUsedAt)}>
+                          {formatRelativeTime(passkey.lastUsedAt)}
+                        </span>
+                      </>
+                    ) : (
+                      'Noch nie verwendet'
+                    )}
+                  </>
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions>
                 <ActionMenu
                   label={`Aktionen für „${passkey.name}“`}
                   actions={[
@@ -438,10 +504,10 @@ export function PasskeysSection({ onNotify }: { onNotify: ShowToast }) {
                     },
                   ]}
                 />
-              }
-            />
+              </ItemActions>
+            </Item>
           ))}
-        </RowList>
+        </ItemGroup>
       )}
       {supported && (
         <Button
@@ -458,7 +524,7 @@ export function PasskeysSection({ onNotify }: { onNotify: ShowToast }) {
       )}
       {renaming && <RenameDialog passkey={renaming} onClose={() => setRenaming(null)} />}
       {removing && <RemoveDialog passkey={removing} onClose={() => setRemoving(null)} />}
-    </Subsection>
+    </section>
   );
 }
 

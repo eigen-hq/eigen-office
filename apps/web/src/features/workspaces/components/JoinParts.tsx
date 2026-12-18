@@ -6,7 +6,6 @@ import { routes } from '@/lib/routes';
 import { ApiError } from '@/lib/api-client';
 import { useAuthProviders, useJoinWorkspace, useMe, useOtherAccounts } from '@/lib/api';
 import { CenteredCard } from '@/shell/layouts/CenteredLayout';
-import { Badge, Notice } from '@/ui';
 import { Icon } from '@/components/icon';
 import { LoginOptions } from '@/features/auth';
 import { useAccountSwitch } from '../hooks/useAccountSwitch';
@@ -16,6 +15,8 @@ import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 /** Id of the join card's heading (`CenteredCard`), kept stable. */
 const JOIN_TITLE_ID = 'join-title';
@@ -89,7 +90,7 @@ export function Invitation({
     >
       <div className="flex w-full flex-col gap-2 rounded-control bg-surface-1 px-4 py-3 text-left">
         <p className="flex items-center gap-2 text-body text-fg">
-          <Badge>{ROLE_LABELS[preview.role]}</Badge>
+          <Badge variant="secondary">{ROLE_LABELS[preview.role]}</Badge>
           {ROLE_HINTS[preview.role]}
         </p>
         {preview.email && (
@@ -152,9 +153,10 @@ export function JoinButton({
   return (
     <div className="flex w-full flex-col items-center gap-3">
       {join.error && (
-        <Notice tone="danger" variant="tinted" size="sm" role="alert" className="w-full">
-          {join.error.message}
-        </Notice>
+        <Alert role="alert" variant="destructive" className="w-full">
+          <Icon name="error" />
+          <AlertDescription>{join.error.message}</AlertDescription>
+        </Alert>
       )}
       {!wrongAccount && (
         <Button size="xl" isPending={join.isPending} onPress={joinNow} className="w-full">

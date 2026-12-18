@@ -3,7 +3,6 @@ import { meetingUrlSchema } from '@slider/shared';
 import { useState } from 'react';
 import { useOpenSenderDirect, useSenderHome } from '@/lib/api';
 import { useCallsOrNull } from '@/features/calls';
-import { Avatar } from '@/ui';
 import { ListBoxSeparator } from '@/components/ui/list-box';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../../hooks/useCloud';
@@ -11,6 +10,7 @@ import { AreaMark } from '../AreaMark';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** Where a meeting is held, as one says it: Sender's conversation by name, a link by its host. */
 export function meetingPlace(meeting: EventMeeting, channel: SenderChannel | undefined): string {
@@ -108,7 +108,7 @@ export function useCallPlaces(workspaceId: string, enabled = true) {
 /** A conversation's mark: an area's own channel the area's, a channel a bubble, a group, a person. */
 function PlaceMark({ channel }: { channel: SenderChannel }) {
   const ui = useCloud();
-  if (channel.person) return <Avatar author={channel.person} size={18} nativeTitle={false} />;
+  if (channel.person) return <UserAvatar author={channel.person} size={18} nativeTitle={false} />;
   if (channel.kind === 'group') return <Icon name="groups" size="sm" />;
   if (channel.kind === 'channel') return <Icon name="chatBubble" size="sm" />;
   const area = ui.home?.areas.find((each) => each.id === channel.areaId);
@@ -312,7 +312,7 @@ export function MeetingField({
                       key={person.id}
                       id={`p:${person.id}`}
                       label={person.name}
-                      icon={<Avatar author={person} size={18} nativeTitle={false} />}
+                      icon={<UserAvatar author={person} size={18} nativeTitle={false} />}
                     />
                   ))}
               </PickList>

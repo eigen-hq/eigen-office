@@ -32,7 +32,7 @@ import { isModEnter, isModKey } from '@/lib/keyboard';
 import { useTallField } from '@/lib/useTallField';
 import { useTypeInto } from '@/lib/useTypeInto';
 import { isApplePlatform } from '@/lib/platform';
-import { Avatar, Divider, Spinner } from '@/ui';
+import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
@@ -54,6 +54,8 @@ import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui
 import { dayValue, hhmm, timeValue } from '@/lib/date-values';
 import { FloatingPanel } from '@/components/floating-panel';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { UserAvatar } from '@/components/user-avatar';
+import { Spinner } from '@/components/ui/spinner';
 const SUGGESTIONS = 8;
 
 /**
@@ -813,13 +815,13 @@ export function Composer({
                       )}
                     >
                       {index === agentRows.length && index > 0 && (
-                        <Divider
-                          aria-hidden
-                          className="pointer-events-none absolute inset-x-2 -top-1.5"
-                        />
+                        // Decorative: React Aria's separator passes no `aria-hidden` on.
+                        <span aria-hidden className="contents">
+                          <Separator className="pointer-events-none absolute inset-x-2 -top-1.5" />
+                        </span>
                       )}
                       {named.kind === 'person' ? (
-                        <Avatar author={named.person} size={20} nativeTitle={false} />
+                        <UserAvatar author={named.person} size={20} nativeTitle={false} />
                       ) : named.kind === 'everyone' ? (
                         <span className="flex size-5 shrink-0 items-center justify-center">
                           <Icon name="groups" size={16} />
@@ -1008,7 +1010,7 @@ export function Composer({
           (!crowded || assisting) &&
           (assisting ? (
             <span className="flex size-7 shrink-0 items-center justify-center">
-              <Spinner size={16} label="Die KI schreibt" />
+              <Spinner aria-label="Die KI schreibt" className="size-4" />
             </span>
           ) : (
             <Button

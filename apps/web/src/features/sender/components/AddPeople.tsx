@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { AccountAuthor, SenderChannel } from '@slider/shared';
 import { useAddToSenderGroup, useRemoveFromSenderGroup } from '@/lib/api';
-import { Avatar } from '@/ui';
 import { useSender } from '../hooks/useSender';
 import { PeoplePicker } from './PeoplePicker';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
+import { UserAvatar } from '@/components/user-avatar';
 
 /**
  * A group's „Personen …“: under its header, in the page – who is in it (who manages it takes
@@ -34,7 +34,7 @@ export function AddPeople({ channel, onDone }: { channel: SenderChannel; onDone:
             key={person.id}
             className="flex h-8 items-center gap-2 rounded-full bg-surface-2 pr-1 pl-1"
           >
-            <Avatar author={person} size={24} nativeTitle={false} />
+            <UserAvatar author={person} size={24} nativeTitle={false} />
             <span className="max-w-40 truncate pr-1.5 text-sm text-fg">
               {person.id === ui.me.id ? 'Du' : person.name}
             </span>

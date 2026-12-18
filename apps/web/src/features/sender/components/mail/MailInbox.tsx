@@ -18,7 +18,6 @@ import {
 } from '@/lib/api';
 import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
 import { formatRelativeTime } from '@/lib/format';
-import { ColumnLabel, ListHeader, ListRow } from '@/ui';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
@@ -44,6 +43,15 @@ import { LinkButton } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { ColumnLabel, ListHeader } from '@/components/list-header';
+import {
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemMedia,
+  ItemDescription,
+  ItemActions,
+} from '@/components/ui/item';
 
 /**
  * „Ansicht“ (`MailLinesPicker`): a mail's height in the page's rows – 36px each, 2px between
@@ -564,25 +572,21 @@ export function MailInbox({
                   ((selection?.selected.size ?? 0) === 1 ? highlightedRowClass : selectedRowClass),
               )}
             >
-              <ListRow
-                as="div"
-                variant="hover"
-                padding="wide"
+              <Item
+                size="sm"
                 className={cn(
-                  // The picture as near the edge as a mark in the side bar, the menu as near the
-                  // other (the user, 2026-12-17).
-                  'pr-1! pl-1.5!',
-                  // Several lines: avatar, time and menu stand in the first, by the name.
-                  LINE_HEIGHTS[look.lines],
-                  look.lines === 1 && ONE_LINE.row,
+                  'flex-nowrap',
+                  cn(
+                    // The picture as near the edge as a mark in the side bar, the menu as near the
+                    // other (the user, 2026-12-17).
+                    'pr-1! pl-1.5!',
+                    // Several lines: avatar, time and menu stand in the first, by the name.
+                    LINE_HEIGHTS[look.lines],
+                    look.lines === 1 && ONE_LINE.row,
+                  ),
                 )}
-                titleWeight="medium"
-                titleTone={unread ? 'fg' : 'muted'}
-                leading={
-                  // 24px as every row's mark (an area's, an agent's, a person's – `SIDEBAR_MARK`), its
-                  // corners a quarter of it (`markRadius`) – in the middle of the first row, however
-                  // many a mail takes; a group's sign in the same 24px, so names stand in one line.
-                  // Read: the picture faded (the user, 2026-12-17) – only the unread ones stand out.
+              >
+                <ItemMedia>
                   <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
                     {group ? (
                       <Icon name="groups" size={20} className="text-fg-muted" />
@@ -594,84 +598,91 @@ export function MailInbox({
                       />
                     )}
                   </span>
-                }
-                title={
-                  // In one line sender, subject and words each in their column (`ONE_LINE`).
-                  <span className={cn(look.lines === 1 && 'flex min-w-0')}>
-                    <span
-                      className={cn(
-                        look.lines === 1 && cn('flex items-center gap-2', ONE_LINE.sender),
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          look.lines === 1
-                            ? 'min-w-0 truncate'
-                            : 'inline-block h-[29px] max-w-full truncate align-top leading-9',
-                        )}
-                      >
-                        {name}
-                      </span>
-                      {/* In one line its marks in its own column, after the name. */}
-                      {look.lines === 1 && marks}
-                    </span>
-                    {look.lines === 1 && (
-                      <span className={ONE_LINE.rest}>
+                </ItemMedia>
+                <ItemContent className="min-w-0 gap-0">
+                  <ItemTitle
+                    className={cn('max-w-full min-w-0', !unread && 'text-muted-foreground')}
+                  >
+                    <span className="truncate">
+                      <span className={cn(look.lines === 1 && 'flex min-w-0')}>
                         <span
                           className={cn(
-                            'text-body',
-                            ONE_LINE.subject,
-                            subjectClass,
-                            !unread && 'text-fg-subtle',
+                            look.lines === 1 && cn('flex items-center gap-2', ONE_LINE.sender),
                           )}
                         >
-                          {group ? '' : thread.subject}
-                        </span>
-                        <span className={ONE_LINE.rest}>
                           <span
                             className={cn(
-                              'text-body font-normal',
-                              ONE_LINE.words,
-                              unread ? snippetClass : 'text-fg-subtle',
+                              look.lines === 1
+                                ? 'min-w-0 truncate'
+                                : 'inline-block h-[29px] max-w-full truncate align-top leading-9',
                             )}
                           >
-                            {thread.snippet}
+                            {name}
                           </span>
+                          {/* In one line its marks in its own column, after the name. */}
+                          {look.lines === 1 && marks}
                         </span>
+                        {look.lines === 1 && (
+                          <span className={ONE_LINE.rest}>
+                            <span
+                              className={cn(
+                                'text-body',
+                                ONE_LINE.subject,
+                                subjectClass,
+                                !unread && 'text-fg-subtle',
+                              )}
+                            >
+                              {group ? '' : thread.subject}
+                            </span>
+                            <span className={ONE_LINE.rest}>
+                              <span
+                                className={cn(
+                                  'text-body font-normal',
+                                  ONE_LINE.words,
+                                  unread ? snippetClass : 'text-fg-subtle',
+                                )}
+                              >
+                                {thread.snippet}
+                              </span>
+                            </span>
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </span>
-                }
-                badge={look.lines === 1 ? undefined : marks}
-                subtitle={
-                  look.lines === 1 ? undefined : (
-                    <>
-                      {/* Rows 36px, 2px apart: the name in the first's middle (18px), the words'
+                    </span>
+                    {look.lines === 1 ? undefined : marks}
+                  </ItemTitle>
+                  {look.lines !== 1 && (
+                    <ItemDescription
+                      className="line-clamp-none truncate"
+                      title={`${thread.subject}\n${thread.snippet}`}
+                    >
+                      <>
+                        {/* Rows 36px, 2px apart: the name in the first's middle (18px), the words'
                         first line in the second's (56px), the subject between them (37px) and a
                         little bigger – 13px over the words' 12px. The name's box ends at 29px (its
                         line 36px high, so its middle stays): the subject's 16px line comes right
                         under it, nothing pulled up and cut. A group's subject is its name. */}
-                      {!group && (
-                        <span className={cn('block truncate text-body leading-4', subjectClass)}>
-                          {thread.subject}
-                        </span>
-                      )}
-                      <span
-                        className={cn(
-                          // `line-clamp-*` is its display: no `block` beside it.
-                          'leading-4 whitespace-normal',
-                          group ? 'mt-[19px]' : 'mt-[3px]',
-                          WORD_LINES[look.lines],
-                          snippetClass,
+                        {!group && (
+                          <span className={cn('block truncate text-body leading-4', subjectClass)}>
+                            {thread.subject}
+                          </span>
                         )}
-                      >
-                        {thread.snippet}
-                      </span>
-                    </>
-                  )
-                }
-                subtitleTitle={`${thread.subject}\n${thread.snippet}`}
-                trailing={
+                        <span
+                          className={cn(
+                            // `line-clamp-*` is its display: no `block` beside it.
+                            'leading-4 whitespace-normal',
+                            group ? 'mt-[19px]' : 'mt-[3px]',
+                            WORD_LINES[look.lines],
+                            snippetClass,
+                          )}
+                        >
+                          {thread.snippet}
+                        </span>
+                      </>
+                    </ItemDescription>
+                  )}
+                </ItemContent>
+                <ItemActions>
                   <span
                     {...itemControlProps}
                     className={cn(
@@ -701,8 +712,8 @@ export function MailInbox({
                       triggerSize="icon-sm"
                     />
                   </span>
-                }
-              />
+                </ItemActions>
+              </Item>
             </MailItem>
           );
         })}

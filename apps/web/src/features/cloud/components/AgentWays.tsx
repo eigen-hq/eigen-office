@@ -7,7 +7,7 @@ import {
 } from '@slider/shared';
 import { useInstructCloudAgent, useRememberCloudAgent } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { ProgressBar } from '@/ui';
+import { Progress } from '@/components/ui/progress';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { Button } from '@/components/ui/button';
@@ -94,7 +94,9 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
                 : `${Math.max(1, Math.round(share * 100))} % von ${tokens.format(context.window!)}`}
             </span>
           </div>
-          {share !== null && <ProgressBar value={share} label="Wie voll sein Kontext ist" />}
+          {share !== null && (
+            <Progress aria-label="Wie voll sein Kontext ist" value={share * 100} />
+          )}
           <span className="text-caption text-fg-subtle">
             {context.model ? `${context.model} | ` : ''}
             {formatRelativeTime(context.at)}

@@ -8,7 +8,6 @@ import {
   type IntegrationKind,
 } from '@slider/shared';
 import { useInheritedModels, useSetInheritedModel, useUpdateIntegrationKey } from '@/lib/api';
-import { Badge } from '@/ui';
 import {
   Select,
   SelectContent,
@@ -25,6 +24,7 @@ import { RoleModelSelect } from './RoleModelSelect';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * The instance's default as a row beside the workspace's own keys, laid out like one of them and
@@ -91,8 +91,8 @@ export function InstanceRow({
       <div className="flex flex-wrap items-center gap-2">
         <ProviderLogo provider={inherited.provider} size={18} className="text-fg" />
         <span className="text-body font-medium text-fg">{name}</span>
-        <Badge>Von der {PLATFORM_NAME}</Badge>
-        {choosable && !activeKeyId && <Badge tone="success">Aktiv</Badge>}
+        <Badge variant="secondary">Von der {PLATFORM_NAME}</Badge>
+        {choosable && !activeKeyId && <Badge variant="success">Aktiv</Badge>}
         {activeKeyId && (
           <Button
             size="xs"

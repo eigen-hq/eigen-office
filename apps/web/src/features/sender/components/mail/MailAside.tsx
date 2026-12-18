@@ -35,7 +35,6 @@ import {
   plainEventCalendar,
   type Named,
 } from '@/features/cloud';
-import { Badge, GlassPanel } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useMailAside } from '../../hooks/useMailView';
@@ -43,6 +42,8 @@ import { useSender } from '../../hooks/useSender';
 import { hostOf } from '../../lib/mail';
 import { MailAvatar } from './MailAvatar';
 import { Button, LinkButton } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 /** What lies beside opens in a tab of its own: the mail stays where it is (as an agent's desk). */
 const BESIDE = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -115,9 +116,14 @@ export function MailAsideButton({
   );
   if (bare) return button;
   return (
-    <GlassPanel className={cn('flex shrink-0 rounded-control! p-1', className)}>
+    <Card
+      className={cn(
+        'flex shrink-0 flex-row gap-0 overflow-visible rounded-control! p-1',
+        className,
+      )}
+    >
       {button}
-    </GlassPanel>
+    </Card>
   );
 }
 
@@ -557,10 +563,10 @@ export function MailAside({
                         {...BESIDE}
                         className="shrink-0 rounded-chip focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                       >
-                        <Badge tone="success">Abgelegt</Badge>
+                        <Badge variant="success">Abgelegt</Badge>
                       </Link>
                     ) : one.nodeId === '' ? (
-                      <Badge tone="success">Abgelegt</Badge>
+                      <Badge variant="success">Abgelegt</Badge>
                     ) : (
                       <Button
                         variant="secondary"

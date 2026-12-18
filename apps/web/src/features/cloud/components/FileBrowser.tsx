@@ -19,7 +19,7 @@ import {
 import { formatDateTime, formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { prefetchCloudNode } from '@/lib/api/cloud';
 import { CLOUD_FILE_PARAM, routes } from '@/lib/routes';
-import { Avatar, Badge, ColumnLabel, ListHeader, SelectedMark } from '@/ui';
+import { SelectedMark } from '@/ui';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps, type GridSelection } from '@/hooks/use-grid-selection';
 import { useDragAndDrop, type DropItem } from 'react-aria-components';
@@ -51,6 +51,9 @@ import { NodeNameInput } from './NodeNameInput';
 import { Button } from '@/components/ui/button';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { UserAvatar } from '@/components/user-avatar';
+import { ColumnLabel, ListHeader } from '@/components/list-header';
+import { Badge } from '@/components/ui/badge';
 
 /** What the columns beside the name say: in a folder, in a list across folders, in „Papierkorb“. */
 export type BrowserMode = 'folder' | 'across' | 'trash';
@@ -627,7 +630,7 @@ export function RefusedMark({ id }: { id: string }) {
 export function Marks({ node }: { node: CloudNode }) {
   return (
     <span className="flex shrink-0 items-center gap-1.5">
-      {node.deleted && node.deleted.daysLeft <= 3 && <Badge tone="warning">bald weg</Badge>}
+      {node.deleted && node.deleted.daysLeft <= 3 && <Badge variant="warning">bald weg</Badge>}
       <OnComputer node={node} />
       {node.shared.link && (
         <TooltipTrigger decorative>
@@ -701,7 +704,7 @@ function Where({ node }: { node: CloudNode }) {
       {location.areaName && location.areaColor ? (
         <AreaMark area={{ name: location.areaName, color: location.areaColor, root }} size="md" />
       ) : (
-        own && <Avatar author={node.owner} size={24} nativeTitle={false} />
+        own && <UserAvatar author={node.owner} size={24} nativeTitle={false} />
       )}
       <span className="truncate">
         {top ? [top, ...folders].join(' › ') : `Von ${node.owner.name}`}
@@ -714,7 +717,7 @@ function Person({ node }: { node: CloudNode }) {
   const author = node.deleted ? node.deleted.by : node.updatedBy;
   return (
     <span className="flex min-w-0 items-center gap-2.5 text-body text-fg-muted">
-      <Avatar author={author} size={24} nativeTitle={false} />
+      <UserAvatar author={author} size={24} nativeTitle={false} />
       <span className="truncate">{author.name}</span>
     </span>
   );

@@ -9,13 +9,14 @@ import {
 } from '@slider/shared';
 import { useDeleteCloudVersion, useLabelCloudVersion, useRestoreCloudVersion } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
-import { Avatar, Badge } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { NameDialog } from './NameDialog';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { UserAvatar } from '@/components/user-avatar';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * A file's versions („Fassungen“): who saved each and when, named ones starred – downloaded,
@@ -119,7 +120,7 @@ export function VersionList({
                     <Icon name="star" size={14} />
                   </span>
                 ) : (
-                  <Avatar author={version.createdBy} size={28} nativeTitle={false} />
+                  <UserAvatar author={version.createdBy} size={28} nativeTitle={false} />
                 )}
                 <InlineButton
                   title="Diese Fassung herunterladen"
@@ -132,7 +133,7 @@ export function VersionList({
                         ? `„${version.label}“`
                         : `${version.current ? 'Jetzt | ' : ''}Fassung ${version.number}`}
                     </span>
-                    {version.label && version.current && <Badge>Jetzt</Badge>}
+                    {version.label && version.current && <Badge variant="secondary">Jetzt</Badge>}
                   </span>
                   <span
                     className="truncate text-xs text-fg-subtle"

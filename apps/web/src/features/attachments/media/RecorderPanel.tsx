@@ -8,7 +8,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { Kbd, SegmentedControl, Spinner, type Segment } from '@/ui';
+import { SegmentedControl, type Segment } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AudioPlayer, VideoPlayer } from './MediaPlayer';
@@ -19,6 +19,8 @@ import { VideoEditor, type SuggestedCut } from './VideoEditor';
 import { isModKey } from '@/lib/keyboard';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
+import { Kbd } from '@/components/ui/kbd';
+import { Spinner } from '@/components/ui/spinner';
 
 interface RecorderPanelProps {
   kind: MediaKind;
@@ -207,7 +209,7 @@ function RecorderBody({
       className="w-full"
     >
       {state.status === 'requesting' ? (
-        <Spinner size={16} />
+        <Spinner className="size-4" />
       ) : (
         <Icon
           name={kind === 'audio' ? 'mic' : IDLE_ICONS[source]}

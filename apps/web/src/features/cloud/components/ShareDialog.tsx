@@ -9,7 +9,6 @@ import {
   useUpdateCloudShare,
 } from '@/lib/api';
 import { formatDay } from '@/lib/format';
-import { Avatar, MenuItem } from '@/ui';
 import {
   Select,
   SelectContent,
@@ -36,6 +35,7 @@ import {
 import { cn } from '@/lib/utils';
 import { PopoverInline, PopoverScope } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
+import { UserAvatar } from '@/components/user-avatar';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -233,15 +233,18 @@ export function ShareDialog({
                 <ul className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
                   {candidates.map((person) => (
                     <li key={person.id}>
-                      <MenuItem
-                        size="md"
-                        icon={<Avatar author={person} size={24} nativeTitle={false} />}
-                        onClick={() => share(person)}
-                        truncate
+                      <Button
+                        variant="ghost"
+                        size="default"
+                        onPress={() => share(person)}
+                        className="w-full justify-start font-normal"
                       >
-                        <span className="truncate">{person.name}</span>
-                        <span className="truncate text-xs text-fg-subtle">{person.email}</span>
-                      </MenuItem>
+                        <UserAvatar author={person} size={24} nativeTitle={false} />
+                        <span className="min-w-0 flex-1 truncate">
+                          <span className="truncate">{person.name}</span>
+                          <span className="truncate text-xs text-fg-subtle">{person.email}</span>
+                        </span>
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -255,7 +258,7 @@ export function ShareDialog({
             Zugriff
           </h3>
           <Row
-            leading={<Avatar author={node.owner} size={28} nativeTitle={false} />}
+            leading={<UserAvatar author={node.owner} size={28} nativeTitle={false} />}
             title={node.owner.id === userId ? 'Du' : node.owner.name}
             subtitle={node.kind === 'folder' ? 'Hat den Ordner angelegt' : 'Hat die Datei angelegt'}
             trailing={
@@ -445,7 +448,7 @@ function PersonShare({
   if (!share.user) return null;
   return (
     <Row
-      leading={<Avatar author={share.user} size={28} nativeTitle={false} />}
+      leading={<UserAvatar author={share.user} size={28} nativeTitle={false} />}
       title={share.user.name}
       subtitle={share.user.email}
       trailing={

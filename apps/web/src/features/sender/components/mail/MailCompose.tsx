@@ -19,7 +19,6 @@ import {
 } from '@/lib/drafts';
 import { isModEnter } from '@/lib/keyboard';
 import { isApplePlatform } from '@/lib/platform';
-import { EmptyState, Kbd, ReturnKey } from '@/ui';
 import {
   Select,
   SelectContent,
@@ -46,6 +45,14 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Kbd, ReturnKey } from '@/components/ui/kbd';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+} from '@/components/ui/empty';
 
 interface Addresses {
   to: string[];
@@ -411,16 +418,22 @@ export function MailCompose() {
       <section aria-label="Neue Mail" className="flex min-h-0 flex-1 flex-col gap-3">
         {header}
         <div className="m-auto">
-          <EmptyState
-            title="Kein Postfach"
-            message="Verbinde ein Postfach, dann schreibst du hier Mails – von deiner Adresse aus."
-            action={
+          <Empty className="py-20">
+            <EmptyHeader>
+              <EmptyTitle role="heading" aria-level={2}>
+                Kein Postfach
+              </EmptyTitle>
+              <EmptyDescription>
+                Verbinde ein Postfach, dann schreibst du hier Mails – von deiner Adresse aus.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
               <LinkButton href={ui.newMailboxPath} variant="outline" size="lg">
                 <Icon name="add" data-icon="inline-start" />
                 Neues Postfach
               </LinkButton>
-            }
-          />
+            </EmptyContent>
+          </Empty>
         </div>
       </section>
     );

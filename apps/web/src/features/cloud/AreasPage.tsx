@@ -6,7 +6,7 @@ import { formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
-import { Avatar, Badge, SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AREA_COLORS, AreaColorPicker, freeAreaColor } from './components/AreaColorPicker';
@@ -25,6 +25,8 @@ import { Button } from '@/components/ui/button';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { UserAvatar } from '@/components/user-avatar';
+import { Badge } from '@/components/ui/badge';
 
 /** How many of an area's people its card names before „+ n weitere“. */
 const SHOWN_PEOPLE = 5;
@@ -149,7 +151,7 @@ function AreaCard({
         <ul className="flex flex-col gap-0.5 border-t border-hairline pt-3">
           {shown.map((member) => (
             <li key={member.id} className="flex h-10 items-center gap-3">
-              <Avatar author={member} size={28} nativeTitle={false} />
+              <UserAvatar author={member} size={28} nativeTitle={false} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-body font-medium text-fg">
                   {member.id === ui.userId ? 'Du' : member.name}
@@ -158,7 +160,7 @@ function AreaCard({
                   <span className="truncate text-xs text-fg-subtle">{member.title}</span>
                 )}
               </span>
-              {member.role === 'viewer' && <Badge>Betrachter</Badge>}
+              {member.role === 'viewer' && <Badge variant="secondary">Betrachter</Badge>}
             </li>
           ))}
           {area.members.length > shown.length && (

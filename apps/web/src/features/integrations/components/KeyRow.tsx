@@ -2,7 +2,6 @@ import { Fragment, useState } from 'react';
 import { SERVER_PROVIDER, defaultQuickModel, type IntegrationKey } from '@slider/shared';
 import { useIntegrationModels, useRemoveIntegrationKey, useUpdateIntegrationKey } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { Badge, Notice } from '@/ui';
 import {
   Select,
   SelectContent,
@@ -23,6 +22,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 /**
  * One stored key: its service, model and state – set active (or no longer use it), another
@@ -95,12 +96,12 @@ export function KeyRow({
         {key.hint ? (
           <code className="text-body text-fg-muted">{key.hint}</code>
         ) : (
-          <Badge>Ohne Key</Badge>
+          <Badge variant="secondary">Ohne Key</Badge>
         )}
         {key.error ? (
-          <Badge tone="warning">Pausiert</Badge>
+          <Badge variant="warning">Pausiert</Badge>
         ) : key.active ? (
-          <Badge tone="success">Aktiv</Badge>
+          <Badge variant="success">Aktiv</Badge>
         ) : null}
         <span className="text-xs text-fg-subtle">
           von {key.setByName}, {formatDateTime(key.setAt)}
@@ -189,30 +190,34 @@ export function KeyRow({
         <FieldError>Die Modelle ließen sich nicht laden: {models.error.message}</FieldError>
       )}
       {key.error && (
-        <Notice tone="warning" variant="plain" size="sm" title={`${name} nimmt keine Aufträge an`}>
-          {key.error} Danach den Key erneut prüfen – oder einen neuen hinterlegen, der übernimmt.
-          <div className="mt-2">
-            <Button
-              size="xs"
-              variant="secondary"
-              isPending={pending('recheck')}
-              onPress={() =>
-                update.mutate(
-                  { keyId: key.id, recheck: true },
-                  {
-                    onSuccess: () =>
-                      onNotify(
-                        `${name} antwortet wieder – fehlt noch Guthaben, pausiert der Key beim nächsten Auftrag erneut`,
-                      ),
-                  },
-                )
-              }
-            >
-              {pending('recheck') && <Spinner data-icon="inline-start" />}
-              Erneut prüfen
-            </Button>
-          </div>
-        </Notice>
+        <Alert variant="warning">
+          <Icon name="warning" />
+          <AlertTitle>{`${name} nimmt keine Aufträge an`}</AlertTitle>
+          <AlertDescription>
+            {key.error} Danach den Key erneut prüfen – oder einen neuen hinterlegen, der übernimmt.
+            <div className="mt-2">
+              <Button
+                size="xs"
+                variant="secondary"
+                isPending={pending('recheck')}
+                onPress={() =>
+                  update.mutate(
+                    { keyId: key.id, recheck: true },
+                    {
+                      onSuccess: () =>
+                        onNotify(
+                          `${name} antwortet wieder – fehlt noch Guthaben, pausiert der Key beim nächsten Auftrag erneut`,
+                        ),
+                    },
+                  )
+                }
+              >
+                {pending('recheck') && <Spinner data-icon="inline-start" />}
+                Erneut prüfen
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
       )}
       <ConfirmDialog
         open={removing}

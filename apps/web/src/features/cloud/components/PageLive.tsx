@@ -5,12 +5,12 @@ import { useCalendarEvents, useCloudList, useTodos, type CloudPlace } from '@/li
 import { formatDay } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import type { LiveKind, PageHost, PageLinkKind } from '@/features/pages';
-import { Avatar } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { namedHref } from '../lib/named';
 import { isHomePage, isPageName, NEW_PAGE_PARAM, pageTitle, useCreatePage } from '../lib/pages';
 import { FileIcon } from './FileIcon';
+import { UserAvatar } from '@/components/user-avatar';
 
 /*
  * What a page shows of the place it lies in, as it is now (`{{dateien}}`, …): its pages under it,
@@ -160,7 +160,7 @@ function People({ place }: { place: PagePlace }) {
     <ul className="page-live-people">
       {area.members.map((member) => (
         <li key={member.id} className="page-live-person">
-          <Avatar author={member} size={32} />
+          <UserAvatar author={member} size={32} />
           <span className="min-w-0">
             <span className="page-live-label block">{member.name}</span>
             {member.title && <span className="page-live-meta block">{member.title}</span>}

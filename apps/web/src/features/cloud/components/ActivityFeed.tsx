@@ -1,10 +1,10 @@
 import type { CloudEvent } from '@slider/shared';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
-import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
 import { InlineButton } from '@/components/ui/link';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** What an event says after the person's name; `name` is the file or folder, set in bold. */
 function sentence(event: CloudEvent): { before: string; after: string } {
@@ -110,7 +110,7 @@ export function ActivityFeed({
               </h3>
             )}
             <div className={cn('flex items-start gap-3', compact ? 'py-2' : 'py-2.5')}>
-              <Avatar author={event.actor} size={compact ? 24 : 28} nativeTitle={false} />
+              <UserAvatar author={event.actor} size={compact ? 24 : 28} nativeTitle={false} />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p className="text-body leading-4.5 text-fg-muted">
                   <span className="font-medium text-fg">{you ? 'Du' : event.actor.name}</span>{' '}

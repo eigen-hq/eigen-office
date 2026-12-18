@@ -3,7 +3,7 @@ import { cloudFileType } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
-import { ProgressBar } from '@/ui';
+import { Progress } from '@/components/ui/progress';
 import type { Uploads } from '../hooks/useUploads';
 import { FileIcon } from './FileIcon';
 import { Button } from '@/components/ui/button';
@@ -94,7 +94,7 @@ export function UploadTray({
           <Icon name="close" />
         </Button>
       </header>
-      {uploads.busy && total > 0 && <ProgressBar value={sent / total} label="Uploads" />}
+      {uploads.busy && total > 0 && <Progress aria-label="Uploads" value={(sent / total) * 100} />}
       {!folded && (
         <ul className="flex max-h-[min(320px,40vh)] flex-col overflow-y-auto border-t border-hairline p-1.5">
           {items.map((item) => (

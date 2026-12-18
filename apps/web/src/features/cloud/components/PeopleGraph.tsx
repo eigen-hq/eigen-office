@@ -9,7 +9,6 @@ import { Link, useNavigate } from 'react-router';
 import type { CloudArea, CloudAreaMember, Workspace } from '@slider/shared';
 import { useOpenSenderDirect } from '@/lib/api';
 import { pluralize } from '@/lib/format';
-import { Avatar, Badge } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useSenderOrNull } from '@/features/sender';
@@ -19,6 +18,8 @@ import { AreaAvatar, AreaDot, areaColor } from './AreaDot';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { UserAvatar } from '@/components/user-avatar';
+import { Badge } from '@/components/ui/badge';
 
 /** Where the graph stands in its frame: moved by `x`, `y` (px), `k` times as large. */
 interface Camera {
@@ -318,7 +319,7 @@ export function PeopleGraph({
                 >
                   {!sender ? (
                     <span className="flex items-center justify-center" style={{ height: DOT }}>
-                      <Avatar author={member} size={32} nativeTitle={false} />
+                      <UserAvatar author={member} size={32} nativeTitle={false} />
                       <span className="sr-only">
                         {member.name}
                         {member.title ? `, ${member.title}` : ''}
@@ -335,7 +336,7 @@ export function PeopleGraph({
                       style={{ height: DOT, width: DOT }}
                       className="flex cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
-                      <Avatar author={member} size={32} nativeTitle={false} />
+                      <UserAvatar author={member} size={32} nativeTitle={false} />
                     </InlineButton>
                   )}
                 </li>
@@ -393,7 +394,7 @@ export function PeopleGraph({
             <span className="truncate text-body font-medium text-fg">
               {pointedMember.id === userId ? 'Du' : pointedMember.name}
             </span>
-            {pointedMember.role === 'viewer' && <Badge>Betrachter</Badge>}
+            {pointedMember.role === 'viewer' && <Badge variant="secondary">Betrachter</Badge>}
           </span>
           {pointedMember.title && (
             <span className="truncate text-xs text-fg-muted">{pointedMember.title}</span>

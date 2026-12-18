@@ -3,9 +3,9 @@ import { ApiError } from '@/lib/api-client';
 import { useJoinPreview, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { Icon } from '@/components/icon';
-import { LoadingState } from '@/ui';
 import { AccountMenu } from './components/AccountMenu';
 import { Invitation, StartLink } from './components/JoinParts';
+import { LoadingState } from '@/components/loading-state';
 
 /** `/join/:token` – preview of a workspace invitation; sign in, then join (BER-129). */
 export function Component() {

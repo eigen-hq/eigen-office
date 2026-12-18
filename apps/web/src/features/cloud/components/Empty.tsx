@@ -1,8 +1,15 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { EmptyState } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { EmptyScene } from './EmptyScene';
 import { InlineButton } from '@/components/ui/link';
+import {
+  Empty as UiEmpty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+} from '@/components/ui/empty';
 
 /** Marks a page's frame (`CloudPage`): an `Empty` in it stands at the same height on every page. */
 const EMPTY_FRAME = 'data-empty-frame';
@@ -78,16 +85,20 @@ export function Empty({
           : undefined
       }
     >
-      <EmptyState
-        illustration={
-          <span className="text-fg-muted">
-            <EmptyScene icon={icon} />
-          </span>
-        }
-        title={title}
-        message={message}
-        action={action}
-      />
+      <UiEmpty className="py-20">
+        <EmptyHeader>
+          <EmptyMedia>
+            <span className="text-fg-muted">
+              <EmptyScene icon={icon} />
+            </span>
+          </EmptyMedia>
+          <EmptyTitle role="heading" aria-level={2}>
+            {title}
+          </EmptyTitle>
+          <EmptyDescription>{message}</EmptyDescription>
+        </EmptyHeader>
+        {action && <EmptyContent>{action}</EmptyContent>}
+      </UiEmpty>
     </div>
   );
 }
@@ -95,14 +106,18 @@ export function Empty({
 /** A list that could not be loaded – only shown when there is nothing to show instead. */
 export function LoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <EmptyState
-      title="Das konnte nicht geladen werden"
-      message={message}
-      action={
+    <UiEmpty className="py-20">
+      <EmptyHeader>
+        <EmptyTitle role="heading" aria-level={2}>
+          Das konnte nicht geladen werden
+        </EmptyTitle>
+        <EmptyDescription>{message}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
         <InlineButton variant="inline" size="body" onPress={onRetry}>
           Erneut versuchen
         </InlineButton>
-      }
-    />
+      </EmptyContent>
+    </UiEmpty>
   );
 }

@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { confirmEmailCode, discoverSso, startEmailLogin } from '@/lib/api';
 import { ApiError, signedInAnew } from '@/lib/api-client';
 import { useOnPageRestore } from '@/lib/page-restore';
-import { Notice } from '@/ui';
 import { Icon } from '@/components/icon';
 import { loadPage } from '../lib/load-page';
 import { providerLoginUrl } from '../lib/return-to';
@@ -14,6 +13,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 /**
  * The address field of the login page. With login links (`links`, BER-168) it is always there –
@@ -96,10 +96,14 @@ export function EmailSignIn({
   if (sent) {
     return (
       <div className="flex w-full animate-pop-in flex-col gap-3">
-        <Notice tone="success" title="Schau in dein Postfach">
-          Wir haben eine Mail an <strong className="text-fg">{sent}</strong> geschickt. Klick auf
-          den Link darin oder gib hier den Code aus der Mail ein. Beides gilt 15 Minuten.
-        </Notice>
+        <Alert variant="success">
+          <Icon name="checkCircle" />
+          <AlertTitle>Schau in dein Postfach</AlertTitle>
+          <AlertDescription>
+            Wir haben eine Mail an <strong className="text-fg">{sent}</strong> geschickt. Klick auf
+            den Link darin oder gib hier den Code aus der Mail ein. Beides gilt 15 Minuten.
+          </AlertDescription>
+        </Alert>
         <form onSubmit={signInByCode} className="flex items-start gap-2 text-left">
           <TextField
             aria-label="Code aus der Mail"

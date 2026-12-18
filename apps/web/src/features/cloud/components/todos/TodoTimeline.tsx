@@ -22,7 +22,6 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/features/sender';
-import { Avatar } from '@/ui';
 import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -47,6 +46,7 @@ import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** One day's width, one line's height (px). */
 const DAY = 28;
@@ -953,7 +953,7 @@ export function TodoTimeline({
                               )}
                             >
                               {todo.assignee && (
-                                <Avatar author={todo.assignee} size={16} nativeTitle={false} />
+                                <UserAvatar author={todo.assignee} size={16} nativeTitle={false} />
                               )}
                               <span className="truncate">{todo.title}</span>
                               {todo.canEdit && (

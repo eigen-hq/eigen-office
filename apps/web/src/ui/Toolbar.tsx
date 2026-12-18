@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef, KeyboardEvent } from 'react';
 import { Toolbar as ToolbarPrimitive } from 'react-aria-components';
 import { isTextTarget } from '@/lib/dom';
-import { GlassPanel, type GlassPanelTone } from './GlassPanel';
+import { Card } from '@/components/ui/card';
 import { ButtonGroupSeparator } from '@/components/ui/button-group';
 import { cn } from '@/lib/utils';
 
@@ -13,7 +13,6 @@ export interface ToolbarProps extends Omit<ComponentPropsWithRef<'div'>, 'role'>
    * `false` for a plain pill without a role (e.g. session or revision controls).
    */
   role?: 'toolbar' | 'group' | false;
-  tone?: GlassPanelTone;
 }
 
 /** What steps with the arrows itself – the tool bar leaves its keys to it. */
@@ -44,15 +43,16 @@ const OWN_ARROWS = [
  * the bar; the editor's „Tab wechselt“ tool bars). `group`/`false` stay a plain pill. Other props
  * (e.g. an `onMouseDown` that keeps the focus off the tools) pass through.
  */
-export function Toolbar({ label, role = 'toolbar', tone, className, ref, ...props }: ToolbarProps) {
-  const classes = cn('flex items-center gap-1 p-1', className);
+export function Toolbar({ label, role = 'toolbar', className, ref, ...props }: ToolbarProps) {
+  // shadcn's card as a box only: no padding, gap or column of its own, nothing clipped (a focus
+  // ring at its edge).
+  const classes = cn('flex flex-row items-center gap-1 overflow-visible p-1', className);
   if (role !== 'toolbar') {
     return (
-      <GlassPanel
+      <Card
         ref={ref}
         role={role === false ? undefined : role}
         aria-label={label}
-        tone={tone}
         className={classes}
         {...props}
       />
@@ -65,10 +65,9 @@ export function Toolbar({ label, role = 'toolbar', tone, className, ref, ...prop
       orientation={/(^|\s)flex-col(\s|$)/.test(className ?? '') ? 'vertical' : 'horizontal'}
       // React Aria's focus memory (back to the last tool on Tab) goes with its Tab: dropped.
       render={({ onKeyDownCapture, onFocusCapture: _focus, onBlurCapture: _blur, ...aria }) => (
-        <GlassPanel
+        <Card
           {...aria}
           {...props}
-          tone={tone}
           className={classes}
           onKeyDownCapture={(event: KeyboardEvent<HTMLDivElement>) => {
             props.onKeyDownCapture?.(event);

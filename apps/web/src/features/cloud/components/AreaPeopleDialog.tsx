@@ -2,7 +2,6 @@ import { useId, useMemo, useState } from 'react';
 import type { CloudArea } from '@slider/shared';
 import { useCloudPeople, useSetCloudAreaMembers } from '@/lib/api';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -17,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { UserAvatar } from '@/components/user-avatar';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung
@@ -128,7 +128,7 @@ export function AreaPeopleDialog({
                   htmlFor={`${rowId}-${person.id}`}
                   className="flex min-w-0 flex-1 items-center gap-3 py-1.5"
                 >
-                  <Avatar author={person} size={28} nativeTitle={false} />
+                  <UserAvatar author={person} size={28} nativeTitle={false} />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-body font-medium text-fg">{person.name}</span>
                     <span className="truncate text-xs text-fg-subtle">

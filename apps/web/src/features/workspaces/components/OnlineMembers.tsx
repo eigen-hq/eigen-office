@@ -1,6 +1,6 @@
 import { useOnlineMembers } from '@/lib/api';
-import { AvatarStack } from '@/ui';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
+import { AvatarStack } from '@/components/user-avatar';
 
 /**
  * Who else of the active workspace is online right now: their avatars right of the workspace

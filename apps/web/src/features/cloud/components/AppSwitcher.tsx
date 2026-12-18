@@ -4,12 +4,12 @@ import { HeaderPopover } from '@/features/workspaces';
 import { BRAND_NAME } from '@slider/shared';
 import { APP_NAMES, desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
 import { routes } from '@/lib/routes';
-import { Badge, MenuHeading, MenuItem } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { Logo, LogoMark } from '@/components/logo';
 import { AppMark } from './AppMark';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * A side bar's first row, as the console's (the user, 2026-12-16): Eigen's mark, „Eigen“, a stroke
@@ -208,41 +208,54 @@ export function AppSwitcher({
         ) : (
           <>
             {/* In a side bar its trigger says what this is: no heading, no note. */}
-            {!row && <MenuHeading>Apps</MenuHeading>}
+            {!row && <p className="px-1.5 py-1 text-xs font-medium text-muted-foreground">Apps</p>}
             <div className="flex flex-col gap-0.5">
               {apps.map((each) => (
-                <MenuItem
+                <Button
                   key={each.id}
-                  size={row ? 'bar' : 'sm'}
-                  // Alpha: greyed, still a click away – one sees it is early before going there.
-                  icon={
-                    each.stage === 'Alpha' ? (
-                      <span className="opacity-60 grayscale">{each.mark}</span>
-                    ) : (
-                      each.mark
-                    )
-                  }
-                  selected={each.id === app}
-                  trailing={each.stage && <Badge>{each.stage}</Badge>}
-                  onClick={() => {
+                  variant="ghost"
+                  size={row ? 'lg' : 'sm'}
+                  aria-current={each.id === app ? 'true' : undefined}
+                  onPress={() => {
                     close();
                     openApp(each);
                   }}
-                >
-                  <span className={cn('truncate', each.stage === 'Alpha' && 'text-fg-subtle')}>
-                    {each.name}
-                  </span>
-                  {!row && (
-                    <span
-                      className={cn(
-                        'shrink-0 text-xs',
-                        each.stage === 'Alpha' ? 'text-fg-faint' : 'text-fg-subtle',
-                      )}
-                    >
-                      {each.note}
-                    </span>
+                  className={cn(
+                    'w-full justify-start font-normal',
+                    !row && 'text-sm',
+                    row && 'gap-2.5',
+                    each.id === app && 'bg-muted',
                   )}
-                </MenuItem>
+                >
+                  <span
+                    className={cn(
+                      'flex shrink-0 items-center justify-center',
+                      row && '-mx-[3px] size-6',
+                    )}
+                  >
+                    {each.stage === 'Alpha' ? (
+                      <span className="opacity-60 grayscale">{each.mark}</span>
+                    ) : (
+                      each.mark
+                    )}
+                  </span>
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className={cn('truncate', each.stage === 'Alpha' && 'text-fg-subtle')}>
+                      {each.name}
+                    </span>
+                    {!row && (
+                      <span
+                        className={cn(
+                          'shrink-0 text-xs',
+                          each.stage === 'Alpha' ? 'text-fg-faint' : 'text-fg-subtle',
+                        )}
+                      >
+                        {each.note}
+                      </span>
+                    )}
+                  </span>
+                  {each.stage && <Badge variant="secondary">{each.stage}</Badge>}
+                </Button>
               ))}
             </div>
           </>

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useSetShowExtensions } from '@/lib/api';
-import { Section, SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import {
   Select,
   SelectContent,
@@ -15,6 +15,8 @@ import { CLOUD_SORTS, SIDEBAR_KEY, SIDEBAR_STATES, SORT_LABELS } from '../lib/ki
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Icon } from '@/components/icon';
 
 const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
 const SIDEBAR_SEGMENTS = [
@@ -35,68 +37,75 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
   const setExtensions = useSetShowExtensions();
   const sortId = useId();
   return (
-    <Section
-      id="dateien"
-      title="Dateien"
-      icon="folder"
-      description="So öffnen sich die Dateien. Seitenleiste und Reihenfolge gelten für diesen Browser, über jeder Liste kannst du weiterhin umschalten."
-    >
-      <div className="flex flex-col divide-y divide-hairline">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-          <span className="text-sm text-fg">
-            Seitenleiste
-            <span className="block text-xs text-fg-subtle">Mit Namen oder nur als Symbole</span>
-          </span>
-          <SegmentedControl
-            label="Seitenleiste"
-            segments={SIDEBAR_SEGMENTS}
-            value={sidebar}
-            onChange={setSidebar}
-          />
+    <Card id="dateien" role="region" aria-label="Dateien" className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+          <Icon name="folder" size={20} className="text-muted-foreground" />
+          Dateien
+        </CardTitle>
+        <CardDescription>
+          So öffnen sich die Dateien. Seitenleiste und Reihenfolge gelten für diesen Browser, über
+          jeder Liste kannst du weiterhin umschalten.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        <div className="flex flex-col divide-y divide-hairline">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+            <span className="text-sm text-fg">
+              Seitenleiste
+              <span className="block text-xs text-fg-subtle">Mit Namen oder nur als Symbole</span>
+            </span>
+            <SegmentedControl
+              label="Seitenleiste"
+              segments={SIDEBAR_SEGMENTS}
+              value={sidebar}
+              onChange={setSidebar}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <span id={sortId} className="text-sm text-fg">
+              Sortieren nach
+              <span className="block text-xs text-fg-subtle">Die Reihenfolge in jedem Ordner</span>
+            </span>
+            <Select
+              aria-labelledby={sortId}
+              value={sort}
+              onChange={(key) => setSort(key as typeof sort)}
+            >
+              <SelectTrigger size="lg">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {SORT_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} id={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+          <Field orientation="horizontal" className="pt-3">
+            <FieldContent>
+              <FieldLabel htmlFor={switchId}>Dateiendungen zeigen</FieldLabel>
+              <FieldDescription id={`${switchId}-description`}>
+                „Bericht.pdf“ statt „Bericht“, auf allen deinen Geräten
+              </FieldDescription>
+            </FieldContent>
+            <Switch
+              id={switchId}
+              isSelected={extensions}
+              onChange={(shown) =>
+                setExtensions.mutate(shown, {
+                  onError: () => onNotify('Einstellung konnte nicht gespeichert werden.', 'danger'),
+                })
+              }
+              aria-describedby={`${switchId}-description`}
+            />
+          </Field>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <span id={sortId} className="text-sm text-fg">
-            Sortieren nach
-            <span className="block text-xs text-fg-subtle">Die Reihenfolge in jedem Ordner</span>
-          </span>
-          <Select
-            aria-labelledby={sortId}
-            value={sort}
-            onChange={(key) => setSort(key as typeof sort)}
-          >
-            <SelectTrigger size="lg">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {SORT_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} id={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-        <Field orientation="horizontal" className="pt-3">
-          <FieldContent>
-            <FieldLabel htmlFor={switchId}>Dateiendungen zeigen</FieldLabel>
-            <FieldDescription id={`${switchId}-description`}>
-              „Bericht.pdf“ statt „Bericht“, auf allen deinen Geräten
-            </FieldDescription>
-          </FieldContent>
-          <Switch
-            id={switchId}
-            isSelected={extensions}
-            onChange={(shown) =>
-              setExtensions.mutate(shown, {
-                onError: () => onNotify('Einstellung konnte nicht gespeichert werden.', 'danger'),
-              })
-            }
-            aria-describedby={`${switchId}-description`}
-          />
-        </Field>
-      </div>
-    </Section>
+      </CardContent>
+    </Card>
   );
 }

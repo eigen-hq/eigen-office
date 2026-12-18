@@ -1,9 +1,9 @@
 import type { SenderChannel } from '@slider/shared';
-import { AvatarStack } from '@/ui';
 import { useCallsOrNull } from '../CallProvider';
 import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
+import { AvatarStack } from '@/components/user-avatar';
 
 /**
  * In a conversation's header: „Anrufen“ and „Videoanruf“ – a direct conversation or a group rings

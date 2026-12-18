@@ -1,8 +1,8 @@
 import { useId, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { IconTile } from '@/ui';
 import { appStart, appTitle, useCurrentApp, type AppId } from '@/lib/apps';
 import { LogoHeader } from './LogoHeader';
+import { IconTile } from '@/components/icon-tile';
 
 export interface CenteredLayoutProps {
   /** Document title (`<title>`), e.g. "Anmelden | Slider" – „Slider“ becomes the app's name. */

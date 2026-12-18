@@ -18,7 +18,7 @@ import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { InHead } from '@/lib/head-row';
 import { cn } from '@/lib/utils';
-import { SegmentedControl, Spinner } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { CloudPage } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowser, FileBrowserSkeleton, type CloudItems } from './components/FileBrowser';
@@ -45,6 +45,7 @@ import {
   useScope,
   WORKSPACE_SCOPE,
 } from './lib/scopes';
+import { Spinner } from '@/components/ui/spinner';
 
 /*
  * „Notizen“: one's own pages, quickly written. Over them a field as the to-dos' (`QuickAdd`):
@@ -387,7 +388,7 @@ function NoteField({
       />
       {writing > 0 && (
         <p role="status" className="flex items-center gap-2 px-3 text-caption text-fg-subtle">
-          <Spinner size={14} />
+          <Spinner className="size-3.5" />
           Die KI schreibt die Notiz …
         </p>
       )}

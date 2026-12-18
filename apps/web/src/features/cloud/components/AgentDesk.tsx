@@ -9,7 +9,7 @@ import {
 } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { Badge, SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
 
 /** Where the desk stands: Cloud's agent page or Sender's chat with the agent. */
 type DeskNotify = (text: string, tone?: 'danger') => void;
@@ -171,7 +172,8 @@ function DeskItem({
     ) : (
       <span className="truncate text-body font-medium text-fg">{file.name}</span>
     );
-  const state = file.status === 'discarded' ? <Badge>Zurückgenommen</Badge> : null;
+  const state =
+    file.status === 'discarded' ? <Badge variant="secondary">Zurückgenommen</Badge> : null;
   const actions = agent.mine && (waits || file.undoable) && (
     <span className="relative z-(--z-raised) flex shrink-0 items-center gap-0.5">
       {waits ? (

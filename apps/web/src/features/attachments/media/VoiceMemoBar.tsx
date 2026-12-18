@@ -1,6 +1,5 @@
 import { MAX_MEDIA_DURATION_MS } from '@slider/shared';
 import { useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
-import { Spinner } from '@/ui';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/format';
 import { isModKey } from '@/lib/keyboard';
@@ -10,6 +9,7 @@ import { useRecorder, type Recording } from './useRecorder';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { FieldError } from '@/components/ui/field';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * A voice memo right in a reply field, like a messenger's: recording starts at once, pause on the
@@ -199,7 +199,7 @@ export function VoiceMemoBar({
           role="status"
           className="flex min-w-0 flex-1 items-center gap-2 text-caption text-fg-subtle"
         >
-          <Spinner size={14} />
+          <Spinner className="size-3.5" />
           Zugriff auf Mikrofon …
         </p>
       )}

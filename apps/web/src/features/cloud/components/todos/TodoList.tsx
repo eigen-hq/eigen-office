@@ -85,16 +85,7 @@ import { useContextMenuAt } from '../../hooks/useContextMenuAt';
 import { Composer, ROW_MENU_CLASS, useRowMenu, useSenderOrNull } from '@/features/sender';
 import { RichText } from '../chat/rich-text';
 import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces';
-import {
-  Avatar,
-  GlassPanel,
-  LoadingState,
-  MenuDivider,
-  SegmentedControl,
-  SelectedMark,
-  SidePanel,
-  Spinner,
-} from '@/ui';
+import { SegmentedControl, SelectedMark, SidePanel } from '@/ui';
 import { Autocomplete } from 'react-aria-components';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
@@ -149,6 +140,11 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { ActionContextMenu } from '@/components/action-menu';
+import { UserAvatar } from '@/components/user-avatar';
+import { LoadingState } from '@/components/loading-state';
+import { Spinner } from '@/components/ui/spinner';
+import { Card } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
 export interface TodosArrival {
@@ -1164,7 +1160,7 @@ function QuickAdd({
       />
       {writing > 0 && (
         <p role="status" className="flex items-center gap-2 px-2.5 text-caption text-fg-subtle">
-          <Spinner size={14} />
+          <Spinner className="size-3.5" />
           Die KI schreibt die Aufgabe …
         </p>
       )}
@@ -1930,7 +1926,7 @@ function WhoPicker({
                 </span>
               )}
               {showPerson && todo.assignee && (
-                <Avatar author={todo.assignee} size={20} nativeTitle={false} />
+                <UserAvatar author={todo.assignee} size={20} nativeTitle={false} />
               )}
               {!label && (
                 <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-fg-faint text-fg-faint">
@@ -1958,7 +1954,7 @@ function WhoPicker({
                 key={person.id}
                 id={person.id}
                 label={person.id === ui.userId ? `${person.name} (du)` : person.name}
-                icon={<Avatar author={person} size={18} nativeTitle={false} />}
+                icon={<UserAvatar author={person} size={18} nativeTitle={false} />}
               />
             ))}
           </PickList>
@@ -2139,7 +2135,7 @@ function MilestonePicker({
                   />
                 ))}
               </PickList>
-              <MenuDivider />
+              <Separator className="-mx-1 my-1" />
             </>
           )}
           <InputGroup className="mt-1">
@@ -2380,9 +2376,8 @@ function ProjectTabs({
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       {!renaming && (
         // The segments and „+“ in one pill, as Post's folders and „Weitere“.
-        <GlassPanel
-          // As every pill of choices (`SegmentedControl`): 12px round, its segments 8px within.
-          className="flex w-fit max-w-full min-w-0 items-center gap-1 rounded-control! p-1"
+        <Card
+          className="flex w-fit max-w-full min-w-0 flex-row items-center gap-1 overflow-visible rounded-control! p-1"
           onContextMenu={onProject(menu.props.onContextMenu)}
           onKeyDown={(event) => {
             // Shift+F10 or the menu key: under the focused segment, as a right click there.
@@ -2419,7 +2414,7 @@ function ProjectTabs({
             className={cn('min-w-0 overflow-x-auto [scrollbar-width:none]', ROW_MENU_CLASS)}
           />
           {newIn !== undefined && <NewProject areaId={newIn} onMade={onPick} />}
-        </GlassPanel>
+        </Card>
       )}
       {menu.at && menuFor && (
         <ActionContextMenu
@@ -2590,7 +2585,7 @@ function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: Todo
               <PickItem key={each.id} id={each.id} label={each.name} icon="dashboard" />
             ))}
           </PickList>
-          <MenuDivider />
+          <Separator className="-mx-1 my-1" />
           <InputGroup className="mt-1">
             <InputGroupAddon>
               <Icon name="add" size={16} />
@@ -2626,7 +2621,7 @@ const MINE = 'Meine Aufgaben';
 export function MeAvatar() {
   const me = useMe().data?.viewer.author;
   return me ? (
-    <Avatar author={me} size={18} nativeTitle={false} />
+    <UserAvatar author={me} size={18} nativeTitle={false} />
   ) : (
     <Icon name="person" size="sm" />
   );
@@ -2647,7 +2642,7 @@ function AuthorRow({ todo }: { todo: Todo }) {
     >
       <span className="flex size-5 shrink-0 items-center justify-center">
         {author ? (
-          <Avatar author={author} size={20} nativeTitle={false} />
+          <UserAvatar author={author} size={20} nativeTitle={false} />
         ) : (
           <Icon name="person" size="md" />
         )}
@@ -2771,7 +2766,7 @@ function TodoJumps({ todo }: { todo: Todo }) {
           onPress={chatWithPerson}
           className={FACE}
         >
-          <Avatar author={person} size={20} nativeTitle={false} />
+          <UserAvatar author={person} size={20} nativeTitle={false} />
         </Button>
       )}
     </>

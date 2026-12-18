@@ -1,7 +1,7 @@
 import type { CallState } from '@slider/shared';
-import { Badge } from '@/ui';
 import { Icon } from '@/components/icon';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { Badge } from '@/components/ui/badge';
 
 /**
  * „Wird mitgeschrieben“: a call whose agent writes along, or one an agent was brought into (what
@@ -20,7 +20,7 @@ export function NotesBadge({
   if (!call.notes && !brought) return null;
   return (
     <TooltipTrigger>
-      <Badge tone="info" tabIndex={0}>
+      <Badge variant="info" tabIndex={0}>
         <Icon name="autoAwesome" size={12} />
         Wird mitgeschrieben
       </Badge>

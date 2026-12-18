@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { Spinner } from './Spinner';
+import { Spinner } from '@/components/ui/spinner';
 
 const PADDING = {
   sm: 'py-4',
@@ -21,7 +21,7 @@ export interface LoadingStateProps {
   size?: number;
 }
 
-/** A centred spinner while something loads (inline block or the whole page). */
+/** A centred spinner (shadcn's, `components/ui/spinner.tsx`) while something loads (inline block or the whole page). */
 export function LoadingState({
   fullPage = false,
   height = 'full',
@@ -37,13 +37,19 @@ export function LoadingState({
         )}
         aria-busy
       >
-        <Spinner size={size ?? 28} className="text-muted-foreground" />
+        <Spinner
+          className="text-muted-foreground"
+          style={{ width: size ?? 28, height: size ?? 28 }}
+        />
       </main>
     );
   }
   return (
     <div className={cn('flex justify-center', PADDING[padding])} aria-busy>
-      <Spinner size={size ?? 20} className="text-muted-foreground" />
+      <Spinner
+        className="text-muted-foreground"
+        style={{ width: size ?? 20, height: size ?? 20 }}
+      />
     </div>
   );
 }

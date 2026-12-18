@@ -21,7 +21,6 @@ import {
 } from '@/features/sender';
 import { isModKey } from '@/lib/keyboard';
 import { useSearchKey } from '@/shell/SearchOpener';
-import { Avatar } from '@/ui';
 import {
   Select,
   SelectContent,
@@ -42,6 +41,7 @@ import { useBarSearch, type SearchPlace } from './hooks/useBarSearch';
 import { useCloud } from './hooks/useCloud';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { UserAvatar } from '@/components/user-avatar';
 
 /** A hit: shadcn's ghost button (or link) as a row of the page. */
 const rowClass = 'h-14 w-full justify-start gap-3 px-3 text-left font-normal';
@@ -218,7 +218,7 @@ export function SearchResults() {
   };
   const markOf = (chat: SenderChannel | SenderAgent) => {
     if ('title' in chat) return <AgentAvatar id={chat.id} size={32} />;
-    if (chat.person) return <Avatar author={chat.person} size={32} />;
+    if (chat.person) return <UserAvatar author={chat.person} size={32} />;
     if (chat.kind === 'group') return <Icon name="groups" size={20} />;
     if (chat.kind === 'channel') return <Icon name="chatBubble" size={20} />;
     const area = areaOf(chat.areaId);
@@ -424,7 +424,7 @@ export function SearchResults() {
                       size="lg"
                       className={cn(rowClass, starting === chat.id && 'bg-muted')}
                     >
-                      <Avatar author={chat} size={32} />
+                      <UserAvatar author={chat} size={32} />
                       <Lines title={chat.name} note="Noch kein Chat – ein Klick beginnt ihn" />
                     </Button>
                   ) : (

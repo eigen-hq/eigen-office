@@ -16,7 +16,6 @@ import {
   type Integrations,
 } from '@slider/shared';
 import { useIntegrations, useUpdateWorkspaceAi } from '@/lib/api';
-import { LoadingState, Notice, Section } from '@/ui';
 import {
   Select,
   SelectContent,
@@ -54,6 +53,9 @@ import {
 } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { type ShowToast } from '@/components/ui/sonner';
+import { LoadingState } from '@/components/loading-state';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 
 /** Kinds that work without a key of their own – the form does not open by itself for them. */
 const OPTIONAL: ReadonlySet<IntegrationKind> = new Set(['voice', 'live']);
@@ -86,23 +88,49 @@ export function IntegrationsPanel({
   return (
     <>
       {workspaceId && aiName !== null && (!group || group === 'ki') && (
-        <Section
-          {...AI_NAME_SECTION}
-          description="So heißt die KI in Kommentaren, Chats und Anrufen."
+        <Card
+          id={AI_NAME_SECTION.id}
+          role="region"
+          aria-label={AI_NAME_SECTION.title}
+          className="scroll-mt-4"
         >
-          <NameForm workspaceId={workspaceId} name={aiName} onNotify={onNotify} />
-        </Section>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+              <Icon name={AI_NAME_SECTION.icon} size={20} className="text-muted-foreground" />
+              {AI_NAME_SECTION.title}
+            </CardTitle>
+            <CardDescription>So heißt die KI in Kommentaren, Chats und Anrufen.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-(--card-spacing)">
+            <NameForm workspaceId={workspaceId} name={aiName} onNotify={onNotify} />
+          </CardContent>
+        </Card>
       )}
       {workspaceId && callNotes !== null && hearsCalls && (!group || group === 'ki') && (
-        <Section
-          {...CALL_NOTES_SECTION}
-          description="In jedem Anruf in einer Unterhaltung schreibt ein Agent mit und antwortet, wenn man ihn anspricht. Danach stehen Notizen, Beschlüsse und Aufgaben beim Anruf. Er braucht einen Key für Live-Mitschrift (Sprache) und einen für die KI."
+        <Card
+          id={CALL_NOTES_SECTION.id}
+          role="region"
+          aria-label={CALL_NOTES_SECTION.title}
+          className="scroll-mt-4"
         >
-          <CallNotesToggle workspaceId={workspaceId} on={callNotes} onNotify={onNotify} />
-          {callModel !== null && (
-            <CallModelSelect workspaceId={workspaceId} model={callModel} onNotify={onNotify} />
-          )}
-        </Section>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+              <Icon name={CALL_NOTES_SECTION.icon} size={20} className="text-muted-foreground" />
+              {CALL_NOTES_SECTION.title}
+            </CardTitle>
+            <CardDescription>
+              In jedem Anruf in einer Unterhaltung schreibt ein Agent mit und antwortet, wenn man
+              ihn anspricht. Danach stehen Notizen, Beschlüsse und Aufgaben beim Anruf. Er braucht
+              einen Key für Live-Mitschrift (Sprache) und einen für die KI.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-(--card-spacing)">
+            <CallNotesToggle workspaceId={workspaceId} on={callNotes} onNotify={onNotify} />
+            {callModel !== null && (
+              <CallModelSelect workspaceId={workspaceId} model={callModel} onNotify={onNotify} />
+            )}
+          </CardContent>
+        </Card>
       )}
       {kinds.map((kind) =>
         platform ? (
@@ -144,25 +172,38 @@ function PlatformArea({ area, instance }: { area: IntegrationArea; instance: boo
     ? (area.keys.find((key) => key.active) ?? null)
     : area.inherited && { provider: area.inherited.provider };
   return (
-    <Section
+    <Card
       id={`integration-${kind}`}
-      title={INTEGRATION_KIND_LABELS[kind]}
-      icon={KINDS[kind].icon}
+      role="region"
+      aria-label={INTEGRATION_KIND_LABELS[kind]}
+      className="scroll-mt-4"
     >
-      {given ? (
-        <Notice tone="neutral" variant="plain" size="sm" title={`Kommt von der ${PLATFORM_NAME}`}>
-          {kind === 'ai'
-            ? `Welches Modell für Agenten und Chats, für große und für schnelle Aufträge läuft, wählt der Admin in der ${PLATFORM_NAME} auf der Seite von ${PRODUCT_NAME} – ebenso das Limit.`
-            : isSpeechKind(kind)
-              ? `Läuft auf dem Sprachmodell der Zelle, über die ${PLATFORM_NAME}.`
-              : `${PROVIDER_LABELS[given.provider]} – den Key verwaltet der Admin in der Konsole der Plattform.`}
-        </Notice>
-      ) : (
-        <Notice tone="neutral" variant="plain" size="sm" title="Gibt es in dieser Zelle noch nicht">
-          {NOT_ON_PLATFORM[kind]}
-        </Notice>
-      )}
-    </Section>
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+          <Icon name={KINDS[kind].icon} size={20} className="text-muted-foreground" />
+          {INTEGRATION_KIND_LABELS[kind]}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        {given ? (
+          <Alert>
+            <AlertTitle>{`Kommt von der ${PLATFORM_NAME}`}</AlertTitle>
+            <AlertDescription>
+              {kind === 'ai'
+                ? `Welches Modell für Agenten und Chats, für große und für schnelle Aufträge läuft, wählt der Admin in der ${PLATFORM_NAME} auf der Seite von ${PRODUCT_NAME} – ebenso das Limit.`
+                : isSpeechKind(kind)
+                  ? `Läuft auf dem Sprachmodell der Zelle, über die ${PLATFORM_NAME}.`
+                  : `${PROVIDER_LABELS[given.provider]} – den Key verwaltet der Admin in der Konsole der Plattform.`}
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Alert>
+            <AlertTitle>Gibt es in dieser Zelle noch nicht</AlertTitle>
+            <AlertDescription>{NOT_ON_PLATFORM[kind]}</AlertDescription>
+          </Alert>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -185,78 +226,87 @@ function AreaSection({
   const fallback = inherited ? describeInherited(inherited) : null;
 
   return (
-    <Section
+    <Card
       id={`integration-${kind}`}
-      title={INTEGRATION_KIND_LABELS[kind]}
-      icon={KINDS[kind].icon}
-      description={instance ? KINDS[kind].instance : KINDS[kind].workspace}
+      role="region"
+      aria-label={INTEGRATION_KIND_LABELS[kind]}
+      className="scroll-mt-4"
     >
-      <div className="flex flex-col gap-4">
-        {kind === 'ai' && <AppModelsOverview />}
-        <Applies area={area} instance={instance} anyActive={anyActive} />
-        {KINDS[kind].models && ((editable && keys.length > 0) || inherited) && (
-          <p className="flex gap-1.5 text-xs text-fg-subtle">
-            <Icon name="info" size={14} className="mt-px shrink-0" />
-            {KINDS[kind].models}
-          </p>
-        )}
-        {((editable && keys.length > 0) || inherited) && (
-          <ul className="flex flex-col divide-y divide-hairline">
-            {inherited && workspaceId && (
-              <InstanceRow
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+          <Icon name={KINDS[kind].icon} size={20} className="text-muted-foreground" />
+          {INTEGRATION_KIND_LABELS[kind]}
+        </CardTitle>
+        <CardDescription>{instance ? KINDS[kind].instance : KINDS[kind].workspace}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        <div className="flex flex-col gap-4">
+          {kind === 'ai' && <AppModelsOverview />}
+          <Applies area={area} instance={instance} anyActive={anyActive} />
+          {KINDS[kind].models && ((editable && keys.length > 0) || inherited) && (
+            <p className="flex gap-1.5 text-xs text-fg-subtle">
+              <Icon name="info" size={14} className="mt-px shrink-0" />
+              {KINDS[kind].models}
+            </p>
+          )}
+          {((editable && keys.length > 0) || inherited) && (
+            <ul className="flex flex-col divide-y divide-hairline">
+              {inherited && workspaceId && (
+                <InstanceRow
+                  workspaceId={workspaceId}
+                  kind={kind}
+                  inherited={inherited}
+                  activeKeyId={editable ? (keys.find((key) => key.active)?.id ?? null) : null}
+                  choosable={editable && keys.length > 0}
+                  pickModel={!instance && rule.inherit === 'key'}
+                />
+              )}
+              {editable &&
+                keys.map((key) => (
+                  <KeyRow
+                    key={key.id}
+                    workspaceId={workspaceId}
+                    apiKey={key}
+                    fallback={fallback}
+                    onNotify={onNotify}
+                  />
+                ))}
+            </ul>
+          )}
+          {!instance && !rule.ownKeys && inherited && (
+            <p className="flex items-center gap-1.5 text-xs text-fg-subtle">
+              <Icon name="lock" size={14} />
+              Eigene Keys erlaubt hier nur der Instanz-Admin.
+            </p>
+          )}
+          {editable &&
+            (adding || (keys.length === 0 && !inherited && !OPTIONAL.has(kind)) ? (
+              <KeyForm
                 workspaceId={workspaceId}
                 kind={kind}
-                inherited={inherited}
-                activeKeyId={editable ? (keys.find((key) => key.active)?.id ?? null) : null}
-                choosable={editable && keys.length > 0}
-                pickModel={!instance && rule.inherit === 'key'}
+                onDone={() => setAdding(false)}
+                onCancel={
+                  keys.length > 0 || inherited || OPTIONAL.has(kind)
+                    ? () => setAdding(false)
+                    : undefined
+                }
               />
-            )}
-            {editable &&
-              keys.map((key) => (
-                <KeyRow
-                  key={key.id}
-                  workspaceId={workspaceId}
-                  apiKey={key}
-                  fallback={fallback}
-                  onNotify={onNotify}
-                />
-              ))}
-          </ul>
-        )}
-        {!instance && !rule.ownKeys && inherited && (
-          <p className="flex items-center gap-1.5 text-xs text-fg-subtle">
-            <Icon name="lock" size={14} />
-            Eigene Keys erlaubt hier nur der Instanz-Admin.
-          </p>
-        )}
-        {editable &&
-          (adding || (keys.length === 0 && !inherited && !OPTIONAL.has(kind)) ? (
-            <KeyForm
-              workspaceId={workspaceId}
-              kind={kind}
-              onDone={() => setAdding(false)}
-              onCancel={
-                keys.length > 0 || inherited || OPTIONAL.has(kind)
-                  ? () => setAdding(false)
-                  : undefined
-              }
-            />
-          ) : (
-            <div>
-              <Button size="lg" variant="outline" onPress={() => setAdding(true)}>
-                <Icon name="add" data-icon="inline-start" />
-                {instance || keys.length > 0 || !inherited
-                  ? 'Key hinzufügen'
-                  : 'Eigenen Key hinzufügen'}
-              </Button>
-            </div>
-          ))}
-        {instance && (
-          <WorkspaceRules area={area} hasKey={anyActive || !!inherited} onNotify={onNotify} />
-        )}
-      </div>
-    </Section>
+            ) : (
+              <div>
+                <Button size="lg" variant="outline" onPress={() => setAdding(true)}>
+                  <Icon name="add" data-icon="inline-start" />
+                  {instance || keys.length > 0 || !inherited
+                    ? 'Key hinzufügen'
+                    : 'Eigenen Key hinzufügen'}
+                </Button>
+              </div>
+            ))}
+          {instance && (
+            <WorkspaceRules area={area} hasKey={anyActive || !!inherited} onNotify={onNotify} />
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -275,22 +325,28 @@ function Applies({
   // Speaking to the AI without a key of its own: recordings' speech to text does it.
   if (area.kind === 'voice' && !anyActive && !inherited) {
     return (
-      <Notice tone="neutral" variant="plain" size="sm" title="Nimmt „Sprache zu Text“">
-        {keys.length > 0
-          ? 'Kein Key aktiv – bis ihr einen aktiv setzt, schreibt der Key von „Sprache zu Text“ mit.'
-          : 'Bis hier ein Key hinterlegt ist, schreibt der Key von „Sprache zu Text“ mit.'}
-      </Notice>
+      <Alert>
+        <AlertTitle>Nimmt „Sprache zu Text“</AlertTitle>
+        <AlertDescription>
+          {keys.length > 0
+            ? 'Kein Key aktiv – bis ihr einen aktiv setzt, schreibt der Key von „Sprache zu Text“ mit.'
+            : 'Bis hier ein Key hinterlegt ist, schreibt der Key von „Sprache zu Text“ mit.'}
+        </AlertDescription>
+      </Alert>
     );
   }
 
   // The words live without a key: shown after each pause instead.
   if (area.kind === 'live' && !anyActive && !inherited) {
     return (
-      <Notice tone="neutral" variant="plain" size="sm" title="Text erst nach jeder Pause">
-        {keys.length > 0
-          ? 'Kein Key aktiv – bis ihr einen aktiv setzt, erscheint das Gesprochene erst nach jeder Pause.'
-          : 'Bis hier ein Key hinterlegt ist, erscheint das Gesprochene erst nach jeder Pause.'}
-      </Notice>
+      <Alert>
+        <AlertTitle>Text erst nach jeder Pause</AlertTitle>
+        <AlertDescription>
+          {keys.length > 0
+            ? 'Kein Key aktiv – bis ihr einen aktiv setzt, erscheint das Gesprochene erst nach jeder Pause.'
+            : 'Bis hier ein Key hinterlegt ist, erscheint das Gesprochene erst nach jeder Pause.'}
+        </AlertDescription>
+      </Alert>
     );
   }
 
@@ -298,9 +354,13 @@ function Applies({
     // The server's own speech to text is a row of its own; else nothing applies without a key.
     if (!inherited && keys.length > 0 && !anyActive) {
       return (
-        <Notice tone="warning" variant="plain" size="sm" title="Kein Key aktiv">
-          Workspaces ohne eigenen Key haben das nicht, bis ihr einen Key aktiv setzt.
-        </Notice>
+        <Alert variant="warning">
+          <Icon name="warning" />
+          <AlertTitle>Kein Key aktiv</AlertTitle>
+          <AlertDescription>
+            Workspaces ohne eigenen Key haben das nicht, bis ihr einen Key aktiv setzt.
+          </AlertDescription>
+        </Alert>
       );
     }
     return null;
@@ -309,17 +369,22 @@ function Applies({
   // Without own keys the instance's row says the rest.
   if (!rule.ownKeys && !inherited) {
     return (
-      <Notice tone="neutral" variant="plain" size="sm" title="Nicht eingerichtet">
-        Das richtet der Instanz-Admin ein – bis dahin ist es in diesem Workspace aus.
-      </Notice>
+      <Alert>
+        <AlertTitle>Nicht eingerichtet</AlertTitle>
+        <AlertDescription>
+          Das richtet der Instanz-Admin ein – bis dahin ist es in diesem Workspace aus.
+        </AlertDescription>
+      </Alert>
     );
   }
   // The instance's default is a row of its own then, chosen like a key.
   if (!inherited && keys.length > 0 && !anyActive) {
     return (
-      <Notice tone="warning" variant="plain" size="sm" title="Kein Key aktiv">
-        Das ist aus, bis ihr einen Key aktiv setzt.
-      </Notice>
+      <Alert variant="warning">
+        <Icon name="warning" />
+        <AlertTitle>Kein Key aktiv</AlertTitle>
+        <AlertDescription>Das ist aus, bis ihr einen Key aktiv setzt.</AlertDescription>
+      </Alert>
     );
   }
   if (!inherited && rule.inherit === 'none' && keys.length === 0) {

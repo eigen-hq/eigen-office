@@ -13,11 +13,13 @@ import { storeKeyHints, useKeyHints } from '@/lib/preferences/key-hints';
 import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
-import { Section, SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { ColorSwatches } from '@/components/color-swatches';
 import { type ShowToast } from '@/components/ui/sonner';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Icon } from '@/components/icon';
 
 /** Sections of `/einstellungen`: your colour, how lists and pages show, where apps open. */
 
@@ -189,50 +191,57 @@ export function AppsSection() {
       .catch(() => undefined);
   };
   return (
-    <Section
-      id="apps"
-      title="Apps"
-      icon="apps"
-      description="Wo sich Nachrichten öffnen. In Cloud heißt in einem Tab dieses Fensters, mit allem, was die App kann. Gilt für diesen Computer."
-    >
-      <div className="flex flex-col divide-y divide-hairline">
-        {APP_ROWS.flatMap(({ app, name, what }) => {
-          const placed = apps[app];
-          // An older Cloud app does not place this one yet: nothing to pick.
-          if (!placed) return [];
-          return [
-            <div
-              key={app}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="flex size-5 shrink-0 items-center justify-center">
-                  <AppMark app={app} width={18} />
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-sm text-fg">{what}</span>
-                  <span className="text-xs text-fg-subtle">
-                    {placed.installed
-                      ? `In Cloud oder in ${name}`
-                      : `Öffnen sich in Cloud, ${name} ist nicht installiert`}
+    <Card id="apps" role="region" aria-label="Apps" className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+          <Icon name="apps" size={20} className="text-muted-foreground" />
+          Apps
+        </CardTitle>
+        <CardDescription>
+          Wo sich Nachrichten öffnen. In Cloud heißt in einem Tab dieses Fensters, mit allem, was
+          die App kann. Gilt für diesen Computer.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        <div className="flex flex-col divide-y divide-hairline">
+          {APP_ROWS.flatMap(({ app, name, what }) => {
+            const placed = apps[app];
+            // An older Cloud app does not place this one yet: nothing to pick.
+            if (!placed) return [];
+            return [
+              <div
+                key={app}
+                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-5 shrink-0 items-center justify-center">
+                    <AppMark app={app} width={18} />
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-sm text-fg">{what}</span>
+                    <span className="text-xs text-fg-subtle">
+                      {placed.installed
+                        ? `In Cloud oder in ${name}`
+                        : `Öffnen sich in Cloud, ${name} ist nicht installiert`}
+                    </span>
                   </span>
                 </span>
-              </span>
-              {placed.installed && (
-                <SegmentedControl<AppWhere>
-                  label={`${what} öffnen`}
-                  segments={[
-                    { value: 'tab', label: 'In Cloud' },
-                    { value: 'own', label: `In ${name}` },
-                  ]}
-                  value={placed.where}
-                  onChange={(where) => pick(app, where)}
-                />
-              )}
-            </div>,
-          ];
-        })}
-      </div>
-    </Section>
+                {placed.installed && (
+                  <SegmentedControl<AppWhere>
+                    label={`${what} öffnen`}
+                    segments={[
+                      { value: 'tab', label: 'In Cloud' },
+                      { value: 'own', label: `In ${name}` },
+                    ]}
+                    value={placed.where}
+                    onChange={(where) => pick(app, where)}
+                  />
+                )}
+              </div>,
+            ];
+          })}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

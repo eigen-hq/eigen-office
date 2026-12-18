@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Kbd, Spinner } from '@/ui';
 import { searchKeyLabel } from '@/lib/platform';
 import { useSearchShortcut } from '../hooks/useSearchShortcut';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Kbd } from '@/components/ui/kbd';
+import { Spinner } from '@/components/ui/spinner';
 
 interface ViewSearchProps {
   /** "Präsentationen durchsuchen" – the field's name, and its placeholder (with "…"). */
@@ -117,7 +118,7 @@ export function ViewSearch({
         <InputGroupAddon align="inline-end">
           <span className={cn('flex items-center gap-1.5', !open && 'sm:hidden')}>
             {searching ? (
-              <Spinner size={16} className="text-fg-subtle" label="Sucht in den Inhalten" />
+              <Spinner aria-label="Sucht in den Inhalten" className="size-4 text-fg-subtle" />
             ) : count ? (
               <span aria-live="polite" className="text-xs whitespace-nowrap text-fg-subtle">
                 {count}

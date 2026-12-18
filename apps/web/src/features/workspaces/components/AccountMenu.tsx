@@ -14,16 +14,7 @@ import {
   useStartCloudSignIn,
 } from '@/lib/api';
 import { type ThemePreference, useThemePreference } from '@/lib/theme';
-import {
-  Avatar,
-  MenuDivider,
-  MenuItem,
-  type Segment,
-  SegmentedControl,
-  SidePanel,
-  SidePanelHeader,
-  Spinner,
-} from '@/ui';
+import { type Segment, SegmentedControl, SidePanel, SidePanelHeader } from '@/ui';
 import { Icon } from '@/components/icon';
 import { PasskeyMark } from '@/components/brand/passkey-mark';
 import { MAX_OTHER_ACCOUNTS } from '../hooks/useAccountSwitch';
@@ -35,6 +26,9 @@ import { FieldError } from '@/components/ui/field';
 import { showToast } from '@/components/ui/sonner';
 import { PopoverScope } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
+import { UserAvatar } from '@/components/user-avatar';
+import { Spinner } from '@/components/ui/spinner';
+import { Separator } from '@/components/ui/separator';
 
 const THEMES: readonly Segment<ThemePreference>[] = [
   { value: 'light', label: 'Hell', icon: 'lightMode' },
@@ -121,7 +115,7 @@ export function AccountMenu({
   }, [email, showToast]);
   if (!me) return null;
   const user = me.user;
-  if (!user) return <Avatar author={me.viewer.author} size={32} ring />;
+  if (!user) return <UserAvatar author={me.viewer.author} size={32} ring />;
   const passkeyHint = !desktop && !managed && hintWanted && passkeys.data?.length === 0;
   // Notifications not asked for yet in this browser – until „Später“ (✕) or an answer.
   const notifyHint = notify.state === 'ask' && !notify.later;
@@ -142,7 +136,7 @@ export function AccountMenu({
         {...triggerProps}
         className={row ? 'size-9 rounded-chip px-0' : 'h-auto rounded-[8px] p-0'}
       >
-        <Avatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />
+        <UserAvatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />
       </Button>
       {/* On <body>: the header's glass would hold a `fixed` panel inside it. */}
       {open &&
@@ -160,7 +154,7 @@ export function AccountMenu({
             >
               <SidePanelHeader gap="sm">
                 <div className="flex items-center gap-3">
-                  <Avatar author={me.viewer.author} size={32} nativeTitle={false} />
+                  <UserAvatar author={me.viewer.author} size={32} nativeTitle={false} />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <h2 id={titleId} className="truncate text-base font-semibold text-fg">
                       {cloudAccount?.name ?? user.name}
@@ -213,32 +207,32 @@ export function AccountMenu({
                 )}
                 {accountsList && (
                   <>
-                    {hints && <MenuDivider />}
+                    {hints && <Separator className="-mx-1 my-1" />}
                     {others.map((other) => (
                       // As a workspace's row: its own button over the right edge – here „Abmelden“.
                       <div key={other.user.id} className="group relative">
-                        <MenuItem
-                          size="md"
-                          icon={
-                            <Avatar
-                              author={{ ...other.user, type: 'owner' }}
-                              size={20}
-                              nativeTitle={false}
-                            />
-                          }
+                        <Button
+                          variant="ghost"
+                          size="default"
                           title={`Zu ${other.user.name} wechseln`}
-                          disabled={accounts.busy}
-                          dimDisabled={false}
-                          className="pr-10"
-                          onClick={() => accounts.switchTo(other.user.id)}
+                          isDisabled={accounts.busy}
+                          onPress={() => accounts.switchTo(other.user.id)}
+                          className="w-full justify-start font-normal h-auto py-1.5 disabled:opacity-100 pr-10"
                         >
-                          <span className="flex min-w-0 flex-col">
-                            <span className="truncate">{other.user.name}</span>
-                            <span className="truncate text-xs text-fg-subtle">
-                              {other.user.email}
+                          <UserAvatar
+                            author={{ ...other.user, type: 'owner' }}
+                            size={20}
+                            nativeTitle={false}
+                          />
+                          <span className="flex min-w-0 flex-1 items-center gap-2">
+                            <span className="flex min-w-0 flex-col">
+                              <span className="truncate">{other.user.name}</span>
+                              <span className="truncate text-xs text-fg-subtle">
+                                {other.user.email}
+                              </span>
                             </span>
                           </span>
-                        </MenuItem>
+                        </Button>
                         {/* Not the desktop app's own account: that goes with its copies („Von allen
                         Konten abmelden“). */}
                         {other.user.email !== desktopState?.account?.email && (
@@ -257,18 +251,22 @@ export function AccountMenu({
                       </div>
                     ))}
                     {!addable ? null : others.length < MAX_OTHER_ACCOUNTS ? (
-                      <MenuItem
-                        size="md"
-                        icon="personAdd"
-                        disabled={accounts.busy}
-                        onClick={() => {
+                      <Button
+                        variant="ghost"
+                        size="default"
+                        isDisabled={accounts.busy}
+                        onPress={() => {
                           // In the desktop app the browser comes to the front for it.
                           if (bridge) close();
                           accounts.addAccount();
                         }}
+                        className="w-full justify-start font-normal"
                       >
-                        Weiteres Konto hinzufügen
-                      </MenuItem>
+                        <Icon name="personAdd" />
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                          Weiteres Konto hinzufügen
+                        </span>
+                      </Button>
                     ) : (
                       // One more would push the oldest out unseen.
                       <p className="px-3 py-1.5 text-xs text-fg-subtle">
@@ -281,39 +279,45 @@ export function AccountMenu({
                   </>
                 )}
                 {/* A line only between groups – none under the header with nothing above it. */}
-                {(hints || accountsList) && <MenuDivider />}
-                <MenuItem
-                  size="md"
-                  icon="person"
-                  onClick={() => {
+                {(hints || accountsList) && <Separator className="-mx-1 my-1" />}
+                <Button
+                  variant="ghost"
+                  size="default"
+                  onPress={() => {
                     close();
                     void navigate(routes.account());
                   }}
+                  className="w-full justify-start font-normal"
                 >
-                  Konto & Anmeldung
-                </MenuItem>
+                  <Icon name="person" />
+                  <span className="flex min-w-0 flex-1 items-center gap-2">Konto & Anmeldung</span>
+                </Button>
                 {trash && (
-                  <MenuItem
-                    size="md"
-                    icon="delete"
-                    onClick={() => {
+                  <Button
+                    variant="ghost"
+                    size="default"
+                    onPress={() => {
                       close();
                       void navigate(routes.cloudTrash(trash.id));
                     }}
+                    className="w-full justify-start font-normal"
                   >
-                    Papierkorb
-                  </MenuItem>
+                    <Icon name="delete" />
+                    <span className="flex min-w-0 flex-1 items-center gap-2">Papierkorb</span>
+                  </Button>
                 )}
-                <MenuItem
-                  size="md"
-                  icon="settings"
-                  onClick={() => {
+                <Button
+                  variant="ghost"
+                  size="default"
+                  onPress={() => {
                     close();
                     void navigate(routes.preferences());
                   }}
+                  className="w-full justify-start font-normal"
                 >
-                  Einstellungen
-                </MenuItem>
+                  <Icon name="settings" />
+                  <span className="flex min-w-0 flex-1 items-center gap-2">Einstellungen</span>
+                </Button>
                 {/* The theme and signing out stand at the panel's foot (the user, 2026-12-16). */}
                 <div className="mt-auto pt-2">
                   <div className="px-2 pt-2 pb-1">
@@ -327,7 +331,7 @@ export function AccountMenu({
                   </div>
                   {desktop && (
                     <>
-                      <MenuDivider />
+                      <Separator className="-mx-1 my-1" />
                       {cloudAccount ? (
                         <>
                           {syncTrouble(cloud.data?.sync ?? null) && (
@@ -335,33 +339,39 @@ export function AccountMenu({
                               {syncTrouble(cloud.data?.sync ?? null)}
                             </p>
                           )}
-                          <MenuItem
-                            size="md"
-                            icon="logout"
-                            onClick={() => {
+                          <Button
+                            variant="ghost"
+                            size="default"
+                            onPress={() => {
                               close();
                               askCloudSignOut();
                             }}
+                            className="w-full justify-start font-normal"
                           >
-                            Abmelden
-                          </MenuItem>
+                            <Icon name="logout" />
+                            <span className="flex min-w-0 flex-1 items-center gap-2">Abmelden</span>
+                          </Button>
                         </>
                       ) : (
-                        <MenuItem
-                          size="md"
-                          icon="person"
-                          onClick={() => startCloud.mutate(undefined, { onSuccess: close })}
+                        <Button
+                          variant="ghost"
+                          size="default"
+                          onPress={() => startCloud.mutate(undefined, { onSuccess: close })}
+                          className="w-full justify-start font-normal h-auto py-1.5"
                         >
-                          {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
-                          <span className="flex min-w-0 flex-col">
-                            <span>Anmelden</span>
-                            {cloud.data && (
-                              <span className="truncate text-xs text-fg-subtle">
-                                {new URL(cloud.data.server).host}
-                              </span>
-                            )}
+                          <Icon name="person" />
+                          <span className="flex min-w-0 flex-1 items-center gap-2">
+                            {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
+                            <span className="flex min-w-0 flex-col">
+                              <span>Anmelden</span>
+                              {cloud.data && (
+                                <span className="truncate text-xs text-fg-subtle">
+                                  {new URL(cloud.data.server).host}
+                                </span>
+                              )}
+                            </span>
                           </span>
-                        </MenuItem>
+                        </Button>
                       )}
                       {startCloud.isError && (
                         <FieldError className="text-xs px-3 pt-0.5 pb-1.5">
@@ -372,33 +382,37 @@ export function AccountMenu({
                   )}
                   {!desktop && (
                     <>
-                      <MenuDivider />
+                      <Separator className="-mx-1 my-1" />
                       {/* Only this account; the next one signed in here takes over. In the desktop app
                     its own account goes with its copies – „Von allen Konten abmelden“ there. */}
                       {signsOutOne && (
-                        <MenuItem
-                          size="md"
-                          icon="logout"
-                          disabled={accounts.busy}
-                          onClick={accounts.signOut}
+                        <Button
+                          variant="ghost"
+                          size="default"
+                          isDisabled={accounts.busy}
+                          onPress={accounts.signOut}
+                          className="w-full justify-start font-normal"
                         >
-                          Abmelden
-                        </MenuItem>
+                          <Icon name="logout" />
+                          <span className="flex min-w-0 flex-1 items-center gap-2">Abmelden</span>
+                        </Button>
                       )}
-                      <MenuItem
-                        size="md"
-                        icon={
-                          signingOut ? (
-                            <Spinner size={18} />
-                          ) : (
-                            <Icon name="logout" size={18} className="text-fg-subtle" />
-                          )
-                        }
-                        onClick={() => signOutAll(close)}
+                      <Button
+                        variant="ghost"
+                        size="default"
+                        onPress={() => signOutAll(close)}
+                        className="w-full justify-start font-normal"
                       >
-                        {/* Every account on this browser goes: a shared computer is left clean. */}
-                        {allLabel}
-                      </MenuItem>
+                        {signingOut ? (
+                          <Spinner className="size-[18px]" />
+                        ) : (
+                          <Icon name="logout" size={18} className="text-fg-subtle" />
+                        )}
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                          {/* Every account on this browser goes: a shared computer is left clean. */}
+                          {allLabel}
+                        </span>
+                      </Button>
                       {logoutFailed && (
                         <FieldError className="text-xs px-3 pt-0.5 pb-1.5">
                           Abmelden hat nicht geklappt. Bitte erneut versuchen.

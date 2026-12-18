@@ -39,7 +39,6 @@ import {
 import { isTextTarget } from '@/lib/dom';
 import { draftFor, draftKeys, hasWords, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';
 import { formatDateTime, formatFileSize } from '@/lib/format';
-import { Avatar, AvatarStack, EmptyState } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { GIVE_WAY_TO_PANEL, useAgentAside } from '@/features/cloud';
@@ -81,6 +80,8 @@ import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { UserAvatar, AvatarStack } from '@/components/user-avatar';
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 /** The AI's column beside the mail; from this width of the mail's body both stand side by side. */
@@ -378,7 +379,7 @@ function MailCards({
                     {/* 24px as the list's (`SIDEBAR_MARK`), in the middle of the first row. */}
                     <span className="flex h-9 w-6 shrink-0 items-center justify-center">
                       {message.outgoing ? (
-                        <Avatar author={ui.me} size={24} nativeTitle={false} />
+                        <UserAvatar author={ui.me} size={24} nativeTitle={false} />
                       ) : (
                         <MailAvatar
                           person={signedPerson(thread, message)}
@@ -688,7 +689,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <div className="flex min-h-0 flex-1 flex-col">
         <MenuButton />
         <div className="m-auto">
-          <EmptyState title="Mail nicht gefunden" message="Es gibt sie hier nicht mehr." />
+          <Empty className="py-20">
+            <EmptyHeader>
+              <EmptyTitle role="heading" aria-level={2}>
+                Mail nicht gefunden
+              </EmptyTitle>
+              <EmptyDescription>Es gibt sie hier nicht mehr.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         </div>
       </div>
     );

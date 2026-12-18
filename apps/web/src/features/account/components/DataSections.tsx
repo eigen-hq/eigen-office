@@ -5,7 +5,6 @@ import { ApiError } from '@/lib/api-client';
 import { DELETION_RULES } from '../deletion-rules';
 import { successorsComplete } from '../successors';
 import { SuccessorPicker } from './SuccessorPicker';
-import { Section } from '@/ui';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
@@ -13,6 +12,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardAction,
+  CardContent,
+} from '@/components/ui/card';
 
 /**
  * Data rights (BER-145, DSGVO Art. 15/17/20): a copy of everything stored about you, and deleting
@@ -30,29 +37,41 @@ function DownloadLink({ href, label }: { href: string; label: string }) {
 
 export function ExportDataSection() {
   return (
-    <Section
-      title="Deine Daten"
-      description={`Alles, was ${PRODUCT_NAME} über dich speichert, als ZIP: Profil, Anmeldewege, deine Dateien in der Cloud, Kommentare, Nachrichten, Mails, Agenten und Aufnahmen.`}
-      aside={<DownloadLink href={ACCOUNT_EXPORT_URL} label="Daten herunterladen" />}
-    />
+    <Card role="region" aria-label="Deine Daten" className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>
+          Deine Daten
+        </CardTitle>
+        <CardDescription>{`Alles, was ${PRODUCT_NAME} über dich speichert, als ZIP: Profil, Anmeldewege, deine Dateien in der Cloud, Kommentare, Nachrichten, Mails, Agenten und Aufnahmen.`}</CardDescription>
+        <CardAction>
+          <DownloadLink href={ACCOUNT_EXPORT_URL} label="Daten herunterladen" />
+        </CardAction>
+      </CardHeader>
+    </Card>
   );
 }
 
 export function DeleteAccountSection({ email }: { email: string }) {
   const [confirming, setConfirming] = useState(false);
   return (
-    <Section
-      title="Konto löschen"
-      tone="danger"
-      description={`Löscht dein Konto endgültig. ${DELETION_RULES}`}
-      aside={
-        <Button variant="destructive" onPress={() => setConfirming(true)}>
+    <Card role="region" aria-label="Konto löschen" className="scroll-mt-4 ring-destructive/30">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="text-destructive">
           Konto löschen
-        </Button>
-      }
-    >
-      {confirming && <DeleteOwnAccountDialog email={email} onClose={() => setConfirming(false)} />}
-    </Section>
+        </CardTitle>
+        <CardDescription>{`Löscht dein Konto endgültig. ${DELETION_RULES}`}</CardDescription>
+        <CardAction>
+          <Button variant="destructive" onPress={() => setConfirming(true)}>
+            Konto löschen
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        {confirming && (
+          <DeleteOwnAccountDialog email={email} onClose={() => setConfirming(false)} />
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

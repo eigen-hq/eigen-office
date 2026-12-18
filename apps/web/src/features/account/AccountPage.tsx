@@ -2,7 +2,6 @@ import { useSearchParams } from 'react-router';
 import { useAuthProviders } from '@/lib/api';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { isLoginError, LoginErrorBanner, useAccount } from '@/features/auth';
-import { Avatar, Section } from '@/ui';
 import {
   CloudLoginSection,
   LoginsSection,
@@ -18,6 +17,8 @@ import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { showToast } from '@/components/ui/sonner';
+import { UserAvatar } from '@/components/user-avatar';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /** The groups inside a card, split by hairlines. */
 const GROUPS =
@@ -45,54 +46,74 @@ export function Component() {
     <SettingsLayout
       docTitle="Konto & Anmeldung | Slider"
       title="Konto & Anmeldung"
-      leading={<Avatar author={viewer.author} size={32} />}
+      leading={<UserAvatar author={viewer.author} size={32} />}
       back="app"
     >
       {isLoginError(linkError) && <LoginErrorBanner code={linkError} />}
 
-      <Section
-        title="Profil"
-        description={
-          managed
-            ? 'Bild und Namen sehen die anderen an deinen Kommentaren und Nachrichten. Name und Adresse kommen von eurer Firmen-Anmeldung und werden dort geändert. Mit Telefon und Geburtstag stehst du im „Profil“ eines Chats mit dir – nur, wenn du sie einträgst.'
-            : 'Bild und Namen sehen die anderen an deinen Kommentaren und Nachrichten. Die Adresse kommt von deiner Anmeldung. Mit Telefon und Geburtstag stehst du im „Profil“ eines Chats mit dir – nur, wenn du sie einträgst.'
-        }
-      >
-        <ProfilePicture author={viewer.author} onNotify={showToast} />
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {managed ? (
-            <TextField value={user.name} isReadOnly>
-              <Label>Name</Label>
+      <Card role="region" aria-label="Profil" className="scroll-mt-4">
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>
+            Profil
+          </CardTitle>
+          <CardDescription>
+            {managed
+              ? 'Bild und Namen sehen die anderen an deinen Kommentaren und Nachrichten. Name und Adresse kommen von eurer Firmen-Anmeldung und werden dort geändert. Mit Telefon und Geburtstag stehst du im „Profil“ eines Chats mit dir – nur, wenn du sie einträgst.'
+              : 'Bild und Namen sehen die anderen an deinen Kommentaren und Nachrichten. Die Adresse kommt von deiner Anmeldung. Mit Telefon und Geburtstag stehst du im „Profil“ eines Chats mit dir – nur, wenn du sie einträgst.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-(--card-spacing)">
+          <ProfilePicture author={viewer.author} onNotify={showToast} />
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {managed ? (
+              <TextField value={user.name} isReadOnly>
+                <Label>Name</Label>
+                <Input />
+              </TextField>
+            ) : (
+              <NameField name={user.name} />
+            )}
+            <TextField value={user.email} isReadOnly>
+              <Label>E-Mail</Label>
               <Input />
             </TextField>
-          ) : (
-            <NameField name={user.name} />
-          )}
-          <TextField value={user.email} isReadOnly>
-            <Label>E-Mail</Label>
-            <Input />
-          </TextField>
-          <ContactFields phone={user.phone} birthday={user.birthday} />
-        </div>
-      </Section>
+            <ContactFields phone={user.phone} birthday={user.birthday} />
+          </div>
+        </CardContent>
+      </Card>
 
       {managed ? (
-        <Section
-          title="Anmeldung"
-          description="Du meldest dich über eure Firmen-Anmeldung an. Dort ändert ihr Passwort und Konto, dort endet auch der Zugang."
-        />
+        <Card role="region" aria-label="Anmeldung" className="scroll-mt-4">
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Anmeldung
+            </CardTitle>
+            <CardDescription>
+              Du meldest dich über eure Firmen-Anmeldung an. Dort ändert ihr Passwort und Konto,
+              dort endet auch der Zugang.
+            </CardDescription>
+          </CardHeader>
+        </Card>
       ) : (
-        <Section title="Anmeldung" description="Mit jedem dieser Wege kommst du in dieses Konto.">
-          {desktop ? (
-            // A passkey here would guard nothing: this local server has no login.
-            <CloudLoginSection />
-          ) : (
-            <div className={GROUPS}>
-              <LoginsSection />
-              <PasskeysSection onNotify={showToast} />
-            </div>
-          )}
-        </Section>
+        <Card role="region" aria-label="Anmeldung" className="scroll-mt-4">
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Anmeldung
+            </CardTitle>
+            <CardDescription>Mit jedem dieser Wege kommst du in dieses Konto.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-(--card-spacing)">
+            {desktop ? (
+              // A passkey here would guard nothing: this local server has no login.
+              <CloudLoginSection />
+            ) : (
+              <div className={GROUPS}>
+                <LoginsSection />
+                <PasskeysSection onNotify={showToast} />
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       <LinkedAccountsSection />

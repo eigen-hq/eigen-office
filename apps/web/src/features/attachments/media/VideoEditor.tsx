@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { speechOf } from '../lib/video-digest';
 import { formatDuration } from '@/lib/format';
-import { Badge, ProgressBar, Spinner } from '@/ui';
+import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import {
@@ -23,6 +23,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Slider, SliderThumb, SliderTrack } from 'react-aria-components';
 import { FieldError } from '@/components/ui/field';
+import { Badge } from '@/components/ui/badge';
+import { Spinner } from '@/components/ui/spinner';
 
 /** A part the AI would cut, and why („Pause“, „Versprecher“). */
 export interface SuggestedCut extends TimeRange {
@@ -439,7 +441,12 @@ export function VideoEditor({
 
       {progress !== null ? (
         <div className="flex items-center gap-3">
-          <ProgressBar value={progress} label="Wird geschnitten" className="flex-1" />
+          <Progress
+            aria-label="Wird geschnitten"
+            value={progress === null ? undefined : progress * 100}
+            isIndeterminate={progress === null}
+            className="flex-1"
+          />
           <span className="shrink-0 text-xs text-fg-muted tabular-nums">
             {Math.round(progress * 100)} %
           </span>
@@ -462,12 +469,12 @@ export function VideoEditor({
               title="Pausen und Versprecher markieren – jeder Schnitt lässt sich zurücknehmen"
             >
               {asking ? (
-                <Spinner size={14} label="Die KI hört zu" />
+                <Spinner aria-label="Die KI hört zu" className="size-3.5" />
               ) : (
                 <Icon name="autoAwesome" size={16} />
               )}
               KI-Schnitt
-              <Badge>Beta</Badge>
+              <Badge variant="secondary">Beta</Badge>
             </Button>
           ) : null}
           <span className="min-w-0 flex-1 truncate text-xs text-fg-muted tabular-nums">

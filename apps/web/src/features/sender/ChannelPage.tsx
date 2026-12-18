@@ -43,7 +43,6 @@ import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaDot, CoverHead, useHeadCover } from '@/features/cloud';
 import { chatHead } from '@slider/shared/page';
 import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
-import { AvatarStack, EmptyState } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AddPeople } from './components/AddPeople';
@@ -67,6 +66,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { AvatarStack } from '@/components/user-avatar';
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
 function InlineField({
@@ -344,10 +345,14 @@ export function Conversation({
       <div className="flex min-h-0 flex-1 flex-col">
         <MenuButton />
         <div className="m-auto">
-          <EmptyState
-            title="Unterhaltung nicht gefunden"
-            message="Es gibt sie nicht mehr, oder du siehst sie nicht."
-          />
+          <Empty className="py-20">
+            <EmptyHeader>
+              <EmptyTitle role="heading" aria-level={2}>
+                Unterhaltung nicht gefunden
+              </EmptyTitle>
+              <EmptyDescription>Es gibt sie nicht mehr, oder du siehst sie nicht.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         </div>
       </div>
     );

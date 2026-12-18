@@ -12,13 +12,14 @@ import {
 } from '@/lib/routes';
 import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
 import { cn } from '@/lib/utils';
-import { EmptyState, SidePanel } from '@/ui';
+import { SidePanel } from '@/ui';
 import { useSender } from '../hooks/useSender';
 import { PersonProfile } from './PersonProfile';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Icon } from '@/components/icon';
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 export type ProfileKind = 'person' | 'agent';
 
@@ -128,7 +129,14 @@ function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }
         {author ? (
           <PersonProfile person={author} />
         ) : person.isError ? (
-          <EmptyState title="Nicht gefunden" message={person.error.message} />
+          <Empty className="py-20">
+            <EmptyHeader>
+              <EmptyTitle role="heading" aria-level={2}>
+                Nicht gefunden
+              </EmptyTitle>
+              <EmptyDescription>{person.error.message}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <div aria-hidden className="bg-surface-1 aspect-square w-full rounded-panel" />
         )}
@@ -154,7 +162,14 @@ function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void 
             <AgentDesk agent={agent} workspaceId={ui.workspace.id} notify={ui.notify} />
           </>
         ) : found.isError ? (
-          <EmptyState title="Agent nicht gefunden" message={found.error.message} />
+          <Empty className="py-20">
+            <EmptyHeader>
+              <EmptyTitle role="heading" aria-level={2}>
+                Agent nicht gefunden
+              </EmptyTitle>
+              <EmptyDescription>{found.error.message}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <div aria-hidden className="bg-surface-1 aspect-square w-full rounded-panel" />
         )}

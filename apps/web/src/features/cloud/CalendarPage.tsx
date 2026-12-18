@@ -12,7 +12,7 @@ import {
   CLOUD_VIEW_PARAM,
   routes,
 } from '@/lib/routes';
-import { GlassPanel, LoadingState, SegmentedControl } from '@/ui';
+import { SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { CloudPage } from './components/CloudPage';
@@ -50,6 +50,8 @@ import { useStoredChoice } from './hooks/useStoredChoice';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
+import { LoadingState } from '@/components/loading-state';
+import { Card } from '@/components/ui/card';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -274,7 +276,7 @@ export function Component() {
               </h2>
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 {/* 36px as every pill of choices: 28px segments in it, 12px round. */}
-                <GlassPanel className="flex shrink-0 items-center gap-1 rounded-control! p-1">
+                <Card className="flex shrink-0 flex-row items-center gap-1 overflow-visible rounded-control! p-1">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -304,7 +306,7 @@ export function Component() {
                       <Icon name="chevronRight" />
                     </Button>
                   </div>
-                </GlassPanel>
+                </Card>
                 <AsideButton shown={shown} onToggle={toggleAside} />
               </div>
             </div>
@@ -464,7 +466,7 @@ function useCalendarAside() {
 function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
   return (
     // 36px as the row's other controls: a segment's 28px in a pill 12px round.
-    <GlassPanel className="flex shrink-0 rounded-control! p-1">
+    <Card className="flex shrink-0 flex-row gap-0 overflow-visible rounded-control! p-1">
       <Button
         aria-label="KI zum Kalender"
         title="KI zum Kalender – Überblick, Vorschläge, Kalender"
@@ -475,6 +477,6 @@ function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void
       >
         <Icon name={shown ? 'aiPanelOpen' : 'aiPanel'} />
       </Button>
-    </GlassPanel>
+    </Card>
   );
 }

@@ -6,7 +6,6 @@ import {
   useSetWorkspaceSsoRequired,
   useWorkspaceSso,
 } from '@/lib/api';
-import { Badge, LoadingState, Section } from '@/ui';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
@@ -26,6 +25,9 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { LoadingState } from '@/components/loading-state';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /**
  * Company login (BER-162): admins connect their own OpenID Connect provider for the addresses at
@@ -47,28 +49,36 @@ export function SsoSection({
   if (!admin) return null;
 
   return (
-    <Section
-      title="Firmen-Login (SSO)"
-      description="Alle mit einer Adresse eurer Firma melden sich über euren eigenen Login-Anbieter an – Entra ID, Okta, Keycloak, Google Workspace oder jeder andere mit OpenID Connect."
-    >
-      {!workspace.joinDomain ? (
-        <p className="text-body text-fg-subtle">
-          Öffne den Workspace zuerst unter „Beitritt per Domain“ für eure Firmen-Domain. Der
-          Firmen-Login gilt für die Adressen dort.
-        </p>
-      ) : sso.data ? (
-        <SsoSettings
-          key={`${sso.data.issuer}|${sso.data.clientId}`}
-          workspaceId={workspace.id}
-          sso={sso.data}
-          onNotify={onNotify}
-        />
-      ) : sso.isError ? (
-        <FieldError>{sso.error.message}</FieldError>
-      ) : (
-        <LoadingState padding="sm" />
-      )}
-    </Section>
+    <Card role="region" aria-label="Firmen-Login (SSO)" className="scroll-mt-4">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>
+          Firmen-Login (SSO)
+        </CardTitle>
+        <CardDescription>
+          Alle mit einer Adresse eurer Firma melden sich über euren eigenen Login-Anbieter an –
+          Entra ID, Okta, Keycloak, Google Workspace oder jeder andere mit OpenID Connect.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        {!workspace.joinDomain ? (
+          <p className="text-body text-fg-subtle">
+            Öffne den Workspace zuerst unter „Beitritt per Domain“ für eure Firmen-Domain. Der
+            Firmen-Login gilt für die Adressen dort.
+          </p>
+        ) : sso.data ? (
+          <SsoSettings
+            key={`${sso.data.issuer}|${sso.data.clientId}`}
+            workspaceId={workspace.id}
+            sso={sso.data}
+            onNotify={onNotify}
+          />
+        ) : sso.isError ? (
+          <FieldError>{sso.error.message}</FieldError>
+        ) : (
+          <LoadingState padding="sm" />
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -99,7 +109,7 @@ function SsoSettings({
   return (
     <div className="flex flex-col gap-4">
       <p className="flex items-center gap-2 text-xs text-fg-subtle">
-        <Badge tone={sso.active ? 'success' : sso.configured ? 'warning' : 'neutral'}>
+        <Badge variant={sso.active ? 'success' : sso.configured ? 'warning' : 'secondary'}>
           {sso.active ? 'Aktiv' : sso.configured ? 'Domain noch nicht bestätigt' : 'Aus'}
         </Badge>
         {sso.active && `Alle mit @${sso.domain} können sich über euren Login-Anbieter anmelden.`}

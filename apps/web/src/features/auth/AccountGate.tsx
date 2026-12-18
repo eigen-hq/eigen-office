@@ -2,9 +2,9 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { CenteredMessage } from '@/shell/CenteredMessage';
 import { useMe } from '@/lib/api';
-import { LoadingState } from '@/ui';
 import { accountGate } from './lib/gate';
 import { Button } from '@/components/ui/button';
+import { LoadingState } from '@/components/loading-state';
 
 /**
  * Layout route of the member area: renders its pages only for signed-in accounts.

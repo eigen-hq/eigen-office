@@ -13,11 +13,11 @@ import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format
 import { routes } from '@/lib/routes';
 import { referenceRoute } from '@/features/attachments';
 import { DestinationDialog, type Destination } from '@/features/cloud';
-import { EmptyState } from '@/ui';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 /** A file in the list: a conversation's, or one put on an agent's chat (no time, not in Cloud). */
 export type ChatFile = Omit<SenderFile, 'createdAt'> & { createdAt: string | null };
@@ -89,14 +89,18 @@ export function ChatFiles({
   if (files.length === 0) {
     return (
       <div className="m-auto">
-        <EmptyState
-          title={wanted ? 'Nichts gefunden' : 'Noch keine Dateien'}
-          message={
-            wanted
-              ? `Keine Datei heißt wie „${search.trim()}“.`
-              : 'Was hier geschickt wird – eingefügt oder mit der Büroklammer –, steht hier.'
-          }
-        />
+        <Empty className="py-20">
+          <EmptyHeader>
+            <EmptyTitle role="heading" aria-level={2}>
+              {wanted ? 'Nichts gefunden' : 'Noch keine Dateien'}
+            </EmptyTitle>
+            <EmptyDescription>
+              {wanted
+                ? `Keine Datei heißt wie „${search.trim()}“.`
+                : 'Was hier geschickt wird – eingefügt oder mit der Büroklammer –, steht hier.'}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </div>
     );
   }
