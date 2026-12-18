@@ -40,14 +40,22 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
 
 ## Never build what a library already has
 
-- UI comes from shadcn (on React Aria) through the kit `apps/web/src/ui/` – never a hand-made button, field,
-  list, menu, dialog, popover, picker or any other component that shadcn or React Aria has. Missing in the kit:
-  add shadcn's component (`ui/shadcn/`) and a thin facade, not an own one. Restyling an own component with
-  shadcn classes does not count.
+- UI comes from shadcn (on React Aria), used directly: shadcn's files live in `apps/web/src/components/ui/` and
+  are imported as `@/components/ui/<name>` – no wrapper or facade around them. Never a hand-made button, field,
+  list, menu, dialog, popover, picker or any other component that shadcn or React Aria has. Missing: add it with
+  `npx shadcn add`; if shadcn has none, write a shadcn-style file in `components/ui/` straight on the React Aria
+  component. Restyling an own component with shadcn classes does not count.
+- shadcn's own names and props: variants `default | secondary | outline | ghost | destructive | link`, sizes
+  `xs | sm | default | lg | icon…`. A product look shadcn lacks goes into the shadcn file as a cva variant, never
+  into a wrapper.
+- Composed app pieces (ConfirmDialog, SegmentedControl, ActionMenu …) live in `apps/web/src/components/`, built
+  from `components/ui/*`; behaviour in `@/hooks`, helpers in `@/lib`.
+- Hovers and transitions that shadcn or another library brings stay – never stripped or overridden at the call
+  site. Our own effects follow the motion catalog.
 - Same for everything else (behaviour, parsing, dates, drag & drop, state, server parts): first look for the
   established library or the platform's own way; build it yourself only if none fits, and say so to the user
   before you start.
-- Our own design (spacing, radius, glass) is applied on top of shadcn's components, never instead of them.
+- Our own design (spacing, radius, glass) goes into shadcn's files and theme tokens, never into a layer on top.
 
 ## Product rules
 
@@ -65,7 +73,7 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
 - No toasts for what one sees happen – moved, renamed, saved, created, pinned: the page shows it.
   A toast only where it adds something: a refusal or error, an outcome not visible where one is
   (sent away, done in the background), or one thing to do about it („Rückgängig“).
-- Focus in popovers, dialogs, menus and lists comes from React Aria (through the kit); rows of choices
+- Focus in popovers, dialogs, menus and lists comes from React Aria (through shadcn's files); rows of choices
   have one always picked with its panel shown.
 - Rows of choices (filters, tabs, segments, grid/list) are always `SegmentedControl` – one look
   everywhere, nothing special; `bare` only inside a pill that holds more.
@@ -74,6 +82,6 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
 - Every shortcut works wherever the focus is (typing, a menu, a picked row) – use `isTextTarget`.
 - No emoji in the product's own UI or texts (labels, previews, system/briefing messages, mails we
   write): an `Icon` instead. Only free language may have them – a person's or an agent's message.
-- Colours: the kit's swatches (`ColorSwatches`) plus „Eigene“ (`ColorMixer`, React Aria colour pickers).
+- Colours: the swatches (`ColorSwatches`) plus „Eigene“ (`ColorMixer`, React Aria colour pickers).
 - Design tokens/primitives: [`apps/web/design-system.md`](apps/web/design-system.md).
 - Minimal fixes, measure before rebuilding; complicated additions that don't help get reverted.
