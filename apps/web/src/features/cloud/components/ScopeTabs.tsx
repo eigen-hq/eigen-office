@@ -49,7 +49,7 @@ export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; curren
             className={cn(
               VIEW_LINK_CLASS,
               VIEW_TITLE_CLASS,
-              'shrink-0 rounded-control-sm outline-none focus-visible:ring-2 focus-visible:ring-focus',
+              'shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus',
             )}
           >
             {tab.label}

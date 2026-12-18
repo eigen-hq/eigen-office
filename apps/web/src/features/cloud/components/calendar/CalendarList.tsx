@@ -16,6 +16,7 @@ import { Link } from 'react-router';
 import { useCreateCalendar, useDeleteCalendar, useKept, useUpdateCalendar } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { Icon } from '@/components/icon';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaColorPicker } from '../AreaColorPicker';
@@ -256,7 +257,7 @@ function AccountGroup({
             <Link
               to={routes.cloudCalendarAccounts(ui.workspace.id)}
               aria-label={why}
-              className="flex rounded-badge text-fg-faint"
+              className="flex text-fg-faint"
             >
               <Icon name="key" size={12} />
             </Link>
@@ -332,7 +333,7 @@ function Group({
       ) : (
         <h3 className="truncate px-2 pb-1 text-xs font-medium text-fg-subtle">{title}</h3>
       )}
-      <ul className="flex flex-col">{children}</ul>
+      <ul className={pageRowsClass}>{children}</ul>
     </section>
   );
 }
@@ -359,26 +360,28 @@ function Check({
   const id = useId();
   return (
     <li
-      className="group flex h-8 min-w-0 items-center gap-2 rounded-control pl-2"
+      className={cn(pageRowClass, 'flex min-w-0 gap-2')}
       style={{ '--check': color } as CSSProperties}
       title={checked ? `${label} ausblenden` : `${label} einblenden`}
       onContextMenu={onContextMenu}
     >
       {/* shadcn's checkbox in the calendar's colour; its label beside it clicks it too. */}
-      <Checkbox
-        id={id}
-        isSelected={checked}
-        onChange={onChange}
-        aria-labelledby={`${id}-label`}
-        className="border-(--check) data-selected:border-(--check) data-selected:bg-(--check) data-selected:text-white dark:data-selected:bg-(--check)"
-      />
+      <span className={rowMarkClass}>
+        <Checkbox
+          id={id}
+          isSelected={checked}
+          onChange={onChange}
+          aria-labelledby={`${id}-label`}
+          className="border-(--check) data-selected:border-(--check) data-selected:bg-(--check) data-selected:text-white dark:data-selected:bg-(--check)"
+        />
+      </span>
       <label htmlFor={id} className="flex h-full min-w-0 flex-1 items-center gap-2 text-sm">
         {lead}
         <span id={`${id}-label`} className={cn('truncate', checked ? 'text-fg' : 'text-fg-muted')}>
           {label}
         </span>
       </label>
-      {trailing && <span className="flex shrink-0 items-center pr-1">{trailing}</span>}
+      {trailing && <span className="flex shrink-0 items-center">{trailing}</span>}
     </li>
   );
 }
@@ -600,7 +603,7 @@ function NameField({
 }) {
   const [name, setName] = useState(initial);
   return (
-    <li className="flex h-8 items-center pl-2">
+    <li className={cn(pageRowClass, 'flex')}>
       <Input
         autoFocus
         value={name}

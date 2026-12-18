@@ -160,7 +160,7 @@ function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDon
 
 function AccountMark() {
   return (
-    <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
+    <span className="flex size-8 items-center justify-center rounded-md bg-surface-2 text-fg-muted">
       <Icon name="mail" size={18} />
     </span>
   );

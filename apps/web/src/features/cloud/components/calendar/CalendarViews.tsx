@@ -26,6 +26,7 @@ import { AgendaRow } from './AgendaRow';
 import { byDay, type CalendarView, type Entry } from './entries';
 import { useShownEvent, type NewEvent } from './EventPanel';
 import { InlineButton } from '@/components/ui/link';
+import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET } from '@/lib/page-row';
 
 /** What every view is given: its days, what lies in them, and where a click goes. */
 export interface ViewProps {
@@ -92,7 +93,7 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
       title={entry.allDay ? entry.title : `${clock(entry.start)} ${entry.title}`}
       style={{ '--entry': entry.color } as CSSProperties}
       className={cn(
-        'flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-control-sm px-1.5 text-left text-xs',
+        'flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-left text-xs',
         entry.allDay && !entry.todo
           ? 'bg-[color-mix(in_srgb,var(--entry)_22%,transparent)] text-fg'
           : '',
@@ -145,7 +146,7 @@ function DayNumber({
 }
 
 /** The KW column's head and cells: narrow, faint, as Outlook's. */
-const KW = 'flex w-9 shrink-0 justify-center text-[11px] text-fg-faint tabular-nums';
+const KW = 'flex w-9 shrink-0 justify-center text-xs text-fg-faint tabular-nums';
 const ENTRY_ROW = 24;
 /** How many entries fit a day, by the month's number of weeks – known at once the next time
  * (a page swiped in starts with it): a month of five weeks fits more than one of six. */
@@ -180,7 +181,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
       ref={gridRef}
       role="grid"
       aria-label={monthFormat.format(anchor)}
-      className="glass grid min-h-0 flex-1 overflow-hidden rounded-panel"
+      className="glass grid min-h-0 flex-1 overflow-hidden rounded-xl"
       style={{
         gridTemplateColumns: '2.25rem repeat(7, minmax(0, 1fr))',
         gridTemplateRows: `2.25rem repeat(${weeks}, minmax(0, 1fr))`,
@@ -230,7 +231,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
                 onPress={() => onOpen('tag', key)}
                 // Not the click of the day around it.
                 onClick={(event) => event.stopPropagation()}
-                className="h-5.5 shrink-0 rounded-control-sm px-1.5 text-left text-xs text-fg-subtle"
+                className="h-5.5 shrink-0 rounded-md px-1.5 text-left text-xs text-fg-subtle"
               >
                 {/* A phone's narrow day: only the count. */}
                 <span className="@max-[4.5rem]:hidden">{here.length - shown.length} weitere</span>
@@ -316,7 +317,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
   };
   const week = days.length > 1;
   return (
-    <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel">
+    <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
       {/* Head and hours keep the same room for the hours' scroll bar (shown always where macOS is
           set so): their columns line up. */}
       <div
@@ -325,7 +326,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
       >
         <span
           aria-hidden
-          className="flex items-end justify-center pb-1 text-[11px] text-fg-faint tabular-nums"
+          className="flex items-end justify-center pb-1 text-xs text-fg-faint tabular-nums"
         >
           {week ? `KW ${weekNumber(days[0]!)}` : ''}
         </span>
@@ -360,7 +361,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
             {Array.from({ length: 23 }, (_, index) => (
               <span
                 key={index}
-                className="absolute right-2 -translate-y-1/2 text-[11px] text-fg-faint tabular-nums"
+                className="absolute right-2 -translate-y-1/2 text-xs text-fg-faint tabular-nums"
                 style={{ top: (index + 1) * HOUR }}
               >
                 {String(index + 1).padStart(2, '0')}:00
@@ -439,7 +440,7 @@ function TimedEntry({ entry, style }: { entry: Entry; style: CSSProperties }) {
         backgroundColor: tint(entry.color, picked ? 40 : 22),
       }}
       className={cn(
-        'absolute flex min-w-0 flex-col overflow-hidden rounded-control-sm border-l-[3px] px-1.5 py-0.5 text-left text-xs text-fg',
+        'absolute flex min-w-0 flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs text-fg',
         short && 'flex-row items-center gap-1.5',
         picked && 'z-10 shadow-elevated',
       )}
@@ -481,13 +482,13 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
             <InlineButton
               onPress={() => onOpen('monat', iso(month))}
               className={cn(
-                'self-start rounded-control-sm px-1 text-sm font-semibold',
+                'self-start text-sm font-semibold',
                 sameMonth(month, todayNoon()) ? 'text-danger' : 'text-fg',
               )}
             >
               {new Intl.DateTimeFormat('de-DE', { month: 'long' }).format(month)}
             </InlineButton>
-            <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] text-center text-[11px]">
+            <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] text-center text-xs">
               <span aria-hidden className="text-fg-faint">
                 KW
               </span>
@@ -569,7 +570,9 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
             <InlineButton
               onPress={() => onOpen('tag', key)}
               className={cn(
-                'flex h-9 items-center gap-2 self-start rounded-control px-3 text-left text-sm whitespace-nowrap',
+                pageRowClass,
+                PLAIN_ROW_INSET,
+                'flex gap-2 self-start text-left text-sm whitespace-nowrap',
                 key === today ? 'font-semibold text-danger' : 'text-fg',
               )}
             >
@@ -578,7 +581,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
                 KW {weekNumber(day)}
               </span>
             </InlineButton>
-            <ul className="flex flex-col">
+            <ul className={pageRowsClass}>
               {daysOf.get(key)!.map((entry) => (
                 <li key={entry.key}>
                   <AgendaRow

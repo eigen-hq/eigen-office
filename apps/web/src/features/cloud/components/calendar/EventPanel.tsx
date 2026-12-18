@@ -66,6 +66,7 @@ import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
+import { pageRowsClass } from '@/lib/page-row';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -295,7 +296,7 @@ function DayAgenda({
         </Button>
       )}
       {entries.length > 0 ? (
-        <ul className="-mx-3 flex flex-col">
+        <ul className={pageRowsClass}>
           {entries.map((entry) => (
             <li key={entry.key}>
               <AgendaRow
@@ -509,7 +510,7 @@ function NewEventForm({
           attach.enabled && (
             <>
               <AttachmentChips files={attach} />
-              <div className="-ml-1.5 flex">
+              <div className="flex">
                 <AttachButton files={attach} />
               </div>
             </>
@@ -648,7 +649,7 @@ function EventForm({
               />
               <AttachmentChips files={attach} />
               {attach.enabled && (
-                <div className="-ml-1.5 flex">
+                <div className="flex">
                   <AttachButton files={attach} />
                 </div>
               )}
@@ -959,9 +960,8 @@ function Fields({
         maxHeight={480}
         placeholder={canEdit ? 'Notizen hinzufügen …' : 'Keine Notizen'}
         aria-label="Notizen"
-        className="resize-none bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
       />
-      {files && <div className="-mt-2 flex flex-col gap-1.5">{files}</div>}
+      {files && <div className="flex flex-col gap-1.5">{files}</div>}
     </>
   );
 }

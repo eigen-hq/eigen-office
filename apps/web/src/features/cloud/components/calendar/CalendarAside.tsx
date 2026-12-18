@@ -79,7 +79,7 @@ export function CalendarAside({
       {/* Free on the page, level with the days beside it; scrolls as one, „Nachfragen“ under it. */}
       <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain px-1 pt-1">
         {/* Its month's name on the parts' edge below. */}
-        <div className="-mx-2 shrink-0">
+        <div className="shrink-0">
           <MonthPicker
             key={iso(anchor).slice(0, 7)}
             value={dayValue(iso(anchor))}
@@ -115,9 +115,9 @@ export function CalendarAside({
                     isDisabled={order.isPending}
                     title="Einem Agenten auftragen"
                     onPress={() => propose(text)}
-                    className="-mx-1 flex w-[calc(100%+0.5rem)] items-start gap-2 rounded-chip px-1 py-1 text-left text-body text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-50"
+                    className="flex w-full items-start gap-2 text-left text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-50"
                   >
-                    <Icon name="send" size={16} className="mt-0.5 shrink-0 text-fg-muted" />
+                    <Icon name="send" size={16} className="shrink-0 text-fg-muted" />
                     <span className="min-w-0 flex-1">{text}</span>
                   </InlineButton>
                 </li>
@@ -127,14 +127,12 @@ export function CalendarAside({
         )}
         {calendars && (
           <AsidePart label="Kalender" icon="calendar">
-            <div className="-mx-2">
-              <CalendarList
-                calendars={calendars}
-                hidden={hidden}
-                source={source}
-                onToggle={onToggle}
-              />
-            </div>
+            <CalendarList
+              calendars={calendars}
+              hidden={hidden}
+              source={source}
+              onToggle={onToggle}
+            />
           </AsidePart>
         )}
       </div>

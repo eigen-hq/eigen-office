@@ -4,6 +4,7 @@ import { StatusMark } from '../todos/TodoMarks';
 import { clock, iso } from './days';
 import { entryDays, type Entry } from './entries';
 import { InlineButton } from '@/components/ui/link';
+import { pageRowClass, PLAIN_ROW_INSET } from '@/lib/page-row';
 
 /** An entry as a row of a list of days (the agenda, a day beside): when, its mark, what, where. */
 export function AgendaRow({
@@ -32,7 +33,10 @@ export function AgendaRow({
       aria-pressed={pressed}
       onPress={onClick}
       className={cn(
-        'flex h-8 w-full min-w-0 items-center gap-3 rounded-control px-3 text-left text-sm',
+        // A row of the page's lists, led by words (`PLAIN_ROW_INSET`).
+        pageRowClass,
+        PLAIN_ROW_INSET,
+        'flex w-full min-w-0 gap-3 text-left text-sm',
         pressed && 'bg-selected',
       )}
     >
