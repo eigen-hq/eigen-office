@@ -136,6 +136,7 @@ export function PageScreen({
     title ??
     (writing && canEdit ? (
       <Input
+        key={`${name} ${titleRound}`}
         defaultValue={name}
         aria-label="Titel"
         placeholder="Ohne Titel"

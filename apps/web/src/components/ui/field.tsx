@@ -126,7 +126,13 @@ function FieldTitle({ className, ...props }: React.ComponentProps<'div'>) {
  * described by it (`aria-describedby`) – shadcn's `<p>` otherwise. Nothing without a text.
  */
 function FieldDescription({ className, ...props }: React.ComponentProps<'p'>) {
-  if (props.children == null || props.children === false || props.children === '') return null;
+  if (
+    props.children === null ||
+    props.children === undefined ||
+    props.children === false ||
+    props.children === ''
+  )
+    return null;
   return (
     <Text
       slot="description"
@@ -198,7 +204,7 @@ function FieldError({
 
     const uniqueErrors = [...new Map(errors.map((error) => [error?.message, error])).values()];
 
-    if (uniqueErrors?.length == 1) {
+    if (uniqueErrors?.length === 1) {
       return uniqueErrors[0]?.message;
     }
 

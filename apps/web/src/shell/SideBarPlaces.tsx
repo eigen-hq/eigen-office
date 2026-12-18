@@ -20,7 +20,7 @@ import {
 import { useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
 export interface SideBarPlace {
