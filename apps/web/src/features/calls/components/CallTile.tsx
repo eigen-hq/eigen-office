@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import type { VideoAttach } from '../lib/mesh';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/user-avatar';
 
 /**
@@ -106,14 +107,14 @@ export function CallTile({
           <UserAvatar author={author} size={big ? 64 : 32} nativeTitle={false} />
         </div>
       )}
-      <span className="glass-dark absolute bottom-1 left-1 flex max-w-[calc(100%-8px)] items-center gap-1 rounded-badge px-1.5 py-0.5 text-caption text-fg">
+      <Badge variant="secondary" className="absolute bottom-1 left-1 max-w-[calc(100%-8px)]">
         {!mic && <Icon name="micOff" size={12} label="Stumm" className="text-danger" />}
         <span className="truncate">{label}</span>
-      </span>
+      </Badge>
       {connecting && (
-        <span className="glass-dark absolute top-1 right-1 rounded-badge px-1.5 py-0.5 text-caption text-fg-muted">
+        <Badge variant="secondary" className="absolute top-1 right-1">
           Verbindet …
-        </span>
+        </Badge>
       )}
     </div>
   );
@@ -168,14 +169,15 @@ export function AgentTile({
           style={{ width: big ? 64 : 32, height: big ? 64 : 32 }}
         />
       </div>
-      <span
+      <Badge
+        variant="secondary"
         title={
           agent.invitedBy ? `${agent.title} – dazugeholt von ${agent.invitedBy.name}` : undefined
         }
-        className="glass-dark absolute bottom-1 left-1 flex max-w-[calc(100%-8px)] items-center gap-1 rounded-badge px-1.5 py-0.5 text-caption text-fg"
+        className="absolute bottom-1 left-1 max-w-[calc(100%-8px)]"
       >
         <span className="truncate">{state}</span>
-      </span>
+      </Badge>
       {onSendAway && (
         <Button
           size="icon-xs"

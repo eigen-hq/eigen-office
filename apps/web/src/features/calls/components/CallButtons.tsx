@@ -47,7 +47,6 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
         isDisabled={busy}
         onPress={() => void client.join(channel.id, { video: false })}
         title="Anrufen"
-        className="text-muted-foreground"
       >
         <Icon name="call" />
       </Button>
@@ -58,7 +57,6 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
         isDisabled={busy}
         onPress={() => void client.join(channel.id, { video: true })}
         title="Videoanruf"
-        className="text-muted-foreground"
       >
         <Icon name="videocam" />
       </Button>
@@ -90,7 +88,6 @@ export function AgentCallButton({ agent }: { agent: { id: string; canWrite: bool
       isDisabled={snap.joining !== null}
       onPress={() => void client.callAgent(agent.id)}
       title="Anrufen"
-      className="text-muted-foreground"
     >
       <Icon name="call" />
     </Button>

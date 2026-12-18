@@ -20,21 +20,18 @@ export function CallOrders({
 }) {
   if (orders.length === 0) return null;
   return (
-    <section
-      aria-label="Aufträge aus dem Anruf"
-      className="flex flex-col gap-0.5 rounded-control bg-surface-1 p-1 ring-hairline"
-    >
+    <section aria-label="Aufträge aus dem Anruf" className="flex flex-col gap-0.5">
       <p className="px-1.5 pt-0.5 text-caption text-fg-subtle">Aufträge</p>
       <ul className="flex max-h-44 flex-col overflow-y-auto">
         {orders.map((order) => (
-          <li key={order.id} className="flex items-center gap-2 rounded-control px-1.5 py-1">
+          <li key={order.id} className="flex items-center gap-2 px-1.5 py-1">
             <Mark state={order.state} />
             <div className="min-w-0 flex-1" title={order.text}>
               {order.agentId ? (
                 <InlineButton
                   size="body"
                   onPress={() => onOpen(order.agentId!)}
-                  className="font-medium block max-w-full truncate text-left text-fg"
+                  className="block max-w-full truncate text-left"
                 >
                   {order.title}
                 </InlineButton>

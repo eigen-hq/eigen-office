@@ -13,6 +13,8 @@ import { AgentTile, CallAudio, CallTile, StreamVideo } from './CallTile';
 import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 
@@ -215,15 +217,11 @@ export function CallDock({ call }: { call: CallState }) {
   const tiles = shown.map((entry) => entry.render(tileClass(expanded, !!sharer)));
   const count = (className: string) => (
     <Button
-      variant="ghost"
+      variant="secondary"
       size="xs"
       onPress={() => setExpanded(true)}
       title="Alle zeigen"
-      className={cn(
-        'h-5 px-1.5',
-        'glass-dark gap-1 rounded-badge text-caption font-normal text-fg',
-        className,
-      )}
+      className={className}
     >
       <Icon name="groups" data-icon="inline-start" />
       {entries.length} im Anruf
@@ -231,176 +229,169 @@ export function CallDock({ call }: { call: CallState }) {
   );
 
   return (
-    <section
+    <Card
+      role="region"
       aria-label={`Anruf: ${title}`}
-      className={cn(
-        'glass-elevated pointer-events-auto flex flex-col gap-2 rounded-panel p-2',
-        expanded && 'min-h-0 flex-1 gap-3 p-3',
-      )}
+      size="sm"
+      className={cn('pointer-events-auto', expanded && 'min-h-0 flex-1')}
     >
-      {[...snap.remote].map(([peerId, media]) =>
-        media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
-      )}
-      <header className="flex items-center gap-2 px-1">
-        <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
-        <InlineButton
-          onPress={() => open(call)}
-          size="body"
-          title={call.channelId ? 'Zur Unterhaltung' : 'Zum Chat'}
-          className="font-medium min-w-0 flex-1 truncate text-left text-fg"
-        >
-          {title}
-        </InlineButton>
-        <NotesBadge call={call} />
-        <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
-          {duration(now - since)}
-        </span>
-        <Button
-          size="icon-xs"
-          aria-label={expanded ? 'Verkleinern' : 'Vergrößern'}
-          onPress={() => setExpanded(!expanded)}
-          variant="ghost"
-          title={expanded ? 'Verkleinern' : 'Vergrößern'}
-        >
-          <Icon name={expanded ? 'closeFullscreen' : 'openInFull'} />
-        </Button>
-      </header>
+      <CardContent className={cn('flex flex-col gap-2', expanded && 'min-h-0 flex-1')}>
+        {[...snap.remote].map(([peerId, media]) =>
+          media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
+        )}
+        <header className="flex items-center gap-2 px-1">
+          <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
+          <InlineButton
+            onPress={() => open(call)}
+            size="body"
+            title={call.channelId ? 'Zur Unterhaltung' : 'Zum Chat'}
+            className="min-w-0 flex-1 truncate text-left"
+          >
+            {title}
+          </InlineButton>
+          <NotesBadge call={call} />
+          <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
+            {duration(now - since)}
+          </span>
+          <Button
+            size="icon-xs"
+            aria-label={expanded ? 'Verkleinern' : 'Vergrößern'}
+            onPress={() => setExpanded(!expanded)}
+            variant="ghost"
+            title={expanded ? 'Verkleinern' : 'Vergrößern'}
+          >
+            <Icon name={expanded ? 'closeFullscreen' : 'openInFull'} />
+          </Button>
+        </header>
 
-      {sharer ? (
-        <div
-          className={cn(
-            'flex min-h-0 gap-2',
-            expanded ? 'flex-1 flex-col lg:flex-row' : 'flex-col',
-          )}
-        >
+        {sharer ? (
           <div
             className={cn(
-              'relative overflow-hidden rounded-control bg-canvas ring-hairline',
-              expanded ? 'min-h-0 flex-1' : 'aspect-video',
+              'flex min-h-0 gap-2',
+              expanded ? 'flex-1 flex-col lg:flex-row' : 'flex-col',
             )}
           >
-            {sharer.stream && (
-              <StreamVideo stream={sharer.stream} attach={sharer.attach} fit="contain" />
-            )}
-            <span className="glass-dark absolute bottom-1 left-1 rounded-badge px-1.5 py-0.5 text-caption text-fg">
-              {sharer.name}
-            </span>
+            <div
+              className={cn(
+                'relative overflow-hidden rounded-control bg-canvas ring-hairline',
+                expanded ? 'min-h-0 flex-1' : 'aspect-video',
+              )}
+            >
+              {sharer.stream && (
+                <StreamVideo stream={sharer.stream} attach={sharer.attach} fit="contain" />
+              )}
+              <Badge variant="secondary" className="absolute bottom-1 left-1">
+                {sharer.name}
+              </Badge>
+            </div>
+            <div
+              className={cn(
+                'flex shrink-0 gap-1.5 overflow-auto',
+                expanded ? 'lg:w-56 lg:flex-col' : '',
+              )}
+            >
+              {tiles}
+              {many && count('shrink-0 self-center whitespace-nowrap')}
+            </div>
           </div>
+        ) : rung.length > 0 ? (
+          <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-control bg-surface-1 ring-hairline">
+            <div className="flex -space-x-2">
+              {rung.map((person) => (
+                <UserAvatar key={person.id} author={person} size={expanded ? 64 : 32} />
+              ))}
+            </div>
+            <p className="text-xs text-fg-muted">Klingelt …</p>
+          </div>
+        ) : many ? (
+          <div className="relative">
+            {tiles}
+            {count('absolute top-1 left-1')}
+          </div>
+        ) : (
           <div
             className={cn(
-              'flex shrink-0 gap-1.5 overflow-auto',
-              expanded ? 'lg:w-56 lg:flex-col' : '',
+              'grid min-h-0 gap-1.5',
+              expanded && 'flex-1 auto-rows-fr',
+              gridOf(tiles.length, expanded),
             )}
           >
             {tiles}
-            {many && count('shrink-0 self-center whitespace-nowrap')}
           </div>
-        </div>
-      ) : rung.length > 0 ? (
-        <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-control bg-surface-1 ring-hairline">
-          <div className="flex -space-x-2">
-            {rung.map((person) => (
-              <UserAvatar key={person.id} author={person} size={expanded ? 64 : 32} />
-            ))}
+        )}
+
+        {pages.length > 1 && (
+          <div className="flex items-center justify-center gap-1">
+            <Button
+              size="icon"
+              aria-label="Vorherige Seite"
+              isDisabled={at === 0}
+              onPress={() => turnTo(at - 1)}
+              variant="ghost"
+              title="Vorherige Seite"
+            >
+              <Icon name="chevronLeft" />
+            </Button>
+            <span role="status" className="px-1 text-xs text-fg-subtle tabular-nums">
+              {at + 1} / {pages.length}
+            </span>
+            <Button
+              size="icon"
+              aria-label="Nächste Seite"
+              isDisabled={at === pages.length - 1}
+              onPress={() => turnTo(at + 1)}
+              variant="ghost"
+              title="Nächste Seite"
+            >
+              <Icon name="chevronRight" />
+            </Button>
           </div>
-          <p className="text-xs text-fg-muted">Klingelt …</p>
-        </div>
-      ) : many ? (
-        <div className="relative">
-          {tiles}
-          {count('absolute top-1 left-1')}
-        </div>
-      ) : (
-        <div
-          className={cn(
-            'grid min-h-0 gap-1.5',
-            expanded && 'flex-1 auto-rows-fr',
-            gridOf(tiles.length, expanded),
-          )}
-        >
-          {tiles}
-        </div>
-      )}
+        )}
 
-      {pages.length > 1 && (
-        <div className="flex items-center justify-center gap-1">
+        {call.agent && <CallAsks workspaceId={call.workspaceId} agentId={call.agent.id} />}
+
+        <CallOrders
+          orders={call.orders}
+          onAnswer={(orderId, send) => client.answerOrder(orderId, send)}
+          onOpen={(agentId) => openAgent(call.workspaceId, agentId)}
+        />
+
+        <div className="flex items-center justify-center gap-2 pt-0.5">
           <Button
-            size="icon"
-            aria-label="Vorherige Seite"
-            isDisabled={at === 0}
-            onPress={() => turnTo(at - 1)}
-            variant="ghost"
-            title="Vorherige Seite"
+            size="icon-lg"
+            variant={snap.local.mic ? 'outline' : 'destructive'}
+            aria-label={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
+            onPress={() => client.toggleMic()}
+            title={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
           >
-            <Icon name="chevronLeft" />
+            <Icon name={snap.local.mic ? 'mic' : 'micOff'} />
           </Button>
-          <span role="status" className="px-1 text-xs text-fg-subtle tabular-nums">
-            {at + 1} / {pages.length}
-          </span>
           <Button
-            size="icon"
-            aria-label="Nächste Seite"
-            isDisabled={at === pages.length - 1}
-            onPress={() => turnTo(at + 1)}
-            variant="ghost"
-            title="Nächste Seite"
+            size="icon-lg"
+            variant={snap.local.camera ? 'outline' : 'destructive'}
+            aria-label={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
+            onPress={() => void client.toggleCamera()}
+            title={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
           >
-            <Icon name="chevronRight" />
+            <Icon name={snap.local.camera ? 'videocam' : 'videocamOff'} />
+          </Button>
+          <Button
+            size="icon-lg"
+            variant={snap.local.screen ? 'default' : 'outline'}
+            aria-label={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
+            onPress={() => void client.toggleScreen()}
+            title={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
+          >
+            <Icon name={snap.local.screen ? 'stopScreenShare' : 'screenShare'} />
+          </Button>
+          <AddToCall call={call} me={snap.me} />
+          <Button variant="destructive" size="lg" onPress={() => void client.leave()}>
+            <Icon name="callEnd" data-icon="inline-start" />
+            Auflegen
           </Button>
         </div>
-      )}
-
-      {call.agent && <CallAsks workspaceId={call.workspaceId} agentId={call.agent.id} />}
-
-      <CallOrders
-        orders={call.orders}
-        onAnswer={(orderId, send) => client.answerOrder(orderId, send)}
-        onOpen={(agentId) => openAgent(call.workspaceId, agentId)}
-      />
-
-      <div className="flex items-center justify-center gap-2 pt-0.5">
-        <Button
-          size="icon-lg"
-          variant={snap.local.mic ? 'outline' : 'destructive'}
-          aria-label={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
-          onPress={() => client.toggleMic()}
-          title={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
-          className="rounded-full"
-        >
-          <Icon name={snap.local.mic ? 'mic' : 'micOff'} />
-        </Button>
-        <Button
-          size="icon-lg"
-          variant={snap.local.camera ? 'outline' : 'destructive'}
-          aria-label={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
-          onPress={() => void client.toggleCamera()}
-          title={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
-          className="rounded-full"
-        >
-          <Icon name={snap.local.camera ? 'videocam' : 'videocamOff'} />
-        </Button>
-        <Button
-          size="icon-lg"
-          variant={snap.local.screen ? 'default' : 'outline'}
-          aria-label={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
-          onPress={() => void client.toggleScreen()}
-          title={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
-          className="rounded-full"
-        >
-          <Icon name={snap.local.screen ? 'stopScreenShare' : 'screenShare'} />
-        </Button>
-        <AddToCall call={call} me={snap.me} />
-        <Button
-          variant="destructive"
-          size="lg"
-          onPress={() => void client.leave()}
-          className="rounded-full"
-        >
-          <Icon name="callEnd" data-icon="inline-start" />
-          Auflegen
-        </Button>
-      </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }
 
