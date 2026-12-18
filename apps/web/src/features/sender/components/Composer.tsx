@@ -719,7 +719,7 @@ export function Composer({
             tall && 'flex-wrap justify-end',
             // A line at a page's top: exactly the side bar's row (32), whatever stands in front
             // (a status, a colour) – its toolbar beside stays level with the bar's rows.
-            variant === 'top' && !tall && 'h-8 items-center py-0',
+            variant === 'top' && !tall && 'h-8 min-h-8 items-center py-0',
             // Files held over it: where they go.
             drop.over && 'ring-2 ring-focus',
           )}
@@ -756,9 +756,16 @@ export function Composer({
               />
             </FloatingPanel>
           )}
-          {/* Taller than a line: it stays at the start of the buttons' row below the words. */}
+          {/* Taller than a line: it stays at the start of the buttons' row below the words. A
+              line at a page's top: in its middle, as far in as the buttons at its end. */}
           {leading && (
-            <div className={cn('-ml-2 flex shrink-0 items-center self-end', tall && 'mr-auto')}>
+            <div
+              className={cn(
+                '-ml-2 flex shrink-0 items-center',
+                variant === 'top' && !tall ? 'self-center' : 'self-end',
+                tall && 'mr-auto',
+              )}
+            >
               {leading}
             </div>
           )}

@@ -313,13 +313,13 @@ function usePickedBar({
  * a right click on empty space, and files dragged in from the desktop.
  */
 /**
- * Where a page's picture lies: a rounded field around path, title and toolbar, 4px out on every
- * side – 6px short of the window's top and right edge (the column's 10px; with the side panel
- * open, of the panel): its field and row of choices as wide as the list under it. Its rows stay
- * level with the side bar's.
+ * Where a page's picture lies: exactly the head – title, path and toolbar –, no room of its own
+ * around it (the user, 2026-12-18: „Bild soll keinen extra Abstand haben … liegt exakt in der
+ * Ecke vom Bild“): the toolbar's field and buttons stand in its corners, its edges are the
+ * column's (8px from the window; with the side panel open, from the panel). Its rows stay level
+ * with the side bar's.
  */
-// Its toolbar's 16px corners concentric with its 20px ones below (the user, 2026-12-16).
-const COVER_BOX = 'absolute -inset-y-1 -right-1 left-[calc(-0.25rem-var(--head-shift,0px))]';
+const COVER_BOX = 'absolute inset-y-0 right-0 left-[calc(0px-var(--head-shift,0px))]';
 
 /**
  * A head with its picture behind (`CloudPage`'s, a conversation's): the picture, its credit in
@@ -800,11 +800,8 @@ export function CloudPage({
           // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
           // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
           // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
-          // bar's next (as „Agenten“ under „Aktuell“) – 8px under a picture (its 4 and 4).
-          className={cn(
-            '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
-            toolbar || headRow ? (cover ? 'pt-2' : 'pt-1') : 'pt-1',
-          )}
+          // bar's next (as „Agenten“ under „Aktuell“) – a picture ends with the head, nothing more.
+          className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-4 pb-6 pl-6"
         >
           <div
             ref={contentRef}

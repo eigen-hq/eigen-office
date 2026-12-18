@@ -23,4 +23,4 @@ export const PAGE_KEEPS_WIDTH = 'page-keeps-width';
  * reaches as far past it (412) – eased with it; beside a page's own column it stays as it is.
  */
 export const COVER_UNDER_PANEL =
-  'motion-give md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:-right-[416px]';
+  'motion-give md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:-right-[412px]';
