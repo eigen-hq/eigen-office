@@ -174,19 +174,6 @@
   --shadow-mark: 0 2px 8px rgb(0 0 0 / 0.5);
   /* A picture lying on its card (an agent's face): there, but quiet. */
   --shadow-soft: 0 4px 16px rgb(0 0 0 / 0.3);
-  /* Soft white halo around the one primary button of a standalone page (login), and on hover. */
-  --shadow-glow: 0 0 20px rgb(255 255 255 / 0.14), 0 0 56px rgb(255 255 255 / 0.07);
-  /* Featured card on hover (the website's plan cards): a brighter white rim, a shadow under it as
-     it grows a little, a soft white halo around it. */
-  --shadow-card-glow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 28px rgb(0 0 0 / 0.28),
-    0 0 20px rgb(255 255 255 / 0.05), 0 0 64px rgb(255 255 255 / 0.04);
-  /* The same card at rest: the hairline and the glow's layers, transparent – the same layers as
-     `card-glow` (inset first, then three drops), so the hover fades in instead of jumping (a
-     `ring-hairline` alone does not interpolate with it). */
-  --shadow-card-rest:
-    inset 0 0 0 1px var(--color-hairline), 0 0 0 rgb(0 0 0 / 0), 0 0 0 rgb(0 0 0 / 0),
-    0 0 0 rgb(0 0 0 / 0);
 
   /* ── §7 Motion ─────────────────────────────────────────────────────────────── */
 
@@ -495,22 +482,9 @@
   }
 }
 
-/* Inset quote / reply well (quoted message, composer, reply dialogs). */
-@utility field-well {
-  background-color: var(--color-surface-1);
-  box-shadow: inset 0 0 0 1px var(--color-hairline-strong);
-}
-
 /* Behind what may be see-through (a fill's swatch, a gradient's bar): the usual checks. */
 @utility checkerboard {
   background: repeating-conic-gradient(#c8c8c8 0 25%, #ffffff 0 50%) 0 0 / 8px 8px;
-}
-
-/* Field focus: brighter inner edge while the field (or anything in it) has focus. */
-@utility focus-field {
-  &:focus-within {
-    box-shadow: inset 0 0 0 1px var(--color-border-focus);
-  }
 }
 
 /* Dot grid used behind the review canvas and on the start screens. Behind the content only, not
@@ -595,17 +569,6 @@
 
 /* Featured card (the company to join on the welcome page): deep space under a soft light from
    above, a faint sage horizon at the bottom – its stars and lines are drawn on top. */
-/* `--hero-alpha` (default 100 %) lets what lies behind show through a little (export cards). */
-@utility hero-glow {
-  background-color: color-mix(in srgb, var(--color-canvas) var(--hero-alpha, 100%), transparent);
-  background-image:
-    radial-gradient(ellipse 80% 60% at 30% 0%, rgb(255 255 255 / 0.1), transparent 70%),
-    radial-gradient(
-      ellipse 90% 50% at 70% 115%,
-      color-mix(in srgb, var(--color-sage) 14%, transparent),
-      transparent 70%
-    );
-}
 
 /* The upload zone of "Neue Review": the website's sage horizon below, fading out towards the
    dashed edge. */
@@ -615,32 +578,6 @@
     color-mix(in srgb, var(--color-sage) 18%, transparent),
     transparent 70%
   );
-}
-
-/* Fades its content out towards the left and right edge (the featured card's transit map). */
-@utility fade-x {
-  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
-}
-
-/* The featured card's hover, after the website's plan cards: a soft light following the pointer
-   (`--mx`/`--my`, set on pointer move) and a 1px rim lit around it, masked to the border. */
-@utility pointer-light {
-  background: radial-gradient(
-    420px circle at var(--mx, 50%) var(--my, 0%),
-    rgb(255 255 255 / 0.07),
-    transparent 60%
-  );
-}
-@utility pointer-rim {
-  padding: 1px;
-  background: radial-gradient(
-    260px circle at var(--mx, 50%) var(--my, 0%),
-    rgb(255 255 255 / 0.6),
-    transparent 70%
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
 }
 
 /* The AI at work on a thread (BER-183): a light runs round the card's rim like a comet, its
@@ -1773,10 +1710,6 @@
   --shadow-float: 0 8px 32px rgb(0 0 0 / 0.14);
   --shadow-mark: 0 2px 8px rgb(0 0 0 / 0.25);
   --shadow-soft: 0 4px 16px rgb(0 0 0 / 0.09);
-  --shadow-glow: 0 2px 12px rgb(0 0 0 / 0.12);
-  --shadow-card-glow:
-    inset 0 0 0 1px rgb(0 0 0 / 0.1), 0 4px 16px rgb(0 0 0 / 0.05), 0 0 0 rgb(0 0 0 / 0),
-    0 0 0 rgb(0 0 0 / 0);
 
   .skeleton {
     background-image: linear-gradient(90deg, #e9e9eb 0%, #f4f4f5 50%, #e9e9eb 100%);
@@ -1936,24 +1869,5 @@
   transition-timing-function: var(--ease-emphasized);
   @media (prefers-reduced-motion: reduce) {
     transition-duration: 0s;
-  }
-}
-
-/* „Abschnitt folgt“: the settings' highlight runs to the section being read, its leading edge
-   first, the trailing one after (`SectionNav` sets which edge waits, `transition-delay`). */
-@utility motion-follow {
-  transition-property: top, bottom;
-  transition-duration: var(--duration-fast);
-  transition-timing-function: var(--ease-emphasized);
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 0s;
-  }
-}
-
-/* „Formular springt auf“: a form that opens in its place rises in (the settings' server form). */
-@utility motion-pop {
-  animation: var(--animate-pop-in);
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
   }
 }

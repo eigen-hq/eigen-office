@@ -12,13 +12,7 @@ it('reuses fitting border-box measurements and preserves capped and content-box 
     });
   try {
     const { container, rerender } = render(
-      <Textarea
-        autoResize
-        variant="bare"
-        value="short"
-        maxHeight={120}
-        style={{ boxSizing: 'border-box' }}
-      />,
+      <Textarea autoResize value="short" maxHeight={120} style={{ boxSizing: 'border-box' }} />,
     );
     const field = container.querySelector('textarea')!;
     expect([field.style.height, field.style.overflowY]).toEqual(['36px', 'hidden']);
@@ -26,26 +20,14 @@ it('reuses fitting border-box measurements and preserves capped and content-box 
 
     scrollHeight.mockClear();
     rerender(
-      <Textarea
-        autoResize
-        variant="bare"
-        value="short"
-        maxHeight={120}
-        style={{ boxSizing: 'border-box' }}
-      />,
+      <Textarea autoResize value="short" maxHeight={120} style={{ boxSizing: 'border-box' }} />,
     );
     expect(scrollHeight).not.toHaveBeenCalled();
 
     natural = final = 180;
     scrollHeight.mockClear();
     rerender(
-      <Textarea
-        autoResize
-        variant="bare"
-        value="long"
-        maxHeight={120}
-        style={{ boxSizing: 'border-box' }}
-      />,
+      <Textarea autoResize value="long" maxHeight={120} style={{ boxSizing: 'border-box' }} />,
     );
     expect([field.style.height, field.style.overflowY]).toEqual(['120px', 'auto']);
     expect(scrollHeight).toHaveBeenCalledTimes(2);
@@ -55,7 +37,6 @@ it('reuses fitting border-box measurements and preserves capped and content-box 
     rerender(
       <Textarea
         autoResize
-        variant="bare"
         value="short again"
         maxHeight={40}
         style={{ boxSizing: 'border-box' }}
@@ -66,13 +47,7 @@ it('reuses fitting border-box measurements and preserves capped and content-box 
     natural = final = 36;
     scrollHeight.mockClear();
     rerender(
-      <Textarea
-        autoResize
-        variant="bare"
-        value="shrunk"
-        maxHeight={120}
-        style={{ boxSizing: 'border-box' }}
-      />,
+      <Textarea autoResize value="shrunk" maxHeight={120} style={{ boxSizing: 'border-box' }} />,
     );
     expect([field.style.height, field.style.overflowY]).toEqual(['36px', 'hidden']);
     expect(scrollHeight).toHaveBeenCalledTimes(1);
@@ -81,13 +56,7 @@ it('reuses fitting border-box measurements and preserves capped and content-box 
     final = 48;
     scrollHeight.mockClear();
     rerender(
-      <Textarea
-        autoResize
-        variant="bare"
-        value="padded"
-        maxHeight={40}
-        style={{ boxSizing: 'content-box' }}
-      />,
+      <Textarea autoResize value="padded" maxHeight={40} style={{ boxSizing: 'content-box' }} />,
     );
     expect([field.style.height, field.style.overflowY]).toEqual(['36px', 'auto']);
     expect(scrollHeight).toHaveBeenCalledTimes(2);

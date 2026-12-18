@@ -10,8 +10,6 @@ const textareaVariants = cva(
     variants: {
       variant: {
         default: '',
-        // No box, size or font of its own: what a composer's field holds (the composer draws it).
-        bare: 'min-h-0 rounded-none border-0 bg-transparent p-0 text-[length:inherit] shadow-none focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 md:text-[length:inherit] dark:bg-transparent dark:disabled:bg-transparent',
       },
     },
     defaultVariants: { variant: 'default' },
@@ -50,4 +48,4 @@ function Textarea({
   );
 }
 
-export { Textarea };
+export { Textarea, textareaVariants };

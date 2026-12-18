@@ -950,7 +950,6 @@ function Fields({
       </div>
       <Notes
         autoResize
-        variant="bare"
         rows={1}
         value={fields.notes}
         readOnly={!canEdit}

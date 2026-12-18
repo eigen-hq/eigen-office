@@ -59,7 +59,7 @@ All state and fill tints are white at one of these steps. Nothing in between.
 | `selected`     | 0.15  | **Pressed / selected** controls; hover on `glass-control` and soft chips           |
 | `surface-4`    | 0.20  | Switch track off; hover on `surface-3`                                             |
 | `handle`       | 0.25  | Drag handles, waveform bars, dashed tile border at rest                            |
-| `border-focus` | 0.35  | Field focus ring (`focus-field`), dashed tile border on hover                      |
+| `border-focus` | 0.35  | Dashed tile border on hover                                                        |
 | `focus`        | 0.70  | Keyboard focus ring / outline (`:focus-visible`, `ring-focus`); black 0.6 in light |
 
 Above 0.35 use the foreground tokens: `fg-faint` 0.3, `fg-subtle` 0.5, `fg-muted` 0.7, `fg` 0.9.
@@ -116,14 +116,8 @@ white-on-colour spots listed in §12 (count bubbles, brand marks).
 | `glass-dark`           | Chip over a picture or thumbnail (`scrim` + 8px blur)                                                                                                                                 |
 | `ring-hairline`        | `inset 0 0 0 1px hairline` as box-shadow                                                                                                                                              |
 | `ring-hairline-strong` | `inset 0 0 0 1px hairline-strong` as box-shadow                                                                                                                                       |
-| `field-well`           | Inset quote / reply well: `surface-1` + strong hairline ring                                                                                                                          |
-| `focus-field`          | Field focus: inset `border-focus` ring on `:focus-within`                                                                                                                             |
 | `dot-grid`             | Canvas with the 22px dot grid (`--color-dot`)                                                                                                                                         |
 | `ground-cover`         | Canvas under what stays put over a scrolling page (sticky rows, a composer at the foot); over a background picture see-through, blurring what scrolls beneath                         |
-| `hero-glow`            | Featured card: deep space, light from above, sage horizon below                                                                                                                       |
-| `fade-x`               | Content fading out towards the left and right edge (CSS mask)                                                                                                                         |
-| `pointer-light`        | Featured card hover: soft light at the pointer (`--mx`/`--my`)                                                                                                                        |
-| `pointer-rim`          | Featured card hover: 1px border lit around the pointer                                                                                                                                |
 | `skeleton`             | Shimmering loading placeholder                                                                                                                                                        |
 | `ai-rim`               | AI at work on a thing: a light round its rim (card, agent, ✨)                                                                                                                        |
 | `scrollbar-none`       | Hidden scrollbar                                                                                                                                                                      |
@@ -193,8 +187,7 @@ squares, a quarter of their side (`markRadius`, the avatar's `rounded-[25%]`), n
 
 ## 6. Elevation
 
-Shadows: `shadow-float` (overlays), `shadow-mark` (marks and labels on pictures), `shadow-soft` (a picture lying on its card – an agent's face), `hover:shadow-card-glow` (the featured card growing a little, white rim and halo), `shadow-glow` (soft white halo around the
-primary button of the login page). Tailwind's `shadow-sm`/`shadow-lg` are not used.
+Shadows: `shadow-float` (overlays), `shadow-mark` (marks and labels on pictures), `shadow-soft` (a picture lying on its card – an agent's face). Tailwind's `shadow-sm`/`shadow-lg` are not used.
 
 Stacking uses named layers (`z-(--z-…)`):
 
@@ -243,14 +236,12 @@ listed there, each with its reason). It reads class names and script in `.ts`/`.
 transition or keyframes inside a class of `index.css`, `view-transition-name` and smooth
 scrolling it does not see – those stay in this table by hand.
 
-| Effect               | Class                           | What moves                                                    |
-| -------------------- | ------------------------------- | ------------------------------------------------------------- |
-| Panel kommt          | `motion-panel`                  | a side panel slides in and out (`SidePanel`)                  |
-| Seite weicht         | `page-gives-way`, `motion-give` | the page's column and what stands on it make room for a panel |
-| (Seite weicht)       | `motion-morph`                  | a toolbar's segments and search narrow with the column        |
-| Seitenleiste falten  | `motion-fold`                   | the side bar folds to its icons                               |
-| Abschnitt folgt      | `motion-follow`                 | the settings' highlight runs to the section being read        |
-| Formular springt auf | `motion-pop`                    | a form opening in its place rises in (settings' server form)  |
+| Effect              | Class                           | What moves                                                    |
+| ------------------- | ------------------------------- | ------------------------------------------------------------- |
+| Panel kommt         | `motion-panel`                  | a side panel slides in and out (`SidePanel`)                  |
+| Seite weicht        | `page-gives-way`, `motion-give` | the page's column and what stands on it make room for a panel |
+| (Seite weicht)      | `motion-morph`                  | a toolbar's segments and search narrow with the column        |
+| Seitenleiste falten | `motion-fold`                   | the side bar folds to its icons                               |
 
 `motion-give` eases only while a panel is there or goes (`data-panel-moves`, `lib/page-give.ts`):
 any other change of a margin – a picture's credit arriving late – is there at once, no jolt on load.
@@ -275,7 +266,7 @@ class is 16 (14 at `sm`, 12 at `xs`/`icon-xs`) – give the `Icon` a `size-*` cl
 | Selected | `bg-selected`, `text-fg`                                                            | `bg-selected`                 | –                  |
 | Open     | `aria-expanded:bg-hover`                                                            | `aria-expanded:bg-selected`   | –                  |
 | Disabled | `opacity-40`, no pointer                                                            | `opacity-40`, no pointer      | `opacity-40`       |
-| Focus    | global `:focus-visible` outline (`focus`, white 0.7, 2px); fields use `focus-field` |
+| Focus    | global `:focus-visible` outline (`focus`, white 0.7, 2px); fields use shadcn's ring |
 
 ## 10. Components
 
@@ -297,8 +288,8 @@ shadcn lacks is a cva variant inside its file (marked „Ours“ there), never a
 | `tabs`                                                                                         | shadcn's tabs (`variant` default · line). App code takes tabs through `SegmentedControl`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `switch`, `checkbox`, `radio-group` (`RadioGroupCard`), `slider`                               | React Aria `Switch`, `Checkbox` (`isSelected`), `RadioGroup` (cards: a picture or description per choice, its dot at the end), `Slider` – never a native `type="checkbox"`/`"range"`. A switch row: `Field orientation="horizontal"` + `FieldContent` (`FieldLabel`, `FieldDescription`) + `Switch`                                                                                                                                                                                                                                                                                                                                                                         |
 | `color` – `ColorSwatchPicker`, `ColorArea`, `ColorSlider`, `ColorField` …                      | React Aria's colour pickers in shadcn's manner; app code takes them through `ColorSwatches`/`ColorMixer`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `select` – `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem` …           | Composed at the call site (`<Select value onChange><SelectTrigger size><SelectValue/></SelectTrigger><SelectContent><SelectGroup><SelectItem id>…`). `SelectTrigger` `size` sm 28 · **default 32** · lg 36 (ours), `variant` **default** · bare (ours: a field drawn by its place); `title`, raw `onKeyDown`. Counts as an open menu, opens in fullscreen; `SelectValue` as wide as the widest option                                                                                                                                                                                                                                                                       |
-| `text-field`, `input`, `input-group`, `textarea`, `field`, `label`                             | `TextField` (React Aria) + `Label` + `Input` + `FieldDescription` + `FieldError` where a field has a label, hint or error; else a bare `Input` (`autoFocus` → `data-autofocus`) or `InputGroup` + `InputGroupAddon` + `InputGroupInput` for icon/trailing. `Textarea` `variant` **default** · bare (ours, a composer draws the box), `autoResize` + `maxHeight` (`hooks/use-auto-resize.ts`). `FieldError` inside a React Aria field shows our text or the browser's; always `role="alert"`                                                                                                                                                                                 |
+| `select` – `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem` …           | Composed at the call site (`<Select value onChange><SelectTrigger size><SelectValue/></SelectTrigger><SelectContent><SelectGroup><SelectItem id>…`). `SelectTrigger` `size` sm 28 · **default 32** · lg 36 (ours), `title`, raw `onKeyDown`. Counts as an open menu, opens in fullscreen; `SelectValue` and the list as shadcn's (the trigger's width)                                                                                                                                                                                                                                                                                                                      |
+| `text-field`, `input`, `input-group`, `textarea`, `field`, `label`                             | `TextField` (React Aria) + `Label` + `Input` + `FieldDescription` + `FieldError` where a field has a label, hint or error; else a bare `Input` (`autoFocus` → `data-autofocus`) or `InputGroup` + `InputGroupAddon` + `InputGroupInput` for icon/trailing. `Textarea` (a composer's: `InputGroupTextarea`), `autoResize` + `maxHeight` (`hooks/use-auto-resize.ts`). `FieldError` inside a React Aria field shows our text or the browser's; always `role="alert"`                                                                                                                                                                                                          |
 | `date-field` (`DateField`, `TimeField`), `date-picker`, `calendar`                             | React Aria's date/time fields in shadcn's input (TT.MM.JJJJ, 24-hour; values via `lib/date-values.ts` `dayValue`/`timeValue`); `DatePicker` + `DatePickerButton` + `DatePickerContent` (shadcn's calendar in its popover, an open menu, fullscreen-aware); `Calendar` picks the picked day again, `isDateMarked` draws a dot. German via the root's `I18nProvider`                                                                                                                                                                                                                                                                                                          |
 | `dialog`, `alert-dialog`, `sheet`                                                              | React Aria `Modal` in shadcn's look (`isOpen`, `onOpenChange`; `DialogHeader`/`Title`/`Description`/`Footer`, shadcn's close button; `Dialog` `size` **default** (shadcn's) · md 480 · lg 540 · xl 760, never taller than the window). The roots use `hooks/use-modal.ts`: Esc only for the modal holding focus (after popovers inside), `data-modal`, `data-autofocus`, counted as open. `sheet` is the panel form (right; bottom on phones)                                                                                                                                                                                                                               |
 | `popover` – `Popover`, `PopoverInline`, `PopoverScope`                                         | `Popover` (React Aria, fullscreen container, `data-popover-panel`); `PopoverInline` an in-page panel (`variant` **default** · bare); `PopoverScope` React Aria's overlay + focus scope around a panel of one's own (Esc and a press outside close it, focus in and back). With `hooks/use-popover.ts` (`popoverProps`, `triggerProps` with `onPress` + `aria-expanded`)                                                                                                                                                                                                                                                                                                     |
@@ -335,7 +326,7 @@ shadcn lacks is a cva variant inside its file (marked „Ours“ there), never a
 
 Hooks (`hooks/*`, kebab-case files): `usePopover`, `useMenuButton`, `useModal`, `useGridSelection` +
 `gridSelectionProps`, `useDragSort`, `useFocusLoop`, `useAutoResize`, `usePickAgain`,
-`usePointerSpot`, `useRowMenu`, `useMediaQuery`/`useIsNarrow`, `useCopyToClipboard`, `useDebounced`.
+`useRowMenu`, `useMediaQuery`/`useIsNarrow`, `useCopyToClipboard`, `useDebounced`.
 Row helpers (`lib/page-row.ts`): `pageRowClass`, `pageRowsClass`, `rowMarkClass` – one 36px row for
 every page's list (mails, agents, files, notes, to-dos, drafts, the trash), its mark 24px.
 
@@ -346,12 +337,10 @@ App chrome lives in `shell/` (not `components/`): `SettingsLayout` (`docTitle`, 
 
 ### Fields
 
-Two kinds of field, nothing else. **At a page's top**, beside its buttons and button groups: as high
-(36 px) and as round (`rounded-control`, 12 like every 36 px button) as they are (`SegmentedControl` md, `Button` lg),
-`glass` with the `focus-field` ring – `Composer top`: the to-dos', notes' and areas' fields, and
+Every field is shadcn's (`InputGroup` + `InputGroupTextarea` for a composer), nothing drawn of its own. **At a page's top**, beside its buttons and button groups: 36 px as they are (`Button` lg) – `Composer top`: the to-dos', notes' and areas' fields, and
 `AgentComposer top` where one writes to an agent (`Agenten`, „Zuletzt“, an area's agents, Sender's
 „Neu“). The page's search (`ViewSearch`, a `TextField`) shows no field there, only its magnifier. **Under a conversation**
-(chat, an agent's chat, a mail's reply): the slim 36 px `glass-elevated` composer – Sender's
+(chat, an agent's chat, a mail's reply): the slim 36 px composer – Sender's
 `Composer` and `AgentComposer` without `top` (`flat`/`inline` where a column would cut its shadow).
 
 ### How to pick a control

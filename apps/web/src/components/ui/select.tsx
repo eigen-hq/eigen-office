@@ -29,8 +29,7 @@ import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 /*
  * shadcn's select (aria). Ours: open, it counts as a menu over the page (`useOpenOverlay` – the
  * page's keys step back) and its list opens in the element shown fullscreen; the trigger takes a
- * `title`, a raw `onKeyDown`, a 36px `lg` size (the 40px row grid) and a `bare` variant (no look of
- * its own: a field drawn by its place).
+ * `title`, a raw `onKeyDown` and a 36px `lg` size (the 40px row grid).
  */
 
 /** Ours: the element shown fullscreen as the list opened – it opens in it. */
@@ -91,7 +90,6 @@ function SelectValue<T extends object>({ className, children, ...props }: Select
 function SelectTrigger({
   className,
   size = 'default',
-  variant = 'default',
   children,
   title,
   onKeyDown,
@@ -101,26 +99,12 @@ function SelectTrigger({
     className?: string;
     children?: React.ReactNode;
     size?: 'sm' | 'default' | 'lg';
-    /** Ours: `bare` – no look of its own, no chevron: only what `className` makes it. */
-    variant?: 'default' | 'bare';
   }) {
   // Only where needed: React Aria's own mouse down stays otherwise.
   const render =
     title !== undefined || onKeyDown
       ? renderNative<HTMLButtonElement>({ title, onKeyDown }, 'button')
       : undefined;
-  if (variant === 'bare')
-    return (
-      <ButtonPrimitive
-        data-slot="select-trigger"
-        data-variant="bare"
-        className={className}
-        render={render}
-        {...props}
-      >
-        {children}
-      </ButtonPrimitive>
-    );
   return (
     <ButtonPrimitive
       data-slot="select-trigger"

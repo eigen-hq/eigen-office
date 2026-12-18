@@ -48,8 +48,7 @@ import { RichField } from './LazyRichField';
 import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
-import { Textarea } from '@/components/ui/textarea';
-import { InputGroup } from '@/components/ui/input-group';
+import { InputGroup, InputGroupTextarea } from '@/components/ui/input-group';
 import { PopoverInline } from '@/components/ui/popover';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
 import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
@@ -889,12 +888,11 @@ export function Composer({
                         onBlur={(event) => event.nativeEvent.isTrusted && setMention(null)}
                       />
                     ) : (
-                      // `bare` stays: shadcn's InputGroupTextarea takes no `autoResize` (ui file).
-                      <Textarea
+                      <InputGroupTextarea
                         autoResize
-                        variant="bare"
-                        data-slot="input-group-control"
                         rows={1}
+                        // One line on the rows' 36 grid: the group's padding stands for its own.
+                        className="min-h-0 p-0"
                         ref={mergeRefs<HTMLTextAreaElement>(fieldRef, suggest.ref)}
                         aria-label="Nachricht"
                         role="combobox"
