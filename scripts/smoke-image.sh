@@ -4,8 +4,9 @@
 #
 #   docker build -t slider:local . && scripts/smoke-image.sh slider:local
 #
-# Starts the image the way docs/self-hosting.md does (production, nothing but OFFICE_URL) and
-# checks what only shows up at runtime: the API answers /api/health, the built web app is served,
+# Starts the image as a cell would (production, OFFICE_URL and the platform's login – a dummy
+# provider: discovery is fetched only at a sign-in, never at start) and checks what only shows up
+# at runtime: the API answers /api/health, the built web app is served,
 # tini is PID 1, @napi-rs/canvas loads, and `docker stop` shuts down cleanly (exit code 0).
 #
 # SMOKE_PLATFORM=linux/arm64 runs an image of another platform (CI: under QEMU); SMOKE_WAIT
@@ -36,6 +37,8 @@ log_has() {
 # shellcheck disable=SC2086 # empty without SMOKE_PLATFORM
 docker run -d $platform --name "$name" -p "127.0.0.1:${port}:8787" \
   -e NODE_ENV=production -e OFFICE_URL="http://localhost:${port}" \
+  -e OIDC_MANAGED=true -e OIDC_ISSUER=http://127.0.0.1:9/smoke -e OIDC_CLIENT_ID=smoke \
+  -e OIDC_CLIENT_SECRET=smoke -e OIDC_ADMIN_GROUP=smoke-admins \
   "$image" >/dev/null
 
 echo "Waiting for ${base}/api/health …"

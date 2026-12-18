@@ -12,8 +12,9 @@ name: Deploy
 #
 # Repository secrets: DEPLOY_HOST (server IP), DEPLOY_KNOWN_HOSTS (its SSH host key line),
 # DEPLOY_SSH_KEY (private key whose public half is in root's authorized_keys there, prefixed with
-# `restrict `), DEPLOY_ENV (the whole deploy/.env). Repository variable DEPLOY_SETTINGS (optional):
-# more lines for deploy/.env that are no secret.
+# `restrict `), DEPLOY_ENV (the whole deploy/.env – with the platform's OIDC_MANAGED, OIDC_ISSUER,
+# OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_ADMIN_GROUP: without them the release does not start).
+# Repository variable DEPLOY_SETTINGS (optional): more lines for deploy/.env that are no secret.
 #
 # Again for a release (its image has to be on ghcr.io): Actions → Deploy → Run workflow with its tag.
 
