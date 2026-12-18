@@ -12,6 +12,7 @@ import { dropDraft } from '@/lib/drafts';
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
+import { pageRowsClass } from '@/lib/page-row';
 import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
@@ -204,7 +205,9 @@ export function DraftList({
             <ColumnLabel label="Geändert" className="justify-end" />
             <span aria-hidden className="w-7 shrink-0" />
           </ListHeader>
-          <GridList aria-label="Entwürfe" {...listProps} className="flex w-full flex-col gap-2.5">
+          {/* Rows as every page's (`pageRowsClass`): 36 high, 4 apart, each level with one of the
+              side bar's – name and what was written as two small lines in one. */}
+          <GridList aria-label="Entwürfe" {...listProps} className={cn('w-full', pageRowsClass)}>
             {entries.map(({ key, place, name: title, draft }) => (
               <GridListItem
                 key={key}
@@ -215,17 +218,20 @@ export function DraftList({
                 )}
               >
                 {/* Inset as every page's row (`PAGE_ROW_INSET`): the mark 6px in, the menu 4px. */}
-                <Item size="sm" className="flex-nowrap pr-1! pl-1.5!">
+                <Item size="sm" className="h-9 flex-nowrap py-0! pr-1! pl-1.5!">
                   <ItemMedia>
                     <span className="flex w-6 shrink-0 items-center justify-center">
                       <PlaceMark place={place} />
                     </span>
                   </ItemMedia>
                   <ItemContent className="min-w-0 gap-0">
-                    <ItemTitle className="max-w-full min-w-0">
+                    <ItemTitle className="max-w-full min-w-0 leading-[18px]">
                       <span className="truncate">{title}</span>
                     </ItemTitle>
-                    <ItemDescription className="line-clamp-none truncate" title={draft.text}>
+                    <ItemDescription
+                      className="line-clamp-none truncate text-xs leading-4"
+                      title={draft.text}
+                    >
                       {summary(draft)}
                     </ItemDescription>
                   </ItemContent>

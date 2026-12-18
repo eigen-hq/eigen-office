@@ -89,49 +89,55 @@ export function Component() {
           {!orders && (
             <p className="text-body text-fg-muted">Agenten beauftragen Mitglieder und Admins.</p>
           )}
-          {/* What is picked and what to do with it, in the row's place – as files' bar. */}
-          {selection.bar}
-          {(orders || list.length > 0) && (
-            // The order's field and how the agents below are shown: one line. Under the bar it
-            // stays as typed (hidden, not gone).
-            <div className={cn('flex items-center gap-3', selection.bar && 'hidden')}>
-              {orders && (
-                <div className="min-w-48 flex-1">
-                  <AgentComposer
-                    top
-                    placeholder={
-                      place === null
-                        ? 'Was soll erledigt werden?'
-                        : `Was soll in „${place === WORKSPACE_SCOPE ? ui.workspace.name : (tab?.label ?? '')}“ erledigt werden?`
-                    }
-                    // Not focused on opening (no ring at once): the first key typed goes in.
-                    typeInto
-                    keep={{
-                      key: draftKeys.newAgent(ui.workspace.id),
-                      target: { kind: 'agent-new', workspaceId: ui.workspace.id },
-                    }}
-                    busy={order.isPending}
-                    workspaceId={ui.workspace.id}
-                    onSend={(text, attachments) =>
-                      order.mutateAsync({ text, attachments }).then(
-                        (agent) => {
-                          void navigate(routes.cloudAgent(ui.workspace.id, agent.id));
-                          return true;
-                        },
-                        (error: Error) => {
-                          ui.notify(error.message, 'danger');
-                          return false;
-                        },
-                      )
-                    }
-                  />
+          {(selection.bar || orders || list.length > 0) && (
+            // The field's row stands on the side bar's „Aktuell“, the list's header on the next
+            // row: 4px under it as between the bar's rows, not the page's 20.
+            <div className="-mb-4 flex flex-col">
+              {/* What is picked and what to do with it, in the row's place – as files' bar. */}
+              {selection.bar}
+              {(orders || list.length > 0) && (
+                // The order's field and how the agents below are shown: one line. Under the bar it
+                // stays as typed (hidden, not gone).
+                <div className={cn('flex items-center gap-3', selection.bar && 'hidden')}>
+                  {orders && (
+                    <div className="min-w-48 flex-1">
+                      <AgentComposer
+                        top
+                        placeholder={
+                          place === null
+                            ? 'Was soll erledigt werden?'
+                            : `Was soll in „${place === WORKSPACE_SCOPE ? ui.workspace.name : (tab?.label ?? '')}“ erledigt werden?`
+                        }
+                        // Not focused on opening (no ring at once): the first key typed goes in.
+                        typeInto
+                        keep={{
+                          key: draftKeys.newAgent(ui.workspace.id),
+                          target: { kind: 'agent-new', workspaceId: ui.workspace.id },
+                        }}
+                        busy={order.isPending}
+                        workspaceId={ui.workspace.id}
+                        onSend={(text, attachments) =>
+                          order.mutateAsync({ text, attachments }).then(
+                            (agent) => {
+                              void navigate(routes.cloudAgent(ui.workspace.id, agent.id));
+                              return true;
+                            },
+                            (error: Error) => {
+                              ui.notify(error.message, 'danger');
+                              return false;
+                            },
+                          )
+                        }
+                      />
+                    </div>
+                  )}
+                  {/* The search on the right, in the row – as Post's. */}
+                  {list.length > 0 && (
+                    <ViewSearch label="Agenten durchsuchen" value={query} onChange={setQuery} />
+                  )}
+                  {list.length > 0 && <AgentViewToggle view={view} onChange={setView} />}
                 </div>
               )}
-              {/* The search on the right, in the row – as Post's. */}
-              {list.length > 0 && (
-                <ViewSearch label="Agenten durchsuchen" value={query} onChange={setQuery} />
-              )}
-              {list.length > 0 && <AgentViewToggle view={view} onChange={setView} />}
             </div>
           )}
           {agents.isPending ? (
