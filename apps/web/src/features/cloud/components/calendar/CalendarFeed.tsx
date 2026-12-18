@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useCalendarFeed, useRenewCalendarFeed } from '@/lib/api';
-import { ListRow, Menu, RowList } from '@/ui';
+import { ListRow, RowList } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useCloud } from '../../hooks/useCloud';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionMenu } from '@/components/action-menu';
 
 const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
 
@@ -59,7 +60,7 @@ export function CalendarFeed() {
                 />
                 <span className="max-sm:sr-only">{COPY_LABELS[state]}</span>
               </Button>
-              <Menu
+              <ActionMenu
                 label="Aktionen für das Abo"
                 actions={[
                   { label: 'Neuer Link', icon: 'refresh', onSelect: () => setRenewing(true) },

@@ -21,13 +21,6 @@ export { ICON_SIZE, iconPx, type IconSize, type IconSizeName } from '@/component
 export { IconTile, type IconTileProps, type IconTileSize } from './IconTile';
 export { Kbd, ReturnKey } from './Kbd';
 export {
-  PaletteBody,
-  PaletteDialog,
-  PaletteMark,
-  PaletteMarked,
-  type PaletteEntry,
-} from './Palette';
-export {
   ListRow,
   RowList,
   type ListRowProps,
@@ -37,20 +30,9 @@ export {
 export { LoadingState, type LoadingStateProps } from './LoadingState';
 export { Logo, LogoMark } from '@/components/logo';
 export { LOGO_ANIMATIONS, type LogoAnimation } from '@/components/logo-animations';
-export { ContextMenu, Menu, MenuPopover, type MenuAction } from './Menu';
 export { MenuDivider, MenuHeading, MenuItem, type MenuItemProps } from './MenuItem';
 export { Notice, type NoticeProps, type NoticeTone, type NoticeVariant } from './Notice';
 export { PageHeader, type PageHeaderProps } from './PageHeader';
-export {
-  FloatingPanel,
-  PopoverPanel,
-  PopoverScope,
-  type FloatingPanelProps,
-  type PopoverAlign,
-  type PopoverControl,
-  type PopoverPanelProps,
-  type PopoverSide,
-} from './Popover';
 export { PageStrip } from './PageStrip';
 export { ProgressBar } from './ProgressBar';
 export { Section, type SectionProps } from './Section';
@@ -79,15 +61,12 @@ export { Spinner } from './Spinner';
 export { BackLink, TextLink, type TextLinkProps } from './TextLink';
 export { SidePanel, SidePanelHeader } from './SidePanel';
 export { Toolbar, ToolbarDivider, type ToolbarDividerProps, type ToolbarProps } from './Toolbar';
-export { Tooltip, type TooltipProps } from './Tooltip';
 export { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 export { useDebounced } from '@/hooks/use-debounced';
 export { useDragSort } from '@/hooks/use-drag-sort';
 export { useFocusLoop } from '@/hooks/use-focus-loop';
 export { useIsNarrow, useMediaQuery } from '@/hooks/use-media-query';
-export { useMenuButton } from './hooks/useMenuButton';
 export { usePointerSpot } from '@/hooks/use-pointer-spot';
-export { usePopover, type UsePopover, type UsePopoverOptions } from './hooks/usePopover';
 export { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 export {
   GridList,

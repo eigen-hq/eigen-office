@@ -8,7 +8,7 @@ import {
 } from '@slider/shared';
 import { useAppConnections, useCreateAppToken, useRemoveAppConnection } from '@/lib/api';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
-import { Badge, IconTile, ListRow, LoadingState, Menu, Notice, RowList, Section } from '@/ui';
+import { Badge, IconTile, ListRow, LoadingState, Notice, RowList, Section } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionMenu } from '@/components/action-menu';
 
 /*
  * „KI-Apps“ on `/konto`: Claude, ChatGPT, Claude Code … reach Office over MCP with the person's
@@ -218,7 +219,7 @@ function ConnectionRow({
         </>
       }
       trailing={
-        <Menu
+        <ActionMenu
           label={`Aktionen für „${connection.name}“`}
           actions={[{ label: 'Entfernen', icon: 'delete', tone: 'danger', onSelect: onRemove }]}
         />

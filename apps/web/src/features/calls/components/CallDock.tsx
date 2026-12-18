@@ -4,7 +4,7 @@ import { bringsIntoCall, type CallState } from '@slider/shared';
 import { useWorkspaceAgentAvatars } from '@/features/workspaces';
 import { AgentAsks } from '@/features/cloud';
 import { cloudAgentKeys, useCloudAgent, useCloudAgents, useMembers } from '@/lib/api';
-import { Avatar, Menu, type MenuAction } from '@/ui';
+import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useCalls } from '../CallProvider';
@@ -14,6 +14,7 @@ import { AgentTile, CallAudio, CallTile, StreamVideo } from './CallTile';
 import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /** Ticks once a second while shown – the call's clock. */
 function useNow(): number {
@@ -544,7 +545,7 @@ function AddToCall({
   const actions = [...agentActions, ...people];
   if (actions.length === 0) return null;
   return (
-    <Menu
+    <ActionMenu
       label={call.agent ? 'Person dazuholen' : 'Hinzufügen'}
       triggerIcon="personAdd"
       triggerVariant="outline"

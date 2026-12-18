@@ -59,20 +59,13 @@ import {
   useWorkspaceDrafts,
 } from '@/features/sender';
 import {
-  ContextMenu,
   itemControlProps,
   itemFieldProps,
-  MenuPopover,
-  PopoverPanel,
-  Tooltip,
   Tree,
   TreeCount,
   TreeExpandButton,
   TreeItem,
   TreeLink,
-  useMenuButton,
-  usePopover,
-  type MenuAction,
   type TreeItemRenderProps,
 } from '@/ui';
 import { cn } from '@/lib/utils';
@@ -92,6 +85,11 @@ import { StorageBar, StorageLegend, StorageMeter, StorageRing, usedText } from '
 import { isMine } from './todos/order';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Popover } from '@/components/ui/popover';
+import { usePopover } from '@/hooks/use-popover';
+import { ActionContextMenu, ActionMenuPopover, type MenuAction } from '@/components/action-menu';
+import { useMenuButton } from '@/hooks/use-menu-button';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
 const FOOT_BOX = 'h-[46px] px-2.5 py-1.5';
@@ -327,7 +325,7 @@ function PinRow({ pin }: { pin: CloudPin }) {
         </TreeLink>
       </BarRow>
       {menuAt && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für den Ordner ${pin.name}`}
           actions={[
             {
@@ -510,7 +508,7 @@ function AreaRow({
         />
       )}
       {menuAt && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für den Bereich ${area.name}`}
           actions={actions}
           at={menuAt}
@@ -643,12 +641,12 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         </Button>
       </span>
       {open && (
-        <PopoverPanel
+        <Popover
           {...popoverProps}
-          role="dialog"
+          placement="bottom start"
+          offset={8}
           aria-labelledby={colorLabel}
-          padding="md"
-          className="w-64 gap-2"
+          className="w-64 gap-2 overflow-y-auto p-1.5"
         >
           <span id={colorLabel} className="text-xs text-fg-subtle">
             Farbe
@@ -663,7 +661,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
             }}
             labelledBy={colorLabel}
           />
-        </PopoverPanel>
+        </Popover>
       )}
     </div>
   );
@@ -795,7 +793,7 @@ function ChatRow({
         </TreeLink>
       </BarRow>
       {menu.at && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für „${name}“`}
           actions={[
             pinAction(pinKindOf(chat), chat.id, chat.pinnedAt),
@@ -872,7 +870,7 @@ function HomeWithNew() {
     >
       <HomeButton action={<BarStartAction {...triggerProps} icon="add" label="Neu" />} />
       {/* Out of its corner at the bar's right edge, as wide as the bar; folded, over the page. */}
-      <MenuPopover
+      <ActionMenuPopover
         id={menuId}
         label="Neu"
         actions={shown}
@@ -1024,17 +1022,23 @@ export function CloudSidebar({
     </span>
   );
   const footStorage = home && (
-    <Tooltip label={storageTip} align="start" maxWidth={64} decorative display="flex">
+    <TooltipTrigger decorative className="flex">
       <div className={cn(footStorageRow, 'w-full')}>{footStorageBody}</div>
-    </Tooltip>
+      <Tooltip placement="top start" className="max-w-64">
+        {storageTip}
+      </Tooltip>
+    </TooltipTrigger>
   );
   // Folded, in the foot's column of icons: the ring alone, as big as its buttons.
   const footRing = home && (
-    <Tooltip label={storageTip} align="start" maxWidth={64} decorative>
+    <TooltipTrigger decorative>
       <span className="flex h-9 w-9 items-center justify-center">
         <StorageRing storage={home.storage} />
       </span>
-    </Tooltip>
+      <Tooltip placement="top start" className="max-w-64">
+        {storageTip}
+      </Tooltip>
+    </TooltipTrigger>
   );
   return (
     <Folded value={folded}>

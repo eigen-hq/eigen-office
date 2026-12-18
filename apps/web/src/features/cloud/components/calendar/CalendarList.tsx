@@ -15,7 +15,6 @@ import {
 import { Link } from 'react-router';
 import { useCreateCalendar, useDeleteCalendar, useKept, useUpdateCalendar } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { ContextMenu, Menu, Tooltip, type MenuAction } from '@/ui';
 import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
@@ -27,6 +26,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 const hiddenKey = (workspaceId: string) => `slider.calendar.hidden:${workspaceId}`;
 const NONE_HIDDEN: readonly string[] = [];
@@ -251,7 +252,7 @@ function AccountGroup({
       title={account.name}
       hint={
         why && (
-          <Tooltip label={why} side="bottom" className="shrink-0">
+          <TooltipTrigger className="shrink-0">
             <Link
               to={routes.cloudCalendarAccounts(ui.workspace.id)}
               aria-label={why}
@@ -259,7 +260,8 @@ function AccountGroup({
             >
               <Icon name="key" size={12} />
             </Link>
-          </Tooltip>
+            <Tooltip placement="bottom">{why}</Tooltip>
+          </TooltipTrigger>
         )
       }
       action={
@@ -479,7 +481,7 @@ function Row({
                   </Button>
                 )}
                 {actions.length > 0 && (
-                  <Menu
+                  <ActionMenu
                     label={`Mehr zu ${calendar.name}`}
                     triggerSize="icon-xs"
                     actions={actions}
@@ -504,7 +506,7 @@ function Row({
         />
       )}
       {menuAt && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für ${calendar.name}`}
           at={menuAt}
           onClose={() => setMenuAt(null)}

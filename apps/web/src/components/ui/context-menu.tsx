@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import * as React from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 import {
@@ -16,8 +16,9 @@ import {
   type PopoverProps as PopoverPrimitiveProps,
 } from 'react-aria-components';
 import { Icon } from '@/components/icon';
+import { MenuLayer } from '@/components/ui/dropdown-menu';
 
-function ContextMenu({
+function ContextMenuPopover({
   'data-slot': dataSlot = 'context-menu-content',
   placement = 'bottom start',
   offset = 4,
@@ -53,6 +54,45 @@ function ContextMenu({
         {children}
       </MenuPrimitive>
     </PopoverPrimitive>
+  );
+}
+
+function ContextMenu({
+  at,
+  popover,
+  focusFirst,
+  autoFocus,
+  ...props
+}: React.ComponentProps<typeof ContextMenuPopover> & {
+  /** Ours: the viewport point of the right click it opens at. */
+  at: { x: number; y: number };
+  /** Ours: the first item takes the focus. */
+  focusFirst?: boolean;
+}) {
+  // Ours: on its own layer at the pointer (`MenuLayer`), moved back inside the viewport near the
+  // edges; open state from `popover`.
+  const onOpenChange = popover?.onOpenChange;
+  return (
+    <MenuLayer
+      isOpen={popover?.isOpen ?? true}
+      onClose={() => onOpenChange?.(false)}
+      at={at}
+      focusFirst={focusFirst}
+    >
+      {(layer) => (
+        <ContextMenuPopover
+          autoFocus={focusFirst ? 'first' : (autoFocus ?? true)}
+          {...props}
+          popover={{
+            ...popover,
+            UNSTABLE_portalContainer: layer,
+            triggerRef: { current: layer },
+            getTargetRect: () => new DOMRect(at.x, at.y),
+            ...{ 'data-popover-panel': '' },
+          }}
+        />
+      )}
+    </MenuLayer>
   );
 }
 
@@ -186,9 +226,9 @@ function ContextMenuSubContent({
   offset = 0,
   className,
   ...props
-}: React.ComponentProps<typeof ContextMenu>) {
+}: React.ComponentProps<typeof ContextMenuPopover>) {
   return (
-    <ContextMenu
+    <ContextMenuPopover
       data-slot="context-menu-sub-content"
       className={cn(
         'w-auto min-w-32 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg duration-100',

@@ -20,7 +20,6 @@ import {
   itemControlProps,
   ListHeader,
   ListRow,
-  Menu,
   SELECT_ID,
   SelectedMark,
 } from '@/ui';
@@ -36,6 +35,7 @@ import { DRAFT_KINDS, draftsOf, summary, type DraftKind, type DraftView } from '
 import { NEW_MAIL } from '../lib/mail';
 import { ConversationMark } from './ConversationSearch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionMenu } from '@/components/action-menu';
 
 /** A draft's mark: the conversation's, the agent's picture, a mail's or a new agent's sign. */
 function PlaceMark({ place }: { place: DraftPlace }) {
@@ -142,7 +142,7 @@ export function DraftList({
     },
   };
   const menuOf = (key: string, title: string, row = false) => (
-    <Menu
+    <ActionMenu
       label={`Aktionen für den Entwurf in „${title}“`}
       // At a row's end as small as every row's (`pageRowClass`).
       {...(row ? { triggerSize: 'icon-sm' as const } : {})}

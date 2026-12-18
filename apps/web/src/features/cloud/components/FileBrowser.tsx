@@ -23,16 +23,13 @@ import {
   Avatar,
   Badge,
   ColumnLabel,
-  ContextMenu,
   GridList,
   GridListItem,
   gridSelectionProps,
   itemControlProps,
   ListHeader,
-  Menu,
   SELECT_ID,
   SelectedMark,
-  Tooltip,
   useDragAndDrop,
   type DropItem,
   type GridSelection,
@@ -63,6 +60,8 @@ import { FileIcon } from './FileIcon';
 import { FileName } from './FileName';
 import { NodeNameInput } from './NodeNameInput';
 import { Button } from '@/components/ui/button';
+import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /** What the columns beside the name say: in a folder, in a list across folders, in „Papierkorb“. */
 export type BrowserMode = 'folder' | 'across' | 'trash';
@@ -284,7 +283,7 @@ export function useItem(node: CloudNode, selection: CloudItems) {
     },
   };
   const menu = menuAt && (
-    <ContextMenu
+    <ActionContextMenu
       label={`Aktionen für „${node.name}“`}
       actions={ui.actionsFor([node])}
       at={menuAt}
@@ -531,14 +530,15 @@ function OnComputer({ node }: { node: CloudNode }) {
   const here = useOnThisComputer(useCloud().workspace.id).has(node.id);
   if (!here || node.deleted) return null;
   return (
-    <Tooltip label="Auf diesem Computer" decorative>
+    <TooltipTrigger decorative>
       <Icon
         name="offlinePin"
         size={14}
         className="shrink-0 text-fg-subtle"
         label="Auf diesem Computer"
       />
-    </Tooltip>
+      <Tooltip>Auf diesem Computer</Tooltip>
+    </TooltipTrigger>
   );
 }
 
@@ -562,7 +562,7 @@ function AgentsAt({ node }: { node: CloudNode }) {
     const label = `Agent „${agent.title}“ arbeitet daran`;
     return (
       <Fragment key={agent.id}>
-        <Tooltip label={label} decorative>
+        <TooltipTrigger decorative>
           <Link
             to={routes.cloudAgent(workspaceId, agent.id)}
             aria-label={`${label} | Agent öffnen`}
@@ -571,7 +571,8 @@ function AgentsAt({ node }: { node: CloudNode }) {
           >
             <AgentAvatar id={agent.id} size={24} />
           </Link>
-        </Tooltip>
+          <Tooltip>{label}</Tooltip>
+        </TooltipTrigger>
       </Fragment>
     );
   });
@@ -593,7 +594,7 @@ function AgentsBar({ node }: { node: CloudNode }) {
   return (
     <span className="absolute inset-x-1.5 bottom-1.5 z-(--z-raised) flex items-center gap-1 rounded-control bg-scrim p-1 text-white backdrop-blur-sm">
       {/* The agent takes the bar's width: the way to the work copy stands at its right end. */}
-      <Tooltip label={label} decorative display="flex" className="min-w-0 flex-1">
+      <TooltipTrigger decorative className="flex min-w-0 flex-1">
         <Link
           to={routes.cloudAgent(workspaceId, first.id)}
           aria-label={`${label} | Agent öffnen`}
@@ -612,7 +613,8 @@ function AgentsBar({ node }: { node: CloudNode }) {
           </span>
           <span className="truncate text-xs font-medium">{words}</span>
         </Link>
-      </Tooltip>
+        <Tooltip>{label}</Tooltip>
+      </TooltipTrigger>
     </span>
   );
 }
@@ -625,9 +627,10 @@ export function RefusedMark({ id }: { id: string }) {
   const reason = useCloud().refused.get(id);
   if (!reason) return null;
   return (
-    <Tooltip label={reason} maxWidth={64} decorative className="shrink-0">
+    <TooltipTrigger decorative className="shrink-0">
       <Icon name="warning" size={14} className="text-warning" label={reason} />
-    </Tooltip>
+      <Tooltip className="max-w-64">{reason}</Tooltip>
+    </TooltipTrigger>
   );
 }
 
@@ -638,17 +641,16 @@ export function Marks({ node }: { node: CloudNode }) {
       {node.deleted && node.deleted.daysLeft <= 3 && <Badge tone="warning">bald weg</Badge>}
       <OnComputer node={node} />
       {node.shared.link && (
-        <Tooltip label="Per Link geteilt" decorative>
+        <TooltipTrigger decorative>
           <Icon name="link" size={14} className="text-fg-subtle" label="Per Link geteilt" />
-        </Tooltip>
+          <Tooltip>Per Link geteilt</Tooltip>
+        </TooltipTrigger>
       )}
       {node.shared.people > 0 && (
-        <Tooltip
-          label={`Mit ${node.shared.people === 1 ? 'einer Person' : `${node.shared.people} Personen`} geteilt`}
-          decorative
-        >
+        <TooltipTrigger decorative>
           <Icon name="groups" size={14} className="text-fg-subtle" label="Geteilt" />
-        </Tooltip>
+          <Tooltip>{`Mit ${node.shared.people === 1 ? 'einer Person' : `${node.shared.people} Personen`} geteilt`}</Tooltip>
+        </TooltipTrigger>
       )}
       {!node.deleted && <AgentsAt node={node} />}
     </span>
@@ -686,7 +688,7 @@ function ItemControls({
           <Icon name="history" />
         </Button>
       )}
-      <Menu
+      <ActionMenu
         label={`Aktionen für „${node.name}“`}
         actions={ui.actionsFor([node])}
         {...(row ? { triggerSize: 'icon-sm' as const } : {})}

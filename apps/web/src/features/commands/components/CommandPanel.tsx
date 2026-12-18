@@ -32,22 +32,19 @@ import { isApplePlatform } from '@/lib/platform';
 import { useKeyHints } from '@/lib/preferences/key-hints';
 import { routes } from '@/lib/routes';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
-import {
-  Avatar,
-  Kbd,
-  PaletteBody,
-  PaletteDialog,
-  PaletteMark,
-  PaletteMarked,
-  type MenuAction,
-  ReturnKey,
-  Spinner,
-  type PaletteEntry,
-} from '@/ui';
+import { Avatar, Kbd, ReturnKey, Spinner } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { useDebounced } from '@/hooks/use-debounced';
 import { pageCommands } from '../lib/registry';
 import { showToast, type ShowToast } from '@/components/ui/sonner';
+import {
+  PaletteBody,
+  PaletteDialog,
+  PaletteMark,
+  PaletteMarked,
+  type PaletteEntry,
+} from '@/components/command-palette';
+import { type MenuAction } from '@/components/action-menu';
 
 /*
  * The command panel (⌘K), in every app: what the page one is on can do (its own menus' actions,

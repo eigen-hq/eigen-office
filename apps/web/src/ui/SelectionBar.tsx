@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { type IconName, Icon } from '@/components/icon';
-import { Menu, type MenuAction } from './Menu';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Toolbar, type ToolbarProps } from './Toolbar';
 import { Button } from '@/components/ui/button';
 
@@ -156,7 +156,9 @@ export function SelectionBar({
         {actions.slice(0, shown).map((action) => (
           <Fragment key={action.key ?? action.label}>{button(action)}</Fragment>
         ))}
-        {rest.length > 0 && <Menu label="Weitere Aktionen" actions={rest} triggerSize="icon-sm" />}
+        {rest.length > 0 && (
+          <ActionMenu label="Weitere Aktionen" actions={rest} triggerSize="icon-sm" />
+        )}
         {/* The invisible copies the row is measured by – out of reach for focus and readers. */}
         <div
           ref={measureRef}

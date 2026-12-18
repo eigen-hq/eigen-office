@@ -1,5 +1,6 @@
-import { useId, type ReactNode } from 'react';
-import { PopoverPanel, usePopover } from '@/ui';
+import { useId, type ReactNode, type Ref } from 'react';
+import { Popover, PopoverInline, PopoverScope } from '@/components/ui/popover';
+import { usePopover } from '@/hooks/use-popover';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
@@ -9,8 +10,7 @@ const TRIGGER_RESET =
 
 /**
  * Header dropdown (workspace switcher, app switcher): the kit's `Button` as trigger and shadcn's popover below
- * it (React Aria). Escape, a click outside or `close` closes it and hands focus back to the trigger. Fill it with
- * `MenuItem` / `MenuDivider` / `MenuHeading` rows (`inset={6}`, the default).
+ * it (React Aria). Escape, a click outside or `close` closes it and hands focus back to the trigger.
  */
 export function HeaderPopover({
   label,
@@ -48,7 +48,10 @@ export function HeaderPopover({
   onOpenChange?: (open: boolean) => void;
   children: (close: () => void) => ReactNode;
 }) {
-  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({ onOpenChange });
+  const { open, close, wrapperRef, panelId, panelRef, triggerProps, popover, popoverProps } =
+    usePopover({
+      onOpenChange,
+    });
   const triggerId = useId();
   // Focus back on the trigger before the panel (and the focused item) unmounts: a dialog the
   // item opens remembers the trigger, not <body>, and hands the focus back there when it closes.
@@ -71,21 +74,37 @@ export function HeaderPopover({
       >
         {trigger(open)}
       </Button>
-      {open && (
-        <PopoverPanel
-          {...popoverProps}
-          align={align === 'left' ? 'start' : 'end'}
-          side={side}
-          position={panelPosition}
-          tone={panelTone}
-          offset={panelTone ? 'sm' : 'md'}
-          padding={panelTone ? 'none' : 'md'}
-          // A width of its own replaces the default (no class merging: both would fight).
-          className={panelClassName ?? 'w-[min(320px,calc(100vw-32px))]'}
-        >
-          {children(closeAndRefocus)}
-        </PopoverPanel>
-      )}
+      {open &&
+        (panelPosition === 'none' ? (
+          // In place, placed by `panelClassName` (a folded side bar's foot, its rows).
+          <PopoverScope popover={popover}>
+            <PopoverInline
+              id={panelId}
+              ref={panelRef as Ref<HTMLDivElement>}
+              variant={panelTone === 'bare' ? 'bare' : 'default'}
+              className={cn(
+                panelTone !== 'bare' && 'p-1.5',
+                panelClassName ?? 'w-[min(320px,calc(100vw-32px))]',
+              )}
+            >
+              {children(closeAndRefocus)}
+            </PopoverInline>
+          </PopoverScope>
+        ) : (
+          <Popover
+            {...popoverProps}
+            placement={`${side} ${align === 'left' ? 'start' : 'end'}` as const}
+            offset={panelTone ? 4 : 8}
+            // A width of its own replaces the default.
+            className={cn(
+              'gap-0 overflow-y-auto',
+              panelTone ? 'p-0' : 'p-1.5',
+              panelClassName ?? 'w-[min(320px,calc(100vw-32px))]',
+            )}
+          >
+            {children(closeAndRefocus)}
+          </Popover>
+        ))}
     </div>
   );
 }

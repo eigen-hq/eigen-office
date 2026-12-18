@@ -88,7 +88,6 @@ import { canCreateDecks, HeaderPopover, ViewSearch } from '@/features/workspaces
 import {
   Autocomplete,
   Avatar,
-  ContextMenu,
   GlassPanel,
   GridList,
   GridListItem,
@@ -100,13 +99,11 @@ import {
   ListBoxSection,
   ListBoxSeparator,
   MenuDivider,
-  PopoverPanel,
   SegmentedControl,
   SELECT_ID,
   SelectedMark,
   SidePanel,
   Spinner,
-  usePopover,
 } from '@/ui';
 import {
   highlightedCardClass,
@@ -149,6 +146,9 @@ import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Textarea } from '@/components/ui/textarea';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Popover } from '@/components/ui/popover';
+import { usePopover } from '@/hooks/use-popover';
+import { ActionContextMenu } from '@/components/action-menu';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
 export interface TodosArrival {
@@ -1512,16 +1512,16 @@ export function Picker({
         {trigger}
       </InlineButton>
       {open && (
-        <PopoverPanel
+        <Popover
           {...popoverProps}
-          padding="md"
-          side={look === 'card' ? 'top' : 'bottom'}
+          placement={look === 'card' ? 'top start' : 'bottom start'}
+          offset={8}
           // A dialog (React Aria's popover), named as its button.
           aria-label={label}
-          className={calendar ? 'w-72' : wide ? 'w-64' : 'w-52'}
+          className={cn('gap-0 overflow-y-auto p-1.5', calendar ? 'w-72' : wide ? 'w-64' : 'w-52')}
         >
           {children(close)}
-        </PopoverPanel>
+        </Popover>
       )}
     </div>
   );
@@ -2422,7 +2422,7 @@ function ProjectTabs({
         </GlassPanel>
       )}
       {menu.at && menuFor && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für „${menuFor.name}“`}
           at={menu.at}
           onClose={menu.close}

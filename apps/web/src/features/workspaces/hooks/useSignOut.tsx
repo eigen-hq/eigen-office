@@ -11,9 +11,9 @@ import {
   useMe,
   useOtherAccounts,
 } from '@/lib/api';
-import { type MenuAction } from '@/ui';
 import { useAccountSwitch } from './useAccountSwitch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { type MenuAction } from '@/components/action-menu';
 
 /**
  * Signing out, as the account menu offers it – in the browser, in the desktop app's server pages

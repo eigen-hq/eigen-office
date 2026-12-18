@@ -2,9 +2,10 @@ import type { MailRule } from '@slider/shared';
 import { useState } from 'react';
 import { useDeleteMailRule, useMailRules } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { ContextMenu, ListRow, Menu, RowList, type MenuAction } from '@/ui';
+import { ListRow, RowList } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useSender } from '../../hooks/useSender';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /**
  * One's rules for senders under „Postfächer“ – set in a mail's menu („Absender blockieren“,
@@ -60,12 +61,14 @@ export function MailRules() {
               event.preventDefault();
               setMenu({ rule, at: { x: event.clientX, y: event.clientY } });
             }}
-            trailing={<Menu label={`Aktionen für ${rule.value}`} actions={actionsFor(rule)} />}
+            trailing={
+              <ActionMenu label={`Aktionen für ${rule.value}`} actions={actionsFor(rule)} />
+            }
           />
         ))}
       </RowList>
       {menu && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für ${menu.rule.value}`}
           at={menu.at}
           onClose={() => setMenu(null)}

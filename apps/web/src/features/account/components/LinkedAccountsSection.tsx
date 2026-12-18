@@ -4,11 +4,12 @@ import type { LinkedMailAccount, LoginIdentity, MailSignIn } from '@slider/share
 import { providerLoginUrl } from '@/features/auth';
 import { useAuthProviders, useIdentities, useLinkedMailAccounts } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { Badge, IconTile, ListRow, Menu, RowList, Section, type MenuAction } from '@/ui';
+import { Badge, IconTile, ListRow, RowList, Section } from '@/ui';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { UnlinkDialog } from './AccountSections';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /**
  * „Verknüpfte Konten“ on `/konto`: each address at Microsoft, Google or a mail server once, with
@@ -145,7 +146,9 @@ export function LinkedAccountsSection() {
               ) : null
             }
             subtitle={`${SIGN_IN_LABELS[row.signIn]} | ${usesLine(row, severalWorkspaces)}`}
-            trailing={<Menu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />}
+            trailing={
+              <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />
+            }
           />
         ))}
       </RowList>

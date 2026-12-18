@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { MAX_CHAT_MESSAGE, type CloudAgentDetail } from '@slider/shared';
 import { useRepeatCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { PopoverPanel, SegmentedControl, Select, Tooltip, usePopover } from '@/ui';
+import { SegmentedControl, Select } from '@/ui';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { repeatWords, WEEKDAYS } from '../lib/kinds';
@@ -11,6 +11,9 @@ import { Icon } from '@/components/icon';
 import { Textarea } from '@/components/ui/textarea';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
 import { hhmm, timeValue } from '@/lib/date-values';
+import { Popover } from '@/components/ui/popover';
+import { usePopover } from '@/hooks/use-popover';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 const RHYTHMS = [
   { value: 'day', label: 'Täglich' },
@@ -56,7 +59,7 @@ export function AgentRepeat({
   const refused = (error: Error) => ui.notify(error.message, 'danger');
   return (
     <div ref={wrapperRef} className={cn('relative shrink-0', open && 'z-(--z-raised)')}>
-      <Tooltip label={label} decorative disabled={open}>
+      <TooltipTrigger decorative isDisabled={open}>
         <Button
           aria-label={label}
           variant="ghost"
@@ -66,16 +69,15 @@ export function AgentRepeat({
         >
           <Icon name={edit ? 'edit' : set ? 'replay' : 'schedule'} />
         </Button>
-      </Tooltip>
+        <Tooltip>{label}</Tooltip>
+      </TooltipTrigger>
       {open && (
-        <PopoverPanel
+        <Popover
           {...popoverProps}
-          as="section"
-          role="dialog"
           aria-labelledby={titleId}
-          align="end"
-          padding="lg"
-          className="flex w-80 max-w-[calc(100vw-32px)] flex-col gap-3"
+          placement="bottom end"
+          offset={8}
+          className="w-80 max-w-[calc(100vw-32px)] gap-3 overflow-y-auto p-3"
         >
           <div className="flex flex-col gap-1">
             <h2 id={titleId} className="text-sm font-medium text-fg">
@@ -167,7 +169,7 @@ export function AgentRepeat({
               {set ? 'Speichern' : 'Wiederholen'}
             </Button>
           </div>
-        </PopoverPanel>
+        </Popover>
       )}
     </div>
   );

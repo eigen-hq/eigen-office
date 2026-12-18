@@ -3,10 +3,10 @@ import { useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiDownload } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
-import { ContextMenu, Menu, type MenuAction } from '@/ui';
 import { Icon } from '@/components/icon';
 import { usePageHost } from './PageHost';
 import { useBlockPick } from './useBlockPick';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 
 const titleOf = (name: string) => name.replace(/\.diagram$/i, '');
 
@@ -71,7 +71,7 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
           Öffnen
         </Link>
       )}
-      <Menu
+      <ActionMenu
         label={`Aktionen für „${title}“`}
         actions={actions}
         triggerSize="icon-sm"
@@ -96,7 +96,7 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
         {more}
       </span>
       {menuAt && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für „${title}“`}
           actions={actions}
           at={menuAt}

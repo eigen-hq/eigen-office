@@ -23,7 +23,7 @@ import {
   VIEW_TITLE_CLASS,
   ViewSearch,
 } from '@/features/workspaces';
-import { ContextMenu, GlassPanel, MenuItem, SegmentedControl } from '@/ui';
+import { GlassPanel, MenuItem, SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -37,6 +37,7 @@ import { MailboxNameInput } from './MailboxNameInput';
 import { MailInbox } from './MailInbox';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
+import { ActionContextMenu } from '@/components/action-menu';
 
 /**
  * Before the switch's snapshot: the list at its top (Cloud's page, or Sender's list scrolling in
@@ -158,7 +159,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
         );
       })}
       {menu && named && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für ${view.labels.get(named.id) ?? named.address}`}
           at={menu.at}
           onClose={() => setMenu(null)}

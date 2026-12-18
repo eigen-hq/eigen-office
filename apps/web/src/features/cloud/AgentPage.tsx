@@ -9,7 +9,7 @@ import { routes } from '@/lib/routes';
 import { ViewSearch } from '@/features/workspaces';
 import { agentFiles, ChatFiles, ChatViews, ProfileButton, useChatView } from '@/features/sender';
 import { AgentCallButton } from '@/features/calls';
-import { Avatar, Tooltip } from '@/ui';
+import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -20,6 +20,7 @@ import { LoadFailed } from './components/Empty';
 import { useCloud } from './hooks/useCloud';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /** The agent's one chat – its id the agent's (the chats of calls in conversations stay there). */
 function Chats({
@@ -53,9 +54,10 @@ function Here({ agent }: { agent: CloudAgentDetail }) {
     <ul aria-label="Gerade hier" className="mr-1 flex items-center -space-x-1.5">
       {shown.map((person) => (
         <li key={person.id} className="flex">
-          <Tooltip label={person.name} decorative>
+          <TooltipTrigger decorative>
             <Avatar author={person} size={28} nativeTitle={false} className="ring-2 ring-canvas" />
-          </Tooltip>
+            <Tooltip>{person.name}</Tooltip>
+          </TooltipTrigger>
         </li>
       ))}
       {agent.here.length > shown.length && (

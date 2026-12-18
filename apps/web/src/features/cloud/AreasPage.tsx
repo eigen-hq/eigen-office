@@ -6,15 +6,7 @@ import { formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
-import {
-  Avatar,
-  Badge,
-  Menu,
-  PopoverPanel,
-  SegmentedControl,
-  usePopover,
-  type MenuAction,
-} from '@/ui';
+import { Avatar, Badge, SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AREA_COLORS, AreaColorPicker, freeAreaColor } from './components/AreaColorPicker';
@@ -30,6 +22,9 @@ import { useStoredChoice } from './hooks/useStoredChoice';
 import { canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
 import { peopleFound } from './lib/people-graph';
 import { Button } from '@/components/ui/button';
+import { Popover } from '@/components/ui/popover';
+import { usePopover } from '@/hooks/use-popover';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /** How many of an area's people its card names before „+ n weitere“. */
 const SHOWN_PEOPLE = 5;
@@ -139,7 +134,7 @@ function AreaCard({
         </div>
         {actions.length > 0 && (
           <span className="relative z-(--z-raised) -mt-1 -mr-2">
-            <Menu label={`Aktionen für den Bereich ${area.name}`} actions={actions} />
+            <ActionMenu label={`Aktionen für den Bereich ${area.name}`} actions={actions} />
           </span>
         )}
       </div>
@@ -283,12 +278,12 @@ function NewAreaField() {
             <Icon name="expandMore" data-icon="inline-end" />
           </Button>
           {open && (
-            <PopoverPanel
+            <Popover
               {...popoverProps}
-              padding="md"
-              role="dialog"
+              placement="bottom start"
+              offset={8}
               aria-labelledby={colorLabel}
-              className="w-64 gap-2"
+              className="w-64 gap-2 overflow-y-auto p-1.5"
             >
               <span id={colorLabel} className="text-xs text-fg-subtle">
                 Farbe
@@ -303,7 +298,7 @@ function NewAreaField() {
                 }}
                 labelledBy={colorLabel}
               />
-            </PopoverPanel>
+            </Popover>
           )}
         </div>
       }

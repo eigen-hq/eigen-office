@@ -1,6 +1,6 @@
 import type { SenderChannel } from '@slider/shared';
 import { useMuteSenderChannel } from '@/lib/api';
-import type { MenuAction } from '@/ui';
+import { type MenuAction } from '@/components/action-menu';
 
 /**
  * The menu's „Stummschalten“ / „Laut schalten“ for a conversation, beside „Anpinnen“: no count

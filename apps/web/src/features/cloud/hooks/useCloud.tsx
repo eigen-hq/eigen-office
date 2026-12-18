@@ -52,7 +52,6 @@ import {
 import { useAccount } from '@/features/auth';
 import { handToNewMail, NEW_MAIL } from '@/features/sender';
 import { canCreateDecks } from '@/features/workspaces';
-import { type MenuAction } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { AreaDialog } from '../components/AreaDialog';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
@@ -76,6 +75,7 @@ import { useUploads, type Uploads } from './useUploads';
 import { shownName, useShowExtensions } from './useShowExtensions';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { type MenuAction } from '@/components/action-menu';
 
 /** Where something new goes; `name` is what the place is called, for messages. */
 export interface CloudTarget extends UploadTarget {

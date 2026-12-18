@@ -1,12 +1,12 @@
 import { cloudAccessAtLeast, type CloudAgentSummary } from '@slider/shared';
 import { useState } from 'react';
 import { useShareCloudAgent } from '@/lib/api';
-import { Menu, type MenuAction } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { areaTree, isWorkspaceOwn } from '../lib/areas';
 import { AreaDot } from './AreaDot';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /**
  * Who sees an agent: its owner alone („Nur ich“ – it stays where it stands), the workspace, or
@@ -97,7 +97,7 @@ export function AgentShare({ agent }: { agent: CloudAgentSummary }) {
   }
   return (
     <>
-      <Menu
+      <ActionMenu
         label="Wer den Agenten sieht"
         actions={actions}
         triggerText={

@@ -10,10 +10,9 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { isModEnter } from '@/lib/keyboard';
-import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 import { useKeyHints } from '@/lib/preferences/key-hints';
 import { Icon, type IconName } from '@/components/icon';
-import { Kbd, ReturnKey } from './Kbd';
+import { Kbd, ReturnKey } from '@/ui/Kbd';
 import {
   Command,
   CommandDialog,
@@ -158,8 +157,6 @@ export function PaletteDialog({
   label: string;
   children: ReactNode;
 }) {
-  // Named: ⌘K over itself is no dialog in the way (`CommandKey`).
-  useOpenOverlay(open, 'dialog', label);
   const kept = useRef<Kept | null>(null);
   // Whether it is open as the effects run: a cleanup while it still is is React trying the effects
   // twice (StrictMode, in development) – no close, the selection kept stays.
@@ -196,9 +193,9 @@ export function PaletteDialog({
         onOpenChange={(next) => {
           if (!next) close();
         }}
+        // Counts as open under its name: ⌘K over itself is no dialog in the way (`CommandKey`).
         title={label}
         description="Tippen, mit ↑ ↓ wählen, mit ↵ ausführen"
-        modalProps={{ [OVERLAY_ATTR]: '' }}
       >
         <ClosePalette value={close}>{children}</ClosePalette>
       </CommandDialog>

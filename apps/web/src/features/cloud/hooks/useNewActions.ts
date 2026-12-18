@@ -2,10 +2,10 @@ import { useNavigate } from 'react-router';
 import { NEW_MAIL, useSenderOrNull } from '@/features/sender';
 import { canCreateDecks } from '@/features/workspaces';
 import { routes } from '@/lib/routes';
-import type { MenuAction } from '@/ui';
 import { useShownEvent } from '../components/calendar/EventPanel';
 import { isWorkspaceOwn } from '../lib/areas';
 import { useCloud } from './useCloud';
+import { type MenuAction } from '@/components/action-menu';
 
 /**
  * „Neu“: what can be made or brought here – into the open folder or area. One list for the side

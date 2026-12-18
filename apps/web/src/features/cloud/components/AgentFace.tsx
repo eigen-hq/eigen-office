@@ -2,9 +2,9 @@ import type { CloudAreaColor } from '@slider/shared';
 import { WorkspaceMark } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
-import { Tooltip } from '@/ui';
 import { AgentAvatar } from './AgentAvatar';
 import { areaColor } from './AreaDot';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /**
  * An agent's picture – with where it belongs at its corner: the workspace's mark, or its area's
@@ -62,7 +62,7 @@ export function AgentFace({
             small ? '-right-1 -bottom-1' : '-right-1.5 -bottom-1.5',
           )}
         >
-          <Tooltip label={label} decorative align="start">
+          <TooltipTrigger decorative>
             <span
               role="img"
               aria-label={label}
@@ -90,7 +90,8 @@ export function AgentFace({
                 />
               )}
             </span>
-          </Tooltip>
+            <Tooltip placement="top start">{label}</Tooltip>
+          </TooltipTrigger>
         </span>
       )}
     </span>

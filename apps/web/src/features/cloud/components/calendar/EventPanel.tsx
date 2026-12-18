@@ -35,7 +35,7 @@ import {
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
 import { readString, writeString } from '@/lib/storage';
-import { Menu, SidePanel } from '@/ui';
+import { SidePanel } from '@/ui';
 import { Icon } from '@/components/icon';
 import {
   AttachButton,
@@ -65,6 +65,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionMenu } from '@/components/action-menu';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -616,7 +617,7 @@ function EventForm({
       onClose={onClose}
       menu={
         event.canEdit && (
-          <Menu
+          <ActionMenu
             label="Mehr zum Termin"
             actions={[
               {

@@ -26,7 +26,7 @@ import {
 import { desktopBridge } from '@/lib/desktop-bridge';
 import { useOnPageRestore } from '@/lib/page-restore';
 import { routes } from '@/lib/routes';
-import { Badge, ContextMenu, EmptyState, ListRow, Menu, RowList, type MenuAction } from '@/ui';
+import { Badge, EmptyState, ListRow, RowList } from '@/ui';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
@@ -37,6 +37,7 @@ import { Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
@@ -487,7 +488,10 @@ export function CalendarAccounts() {
                   setMenu({ account, at: { x: event.clientX, y: event.clientY } });
                 }}
                 trailing={
-                  <Menu label={`Aktionen für ${account.name}`} actions={actionsFor(account)} />
+                  <ActionMenu
+                    label={`Aktionen für ${account.name}`}
+                    actions={actionsFor(account)}
+                  />
                 }
               />
             ))}
@@ -531,7 +535,7 @@ export function CalendarAccounts() {
       {/* The desktop app's server is this computer's: no calendar app elsewhere reaches it. */}
       {!desktopBridge() && <CalendarFeed />}
       {menu && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für ${menu.account.name}`}
           at={menu.at}
           onClose={() => setMenu(null)}

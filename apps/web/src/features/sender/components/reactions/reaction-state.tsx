@@ -1,7 +1,7 @@
 import { COMMENT_REACTIONS, type CommentReaction, type CommentReactionKind } from '@slider/shared';
-import type { MenuAction } from '@/ui';
 import { ReactionGlyph } from './ReactionGlyph';
 import { REACTION_LABELS } from './reaction-labels';
+import { type MenuAction } from '@/components/action-menu';
 
 export interface ReactionState {
   mine: CommentReactionKind | null;

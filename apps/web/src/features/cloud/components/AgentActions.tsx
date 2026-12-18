@@ -9,12 +9,12 @@ import {
 import { useDeleteCloudAgent, useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
 import { withCount } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { ContextMenu, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { useAgentShare } from './AgentShare';
 import type { CloudPicks } from './CloudPage';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /** Whether an agent has a menu at all: its owner names and shares it, they or an admin delete it. */
 export const hasAgentActions = (agent: CloudAgentSummary) => agent.mine || agent.canDelete;
@@ -297,9 +297,14 @@ export function AgentActions({
   const label = `Aktionen für „${agent.title}“`;
   return (
     <>
-      <Menu label={label} actions={actions} {...(triggerSize ? { triggerSize } : {})} />
+      <ActionMenu label={label} actions={actions} {...(triggerSize ? { triggerSize } : {})} />
       {contextAt && (
-        <ContextMenu label={label} actions={actions} at={contextAt} onClose={onContextClose} />
+        <ActionContextMenu
+          label={label}
+          actions={actions}
+          at={contextAt}
+          onClose={onContextClose}
+        />
       )}
       {deleting && (
         <DeleteAgentDialog

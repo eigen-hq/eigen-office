@@ -6,7 +6,7 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { ContextMenu, Tree } from '@/ui';
+import { Tree } from '@/ui';
 import { cn } from '@/lib/utils';
 import { useRowMenu } from '@/hooks/use-row-menu';
 import { type IconName, Icon } from '@/components/icon';
@@ -21,6 +21,7 @@ import { useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
+import { ActionContextMenu } from '@/components/action-menu';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
 export interface SideBarPlace {
@@ -236,7 +237,7 @@ export function SideBarPlaces({
         )}
       </div>
       {menu.at && (
-        <ContextMenu
+        <ActionContextMenu
           label="Orte der Seitenleiste"
           actions={[{ label: 'Anpassen …', icon: 'tune', onSelect: () => setEditing(true) }]}
           at={menu.at}

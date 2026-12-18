@@ -28,7 +28,7 @@ import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
 import type { HeadKey } from '@slider/shared/page';
 import { cn } from '@/lib/utils';
-import { ContextMenu, Menu, SelectionBar, useGridSelection, type MenuAction } from '@/ui';
+import { SelectionBar, useGridSelection } from '@/ui';
 import { Icon } from '@/components/icon';
 import { CoverPhotoHeadContext } from '../hooks/useCoverPhotoHead';
 import { useHeadCover } from '../hooks/usePageCover';
@@ -41,6 +41,7 @@ import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 
 export interface Crumb {
   label: string;
@@ -293,7 +294,7 @@ function usePickedBar({
       ) : null,
     menu:
       menuAt && count > 0 ? (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für ${count} ausgewählte Elemente`}
           actions={done}
           at={menuAt}
@@ -413,7 +414,7 @@ export function CloudPage({
       <>
         {actions}
         {headCover.actions.length > 0 && (
-          <Menu label="Aktionen für diese Seite" actions={headCover.actions} />
+          <ActionMenu label="Aktionen für diese Seite" actions={headCover.actions} />
         )}
       </>
     ) : null;
@@ -832,7 +833,7 @@ export function CloudPage({
 
         {picked.menu}
         {pageMenuAt && (
-          <ContextMenu
+          <ActionContextMenu
             label="Aktionen für diesen Ort"
             actions={pageActions}
             at={pageMenuAt}

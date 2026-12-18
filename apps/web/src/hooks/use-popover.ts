@@ -7,7 +7,7 @@ import {
   useState,
   type RefObject,
 } from 'react';
-import type { PopoverControl } from '../Popover';
+import type { PopoverControl } from '@/components/ui/popover';
 
 export interface UsePopoverOptions {
   /** Closing hands the focus back to the trigger (default). */
@@ -41,17 +41,24 @@ export interface UsePopover {
     'aria-haspopup'?: 'menu' | 'dialog' | 'listbox' | true;
     onPress: () => void;
   };
-  /** For `PopoverScope` (a panel of one's own) or `PopoverPanel`'s `popover`. */
+  /** For `PopoverScope` (a panel standing in place, `PopoverInline`). */
   popover: PopoverControl;
-  /** Spread onto `PopoverPanel`: its id, ref and `popover`. */
-  popoverProps: { id: string; ref: RefObject<HTMLElement | null>; popover: PopoverControl };
+  /** Spread onto shadcn's `Popover`: its id, ref, anchor, open state and what counts as inside. */
+  popoverProps: {
+    id: string;
+    ref: RefObject<HTMLElement | null>;
+    triggerRef: RefObject<HTMLElement | null>;
+    isOpen: boolean;
+    onOpenChange: (open: boolean) => void;
+    shouldCloseOnInteractOutside: (element: Element) => boolean;
+  };
 }
 
 /**
  * Trigger + popover wiring (header popovers, the open-comments list, colour pickers): open state,
- * ids for aria-controls, and what the panel needs (`popoverProps` for `PopoverPanel`, `popover`
- * for `PopoverScope`) – React Aria then closes it on Escape or a press outside, takes the focus
- * in, round and back to the trigger.
+ * ids for aria-controls, and what the panel needs (`popoverProps` for shadcn's `Popover` at the
+ * trigger, `popover` for `PopoverScope` in place) – React Aria then closes it on Escape or a press
+ * outside (not on the trigger, which toggles), takes the focus in, round and back to the trigger.
  *
  * Destructure the result (`const { open, triggerProps, … } = usePopover()`): the React
  * compiler lint treats a whole object that holds refs as a ref and rejects reading it in render.
@@ -108,6 +115,16 @@ export function usePopover({
       onPress: toggle,
     },
     popover,
-    popoverProps: { id: panelId, ref: panelRef, popover },
+    popoverProps: {
+      id: panelId,
+      ref: panelRef,
+      triggerRef: anchorRef,
+      isOpen: open,
+      onOpenChange: (next) => {
+        if (!next) close();
+      },
+      shouldCloseOnInteractOutside: (element) =>
+        ![wrapperRef, triggerRef].some((ref) => ref.current?.contains(element)),
+    },
   };
 }

@@ -39,18 +39,7 @@ import { formatRelativeTime } from '@/lib/format';
 import { useOnPageRestore } from '@/lib/page-restore';
 import { routes } from '@/lib/routes';
 import { canCreateDecks } from '@/features/workspaces';
-import {
-  Badge,
-  Divider,
-  EmptyState,
-  ListRow,
-  ContextMenu,
-  Menu,
-  type MenuAction,
-  Notice,
-  RowList,
-  Tooltip,
-} from '@/ui';
+import { Badge, Divider, EmptyState, ListRow, Notice, RowList } from '@/ui';
 import { cn } from '@/lib/utils';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
@@ -70,6 +59,8 @@ import { FieldDescription, FieldError, Field, FieldLabel } from '@/components/ui
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface FormError {
   text: string;
@@ -238,16 +229,16 @@ function useGoogleMailPending(): boolean {
 /** „Mit Google anmelden“ greyed: what keeps it and the way in until then. */
 function GoogleMailPending() {
   return (
-    <Tooltip
-      side="bottom"
-      maxWidth={64}
-      label={`Kommt bald: Für Gmail mit Google-Anmeldung muss Google ${PRODUCT_NAME} erst prüfen – daran arbeiten wir. Bis dahin verbindest du Gmail unten mit Adresse und App-Passwort. Deinen Google Kalender verbindest du schon jetzt im Kalender.`}
-    >
+    <TooltipTrigger>
       <Button size="xl" variant="outline" isDisabled className="gap-2.5 max-sm:flex-1">
         <GoogleMark size={16} />
         Mit Google anmelden
       </Button>
-    </Tooltip>
+      <Tooltip
+        placement="bottom"
+        className="max-w-64"
+      >{`Kommt bald: Für Gmail mit Google-Anmeldung muss Google ${PRODUCT_NAME} erst prüfen – daran arbeiten wir. Bis dahin verbindest du Gmail unten mit Adresse und App-Passwort. Deinen Google Kalender verbindest du schon jetzt im Kalender.`}</Tooltip>
+    </TooltipTrigger>
   );
 }
 
@@ -1212,7 +1203,10 @@ export function MailAccounts() {
                   setMenu({ account, at: { x: event.clientX, y: event.clientY } });
                 }}
                 trailing={
-                  <Menu label={`Aktionen für ${account.address}`} actions={actionsFor(account)} />
+                  <ActionMenu
+                    label={`Aktionen für ${account.address}`}
+                    actions={actionsFor(account)}
+                  />
                 }
               />
             ),
@@ -1254,7 +1248,7 @@ export function MailAccounts() {
       )}
       {list.length > 0 && <MailRules />}
       {menu && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für ${menu.account.address}`}
           at={menu.at}
           onClose={() => setMenu(null)}

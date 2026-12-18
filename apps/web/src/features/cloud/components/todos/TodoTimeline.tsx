@@ -22,7 +22,7 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/features/sender';
-import { Avatar, Menu } from '@/ui';
+import { Avatar } from '@/ui';
 import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -46,6 +46,7 @@ import { InlineButton } from '@/components/ui/link';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionMenu } from '@/components/action-menu';
 
 /** One day's width, one line's height (px). */
 const DAY = 28;
@@ -1137,7 +1138,7 @@ function MilestoneLine({
           </Button>
         )}
         {milestone?.canEdit && (
-          <Menu
+          <ActionMenu
             label="Mehr zum Meilenstein"
             triggerSize="icon-xs"
             triggerClassName="opacity-0 group-hover/milestone:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"

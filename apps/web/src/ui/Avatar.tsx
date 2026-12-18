@@ -12,7 +12,7 @@ import {
   AvatarImage,
 } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
-import { Tooltip } from './Tooltip';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 export type AvatarSize = 16 | 18 | 20 | 24 | 28 | 32 | 36 | 64;
 
@@ -188,8 +188,9 @@ function StackItem({
 }) {
   if (!interactive) return children;
   return (
-    <Tooltip label={label} decorative display="flex">
+    <TooltipTrigger decorative className="flex">
       {children}
-    </Tooltip>
+      <Tooltip>{label}</Tooltip>
+    </TooltipTrigger>
   );
 }

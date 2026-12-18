@@ -9,7 +9,7 @@ import { Link, useNavigate } from 'react-router';
 import type { CloudArea, CloudAreaMember, Workspace } from '@slider/shared';
 import { useOpenSenderDirect } from '@/lib/api';
 import { pluralize } from '@/lib/format';
-import { Avatar, Badge, Menu, type MenuAction } from '@/ui';
+import { Avatar, Badge } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useSenderOrNull } from '@/features/sender';
@@ -18,6 +18,7 @@ import { DOT, HUB_NAME, layoutPeopleGraph } from '../lib/people-graph';
 import { AreaAvatar, AreaDot, areaColor } from './AreaDot';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /** Where the graph stands in its frame: moved by `x`, `y` (px), `k` times as large. */
 interface Camera {
@@ -431,7 +432,7 @@ export function PeopleGraph({
             </span>
           </span>
           {actionsFor(pickedArea).length > 0 && (
-            <Menu
+            <ActionMenu
               label={`Aktionen für den Bereich ${pickedArea.name}`}
               actions={actionsFor(pickedArea)}
             />

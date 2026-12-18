@@ -43,7 +43,7 @@ import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaDot, CoverHead, useHeadCover } from '@/features/cloud';
 import { chatHead } from '@slider/shared/page';
 import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
-import { AvatarStack, EmptyState, Menu, type MenuAction } from '@/ui';
+import { AvatarStack, EmptyState } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AddPeople } from './components/AddPeople';
@@ -66,6 +66,7 @@ import { PAGE_HEADER } from './lib/title';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
 function InlineField({
@@ -562,7 +563,7 @@ export function Conversation({
               <AvatarStack authors={channel.members} max={4} size={24} interactive />
             )}
             {actions.length > 0 && (
-              <Menu
+              <ActionMenu
                 label={`Aktionen für ${shownName}`}
                 actions={actions}
                 triggerClassName="text-muted-foreground"

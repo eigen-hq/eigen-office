@@ -17,7 +17,6 @@ import {
   SegmentedControl,
   SELECT_ID,
   SelectedMark,
-  Tooltip,
 } from '@/ui';
 import { cn } from '@/lib/utils';
 import {
@@ -35,6 +34,7 @@ import { AreaDot } from './AreaDot';
 import { DeskSheet } from './DeskPicture';
 import { Empty } from './Empty';
 import { TILE_CARD_HEIGHT, TILE_GRID, TILES_HEAD_ROOM, type CloudItems } from './FileBrowser';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /*
  * Agents as a list – on „Agenten“ (one's own, the workspace's) and in an area (its own): the
@@ -76,14 +76,15 @@ function Repeats({ agent }: { agent: CloudAgentSummary }) {
   const label = autoWords(agent);
   if (!label) return null;
   return (
-    <Tooltip label={label} decorative>
+    <TooltipTrigger decorative>
       <Icon
         name={agent.paused ? 'pause' : agent.repeat ? 'replay' : 'visibility'}
         size={14}
         label={label}
         className="relative z-(--z-raised) shrink-0"
       />
-    </Tooltip>
+      <Tooltip>{label}</Tooltip>
+    </TooltipTrigger>
   );
 }
 

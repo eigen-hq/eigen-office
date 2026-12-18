@@ -29,7 +29,7 @@ import {
   useUnlinkIdentity,
   useUpdateMe,
 } from '@/lib/api';
-import { Badge, IconTile, ListRow, Menu, Notice, RowList, Subsection } from '@/ui';
+import { Badge, IconTile, ListRow, Notice, RowList, Subsection } from '@/ui';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
@@ -43,6 +43,7 @@ import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionMenu } from '@/components/action-menu';
 
 /** Groups of `/konto`'s "Anmeldung" card: connected logins and passkeys. */
 
@@ -270,7 +271,7 @@ export function LoginsSection() {
               subtitle={identity.email ?? '–'}
               trailing={
                 canUnlink && (
-                  <Menu
+                  <ActionMenu
                     label={`Aktionen für ${PROVIDER_LABELS[identity.provider]}`}
                     actions={[
                       {
@@ -425,7 +426,7 @@ export function PasskeysSection({ onNotify }: { onNotify: ShowToast }) {
                 </>
               }
               trailing={
-                <Menu
+                <ActionMenu
                   label={`Aktionen für „${passkey.name}“`}
                   actions={[
                     { label: 'Umbenennen', icon: 'edit', onSelect: () => setRenaming(passkey) },

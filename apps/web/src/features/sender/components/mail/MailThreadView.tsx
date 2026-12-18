@@ -39,7 +39,7 @@ import {
 import { isTextTarget } from '@/lib/dom';
 import { draftFor, draftKeys, hasWords, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';
 import { formatDateTime, formatFileSize } from '@/lib/format';
-import { Avatar, AvatarStack, ContextMenu, EmptyState, Menu, type MenuAction } from '@/ui';
+import { Avatar, AvatarStack, EmptyState } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { GIVE_WAY_TO_PANEL, useAgentAside } from '@/features/cloud';
@@ -80,6 +80,7 @@ import { InlineButton } from '@/components/ui/link';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 /** The AI's column beside the mail; from this width of the mail's body both stand side by side. */
@@ -463,7 +464,7 @@ function MailCards({
             })}
           </ol>
           {menu && (
-            <ContextMenu
+            <ActionContextMenu
               label={`Aktionen für die Mail von ${nameOf(menu.message)}`}
               actions={actionsFor(menu.message)}
               at={menu.at}
@@ -1010,7 +1011,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         )}
         {/* Where the mail is the page: the AI's switch here (beside the list: in the folders' row). */}
         {!pane && <MailAsideButton bare />}
-        <Menu
+        <ActionMenu
           label={`Aktionen für „${title}“`}
           actions={actions}
           triggerClassName="text-muted-foreground"

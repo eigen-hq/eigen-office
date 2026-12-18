@@ -9,12 +9,14 @@ import {
   WorkspaceMenu,
 } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
-import { PopoverScope, Tooltip, usePopover } from '@/ui';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
+import { PopoverScope } from '@/components/ui/popover';
+import { usePopover } from '@/hooks/use-popover';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
@@ -146,7 +148,7 @@ export function SideBarFoot({
                 ref={panelRef as Ref<HTMLDivElement>}
                 className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-9 origin-bottom flex-col items-center gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
               >
-                <Tooltip label="Suchen" align="start">
+                <TooltipTrigger>
                   <Button
                     aria-label="Suchen"
                     {...FOOT_ICON}
@@ -157,8 +159,9 @@ export function SideBarFoot({
                   >
                     <Icon name="search" />
                   </Button>
-                </Tooltip>
-                <Tooltip label="Kalender öffnen" align="start">
+                  <Tooltip placement="top start">Suchen</Tooltip>
+                </TooltipTrigger>
+                <TooltipTrigger>
                   <Button
                     aria-label="Kalender öffnen"
                     {...FOOT_ICON}
@@ -169,7 +172,8 @@ export function SideBarFoot({
                   >
                     <Icon name="event" />
                   </Button>
-                </Tooltip>
+                  <Tooltip placement="top start">Kalender öffnen</Tooltip>
+                </TooltipTrigger>
                 {children}
                 <AccountMenu row="folded" />
                 <WorkspaceMenu row="foot" footAlign="left" />

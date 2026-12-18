@@ -5,7 +5,7 @@ import { useCloudNode } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
 import { isTextTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
-import { Avatar, Menu, SegmentedControl, SidePanel } from '@/ui';
+import { Avatar, SegmentedControl, SidePanel } from '@/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { useOnThisComputer } from '../lib/computer';
@@ -20,6 +20,7 @@ import { hasPagePreview, PagePreview, usePreviewShape } from './PagePreview';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { ActionMenu } from '@/components/action-menu';
 
 const TABS = [
   { value: 'details', label: 'Details' },
@@ -234,7 +235,7 @@ export function Preview() {
             </h2>
           </div>
           {node && (
-            <Menu
+            <ActionMenu
               label={`Aktionen für „${node.name}“`}
               triggerSize="icon-sm"
               actions={actions.filter((action) => !AT_HAND.includes(action.label))}

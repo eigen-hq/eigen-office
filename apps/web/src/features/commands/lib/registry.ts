@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import type { MenuAction } from '@/ui';
+import { type MenuAction } from '@/components/action-menu';
 
 /*
  * What a page lends the command panel (⌘K): its own actions – the same `MenuAction`s its menus

@@ -52,7 +52,6 @@ const OWN_MOTION: Record<string, string> = {
   // shadcn's look as it ships (its transitions and hovers) until we settle our own (the user,
   // 2026-12-17) – its parts and the kit's parts dressed in them.
   'ui/SegmentedControl.tsx': 'shadcn',
-  'ui/Popover.tsx': 'shadcn',
   'ui/MenuItem.tsx': 'shadcn',
 };
 /** shadcn's parts (`components/ui/`), copied as they ship: their own hovers and transitions stay

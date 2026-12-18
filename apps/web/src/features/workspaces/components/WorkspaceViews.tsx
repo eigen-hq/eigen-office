@@ -4,10 +4,10 @@ import { keptViewOrderSchema } from '@slider/shared';
 import { useKept } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { ContextMenu } from '@/ui';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useDragSort } from '@/hooks/use-drag-sort';
 import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS, VIEW_TITLE_CLASS } from './viewSwitch';
+import { ActionContextMenu } from '@/components/action-menu';
 
 // Written out in full so Tailwind finds the classes.
 const FIRST_NAME = '[view-transition-name:workspace-view-reviews]';
@@ -223,7 +223,7 @@ function KeptViewLabel({
         className={ROW_MENU_CLASS}
       />
       {menu.at && (
-        <ContextMenu
+        <ActionContextMenu
           label={view.label}
           actions={[
             ...(left ? [{ label: 'Nach links', icon: 'arrowBack' as const, onSelect: left }] : []),

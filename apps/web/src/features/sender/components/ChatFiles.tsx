@@ -13,10 +13,11 @@ import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format
 import { routes } from '@/lib/routes';
 import { referenceRoute } from '@/features/attachments';
 import { DestinationDialog, type Destination } from '@/features/cloud';
-import { EmptyState, Menu, type MenuAction } from '@/ui';
+import { EmptyState } from '@/ui';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { type ShowToast } from '@/components/ui/sonner';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /** A file in the list: a conversation's, or one put on an agent's chat (no time, not in Cloud). */
 export type ChatFile = Omit<SenderFile, 'createdAt'> & { createdAt: string | null };
@@ -239,7 +240,7 @@ export function ChatFiles({
                   </Button>
                 </span>
               )}
-              <Menu
+              <ActionMenu
                 label={`Aktionen für ${one.attachment.name}`}
                 triggerSize="icon-sm"
                 actions={actions}

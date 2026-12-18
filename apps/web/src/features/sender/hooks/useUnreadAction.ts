@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import type { SenderChannel } from '@slider/shared';
 import { useMarkSenderChannel } from '@/lib/api';
-import type { MenuAction } from '@/ui';
+import { type MenuAction } from '@/components/action-menu';
 
 /**
  * The menu's „Als ungelesen markieren“ / „Als gelesen markieren“ for a conversation – as a mail's.

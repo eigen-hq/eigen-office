@@ -18,13 +18,11 @@ import {
   Avatar,
   MenuDivider,
   MenuItem,
-  PopoverScope,
   type Segment,
   SegmentedControl,
   SidePanel,
   SidePanelHeader,
   Spinner,
-  usePopover,
 } from '@/ui';
 import { Icon } from '@/components/icon';
 import { PasskeyMark } from '@/components/brand/passkey-mark';
@@ -35,6 +33,8 @@ import { atLeast } from '../lib/roles';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { showToast } from '@/components/ui/sonner';
+import { PopoverScope } from '@/components/ui/popover';
+import { usePopover } from '@/hooks/use-popover';
 
 const THEMES: readonly Segment<ThemePreference>[] = [
   { value: 'light', label: 'Hell', icon: 'lightMode' },

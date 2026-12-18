@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { PopoverPanel } from '@/ui';
+import { PopoverInline } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
@@ -107,22 +107,16 @@ export function DateButton({
         </Button>
       )}
       {peek && (
-        <PopoverPanel
+        <PopoverInline
           role="dialog"
           aria-label="Kalender"
-          align="end"
-          padding="md"
           // In the bar: over its row, as wide as the bar, on the bar's own ground.
-          {...(row && {
-            position: 'none' as const,
-            tone: 'bare' as const,
-            padding: 'none' as const,
-          })}
-          className={cn(
+          variant={row ? 'bare' : 'default'}
+          className={
             row
-              ? 'absolute right-0 bottom-full left-0 z-(--z-popover) mb-0.5 origin-bottom'
-              : 'w-72',
-          )}
+              ? 'absolute right-0 bottom-full left-0 mb-0.5 origin-bottom'
+              : 'absolute top-full right-0 mt-2 w-72 p-1.5'
+          }
         >
           <Calendar
             key={iso(today)}
@@ -131,7 +125,7 @@ export function DateButton({
             isDateMarked={marked && ((day) => marked.has(day.toString()))}
             className={cn('bg-transparent', row ? 'w-full' : 'mx-auto')}
           />
-        </PopoverPanel>
+        </PopoverInline>
       )}
     </div>
   );

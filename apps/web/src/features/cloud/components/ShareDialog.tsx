@@ -9,7 +9,7 @@ import {
   useUpdateCloudShare,
 } from '@/lib/api';
 import { formatDay } from '@/lib/format';
-import { Avatar, MenuItem, PopoverPanel, PopoverScope, Select, usePopover } from '@/ui';
+import { Avatar, MenuItem, Select } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { FILE_KINDS } from '../lib/kinds';
@@ -26,6 +26,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { PopoverInline, PopoverScope } from '@/components/ui/popover';
+import { usePopover } from '@/hooks/use-popover';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -208,7 +210,7 @@ export function ShareDialog({
               </InputGroupAddon>
             </InputGroup>
             {pickerOpen && candidates.length > 0 && (
-              <PopoverPanel id={pickerId} padding="sm" className="w-full" offset="sm">
+              <PopoverInline id={pickerId} className="absolute top-full left-0 mt-1 w-full p-1">
                 <ul className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
                   {candidates.map((person) => (
                     <li key={person.id}>
@@ -224,7 +226,7 @@ export function ShareDialog({
                     </li>
                   ))}
                 </ul>
-              </PopoverPanel>
+              </PopoverInline>
             )}
           </div>
         </PopoverScope>

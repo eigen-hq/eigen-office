@@ -1,7 +1,7 @@
 import type { MailRuleSender } from '@slider/shared';
 import { useAddMailRule, useDeleteMailRule, useMailRules } from '@/lib/api';
-import type { MenuAction } from '@/ui';
 import { ruleActions } from '../lib/mail';
+import { type MenuAction } from '@/components/action-menu';
 
 const mails = (count: number) => `${count} ${count === 1 ? 'Mail' : 'Mails'}`;
 

@@ -4,7 +4,7 @@ import type { PressEvent } from 'react-aria-components';
 /**
  * A menu button's state and the props for its trigger (`ref`, `aria-expanded`, `aria-haspopup`,
  * press and ↓): Enter/Space/↓ open it with the first item focused, a click with the menu itself (so ↑/↓
- * still work). For a trigger of one's own – `Menu` brings its "…" or text button.
+ * still work). For a trigger of one's own – `ActionMenu` brings its "…" or text button.
  */
 export function useMenuButton() {
   const [open, setOpen] = useState(false);

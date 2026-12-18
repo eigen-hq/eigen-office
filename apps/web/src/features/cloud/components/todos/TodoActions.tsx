@@ -2,10 +2,10 @@ import { useState, type ReactNode } from 'react';
 import type { Todo } from '@slider/shared';
 import { useDeleteTodos } from '@/lib/api';
 import { withCount } from '@/lib/format';
-import { ContextMenu, Menu, type MenuAction } from '@/ui';
 import { useCloud } from '../../hooks/useCloud';
 import type { CloudPicks } from '../CloudPage';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /**
  * „Aufgabe löschen?“ – asked the same for one (its menu) and for several picked together. Their
@@ -73,9 +73,9 @@ export function TodoActions({
   ];
   return (
     <>
-      {button && <Menu label="Mehr zur Aufgabe" actions={actions} />}
+      {button && <ActionMenu label="Mehr zur Aufgabe" actions={actions} />}
       {contextAt && onContextClose && (
-        <ContextMenu
+        <ActionContextMenu
           label={`Aktionen für „${todo.title}“`}
           actions={actions}
           at={contextAt}

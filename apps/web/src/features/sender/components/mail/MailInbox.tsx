@@ -20,16 +20,13 @@ import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
 import { formatRelativeTime } from '@/lib/format';
 import {
   ColumnLabel,
-  ContextMenu,
   GridList,
   GridListItem,
   gridSelectionProps,
   itemControlProps,
   ListHeader,
   ListRow,
-  Menu,
   SELECT_ID,
-  type MenuAction,
 } from '@/ui';
 import { cn } from '@/lib/utils';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
@@ -53,6 +50,7 @@ import type { MailViewState } from '../../hooks/useMailView';
 import { LinkButton } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /**
  * „Ansicht“ (`MailLinesPicker`): a mail's height in the page's rows – 36px each, 2px between
@@ -156,7 +154,7 @@ function MailItem({
     >
       {children}
       {menu.at && (
-        <ContextMenu label={menuLabel} actions={actions} at={menu.at} onClose={menu.close} />
+        <ActionContextMenu label={menuLabel} actions={actions} at={menu.at} onClose={menu.close} />
       )}
     </GridListItem>
   );
@@ -704,7 +702,7 @@ export function MailInbox({
                     <span className="sr-only">
                       <Unread count={thread.unread} />
                     </span>
-                    <Menu
+                    <ActionMenu
                       label={`Aktionen für „${name}“`}
                       actions={actions}
                       triggerSize="icon-sm"

@@ -16,10 +16,11 @@ import {
   type SenderAgent,
   type SenderChannel,
 } from '@slider/shared';
-import type { BadgeTone, MenuAction } from '@/ui';
+import type { BadgeTone } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { byLatest } from './direct';
 import { pinnedFirst } from './pins';
+import { type MenuAction } from '@/components/action-menu';
 
 /** What a person of a mail is called, a group conversation's name – as the server sorts by. */
 export { mailGroupName, mailName } from '@slider/shared';

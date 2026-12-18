@@ -7,7 +7,6 @@ import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { ViewSearch } from '@/features/workspaces';
-import { Menu, type MenuAction } from '@/ui';
 import { Icon } from '@/components/icon';
 import { AreaViews } from './components/AreaViews';
 import { AreaMark } from './components/AreaMark';
@@ -36,6 +35,7 @@ import {
 } from './lib/kinds';
 import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
 import { Button } from '@/components/ui/button';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /**
  * A place and what lies in it: one's own files, an area, or a folder in either – as rows, as
@@ -358,7 +358,10 @@ function Place({
             </Button>
           )}
           {areaActions.length > 0 && (
-            <Menu label={`Aktionen für den Bereich ${area?.name ?? ''}`} actions={areaActions} />
+            <ActionMenu
+              label={`Aktionen für den Bereich ${area?.name ?? ''}`}
+              actions={areaActions}
+            />
           )}
         </>
       }

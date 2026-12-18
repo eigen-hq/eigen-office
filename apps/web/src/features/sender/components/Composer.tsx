@@ -32,7 +32,7 @@ import { isModEnter, isModKey } from '@/lib/keyboard';
 import { useTallField } from '@/lib/useTallField';
 import { useTypeInto } from '@/lib/useTypeInto';
 import { isApplePlatform } from '@/lib/platform';
-import { Avatar, ContextMenu, Divider, FloatingPanel, Menu, Spinner, type MenuAction } from '@/ui';
+import { Avatar, Divider, Spinner } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
@@ -51,6 +51,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
 import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
 import { dayValue, hhmm, timeValue } from '@/lib/date-values';
+import { FloatingPanel } from '@/components/floating-panel';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 const SUGGESTIONS = 8;
 
 /**
@@ -720,15 +722,14 @@ export function Composer({
           <FloatingPanel
             ref={filmRef}
             anchor={formRef}
-            as="section"
+            role="region"
             aria-label="Video aufnehmen"
             // Over the field – under it where the field stands at a page's top; turned where the
             // other side has the room.
             side={variant === 'top' ? 'bottom' : 'top'}
             align="end"
-            padding="lg"
             // As wide as a video in a message: the camera's picture does not fill the page.
-            className="w-[min(36rem,calc(100vw-2rem))]"
+            className="w-[min(36rem,calc(100vw-2rem))] p-3"
           >
             <RecorderPanel
               kind="video"
@@ -947,7 +948,7 @@ export function Composer({
               />
             )}
             {/* A flex box: its button's own height, no line's under it (the field stays 36). */}
-            <Menu label="Mehr" actions={tools} triggerSize="icon-sm" className="flex" />
+            <ActionMenu label="Mehr" actions={tools} triggerSize="icon-sm" className="flex" />
           </>
         )}
         {attach && !voice && !crowded && <AttachButton files={attach} />}
@@ -1108,7 +1109,7 @@ export function Composer({
           </span>
         )}
         {laterMenu.at && (
-          <ContextMenu
+          <ActionContextMenu
             label="Später senden"
             at={laterMenu.at}
             onClose={laterMenu.close}

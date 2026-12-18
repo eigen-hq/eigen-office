@@ -5,7 +5,7 @@ import { useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
-import { LoadingState, Menu, type MenuAction } from '@/ui';
+import { LoadingState } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { usePageCover } from '../hooks/usePageCover';
 import { FoldForPage } from '../lib/page-fold';
@@ -16,6 +16,7 @@ import { useCloudPageHost, type PagePlace } from './PageLive';
 import { PageOutline } from './PageOutline';
 import { PageRow } from './PageRow';
 import { Input } from '@/components/ui/input';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /*
  * A page open in Cloud: its title, the row under it (the tools on the left, its search on the
@@ -199,7 +200,7 @@ export function PageScreen({
   const actions = (
     <div className="flex items-center gap-3">
       {canEdit && label && <span className="text-body text-fg-subtle">{label}</span>}
-      {menu.length > 0 && <Menu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />}
+      {menu.length > 0 && <ActionMenu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />}
     </div>
   );
 

@@ -1,4 +1,5 @@
-import type * as React from 'react';
+import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { cva } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 import {
@@ -8,20 +9,139 @@ import {
   Menu as MenuPrimitive,
   MenuSection as MenuSectionPrimitive,
   MenuTrigger as MenuTriggerPrimitive,
+  OverlayTriggerStateContext,
   Popover as PopoverPrimitive,
+  PopoverContext,
   Separator as SeparatorPrimitive,
   SubmenuTrigger as SubmenuTriggerPrimitive,
   type MenuItemProps as MenuItemPrimitiveProps,
   type MenuSectionProps as MenuSectionPrimitiveProps,
   type PopoverProps as PopoverPrimitiveProps,
+  useSlottedContext,
 } from 'react-aria-components';
 import { Icon } from '@/components/icon';
+import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
+
+const FOCUSABLE =
+  'button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/** Where Tab stops in `root`, in order (the open menu's own layer aside). */
+const tabStops = (root: Element) =>
+  [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (element) =>
+      element.tabIndex >= 0 &&
+      !element.closest('[hidden], [inert], [data-floating-menu]') &&
+      element.getClientRects().length > 0,
+  );
+
+/**
+ * Ours: the layer an open menu lives on (shadcn's dropdown and context menu), in `<body>` – or in
+ * the element shown fullscreen (the viewer, F): nothing outside shows. Over a React Aria modal it
+ * stays visible and pressable as a top layer (`data-react-aria-top-layer`): a press beside the
+ * menu (on its underlay) closes it, a right click beside it too (no browser menu over a menu).
+ * It counts as an overlay (`inOverlay`, `useOpenOverlay`) and as a floating menu
+ * (`data-floating-menu`). Tab leaves the menu – on to the control after the trigger (Shift+Tab:
+ * before it), as if it had never been open. `focusFirst`: the first item takes the focus (opened
+ * by a key), else the menu itself, so ↑/↓ still work. A context menu's events stay its own (a
+ * portal still bubbles them to its owner – a press in it must not place a comment on the slide).
+ */
+function MenuLayer({
+  isOpen,
+  onClose,
+  triggerRef,
+  at,
+  focusFirst = false,
+  children,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  triggerRef?: React.RefObject<Element | null> | undefined;
+  /** A context menu's viewport point (its events stay inside). */
+  at?: { x: number; y: number } | undefined;
+  focusFirst?: boolean | undefined;
+  children: (layer: HTMLDivElement) => React.ReactNode;
+}) {
+  // While open, the page's keys step back (`overlayOpen`).
+  useOpenOverlay(isOpen, 'menu');
+  const [container, setContainer] = React.useState<Element | null>(null);
+  const [layer, setLayer] = React.useState<HTMLDivElement | null>(null);
+  const atX = at?.x;
+  const atY = at?.y;
+  React.useLayoutEffect(() => {
+    if (!isOpen) return;
+    const from =
+      atX !== undefined && atY !== undefined
+        ? (document.elementFromPoint(atX, atY) ?? document.activeElement)
+        : triggerRef?.current;
+    const full = document.fullscreenElement;
+    setContainer(full && from && full.contains(from) ? full : document.body);
+  }, [isOpen, atX, atY, triggerRef]);
+  // Kept once there (`container`), so the menu can play its way out.
+  if (!container) return null;
+  const context = at !== undefined;
+  const stop = (event: React.SyntheticEvent) => {
+    if (context) event.stopPropagation();
+  };
+  const inMenu = (target: EventTarget) =>
+    (target as Element).closest('[data-slot$="-menu-content"]') !== null;
+
+  return createPortal(
+    <div
+      ref={setLayer}
+      className="contents"
+      data-floating-menu=""
+      data-react-aria-top-layer="true"
+      {...{ [OVERLAY_ATTR]: '' }}
+      onClick={stop}
+      onPointerDown={(event) => {
+        stop(event);
+        // Top layer: React Aria counts a press here as inside and leaves the menu open.
+        if (!inMenu(event.target)) onClose();
+      }}
+      onPointerUp={stop}
+      onMouseDown={stop}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!inMenu(event.target)) onClose();
+      }}
+      onFocus={(event) => {
+        // React Aria focuses the menu itself before its first item and, opened without a pointer
+        // (a screen reader's click), drops the item's focus when the menu's came first.
+        const entered = !event.currentTarget.contains(event.relatedTarget as Node | null);
+        if (focusFirst && entered && event.target.getAttribute('role') === 'menu') {
+          event.target
+            .querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
+            ?.focus();
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return;
+        event.preventDefault();
+        onClose();
+        const trigger = triggerRef?.current;
+        if (!(trigger instanceof HTMLElement)) return;
+        const step = event.shiftKey ? -1 : 1;
+        // Once closed: open, the page outside the menu is inert.
+        requestAnimationFrame(() => {
+          const stops = tabStops(trigger.closest('[data-modal]') ?? document.body);
+          const index = stops.indexOf(trigger);
+          // Hung from no stop (a folded bar's row): the focus goes back where it was.
+          if (index >= 0) (stops[index + step] ?? trigger).focus();
+        });
+      }}
+    >
+      {layer && children(layer)}
+    </div>,
+    container,
+  );
+}
 
 function DropdownMenuTrigger({ ...props }: React.ComponentProps<typeof MenuTriggerPrimitive>) {
   return <MenuTriggerPrimitive data-slot="dropdown-menu-trigger" {...props} />;
 }
 
-function DropdownMenu({
+function DropdownMenuPopover({
   'data-slot': dataSlot = 'dropdown-menu-content',
   placement = 'bottom start',
   offset = 4,
@@ -57,6 +177,43 @@ function DropdownMenu({
         {children}
       </MenuPrimitive>
     </PopoverPrimitive>
+  );
+}
+
+function DropdownMenu({
+  popover,
+  focusFirst,
+  autoFocus,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPopover> & {
+  /** Ours: the first item takes the focus (opened by a key, or the one meant most often). */
+  focusFirst?: boolean;
+}) {
+  // Ours: on its own layer (`MenuLayer`) – open state and trigger from `popover` (a menu without
+  // trigger) or from the `DropdownMenuTrigger` around it.
+  const triggerState = React.useContext(OverlayTriggerStateContext);
+  const triggerContext = useSlottedContext(PopoverContext);
+  const isOpen = popover?.isOpen ?? triggerState?.isOpen ?? false;
+  const onOpenChange = popover?.onOpenChange;
+  return (
+    <MenuLayer
+      isOpen={isOpen}
+      onClose={() => (onOpenChange ? onOpenChange(false) : triggerState?.close())}
+      triggerRef={popover?.triggerRef ?? triggerContext?.triggerRef}
+      focusFirst={focusFirst}
+    >
+      {(layer) => (
+        <DropdownMenuPopover
+          autoFocus={focusFirst ? 'first' : (autoFocus ?? true)}
+          {...props}
+          popover={{
+            ...popover,
+            UNSTABLE_portalContainer: layer,
+            ...{ 'data-popover-panel': '' },
+          }}
+        />
+      )}
+    </MenuLayer>
   );
 }
 
@@ -184,9 +341,9 @@ function DropdownMenuSubContent({
   offset = 0,
   className,
   ...props
-}: React.ComponentProps<typeof DropdownMenu>) {
+}: React.ComponentProps<typeof DropdownMenuPopover>) {
   return (
-    <DropdownMenu
+    <DropdownMenuPopover
       data-slot="dropdown-menu-sub-content"
       className={cn(
         'w-auto min-w-[96px] rounded-lg bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-foreground/10 duration-100',
@@ -227,6 +384,7 @@ function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<'spa
 }
 
 export {
+  MenuLayer,
   DropdownMenuTrigger,
   DropdownMenu,
   DropdownMenuGroup,
