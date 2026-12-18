@@ -84,8 +84,8 @@ export function ViewSearch({
       )}
     >
       <InputGroup
-        // Only the magnifier, folded and open (`bare`). Folded, the input lies over the whole
-        // field: a click anywhere on it opens it.
+        // Its outline and the magnifier, folded and open (`bare`). Folded, the input lies over
+        // the whole field: a click anywhere on it opens it.
         variant="bare"
         className={cn('relative overflow-hidden', !open && 'sm:cursor-pointer sm:px-2')}
       >
