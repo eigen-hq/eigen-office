@@ -89,7 +89,10 @@ function TooltipTrigger({
   /** The trigger already carries the text (`aria-label`): the bubble is `aria-hidden`. */
   decorative?: boolean;
 }) {
-  const [trigger, tooltip] = React.Children.toArray(children);
+  // The `Tooltip` comes last; everything before it is the trigger.
+  const parts = React.Children.toArray(children);
+  const tooltip = parts.at(-1);
+  const trigger = parts.length === 2 ? parts[0] : parts.slice(0, -1);
   const id = React.useId();
   const ref = React.useRef<HTMLSpanElement>(null);
   const state = useTooltipState();

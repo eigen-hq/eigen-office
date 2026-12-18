@@ -238,7 +238,9 @@ export function ActionMenuPopover({
   return at ? (
     <ContextMenu
       at={at}
+      id={id}
       aria-label={label}
+      focusFirst={focusFirst}
       // Wide as its longest item, not as the trigger (shadcn's `--trigger-width`).
       className={cn('w-auto', className)}
       popover={popover}
