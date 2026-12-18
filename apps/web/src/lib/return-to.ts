@@ -1,5 +1,5 @@
-/** The login page and its sign-up twin `/registrieren` (BER-130). */
-const AUTH_PAGES = ['/login', '/registrieren'];
+/** The login page (BER-130). */
+const AUTH_PAGES = ['/login'];
 
 /** Where to land when no (usable) `returnTo` was given. */
 const DEFAULT_RETURN_TO = '/';

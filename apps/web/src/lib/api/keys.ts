@@ -26,5 +26,4 @@ export const workspaceKeys = {
     ['integrations', workspaceId ?? 'instance'] as const,
   /** „KI-Apps“: AI apps let into the account over MCP. */
   appConnections: ['account', 'app-connections'] as const,
-  identities: ['account', 'identities'] as const,
 };

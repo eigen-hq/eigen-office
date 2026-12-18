@@ -127,10 +127,7 @@ export function useMailCalendarRefusals(workspaceId: string) {
   });
 }
 
-/**
- * One's calendars without a mailbox („Google/Microsoft Kalender verbinden“, or a mailbox removed
- * in Post while its calendars stayed).
- */
+/** One's calendars without a mailbox (a mailbox removed in Post while its calendars stayed). */
 export function useCalendarConnections(workspaceId: string) {
   return useQuery({
     queryKey: [...calendarKeys.all(workspaceId), 'connections'] as const,
@@ -155,10 +152,7 @@ export function useRemoveAccountCalendars(workspaceId: string) {
   });
 }
 
-/**
- * A mailbox's calendars on again – at once where its sign-in lets them be read, else `signIn`:
- * its provider is asked first (`startMailOAuth` with `calendarOnly` and the account).
- */
+/** A mailbox's calendars on again. */
 export function useAddAccountCalendars(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({

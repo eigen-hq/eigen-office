@@ -3,9 +3,7 @@ import { useNavigate } from 'react-router';
 import type { LinkedMailAccount, MailSignIn } from '@slider/shared';
 import { useLinkedMailAccounts } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
-import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { IconTile } from '@/components/icon-tile';
 import { Badge } from '@/components/ui/badge';
@@ -22,7 +20,7 @@ import {
 } from '@/components/ui/item';
 
 /**
- * „Verknüpfte Konten“ on `/konto`: each address at Microsoft, Google or a mail server once, with
+ * „Verknüpfte Konten“ on `/konto`: each address at a mail server once, with
  * what it is linked for here – „Post“, „Kalender“ (in which workspace, where there are several).
  * Each use is added and removed where it lives: the mailbox in Post › Postfächer, the calendars in
  * Kalender › Konten – the menu leads there.
@@ -35,12 +33,8 @@ interface Linked {
   mailboxes: LinkedMailAccount[];
 }
 
-const SIGN_IN_LABELS: Record<MailSignIn, string> = {
-  microsoft: 'Microsoft',
-  google: 'Google',
-  password: 'Mail-Server',
-  cell: 'Firma',
-};
+/** Where it signs in: the firm's own mailbox, else its mail server. */
+const signInLabel = (signIn: MailSignIn) => (signIn === 'cell' ? 'Firma' : 'Mail-Server');
 
 /** Mail accounts of one address at one provider, together. */
 function useLinked(): Linked[] | null {
@@ -100,7 +94,7 @@ export function LinkedAccountsSection() {
           Verknüpfte Konten
         </CardTitle>
         <CardDescription>
-          Wofür jedes deiner Konten bei Microsoft, Google oder einem Mail-Server hier verknüpft ist.
+          Wofür jedes deiner Konten bei einem Mail-Server hier verknüpft ist.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-(--card-spacing)">
@@ -111,13 +105,7 @@ export function LinkedAccountsSection() {
               <Item role="listitem" size="sm" className="flex-nowrap">
                 <ItemMedia>
                   <IconTile tone="inherit">
-                    {row.signIn === 'microsoft' ? (
-                      <MicrosoftMark size={18} />
-                    ) : row.signIn === 'google' ? (
-                      <GoogleMark size={18} />
-                    ) : (
-                      <Icon name="mail" size={20} className="text-fg-muted" />
-                    )}
+                    <Icon name="mail" size={20} className="text-fg-muted" />
                   </IconTile>
                 </ItemMedia>
                 <ItemContent className="min-w-0">
@@ -127,7 +115,7 @@ export function LinkedAccountsSection() {
                       <Badge variant="warning">Neu anmelden</Badge>
                     ) : null}
                   </ItemTitle>
-                  <ItemDescription className="line-clamp-none truncate">{`${SIGN_IN_LABELS[row.signIn]} | ${usesLine(row, severalWorkspaces)}`}</ItemDescription>
+                  <ItemDescription className="line-clamp-none truncate">{`${signInLabel(row.signIn)} | ${usesLine(row, severalWorkspaces)}`}</ItemDescription>
                 </ItemContent>
                 <ItemActions>
                   <ActionMenu label={`Aktionen für ${row.address}`} actions={actionsFor(row)} />

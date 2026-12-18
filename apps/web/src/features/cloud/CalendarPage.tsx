@@ -19,7 +19,6 @@ import { CloudPage } from './components/CloudPage';
 import { TILES_HEAD_ROOM } from './components/FileBrowser';
 import { InHead } from '@/lib/head-row';
 import { CalendarAside } from './components/calendar/CalendarAside';
-import { useCalendarOAuthOutcome } from './components/calendar/CalendarAccounts';
 import { useHiddenCalendars } from './components/calendar/CalendarList';
 import {
   AgendaView,
@@ -93,7 +92,6 @@ export function Component() {
   // The source atop the page (`?quelle=`): its calendars alone, as one mailbox in Post.
   const source = useCalendarSource(calendars.data);
   const shownHidden = hiddenIn(hidden, calendars.data, source);
-  useCalendarOAuthOutcome();
   const shownEvent = useShownEvent();
   const busy = useBusyDays(workspaceId, anchor, true, source);
   const wide = useMediaQuery(WIDE);

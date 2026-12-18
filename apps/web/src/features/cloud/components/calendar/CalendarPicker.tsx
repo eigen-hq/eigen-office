@@ -1,8 +1,6 @@
 import type { Calendar } from '@slider/shared';
-import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { ListBoxHeader, ListBoxSection } from '@/components/ui/list-box';
-import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
 import { MeAvatar, Picker, PickItem, PickList } from '../todos/TodoList';
@@ -11,24 +9,15 @@ import { colorOf } from './entries';
 
 /**
  * What stands before a calendar's name, as everywhere its place is named: an area's own calendar
- * its area's mark (the workspace's its logo), one's private one one's picture, a mailbox's its
- * provider's sign; a sub-calendar its colour.
+ * its area's mark (the workspace's its logo), one's private one one's picture, a mailbox's the
+ * mail sign; a sub-calendar its colour.
  */
 function CalendarMark({ calendar }: { calendar: Calendar }) {
   const ui = useCloud();
-  const accounts = useCalendarAccounts(ui.workspace.id, [calendar]);
   const area = calendar.areaId ? ui.home?.areas.find((each) => each.id === calendar.areaId) : null;
   let mark;
   if (calendar.kind === 'mail') {
-    const signIn = accounts?.find((each) => each.id === calendar.mailAccountId)?.signIn;
-    mark =
-      signIn === 'google' ? (
-        <GoogleMark size={14} />
-      ) : signIn === 'microsoft' ? (
-        <MicrosoftMark size={14} />
-      ) : (
-        <Icon name="mail" size="sm" className="text-fg-subtle" />
-      );
+    mark = <Icon name="mail" size="sm" className="text-fg-subtle" />;
   } else if (calendar.parentId) {
     mark = (
       <span

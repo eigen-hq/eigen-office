@@ -1,22 +1,11 @@
-import {
-  isMailOAuth,
-  MAIL_OAUTH_LABELS,
-  MAX_MAILBOX_LABEL,
-  type Calendar,
-  type MailAccount,
-  type MailOAuthProvider,
-} from '@slider/shared';
+import { MAX_MAILBOX_LABEL, type Calendar, type MailAccount } from '@slider/shared';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate } from 'react-router';
 import {
-  mailOAuthResult,
-  startMailOAuth,
   useAddAccountCalendars,
   useAddMailboxToCalendars,
-  useAuthProviders,
   useCalendarConnections,
   useCalendars,
-  useIdentities,
   useMailAccounts,
   useMailCalendarRefusals,
   useRemoveAccountCalendars,
@@ -24,11 +13,8 @@ import {
   useRenameMailAccount,
 } from '@/lib/api';
 import { desktopBridge } from '@/lib/desktop-bridge';
-import { useOnPageRestore } from '@/lib/page-restore';
 import { routes } from '@/lib/routes';
-import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
-import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { useCloud } from '../../hooks/useCloud';
 import { CalendarFeed } from './CalendarFeed';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -57,7 +43,7 @@ import {
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
- * alone („Google/Microsoft Kalender verbinden“, or a mailbox removed while its calendars stayed).
+ * alone (a mailbox removed while its calendars stayed).
  */
 export interface CalendarAccount {
   id: string;
@@ -122,126 +108,6 @@ export function useCalendarAccounts(
   ];
 }
 
-/** This page as it is, to come back to from the provider (without a sign-in's outcome). */
-function returnHere() {
-  const kept = new URLSearchParams(window.location.search);
-  kept.delete('anmeldung');
-  const query = kept.toString();
-  return query ? `${window.location.pathname}?${query}` : window.location.pathname;
-}
-
-/**
- * Back from Google or Microsoft (`?anmeldung=`): connected, signed in anew – or why not; read once.
- */
-export function useCalendarOAuthOutcome() {
-  const ui = useCloud();
-  const [params, setParams] = useSearchParams();
-  const outcomeId = params.get('anmeldung');
-  useEffect(() => {
-    if (!outcomeId) return;
-    let live = true;
-    mailOAuthResult(outcomeId)
-      .then((result) => {
-        if (!live) return;
-        if (result.ok)
-          ui.notify(
-            result.renewed
-              ? `${result.account.address} neu angemeldet`
-              : `${result.account.address} verbunden`,
-          );
-        else ui.notify(result.error, 'danger');
-      })
-      .catch((error: Error) => live && ui.notify(error.message, 'danger'))
-      .finally(() => {
-        if (live)
-          setParams(
-            (now) => {
-              now.delete('anmeldung');
-              return now;
-            },
-            { replace: true },
-          );
-      });
-    return () => {
-      live = false;
-    };
-  }, [outcomeId, setParams, ui]);
-}
-
-/**
- * To the provider's sign-in, in this tab; it comes back to this page. `connect`: calendars alone
- * (a new connection, that one anew, or a mailbox's calendars on again); `renew`: that account
- * anew as it is; `mailboxOf`: calendars alone become a mailbox.
- */
-function useSignIn() {
-  const ui = useCloud();
-  const [leaving, setLeaving] = useState(false);
-  // Back from the provider with the browser's Back button: clickable again.
-  useOnPageRestore(() => setLeaving(false));
-  const go = (input: Parameters<typeof startMailOAuth>[1]) => {
-    setLeaving(true);
-    startMailOAuth(ui.workspace.id, input).then(
-      ({ url }) => window.location.assign(url),
-      (error: Error) => {
-        setLeaving(false);
-        ui.notify(error.message, 'danger');
-      },
-    );
-  };
-  const connect = (provider: MailOAuthProvider, accountId?: string) =>
-    go({
-      provider,
-      calendarOnly: true,
-      ...(accountId ? { accountId } : {}),
-      returnTo: returnHere(),
-    });
-  const renew = (account: CalendarAccount) => {
-    if (!isMailOAuth(account.signIn)) return;
-    if (account.connection) return connect(account.signIn, account.id);
-    go({ provider: account.signIn, accountId: account.id, returnTo: returnHere() });
-  };
-  const mailboxOf = (account: CalendarAccount) => {
-    if (isMailOAuth(account.signIn))
-      go({ provider: account.signIn, accountId: account.id, returnTo: returnHere() });
-  };
-  return { leaving, connect, renew, mailboxOf };
-}
-
-/** The providers whose sign-in for calendars alone is set up here (Microsoft first). */
-function useCalendarProviders(): MailOAuthProvider[] {
-  const offered = useAuthProviders().data?.calendarOAuth ?? [];
-  return (['microsoft', 'google'] as const).filter((one) => offered.includes(one));
-}
-
-const ProviderLogo = ({ provider }: { provider: MailOAuthProvider }) =>
-  provider === 'google' ? <GoogleMark size={16} /> : <MicrosoftMark size={16} />;
-
-/**
- * „Microsoft Kalender verbinden“, „Google Kalender verbinden“ at the top right of „Konten“ (as
- * „Neues Postfach“ on „Postfächer“) – calendars without a mailbox.
- */
-export function ConnectCalendarButtons() {
-  const providers = useCalendarProviders();
-  const { leaving, connect } = useSignIn();
-  if (providers.length === 0) return null;
-  return (
-    <div className="flex flex-wrap justify-end gap-2">
-      {providers.map((provider) => (
-        <Button
-          key={provider}
-          variant="outline"
-          isDisabled={leaving}
-          onPress={() => connect(provider)}
-          size="lg"
-        >
-          <ProviderLogo provider={provider} />
-          {MAIL_OAUTH_LABELS[provider]} Kalender verbinden
-        </Button>
-      ))}
-    </div>
-  );
-}
-
 /**
  * „Umbenennen“ in place, as a mailbox under „Postfächer“: Enter or leaving saves, Escape cancels;
  * emptied it is called by its address again. A mailbox's name is the one Post shows too.
@@ -299,41 +165,16 @@ function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDon
   );
 }
 
-function ProviderMark({ signIn }: { signIn: MailAccount['signIn'] }) {
+function AccountMark() {
   return (
     <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
-      {signIn === 'google' ? (
-        <GoogleMark size={16} />
-      ) : signIn === 'microsoft' ? (
-        <MicrosoftMark size={16} />
-      ) : (
-        <Icon name="mail" size={18} />
-      )}
+      <Icon name="mail" size={18} />
     </span>
   );
 }
 
-/** Where an account's address also signs one in (`provider:address`). */
-function useSignInAddresses(): ReadonlySet<string> {
-  const identities = useIdentities().data ?? [];
-  return new Set(
-    identities.flatMap((one) => (one.email ? [`${one.provider}:${one.email.toLowerCase()}`] : [])),
-  );
-}
-
-/** Its other uses, in a word each: „Auch Postfach“, „Auch Anmeldung“. */
-function alsoOf(
-  account: Pick<CalendarAccount, 'signIn' | 'address'> & { mailbox: boolean },
-  signIns: ReadonlySet<string>,
-) {
-  return [
-    account.mailbox ? 'Auch Postfach' : null,
-    signIns.has(`${account.signIn}:${account.address.toLowerCase()}`) ? 'Auch Anmeldung' : null,
-  ];
-}
-
 /** How an account is doing, in a line: why to sign in anew, else what it brings. */
-function stateLine(account: CalendarAccount, signIns: ReadonlySet<string>) {
+function stateLine(account: CalendarAccount) {
   if (account.refused)
     return 'Die Kalender dürfen noch nicht gelesen werden – nach dem neuen Anmelden stehen sie im Kalender.';
   if (account.signedOut)
@@ -343,21 +184,17 @@ function stateLine(account: CalendarAccount, signIns: ReadonlySet<string>) {
     account.label ? account.address : null,
     count === 1 ? '1 Kalender' : `${count} Kalender`,
     account.readOnly ? 'Nur zum Ansehen – zum Ändern neu anmelden' : null,
-    ...alsoOf({ ...account, mailbox: !account.connection }, signIns),
+    account.connection ? null : 'Auch Postfach',
   ]
     .filter(Boolean)
     .join(' | ');
 }
 
-/** Where the provider keeps it all: said when its calendars are removed here. */
-const keptAt = (signIn: MailAccount['signIn']) =>
-  isMailOAuth(signIn)
-    ? `Bei ${MAIL_OAUTH_LABELS[signIn]} bleibt alles.`
-    : 'Auf dem Server bleibt alles.';
+/** Where the server keeps it all: said when its calendars are removed here. */
+const KEPT_AT = 'Auf dem Server bleibt alles.';
 
 /**
- * „Konten“ of the calendar: the accounts whose calendars stand in it – how each is doing, signed in
- * anew, renamed, their calendars removed („Entfernen“: a mailbox stays in Post, calendars alone go);
+ * „Konten“ of the calendar: the accounts whose calendars stand in it – how each is doing, renamed, their calendars removed („Entfernen“: a mailbox stays in Post, calendars alone go);
  * below, dimmed, the mailboxes whose calendars were removed – „Verbinden“ brings them back.
  */
 export function CalendarAccounts() {
@@ -366,13 +203,9 @@ export function CalendarAccounts() {
   const calendars = useCalendars(ui.workspace.id).data;
   const accounts = useCalendarAccounts(ui.workspace.id, calendars);
   const mailboxes = useMailAccounts(ui.workspace.id).data;
-  const mailOAuth = useAuthProviders().data?.mailOAuth ?? [];
-  const signIns = useSignInAddresses();
   const remove = useRemoveAccountCalendars(ui.workspace.id);
   const addCalendars = useAddAccountCalendars(ui.workspace.id);
   const addMailbox = useAddMailboxToCalendars(ui.workspace.id);
-  const providers = useCalendarProviders();
-  const { leaving, connect, renew, mailboxOf } = useSignIn();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [removing, setRemoving] = useState<CalendarAccount | null>(null);
   // An account's menu at the pointer (right click on its row) – the same as its „…“ one.
@@ -381,17 +214,11 @@ export function CalendarAccounts() {
     at: { x: number; y: number };
   } | null>(null);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
-  // Calendars alone become a mailbox: through the provider where its mailboxes are set up here,
-  // with the password kept for its calendars otherwise.
+  // Calendars alone become a mailbox, with the password kept for its calendars.
   const canAddMailbox = (account: CalendarAccount) =>
-    account.connection &&
-    (account.signIn === 'password' ||
-      (isMailOAuth(account.signIn) && mailOAuth.includes(account.signIn)));
+    account.connection && account.signIn === 'password';
   const actionsFor = (account: CalendarAccount): MenuAction[] => {
     const all: (MenuAction | null)[] = [
-      ...(isMailOAuth(account.signIn)
-        ? [{ label: 'Neu anmelden', icon: 'key' as const, onSelect: () => renew(account) }]
-        : []),
       { label: 'Umbenennen', icon: 'edit', onSelect: () => setRenaming(account.id) },
       account.connection
         ? canAddMailbox(account)
@@ -399,12 +226,10 @@ export function CalendarAccounts() {
               label: 'Postfach hinzufügen',
               icon: 'mail',
               onSelect: () =>
-                account.signIn === 'password'
-                  ? addMailbox.mutate(account.id, {
-                      onSuccess: () => ui.notify(`${account.address} in Post hinzugefügt`),
-                      onError: fail,
-                    })
-                  : mailboxOf(account),
+                addMailbox.mutate(account.id, {
+                  onSuccess: () => ui.notify(`${account.address} in Post hinzugefügt`),
+                  onError: fail,
+                }),
             }
           : null
         : {
@@ -427,10 +252,7 @@ export function CalendarAccounts() {
   const off = mailboxes.filter((mailbox) => !mailbox.calendars && mailbox.signIn !== 'cell');
   const turnOn = (mailbox: MailAccount) =>
     addCalendars.mutate(mailbox.id, {
-      onSuccess: ({ signIn }) => {
-        if (signIn && isMailOAuth(mailbox.signIn)) connect(mailbox.signIn, mailbox.id);
-        else ui.notify(`Kalender von ${mailbox.address} verbunden`);
-      },
+      onSuccess: () => ui.notify(`Kalender von ${mailbox.address} verbunden`),
       onError: fail,
     });
   const addMailboxNote = (
@@ -448,30 +270,14 @@ export function CalendarAccounts() {
               Noch kein Konto
             </EmptyTitle>
             <EmptyDescription>
-              {providers.length > 0
-                ? `Verbinde deinen Kalender bei ${providers.map((one) => MAIL_OAUTH_LABELS[one]).join(' oder ')} – oder füge in Post ein Postfach hinzu, seine Kalender kommen mit.`
-                : 'Füge in Post ein Postfach hinzu – seine Kalender kommen mit.'}
+              Füge in Post ein Postfach hinzu – seine Kalender kommen mit.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <div className="flex flex-wrap justify-center gap-2">
-              {providers.map((provider) => (
-                <Button
-                  key={provider}
-                  variant="outline"
-                  isDisabled={leaving}
-                  onPress={() => connect(provider)}
-                  size="lg"
-                >
-                  <ProviderLogo provider={provider} />
-                  {MAIL_OAUTH_LABELS[provider]} Kalender verbinden
-                </Button>
-              ))}
-              <LinkButton href={routes.cloudNewMailbox(ui.workspace.id)} variant="ghost" size="lg">
-                <Icon name="add" data-icon="inline-start" />
-                Postfach hinzufügen
-              </LinkButton>
-            </div>
+            <LinkButton href={routes.cloudNewMailbox(ui.workspace.id)} size="lg">
+              <Icon name="add" data-icon="inline-start" />
+              Postfach hinzufügen
+            </LinkButton>
           </EmptyContent>
         </Empty>
       ) : (
@@ -490,7 +296,7 @@ export function CalendarAccounts() {
                 className="flex-nowrap"
               >
                 <ItemMedia>
-                  <ProviderMark signIn={account.signIn} />
+                  <AccountMark />
                 </ItemMedia>
                 <ItemContent className="min-w-0">
                   <ItemTitle className="max-w-full min-w-0">
@@ -509,9 +315,9 @@ export function CalendarAccounts() {
                   </ItemTitle>
                   <ItemDescription
                     className="line-clamp-none truncate"
-                    title={stateLine(account, signIns)}
+                    title={stateLine(account)}
                   >
-                    {stateLine(account, signIns)}
+                    {stateLine(account)}
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
@@ -525,7 +331,7 @@ export function CalendarAccounts() {
             {off.map((mailbox) => (
               <Item key={mailbox.id} role="listitem" size="sm" className="flex-nowrap">
                 <ItemMedia>
-                  <ProviderMark signIn={mailbox.signIn} />
+                  <AccountMark />
                 </ItemMedia>
                 <ItemContent className="min-w-0">
                   <ItemTitle className="max-w-full min-w-0">
@@ -535,7 +341,7 @@ export function CalendarAccounts() {
                     {[
                       mailbox.label ? mailbox.address : null,
                       'Kalender nicht verbunden',
-                      ...alsoOf({ ...mailbox, mailbox: true }, signIns),
+                      'Auch Postfach',
                     ]
                       .filter(Boolean)
                       .join(' | ')}
@@ -545,7 +351,6 @@ export function CalendarAccounts() {
                   <Button
                     variant="outline"
                     isPending={addCalendars.isPending && addCalendars.variables === mailbox.id}
-                    isDisabled={leaving}
                     onPress={() => turnOn(mailbox)}
                   >
                     {addCalendars.isPending && addCalendars.variables === mailbox.id && (
@@ -579,8 +384,8 @@ export function CalendarAccounts() {
           title={`Kalender von ${removing.address} entfernen?`}
           description={
             removing.connection
-              ? `Seine Kalender verschwinden hier. ${keptAt(removing.signIn)}`
-              : `Seine Kalender verschwinden hier, das Postfach bleibt in Post. ${keptAt(removing.signIn)}`
+              ? `Seine Kalender verschwinden hier. ${KEPT_AT}`
+              : `Seine Kalender verschwinden hier, das Postfach bleibt in Post. ${KEPT_AT}`
           }
           confirmLabel="Entfernen"
           confirmIcon="delete"

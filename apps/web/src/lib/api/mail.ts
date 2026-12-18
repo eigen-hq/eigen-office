@@ -7,8 +7,6 @@ import type {
   MailDraft,
   MailInsights,
   MailMessage,
-  MailOAuthResult,
-  MailOAuthStart,
   MailPerson,
   MailPrepared,
   MailRule,
@@ -297,16 +295,6 @@ export function useRenameMailAccount(workspaceId: string) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 }
-
-/**
- * „Mit Microsoft/Google anmelden“: the provider's page to go to (same tab); it comes back to
- * `returnTo` with `?anmeldung=<id>` – `useMailOAuthResult` reads how it ended.
- */
-export const startMailOAuth = (workspaceId: string, input: MailOAuthStart) =>
-  api.post<{ url: string }>(`/workspaces/${workspaceId}/mail/oauth`, input);
-
-export const mailOAuthResult = (id: string) =>
-  api.get<MailOAuthResult>(`/mail/oauth/${encodeURIComponent(id)}`);
 
 /** Removes a mailbox („Entfernen“ in Post) – its calendars, if on, stay in the calendar. */
 export function useDeleteMailAccount(workspaceId: string) {

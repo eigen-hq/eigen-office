@@ -263,7 +263,7 @@ export function MailInbox({
 }) {
   const ui = useSender();
   const noMailbox = useNoMailboxMessage(
-    'Trag dein Postfach ein – Gmail, Outlook, iCloud oder jeden anderen Mail-Server. Mails von Kollegen landen dann im Chat mit ihnen, alle anderen hier.',
+    'Trag dein Postfach ein – Gmail, iCloud oder jeden anderen Mail-Server. Mails von Kollegen landen dann im Chat mit ihnen, alle anderen hier.',
   );
   const [look] = useMailListLook();
   const queryClient = useQueryClient();

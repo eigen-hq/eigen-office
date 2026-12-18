@@ -14,22 +14,17 @@ export const APP_NAMES: Record<AppId, string> = {
 const KEY = 'slider.app';
 /**
  * Pages that belong to no app – the start page, signing in, the account, its settings, usage, the
- * instance, an invitation: they keep the app one came from (or wear
+ * instance: they keep the app one came from (or wear
  * the one they lead to, `appOfTarget`).
  */
 const NEUTRAL = [
   '/',
   '/login',
-  '/registrieren',
-  '/anmelden/:token',
-  '/datenanfrage',
-  '/daten/:token',
   '/w/:workspaceId/einstellungen/*',
   '/konto',
   '/einstellungen',
   '/verbinden',
   '/desktop-anmelden',
-  '/join/:token',
 ];
 
 /**

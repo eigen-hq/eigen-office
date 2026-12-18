@@ -1,4 +1,4 @@
-import type { AuthProviders, LoginIdentity, SignOutResult } from '@slider/shared';
+import type { AuthProviders, SignOutResult } from '@slider/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, onAccountChanged } from '../api-client';
 import { forgetOffline } from '../offline';
@@ -11,14 +11,6 @@ export const useAuthProviders = () =>
     queryKey: workspaceKeys.providers,
     queryFn: () => api.get<AuthProviders>('/auth/providers'),
     staleTime: Infinity,
-  });
-
-// ── Account: connected logins ───────────────────────────────────────────────
-
-export const useIdentities = () =>
-  useQuery({
-    queryKey: workspaceKeys.identities,
-    queryFn: () => api.get<LoginIdentity[]>('/me/identities'),
   });
 
 // ── Account changes in other tabs ───────────────────────────────────────────
