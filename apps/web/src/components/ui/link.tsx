@@ -15,8 +15,10 @@ import { cn } from '@/lib/utils';
  * Aria's Link (`href`: the router's way for an address in the app, `app/AriaRouter.tsx`);
  * `InlineButton` the same look on React Aria's Button – an action, not a way somewhere.
  */
+// Its icons keep the size they are given (`Icon`'s own, 24px unless set) – a link wraps rows,
+// marks and pictures whose size is theirs, not only a glyph beside its words.
 const linkVariants = cva(
-  "has-data-[icon]:inline-flex has-data-[icon]:items-center has-data-[icon]:gap-1 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  'has-data-[icon]:inline-flex has-data-[icon]:items-center has-data-[icon]:gap-1 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
