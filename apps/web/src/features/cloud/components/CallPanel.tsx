@@ -93,7 +93,7 @@ export function CallPanel() {
           <div aria-hidden className="skeleton h-40 rounded-panel" />
         ) : !call ? (
           <div className="m-auto">
-            <Empty className="py-20">
+            <Empty>
               <EmptyHeader>
                 <EmptyTitle role="heading" aria-level={2}>
                   Anruf nicht gefunden

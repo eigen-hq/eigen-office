@@ -253,7 +253,7 @@ export function ShareDialog({
               </InputGroup>
             </TextField>
             {pickerOpen && candidates.length > 0 && (
-              <PopoverInline className="absolute top-full left-0 mt-1 w-full p-1">
+              <PopoverInline className="absolute top-full left-0 mt-1 w-full">
                 <ListBox
                   aria-label="Personen"
                   items={candidates}
@@ -262,10 +262,10 @@ export function ShareDialog({
                     const person = candidates.find((each) => each.id === key);
                     if (person) share(person);
                   }}
-                  className="flex max-h-64 flex-col gap-0.5 p-0"
+                  className="max-h-64"
                 >
                   {(person) => (
-                    <ListBoxItem id={person.id} textValue={person.name} className="h-8 gap-2 px-2">
+                    <ListBoxItem id={person.id} textValue={person.name}>
                       <UserAvatar author={person} size={24} nativeTitle={false} />
                       <span className="min-w-0 flex-1 truncate">
                         <span className="truncate">{person.name}</span>

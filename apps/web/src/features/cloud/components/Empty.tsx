@@ -14,12 +14,12 @@ import {
 /** Marks a page's frame (`CloudPage`): an `Empty` in it stands at the same height on every page. */
 const EMPTY_FRAME = 'data-empty-frame';
 /**
- * How far below the frame's top an `Empty`'s box begins (its picture 80 px lower, the box's own
+ * How far below the frame's top an `Empty`'s box begins (its picture 24 px lower, the box's own
  * room above it) – whatever stands between: tabs, a field, chips, nothing.
  */
-const FRAME_TOP = 116;
-/** The box's own room above the picture (its `Empty`'s `py-20`): it may give that up. */
-const OWN_ROOM = 80;
+const FRAME_TOP = 172;
+/** The box's own room above the picture (shadcn's `Empty`: `p-6`): it may give that up. */
+const OWN_ROOM = 24;
 
 /**
  * The shift that puts the box at `FRAME_TOP` in its page's frame: down where little stands above
@@ -85,7 +85,7 @@ export function Empty({
           : undefined
       }
     >
-      <UiEmpty className="py-20">
+      <UiEmpty>
         <EmptyHeader>
           <EmptyMedia>
             <span className="text-fg-muted">
@@ -106,7 +106,7 @@ export function Empty({
 /** A list that could not be loaded – only shown when there is nothing to show instead. */
 export function LoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <UiEmpty className="py-20">
+    <UiEmpty>
       <EmptyHeader>
         <EmptyTitle role="heading" aria-level={2}>
           Das konnte nicht geladen werden

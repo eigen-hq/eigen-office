@@ -194,14 +194,14 @@ export function DestinationDialog({
                 Keine weiteren Ordner
               </span>
             )}
-            className="-mx-1 flex h-72 flex-col gap-0.5 p-0 outline-none"
+            className="h-72"
           >
             {(row) => (
               <ListBoxItem
                 id={row.id}
                 textValue={row.label}
                 style={row.depth ? { paddingLeft: 8 + row.depth * 16 } : undefined}
-                className="shrink-0 py-1.5 pr-2 pl-2 data-hovered:bg-accent"
+                className="shrink-0"
               >
                 {row.icon}
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
