@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -20,6 +22,7 @@ import {
 } from 'react-aria-components';
 
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { InputGroup, InputGroupAddon } from '@/components/ui/input-group';
 import { Icon } from '@/components/icon';
 
 /*
@@ -118,26 +121,19 @@ function CommandInput({
       data-slot="command-input-wrapper"
       className="p-1 pb-0"
     >
-      {/* shadcn's input-group, its addon at the start */}
-      <div
-        data-slot="input-group"
-        className="relative flex h-8! w-full min-w-0 items-center rounded-lg! border border-input/30 bg-input/30 shadow-none!"
-      >
+      <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!">
         <Input
           {...props}
           data-slot="command-input"
           className={cn(
-            'h-full min-w-0 flex-1 bg-transparent pr-2.5 pl-1.5 text-sm outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 [&::-webkit-search-cancel-button]:hidden',
+            'w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&::-webkit-search-cancel-button]:hidden',
             className,
           )}
         />
-        <div
-          data-slot="input-group-addon"
-          className="order-first flex items-center justify-center pl-2 text-muted-foreground"
-        >
+        <InputGroupAddon>
           {icon ?? <Icon name="search" className="size-4 shrink-0 opacity-50" />}
-        </div>
-      </div>
+        </InputGroupAddon>
+      </InputGroup>
     </TextField>
   );
 }
