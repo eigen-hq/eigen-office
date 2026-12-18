@@ -40,7 +40,7 @@ const OWN_ARROWS = [
   .join(', ');
 
 /**
- * Glass control pill holding a row of controls (`p-1`, `gap-1`), separated by `ToolbarSeparator`.
+ * shadcn's card holding a row of controls (`p-1`, `gap-1`), separated by `ToolbarSeparator`.
  * `role="toolbar"` is React Aria's Toolbar: ← → (↑ ↓ in a `flex-col` one) step through its
  * buttons. Only there: not in a field or a control that steps by itself, not with a modifier
  * (shortcuts), and Tab goes on through every control as before (React Aria's Tab would jump past
@@ -95,18 +95,12 @@ function Toolbar({ role = 'toolbar', className, ref, ...props }: ToolbarProps) {
   );
 }
 
-/** The 1px vertical line between control groups (20px, 2px beside the bar's gap). */
+/** The 1px line between control groups: shadcn's button group separator, as it ships. */
 function ToolbarSeparator({
   className,
   ...props
 }: ComponentPropsWithRef<typeof ButtonGroupSeparator>) {
-  return (
-    <ButtonGroupSeparator
-      data-slot="toolbar-separator"
-      className={cn('mx-0.5 h-5 aria-[orientation=vertical]:self-center', className)}
-      {...props}
-    />
-  );
+  return <ButtonGroupSeparator data-slot="toolbar-separator" className={className} {...props} />;
 }
 
 export { Toolbar, ToolbarSeparator };
