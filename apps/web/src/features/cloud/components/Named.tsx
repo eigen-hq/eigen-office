@@ -4,7 +4,6 @@ import { Icon, type IconName } from '@/components/icon';
 import { NAMED, namedHref, type Named, type NamedKind } from '../lib/named';
 import { FileIcon } from './FileIcon';
 import { InlineButton, Link } from '@/components/ui/link';
-import { cn } from '@/lib/utils';
 
 const NAMED_ICONS: Record<Exclude<NamedKind, 'file'>, IconName> = {
   folder: 'folder',
@@ -20,8 +19,9 @@ export function NamedIcon({ named, size = 20 }: { named: Named; size?: 20 | 32 }
   );
 }
 
+// `Link` and `InlineButton` bring no focus ring of their own.
 const LINK =
-  'rounded-chip decoration-fg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
+  'rounded-chip focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
 
 /**
  * A run of an answer's text, what it names as links: `onOpen` decides where (Cloud: a file's
@@ -48,7 +48,7 @@ export function WithNamed({
           key={match.index}
           variant="inline"
           onPress={() => onOpen(named)}
-          className={cn('font-medium', LINK)}
+          className={LINK}
         >
           {named.name}
         </InlineButton>
@@ -57,7 +57,7 @@ export function WithNamed({
           key={match.index}
           variant="inline"
           href={namedHref(workspaceId, named)}
-          className={cn('font-medium', LINK)}
+          className={LINK}
         >
           {named.name}
         </Link>
