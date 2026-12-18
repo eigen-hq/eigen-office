@@ -216,7 +216,7 @@ function RecorderBody({
         />
       )}
       {state.status === 'requesting' ? requestingLabel(kind, source) : 'Aufnahme starten'}
-      {state.status !== 'requesting' && <Kbd className="-mr-1">Leertaste</Kbd>}
+      {state.status !== 'requesting' && <Kbd>Leertaste</Kbd>}
     </Button>
   );
 
