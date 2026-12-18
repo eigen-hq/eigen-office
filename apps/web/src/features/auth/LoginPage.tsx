@@ -92,7 +92,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             </p>
           </div>
           {providers.isPending || managedLogin ? (
-            <Spinner className="size-6 text-fg-subtle" />
+            <Spinner />
           ) : providers.isError ? (
             <p className="text-sm text-danger">{providers.error.message}</p>
           ) : (
@@ -100,7 +100,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           )}
         </section>
         {adding ? (
-          <Link href={returnTo} variant="inline" className="self-center text-sm">
+          <Link href={returnTo} variant="inline" size="sm" className="self-center">
             Abbrechen
           </Link>
         ) : (

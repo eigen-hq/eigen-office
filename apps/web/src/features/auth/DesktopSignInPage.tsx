@@ -111,12 +111,7 @@ export function Component() {
         } ${ONLY_FROM_THE_APP}`}
       >
         <div className="flex w-full flex-col gap-3">
-          <Button
-            size="lg"
-            isPending={busy}
-            onPress={() => void confirm()}
-            className="shadow-glow w-full"
-          >
+          <Button size="lg" isPending={busy} onPress={() => void confirm()} className="w-full">
             {busy && <Spinner data-icon="inline-start" />}
             {add ? 'Dieses Konto hinzufügen' : 'In der App anmelden'}
           </Button>
@@ -124,11 +119,11 @@ export function Component() {
           page load (a plain `<a>`, not the router's way). */}
           <a
             href={routes.addAccount(`${window.location.pathname}${window.location.search}`)}
-            className={linkVariants({ variant: 'inline', className: 'self-center text-sm' })}
+            className={linkVariants({ variant: 'inline', size: 'sm', className: 'self-center' })}
           >
             Anderes Konto verwenden
           </a>
-          {error && <FieldError className="text-xs">{error}</FieldError>}
+          {error && <FieldError>{error}</FieldError>}
         </div>
       </CenteredCard>
     </CenteredLayout>

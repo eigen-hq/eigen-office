@@ -95,7 +95,7 @@ export function EmailSignIn({
 
   if (sent) {
     return (
-      <div className="flex w-full animate-pop-in flex-col gap-3">
+      <div className="flex w-full flex-col gap-3">
         <Alert variant="success">
           <Icon name="checkCircle" />
           <AlertTitle>Schau in dein Postfach</AlertTitle>
@@ -141,7 +141,7 @@ export function EmailSignIn({
             Andere Adresse
           </Button>
         </div>
-        {error && <FieldError className="text-xs">{error}</FieldError>}
+        {error && <FieldError>{error}</FieldError>}
       </div>
     );
   }
@@ -149,7 +149,7 @@ export function EmailSignIn({
   if (!open) {
     return (
       <Button variant="ghost" onPress={() => setOpen(true)} className="mx-auto">
-        <Icon name="key" size={16} />
+        <Icon name="key" data-icon="inline-start" />
         Mit Firmen-Login anmelden
       </Button>
     );
@@ -192,10 +192,7 @@ export function EmailSignIn({
     );
   }
   return (
-    <form
-      onSubmit={submit}
-      className="flex animate-pop-in flex-col gap-3 rounded-panel p-3 text-left glass-control"
-    >
+    <form onSubmit={submit} className="flex flex-col gap-3 text-left">
       {field}
       <div className="flex items-center gap-2">
         <Button

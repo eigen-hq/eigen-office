@@ -45,21 +45,13 @@ export function ConfirmLinkCard({
     <CenteredLayout docTitle={docTitle}>
       <CenteredCard icon={icon} title={title} message={message}>
         <div className="flex w-full flex-col gap-3">
-          <Button
-            size="lg"
-            isPending={busy}
-            onPress={() => void run()}
-            className="shadow-glow w-full"
-          >
+          <Button size="lg" isPending={busy} onPress={() => void run()} className="w-full">
             {busy && <Spinner data-icon="inline-start" />}
             {label}
           </Button>
           {error && (
-            <FieldError className="text-xs">
-              {error}{' '}
-              <Link href={routes.login()} className="text-fg-muted">
-                Zur Anmeldung
-              </Link>
+            <FieldError>
+              {error} <Link href={routes.login()}>Zur Anmeldung</Link>
             </FieldError>
           )}
         </div>

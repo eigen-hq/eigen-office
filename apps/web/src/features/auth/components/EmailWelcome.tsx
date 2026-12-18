@@ -59,11 +59,15 @@ export function EmailWelcome({ redirectTo }: { redirectTo: string }) {
               isPending={passkey.isPending}
               isDisabled={passkey.isSuccess}
               onPress={() => passkey.mutate()}
-              className="w-full gap-2.5"
+              className="w-full"
             >
               {passkey.isPending && <Spinner data-icon="inline-start" />}
               {!passkey.isPending &&
-                (passkey.isSuccess ? <Icon name="check" size={18} /> : <PasskeyMark size={18} />)}
+                (passkey.isSuccess ? (
+                  <Icon name="check" data-icon="inline-start" />
+                ) : (
+                  <PasskeyMark size={18} />
+                ))}
               {passkey.isSuccess ? 'Passkey angelegt' : 'Passkey anlegen'}
             </Button>
           )}
@@ -79,7 +83,7 @@ export function EmailWelcome({ redirectTo }: { redirectTo: string }) {
           <Button variant="ghost" onPress={() => loadPage(redirectTo)} className="mx-auto">
             Später
           </Button>
-          {error && <FieldError className="text-xs">{error}</FieldError>}
+          {error && <FieldError>{error}</FieldError>}
         </form>
       </CenteredCard>
     </CenteredLayout>

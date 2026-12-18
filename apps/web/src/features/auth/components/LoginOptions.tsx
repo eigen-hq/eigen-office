@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { AuthProviders, LoginProvider } from '@slider/shared';
 import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
@@ -83,11 +82,11 @@ export function LoginOptions({ config, returnTo }: { config: AuthProviders; retu
       {hasButtons && (config.emailLogin || passkeys) && (
         <p className="flex items-center gap-3 text-xs text-muted-foreground my-1">
           <span aria-hidden className="contents">
-            <Separator elementType="span" className="h-px w-auto flex-1" />
+            <Separator elementType="span" className="flex-1" />
           </span>
           oder
           <span aria-hidden className="contents">
-            <Separator elementType="span" className="h-px w-auto flex-1" />
+            <Separator elementType="span" className="flex-1" />
           </span>
         </p>
       )}
@@ -123,8 +122,7 @@ function ProviderButton({
         const login = `${provider.loginUrl}${provider.loginUrl.includes('?') ? '&' : '?'}intent=login`;
         window.location.assign(providerLoginUrl(login, returnTo));
       }}
-      // The only way in glows softly, like the button in Slider's mails.
-      className={cn('gap-2.5', primary ? 'w-full shadow-glow' : BESIDE)}
+      className={primary ? 'w-full' : BESIDE}
     >
       {leaving && <Spinner data-icon="inline-start" />}
       {!leaving &&
@@ -133,7 +131,7 @@ function ProviderButton({
         ) : provider.id === 'google' ? (
           <GoogleMark size={16} />
         ) : (
-          <Icon name="key" size={18} />
+          <Icon name="key" data-icon="inline-start" />
         ))}
       {primary ? provider.label : providerName(provider.label)}
     </Button>
@@ -159,13 +157,13 @@ function PasskeyButton({ returnTo }: { returnTo: string }) {
             setBusy(false);
           }
         }}
-        className="w-full gap-2.5"
+        className="w-full"
       >
         {busy && <Spinner data-icon="inline-start" />}
         {!busy && <PasskeyMark size={18} />}
         Mit Passkey anmelden
       </Button>
-      {error && <FieldError className="text-xs text-left">{error}</FieldError>}
+      {error && <FieldError className="text-left">{error}</FieldError>}
     </div>
   );
 }
