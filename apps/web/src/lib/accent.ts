@@ -33,10 +33,6 @@ const RING: Record<AuthorColor, string> = {
 /** CSS colour for a reviewer's pins, lines and drawings (BER-99). */
 export const accentColor = (color: AuthorColor): string => ACCENT[color];
 
-/** Translucent variant of a reviewer accent (glows, fills). */
-export const accentAlpha = (color: AuthorColor, percent: number): string =>
-  `color-mix(in srgb, ${ACCENT[color]} ${percent}%, transparent)`;
-
 /** Softer pastel used for avatar rings and presence. */
 export const ringColor = (color: AuthorColor): string => RING[color];
 

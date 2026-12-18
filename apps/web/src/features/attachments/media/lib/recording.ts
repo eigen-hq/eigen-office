@@ -101,8 +101,3 @@ export const canRecord = () =>
 /** Whether this browser can share a screen (not on phones and tablets). */
 export const canShareScreen = () =>
   typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia;
-
-export const MEDIA_LABELS: Record<MediaKind, { noun: string; short: string }> = {
-  audio: { noun: 'Sprachkommentar', short: 'Audio' },
-  video: { noun: 'Videokommentar', short: 'Video' },
-};

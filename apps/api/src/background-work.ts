@@ -56,13 +56,3 @@ export function runInBackground(
   if (deps.background) deps.background.run(work);
   else void work().catch(() => {});
 }
-
-/** {@link BackgroundWork.later} on the server's background work – untracked without one. */
-export function runLater(
-  deps: Pick<AppDeps, 'background'>,
-  ms: number,
-  work: () => Promise<void>,
-): void {
-  if (deps.background) deps.background.later(ms, work);
-  else setTimeout(() => void work().catch(() => {}), ms).unref();
-}

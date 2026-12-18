@@ -79,15 +79,6 @@ export function setCallHere(key: string, lines: string | null): void {
   for (const changed of changes) changed();
 }
 
-/** This window's own lines – what its page says it shows, whatever window has the focus. */
-export const ownCallHere = (): string => own();
-
-/** Hears every change of this window's lines; returns the undo. */
-export function onCallHere(changed: () => void): () => void {
-  changes.add(changed);
-  return () => changes.delete(changed);
-}
-
 /** What the person has in front of them: this window's lines – or, focused since, another's. */
 export function callHere(): string {
   if (!focused && elsewhere && elsewhere.at > focusedAt) return elsewhere.lines;

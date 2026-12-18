@@ -19,13 +19,6 @@ const writesField = (event: KeyboardEvent): boolean =>
   !inOverlay(event.target);
 
 /**
- * Whether `event` goes into a search field open now (`useTypeIntoField`): not the editor's then –
- * a picked text box is not typed in. Asked by the editor's own keys, whichever listener runs first.
- */
-export const typedIntoField = (event: KeyboardEvent): boolean =>
-  writesField(event) && [...fields].some((field) => field.current !== null);
-
-/**
  * While `active`, typing with the focus outside a field writes `fieldRef`'s search: the key goes on
  * into the field, the caret at its end; the viewer's letter shortcuts and the editor skip it.
  * Space and ⌘ keys stay the editor's. `before` sees each key first – `true`: it took it.

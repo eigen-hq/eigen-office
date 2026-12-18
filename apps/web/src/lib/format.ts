@@ -12,9 +12,6 @@ const longDate = new Intl.DateTimeFormat('de-DE', {
 });
 const dateTime = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
-/** "3. Okt." – a day without the year (PowerPoint comments show their original date). */
-export const formatShortDate = (iso: string): string => shortDate.format(new Date(iso));
-
 export function formatRelativeTime(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
   const diff = now.getTime() - date.getTime();

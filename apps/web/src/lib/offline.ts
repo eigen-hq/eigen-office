@@ -1,32 +1,4 @@
-import { useSyncExternalStore } from 'react';
 import { dropPush } from './push';
-
-/*
- * Offline (`public/sw.js`): the service worker keeps what was open once – the app and the files it
- * loaded – so it opens again without a connection. Only in
- * builds: under Vite's dev server (`import.meta.hot`) it would stand in the way of its reloads.
- * Not `import.meta.env.PROD`: a build made with `NODE_ENV=development` (the e2e bundle) has it off.
- */
-
-const watchOnline = (change: () => void) => {
-  window.addEventListener('online', change);
-  window.addEventListener('offline', change);
-  return () => {
-    window.removeEventListener('online', change);
-    window.removeEventListener('offline', change);
-  };
-};
-
-/** Whether the browser has a connection (it may still not reach the server). */
-export const useOnline = (): boolean =>
-  useSyncExternalStore(
-    watchOnline,
-    () => navigator.onLine,
-    () => true,
-  );
-
-/** Without a connection: what needs the server at once (the AI, photos, uploads) waits. */
-export const OFFLINE_HINT = 'Geht erst wieder mit Verbindung.';
 
 /** Registers the service worker once the page is loaded (it is not needed for the first view). */
 export function installOffline(): void {
