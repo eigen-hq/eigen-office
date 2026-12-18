@@ -333,6 +333,7 @@ export function PaletteBody({
                   </span>
                   {/* ↵ on the row it runs: the one picked, else the first. */}
                   <Kbd
+                    always
                     className={cn(
                       'hidden group-data-focused/command-item:inline-flex',
                       first && '[[role=listbox]:not(:has([data-focused]))_&]:inline-flex',
@@ -353,10 +354,10 @@ export function PaletteBody({
           {keyHints && (
             <>
               <span className="flex items-center gap-1.5">
-                <Kbd>↑↓</Kbd> wählen
+                <Kbd always>↑↓</Kbd> wählen
               </span>
               <span className="flex items-center gap-1.5">
-                <Kbd>
+                <Kbd always>
                   <ReturnKey />
                 </Kbd>{' '}
                 {pick}

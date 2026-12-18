@@ -664,11 +664,10 @@ export function MailCompose() {
           <Button
             type="submit"
             title={`Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
-            className={cn('group')}
           >
             <Icon name="send" data-icon="inline-start" />
             Senden
-            <Kbd className="-mr-1 hidden text-on-primary/55 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-primary)_15%,transparent)] group-hover:inline-flex max-sm:hidden max-sm:group-hover:hidden">
+            <Kbd className="-mr-1 text-on-primary/55 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-primary)_15%,transparent)] max-sm:hidden max-sm:in-data-hovered:hidden">
               {isApplePlatform() ? '⌘' : 'Strg'}
               <ReturnKey />
             </Kbd>

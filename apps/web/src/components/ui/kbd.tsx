@@ -3,16 +3,24 @@ import { useKeyHints } from '@/lib/preferences/key-hints';
 import { Keyboard as KbdPrimitive } from 'react-aria-components';
 
 /**
- * A shortcut hint, e.g. "⌘F" in the search field. Nothing while the hints are turned off
- * (`/einstellungen` → Darstellung); where a word goes with it, its caller hides that too.
+ * A shortcut hint, e.g. "⌘F" in the search field. Shown only while the control it sits in is
+ * hovered (React Aria's `data-hovered` on a button, a field's group, a row – the user,
+ * 2026-12-18: „keyboard shortcut soll nur on hover angezeigt werden. also ganz allgemein“);
+ * `always` for a legend in an open panel (the palette's foot). Nothing while the hints are
+ * turned off (`/einstellungen` → Darstellung); where a word goes with it, its caller hides that too.
  */
-function Kbd({ className, ...props }: React.ComponentProps<'kbd'>) {
+function Kbd({
+  className,
+  always = false,
+  ...props
+}: React.ComponentProps<'kbd'> & { always?: boolean }) {
   if (!useKeyHints()) return null;
   return (
     <KbdPrimitive
       data-slot="kbd"
       className={cn(
-        "pointer-events-none inline-flex h-5 w-fit min-w-5 items-center justify-center gap-1 rounded-sm bg-muted px-1 font-sans text-xs font-medium text-muted-foreground select-none in-data-[slot=tooltip-content]:bg-background/20 in-data-[slot=tooltip-content]:text-background dark:in-data-[slot=tooltip-content]:bg-background/10 [&_svg:not([class*='size-'])]:size-3",
+        always ? 'inline-flex' : 'hidden in-data-hovered:inline-flex',
+        "pointer-events-none h-5 w-fit min-w-5 items-center justify-center gap-1 rounded-sm bg-muted px-1 font-sans text-xs font-medium text-muted-foreground select-none in-data-[slot=tooltip-content]:bg-background/20 in-data-[slot=tooltip-content]:text-background dark:in-data-[slot=tooltip-content]:bg-background/10 [&_svg:not([class*='size-'])]:size-3",
         className,
       )}
       {...props}

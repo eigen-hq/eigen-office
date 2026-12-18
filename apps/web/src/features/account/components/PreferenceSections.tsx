@@ -132,7 +132,7 @@ export function PageAlignChoice() {
   );
 }
 
-/** „⇧⌘F“ and the like beside a field or a button (`Kbd`): shown unless turned off here. */
+/** „⇧⌘F“ and the like in a field or a button while hovered (`Kbd`): shown unless turned off here. */
 export function KeyHintsChoice() {
   const switchId = useId();
   const on = useKeyHints();
@@ -141,7 +141,7 @@ export function KeyHintsChoice() {
       <FieldContent>
         <FieldLabel htmlFor={switchId}>Tastaturkürzel anzeigen</FieldLabel>
         <FieldDescription id={`${switchId}-description`}>
-          Hinweise wie ⌘F oder ⇧⌘F neben Feldern und Knöpfen – in diesem Browser
+          Hinweise wie ⌘F oder ⇧⌘F, wenn man über Felder und Knöpfe fährt – in diesem Browser
         </FieldDescription>
       </FieldContent>
       <Switch

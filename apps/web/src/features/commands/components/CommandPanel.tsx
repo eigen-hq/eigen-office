@@ -574,7 +574,7 @@ function CommandBody({
           mayOrder &&
           keyHints && (
             <span className="flex items-center gap-1.5">
-              <Kbd>
+              <Kbd always>
                 {isApplePlatform() ? '⌘' : 'Strg'} <ReturnKey />
               </Kbd>{' '}
               an die KI
