@@ -35,10 +35,10 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
         <img
           src={url}
           alt={node.name}
-          className="checkerboard max-h-[60vh] max-w-full rounded-thumb object-contain shadow-float"
+          className="checkerboard max-h-[60vh] max-w-full rounded-sm object-contain shadow-float"
         />
       ) : kind === 'video' ? (
-        <video src={url} controls playsInline className="max-h-[60vh] max-w-full rounded-panel" />
+        <video src={url} controls playsInline className="max-h-[60vh] max-w-full rounded-xl" />
       ) : kind === 'audio' ? (
         <audio src={url} controls className="w-full max-w-md" />
       ) : (
@@ -82,7 +82,7 @@ function Row({
             alt=""
             loading="lazy"
             onError={() => setFailed(true)}
-            className="size-5 shrink-0 rounded-mark object-cover"
+            className="size-5 shrink-0 rounded-sm object-cover"
           />
         ) : (
           <FileIcon kind={node.kind} type={node.fileType} size={20} />
@@ -132,7 +132,7 @@ export function Component() {
   return (
     <div className="dot-grid flex min-h-full flex-col">
       <title>{data ? `${data.root.name} | Cloud` : 'Cloud'}</title>
-      <header className="flex h-[60px] shrink-0 items-center justify-between px-4">
+      <header className="flex h-15 shrink-0 items-center justify-between px-4">
         <AppLogo app="cloud" />
         {data && (
           <p className="text-body text-fg-subtle max-sm:hidden">
@@ -141,9 +141,9 @@ export function Component() {
           </p>
         )}
       </header>
-      <main className="mx-auto flex w-full max-w-[880px] flex-1 flex-col px-4 pt-6 pb-16">
+      <main className="mx-auto flex w-full max-w-220 flex-1 flex-col px-4 pt-6 pb-16">
         {shared.isPending ? (
-          <div aria-hidden className="skeleton h-64 rounded-panel" />
+          <div aria-hidden className="skeleton h-64 rounded-xl" />
         ) : shared.isError || !data ? (
           <div className="m-auto flex max-w-sm flex-col items-center gap-3 text-center">
             <Icon name="linkOff" size={32} className="text-fg-subtle" />

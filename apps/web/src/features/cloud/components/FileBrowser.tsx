@@ -545,7 +545,7 @@ const AGENT_STILL = {
 function AgentsAt({ node }: { node: CloudNode }) {
   const workspaceId = useCloud().workspace.id;
   const link =
-    'relative z-(--z-raised) flex shrink-0 rounded-control-sm outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'relative z-(--z-raised) flex shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus';
   return (node.agents ?? []).slice(0, 3).map((agent) => {
     const label = `Agent „${agent.title}“ arbeitet daran`;
     return (
@@ -580,14 +580,14 @@ function AgentsBar({ node }: { node: CloudNode }) {
   const label = agents.length === 1 ? `Agent „${first.title}“ arbeitet daran` : `${words} daran`;
   const focus = 'outline-none focus-visible:ring-2 focus-visible:ring-white';
   return (
-    <span className="absolute inset-x-1.5 bottom-1.5 z-(--z-raised) flex items-center gap-1 rounded-control bg-scrim p-1 text-white backdrop-blur-sm">
+    <span className="absolute inset-x-1.5 bottom-1.5 z-(--z-raised) flex items-center gap-1 rounded-lg bg-scrim p-1 text-white backdrop-blur-sm">
       {/* The agent takes the bar's width: the way to the work copy stands at its right end. */}
       <TooltipTrigger decorative className="flex min-w-0 flex-1">
         <Link
           to={routes.cloudAgent(workspaceId, first.id)}
           aria-label={`${label} | Agent öffnen`}
           {...AGENT_STILL}
-          className={cn('flex w-full min-w-0 items-center gap-2 rounded-control-sm', focus)}
+          className={cn('flex w-full min-w-0 items-center gap-2 rounded-md', focus)}
         >
           <span className="flex shrink-0">
             {agents.map((agent) => (
@@ -757,10 +757,10 @@ function FileRow({
         'grid gap-x-3',
         ROW_GRID[mode],
         // No mark: the name where the head's words are (`PLAIN_ROW_INSET`).
-        plain && 'pl-2.5!',
+        plain && PLAIN_ROW_INSET,
         // With more to say (a note's start, a found line) two of the bar's rows and the 4px
         // between: name and columns in the first, the rest under the name in the second.
-        more && 'h-[4.25rem]! grid-rows-[2rem_2rem] gap-y-1',
+        more && 'h-17 grid-rows-2 gap-y-1',
         selected && (alone ? highlightedRowClass : selectedRowClass),
         'data-drop-target:bg-selected data-drop-target:ring-1 data-drop-target:ring-focus',
       )}
@@ -775,12 +775,11 @@ function FileRow({
         <NodeName node={node} className="text-sm text-fg" />
       </div>
       {more && (
-        // Right under the name, where it starts (after its mark's 24 and the 12 after it): 4px up
-        // into the second row, its two lines then end 8px over the row's foot – one line or two,
-        // always there.
+        // Right under the name, where it starts (after its mark's 24 and the 12 after it), in the
+        // second row – one line or two, always there.
         <span
           className={cn(
-            'col-span-full row-start-2 -mt-1 flex min-w-0 items-start gap-2 self-start',
+            'col-span-full row-start-2 flex min-w-0 items-start gap-2 self-start',
             !plain && 'pl-9',
           )}
         >
@@ -945,7 +944,7 @@ function FolderBack({
       <span
         data-folder-back
         className={cn(
-          'absolute inset-0 rounded-panel',
+          'absolute inset-0 rounded-xl',
           tint ? 'bg-(--folder)' : 'bg-surface-2 inset-ring inset-ring-hairline',
         )}
       />
@@ -1057,12 +1056,12 @@ function FileTile({
       </div>
       <ItemControls
         node={node}
-        className="relative -mr-1.5 shrink-0 opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100"
+        className="relative shrink-0 opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[aria-expanded=true]]:opacity-100 pointer-coarse:opacity-100"
       />
     </div>
   );
   const frame = cn(
-    'rounded-panel group-data-focus-visible:ring-2 group-data-focus-visible:ring-focus',
+    'rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-focus',
     selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
     'group-data-drop-target:bg-selected group-data-drop-target:ring-2 group-data-drop-target:ring-focus!',
   );
@@ -1122,7 +1121,7 @@ function FileTile({
         )}
         <AgentsBar node={node} />
       </div>
-      {caption('px-0.5')}
+      {caption('')}
       {menu}
     </GridListItem>
   );
@@ -1164,8 +1163,10 @@ function AreaFolder({
   if (view === 'list') {
     return (
       <GridListItem {...props} className={cn(pageRowClass, 'grid gap-x-3', ROW_GRID[mode])}>
-        <div className="flex max-w-full min-w-0 items-center gap-2.5 justify-self-start">
-          <TintedFolderGlyph tint={tint} />
+        <div className="flex max-w-full min-w-0 items-center gap-3 justify-self-start">
+          <span className={rowMarkClass}>
+            <TintedFolderGlyph tint={tint} />
+          </span>
           {name('text-sm text-fg')}
         </div>
         <span className="flex shrink-0 items-center gap-1.5">{lock}</span>
@@ -1194,7 +1195,7 @@ function AreaFolder({
         <span className="text-body font-medium">&nbsp;</span>
         <span className="text-xs">&nbsp;</span>
       </span>
-      <div className="absolute inset-0 isolate flex flex-col justify-end rounded-panel group-data-focus-visible:ring-2 group-data-focus-visible:ring-focus">
+      <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-focus">
         <FolderBack peek={[]} tint={tint} over={false} />
         <div className="flex min-w-0 flex-col gap-0.5 pr-2 pb-3 pl-3.5">
           <span className="flex min-w-0 items-center gap-1.5">
@@ -1215,7 +1216,7 @@ function AreaFolder({
 /** Tiles side by side on every page – files, notes, agents, to-dos, drafts, people: one size. */
 export const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-x-4 gap-y-6';
 /** A card among them (agent, to-do, draft): as tall as a file's tile with its name, ~215px wide. */
-export const TILE_CARD_HEIGHT = 'h-[176px]';
+export const TILE_CARD_HEIGHT = 'h-44';
 /** Over tiles a row left free, as high as the rows' header (`ListHeader`): the head breathes. */
 export const TILES_HEAD_ROOM = 'pt-9';
 
@@ -1304,8 +1305,8 @@ export function FileBrowserSkeleton({
       <div aria-hidden className={cn(TILE_GRID, headed && TILES_HEAD_ROOM)}>
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} className="flex flex-col gap-2.5">
-            <div className="skeleton aspect-[5/3] rounded-panel" />
-            <div className="skeleton h-4 w-2/3 rounded-mark" />
+            <div className="skeleton aspect-[5/3] rounded-xl" />
+            <div className="skeleton h-4 w-2/3 rounded-sm" />
           </div>
         ))}
       </div>
@@ -1314,10 +1315,12 @@ export function FileBrowserSkeleton({
   return (
     <div aria-hidden className={cn(pageRowsClass, headed && TILES_HEAD_ROOM)}>
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex h-8 items-center gap-2.5 px-3">
-          <div className="skeleton size-5 rounded-mark" />
+        <div key={index} className={cn(pageRowClass, 'flex gap-3')}>
+          <span className={rowMarkClass}>
+            <span className="skeleton size-5 rounded-sm" />
+          </span>
           <div
-            className="skeleton h-4 rounded-mark"
+            className="skeleton h-4 rounded-sm"
             style={{ width: `${28 + ((index * 17) % 30)}%` }}
           />
         </div>

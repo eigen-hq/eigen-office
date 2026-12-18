@@ -21,7 +21,7 @@ export function NamedIcon({ named, size = 20 }: { named: Named; size?: 20 | 32 }
 
 // `Link` and `InlineButton` bring no focus ring of their own.
 const LINK =
-  'rounded-chip focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
+  'rounded-md focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
 
 /**
  * A run of an answer's text, what it names as links: `onOpen` decides where (Cloud: a file's

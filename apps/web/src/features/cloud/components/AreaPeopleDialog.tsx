@@ -65,7 +65,7 @@ export function AreaPeopleDialog({
       }}
       size="lg"
     >
-      <DialogHeader className="pr-8">
+      <DialogHeader>
         <DialogTitle>{`Personen in „${area.name}“`}</DialogTitle>
         <DialogDescription>
           {area.visibility === 'members'
@@ -86,12 +86,12 @@ export function AreaPeopleDialog({
             onChange={(event) => setQuery(event.target.value)}
           />
         </InputGroup>
-        <ul className="-mx-1 flex h-80 flex-col gap-0.5 overflow-y-auto">
+        <ul className="flex h-80 flex-col gap-0.5 overflow-y-auto">
           {people.isPending
             ? [0, 1, 2].map((row) => (
                 <li key={row} className="flex min-h-12 items-center gap-3 px-2">
                   <span className="skeleton size-8 rounded-full" />
-                  <span className="skeleton block h-4 w-40 rounded-mark" />
+                  <span className="skeleton block h-4 w-40 rounded-sm" />
                 </li>
               ))
             : shown.length === 0 && (
@@ -109,7 +109,7 @@ export function AreaPeopleDialog({
               <li
                 key={person.id}
                 className={cn(
-                  'flex min-h-12 items-center gap-3 rounded-control-sm px-2',
+                  'flex min-h-12 items-center gap-3 rounded-lg px-2',
                   inArea ? 'bg-surface-1' : '',
                 )}
               >

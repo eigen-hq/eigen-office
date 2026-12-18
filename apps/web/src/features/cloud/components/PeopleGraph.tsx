@@ -217,7 +217,7 @@ export function PeopleGraph({
     // As tall as the page has room: the net scrolls and zooms in itself, the page stays put.
     // Free on the page's ground as „Ordner“'s tree, no box around it (the user, 2026-11-23:
     // „Order ist so frei und personen mit box. Personen sollen auch frei sein.“).
-    <div className="relative min-h-[320px] flex-1">
+    <div className="relative min-h-80 flex-1">
       <div
         ref={frame}
         role="group"
@@ -362,7 +362,7 @@ export function PeopleGraph({
                     onPointerLeave={() => setOverArea(null)}
                     style={{ transform: `translate(-50%, -100%) scale(${label})` }}
                     className={cn(
-                      'flex h-7 max-w-[180px] origin-bottom cursor-pointer items-center gap-1.5 rounded-full px-2 text-fg-muted outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                      'flex h-7 max-w-45 origin-bottom cursor-pointer items-center gap-1.5 rounded-full px-2 text-fg-muted outline-none focus-visible:ring-2 focus-visible:ring-focus',
                       picked === area.id && 'bg-glass-hover text-fg',
                       someLit && lit !== area.id && words === '' && !overPerson && 'opacity-60',
                     )}
@@ -384,7 +384,7 @@ export function PeopleGraph({
       {pointed && pointedMember && !dragging && (
         <div
           aria-hidden
-          className="glass pointer-events-none absolute top-0 left-0 z-(--z-raised) flex max-w-64 flex-col gap-0.5 rounded-control px-3 py-2"
+          className="glass pointer-events-none absolute top-0 left-0 z-(--z-raised) flex max-w-64 flex-col gap-0.5 rounded-lg px-3 py-2"
           style={{
             transform: `translate(${pointed.x * camera.k + camera.x}px, ${
               pointed.y * camera.k + camera.y - (DOT / 2) * camera.k - 8
@@ -417,7 +417,7 @@ export function PeopleGraph({
               <span className="flex min-w-0 items-center gap-1.5">
                 <Link
                   to={areaTo(pickedArea)}
-                  className="truncate rounded-mark text-body font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="truncate rounded-sm text-body font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   {pickedArea.name}
                 </Link>

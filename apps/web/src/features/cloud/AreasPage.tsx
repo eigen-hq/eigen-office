@@ -106,7 +106,8 @@ function AreaCard({
     // Its name's link covers the card: the card shows where the keys are.
     <Card className="group relative w-60 max-sm:w-full has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
       <CardContent className="flex flex-col gap-3">
-        <div className="flex items-start gap-3">
+        {/* Mark, name and menu on one middle line. */}
+        <div className="flex items-center gap-3">
           <AreaMark area={area} size="lg" />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex min-w-0 items-center gap-2">
@@ -137,7 +138,7 @@ function AreaCard({
             </span>
           </div>
           {actions.length > 0 && (
-            <span className="relative z-(--z-raised) -mt-1 -mr-2">
+            <span className="relative z-(--z-raised) flex shrink-0">
               <ActionMenu label={`Aktionen für den Bereich ${area.name}`} actions={actions} />
             </span>
           )}
@@ -399,7 +400,7 @@ export function Component() {
           {!ui.home ? (
             <div aria-hidden className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
               {[0, 1, 2].map((card) => (
-                <div key={card} className="skeleton h-56 rounded-panel" />
+                <div key={card} className="skeleton h-56 rounded-xl" />
               ))}
             </div>
           ) : !shows ? (

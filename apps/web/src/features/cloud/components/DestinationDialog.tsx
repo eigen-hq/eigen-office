@@ -149,7 +149,7 @@ export function DestinationDialog({
       }}
       size="md"
     >
-      <DialogHeader className="pr-8">
+      <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
       </DialogHeader>
       <div className="flex flex-col gap-2">
@@ -168,10 +168,10 @@ export function DestinationDialog({
           )}
         </div>
         {step.at !== 'top' && listing.isPending ? (
-          <div aria-busy className="-mx-1 flex h-72 flex-col gap-0.5">
+          <div aria-busy className="flex h-72 flex-col gap-0.5">
             {[0, 1, 2].map((row) => (
               <span key={row} className="px-2 py-2.5">
-                <span className="skeleton block h-4 w-40 rounded-mark" />
+                <span className="skeleton block h-4 w-40 rounded-sm" />
               </span>
             ))}
           </div>

@@ -171,7 +171,7 @@ export function ShareDialog({
       }}
       size="lg"
     >
-      <DialogHeader className="pr-8">
+      <DialogHeader>
         <DialogTitle>{`„${node.name}“ teilen`}</DialogTitle>
         {subtitle && <DialogDescription>{subtitle}</DialogDescription>}
       </DialogHeader>
@@ -328,7 +328,7 @@ export function ShareDialog({
           <section aria-label="Link" className="flex flex-col gap-3 border-t border-hairline pt-4">
             {/* Not known yet is not „no link“: nothing to create before it is. */}
             {detail.isPending ? (
-              <div aria-hidden className="skeleton h-8 rounded-chip" />
+              <div aria-hidden className="skeleton h-8 rounded-lg" />
             ) : detail.isLoadingError ? (
               <p className="flex min-h-8 items-center justify-between gap-3 text-body text-fg-muted">
                 <span className="min-w-0">{detail.error.message}</span>
@@ -343,7 +343,7 @@ export function ShareDialog({
               </p>
             ) : (
               <div className="flex items-center gap-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 text-fg-muted">
                   <Icon name={link ? 'public' : 'lock'} size={18} />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col">
