@@ -27,9 +27,7 @@ const linkVariants = cva(
         // Secondary ways out („Zu den Projekten“).
         underline: 'text-fg-muted underline underline-offset-4',
         // A link inside running text.
-        inline: 'text-fg underline underline-offset-2 hover:opacity-80',
-        // A web address in a comment.
-        mention: 'text-mention underline underline-offset-2',
+        inline: 'text-fg underline underline-offset-2',
       },
       size: {
         inherit: '',
