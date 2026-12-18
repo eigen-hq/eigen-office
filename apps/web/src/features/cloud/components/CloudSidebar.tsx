@@ -269,7 +269,7 @@ function NavRowBody({
   return (
     <BarRow drop={drop} title={label}>
       <TreeLink className={barLinkClass} aria-label={folded ? label : undefined}>
-        <Icon name={icon} size={18} />
+        <Icon name={icon} size={16} />
         <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
         <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
       </TreeLink>
@@ -317,7 +317,7 @@ function PinRow({ pin }: { pin: CloudPin }) {
         <TreeLink className={barLinkClass} aria-label={folded ? pin.name : undefined}>
           <Icon
             name="folder"
-            size={18}
+            size={16}
             style={pin.color ? { color: areaColor(pin.color) } : undefined}
           />
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{pin.name}</span>
@@ -474,7 +474,7 @@ function AreaRow({
           {area.visibility === 'members' && (
             <Icon
               name="lock"
-              size={12}
+              size={16}
               className={cn('text-fg-faint', folded && foldedHide)}
               label="Nur für seine Personen"
             />
@@ -490,7 +490,6 @@ function AreaRow({
             onPress={() => ui.newArea()}
             {...itemControlProps}
             title="Neuer Bereich"
-            className="text-muted-foreground"
           >
             <Icon name="add" />
           </Button>
@@ -592,12 +591,12 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
     >
       <Button
         variant="ghost"
-        size="xs"
+        size="icon-xs"
         {...triggerProps}
         {...itemControlProps}
         aria-label="Farbe des Bereichs"
         title="Farbe"
-        className={cn(sideBarMarkClass, 'size-6 rounded-badge px-0')}
+        className={sideBarMarkClass}
       >
         <AreaAvatar area={{ name: name.trim() || '?', color }} size={24} />
       </Button>
@@ -623,7 +622,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
             ui.endAreaDraft();
           }
         }}
-        className="min-w-0 flex-1 h-7"
+        className="min-w-0 flex-1"
       />
       <span className="absolute top-1.5 right-1 flex">
         <Button
@@ -634,7 +633,6 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
           onPress={save}
           {...itemControlProps}
           title="Anlegen (Enter)"
-          className="text-muted-foreground"
         >
           <Icon name="check" />
         </Button>
@@ -645,7 +643,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
           placement="bottom start"
           offset={8}
           aria-labelledby={colorLabel}
-          className="w-64 gap-2 overflow-y-auto p-1.5"
+          className="w-64 overflow-y-auto"
         >
           <span id={colorLabel} className="text-xs text-fg-subtle">
             Farbe
@@ -732,7 +730,7 @@ function ChatRow({
   });
   // A mail a colleague is on: as a group.
   const mark = isMailChat(chat) ? (
-    <Icon name="groups" size={18} />
+    <Icon name="groups" size={16} />
   ) : 'title' in chat ? (
     <AgentFace
       agent={chat}
@@ -746,7 +744,7 @@ function ChatRow({
   ) : chat.person ? (
     <PersonFace person={chat.person} size={MARK_SIZE} workspaceId={ui.workspace.id} />
   ) : (
-    <Icon name="groups" size={18} />
+    <Icon name="groups" size={16} />
   );
   const name = isMailChat(chat) ? mailGroupName(chat) : 'title' in chat ? chat.title : chat.name;
   const conversation = !isMailChat(chat) && !('title' in chat) ? chat : null;

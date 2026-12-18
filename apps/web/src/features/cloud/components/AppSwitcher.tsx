@@ -166,7 +166,7 @@ export function AppSwitcher({
           <>
             {logo}
             <span className="ml-auto flex w-6 justify-center text-fg-subtle">
-              <Icon name="expandMore" size={18} />
+              <Icon name="expandMore" size={16} />
             </span>
           </>
         ) : compact ? (
@@ -175,11 +175,11 @@ export function AppSwitcher({
           <>
             {logo}
             <span className="flex w-6 justify-center text-fg-subtle">
-              <Icon name="expandMore" size={18} />
+              <Icon name="expandMore" size={16} />
             </span>
           </>
         ) : (
-          <Icon name="expandMore" size={18} />
+          <Icon name="expandMore" size={16} />
         )
       }
     >
@@ -238,7 +238,7 @@ export function AppSwitcher({
                 key={each.id}
                 id={each.id}
                 textValue={each.name}
-                className={cn(row ? 'h-9 gap-2.5' : 'h-7')}
+                className={cn(row && 'h-9 gap-2.5')}
               >
                 <span
                   className={cn(
