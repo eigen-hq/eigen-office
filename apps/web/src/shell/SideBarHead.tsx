@@ -53,9 +53,8 @@ export function useHeadInBar() {
 }
 
 /**
- * The bar's first row: the app, its whole width (its menu); folded its mark. The mark stands 8px
- * in (7 and the button's 1px border), open and folded – on the rows' icons' axis, never centred:
- * folding and opening, it never moves.
+ * The bar's first row: the app, its whole width (its menu); folded its mark – shadcn's sidebar
+ * menu button as every row (`AppSwitcher`), its mark on the rows' icons' axis, open and folded.
  */
 export function SideBarHead() {
   const folded = useSideBarFolded();
@@ -81,7 +80,6 @@ export function SideBarSearchRow({
   after?: ReactNode;
 }) {
   const folded = useSideBarFolded();
-  // A row of the bar's 36px: the first place under it at 80, as the page's toolbar.
   return (
     <div className="flex h-8 shrink-0 items-center gap-1">
       {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
@@ -132,13 +130,9 @@ export function SideBarFoot({
           workspace's at the end (its menu, at once). Folded only the arrow; its menu holds all. */}
       <div ref={wrapperRef} className="relative flex items-center gap-1">
         {more}
+        {!folded && <AccountMenu row="folded" />}
         {!folded && (
-          <span className="flex w-9 shrink-0 justify-center">
-            <AccountMenu row="folded" />
-          </span>
-        )}
-        {!folded && (
-          <span className="ml-auto flex w-9 shrink-0 justify-center">
+          <span className="ml-auto flex shrink-0">
             <WorkspaceMenu row="foot" />
           </span>
         )}
@@ -152,7 +146,7 @@ export function SideBarFoot({
               <div
                 id={panelId}
                 ref={panelRef as Ref<HTMLDivElement>}
-                className="absolute bottom-full left-0 z-(--z-popover) mb-1 flex w-9 origin-bottom flex-col items-center gap-1 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+                className="absolute bottom-full left-0 z-(--z-popover) mb-1 flex w-8 origin-bottom flex-col items-center gap-1 rounded-lg backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
               >
                 <TooltipTrigger>
                   <Button
@@ -191,7 +185,7 @@ export function SideBarFoot({
               <div
                 id={panelId}
                 ref={panelRef as Ref<HTMLDivElement>}
-                className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-1 flex origin-bottom flex-col gap-1 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+                className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-1 flex origin-bottom flex-col gap-1 rounded-lg backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
               >
                 <div className="flex h-8 items-center justify-end gap-1 empty:hidden">
                   <OnlineMembers />

@@ -3,6 +3,7 @@ import { Popover, PopoverInline, PopoverScope } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { cn } from '@/lib/utils';
 import { Button, type ButtonProps } from '@/components/ui/button';
+import { SidebarMenuButton } from '@/components/ui/sidebar';
 
 /** Undoes the button's own size and centring: the trigger's content sets them. */
 const TRIGGER_RESET =
@@ -19,6 +20,7 @@ export function HeaderPopover({
   trigger,
   triggerClassName,
   triggerSize,
+  sideBarRow = false,
   align = 'left',
   side = 'bottom',
   panelPosition = 'anchored',
@@ -40,6 +42,8 @@ export function HeaderPopover({
    * Without it the old way: the button's look undone (`TRIGGER_RESET`), the caller's classes draw it.
    */
   triggerSize?: ButtonProps['size'];
+  /** The trigger as a row of a side bar: shadcn's sidebar menu button, as every row there. */
+  sideBarRow?: boolean;
   align?: 'left' | 'right';
   /** `top`: over the trigger – at a side bar's foot. */
   side?: 'top' | 'bottom';
@@ -70,16 +74,27 @@ export function HeaderPopover({
   return (
     <div ref={wrapperRef} className={cn('relative min-w-0', className)}>
       {before}
-      <Button
-        variant="ghost"
-        size={triggerSize}
-        id={triggerId}
-        aria-label={label}
-        {...triggerProps}
-        className={triggerSize ? triggerClassName : cn(TRIGGER_RESET, triggerClassName)}
-      >
-        {trigger(open)}
-      </Button>
+      {sideBarRow ? (
+        <SidebarMenuButton
+          id={triggerId}
+          aria-label={label}
+          {...triggerProps}
+          className={triggerClassName}
+        >
+          {trigger(open)}
+        </SidebarMenuButton>
+      ) : (
+        <Button
+          variant="ghost"
+          size={triggerSize}
+          id={triggerId}
+          aria-label={label}
+          {...triggerProps}
+          className={triggerSize ? triggerClassName : cn(TRIGGER_RESET, triggerClassName)}
+        >
+          {trigger(open)}
+        </Button>
+      )}
       {open &&
         (panelPosition === 'none' ? (
           // In place, placed by `panelClassName` (a folded side bar's foot, its rows).

@@ -33,7 +33,7 @@ export function AreaAvatar({
   className,
 }: {
   area: { name: string; color: CloudAreaColor };
-  size?: 24 | 28 | 32;
+  size?: 16 | 24 | 28 | 32;
   className?: string;
 }) {
   const letters = generatedAreaInitials(area.name, isLight(area.color));

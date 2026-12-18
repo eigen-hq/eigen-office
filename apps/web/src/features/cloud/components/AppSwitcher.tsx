@@ -143,13 +143,14 @@ export function AppSwitcher({
               ? '-ml-1.5'
               : 'flex shrink-0 items-center gap-0.5'
       }
-      // In the side bar shadcn's ghost button, as every row of it (`sideBarRow`).
-      triggerSize={row ? 'default' : compact ? 'icon' : undefined}
+      // In the side bar shadcn's sidebar menu button, as every row of it (`sideBarRow`); folded
+      // its icon mode (`w-8`, as a folded row).
+      sideBarRow={row || compact}
       triggerClassName={
         row
-          ? 'w-full justify-start gap-0.5 pr-[5px] pl-[7px] text-fg'
+          ? 'text-fg'
           : compact
-            ? 'justify-start pl-[7px]'
+            ? 'w-8'
             : logo
               ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg aria-expanded:bg-hover'
               : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle aria-expanded:bg-hover aria-expanded:text-fg'
@@ -167,9 +168,7 @@ export function AppSwitcher({
         row ? (
           <>
             {logo}
-            <span className="ml-auto flex w-6 justify-center text-fg-subtle">
-              <Icon name="expandMore" size={16} />
-            </span>
+            <Icon name="expandMore" size={16} className="ml-auto text-fg-subtle" />
           </>
         ) : compact ? (
           logo
@@ -236,21 +235,8 @@ export function AppSwitcher({
             {/* In a side bar its trigger says what this is: no heading, no note. */}
             {!row && <p className="px-1.5 py-1 text-xs font-medium text-muted-foreground">Apps</p>}
             {list((each) => (
-              <ListBoxItem
-                key={each.id}
-                id={each.id}
-                textValue={each.name}
-                className={cn(row && 'h-9 gap-2.5')}
-              >
-                <span
-                  className={cn(
-                    'flex shrink-0 items-center justify-center',
-                    // The mark at its own 20px: the item shrinks an svg without a size to 16.
-                    row && '-mx-[4px] size-6 [&_svg]:size-5!',
-                  )}
-                >
-                  {markOf(each)}
-                </span>
+              <ListBoxItem key={each.id} id={each.id} textValue={each.name}>
+                <span className="flex shrink-0 items-center justify-center">{markOf(each)}</span>
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   <span className={cn('truncate', each.stage === 'Alpha' && 'text-fg-subtle')}>
                     {each.name}

@@ -9,6 +9,7 @@ import { dayFormat, iso, todayNoon } from './days';
 import { useBusyDays } from './useBusyDays';
 import { Button } from '@/components/ui/button';
 import { sideBarRow } from '@/shell/SideBar';
+import { SidebarMenuButton } from '@/components/ui/sidebar';
 
 const labelFormat = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short',
@@ -81,8 +82,7 @@ export function DateButton({
       onPointerLeave={(event) => event.pointerType === 'mouse' && later(false)}
     >
       {row ? (
-        <Button
-          variant="ghost"
+        <SidebarMenuButton
           onPress={() => go()}
           aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
           className={cn(sideBarRow({ isActive: false }), 'flex-1 tabular-nums')}
@@ -91,7 +91,7 @@ export function DateButton({
           {/* With the bar's width: the weekday written out, the date at the right end. */}
           <span className="truncate">{weekdayFormat.format(today)}</span>
           <span className="ml-auto shrink-0">{labelParts(today)[1]}</span>
-        </Button>
+        </SidebarMenuButton>
       ) : (
         <Button
           variant="ghost"

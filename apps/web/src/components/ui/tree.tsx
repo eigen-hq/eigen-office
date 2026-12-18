@@ -100,10 +100,11 @@ export function TreeItem({ className, row, children, ...props }: TreeItemProps) 
       {...props}
       className={(state) =>
         cn(
-          // Its look is its row's (the side bar's: shadcn's button, `sideBarRow`).
-          // shadcn's focus ring (`focus-visible:ring-2`), on React Aria's state – inside the row:
-          // the bar's list scrolls and would cut one drawn around it.
-          'relative ring-inset data-focus-visible:ring-2',
+          // shadcn's sidebar menu item (`group/menu-item relative`); its look is its row's (the
+          // side bar's: shadcn's sidebar menu button, `sideBarRow`). shadcn's focus ring
+          // (`focus-visible:ring-2`), on React Aria's state – inside the row: the bar's list
+          // scrolls and would cut one drawn around it.
+          'group/menu-item relative ring-inset data-focus-visible:ring-2',
           typeof className === 'function' ? className(state) : className,
         )
       }
@@ -130,7 +131,7 @@ export function TreeLink({
 
 /**
  * Opens and closes the rows under a row (React Aria's `slot="chevron"`), at the row's end –
- * shadcn's sidebar menu action, as it ships (`top-2`: centred in the bar's 36px row).
+ * shadcn's sidebar menu action, as it ships (centred in its 32px row).
  */
 export function TreeExpandButton({
   isExpanded,
@@ -143,7 +144,7 @@ export function TreeExpandButton({
   className?: string;
 }) {
   return (
-    <SidebarMenuAction slot="chevron" aria-label={label} className={cn('top-2', className)}>
+    <SidebarMenuAction slot="chevron" aria-label={label} className={className}>
       <Icon name={isExpanded ? 'expandMore' : 'chevronRight'} size={16} />
     </SidebarMenuAction>
   );

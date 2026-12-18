@@ -32,7 +32,6 @@ import {
   SideBarFolded as Folded,
   sideBarHide as foldedHide,
   SideBarMark,
-  sideBarMarkClass,
   sideBarNav,
   sideBarRow as rowClass,
 } from '@/shell/SideBar';
@@ -57,6 +56,7 @@ import {
   useWorkspaceDrafts,
 } from '@/features/sender';
 import { itemControlProps, itemFieldProps } from '@/components/ui/grid-list';
+import { SidebarMenuAction } from '@/components/ui/sidebar';
 import {
   Tree,
   TreeCount,
@@ -176,6 +176,9 @@ const barItemClass =
 /** The row's link, as wide as the row: its icon, its name, what it says beside them. */
 const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
 
+/** shadcn's sidebar menu button's padding, on what fills the row: room for its action at the end. */
+const barPadClass = 'p-2 group-has-data-[sidebar=menu-action]/menu-item:pr-8';
+
 /**
  * What a row of the bar holds, filling it: a place to drop onto (`useRowDrop`'s handlers – React
  * Aria passes no drag events on), its name for the pointer when folded, a menu's handlers.
@@ -183,15 +186,12 @@ const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
 function BarRow({
   drop,
   title,
-  roomAtEnd = false,
   children,
   ...rest
 }: Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'className'> & {
   drop?: ReturnType<typeof useRowDrop>;
   /** Folded: the name under the pointer. */
   title?: string;
-  /** Room for a button at its end (`absolute` in the row). */
-  roomAtEnd?: boolean;
 }) {
   const folded = use(Folded);
   return (
@@ -200,10 +200,8 @@ function BarRow({
       {...drop?.handlers}
       title={folded ? title : undefined}
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[inherit] pl-[7px]',
-        roomAtEnd ? 'pr-8' : 'pr-[7px]',
-        // Folded its icon stays where it stood open (`sideBarFoldedRow`): nothing centred.
-        folded && 'bar:pr-0',
+        'flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[inherit]',
+        barPadClass,
         drop?.over && overClass,
       )}
     >
@@ -455,10 +453,9 @@ function AreaRow({
       <BarRow
         drop={drop}
         title={area.name}
-        roomAtEnd={toggles || adds}
-        // An area under another stands in from it, 16 a level (the user, 2026-12-18) – from the
-        // row's own 7 (`BarRow`), not as a dot alone.
-        style={depth > 0 && !folded ? { paddingLeft: 7 + depth * 16 } : undefined}
+        // An area under another stands in from it, 16 a level (the user, 2026-12-18) – on the
+        // row's own `p-2` (8, `BarRow`), not as a dot alone.
+        style={depth > 0 && !folded ? { paddingLeft: 8 + depth * 16 } : undefined}
         onContextMenu={(event) => {
           if (actions.length === 0) return;
           event.preventDefault();
@@ -467,7 +464,7 @@ function AreaRow({
       >
         <TreeLink className={barLinkClass} aria-label={folded ? area.name : undefined}>
           <SideBarMark>
-            <AreaMark area={area} size="md" />
+            <AreaMark area={area} size="bar" />
           </SideBarMark>
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
           {area.visibility === 'members' && (
@@ -481,18 +478,14 @@ function AreaRow({
         </TreeLink>
       </BarRow>
       {adds && (
-        <span className="absolute top-1 right-1 flex">
-          <Button
-            aria-label="Neuer Bereich"
-            size="icon-xs"
-            variant="ghost"
-            onPress={() => ui.newArea()}
-            {...itemControlProps}
-            title="Neuer Bereich"
-          >
-            <Icon name="add" />
-          </Button>
-        </span>
+        <SidebarMenuAction
+          aria-label="Neuer Bereich"
+          onPress={() => ui.newArea()}
+          {...itemControlProps}
+          title="Neuer Bereich"
+        >
+          <Icon name="add" />
+        </SidebarMenuAction>
       )}
       {toggles && (
         <TreeExpandButton
@@ -579,8 +572,10 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
   return (
     <div
       ref={rowRef}
-      className="relative flex min-w-0 flex-1 items-center gap-2 self-stretch pr-8 pl-[7px]"
-      style={depth > 0 ? { paddingLeft: 7 + depth * 16 } : undefined}
+      // Its mark a button (`icon-xs`, 24): the row's padding and gap a step smaller (`p-1`,
+      // `gap-1`), so the mark and the name stand where every row's do (8 and 32 in).
+      className="flex min-w-0 flex-1 items-center gap-1 self-stretch p-1 group-has-data-[sidebar=menu-action]/menu-item:pr-8"
+      style={depth > 0 ? { paddingLeft: 4 + depth * 16 } : undefined}
       onBlur={(event) => {
         // Away from the row and its colours: what is typed is kept.
         const to = event.relatedTarget as Node | null;
@@ -595,9 +590,8 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         {...itemControlProps}
         aria-label="Farbe des Bereichs"
         title="Farbe"
-        className={sideBarMarkClass}
       >
-        <AreaAvatar area={{ name: name.trim() || '?', color }} size={24} />
+        <AreaAvatar area={{ name: name.trim() || '?', color }} size={MARK_SIZE} />
       </Button>
       <Input
         ref={inputRef}
@@ -623,19 +617,15 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         }}
         className="min-w-0 flex-1"
       />
-      <span className="absolute top-1 right-1 flex">
-        <Button
-          aria-label="Anlegen (Enter)"
-          size="icon-xs"
-          variant="ghost"
-          isDisabled={!name.trim() || create.isPending}
-          onPress={save}
-          {...itemControlProps}
-          title="Anlegen (Enter)"
-        >
-          <Icon name="check" />
-        </Button>
-      </span>
+      <SidebarMenuAction
+        aria-label="Anlegen (Enter)"
+        isDisabled={!name.trim() || create.isPending}
+        onPress={save}
+        {...itemControlProps}
+        title="Anlegen (Enter)"
+      >
+        <Icon name="check" />
+      </SidebarMenuAction>
       {open && (
         <Popover
           {...popoverProps}
