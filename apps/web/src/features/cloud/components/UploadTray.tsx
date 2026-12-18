@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress';
 import type { Uploads } from '../hooks/useUploads';
 import { FileIcon } from './FileIcon';
 import { Button } from '@/components/ui/button';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { InlineButton } from '@/components/ui/link';
 
 /**
@@ -51,117 +52,133 @@ export function UploadTray({
   );
 
   return (
-    <section
+    <Card
+      size="sm"
+      role="region"
       aria-label="Uploads"
-      className="glass-elevated fixed right-6 bottom-6 z-(--z-popover) flex w-[min(360px,calc(100vw-32px))] flex-col overflow-hidden rounded-panel"
+      className="fixed right-6 bottom-6 z-(--z-popover) w-[min(360px,calc(100vw-32px))]"
     >
-      <header className="flex items-center gap-2 py-2 pr-2 pl-4">
-        <Icon
-          name={
-            uploads.busy ? (pdfs ? 'pictureAsPdf' : 'upload') : failed > 0 ? 'error' : 'checkCircle'
-          }
-          size={18}
-          className={cn(
-            'shrink-0',
-            uploads.busy ? 'text-fg-muted' : failed > 0 ? 'text-danger' : 'text-success',
-          )}
-        />
-        <p className="min-w-0 flex-1 truncate text-body font-medium text-fg" aria-live="polite">
-          {title}
-          {uploads.busy && total > 0 && (
-            <span className="font-normal text-fg-subtle tabular-nums">
-              {' '}
-              | {Math.floor((sent / total) * 100)} %
-            </span>
-          )}
-        </p>
-        <Button
-          aria-label={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
-          size="icon-sm"
-          onPress={() => setFolded(!folded)}
-          variant="ghost"
-          title={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
-        >
-          <Icon name={folded ? 'expandLess' : 'expandMore'} />
-        </Button>
-        <Button
-          aria-label={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
-          size="icon-sm"
-          onPress={uploads.clear}
-          variant="ghost"
-          title={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
-        >
-          <Icon name="close" />
-        </Button>
-      </header>
-      {uploads.busy && total > 0 && <Progress aria-label="Uploads" value={(sent / total) * 100} />}
-      {!folded && (
-        <ul className="flex max-h-[min(320px,40vh)] flex-col overflow-y-auto border-t border-hairline p-1.5">
-          {items.map((item) => (
-            <li
-              key={item.id}
-              className="group flex min-h-11 items-center gap-2.5 rounded-control-sm px-2 py-1.5"
-            >
-              <FileIcon kind="file" type={cloudFileType(item.name)} size={32} />
-              <div className="flex min-w-0 flex-1 flex-col">
-                {item.node ? (
-                  <InlineButton
-                    size="body"
-                    onPress={() => item.node && onOpen(item.node.id)}
-                    className="truncate text-left text-fg"
-                  >
-                    {item.node.name}
-                  </InlineButton>
-                ) : (
-                  <span className="truncate text-body text-fg">{item.name}</span>
-                )}
-                <span
-                  className={cn(
-                    'truncate text-caption',
-                    item.status === 'failed' ? 'text-danger' : 'text-fg-subtle',
+      <CardHeader>
+        <CardTitle className="flex min-w-0 items-center gap-2" aria-live="polite">
+          <Icon
+            name={
+              uploads.busy
+                ? pdfs
+                  ? 'pictureAsPdf'
+                  : 'upload'
+                : failed > 0
+                  ? 'error'
+                  : 'checkCircle'
+            }
+            size={18}
+            className={cn(
+              'shrink-0',
+              uploads.busy ? 'text-fg-muted' : failed > 0 ? 'text-danger' : 'text-success',
+            )}
+          />
+          <span className="min-w-0 truncate">
+            {title}
+            {uploads.busy && total > 0 && (
+              <span className="font-normal text-fg-subtle tabular-nums">
+                {' '}
+                | {Math.floor((sent / total) * 100)} %
+              </span>
+            )}
+          </span>
+        </CardTitle>
+        <CardAction className="flex">
+          <Button
+            aria-label={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
+            size="icon-sm"
+            onPress={() => setFolded(!folded)}
+            variant="ghost"
+            title={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
+          >
+            <Icon name={folded ? 'expandLess' : 'expandMore'} />
+          </Button>
+          <Button
+            aria-label={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
+            size="icon-sm"
+            onPress={uploads.clear}
+            variant="ghost"
+            title={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
+          >
+            <Icon name="close" />
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        {uploads.busy && total > 0 && (
+          <Progress aria-label="Uploads" value={(sent / total) * 100} />
+        )}
+        {!folded && (
+          <ul className="flex max-h-[min(320px,40vh)] flex-col overflow-y-auto">
+            {items.map((item) => (
+              <li
+                key={item.id}
+                className="group flex min-h-11 items-center gap-2.5 rounded-control-sm px-2 py-1.5"
+              >
+                <FileIcon kind="file" type={cloudFileType(item.name)} size={32} />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  {item.node ? (
+                    <InlineButton
+                      size="body"
+                      onPress={() => item.node && onOpen(item.node.id)}
+                      className="truncate text-left text-fg"
+                    >
+                      {item.node.name}
+                    </InlineButton>
+                  ) : (
+                    <span className="truncate text-body text-fg">{item.name}</span>
                   )}
-                >
-                  {item.status === 'failed'
-                    ? item.error
-                    : item.status === 'done'
-                      ? item.created === false
-                        ? `Neue Fassung | ${formatFileSize(item.size)}`
-                        : formatFileSize(item.size)
-                      : item.made
-                        ? 'Wird erstellt'
-                        : item.status === 'waiting'
-                          ? 'Wartet'
-                          : `${formatFileSize(item.sent)} von ${formatFileSize(item.size)}`}
-                </span>
-              </div>
-              {item.status === 'failed' && !item.made && (
-                <Button
-                  aria-label={`${item.name} noch einmal hochladen`}
-                  size="icon-sm"
-                  onPress={() => uploads.retry(item.id)}
-                  variant="ghost"
-                  title={`${item.name} noch einmal hochladen`}
-                >
-                  <Icon name="refresh" />
-                </Button>
-              )}
-              {item.status === 'done' ? (
-                <Icon name="check" size={16} className="mr-1.5 shrink-0 text-success" />
-              ) : item.made ? null : (
-                <Button
-                  aria-label={`Upload von ${item.name} abbrechen`}
-                  size="icon-sm"
-                  onPress={() => uploads.cancel(item.id)}
-                  variant="ghost"
-                  title={`Upload von ${item.name} abbrechen`}
-                >
-                  <Icon name="close" />
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+                  <span
+                    className={cn(
+                      'truncate text-caption',
+                      item.status === 'failed' ? 'text-danger' : 'text-fg-subtle',
+                    )}
+                  >
+                    {item.status === 'failed'
+                      ? item.error
+                      : item.status === 'done'
+                        ? item.created === false
+                          ? `Neue Fassung | ${formatFileSize(item.size)}`
+                          : formatFileSize(item.size)
+                        : item.made
+                          ? 'Wird erstellt'
+                          : item.status === 'waiting'
+                            ? 'Wartet'
+                            : `${formatFileSize(item.sent)} von ${formatFileSize(item.size)}`}
+                  </span>
+                </div>
+                {item.status === 'failed' && !item.made && (
+                  <Button
+                    aria-label={`${item.name} noch einmal hochladen`}
+                    size="icon-sm"
+                    onPress={() => uploads.retry(item.id)}
+                    variant="ghost"
+                    title={`${item.name} noch einmal hochladen`}
+                  >
+                    <Icon name="refresh" />
+                  </Button>
+                )}
+                {item.status === 'done' ? (
+                  <Icon name="check" size={16} className="mr-1.5 shrink-0 text-success" />
+                ) : item.made ? null : (
+                  <Button
+                    aria-label={`Upload von ${item.name} abbrechen`}
+                    size="icon-sm"
+                    onPress={() => uploads.cancel(item.id)}
+                    variant="ghost"
+                    title={`Upload von ${item.name} abbrechen`}
+                  >
+                    <Icon name="close" />
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }

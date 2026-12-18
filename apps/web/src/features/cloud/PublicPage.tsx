@@ -10,6 +10,7 @@ import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { AppLogo } from './components/AppSwitcher';
 import { FileIcon } from './components/FileIcon';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { InlineButton } from '@/components/ui/link';
 
 type PublicNode = CloudPublic['node'];
@@ -157,9 +158,11 @@ export function Component() {
             </p>
           </div>
         ) : data.node.kind === 'file' ? (
-          <div className="glass m-auto w-full rounded-panel p-8 md:p-12">
-            <SharedFile token={token} node={data.node} />
-          </div>
+          <Card className="m-auto w-full">
+            <CardContent>
+              <SharedFile token={token} node={data.node} />
+            </CardContent>
+          </Card>
         ) : (
           <div className={cn('flex flex-col gap-5', shared.isPlaceholderData && 'opacity-60')}>
             <div className="flex flex-wrap items-end justify-between gap-3">

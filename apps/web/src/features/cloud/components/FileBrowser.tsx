@@ -120,11 +120,7 @@ function DragPicture({ text }: { text: string }) {
     <div className="flex max-w-80 items-center gap-2.5 rounded-xl bg-(--color-glass-solid) py-2 pr-3.5 pl-3 text-sm text-fg shadow-float">
       <Icon name="description" size={18} className="shrink-0 text-fg-muted" />
       <span className="truncate">{names[0]}</span>
-      {names.length > 1 && (
-        <span className="shrink-0 rounded-full bg-(--selection) px-2 text-xs leading-5 font-semibold text-(--on-selection) tabular-nums">
-          {names.length}
-        </span>
-      )}
+      {names.length > 1 && <Badge className="shrink-0 tabular-nums">{names.length}</Badge>}
     </div>
   );
 }

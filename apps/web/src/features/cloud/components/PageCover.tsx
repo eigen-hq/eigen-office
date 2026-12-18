@@ -5,7 +5,7 @@ import { prefersReducedMotion } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { PhotoCredit } from './photos/PhotoCredit';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 
 /*
  * A page's „Hintergrundbild“ behind its path, title and tools (`CloudPage` › `cover`): a photo of
@@ -265,9 +265,11 @@ export function PageCoverMover({
         onMove(y);
       }}
     >
-      <Card className="flex flex-row items-center gap-3 overflow-visible py-1.5 pr-1.5 pl-3 text-body text-fg">
-        Zum Verschieben ziehen
-        <Button onPress={onDone}>Fertig</Button>
+      <Card size="sm">
+        <CardContent className="flex items-center gap-3">
+          Zum Verschieben ziehen
+          <Button onPress={onDone}>Fertig</Button>
+        </CardContent>
       </Card>
     </div>
   );

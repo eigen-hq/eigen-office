@@ -1,6 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { cloudAccessAtLeast, searchFold, type CloudArea, type CloudNode } from '@slider/shared';
 import { cloudListQuery, useCloudList, type CloudPlace } from '@/lib/api';
 import { pluralize } from '@/lib/format';
@@ -35,6 +35,7 @@ import {
 } from './lib/kinds';
 import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
 import { Button } from '@/components/ui/button';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 
 /**
@@ -468,24 +469,25 @@ function AreasUnder({ areas }: { areas: readonly CloudArea[] }) {
       <ul className="flex flex-wrap gap-2">
         {areas.map((area) => (
           <li key={area.id}>
-            <Link
-              to={routes.cloudArea(area.workspaceId, area.id)}
-              className="glass flex h-11 max-w-72 items-center gap-2.5 rounded-panel pr-4 pl-3 text-body text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            <Item
+              variant="outline"
+              size="sm"
+              href={routes.cloudArea(area.workspaceId, area.id)}
+              className="max-w-72 flex-nowrap"
             >
-              <AreaMark area={area} />
-              <span className="min-w-0 truncate font-medium">{area.name}</span>
-              {area.visibility === 'members' && (
-                <Icon
-                  name="lock"
-                  size={12}
-                  className="shrink-0 text-fg-faint"
-                  label="Nur für seine Personen"
-                />
-              )}
-              <span className="shrink-0 text-xs text-fg-muted">
-                {pluralize(area.fileCount, 'Datei', 'Dateien')}
-              </span>
-            </Link>
+              <ItemMedia>
+                <AreaMark area={area} />
+              </ItemMedia>
+              <ItemContent className="min-w-0">
+                <ItemTitle className="max-w-full">
+                  <span className="truncate">{area.name}</span>
+                  {area.visibility === 'members' && (
+                    <Icon name="lock" size={16} label="Nur für seine Personen" />
+                  )}
+                </ItemTitle>
+                <ItemDescription>{pluralize(area.fileCount, 'Datei', 'Dateien')}</ItemDescription>
+              </ItemContent>
+            </Item>
           </li>
         ))}
       </ul>

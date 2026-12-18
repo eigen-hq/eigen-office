@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { cn } from '@/lib/utils';
 import { scrollerOf, usePageChanges } from '../lib/page-watch';
 import { Button } from '@/components/ui/button';
 
@@ -197,15 +196,12 @@ export function PageOutline({ root }: { root: HTMLElement | null }) {
               return (
                 <li key={index}>
                   <Button
-                    variant="ghost"
+                    variant={current ? 'secondary' : 'ghost'}
                     title={head.label}
                     aria-current={current ? 'location' : undefined}
                     onPress={() => outline.go(index)}
                     style={{ paddingLeft: 10 + head.depth * INDENT }}
-                    className={cn(
-                      'w-full justify-start pr-2.5 text-left text-body',
-                      current ? 'bg-muted font-semibold text-fg' : 'font-normal text-fg-subtle',
-                    )}
+                    className="w-full justify-start text-left"
                   >
                     <span className="truncate">{head.label}</span>
                   </Button>
