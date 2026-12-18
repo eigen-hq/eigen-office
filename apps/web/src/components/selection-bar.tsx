@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { type IconName, Icon } from '@/components/icon';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
@@ -11,12 +11,6 @@ interface SelectionBarProps extends Omit<ToolbarProps, 'aria-label' | 'role' | '
   onClear: () => void;
   /** What is selected, e.g. "Ausgewählte Dateien". */
   label: string;
-  /** Drawn first, under the controls (e.g. the split handle's line it grows out of). */
-  backdrop?: ReactNode;
-  /** Hides the action labels (icons stay) where room is short – default: on phones. */
-  labelClassName?: string;
-  /** Hides "ausgewählt" after the count where room is shorter still. */
-  countLabelClassName?: string;
 }
 
 /** `gap-1` between the actions (px). */
@@ -39,9 +33,6 @@ export function SelectionBar({
   actions,
   onClear,
   label,
-  backdrop,
-  labelClassName = 'max-sm:hidden',
-  countLabelClassName,
   className,
   ...props
 }: SelectionBarProps) {
@@ -104,7 +95,7 @@ export function SelectionBar({
     observer.observe(counted);
     for (const each of measure.children) observer.observe(each);
     return () => observer.disconnect();
-  }, [keys, labelClassName]);
+  }, [keys]);
 
   const button = (action: MenuAction) => (
     <Button
@@ -119,7 +110,8 @@ export function SelectionBar({
       {typeof action.icon === 'string' && (
         <Icon name={action.icon as IconName} data-icon="inline-start" />
       )}
-      <span className={labelClassName}>{action.label}</span>
+      {/* On phones the icons alone. */}
+      <span className="max-sm:hidden">{action.label}</span>
     </Button>
   );
   const rest = actions.slice(shown);
@@ -132,7 +124,6 @@ export function SelectionBar({
       className={cn('min-h-9', className)}
       {...props}
     >
-      {backdrop}
       <Button
         ref={closeRef}
         aria-label="Auswahl aufheben (Esc)"
@@ -149,7 +140,7 @@ export function SelectionBar({
         aria-live="polite"
       >
         {count}
-        <span className={countLabelClassName}> ausgewählt</span>
+        <span> ausgewählt</span>
       </span>
       <div className="relative ml-auto flex items-center gap-1">
         {actions.slice(0, shown).map((action) => (

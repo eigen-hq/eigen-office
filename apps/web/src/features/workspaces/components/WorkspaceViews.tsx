@@ -20,8 +20,7 @@ const AREAS_NAME = '[view-transition-name:workspace-view-areas]';
 
 /**
  * The page title of Cloud's start, „Aktuell“ – as a view (`ViewTitles`), so it morphs into the
- * title of the page one switches to (view transition) while the page below crossfades. Meant as
- * `PageHeader`'s title with `titleRow`.
+ * title of the page one switches to (view transition) while the page below crossfades.
  */
 export function WorkspaceViews({ workspaceId }: { workspaceId: string }) {
   return (

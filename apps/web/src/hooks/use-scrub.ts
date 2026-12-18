@@ -104,25 +104,20 @@ export function steppedValue(
   value: number,
   direction: 1 | -1,
   keys: StepKeys,
-  { min, max, step = 1, bigStep = step * 10, wrap }: NumberRange,
+  { min, max, step = 1 }: NumberRange,
 ): number {
-  const by = keys.shiftKey ? bigStep : keys.altKey ? step / 10 : step;
+  const by = keys.shiftKey ? step * 10 : keys.altKey ? step / 10 : step;
   // On the step's grid (a tenth of it with ⌥), however far it went.
   const grid = keys.altKey ? step / 10 : step;
   const next = Number(
     (Math.round((value + direction * by) / grid) * grid).toFixed(decimalsOf(grid) + 2),
   );
-  if (wrap) return ((next % wrap) + wrap) % wrap;
   return Math.min(max, Math.max(min, next));
 }
 
 export interface NumberRange {
   min: number;
   max: number;
-  /** One step of ↑ ↓, the wheel and the handle. */
+  /** One step of ↑ ↓, the wheel and the handle (⇧ ten of them). */
   step?: number;
-  /** A step with ⇧ (ten steps by default). */
-  bigStep?: number;
-  /** Goes round at this (an angle: 360) instead of stopping at `min`/`max`. */
-  wrap?: number;
 }

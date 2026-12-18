@@ -10,23 +10,14 @@ import {
 import type { PopoverControl } from '@/components/ui/popover';
 
 export interface UsePopoverOptions {
-  /** Closing hands the focus back to the trigger (default). */
-  returnFocus?: boolean;
-  /** Tab goes round in the panel once the focus is in it (default). */
-  loopFocus?: boolean;
-  /** The focus goes into the panel as it opens (default); off: it stays where it is (a field). */
-  autoFocus?: boolean;
   /** `aria-haspopup` of the trigger; omitted by default (a plain disclosure). */
   hasPopup?: 'menu' | 'dialog' | 'listbox' | true;
   /** Called with the open state after every change (and once on mount). */
   onOpenChange?: (open: boolean) => void;
-  initialOpen?: boolean;
 }
 
 export interface UsePopover {
   open: boolean;
-  setOpen: (open: boolean | ((open: boolean) => boolean)) => void;
-  toggle: () => void;
   close: () => void;
   /** Around the trigger: the panel opens at it (else at the trigger), a press in it doesn't close. */
   wrapperRef: RefObject<HTMLDivElement | null>;
@@ -63,15 +54,8 @@ export interface UsePopover {
  * Destructure the result (`const { open, triggerProps, … } = usePopover()`): the React
  * compiler lint treats a whole object that holds refs as a ref and rejects reading it in render.
  */
-export function usePopover({
-  returnFocus = true,
-  loopFocus = true,
-  autoFocus = true,
-  hasPopup,
-  onOpenChange,
-  initialOpen = false,
-}: UsePopoverOptions = {}): UsePopover {
-  const [open, setOpen] = useState(initialOpen);
+export function usePopover({ hasPopup, onOpenChange }: UsePopoverOptions = {}): UsePopover {
+  const [open, setOpen] = useState(false);
   const panelId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -94,14 +78,9 @@ export function usePopover({
     onClose: close,
     anchorRef,
     insideRefs: [wrapperRef, triggerRef],
-    returnFocus,
-    containFocus: loopFocus,
-    autoFocus,
   };
   return {
     open,
-    setOpen,
-    toggle,
     close,
     wrapperRef,
     triggerRef,

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { cn } from '@/lib/utils';
 import {
@@ -10,19 +10,17 @@ import {
 } from '@/hooks/use-scrub';
 
 /**
- * The handle in front of a number: drag it sideways to change the number (`useScrub`). Its own
- * mark (a letter like „X“), else two small arrows pointing apart.
+ * The handle in front of a number: drag it sideways to change the number (`useScrub`) – two small
+ * arrows pointing apart.
  */
-export function ScrubHandle({
+function ScrubHandle({
   ref,
   label,
   dragging = false,
-  children,
 }: {
   ref: RefObject<HTMLSpanElement | null>;
   label: string;
   dragging?: boolean;
-  children?: ReactNode;
 }) {
   return (
     <span
@@ -35,11 +33,9 @@ export function ScrubHandle({
         dragging && 'text-foreground',
       )}
     >
-      {children ?? (
-        <svg viewBox="0 0 12 10" width={12} height={10} fill="currentColor">
-          <path d="M0 5 L4 1.5 V8.5 Z M12 5 L8 1.5 V8.5 Z" />
-        </svg>
-      )}
+      <svg viewBox="0 0 12 10" width={12} height={10} fill="currentColor">
+        <path d="M0 5 L4 1.5 V8.5 Z M12 5 L8 1.5 V8.5 Z" />
+      </svg>
     </span>
   );
 }
@@ -47,7 +43,7 @@ export function ScrubHandle({
 /**
  * Every number of the editor and its panels: typed (taken at once once it is a number in range,
  * the field keeps what was typed till it is left), ↑ ↓ step it, the wheel steps it while the
- * pointer is over it, and its handle – in front, a mark of its own or two arrows – is dragged
+ * pointer is over it, and its handle in front is dragged
  * sideways like Figma's (⇧ ten steps, ⌥ a tenth). Each change goes out as it comes (`onChange`):
  * the caller coalesces them into one step, as for typing. Drawn as shadcn's `input-group`; not
  * React Aria's NumberField, which takes a number only on Enter or blur.
@@ -56,12 +52,7 @@ export function NumberField({
   value,
   onChange,
   label,
-  title,
   unit,
-  mark,
-  decimals,
-  align = 'right',
-  size = 'sm',
   className,
   ...range
 }: NumberRange & {
@@ -70,23 +61,15 @@ export function NumberField({
   onChange: (value: number) => void;
   /** Its name, read out (and the handle's tooltip). */
   label: string;
-  title?: string;
   /** After the number: „pt“, „%“, „°“. */
   unit?: string;
-  /** In front of the number, as its handle: „X“, „Y“. */
-  mark?: ReactNode;
-  /** Shown to this many decimals at most (by default the step's). */
-  decimals?: number;
-  align?: 'right' | 'center';
-  /** `sm`: 28 px high, `md`: 32 px. */
-  size?: 'sm' | 'md';
   className?: string;
 }) {
-  const { min, max, wrap } = range;
+  const { min, max } = range;
   const [draft, setDraft] = useState<string | null>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLSpanElement>(null);
-  const places = decimals ?? decimalsOf(range.step ?? 1);
+  const places = decimalsOf(range.step ?? 1);
   const shown = value === null ? '' : String(Number(value.toFixed(places)));
   // Steps faster than the answer comes (a quick drag) go on from the last one, not the shown one.
   const current = useRef(value);
@@ -103,17 +86,11 @@ export function NumberField({
   };
   const { dragging } = useScrub(fieldRef, handleRef, step);
   return (
-    <InputGroup
-      ref={fieldRef}
-      role="presentation"
-      className={cn('shrink-0', size === 'sm' ? 'h-7 w-16' : 'h-8 w-18', className)}
-    >
-      <ScrubHandle ref={handleRef} label={label} dragging={dragging}>
-        {mark}
-      </ScrubHandle>
+    <InputGroup ref={fieldRef} role="presentation" className={cn('h-7 w-16 shrink-0', className)}>
+      <ScrubHandle ref={handleRef} label={label} dragging={dragging} />
       <InputGroupInput
         aria-label={label}
-        title={title ?? label}
+        title={label}
         inputMode={places > 0 || min < 0 ? 'decimal' : 'numeric'}
         value={draft ?? shown}
         placeholder="–"
@@ -122,8 +99,7 @@ export function NumberField({
           const next = Number(event.target.value.replace(',', '.'));
           // As typed: empty or a lone minus sign kept until it is a number.
           if (!/\d/.test(event.target.value) || !Number.isFinite(next)) return;
-          if (wrap) onChange(((next % wrap) + wrap) % wrap);
-          else if (next >= min && next <= max) onChange(next);
+          if (next >= min && next <= max) onChange(next);
         }}
         onBlur={() => setDraft(null)}
         onKeyDown={(event) => {
@@ -136,11 +112,7 @@ export function NumberField({
             step(event.key === 'ArrowUp' ? 1 : -1, event);
           }
         }}
-        className={cn(
-          'h-full px-0 text-xs tabular-nums md:text-xs',
-          align === 'right' ? 'text-right' : 'text-center',
-          !unit && 'pr-2',
-        )}
+        className={cn('h-full px-0 text-right text-xs tabular-nums md:text-xs', !unit && 'pr-2')}
       />
       {unit && (
         <InputGroupAddon align="inline-end" className="pl-0.5 text-xs font-normal">

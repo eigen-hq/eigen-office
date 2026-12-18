@@ -43,9 +43,6 @@ export interface ConfirmDialogProps {
   confirmDisabled?: boolean;
   /** Why the action failed, shown as an alert below the content. */
   error?: ReactNode;
-  /** Further buttons between "Abbrechen" and the confirm button. */
-  extraActions?: ReactNode;
-  cancelLabel?: string;
   /** Extra content between header and footer (a list, a select, a type-to-confirm field). */
   children?: ReactNode;
   className?: string;
@@ -76,8 +73,6 @@ export function ConfirmDialog({
   pending = false,
   confirmDisabled = false,
   error,
-  extraActions,
-  cancelLabel = 'Abbrechen',
   children,
   className,
   placement = tone === 'danger' && form === undefined ? 'panel' : 'center',
@@ -94,9 +89,8 @@ export function ConfirmDialog({
   const footer = (
     <>
       <Button variant="ghost" onPress={onClose} size="lg">
-        {cancelLabel}
+        Abbrechen
       </Button>
-      {extraActions}
       <Button
         {...(form !== undefined && { type: 'submit' as const, form })}
         variant={tone === 'danger' ? 'destructive' : 'default'}

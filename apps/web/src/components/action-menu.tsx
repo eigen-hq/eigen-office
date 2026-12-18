@@ -16,7 +16,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { Spinner } from '@/components/ui/spinner';
 import { useMenuButton } from '@/hooks/use-menu-button';
 import { cn } from '@/lib/utils';
 
@@ -58,8 +57,6 @@ interface MenuProps {
   triggerText?: ReactNode;
   /** The text trigger's leading icon, e.g. `add` for "Hinzufügen" – the icon trigger's in place of "…". */
   triggerIcon?: IconName;
-  /** The text trigger shows a spinner and can't be opened, e.g. while an upload runs. */
-  triggerLoading?: boolean;
   /** The first item is marked on open by a click too – the one meant most often (↵ picks it). */
   pickFirst?: boolean;
 }
@@ -79,7 +76,6 @@ export function ActionMenu({
   triggerClassName,
   triggerText,
   triggerIcon,
-  triggerLoading,
   pickFirst = false,
 }: MenuProps) {
   const { open, close, triggerRef, triggerProps, menuId, focusFirst } = useMenuButton();
@@ -88,17 +84,8 @@ export function ActionMenu({
     // `relative` unless the caller places the wrapper itself (`absolute top-2 right-2` on a card).
     <div className={cn(!isPositioned(className) && 'relative', className)}>
       {triggerText ? (
-        <Button
-          variant="outline"
-          isPending={triggerLoading}
-          {...triggerProps}
-          className={triggerClassName}
-        >
-          {triggerLoading ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            triggerIcon && <Icon name={triggerIcon} data-icon="inline-start" />
-          )}
+        <Button variant="outline" {...triggerProps} className={triggerClassName}>
+          {triggerIcon && <Icon name={triggerIcon} data-icon="inline-start" />}
           {triggerText}
           <Icon name="expandMore" data-icon="inline-end" />
         </Button>

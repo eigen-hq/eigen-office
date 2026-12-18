@@ -33,8 +33,6 @@ export interface IconTileProps {
   size?: IconTileSize;
   tone?: keyof typeof TONES;
   tint?: keyof typeof TINTS;
-  /** Not connected / unavailable: the tile fades to 60 %. */
-  dimmed?: boolean;
   /** Layout only (margins); the look comes from the props. */
   className?: string;
   children: ReactNode;
@@ -45,7 +43,6 @@ export function IconTile({
   size = 36,
   tone = 'muted',
   tint = 'surface-1',
-  dimmed = false,
   className,
   children,
 }: IconTileProps) {
@@ -56,7 +53,6 @@ export function IconTile({
         SIZES[size],
         TONES[tone],
         tone !== 'danger' && TINTS[tint],
-        dimmed && 'opacity-60',
         className,
       )}
     >

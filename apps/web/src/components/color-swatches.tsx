@@ -7,17 +7,6 @@ import { cn } from '@/lib/utils';
 import { ColorSwatch, ColorSwatchPicker, ColorSwatchPickerItem } from '@/components/ui/color';
 import { Icon } from '@/components/icon';
 
-/** The surface right behind the swatches – the gap of the selection ring is painted in it. */
-export type SwatchRingOffset = 'canvas' | 'glass-solid' | 'placeholder' | 'well-dark' | 'scrim';
-
-const ringOffsetClasses: Record<SwatchRingOffset, string> = {
-  canvas: 'ring-offset-canvas',
-  'glass-solid': 'ring-offset-glass-solid',
-  placeholder: 'ring-offset-placeholder',
-  'well-dark': 'ring-offset-well-dark',
-  scrim: 'ring-offset-scrim',
-};
-
 interface ColorSwatchesProps {
   value: AccentColor | null | undefined;
   onChange: (color: AccentColor) => void;
@@ -29,8 +18,6 @@ interface ColorSwatchesProps {
   label?: string;
   /** Accessible name of one swatch; the German colour name by default. */
   swatchLabel?: (color: AccentColor) => string;
-  /** Tooltip of one swatch; the swatch label by default. */
-  swatchTitle?: string | ((color: AccentColor) => string);
   /** While saving: swatches show a wait cursor and stop reacting. */
   disabled?: boolean;
   /** Button size in px. */
@@ -40,7 +27,6 @@ interface ColorSwatchesProps {
    * `dot`: a small dot, the picked one ringed (a pen's colour in a tool bar).
    */
   variant?: 'fill' | 'dot';
-  ringOffset?: SwatchRingOffset;
   className?: string;
 }
 
@@ -73,11 +59,9 @@ export function ColorSwatches({
   labelledBy,
   label,
   swatchLabel = (color) => ACCENT_COLOR_NAMES[color],
-  swatchTitle,
   disabled = false,
   size = 28,
   variant = 'fill',
-  ringOffset = variant === 'dot' ? 'placeholder' : 'glass-solid',
   className,
 }: ColorSwatchesProps) {
   const fill = variant === 'fill';
@@ -87,7 +71,11 @@ export function ColorSwatches({
     const color = element.dataset.swatch as AccentColor | undefined;
     if (color && !disabled) onChange(color);
   });
-  const ring = cn('ring-2 ring-foreground ring-offset-2', ringOffsetClasses[ringOffset]);
+  // The ring's gap painted in the surface right behind: a panel's glass, a tool bar's well.
+  const ring = cn(
+    'ring-2 ring-foreground ring-offset-2',
+    fill ? 'ring-offset-glass-solid' : 'ring-offset-placeholder',
+  );
   const pickedKey = value ? keys[colors.indexOf(value)] : undefined;
   return (
     <div className="contents" {...pickAgain}>
@@ -105,12 +93,6 @@ export function ColorSwatches({
       >
         {colors.map((color, index) => {
           const name = swatchLabel(color);
-          const title =
-            swatchTitle === undefined
-              ? name
-              : typeof swatchTitle === 'function'
-                ? swatchTitle(color)
-                : swatchTitle;
           return (
             <ColorSwatchPickerItem
               key={color}
@@ -122,7 +104,7 @@ export function ColorSwatches({
             >
               {({ isSelected }) => (
                 <span
-                  title={title}
+                  title={name}
                   className={cn(
                     'relative flex items-center justify-center rounded-full',
                     fill ? 'size-full' : 'size-4',

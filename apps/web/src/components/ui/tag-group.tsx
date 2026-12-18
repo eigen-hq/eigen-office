@@ -38,11 +38,9 @@ function TagList<T extends object>({
 function Tag({
   className,
   children,
-  showRemove = true,
   ...props
 }: Omit<TagProps, 'children' | 'className'> & {
   className?: string;
-  showRemove?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -55,17 +53,15 @@ function Tag({
       {...props}
     >
       {children}
-      {showRemove && (
-        <Button
-          slot="remove"
-          variant="ghost"
-          size="icon-xs"
-          className="-ml-1 opacity-50 hover:opacity-100"
-          data-slot="tag-remove"
-        >
-          <Icon name="close" className="pointer-events-none" />
-        </Button>
-      )}
+      <Button
+        slot="remove"
+        variant="ghost"
+        size="icon-xs"
+        className="-ml-1 opacity-50 hover:opacity-100"
+        data-slot="tag-remove"
+      >
+        <Icon name="close" className="pointer-events-none" />
+      </Button>
     </TagPrimitive>
   );
 }

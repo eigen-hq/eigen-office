@@ -30,15 +30,6 @@ describe('NumberField', () => {
     expect(steppedValue(1, 1, { shiftKey: true, altKey: false }, range)).toBe(3.5);
     expect(steppedValue(1, -1, { shiftKey: false, altKey: true }, range)).toBe(0.975);
     expect(steppedValue(19.5, 1, { shiftKey: true, altKey: false }, range)).toBe(20);
-    // An angle goes round.
-    expect(
-      steppedValue(
-        355,
-        1,
-        { shiftKey: true, altKey: false },
-        { ...range, step: 1, bigStep: 15, wrap: 360 },
-      ),
-    ).toBe(10);
 
     const changes: number[] = [];
     const { container } = render(<Radius changes={changes} />);

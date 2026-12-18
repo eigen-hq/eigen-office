@@ -69,7 +69,6 @@ const TooltipLayerContext = React.createContext<{
 function TooltipTrigger({
   children,
   isDisabled = false,
-  showOnFocus = true,
   decorative = false,
   className,
   onPointerEnter,
@@ -84,8 +83,6 @@ function TooltipTrigger({
   children: React.ReactNode;
   /** Hides the bubble, e.g. while a popover of the same trigger is open. */
   isDisabled?: boolean;
-  /** Also shows while something inside has keyboard focus (default). */
-  showOnFocus?: boolean;
   /** The trigger already carries the text (`aria-label`): the bubble is `aria-hidden`. */
   decorative?: boolean;
 }) {
@@ -167,7 +164,7 @@ function TooltipTrigger({
         }}
         onFocus={(event) => {
           onFocus?.(event);
-          if (!showOnFocus || !(event.target as Element).matches(':focus-visible')) return;
+          if (!(event.target as Element).matches(':focus-visible')) return;
           focused.current = true;
           show();
         }}

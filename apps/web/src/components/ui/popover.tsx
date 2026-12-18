@@ -101,10 +101,6 @@ export interface PopoverControl {
   insideRefs?: readonly (React.RefObject<HTMLElement | null> | null | undefined)[];
   /** Closing hands the focus back to where it was (the trigger) – default. */
   returnFocus?: boolean;
-  /** Tab goes round in the panel (default); off: Tab leaves it (a list that takes on Tab). */
-  containFocus?: boolean;
-  /** The focus goes into the panel as it opens (default); off: it stays (a field typed into). */
-  autoFocus?: boolean;
 }
 
 /** Ours: a press outside closes – not one on the trigger (it toggles) nor on a layer over the page. */
@@ -141,11 +137,7 @@ function PopoverScope({
   return (
     // Its Escape only while open: shut, the key is the page's (a dialog's around it).
     <div ref={ref} className="contents" {...(popover.isOpen && overlayProps)}>
-      <FocusScope
-        contain={popover.containFocus !== false}
-        restoreFocus={popover.returnFocus !== false}
-        autoFocus={popover.autoFocus !== false}
-      >
+      <FocusScope contain restoreFocus={popover.returnFocus !== false} autoFocus>
         {children}
       </FocusScope>
     </div>
