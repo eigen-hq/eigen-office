@@ -39,8 +39,7 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 - Nobody founds, joins or leaves it: the platform's first login makes it, every login puts the
   person in (`services/managed-accounts.ts` `joinCompany`); under `AUTH_DEV_LOGIN` the owner lands
   there too (`devOwnerCompany`). `instance-gate.ts` refuses deleting it and leaving or removing
-  members (`managed_login`). `withoutWorkspace(ctx)` (`test/helpers.ts`) still empties a test's
-  installation.
+  members (`managed_login`). `withoutWorkspace` (`test/helpers.ts`) has no caller left.
 - Gone in the web app: the header's workspace switcher, „Neuer Workspace“, ⌘K „Workspace
   wechseln“, workspace selects (Nutzung, KI-Apps), the dashboard's workspace figures. The data
   model stays keyed by `workspaceId` (`/w/:id`, desktop cloud-sync, the macOS drive) – an older
@@ -82,13 +81,16 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 - Refusals server-side: `instance-gate.ts` (above), `assertCompanyRoleChange` (nobody made or
   unmade admin by hand), `assertCompanyRename`, `assertOwnName` (`PATCH /me` name), code
   `managed_login`. The routes of the removed features are gone, not refused.
-- Left for a later migration with the API stopped (no feature writes them; export, retention,
-  `retired-connections.ts` and the mail logos still read some): tables `passkeys`,
-  `auth_challenges`, `login_links`, `workspace_invites`, `workspace_removals`, `workspace_sso`, `google_connections`,
-  `microsoft_connections`, `nextcloud_connections`; columns `mail_accounts.refresh_token` and its
-  `auth` values `microsoft`/`google` (`retireMailOAuth` marks such mailboxes signed out once at
-  start, their mails stay, never read again), `workspaces.join_domain`/`audience_pending`,
-  `users.inactivity_notices`/`inactivity_notice_at`.
+- Left for a later migration with the API stopped – no feature behind them any more, but code still
+  touches most, so that goes first: `workspace_removals`, `workspace_sso` (only `schema.ts`);
+  `passkeys`, `auth_challenges`, `login_links`, `google_connections`, `microsoft_connections`,
+  `nextcloud_connections` (export, retention, `retired-connections.ts`); `workspace_invites`
+  (export, retention, `members.ts` revokes a leaver's open ones); `mail_accounts.refresh_token`
+  and its `auth` values `microsoft`/`google` (`retireMailOAuth` marks such mailboxes signed out
+  once at start, their mails stay, never read again; `mail-calendars.ts` hashes the column);
+  `workspaces.join_domain` (nothing writes it; `mail-insights.ts`, `mail-logos.ts`,
+  `instance-admin.ts` still read it) and `audience_pending` (`workspaces.ts`);
+  `users.inactivity_notices`/`inactivity_notice_at` (`users.ts` resets them on use).
 - `groupsOf` returns `null` for a token without `groups` – never „in no group“: a client without
   the mapper would demote every admin. Roles change only on a token that has the claim.
 - Keycloak marks accounts it created `email_verified: false`; managed trusts the provider's address
