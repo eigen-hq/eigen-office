@@ -115,7 +115,6 @@ export function CallProvider({
     queryClient.getQueryData<MeResponse>(queryKeys.me),
   );
   const userId = isPopup() ? null : (me?.user?.id ?? null);
-  const notify = showToast;
   const [expanded, setExpanded] = useState(false);
   const [hosts, setHosts] = useState<readonly { callId: string; place: CallHost }[]>([]);
   const host = useCallback((callId: string, place: CallHost = 'page') => {
@@ -138,7 +137,7 @@ export function CallProvider({
     storeFloating(next);
   }, []);
 
-  useEffect(() => client.setTell(notify), [client, notify]);
+  useEffect(() => client.setTell(showToast), [client]);
   useEffect(() => client.signedIn(userId), [client, userId]);
   useEffect(() => () => client.signedIn(null), [client]);
   useEffect(() => {
@@ -238,14 +237,14 @@ export function CallProvider({
       if (callIds.length === 0) return;
       if (activeId && callIds.includes(activeId)) void client.leave();
       for (const id of callIds) if (id !== activeId) client.decline(id);
-      notify(
+      showToast(
         activeId
           ? 'Der Anruf wurde wegen eines Fehlers beendet.'
           : 'Ein Anruf ließ sich wegen eines Fehlers nicht zeigen und wurde abgelehnt.',
         'danger',
       );
     },
-    [activeId, client, notify],
+    [activeId, client],
   );
 
   const panelHere = panelPlaces > 0;

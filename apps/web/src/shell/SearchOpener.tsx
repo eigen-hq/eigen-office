@@ -1,8 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
-import { useNavigate } from 'react-router';
 import { isSearchKey } from '@/lib/keyboard';
 import { searchKeyLabel } from '@/lib/platform';
-import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
@@ -61,12 +59,6 @@ export function SearchOpener({
  * steps back there, not to Cloud's start (`useBarSearch`).
  */
 export const SEARCH_OPENED = { searchOpened: true } as const;
-
-/** From outside Cloud (Sender): its search's page, the same one – nothing typed yet. */
-export function useOpenSearchPage(workspaceId: string) {
-  const navigate = useNavigate();
-  return () => void navigate(`${routes.cloud(workspaceId)}?suche=`, { state: SEARCH_OPENED });
-}
 
 /** ⇧⌘F anywhere in the app opens the search's page – folded bar or not. */
 export function useSearchKey(onOpen: () => void) {

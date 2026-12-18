@@ -307,7 +307,6 @@ export function CloudProvider({
   const [, setSearchParams] = useSearchParams();
   const { user } = useAccount();
   const home = useCloudHome(workspace.id).data;
-  const notify = showToast;
   const uploads = useUploads(workspace.id);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [areaDraft, setAreaDraft] = useState<CloudUi['areaDraft']>(null);
@@ -369,7 +368,7 @@ export function CloudProvider({
   const colorNode = useColorCloudNode(workspace.id);
   const deleteAreaNow = useDeleteCloudArea(workspace.id);
 
-  const failed = useCallback((error: Error) => notify(error.message, 'danger'), [notify]);
+  const failed = useCallback((error: Error) => showToast(error.message, 'danger'), []);
   const client = useQueryClient();
   // Brought back elsewhere: a list or search fetched (not patched here) after it was deleted has
   // it again.
@@ -505,14 +504,14 @@ export function CloudProvider({
           // In the „Papierkorb“ no word at all (the user): what went left the list, what stayed
           // says why beside its name.
           if (trashShown.current) return setRefused((now) => new Map([...now, ...left]));
-          if (!first) return notify(named(nodes, done, done));
+          if (!first) return showToast(named(nodes, done, done));
           const went = nodes.filter((each) => !left.some(([id]) => id === each.id));
           const reasons = left.map(([, reason]) => ({ reason }));
-          if (went.length === 0) return notify(first[1], 'danger');
-          notify(withSkipped(named(went, done, done), reasons), 'danger');
+          if (went.length === 0) return showToast(first[1], 'danger');
+          showToast(withSkipped(named(went, done, done), reasons), 'danger');
         });
     },
-    [notify],
+    [],
   );
 
   const restore = useCallback(
@@ -545,9 +544,9 @@ export function CloudProvider({
               ),
           );
           // Seen gone from the list: no word about it („Papierkorb“ holds it) – only about what stayed.
-          if (skipped && result.nodes.length === 0) notify(skipped.reason, 'danger');
+          if (skipped && result.nodes.length === 0) showToast(skipped.reason, 'danger');
           else if (skipped) {
-            notify(
+            showToast(
               withSkipped(named(result.nodes, 'gelöscht', 'gelöscht'), result.skipped),
               'danger',
             );
@@ -559,7 +558,7 @@ export function CloudProvider({
         },
       });
     },
-    [failed, notify, trashNodes],
+    [failed, trashNodes],
   );
 
   const trash = useCallback(
@@ -580,9 +579,9 @@ export function CloudProvider({
           onSuccess: (result) => {
             // Seen gone from the list: no word about it – only about what stayed where it was.
             const [skipped] = result.skipped;
-            if (skipped && result.nodes.length === 0) notify(skipped.reason, 'danger');
+            if (skipped && result.nodes.length === 0) showToast(skipped.reason, 'danger');
             else if (skipped) {
-              notify(
+              showToast(
                 withSkipped(
                   `${named(result.nodes, 'nach', 'nach')} „${destination.name}“ verschoben`,
                   result.skipped,
@@ -595,7 +594,7 @@ export function CloudProvider({
           onError: failed,
         },
       ),
-    [failed, moveNodes, notify],
+    [failed, moveNodes],
   );
 
   const takeFrom = useCallback(
@@ -603,14 +602,14 @@ export function CloudProvider({
       const from = carriedNodes(carried);
       if (!from) return;
       if (from.workspaceId !== workspace.id) {
-        return notify('Verschieben geht nur innerhalb eines Workspace.', 'danger');
+        return showToast('Verschieben geht nur innerhalb eines Workspace.', 'danger');
       }
       moveInto(
         from.ids.map((id) => ({ id })),
         destination,
       );
     },
-    [moveInto, notify, workspace.id],
+    [moveInto, workspace.id],
   );
   const sentAway = useCallback(() => {
     setTimeout(() => void client.invalidateQueries({ queryKey: ['cloud', workspace.id] }), 700);
@@ -619,7 +618,7 @@ export function CloudProvider({
   const droppedOnTab = useEffectEvent((event: Event) => {
     // A page without a place of its own („Papierkorb“, a folder one may only look at, one still
     // loading) takes nothing – never silently into one's own files, out of everyone's sight.
-    if (!place) return notify('Hier lässt sich nichts ablegen.', 'danger');
+    if (!place) return showToast('Hier lässt sich nichts ablegen.', 'danger');
     takeFrom(String((event as CustomEvent<unknown>).detail), place);
   });
   useEffect(() => {
@@ -672,7 +671,7 @@ export function CloudProvider({
       const fits = max ? files.filter((each) => each.file.size <= max) : [...files];
       if (fits.length < files.length) {
         const count = files.length - fits.length;
-        notify(
+        showToast(
           count === 1
             ? 'Eine Datei ist zu groß für diesen Server.'
             : `${count} Dateien sind zu groß für diesen Server.`,
@@ -682,7 +681,7 @@ export function CloudProvider({
       const { name: _name, ...where } = target;
       uploads.add(fits, where);
     },
-    [home?.maxFileBytes, notify, uploads],
+    [home?.maxFileBytes, uploads],
   );
   const createFolderNow = createFolder.mutate;
   const newFolder = useCallback(
@@ -698,12 +697,12 @@ export function CloudProvider({
               (place.areaId ?? '') === (target.areaId ?? '');
             if (here) setRenaming({ id: folder.id, where: 'list', fresh: true });
             // Made somewhere this page does not show (an area's menu in the side bar).
-            else notify(`Ordner „${folder.name}“ in „${target.name}“ angelegt`);
+            else showToast(`Ordner „${folder.name}“ in „${target.name}“ angelegt`);
           },
           onError: failed,
         },
       ),
-    [createFolderNow, failed, notify, place],
+    [createFolderNow, failed, place],
   );
   // „Aufräumen“: an agent of one's own does it, opened at once – as ⌘K's „An die KI geben“ (no
   // AI panel beside the page any more, the user 2026-12-15).
@@ -719,10 +718,10 @@ export function CloudProvider({
         areaId: target.areaId ?? null,
       }).then(
         (agent) => void navigate(routes.cloudAgent(workspace.id, agent.id)),
-        (error: Error) => notify(error.message || 'Der Agent wurde nicht beauftragt.', 'danger'),
+        (error: Error) => showToast(error.message || 'Der Agent wurde nicht beauftragt.', 'danger'),
       );
     },
-    [orderTidy, navigate, notify, workspace.id],
+    [orderTidy, navigate, workspace.id],
   );
   const pickAndUpload = useCallback(
     (target: CloudTarget, folder = false) =>
@@ -745,13 +744,13 @@ export function CloudProvider({
           icon: 'folderOpen',
           onSelect: () =>
             void bridge.reveal?.(workspace.id, first.id).then((shown) => {
-              if (!shown) notify('Auf diesem Computer nicht zu finden', 'danger');
+              if (!shown) showToast('Auf diesem Computer nicht zu finden', 'danger');
             }),
         };
       }
       return { label: 'Herunterladen', icon: 'download', onSelect: () => download(nodes) };
     },
-    [download, notify, workspace.id],
+    [download, workspace.id],
   );
 
   const actionsFor = useCallback(
@@ -816,9 +815,12 @@ export function CloudProvider({
             icon: 'cloud',
             onSelect: () =>
               void here.free?.(workspace.id, first.id).then((freed) => {
-                if (freed) notify(`${first.name} liegt nur noch in der Cloud`);
+                if (freed) showToast(`${first.name} liegt nur noch in der Cloud`);
                 else
-                  notify('Die Datei wird gerade verwendet und bleibt auf dem Computer', 'danger');
+                  showToast(
+                    'Die Datei wird gerade verwendet und bleibt auf dem Computer',
+                    'danger',
+                  );
                 computerChanged();
               }),
           });
@@ -841,7 +843,7 @@ export function CloudProvider({
             onSelect: () =>
               pinNode.mutate(
                 { id: first.id, pinned: !first.pinned },
-                { onError: (error) => notify(error.message, 'danger') },
+                { onError: (error) => showToast(error.message, 'danger') },
               ),
           });
         }
@@ -917,7 +919,6 @@ export function CloudProvider({
       computerChanged,
       home?.ownFiles,
       home?.sharing,
-      notify,
       onComputer,
       open,
       openFile,
@@ -934,7 +935,7 @@ export function CloudProvider({
       workspace,
       userId: user.id,
       home,
-      notify,
+      notify: showToast,
       uploads,
       place: place ?? OWN_FILES,
       setPlace,
@@ -983,7 +984,6 @@ export function CloudProvider({
       workspace,
       user.id,
       home,
-      notify,
       uploads,
       place,
       barRow,
@@ -1043,9 +1043,9 @@ export function CloudProvider({
                   const [skipped] = result.skipped;
                   const left = new Set(result.skipped.map((each) => each.id));
                   const copied = dialog.nodes.filter((node) => !left.has(node.id));
-                  if (skipped && copied.length === 0) notify(skipped.reason, 'danger');
+                  if (skipped && copied.length === 0) showToast(skipped.reason, 'danger');
                   else {
-                    notify(
+                    showToast(
                       withSkipped(
                         `${named(copied, 'nach', 'nach')} „${destination.name}“ kopiert`,
                         result.skipped,
@@ -1067,7 +1067,7 @@ export function CloudProvider({
           node={dialog.node}
           userId={user.id}
           onClose={close}
-          notify={notify}
+          notify={showToast}
         />
       )}
       {dialog?.kind === 'trash' && (
@@ -1136,9 +1136,9 @@ export function CloudProvider({
                 if (trashShown.current)
                   return setRefused(new Map(skipped.map((each) => [each.id, each.reason])));
                 const [first] = skipped;
-                if (first && purged === 0) notify(first.reason, 'danger');
+                if (first && purged === 0) showToast(first.reason, 'danger');
                 else
-                  notify(
+                  showToast(
                     purged === 0
                       ? 'Nichts zu löschen'
                       : withSkipped('Alles endgültig gelöscht', skipped),
@@ -1176,7 +1176,7 @@ export function CloudProvider({
           onClose={close}
           onSaved={(area) => {
             close();
-            notify(`Personen in „${area.name}“ gesichert`);
+            showToast(`Personen in „${area.name}“ gesichert`);
           }}
         />
       )}
@@ -1206,7 +1206,7 @@ export function CloudProvider({
           onConfirm={() =>
             deleteAreaNow.mutate(dialog.area.id, {
               onSuccess: () => {
-                notify(`Bereich „${dialog.area.name}“ gelöscht`);
+                showToast(`Bereich „${dialog.area.name}“ gelöscht`);
                 close();
                 // Only when one was on it (its Startseite or a view of it): to the area above it,
                 // else to the start.

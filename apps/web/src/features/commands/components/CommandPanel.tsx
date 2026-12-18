@@ -145,17 +145,16 @@ const fromActions = (group: string, actions: readonly MenuAction[], words?: stri
  * panel has closed (the AI's agent), and signing out's questions, asked once it has closed.
  */
 export function CommandPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const notify = showToast;
   const signOut = useSignOut();
   // As the account menu says it under its row – here, where no question stands to say it.
   const failed = signOut.failed;
   useEffect(() => {
-    if (failed) notify(failed, 'danger');
-  }, [failed, notify]);
+    if (failed) showToast(failed, 'danger');
+  }, [failed]);
   return (
     <>
       <PaletteDialog open={open} onClose={onClose} label="Befehle">
-        {open && <CommandBody close={onClose} notify={notify} account={signOut.actions} />}
+        {open && <CommandBody close={onClose} notify={showToast} account={signOut.actions} />}
       </PaletteDialog>
       {signOut.dialog}
     </>

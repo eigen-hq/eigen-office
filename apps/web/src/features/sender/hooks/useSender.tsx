@@ -100,7 +100,6 @@ export function SenderProvider({
   const newBase = routes.cloud(workspace.id);
   const me = useMe().data?.viewer.author ?? null;
   const home = useSenderHome(workspace.id);
-  const notify = showToast;
   const open = useRef<string | null>(null);
   const navigate = useNavigate();
   // Read when an event comes: the newest, not the first render's.
@@ -200,7 +199,7 @@ export function SenderProvider({
         workspace,
         me,
         home: data,
-        notify,
+        notify: showToast,
         typingIn,
         setOpenChannel,
         channel,
