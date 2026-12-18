@@ -126,13 +126,13 @@ export function SideBarFoot({
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
       {/* The arrow first, open and folded – it never moves as the bar folds (the user,
-          2026-12-18); open one's own picture beside it (the profile, at once) and the
-          workspace's at the end (its menu, at once). Folded only the arrow; its menu holds all. */}
+          2026-12-18); open one's own picture (the profile) and the workspace's (its menu) together
+          at the right end (the user, 2026-12-18). Folded only the arrow; its menu holds all. */}
       <div ref={wrapperRef} className="relative flex items-center gap-1">
         {more}
-        {!folded && <AccountMenu row="folded" />}
         {!folded && (
-          <span className="ml-auto flex shrink-0">
+          <span className="ml-auto flex shrink-0 items-center gap-1">
+            <AccountMenu row="folded" />
             <WorkspaceMenu row="foot" />
           </span>
         )}

@@ -360,9 +360,7 @@ function AreaItem({
       href={routes.cloudArea(ui.workspace.id, area.id)}
       textValue={area.name}
       className={barItemClass(folded)}
-      row={(state) => (
-        <AreaRow area={area} depth={state.level - 1} open={hasUnder ? state.isExpanded : null} />
-      )}
+      row={(state) => <AreaRow area={area} open={hasUnder ? state.isExpanded : null} />}
     >
       {children}
     </TreeItem>
@@ -371,11 +369,9 @@ function AreaItem({
 
 function AreaRow({
   area,
-  depth,
   open,
 }: {
   area: CloudArea;
-  depth: number;
   /** Whether the areas under it show; `null`: it has none. */
   open: boolean | null;
 }) {
@@ -453,9 +449,6 @@ function AreaRow({
       <BarRow
         drop={drop}
         title={area.name}
-        // An area under another stands in from it, 16 a level (the user, 2026-12-18) – on the
-        // row's own `p-2` (8, `BarRow`), not as a dot alone.
-        style={depth > 0 && !folded ? { paddingLeft: 8 + depth * 16 } : undefined}
         onContextMenu={(event) => {
           if (actions.length === 0) return;
           event.preventDefault();
@@ -522,7 +515,7 @@ function NewAreaItem({ parentId }: { parentId: string | null }) {
       id={NEW_AREA}
       textValue="Neuer Bereich"
       className={() => cn(rowClass({ isActive: true }), 'gap-0 p-0', folded && 'bar:w-8')}
-      row={(state) => <NewAreaRow parentId={parentId} depth={state.level - 1} />}
+      row={() => <NewAreaRow parentId={parentId} />}
     />
   );
 }
@@ -530,7 +523,7 @@ function NewAreaItem({ parentId }: { parentId: string | null }) {
 /** The key of the row a new area is typed into. */
 const NEW_AREA = 'new-area';
 
-function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: number }) {
+function NewAreaRow({ parentId }: { parentId: string | null }) {
   const ui = useCloud();
   const navigate = useNavigate();
   const create = useCreateCloudArea(ui.workspace.id);
@@ -575,7 +568,6 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
       // Its mark a button (`icon-xs`, 24): the row's padding and gap a step smaller (`p-1`,
       // `gap-1`), so the mark and the name stand where every row's do (8 and 32 in).
       className="flex min-w-0 flex-1 items-center gap-1 self-stretch p-1 group-has-data-[sidebar=menu-action]/menu-item:pr-8"
-      style={depth > 0 ? { paddingLeft: 4 + depth * 16 } : undefined}
       onBlur={(event) => {
         // Away from the row and its colours: what is typed is kept.
         const to = event.relatedTarget as Node | null;
