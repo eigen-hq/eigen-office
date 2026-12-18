@@ -23,7 +23,6 @@ import {
   type TextFormatType,
 } from 'lexical';
 import { useEffect, useState, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { type IconName, Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
@@ -126,9 +125,8 @@ export function RichFormatToolbar({
       // Keeps the caret in the text.
       onMouseDown={(event) => event.preventDefault()}
       onPress={run}
-      variant="ghost"
+      variant={on ? 'secondary' : 'ghost'}
       title={label}
-      className={cn(on && 'bg-selected text-fg')}
     >
       <Icon name={icon} />
     </Button>
@@ -168,7 +166,7 @@ export function RichFormatToolbar({
               editor.focus();
             }
           }}
-          className="h-7 w-56"
+          className="w-56"
         />
         <Button
           type="submit"

@@ -100,7 +100,6 @@ export function WebTextarea({
   return (
     <Textarea
       autoResize
-      variant="bare"
       rows={1}
       ref={field}
       value={value}
