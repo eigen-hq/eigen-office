@@ -109,8 +109,8 @@ export function SidePanel({
                 // Phone: bottom sheet.
                 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-panel starting:translate-y-full',
                 // Tablet and up: a floating glass card at the right edge – 8px from the window all
-                // round, as the side bar on the left; its top level with the cover's (which hangs
-                // 4px over the page's head); its left edge where the page gives way (`mr-[412px]`).
+                // round, as the side bar on the left; its left edge where the page gives way
+                // (`mr-[412px]`).
                 'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-[404px] md:rounded-panel md:starting:-right-[404px] md:starting:translate-y-0',
               ),
         className,

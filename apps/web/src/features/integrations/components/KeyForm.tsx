@@ -147,7 +147,7 @@ export function KeyForm({
         <FieldDescription>
           {selfHosted
             ? `Nur falls der Dienst einen verlangt. ${PRODUCT_NAME} fragt ihn nach seinen Modellen und wählt ein passendes.`
-            : `${PRODUCT_NAME} prüft den Key bei ${named}${kind === 'photos' ? '' : ', wählt ein passendes Modell'} und speichert ihn verschlüsselt. Angezeigt wird danach nur sein Ende.`}
+            : `${PRODUCT_NAME} prüft den Key bei ${named}, wählt ein passendes Modell und speichert ihn verschlüsselt. Angezeigt wird danach nur sein Ende.`}
         </FieldDescription>
         <FieldError>{errors.apiKey}</FieldError>
       </TextField>

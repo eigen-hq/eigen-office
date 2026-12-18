@@ -14,7 +14,6 @@ import { AreaViews } from './components/AreaViews';
 import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { useShownCall } from './components/CallPanel';
 import { useCloud } from './hooks/useCloud';
-import { usePlaceCover } from './hooks/usePageCover';
 import { areaTrail } from './lib/areas';
 
 /**
@@ -36,8 +35,6 @@ export function Component() {
   const area = areas?.find((each) => each.id === areaId) ?? null;
   const channels = sender?.home?.areas.find((each) => each.id === areaId)?.channels;
   const open = channels?.find((each) => each.id === channelId) ?? channels?.[0];
-  // Its Startseite's picture behind the head, as on every view of the area.
-  const cover = usePlaceCover(area?.id);
   // Gone, not one's to see, or without a channel: the area's own page says so.
   if ((areas && !area) || (sender?.home && !open)) {
     return (
@@ -53,7 +50,6 @@ export function Component() {
       docTitle={area ? `${area.name} | ${view === 'files' ? 'Dateien' : 'Chat'}` : 'Chat'}
       title={area ? <AreaViews area={area} current={view} /> : ' '}
       lead={area ? <AreaMark area={area} size="head" /> : null}
-      cover={cover}
       // The workspace's own: its name alone (as its files and „Bereiche“) – a path on every page.
       crumbs={
         area

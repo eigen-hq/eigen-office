@@ -10,7 +10,6 @@ import {
   CLOUD_TUS_PATH,
   CLOUD_UPLOAD_IN_PARTS_FROM,
   CLOUD_UPLOAD_PART_BYTES,
-  type CloudApp,
   type CloudUploadResult,
 } from '@slider/shared';
 import {
@@ -36,18 +35,15 @@ interface UploadRequest extends UploadTarget {
   path?: string;
   /** Beside one of the same name, not its new version. */
   keepBoth?: boolean;
-  /** Made by that app (a page's „Hintergrundbild“), not among the files. */
-  app?: CloudApp;
 }
 
-const paramsOf = ({ file, parentId, areaId, nodeId, path, keepBoth, app }: UploadRequest) => {
+const paramsOf = ({ file, parentId, areaId, nodeId, path, keepBoth }: UploadRequest) => {
   const params: Record<string, string> = { name: file.name.normalize('NFC') };
   if (parentId) params.parentId = parentId;
   if (areaId) params.areaId = areaId;
   if (nodeId) params.nodeId = nodeId;
   if (path) params.path = path;
   if (keepBoth) params.keepBoth = '1';
-  if (app) params.app = app;
   return params;
 };
 

@@ -17,8 +17,6 @@ export const KEY_PAGES: Partial<Record<IntegrationProvider, string>> = {
   scaleway: 'https://console.scaleway.com/iam/api-keys',
   't-systems': 'https://apikey.llmhub.t-systems.net',
   'black-forest-labs': 'https://dashboard.bfl.ai',
-  unsplash: 'https://unsplash.com/oauth/applications',
-  pexels: 'https://www.pexels.com/api/',
 };
 
 export const KEY_PLACEHOLDERS: Record<IntegrationProvider, string> = {
@@ -32,8 +30,6 @@ export const KEY_PLACEHOLDERS: Record<IntegrationProvider, string> = {
   'black-forest-labs': 'API-Key von Black Forest Labs',
   custom: 'API-Key des Dienstes',
   'self-hosted': 'Leer, wenn keiner nötig ist',
-  unsplash: 'Access Key der Unsplash-App',
-  pexels: 'API-Key von Pexels',
 };
 
 /** What each kind is for – a little different for the instance, which sets it for everyone. */
@@ -76,13 +72,6 @@ export const KINDS: Record<
     models:
       'Passend sind nur Live-Modelle – mit „realtime“ im Namen, z. B. „voxtral-mini-transcribe-realtime-3“.',
   },
-  photos: {
-    icon: 'image',
-    workspace:
-      'Wo der Editor und die KI Fotos finden. Fotos laden direkt vom Dienst; jedes nennt Fotograf:in und Dienst.',
-    instance:
-      'Wo in allen Workspaces der Editor und die KI Fotos finden. Fotos laden direkt vom Dienst; jedes nennt Fotograf:in und Dienst.',
-  },
   images: {
     icon: 'draw',
     workspace:
@@ -109,7 +98,7 @@ export function serviceName(key: Pick<IntegrationKey, 'provider' | 'baseUrl'>): 
 export const INTEGRATION_GROUPS = {
   ki: { label: 'KI', icon: 'autoAwesome', kinds: ['ai'] },
   sprache: { label: 'Sprache', icon: 'mic', kinds: ['speech', 'voice', 'live'] },
-  bilder: { label: 'Bilder', icon: 'image', kinds: ['photos', 'images'] },
+  bilder: { label: 'Bilder', icon: 'image', kinds: ['images'] },
 } as const satisfies Record<
   string,
   { label: string; icon: IconName; kinds: readonly IntegrationKind[] }

@@ -57,7 +57,7 @@ function PlaceHome({
   const createPage = useCreatePage(workspace.id);
   const queryClient = useQueryClient();
   const [made, setMade] = useState<{ id: string; parentId: string | null } | null>(null);
-  // The one being made: typing and a „Hintergrundbild“ picked meanwhile wait for the same file.
+  // The one being made: typing meanwhile waits for the same file.
   const making = useRef<Promise<CloudNode | null> | null>(null);
   // Being made from what was typed: the list may know it before it is read – the typing goes on
   // in the page without a file meanwhile.
@@ -75,7 +75,6 @@ function PlaceHome({
 
   // Typed into: the file made with what stands, read, then the same page goes on with it – what
   // came in meanwhile is sent from there (`PageSync.adopt`). Failed: the next change tries again.
-  // A „Hintergrundbild“ picked in its ⋯ makes it too, empty (`null`: not made, said already).
   const start = (markdown: () => string): Promise<CloudNode | null> => {
     if (making.current) return making.current;
     setCreating(true);
@@ -116,7 +115,6 @@ function PlaceHome({
         toolKey={`home:${at.areaId ?? at.workspaceId}`}
         crumbs={() => crumbs}
         onTyped={pageId ? undefined : (markdown) => void start(markdown)}
-        onMake={pageId ? undefined : () => start(() => '')}
         {...frame}
       />
     );

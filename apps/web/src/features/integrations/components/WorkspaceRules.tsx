@@ -4,7 +4,6 @@ import {
   defaultQuickModel,
   type IntegrationArea,
   type IntegrationKey,
-  type IntegrationKind,
   type IntegrationRule,
 } from '@slider/shared';
 import { useInstanceWorkspaces, useIntegrationModels, useSetIntegrationPolicy } from '@/lib/api';
@@ -85,7 +84,6 @@ export function WorkspaceRules({
             <>
               <Entry name="Alle Workspaces" icon>
                 <RuleGrid
-                  kind={kind}
                   rule={area.rule}
                   disabled={policy.isPending}
                   onChange={(rule) => save(null, rule)}
@@ -118,7 +116,6 @@ export function WorkspaceRules({
                     disabled={policy.isPending}
                   >
                     <RuleGrid
-                      kind={kind}
                       rule={exception.rule}
                       disabled={policy.isPending}
                       onChange={(rule) => save(exception.workspaceId, rule)}
@@ -209,17 +206,15 @@ function Entry({
 
 /**
  * The two rows of a rule. Key: whether the workspace gets the instance's, and whether it may add
- * its own – never neither. Model (not for photos): the instance's, or the workspace picks; beside
+ * its own – never neither. Model: the instance's, or the workspace picks; beside
  * it `model`, the model that applies or its start.
  */
 function RuleGrid({
-  kind,
   rule,
   disabled,
   onChange,
   model,
 }: {
-  kind: IntegrationKind;
   rule: IntegrationRule;
   disabled: boolean;
   onChange: (rule: IntegrationRule) => void;
@@ -265,31 +260,27 @@ function RuleGrid({
           />
         </Labeled>
       </div>
-      {kind !== 'photos' && (
-        <>
-          <span className={ROW_LABEL}>Modell</span>
-          <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
-            {inherits ? (
-              <>
-                <SegmentedControl
-                  label={`Modell des Keys der ${PLATFORM_NAME}`}
-                  value={rule.inherit === 'key' ? 'key' : 'all'}
-                  segments={[
-                    { value: 'all', label: `Von der ${PLATFORM_NAME}`, disabled },
-                    { value: 'key', label: 'Selbst wählen', disabled },
-                  ]}
-                  onChange={(inherit) => onChange({ ...rule, inherit })}
-                />
-                {model}
-              </>
-            ) : (
-              <span className="text-sm text-fg-subtle">
-                Mit eigenem Key wählt der Workspace es selbst.
-              </span>
-            )}
-          </div>
-        </>
-      )}
+      <span className={ROW_LABEL}>Modell</span>
+      <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
+        {inherits ? (
+          <>
+            <SegmentedControl
+              label={`Modell des Keys der ${PLATFORM_NAME}`}
+              value={rule.inherit === 'key' ? 'key' : 'all'}
+              segments={[
+                { value: 'all', label: `Von der ${PLATFORM_NAME}`, disabled },
+                { value: 'key', label: 'Selbst wählen', disabled },
+              ]}
+              onChange={(inherit) => onChange({ ...rule, inherit })}
+            />
+            {model}
+          </>
+        ) : (
+          <span className="text-sm text-fg-subtle">
+            Mit eigenem Key wählt der Workspace es selbst.
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -309,7 +300,7 @@ function Labeled({ caption, children }: { caption: string; children: ReactNode }
 /** The instance's key's own model by name – what „Von der Eigen-Plattform“ (`PLATFORM_NAME`) means for all. */
 function KeyModel({ apiKey: key }: { apiKey: IntegrationKey }) {
   // Shared with the key's own row above: asked once.
-  const models = useIntegrationModels(null, key.id, true);
+  const models = useIntegrationModels(null, key.id);
   const nameOf = (id: string) => models.data?.models.find((each) => each.id === id)?.name ?? id;
   return (
     <span className="text-sm text-fg-subtle">
@@ -348,7 +339,7 @@ function ModelPick({
   disabled: boolean;
   onChange: (models: Models) => void;
 }) {
-  const models = useIntegrationModels(null, key.id, true);
+  const models = useIntegrationModels(null, key.id);
   const offered = models.data?.models ?? [];
   const nameOf = (id: string) => offered.find((each) => each.id === id)?.name ?? id;
   const options = [

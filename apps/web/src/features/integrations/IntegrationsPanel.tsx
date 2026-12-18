@@ -61,7 +61,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/com
 const OPTIONAL: ReadonlySet<IntegrationKind> = new Set(['voice', 'live']);
 
 /**
- * The integrations – a workspace's name for its AI first, then the AI's model, speech to text, photos – of a workspace, or of the instance
+ * The integrations – a workspace's name for its AI first, then the AI's model, speech to text, pictures – of a workspace, or of the instance
  * (`workspaceId` `null`). The instance stores keys for every workspace and sets per kind a rule –
  * for all workspaces, and for single ones apart: own keys or not, and what of its key they take
  * over. A workspace sees what the instance gives it, and stores its own where it may. Admins only
@@ -158,7 +158,6 @@ const NOT_ON_PLATFORM: Record<IntegrationKind, string> = {
   speech: `Die ${PLATFORM_NAME} gibt dieser Zelle noch kein Sprachmodell.`,
   voice: 'Die Plattform liefert das noch nicht – bis dahin gibt es kein Sprechen mit der KI.',
   live: 'Die Plattform liefert das noch nicht – das Gesprochene erscheint nicht live.',
-  photos: 'Den Key für Unsplash oder Pexels trägt der Admin in der Konsole der Plattform ein.',
   images: 'Den Key dafür trägt der Admin in der Konsole der Plattform ein.',
 };
 

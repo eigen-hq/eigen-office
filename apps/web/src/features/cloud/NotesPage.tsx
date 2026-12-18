@@ -27,7 +27,6 @@ import { ScopeTabs } from './components/ScopeTabs';
 import { OpensHere, useCloud } from './hooks/useCloud';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { CLOUD_SORTS, SORT_TURNS, sortNodes } from './lib/kinds';
-import { ON_COVER, useFileCover } from './hooks/usePageCover';
 import { isWorkspaceOwn } from './lib/areas';
 import {
   isHomePage,
@@ -218,7 +217,6 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
   return (
     <CloudPage
       docTitle="Notizen"
-      head="notes"
       title={<ScopeTabs tabs={at.tabs} current={at.current} />}
       crumbs={[{ label: 'Notizen' }]}
       barRow={routes.cloudNotes(workspace.id)}
@@ -417,8 +415,6 @@ function OpenNote({
   const [view] = useNoteView();
   // Where it lies: its area's top or one's own „Notizen“ (its pages beside it, its files).
   const open = notes.find((each) => each.id === pageId);
-  // Its picture lies behind the column's top too: the field on it light, as the note's tools.
-  const onCover = Boolean(useFileCover(pageId).data);
   const excerpts = useMemo(
     () => Object.fromEntries(notes.map((note) => [note.id, note.excerpt ?? ''])),
     [notes],
@@ -452,7 +448,7 @@ function OpenNote({
   return (
     <div
       ref={frame}
-      className="group/note flex gap-4"
+      className="flex gap-4"
       style={{ '--note-column': `${columnWidth(view, width || TILE_MIN)}px` } as CSSProperties}
       // Back to the notes by the path: to the notes as they were (`notesHome`).
       onClickCapture={(event) => {
@@ -467,16 +463,13 @@ function OpenNote({
       {/* The overview's rhythm: its title's and its path's rows (CloudPage: 36 + 4 + 36 + 4 px)
           above the field, level with the note's tools – the column starts there, not over the
           path, whose links take clicks (4px over it for the field's ring); the list 4 px under it (the rows' 40px grid), level with the side bar's rows;
-          8 px aside for a picked tile's ring. Over the note's picture where it has one
-          (it lies behind the column's top too). */}
+          8 px aside for a picked tile's ring. */}
       <aside
         aria-label="Notizen"
 
-        className="-ml-2 mt-[68px] flex h-[calc(100dvh-var(--app-header)-76px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-1 overflow-y-auto px-2 pt-1 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
+        className="-ml-2 mt-[68px] flex h-[calc(100dvh-var(--app-header)-76px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-1 overflow-y-auto px-2 pt-1 pb-6 max-lg:hidden"
       >
-        <div className="contents" style={onCover ? ON_COVER : undefined}>
-          {place && <NoteField place={place} goTo={goTo} beside />}
-        </div>
+        {place && <NoteField place={place} goTo={goTo} beside />}
         <FileBrowser
           nodes={notes}
           mode="folder"

@@ -40,8 +40,7 @@ import { draftOf, setDraft, useDraftText } from '@/lib/drafts';
 import { InHead } from '@/lib/head-row';
 import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallButtons } from '@/features/calls';
-import { AgentAvatar, AreaDot, CoverHead, useHeadCover } from '@/features/cloud';
-import { chatHead } from '@slider/shared/page';
+import { AgentAvatar, AreaDot } from '@/features/cloud';
 import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
@@ -240,12 +239,6 @@ export function Conversation({
   const [search, setSearch] = useState('');
   // No column beside the messages (the user, 2026-12-16): a direct chat's person opens beside the
   // page from their picture in the head (`ProfilePanel`); a call goes on in the dock, as everywhere.
-  // Its „Hintergrundbild“: one's own, as a messenger's chat wallpaper – under a title of its own
-  // (an area's chat) that page's.
-  const chatCover = useHeadCover(compact ? null : chatHead(channelId), {
-    workspaceId,
-    notify: ui.notify,
-  });
 
   const messages = useMemo(() => messagesOf(query.data), [query.data]);
   const replying =
@@ -474,7 +467,6 @@ export function Conversation({
       : []),
     unreadAction(channel, ui.homePath),
     muteAction(channel),
-    ...chatCover.actions,
     ...(channel.kind === 'group'
       ? [
           {
@@ -502,79 +494,72 @@ export function Conversation({
 
   return (
     <section aria-label={shownName} className="flex min-h-0 flex-1 flex-col gap-3">
-      {/* Under a title of its own (an area's chat): in that page's head, on its picture. */}
-      {chatCover.extra}
+      {/* Under a title of its own (an area's chat): in that page's head. */}
       <InHead>
-        <CoverHead cover={chatCover.cover}>
-          <header
-            className={cn(PAGE_HEADER, 'max-sm:flex-wrap', compact && 'min-h-8')}
-            style={chatCover.cover?.style}
-          >
-            <MenuButton />
-            {!compact && <ChatMark channel={channel} size={28} />}
-            <div className="flex min-w-0 flex-1 flex-col">
-              {compact && renaming !== 'name' ? null : renaming === 'name' ? (
-                <InlineField
-                  label="Name"
-                  value={channel.name}
-                  max={MAX_SENDER_NAME}
-                  className="h-8"
-                  onDone={(value) => {
-                    setRenaming(null);
-                    if (value !== null) update.mutate({ name: value }, { onError: fail });
-                  }}
-                />
-              ) : (
-                <ChatTitle
-                  name={shownName}
-                  view={tab}
-                  href={viewHref}
-                  // The workspace's own chat: „Bereiche“ beside it, its people.
-                  areas={channel.kind === 'area' && isRootArea ? ui.areasPath : undefined}
-                />
-              )}
-              {/* The topic, typed where it stands – under an area's title too (`compact`). */}
-              {renaming === 'topic' ? (
-                <InlineField
-                  label="Thema"
-                  value={channel.topic}
-                  max={MAX_SENDER_TOPIC}
-                  onDone={(value) => {
-                    setRenaming(null);
-                    if (value !== null) update.mutate({ topic: value }, { onError: fail });
-                  }}
-                />
-              ) : (
-                channel.topic && (
-                  <p className="truncate text-xs text-fg-subtle" title={channel.topic}>
-                    {channel.topic}
-                  </p>
-                )
-              )}
-            </div>
-            <ViewSearch
-              label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
-              value={search}
-              onChange={setSearch}
-              // On a phone on a line of its own, under the name.
-              className="max-sm:order-last"
-            />
-            {!own && <CallButtons channel={channel} />}
-            <AgentsHere channel={channel} />
-            {channel.kind !== 'direct' && channel.members.length > 0 && (
-              <AvatarStack authors={channel.members} max={4} size={24} interactive />
-            )}
-            {actions.length > 0 && (
-              <ActionMenu
-                label={`Aktionen für ${shownName}`}
-                actions={actions}
-                triggerClassName="text-muted-foreground"
+        <header className={cn(PAGE_HEADER, 'max-sm:flex-wrap', compact && 'min-h-8')}>
+          <MenuButton />
+          {!compact && <ChatMark channel={channel} size={28} />}
+          <div className="flex min-w-0 flex-1 flex-col">
+            {compact && renaming !== 'name' ? null : renaming === 'name' ? (
+              <InlineField
+                label="Name"
+                value={channel.name}
+                max={MAX_SENDER_NAME}
+                className="h-8"
+                onDone={(value) => {
+                  setRenaming(null);
+                  if (value !== null) update.mutate({ name: value }, { onError: fail });
+                }}
+              />
+            ) : (
+              <ChatTitle
+                name={shownName}
+                view={tab}
+                href={viewHref}
+                // The workspace's own chat: „Bereiche“ beside it, its people.
+                areas={channel.kind === 'area' && isRootArea ? ui.areasPath : undefined}
               />
             )}
-          </header>
-        </CoverHead>
+            {/* The topic, typed where it stands – under an area's title too (`compact`). */}
+            {renaming === 'topic' ? (
+              <InlineField
+                label="Thema"
+                value={channel.topic}
+                max={MAX_SENDER_TOPIC}
+                onDone={(value) => {
+                  setRenaming(null);
+                  if (value !== null) update.mutate({ topic: value }, { onError: fail });
+                }}
+              />
+            ) : (
+              channel.topic && (
+                <p className="truncate text-xs text-fg-subtle" title={channel.topic}>
+                  {channel.topic}
+                </p>
+              )
+            )}
+          </div>
+          <ViewSearch
+            label={tab === 'files' ? 'Dateien durchsuchen' : 'Chat durchsuchen'}
+            value={search}
+            onChange={setSearch}
+            // On a phone on a line of its own, under the name.
+            className="max-sm:order-last"
+          />
+          {!own && <CallButtons channel={channel} />}
+          <AgentsHere channel={channel} />
+          {channel.kind !== 'direct' && channel.members.length > 0 && (
+            <AvatarStack authors={channel.members} max={4} size={24} interactive />
+          )}
+          {actions.length > 0 && (
+            <ActionMenu
+              label={`Aktionen für ${shownName}`}
+              actions={actions}
+              triggerClassName="text-muted-foreground"
+            />
+          )}
+        </header>
       </InHead>
-      {chatCover.panel}
       {adding && channel.kind === 'group' && (
         <AddPeople channel={channel} onDone={() => setAdding(false)} />
       )}

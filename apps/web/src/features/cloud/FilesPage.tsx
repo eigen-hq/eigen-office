@@ -21,7 +21,6 @@ import { ScopeTabs } from './components/ScopeTabs';
 import { OWN_FILES, useCloud, type CloudTarget } from './hooks/useCloud';
 import { areaTrail, areasUnder, canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
 import { useStoredChoice } from './hooks/useStoredChoice';
-import { usePlaceCover } from './hooks/usePageCover';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
 import {
   CLOUD_SORTS,
@@ -144,9 +143,6 @@ function Place({
   const editable = cloudAccessAtLeast(data?.access ?? (area && !data ? area.access : null), 'edit');
   // On „Dateien“ an area's tab is its files alone: its views, people and menu stand on its page.
   const atAreaTop = Boolean(area) && !folder && !overview;
-  // Its Startseite's picture behind the head, as on every view of the area.
-  const cover = usePlaceCover(atAreaTop ? area?.id : null);
-
   // Not loaded (yet, or the server is away): an area's page is still called by its name, a
   // folder's by none – never „Meine Dateien“, which it is not.
   const name =
@@ -344,9 +340,7 @@ function Place({
       }
       crumbs={crumbs}
       barRow={barRow}
-      cover={cover}
       // The overview of the workspace's files: its picture for everyone.
-      head={overview ? 'files' : null}
       subtitle={subtitle}
       nodes={pickable}
       target={target}

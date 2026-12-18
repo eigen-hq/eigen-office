@@ -1,4 +1,4 @@
-import { cloudAccessAtLeast, type CloudNode } from '@slider/shared';
+import { cloudAccessAtLeast } from '@slider/shared';
 import { use, useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useCloudNode, useDocument, useRenameCloudNode } from '@/lib/api';
@@ -6,7 +6,6 @@ import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { PageEditor, PageHostProvider, type PageSyncState } from '@/features/pages';
 import { useCloud } from '../hooks/useCloud';
-import { usePageCover } from '../hooks/usePageCover';
 import { FoldForPage } from '../lib/page-fold';
 import { isHomePage, pageTitle } from '../lib/pages';
 import { CloudPage, type Crumb } from './CloudPage';
@@ -54,11 +53,6 @@ interface PageScreenProps {
   toolKey?: string;
   /** The page without a file typed in: what stands in it now, as Markdown (`PageEditor`). */
   onTyped?: (markdown: () => string) => void;
-  /**
-   * The page without a file made empty – for a „Hintergrundbild“ picked in its ⋯ before anything
-   * is typed (`PlaceHome`); `null` when it was not made (said already).
-   */
-  onMake?: () => Promise<CloudNode | null>;
 }
 
 export function PageScreen({
@@ -72,7 +66,6 @@ export function PageScreen({
   fresh = false,
   toolKey,
   onTyped,
-  onMake,
 }: PageScreenProps) {
   const ui = useCloud();
   const { workspace } = ui;
@@ -105,14 +98,6 @@ export function PageScreen({
   // No file yet: only who may write there is shown it to type in (`PlaceHome`).
   const canEdit = pageId === null || (document?.permissions.canEdit ?? false);
   const status = opened.error instanceof ApiError ? opened.error.status : 0;
-  // Its „Hintergrundbild“ behind the head – set in its ⋯ by who may write.
-  const cover = usePageCover({
-    pageId,
-    node,
-    canEdit: canEdit && (!!document || (pageId === null && !!onMake)),
-    make: pageId === null ? onMake : undefined,
-    notify: host.notify,
-  });
 
   const commitName = (next: string) => {
     const clean = next.trim();
@@ -166,36 +151,33 @@ export function PageScreen({
     ));
 
   const label = SYNC_LABEL[sync];
-  // A Startseite without a file yet has only its „Hintergrundbild“ to pick.
-  const menu: MenuAction[] = [
-    ...(node
-      ? [
-          { label: 'Herunterladen', icon: 'download', onSelect: () => ui.download([node]) },
-          // An area's Startseite belongs to the area – emptied, never deleted; one of that name
-          // among one's notes is a note.
-          ...(cloudAccessAtLeast(node.access, 'edit') &&
-          !(isHomePage(node.name) && node.areaId !== null && node.parentId === null)
-            ? [
-                {
-                  label: 'Löschen',
-                  icon: 'delete',
-                  tone: 'danger' as const,
-                  onSelect: () =>
-                    ui.trash([node], () => {
-                      void navigate(barRow ?? routes.cloudNotes(workspace.id), { replace: true });
-                      // Gone from where one lands: said, with the way back.
-                      ui.notify(`„${pageTitle(node.name)}“ gelöscht`, 'neutral', {
-                        label: 'Rückgängig',
-                        run: () => ui.restore([node]),
-                      });
-                    }),
-                },
-              ]
-            : []),
-        ]
-      : []),
-    ...cover.actions,
-  ];
+  // A Startseite without a file yet has nothing in its ⋯.
+  const menu: MenuAction[] = node
+    ? [
+        { label: 'Herunterladen', icon: 'download', onSelect: () => ui.download([node]) },
+        // An area's Startseite belongs to the area – emptied, never deleted; one of that name
+        // among one's notes is a note.
+        ...(cloudAccessAtLeast(node.access, 'edit') &&
+        !(isHomePage(node.name) && node.areaId !== null && node.parentId === null)
+          ? [
+              {
+                label: 'Löschen',
+                icon: 'delete',
+                tone: 'danger' as const,
+                onSelect: () =>
+                  ui.trash([node], () => {
+                    void navigate(barRow ?? routes.cloudNotes(workspace.id), { replace: true });
+                    // Gone from where one lands: said, with the way back.
+                    ui.notify(`„${pageTitle(node.name)}“ gelöscht`, 'neutral', {
+                      label: 'Rückgängig',
+                      run: () => ui.restore([node]),
+                    });
+                  }),
+              },
+            ]
+          : []),
+      ]
+    : [];
   const actions = (
     <div className="flex items-center gap-3">
       {canEdit && label && <span className="text-body text-fg-subtle">{label}</span>}
@@ -204,66 +186,59 @@ export function PageScreen({
   );
 
   return (
-    <>
-      {/* Its file picker and question – outside the head, whose words stand light on a picture. */}
-      {cover.extra}
-      <CloudPage
-        docTitle={docTitle ?? (name || 'Seite')}
-        title={heading}
-        lead={lead}
-        crumbs={crumbs?.(name)}
-        barRow={barRow}
-        actions={actions}
-        cover={cover.cover}
-        coverPanel={cover.panel}
-        toolbar={
-          opened.error ? undefined : (
-            <PageRow root={body} tools={canEdit || !document ? setTools : undefined} />
-          )
-        }
-        nodes={[]}
-      >
-        {() =>
-          opened.data || pageId === null ? (
-            <PageHostProvider value={host}>
-              {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
+    <CloudPage
+      docTitle={docTitle ?? (name || 'Seite')}
+      title={heading}
+      lead={lead}
+      crumbs={crumbs?.(name)}
+      barRow={barRow}
+      actions={actions}
+      toolbar={
+        opened.error ? undefined : (
+          <PageRow root={body} tools={canEdit || !document ? setTools : undefined} />
+        )
+      }
+      nodes={[]}
+    >
+      {() =>
+        opened.data || pageId === null ? (
+          <PageHostProvider value={host}>
+            {/* Up by the sheet's own room above its first line (`page.css`). The outline over the
                 room right of the sheet, outside the page's text (not searched with it). */}
-              <div className="relative -mt-5 w-full">
-                <div ref={setBody} className="w-full">
-                  <PageEditor
-                    opened={opened.data ?? null}
-                    label={docTitle}
-                    tools={tools}
-                    fresh={fresh}
-                    toolKey={toolKey ?? pageId ?? undefined}
-                    onTyped={onTyped}
-                    onSync={setSync}
-                    onWriting={setWriting}
-                    onFront={cover.onFront}
-                  />
-                </div>
-                <PageOutline root={body} />
+            <div className="relative -mt-5 w-full">
+              <div ref={setBody} className="w-full">
+                <PageEditor
+                  opened={opened.data ?? null}
+                  label={docTitle}
+                  tools={tools}
+                  fresh={fresh}
+                  toolKey={toolKey ?? pageId ?? undefined}
+                  onTyped={onTyped}
+                  onSync={setSync}
+                  onWriting={setWriting}
+                />
               </div>
-            </PageHostProvider>
-          ) : status === 404 ? (
-            <Empty
-              icon="article"
-              title="Seite nicht gefunden"
-              message="Sie wurde gelöscht oder der Link stimmt nicht."
-            />
-          ) : status === 403 ? (
-            <Empty
-              icon="lock"
-              title="Kein Zugriff"
-              message="Diese Seite ist nicht für dich freigegeben."
-            />
-          ) : opened.error ? (
-            <LoadFailed message={opened.error.message} onRetry={() => void opened.refetch()} />
-          ) : (
-            <LoadingState />
-          )
-        }
-      </CloudPage>
-    </>
+              <PageOutline root={body} />
+            </div>
+          </PageHostProvider>
+        ) : status === 404 ? (
+          <Empty
+            icon="article"
+            title="Seite nicht gefunden"
+            message="Sie wurde gelöscht oder der Link stimmt nicht."
+          />
+        ) : status === 403 ? (
+          <Empty
+            icon="lock"
+            title="Kein Zugriff"
+            message="Diese Seite ist nicht für dich freigegeben."
+          />
+        ) : opened.error ? (
+          <LoadFailed message={opened.error.message} onRetry={() => void opened.refetch()} />
+        ) : (
+          <LoadingState />
+        )
+      }
+    </CloudPage>
   );
 }

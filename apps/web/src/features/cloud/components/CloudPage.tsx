@@ -8,7 +8,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type Dispatch,
   type DragEvent,
   type MouseEvent,
@@ -26,23 +25,19 @@ import { HeadRowProvider } from '@/lib/head-row';
 import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
-import type { HeadKey } from '@slider/shared/page';
 import { cn } from '@/lib/utils';
 import { SelectionBar } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
 import { Icon } from '@/components/icon';
-import { CoverPhotoHeadContext } from '../hooks/useCoverPhotoHead';
-import { useHeadCover } from '../hooks/usePageCover';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
-import { COVER_UNDER_PANEL, GIVE_WAY_TO_PANEL, PAGE_KEEPS_WIDTH } from '../lib/panel';
+import { GIVE_WAY_TO_PANEL, PAGE_KEEPS_WIDTH } from '../lib/panel';
 import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
-import { Button } from '@/components/ui/button';
-import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { ActionContextMenu, type MenuAction } from '@/components/action-menu';
 
 export interface Crumb {
   label: string;
@@ -135,7 +130,7 @@ interface CloudPageProps {
   toolbar?: ReactNode;
   /**
    * The page's own first row (written in its content, `InHead`) stands in the head, in the
-   * toolbar's place – on the picture, as Dateien's toolbar. Its bar of what is picked with it.
+   * toolbar's place, as Dateien's toolbar. Its bar of what is picked with it.
    */
   headRow?: boolean;
   /** What can be picked on this page – in the order it is shown. */
@@ -149,25 +144,6 @@ interface CloudPageProps {
    * themselves (the start page) – otherwise everything under the header scrolls as one.
    */
   fill?: boolean;
-  /**
-   * A picture behind the path, the title and the toolbar – a page's „Hintergrundbild“: the
-   * picture (`media`, it fills a rounded field) and what it owes (`credit`, top right on it).
-   * Beside a column (`--head-shift`) it reaches over the column too.
-   */
-  cover?: {
-    media: ReactNode;
-    credit?: ReactNode;
-    style?: CSSProperties;
-    /** Over the picture and the head, as wide (its „Ausschnitt verschieben“). */
-    over?: ReactNode;
-  } | null;
-  /**
-   * A page without a file of its own: its picture kept by this name (`useHeadCover`), set from a
-   * ⋯ beside its actions – where it brings no `cover` of its own.
-   */
-  head?: HeadKey | null;
-  /** Its own cover's „Hintergrund suchen“ (`usePageCover`): over the page, which it hides. */
-  coverPanel?: ReactNode;
   children: (selection: CloudSelection) => ReactNode;
 }
 
@@ -313,59 +289,6 @@ function usePickedBar({
  * a right click on empty space, and files dragged in from the desktop.
  */
 /**
- * Where a page's picture lies: exactly the head – title, path and toolbar –, no room of its own
- * around it (the user, 2026-12-18: „Bild soll keinen extra Abstand haben … liegt exakt in der
- * Ecke vom Bild“): the toolbar's field and buttons stand in its corners, its edges are the
- * column's (8px from the window; with the side panel open, from the panel). Its rows stay level
- * with the side bar's.
- */
-const COVER_BOX = 'absolute inset-y-0 right-0 left-[calc(0px-var(--head-shift,0px))]';
-
-/**
- * A head with its picture behind (`CloudPage`'s, a conversation's): the picture, its credit in
- * the path's row under the title, and over both its „Ausschnitt verschieben“. Its words take `cover.style`.
- */
-export function CoverHead({
-  cover,
-  className,
-  children,
-}: {
-  cover: CloudPageProps['cover'];
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div data-page-head="" className={cn('relative', cover && 'isolate', className)}>
-      {cover && (
-        <div
-          data-page-cover=""
-          className={cn('pointer-events-none -z-10', COVER_BOX, COVER_UNDER_PANEL)}
-        >
-          {cover.media}
-        </div>
-      )}
-      {cover?.credit && (
-        <div
-          className={cn(
-            'absolute top-9 right-0 z-(--z-overlay) flex h-8 max-w-64 items-center justify-end',
-            GIVE_WAY_TO_PANEL,
-          )}
-          style={cover.style}
-        >
-          {cover.credit}
-        </div>
-      )}
-      {children}
-      {cover?.over && (
-        <div className={cn('z-(--z-overlay)', COVER_BOX, COVER_UNDER_PANEL)} style={cover.style}>
-          {cover.over}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
  * A chat's or a mail's column on a `fill` page: down over the page's bottom room (24px) to 8px
  * above the window's foot, so its field stands as the side bar's and the dock's last button
  * (the user, 2026-12-17).
@@ -386,39 +309,9 @@ export function CloudPage({
   picks: ownPicks,
   target = null,
   fill = false,
-  cover: given = null,
-  coverPanel,
-  head = null,
   children,
 }: CloudPageProps) {
   const ui = useCloud();
-  // „Hintergrund suchen“ takes the head (the user, 2026-12-16): its field where the toolbar
-  // stands, „Fotos von …“ beside it in the path, only the photos under it – the page waits hidden.
-  const [photoField, setPhotoField] = useState<HTMLElement | null>(null);
-  const [photoCredit, setPhotoCredit] = useState<HTMLElement | null>(null);
-  const [photoSearch, setPhotoSearch] = useState<{ close: () => void } | null>(null);
-  const searchingPhotos = photoSearch !== null;
-  const openPhotos = useCallback((close: () => void) => setPhotoSearch({ close }), []);
-  const donePhotos = useCallback(() => setPhotoSearch(null), []);
-  const photoHead = useMemo(
-    () => ({ field: photoField, credit: photoCredit, open: openPhotos, done: donePhotos }),
-    [photoField, photoCredit, openPhotos, donePhotos],
-  );
-  const headCover = useHeadCover(given ? null : head, {
-    workspaceId: ui.workspace.id,
-    rootAreaId: ui.home?.areas.find((area) => area.root)?.id,
-    notify: ui.notify,
-  });
-  const cover = given ?? headCover.cover;
-  const allActions =
-    actions || headCover.actions.length > 0 ? (
-      <>
-        {actions}
-        {headCover.actions.length > 0 && (
-          <ActionMenu label="Aktionen für diese Seite" actions={headCover.actions} />
-        )}
-      </>
-    ) : null;
   // Where the page's own first row goes (`headRow`).
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   // What a list in the page picks for itself (`usePagePicks`) – where the page names none and
@@ -643,23 +536,14 @@ export function CloudPage({
         // Its words 10px in, as what stands in the field under them and the lists' marks.
         'pl-2.5',
       )}
-      style={cover?.style}
     >
       <div className="flex min-w-0 flex-col gap-1 max-sm:flex-1">
         {/* As high as a button (`Hochladen`): the actions beside never push the title down. */}
         <div className="flex min-h-8 min-w-0 items-center gap-3">
           {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
           <MenuButton />
-          {/* As high as the title's words (28px), on its line. On a picture as far from its edge as
-                from its top (8px) – its corners concentric with the picture's (16 − 8) – a person's
-                or agent's picture in its button too (`data-mark`). */}
-          {lead && cover ? (
-            <span className="-ml-1.5 flex shrink-0 [&_[data-mark]]:rounded-chip! [&>*]:rounded-chip!">
-              {lead}
-            </span>
-          ) : (
-            lead
-          )}
+          {/* As high as the title's words (28px), on its line. */}
+          {lead}
           {/* Words stand right of the title, on its line; under
                 it only where the window is too narrow. */}
           {/* One row of the bar high (32): its 28px words on a 32px line, not `leading-tight`'s 35. */}
@@ -677,9 +561,9 @@ export function CloudPage({
       </div>
       {/* Pushed to the right also where a long title wraps them onto a line of their own. On a
             phone only their icons, the words stay their names (`aria`). */}
-      {allActions && (
+      {actions && (
         <div className="ml-auto flex shrink-0 items-center gap-2 max-sm:gap-1 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:gap-0 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:px-2.5 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:text-[0px]">
-          {allActions}
+          {actions}
         </div>
       )}
     </header>
@@ -692,15 +576,11 @@ export function CloudPage({
     <PathRow
       aria-label={crumbs?.length ? 'Pfad' : undefined}
       className={cn(
-        // The side bar's fold row's height and place (44–76): its words in that row's middle,
-        // as big as a picture's credit beside them (`PageCoverCredit`).
+        // The side bar's fold row's height and place (44–76): its words in that row's middle.
         'mt-1 flex h-8 min-w-0 shrink-0 items-center gap-1 pl-2.5 text-xs',
         'ml-[calc(0px-var(--head-shift,0px))]',
-        // On a picture its credit right of it.
-        cover?.credit && 'mr-72',
         GIVE_WAY_TO_PANEL,
       )}
-      style={cover?.style}
     >
       {crumbs?.map((crumb, index) => (
         <span key={index} className="flex min-w-0 items-center gap-1">
@@ -712,17 +592,6 @@ export function CloudPage({
           )}
         </span>
       ))}
-      {searchingPhotos && (
-        <>
-          <span className="flex min-w-0 items-center gap-1">
-            {crumbs?.length ? (
-              <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />
-            ) : null}
-            <span className="truncate text-fg">Hintergrund suchen</span>
-          </span>
-          <span ref={setPhotoCredit} className="ml-2 shrink-0" />
-        </>
-      )}
     </PathRow>
   );
   const tools = (
@@ -730,129 +599,93 @@ export function CloudPage({
       {/* Its filters level with the side bar's „Aktuell“: the title's row stands on the app's, the
           path on the fold button's. Without a toolbar the page's own first row (a field, a
           choice, a list) stands there (the scroll's room above, below). */}
-      {(toolbar || headRow || searchingPhotos) && (
-        <div
-          className={cn('mt-1 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}
-          style={cover?.style}
-        >
-          {searchingPhotos ? (
-            <div className="flex min-w-0 items-center gap-2">
-              <div ref={setPhotoField} className="min-w-0 flex-1" />
-              <Button
-                aria-label="Schließen"
-                onPress={() => photoSearch?.close()}
-                variant="ghost"
-                size="icon"
-                title="Schließen"
-              >
-                <Icon name="close" />
-              </Button>
-            </div>
-          ) : headRow ? (
-            toolbar
-          ) : (
-            (selectionBar ?? toolbar)
-          )}
+      {(toolbar || headRow) && (
+        <div className={cn('mt-1 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}>
+          {headRow ? toolbar : (selectionBar ?? toolbar)}
           {/* As high as a row of controls while its page is still on its way (a chat before
               its channels came): the head never grows by it a moment later. */}
-          {headRow && (
-            <div
-              ref={setHeadSlot}
-              className={cn('flex min-h-8 min-w-0 flex-col gap-3', searchingPhotos && 'hidden')}
-            />
-          )}
+          {headRow && <div ref={setHeadSlot} className="flex min-h-8 min-w-0 flex-col gap-3" />}
         </div>
       )}
     </>
   );
 
   return (
-    <CoverPhotoHeadContext.Provider value={photoHead}>
+    <div
+      // As high as the window leaves under the app's header (none, wide) and the column's 8px.
+      className="relative flex h-[calc(100dvh-var(--app-header)-8px)] flex-col gap-5"
+      // An empty list's picture stands at the same height on every page (`Empty`).
+      data-empty-frame=""
+      style={selectionStyle(user.color)}
+      onMouseDown={selection.onMouseDown}
+      onContextMenu={(event: MouseEvent) => {
+        if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0) return;
+        event.preventDefault();
+        setPageMenuAt({ x: event.clientX, y: event.clientY });
+      }}
+      {...drop}
+    >
+      <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
+      {/* The head where it stands on every page. */}
+      <div className="relative flex shrink-0 flex-col">
+        {header}
+        {path}
+        {tools}
+      </div>
       <div
-        // As high as the window leaves under the app's header (none, wide) and the column's 8px.
-        className="relative flex h-[calc(100dvh-var(--app-header)-8px)] flex-col gap-5"
-        // An empty list's picture stands at the same height on every page (`Empty`).
-        data-empty-frame=""
-        style={selectionStyle(user.color)}
-        onMouseDown={selection.onMouseDown}
-        onContextMenu={(event: MouseEvent) => {
-          if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0)
-            return;
-          event.preventDefault();
-          setPageMenuAt({ x: event.clientX, y: event.clientY });
-        }}
-        {...drop}
+        ref={scrollRef}
+        // Room around, so a focus ring, a card that grows or a floating field's shadow (the
+        // agents' order field) is not cut: up to the title above, towards the side bar, and as
+        // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
+        // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
+        // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
+        // bar's next (as „Agenten“ under „Aktuell“).
+        className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-4 pb-6 pl-6"
       >
-        <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
-        {/* Its picker and question – outside the head, whose words stand light on a picture. */}
-        {headCover.extra}
-        {/* The head where it stands on every page; a picture only lies behind it – from under the
-            app's header down under the toolbar, over a column beside too (`--head-shift`). */}
-        <CoverHead cover={cover} className="flex shrink-0 flex-col">
-          {header}
-          {path}
-          {tools}
-        </CoverHead>
         <div
-          ref={scrollRef}
-          // Room around, so a focus ring, a card that grows or a floating field's shadow (the
-          // agents' order field) is not cut: up to the title above, towards the side bar, and as
-          // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-          // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
-          // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
-          // bar's next (as „Agenten“ under „Aktuell“) – a picture ends with the head, nothing more.
-          className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-4 pb-6 pl-6"
-        >
-          <div
-            ref={contentRef}
-            className={cn(
-              'relative flex flex-col gap-5',
-              // Its width at once when a panel comes or goes, while the column eases (`panel.ts`).
-              PAGE_KEEPS_WIDTH,
-              fill ? 'h-full min-h-[560px]' : 'min-h-full',
-            )}
-          >
-            {headCover.panel}
-            {coverPanel}
-            {/* Hidden, not gone, while photos are searched: closed, the page is as it was. */}
-            <div className={searchingPhotos ? 'hidden' : 'contents'}>
-              {/* The head has the menu's button: a conversation shown in the page (an area's chat,
-                  a mail beside the list) brings none of its own. */}
-              <SenderMenuContext.Provider value={null}>
-                <PagePicks value={{ register: setListPicks, selection: items }}>
-                  <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
-                    {children(items)}
-                  </HeadRowProvider>
-                </PagePicks>
-              </SenderMenuContext.Provider>
-              {selection.box}
-            </div>
-          </div>
-        </div>
-
-        {picked.menu}
-        {pageMenuAt && (
-          <ActionContextMenu
-            label="Aktionen für diesen Ort"
-            actions={pageActions}
-            at={pageMenuAt}
-            onClose={() => setPageMenuAt(null)}
-          />
-        )}
-        {/* Over the page while files are dragged in from the desktop. */}
-        <div
-          aria-hidden
+          ref={contentRef}
           className={cn(
-            'pointer-events-none fixed inset-3 z-(--z-panel) flex items-center justify-center rounded-panel border-2 border-dashed border-fg',
-            dragOver ? 'opacity-100' : 'opacity-0',
+            'relative flex flex-col gap-5',
+            // Its width at once when a panel comes or goes, while the column eases (`panel.ts`).
+            PAGE_KEEPS_WIDTH,
+            fill ? 'h-full min-h-[560px]' : 'min-h-full',
           )}
         >
-          <span className="drop-glow absolute inset-0 rounded-panel" />
-          <span className="glass relative rounded-chip px-4 py-2 text-body font-medium text-fg">
-            Loslassen zum Hochladen nach „{target?.name}“
-          </span>
+          {/* The head has the menu's button: a conversation shown in the page (an area's chat,
+                a mail beside the list) brings none of its own. */}
+          <SenderMenuContext.Provider value={null}>
+            <PagePicks value={{ register: setListPicks, selection: items }}>
+              <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
+                {children(items)}
+              </HeadRowProvider>
+            </PagePicks>
+          </SenderMenuContext.Provider>
+          {selection.box}
         </div>
       </div>
-    </CoverPhotoHeadContext.Provider>
+
+      {picked.menu}
+      {pageMenuAt && (
+        <ActionContextMenu
+          label="Aktionen für diesen Ort"
+          actions={pageActions}
+          at={pageMenuAt}
+          onClose={() => setPageMenuAt(null)}
+        />
+      )}
+      {/* Over the page while files are dragged in from the desktop. */}
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none fixed inset-3 z-(--z-panel) flex items-center justify-center rounded-panel border-2 border-dashed border-fg',
+          dragOver ? 'opacity-100' : 'opacity-0',
+        )}
+      >
+        <span className="drop-glow absolute inset-0 rounded-panel" />
+        <span className="glass relative rounded-chip px-4 py-2 text-body font-medium text-fg">
+          Loslassen zum Hochladen nach „{target?.name}“
+        </span>
+      </div>
+    </div>
   );
 }

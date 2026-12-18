@@ -44,9 +44,8 @@ export function KeyRow({
   const update = useUpdateIntegrationKey(workspaceId);
   const remove = useRemoveIntegrationKey(workspaceId);
   const [removing, setRemoving] = useState(false);
-  const hasModel = key.kind !== 'photos';
   // Asked of the service right away (cached a while): the list is there when it is opened.
-  const models = useIntegrationModels(workspaceId, key.id, hasModel);
+  const models = useIntegrationModels(workspaceId, key.id);
   const name = serviceName(key);
   const options = models.data?.models.some((model) => model.id === key.model)
     ? models.data.models
@@ -107,8 +106,7 @@ export function KeyRow({
           von {key.setByName}, {formatDateTime(key.setAt)}
         </span>
         <span className="ml-auto flex items-center gap-1">
-          {/* Without a model there is no second line to hold it. */}
-          {(!hasModel || isAi) && toggle}
+          {isAi && toggle}
           <Button
             aria-label="Key entfernen"
             size="icon"
@@ -121,35 +119,31 @@ export function KeyRow({
         </span>
       </div>
       <ModelsBox>
-        {hasModel && (
-          <ModelLine role={isAi ? 'review' : null} end={isAi ? undefined : toggle}>
-            <Select
-              aria-label={
-                isAi
-                  ? `Modell für ${AI_MODEL_ROLES.review.label} mit ${name}`
-                  : `Modell für ${name}`
-              }
-              isDisabled={update.isPending}
-              value={key.model}
-              onChange={(model) => update.mutate({ keyId: key.id, model: String(model) })}
-            >
-              <SelectTrigger size="sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {/* Until the service answered (or when it does not): just the current one. */}
-                  {options.map((model) => (
-                    <SelectItem key={model.id} id={model.id}>
-                      {model.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            {models.isFetching && !models.data && <Spinner aria-label="Modelle werden geladen" />}
-          </ModelLine>
-        )}
+        <ModelLine role={isAi ? 'review' : null} end={isAi ? undefined : toggle}>
+          <Select
+            aria-label={
+              isAi ? `Modell für ${AI_MODEL_ROLES.review.label} mit ${name}` : `Modell für ${name}`
+            }
+            isDisabled={update.isPending}
+            value={key.model}
+            onChange={(model) => update.mutate({ keyId: key.id, model: String(model) })}
+          >
+            <SelectTrigger size="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {/* Until the service answered (or when it does not): just the current one. */}
+                {options.map((model) => (
+                  <SelectItem key={model.id} id={model.id}>
+                    {model.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          {models.isFetching && !models.data && <Spinner aria-label="Modelle werden geladen" />}
+        </ModelLine>
         {isAi && (
           <ModelLine role="create">
             <RoleModelSelect

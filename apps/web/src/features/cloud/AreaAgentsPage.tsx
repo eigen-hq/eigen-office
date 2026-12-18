@@ -6,7 +6,6 @@ import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
-import { usePlaceCover } from './hooks/usePageCover';
 import { areaTrail } from './lib/areas';
 
 /**
@@ -20,8 +19,6 @@ export function Component() {
   const areas = ui.home?.areas;
   const area = areas?.find((each) => each.id === areaId) ?? null;
   const shown = useAreaAgents(area);
-  // Its Startseite's picture behind the head, as on every view of the area.
-  const cover = usePlaceCover(area?.id);
   // Picked as files are, then deleted together – as on „Agenten“.
   const { picks, dialog } = useAgentPicks(shown.found);
   // Gone or not one's to see: the area's own page says so.
@@ -32,7 +29,6 @@ export function Component() {
       docTitle={area ? `${area.name} | Agenten` : 'Agenten'}
       title={area ? <AreaViews area={area} current="agents" /> : ' '}
       lead={area ? <AreaMark area={area} size="head" /> : null}
-      cover={cover}
       crumbs={
         area
           ? [...areaTrail(workspace.id, areas ?? [], area).slice(0, -1), { label: area.name }]

@@ -41,12 +41,11 @@ const OWN_MOTION: Record<string, string> = {
   'hooks/use-drag-sort.ts': 'pointer',
   // Its view transition ended on a click (a `transition` object, no motion of its own).
   'features/workspaces/components/viewSwitch.ts': 'view transition',
-  // Came over from Slider's viewer with the chat, the recorder, the photos and the reactions
+  // Came over from Slider's viewer with the chat, the recorder and the reactions
   // Cloud and Sender use (2026-12-17): their own motion, not yet brought into the catalog.
   'features/attachments/media/VoiceMemoBar.tsx': 'from Slider',
   'features/attachments/media/Waveform.tsx': 'from Slider',
   'features/cloud/components/chat/ChatPanel.tsx': 'from Slider',
-  'features/cloud/components/photos/PhotoGrid.tsx': 'from Slider',
   'features/sender/components/reactions/ReactionGlyph.tsx': 'from Slider',
   'features/sender/components/reactions/Reactions.tsx': 'from Slider',
 };

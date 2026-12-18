@@ -1,4 +1,3 @@
-import { mailboxHead } from '@slider/shared/page';
 import { Outlet } from 'react-router';
 import {
   FetchMailButton,
@@ -25,8 +24,6 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Post"
-      // Each mailbox its own picture; all of them together „Post“'s.
-      head={view.account ? mailboxHead(view.account.id) : 'mail'}
       title={<MailboxTabs view={view} />}
       crumbs={[{ label: 'Post' }]}
       // „Ungelesen“, „Aktualisieren“ and „Postfächer“: each for every mailbox at once.

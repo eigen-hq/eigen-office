@@ -1,7 +1,5 @@
-import { API_PREFIX, type WriterOpened, type WriterTools, type StockSearch } from '@slider/shared';
-import type { HeadCovers, HeadKey, PageCover, SetPageCoverInput } from '@slider/shared/page';
+import { API_PREFIX, type WriterOpened } from '@slider/shared';
 import { useQuery } from '@tanstack/react-query';
-import { photoParams, usePhotoPages } from './photo-pages';
 import { api } from '../api-client';
 
 /**
@@ -40,60 +38,6 @@ export const useDocument = (documentId: string | null) =>
     retry: false,
   });
 
-/** Where a „Hintergrundbild“ is looked for: a page's workspace, or one's own (a head's). */
-export type CoverPhotosAt = { pageId: string } | { workspaceId: string };
-
-/** Photos of the workspace's photo service for a search; empty: at random. */
-export const useCoverPhotos = (at: CoverPhotosAt, query: string) =>
-  usePhotoPages(
-    [
-      ...('pageId' in at ? ['documents', at.pageId] : ['workspaces', at.workspaceId, 'heads']),
-      'stock',
-      query.trim().toLowerCase(),
-    ],
-    query,
-    (page) =>
-      api.get<StockSearch>(
-        'pageId' in at
-          ? `${documentPath(at.pageId)}/stock/photos?${photoParams(query, page)}`
-          : `/workspaces/${encodeURIComponent(at.workspaceId)}/heads/photos?${photoParams(query, page)}`,
-      ),
-  );
-
-/** The pictures behind the heads of Cloud's pages without a file (`HeadKey`), and who sets them. */
-export const headCoversKey = (workspaceId: string) => ['workspaces', workspaceId, 'heads'] as const;
-export const useHeadCovers = (workspaceId: string, enabled = true) =>
-  useQuery({
-    queryKey: headCoversKey(workspaceId),
-    queryFn: () => api.get<HeadCovers>(`/workspaces/${encodeURIComponent(workspaceId)}/heads`),
-    enabled,
-    staleTime: 60_000,
-  });
-
-/** A head's „Hintergrundbild“ set: what it is now. */
-export const setHeadCover = (workspaceId: string, head: HeadKey, input: SetPageCoverInput) =>
-  api.put<{ cover: PageCover | null }>(
-    `/workspaces/${encodeURIComponent(workspaceId)}/heads/${encodeURIComponent(head)}`,
-    input,
-  );
-
-/** The workspace's services the picture panel offers. */
-export const documentToolsQuery = (documentId: string) => ({
-  queryKey: ['documents', documentId, 'tools'],
-  queryFn: () => api.get<WriterTools>(`${documentPath(documentId)}/tools`),
-  staleTime: 5 * 60_000,
-});
-
-export const useDocumentTools = (documentId: string, enabled: boolean) =>
-  useQuery({ ...documentToolsQuery(documentId), enabled });
-
-/** A page's „Hintergrundbild“ set (into its file's front matter): what it is now. */
-export const setPageCover = (pageId: string, input: SetPageCoverInput) =>
-  api.put<{ cover: PageCover | null }>(`${documentPath(pageId)}/cover`, input);
-
-/** A page's own picture or video behind its head, as the browser shows it. */
-export const pageCoverFileUrl = (fileId: string) =>
-  `${API_PREFIX}/cloud/nodes/${encodeURIComponent(fileId)}/content`;
 /** What happens in it while it is open (an event stream): steps, comments, who else is there. */
 export const documentLiveUrl = (documentId: string) =>
   `${API_PREFIX}${documentPath(documentId)}/live`;

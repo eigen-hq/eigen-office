@@ -11,7 +11,6 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Aufgaben"
-      head="todos"
       title={<ScopeTabs tabs={tabs} current={current} />}
       crumbs={[{ label: 'Aufgaben' }]}
       actions={<AssignedFilter />}

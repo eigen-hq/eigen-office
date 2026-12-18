@@ -1,4 +1,4 @@
-import type { Author, WriterOpened, WriterStep } from '@slider/shared';
+import type { Author, WriterOpened } from '@slider/shared';
 import { writePage } from '@slider/shared/page';
 import type { Editor } from '@tiptap/core';
 import type { Transaction } from '@tiptap/pm/state';
@@ -8,11 +8,10 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useMe } from '@/lib/api';
-import { fetchDocument, writerKeys } from '@/lib/api/writer';
+import { writerKeys } from '@/lib/api/writer';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { PageCollab, pageUser, type PageSyncState } from '../lib/collab';
 import { watchEditable } from '../lib/ink-edit';
-import { PageLines } from '../lib/lines';
 import {
   type PenTool,
   keepPageTool,
@@ -53,8 +52,6 @@ import { overlayOpen } from '@/lib/overlays';
  * reading, picking a tool, leaving write nothing.
  */
 
-type LiveEvent = { type: 'step'; step: WriterStep } | { type: 'restored' } | { type: string };
-
 interface PageEditorProps {
   /**
    * The page; `null` for a place's Startseite no one wrote yet – typable all the same, its file
@@ -78,11 +75,6 @@ interface PageEditorProps {
   /** The page without a file typed in (each change until it has one): what stands in it now, as Markdown. */
   onTyped?: (markdown: () => string) => void;
   onSync?: (state: PageSyncState) => void;
-  /**
-   * The file's front matter, its lines (none: `[]`) – as it opens and as it changes, by anyone
-   * (a page's „Hintergrundbild“ stands there, `@slider/shared/page` › `cover.ts`).
-   */
-  onFront?: (lines: readonly string[]) => void;
   /** Shown in an empty page. */
   placeholder?: string;
 }
@@ -111,27 +103,12 @@ function PageBody(props: PageEditorProps) {
   const [collab, setCollab] = useState<PageCollab | null>(null);
   // Bumped as the page's document is first there, or replaced by the server's: drawn anew.
   const [generation, setGeneration] = useState(0);
-  const lines = useRef<PageLines | null>(null);
 
   const onState = useEffectEvent((state: PageSyncState) => onSync?.(state));
-  const tellFront = useEffectEvent(() => {
-    if (lines.current) props.onFront?.(lines.current.front());
-  });
   const onRefused = useEffectEvent((message: string) => host.notify(message, 'danger'));
-  const onEvent = useEffectEvent((event: LiveEvent) => {
-    if (event.type === 'step' && 'step' in event) {
-      lines.current?.step(event.step);
-      tellFront();
-    } else if (event.type === 'restored' && id) {
-      void fetchDocument(id)
-        .then((fresh) => {
-          lines.current?.reset(fresh.content);
-          tellFront();
-        })
-        .catch(() => {});
-    }
+  const onEvent = useEffectEvent((event: { type: string }) => {
     // The AI began or ended on a comment: how it went is read anew.
-    else if (event.type === 'comments' && id) {
+    if (event.type === 'comments' && id) {
       void queryClient.invalidateQueries({ queryKey: writerKeys.aiProposals(id) });
     }
   });
@@ -169,12 +146,6 @@ function PageBody(props: PageEditorProps) {
   useEffect(() => {
     if (id && collab) void collab.adopt(id);
   }, [id, collab]);
-  useEffect(() => {
-    if (opened && !lines.current) {
-      lines.current = new PageLines(opened.content);
-      tellFront();
-    }
-  }, [opened]);
   useEffect(() => {
     collab?.setMe(canEdit && me ? pageUser(me) : null);
   }, [collab, canEdit, me]);

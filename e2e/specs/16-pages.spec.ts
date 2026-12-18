@@ -326,13 +326,8 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page.locator('.page-picked')).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(made).toHaveLength(0);
-  // Its ⋯ has the „Hintergrundbild“ already (picking one makes it), nothing of a file – opening
-  // it makes nothing.
-  await page.getByRole('button', { name: 'Aktionen für „Seite“' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Hintergrund hochladen …' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'Herunterladen' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  expect(made).toHaveLength(0);
+  // No ⋯ yet: nothing of a file to download or delete.
+  await expect(page.getByRole('button', { name: 'Aktionen für „Seite“' })).toHaveCount(0);
   await body.click();
   // Typed into: that makes it, with what was typed – the caret stays where it was. What was typed
   // until the file is there goes with it as the page's document (`page/adopt`).
@@ -372,7 +367,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     });
   const standing = await labels();
   // What the other view brings comes in piece by piece – never as a wrapper round glass: fading,
-  // it kept the glass from blurring (the field and pills over a cover came sharp, blurred later).
+  // it kept the glass from blurring (the field and pills came sharp, blurred later).
   const fadedRoundGlass = await page.evaluate(async () => {
     const glass = '.glass, .glass-control, .glass-elevated, .glass-panel, .glass-floating';
     [...document.querySelectorAll<HTMLElement>('h1 a[data-label]')]

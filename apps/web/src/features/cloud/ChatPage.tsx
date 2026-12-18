@@ -1,5 +1,4 @@
 import { useParams } from 'react-router';
-import { chatHead } from '@slider/shared/page';
 import { routes } from '@/lib/routes';
 import {
   ChatFiles,
@@ -18,7 +17,7 @@ import { useCloud } from './hooks/useCloud';
  * A group or direct conversation – from the side bar's list under the areas. Built as an area's
  * chat and an agent's (the user, 2026-12-16): its name and „Dateien“ as the title, the path
  * („Kontakte“, the chat) under it, search and calls in the row below, its messages filling the
- * rest. Its „Hintergrundbild“: one's own, kept by the chat (`chatHead`).
+ * rest.
  */
 export function Component() {
   const { channelId = '' } = useParams();
@@ -33,7 +32,6 @@ export function Component() {
       title={channel ? <ChatViews name={name} view={view} href={href} /> : ' '}
       lead={channel ? <ChatMark channel={channel} size={28} /> : null}
       crumbs={[{ label: 'Kontakte', to: routes.cloudContacts(ui.workspace.id) }, { label: name }]}
-      head={chatHead(channelId)}
       nodes={[]}
       headRow
       fill

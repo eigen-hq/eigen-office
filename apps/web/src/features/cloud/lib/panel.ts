@@ -16,11 +16,3 @@ export const PAGE_GIVES_WAY = 'page-gives-way';
 
 /** A page's lists and tiles (`CloudPage`): their new width at once, one reflow, not one a frame. */
 export const PAGE_KEEPS_WIDTH = 'page-keeps-width';
-
-/**
- * A page's picture (`CoverHead`): stays the window's width while a panel is open – the panel lies
- * over it, only what stands on it gives way (the user, 2026-12-16). Where the column gives way it
- * reaches as far past it (412) – eased with it; beside a page's own column it stays as it is.
- */
-export const COVER_UNDER_PANEL =
-  'motion-give md:[body:has([data-cloud-panel]):not(:has([data-page-aside]))_&]:-right-[412px]';

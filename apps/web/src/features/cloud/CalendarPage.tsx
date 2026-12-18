@@ -226,7 +226,6 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Kalender"
-      head="calendar"
       title={<CalendarSourceTabs calendars={calendars.data} source={source} />}
       crumbs={[{ label: 'Kalender' }]}
       // As „Postfächer“ beside Post: the accounts whose calendars stand here.

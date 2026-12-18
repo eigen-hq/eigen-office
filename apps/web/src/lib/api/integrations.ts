@@ -12,7 +12,7 @@ import type {
 import { api, apiRequest } from '../api-client';
 import { queryKeys, workspaceKeys } from './keys';
 
-// ── Integrations (AI models, speech to text, photos) ─────────────────────
+// ── Integrations (AI models, speech to text, pictures) ─────────────────────
 
 /** A workspace's integrations, or the instance's (`null`). */
 const base = (workspaceId: string | null) =>
@@ -26,11 +26,10 @@ export const useIntegrations = (workspaceId: string | null, enabled = true) =>
   });
 
 /** The models a stored key may run on – asked of its service when the picker opens. */
-export const useIntegrationModels = (workspaceId: string | null, keyId: string, enabled: boolean) =>
+export const useIntegrationModels = (workspaceId: string | null, keyId: string) =>
   useQuery({
     queryKey: [...workspaceKeys.integrations(workspaceId), 'models', keyId],
     queryFn: () => api.get<AiModelList>(`${base(workspaceId)}/keys/${keyId}/models`),
-    enabled,
     staleTime: 5 * 60_000,
     retry: false,
   });
