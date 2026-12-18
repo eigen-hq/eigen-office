@@ -662,8 +662,9 @@ export function CloudPage({
           )}
           {/* Words stand right of the title, on its line; under
                 it only where the window is too narrow. */}
+          {/* One row of the bar high (32): its 28px words on a 32px line, not `leading-tight`'s 35. */}
           <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="-m-1 min-w-0 truncate p-1 text-display leading-tight font-semibold tracking-tight text-fg">
+            <h1 className="-m-1 min-w-0 truncate p-1 text-display leading-8 font-semibold tracking-tight text-fg">
               {title}
             </h1>
             {typeof subtitle === 'string' && (
