@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { cva } from 'class-variance-authority';
@@ -234,8 +236,8 @@ function DropdownMenuInline<T extends object>({
     <MenuPrimitive
       data-slot="dropdown-menu-inline"
       className={cn(
-        // Its items as tall and inset as the panel's buttons beside them (shadcn's `default`).
-        'flex flex-col outline-hidden *:data-[slot=dropdown-menu-item]:min-h-8 *:data-[slot=dropdown-menu-item]:px-2.5 **:data-[slot$=-item]:data-focused:bg-foreground/10',
+        // Its items' focus as in shadcn's menu panel (`DropdownMenuPopover`).
+        'flex flex-col outline-hidden **:data-[slot$=-item]:data-focused:bg-foreground/10',
         className,
       )}
       {...props}
