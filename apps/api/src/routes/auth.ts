@@ -2,7 +2,6 @@ import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
-  MAIL_OAUTH_PROVIDERS,
   type AuthProviders,
   type LoginError,
   type LoginProvider,
@@ -12,11 +11,8 @@ import { readSignedCookie, removeCookie, writeSignedCookie } from '../auth/cooki
 import { createPkce } from '../auth/pkce';
 import { DEFAULT_LOGIN_RETURN_TO, loginErrorPath } from '../auth/login-paths';
 import { currentSession, endAllSessions, startSession } from '../auth/session';
-import { optionalViewerMiddleware, type OptionalViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { notFound } from '../http/errors';
-import { calendarOAuthConfigured, mailOAuthConfigured } from '../mail/oauth';
-import { finishMailOAuth, isMailOAuthState } from '../services/mail-oauth';
 import { applyProfile, profileOf } from '../services/managed-accounts';
 import {
   endProviderSessions,
@@ -61,12 +57,10 @@ export const safeReturnTo = (value: string | undefined, fallback = DEFAULT_RETUR
 /**
  * Login: the platform's OIDC provider runs the accounts (`OIDC_MANAGED`) – `/auth/oidc/login` →
  * provider → `/auth/oidc/callback`, a session cookie and a redirect to `returnTo`; failures go to
- * `/login?error=<LoginError>`. Microsoft's and Google's callbacks only bring mailboxes and
- * calendars back (`services/mail-oauth`): their registered redirect URIs.
+ * `/login?error=<LoginError>`.
  */
 export function authRoutes(deps: AppDeps) {
   const { config } = deps;
-  const viewer = optionalViewerMiddleware(deps);
 
   const toWeb = (c: Context, path: string) => {
     const url = new URL(path, config.webOrigin);
@@ -110,14 +104,8 @@ export function authRoutes(deps: AppDeps) {
     }
   };
 
-  /** Mail OAuth comes back through a login's registered redirect URI; nothing else does. */
-  const mailOnlyCallback = (c: Context<OptionalViewerEnv>) =>
-    isMailOAuthState(c.req.query('state'))
-      ? finishMailOAuth(deps, c)
-      : loginFailed(c, 'failed', DEFAULT_LOGIN_RETURN_TO);
-
   return (
-    new Hono<OptionalViewerEnv>()
+    new Hono()
       .get('/auth/providers', (c) => {
         const providers: LoginProvider[] = deps.oidc
           ? [
@@ -133,8 +121,6 @@ export function authRoutes(deps: AppDeps) {
           providers,
           devLogin: config.auth.devLogin,
           desktop: config.desktop ?? false,
-          mailOAuth: MAIL_OAUTH_PROVIDERS.filter((id) => mailOAuthConfigured(config, id)),
-          calendarOAuth: MAIL_OAUTH_PROVIDERS.filter((id) => calendarOAuthConfigured(config, id)),
           managed: config.auth.managed != null,
         });
       })
@@ -164,10 +150,6 @@ export function authRoutes(deps: AppDeps) {
         }
         return c.body(null, 200);
       })
-
-      // ── Mailboxes and calendars (Microsoft, Google) ──────────────────────
-      .get('/auth/microsoft/callback', viewer, mailOnlyCallback)
-      .get('/auth/google/callback', viewer, mailOnlyCallback)
 
       // ── The platform's login ─────────────────────────────────────────────
       .get('/auth/oidc/login', async (c) => {

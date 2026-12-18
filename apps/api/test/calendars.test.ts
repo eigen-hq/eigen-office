@@ -12,7 +12,6 @@ import type {
   WorkspaceRole,
 } from '@slider/shared';
 import { calendarEvents, calendars, mailAccounts, users, workspaceMembers } from '../src/db/schema';
-import { holdMailToken } from '../src/mail/oauth';
 import {
   CONFLICT,
   type CalendarSource,
@@ -961,8 +960,7 @@ describe('Calendars', () => {
       ),
     ).rejects.toThrow("Not here: a calendar in the person's mailbox");
     expect(await app('delete_calendar', { calendar: sport })).toBe('Deleted: „Laufen“.');
-    // A mailbox signed in through Google before calendars were asked for: none, a hint to sign in
-    // anew; signed in anew, its calendars come at once.
+    // A mailbox signed in through Google (gone with its sign-in): its calendars are not read.
     const gmail = crypto.randomUUID();
     await ctx.deps.db.insert(mailAccounts).values({
       id: gmail,
@@ -982,30 +980,12 @@ describe('Calendars', () => {
       refreshToken: 'alt',
     });
     expect((await calendarsOf()).filter((one) => one.mailAccountId === gmail)).toEqual([]);
-    const refused = `/workspaces/${ctx.workspaceId}/mail-calendars/refused`;
-    expect(await ok(send('GET', refused))).toEqual([{ accountId: gmail, signIn: 'google' }]);
-    expect(await ok(send('GET', refused, undefined, anna.cookie))).toEqual([]);
-    await ctx.deps.db
-      .update(mailAccounts)
-      .set({ refreshToken: 'neu' })
-      .where(eq(mailAccounts.id, gmail));
-    // Its grant reads only (signed in when Slider asked for no more): read only, „Neu anmelden“.
-    holdMailToken(gmail, {
-      accessToken: 'g',
-      expiresAt: new Date(ctx.clock.now().getTime() + 3_600_000),
-      granted: ['openid', 'https://www.googleapis.com/auth/calendar.readonly'],
-    });
-    const fromGmail = (await calendarsOf()).filter((one) => one.mailAccountId === gmail);
-    expect(fromGmail.map((one) => [one.canEdit, one.canAddCalendar, one.signInToChange])).toEqual([
-      [false, false, true],
-    ]);
-    expect(await ok(send('GET', refused))).toEqual([]);
     // Compared again a while later: renamed, one gone.
     remote = [{ ...remote[0]!, name: 'Büro' }];
     ctx.clock.advance(16 * 60_000);
     expect(
       (await calendarsOf()).filter((one) => one.kind === 'mail').map((one) => one.name),
-    ).toEqual(['Büro', 'Büro']);
+    ).toEqual(['Büro']);
     // The AI's word on the days ahead: none without the workspace's AI; then made once for what
     // one sees (hidden calendars and the to-dos' box left out), kept while that stays the same.
     const overview = (hidden: string[], cookie?: string) =>

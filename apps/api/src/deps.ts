@@ -46,11 +46,6 @@ export interface AppDeps {
   oidc: OidcClient | null;
   /** How requests to providers reach the network; the real one when absent (tests inject fakes). */
   ssoNetwork?: SsoNetwork;
-  /**
-   * How mailboxes' sign-ins (`mail/oauth.ts`: Microsoft, Google) reach the providers' token
-   * endpoints; `fetch` when absent (tests inject a fake).
-   */
-  mailOAuthFetch?: (input: string, init?: RequestInit) => Promise<Response>;
   /** How a mail account's calendars are read (`calendar/mail-calendars.ts`); tests inject one. */
   mailCalendars?: (account: MailAccountRow) => CalendarSource | null;
   /** Makes the Anthropic client for a workspace's key (BER-183); tests inject a fake. */

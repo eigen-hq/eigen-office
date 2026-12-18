@@ -53,15 +53,6 @@ export interface Calendar {
 }
 
 /**
- * A mailbox signed in through its provider whose calendars Slider may not read: signed in before
- * calendars were asked for. Signing in anew asks.
- */
-export interface MailCalendarRefusal {
-  accountId: string;
-  signIn: 'google' | 'microsoft';
-}
-
-/**
  * Calendars connected without a mailbox: „Google/Microsoft Kalender verbinden“ (the account asked
  * only for its calendars), or a mailbox removed in Post while its calendars stayed. Its calendars
  * come as a mailbox's (`mailAccountId` = `accountId`); `signedOut`: the provider ended its sign-in

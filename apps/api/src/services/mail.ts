@@ -72,14 +72,7 @@ import {
   type SeenFlag,
   type SeenMark,
 } from '../mail/servers';
-import {
-  calendarAccessToken,
-  calendarGrant,
-  forgetCalendarToken,
-  forgetMailToken,
-  mailAccessToken,
-  MailSignInNeeded,
-} from '../mail/oauth';
+import { MailSignInNeeded, OAUTH_MAILBOX_GONE } from '../mail/sign-in-needed';
 import { dropAccountCalendars, syncMailCalendars } from './calendar/mail-calendars';
 import { cloudContext } from './cloud/context';
 import { requireRole } from './workspaces/roles';
@@ -164,8 +157,9 @@ const loginOf = (row: MailLogin): MailLogin => ({
 });
 
 /**
- * How the servers are signed in to: the password, or – signed in through the provider – an
- * access token (`MailSignInNeeded` once the provider ended the sign-in).
+ * How the servers are signed in to: the password, or – the cell's mailbox – the person's token at
+ * the platform (`MailSignInNeeded` while there is none). One signed in through Microsoft or
+ * Google is not read any more (`OAUTH_MAILBOX_GONE`).
  */
 export async function loginFor(deps: AppDeps, row: MailAccountRow): Promise<MailLogin> {
   if (row.auth === 'password') return loginOf(row);
@@ -175,7 +169,7 @@ export async function loginFor(deps: AppDeps, row: MailAccountRow): Promise<Mail
     const cell = box ? await cellMailToken(deps, row.userId) : null;
     // A shared mailbox is read with the person's own login (`username`), its address another.
     if (!box || !cell || cell.address !== row.username.toLowerCase())
-      throw new MailSignInNeeded(null, CELL_MAIL_AWAY);
+      throw new MailSignInNeeded(CELL_MAIL_AWAY);
     const shared = row.address.toLowerCase() !== cell.address ? row.address : undefined;
     return {
       ...(shared ? { shared } : {}),
@@ -191,7 +185,7 @@ export async function loginFor(deps: AppDeps, row: MailAccountRow): Promise<Mail
       internal: true,
     };
   }
-  return { ...loginOf(row), password: '', accessToken: await mailAccessToken(deps, row) };
+  throw new MailSignInNeeded(OAUTH_MAILBOX_GONE);
 }
 
 /** One's mailbox – a calendar alone (`calendarOnly`) only where `calendar` says so (deleting). */
@@ -505,10 +499,8 @@ function tellCalendars(row: Pick<MailAccountRow, 'workspaceId' | 'userId'>) {
 
 /** Neither mail nor calendars left: the account goes – its token, its calendars, its mails. */
 async function dropAccount(deps: AppDeps, row: MailAccountRow) {
-  // Its refresh token goes with the row, its access token from memory.
   await deps.db.delete(mailAccounts).where(eq(mailAccounts.id, row.id));
   dropAccountCalendars(row.id);
-  forgetMailToken(row.id);
   await deps.storage.deletePrefix(`mail/${row.id}/`);
   if (!row.calendarOnly) tell(row, null);
   tellCalendars(row);
@@ -575,16 +567,13 @@ export async function removeMailCalendars(deps: AppDeps, userId: string, account
     .where(eq(mailAccounts.id, row.id));
   await deps.db.delete(calendars).where(eq(calendars.mailAccountId, row.id));
   dropAccountCalendars(row.id);
-  // Microsoft's token for the calendars goes; Google's one token still reads the mail.
-  forgetCalendarToken(row.id);
   tell(row, null);
   tellCalendars(row);
 }
 
 /**
- * A mailbox's calendars on again: kept as they are where the sign-in already lets them be read
- * (a password, a grant with the calendars) – `signIn` says the provider must be asked first
- * (`startMailOAuth` with `calendarOnly` and the account, which turns them on).
+ * A mailbox's calendars on again: read with its password (CalDAV). `signIn` is always `false`
+ * now – no provider is asked any more.
  */
 export async function addMailCalendars(
   deps: AppDeps,
@@ -597,20 +586,7 @@ export async function addMailCalendars(
     throw badRequest(
       `Das Postfach der Firma bringt keinen Kalender mit, den ${PRODUCT_NAME} liest.`,
     );
-  if (row.auth !== 'password') {
-    if (row.state === 'signin' || !row.refreshToken) return { signIn: true };
-    try {
-      // Google: one token, its scopes named as it comes; Microsoft: Graph's, refused without them.
-      const token =
-        row.auth === 'google'
-          ? await mailAccessToken(deps, row)
-          : await calendarAccessToken(deps, row);
-      if (!token) return { signIn: true };
-      if (row.auth === 'google' && !calendarGrant(row)?.events) return { signIn: true };
-    } catch {
-      return { signIn: true };
-    }
-  }
+  if (row.auth !== 'password') throw badRequest(OAUTH_MAILBOX_GONE);
   await deps.db
     .update(mailAccounts)
     .set({ withCalendars: true, updatedAt: deps.clock.now() })
@@ -625,13 +601,12 @@ export async function addMailCalendars(
 
 /**
  * A calendar alone becomes a mailbox again – one with a password: tried on its servers, then
- * read. One signed in through its provider asks it (`startMailOAuth` with the account).
+ * read.
  */
 export async function addMailboxToCalendars(deps: AppDeps, userId: string, accountId: string) {
   const row = await ownAccount(deps, userId, accountId, { calendar: true });
   if (!row.calendarOnly) return accountDto(row);
-  if (row.auth !== 'password' || !row.imapHost)
-    throw badRequest('Dieses Postfach meldet sich über seinen Anbieter an – melde es dort an.');
+  if (row.auth !== 'password' || !row.imapHost) throw badRequest(OAUTH_MAILBOX_GONE);
   await checked(deps, loginOf(row));
   const [saved] = await deps.db
     .update(mailAccounts)
@@ -712,7 +687,8 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
         htmlRead ? withoutInbox : row.sync,
       );
     } catch (error) {
-      // The provider ended the sign-in: marked already, nothing tried until signed in anew.
+      // Not to be signed in to now (the cell's mailbox without its person, or one of Microsoft or
+      // Google): nothing tried until then.
       if (error instanceof MailSignInNeeded) {
         if (row.state !== 'signin') tell(row, null);
         return;
@@ -1299,9 +1275,6 @@ export async function syncAllMail(deps: AppDeps): Promise<void> {
     await syncMailAccount(deps, row.id);
   }
 }
-
-/** A mailbox kept or signed in anew elsewhere (`mail-oauth`): its person's list is fetched anew. */
-export const tellMailbox = (row: Pick<MailAccountRow, 'workspaceId' | 'userId'>) => tell(row, null);
 
 /** Whoever has the mailbox sees the change at once (their mail list is fetched anew). */
 export function tell(row: Pick<MailAccountRow, 'workspaceId' | 'userId'>, threadId: string | null) {

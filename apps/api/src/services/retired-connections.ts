@@ -1,18 +1,19 @@
-import { eq, inArray, isNotNull, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, ne, notInArray, or } from 'drizzle-orm';
 import { decryptToken } from '../auth/token-crypto';
 import type { Executor } from '../db/client';
 import {
   googleConnections,
   instanceSettings,
+  mailAccounts,
   microsoftConnections,
   nextcloudConnections,
   userIdentities,
 } from '../db/schema';
 import type { Logger } from '../logger';
+import { OAUTH_MAILBOX_GONE } from '../mail/sign-in-needed';
 
 /*
- * Google Drive and OneDrive/SharePoint are gone (files come from a link or an upload; Google and
- * Microsoft only sign in). Their connections held refresh tokens with access to
+ * Google Drive and OneDrive/SharePoint are gone (files come from a link or an upload). Their connections held refresh tokens with access to
  * people's files: at start each Google grant is revoked at Google, then every row of both is
  * deleted – decks pointing at one let go of it (`set null`). Microsoft has no call that revokes a
  * single refresh token: deleted here, it is never used again and runs out on its own (90 days);
@@ -23,8 +24,12 @@ import type { Logger } from '../logger';
  * (full access as that person, no scopes): each is deleted at its Nextcloud, then the row – decks
  * synced through one keep what they have and let go of it (`set null`). One whose Nextcloud could
  * not be reached stays for the next start. Nextcloud logins and the settings of the Nextcloud
- * login (`NEXTCLOUD_*` saved on the setup page) are deleted; who signed in with Nextcloud signs
- * in by mail with the account's address (`signInWithEmail` links it to the same account).
+ * login (`NEXTCLOUD_*` saved on the setup page) are deleted.
+ *
+ * Mailboxes and calendars signed in through Microsoft or Google (OAuth) are gone as well – other
+ * services' accounts come through the platform later. Their rows stay with their mails: each is
+ * marked once as signed out (`signin`, never read by itself again) with the reason as its error
+ * (`OAUTH_MAILBOX_GONE`); its person removes it or adds the mailbox anew with a password.
  */
 
 const GOOGLE_REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
@@ -65,6 +70,28 @@ export async function retireFileConnections(deps: {
     );
   }
   await retireNextcloud({ ...deps, fetch: fetchImpl });
+  await retireMailOAuth(deps);
+}
+
+/** Microsoft's and Google's mailboxes and calendars: marked as signed out, once. */
+async function retireMailOAuth(deps: { db: Executor; log: Logger }): Promise<void> {
+  const marked = await deps.db
+    .update(mailAccounts)
+    .set({ state: 'signin', error: OAUTH_MAILBOX_GONE })
+    .where(
+      and(
+        inArray(mailAccounts.auth, ['microsoft', 'google']),
+        or(
+          ne(mailAccounts.state, 'signin'),
+          isNull(mailAccounts.error),
+          ne(mailAccounts.error, OAUTH_MAILBOX_GONE),
+        ),
+      ),
+    )
+    .returning({ id: mailAccounts.id });
+  if (marked.length > 0) {
+    deps.log.info(`Retired mail sign-ins: ${marked.length} Microsoft/Google mailboxes signed out`);
+  }
 }
 
 async function retireNextcloud(deps: {

@@ -6,7 +6,6 @@ import {
   mailDraftSchema,
   mailEventSchema,
   mailFileSchema,
-  mailOAuthStartSchema,
   mailReplySchema,
   mailSendSchema,
   mailRuleSchema,
@@ -64,7 +63,6 @@ import { mailLogo } from '../services/mail-logos';
 import { pinnedAtOf } from '../services/sender-pins';
 import { MAIL_HTML_CSP } from '../services/mail-html';
 import { forgetPreparedMailbox, preparedMailbox } from '../services/mail-agent';
-import { mailOAuthResult, startMailOAuth } from '../services/mail-oauth';
 import { cloudContext } from '../services/cloud/context';
 import { mailAddressBook } from '../services/mail-addresses';
 import { unsubscribeMailThread } from '../services/mail-unsubscribe';
@@ -123,18 +121,6 @@ export function mailRoutes(deps: AppDeps) {
         await cloudContext(deps.db, workspaceId, userId);
         return c.json(preparedMailbox(deps, userId, workspaceId));
       })
-      .post('/workspaces/:workspaceId/mail/oauth', viewer, async (c) => {
-        // „Mit Microsoft/Google anmelden“: the provider's page to go to; back through the
-        // login's callback (`services/mail-oauth`), then how it ended (below).
-        const input = await readJson(c, mailOAuthStartSchema);
-        const userId = me(c);
-        tried(c, userId);
-        const url = await startMailOAuth(deps, c, userId, c.req.param('workspaceId'), input);
-        return c.json({ url });
-      })
-      .get('/mail/oauth/:id', viewer, (c) =>
-        c.json(mailOAuthResult(deps, me(c), c.req.param('id'))),
-      )
       .patch('/mail/accounts/:accountId', viewer, async (c) => {
         const input = await readJson(c, mailAccountPatchSchema);
         const userId = me(c);

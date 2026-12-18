@@ -8,11 +8,17 @@ import { cloudNameSchema } from './cloud';
  * AI makes of it (what it is about, which files belong to it, where its attachments could go).
  */
 
-/** `signin`: Microsoft or Google ended its sign-in (revoked, expired) – its person signs in anew. */
+/**
+ * `signin`: not to be signed in to now – the cell's mailbox while its person is signed out, or one
+ * of Microsoft or Google (their sign-in is gone; `error` says so).
+ */
 export const MAIL_ACCOUNT_STATES = ['new', 'ok', 'error', 'signin'] as const;
 export type MailAccountState = (typeof MAIL_ACCOUNT_STATES)[number];
 
-/** Who a mailbox can sign in through instead of a password (OAuth, XOAUTH2 to IMAP and SMTP). */
+/**
+ * Who a mailbox signed in through instead of a password (OAuth) – gone: such mailboxes are kept
+ * with their mails, never read again. Other services' accounts come through the platform.
+ */
 export const MAIL_OAUTH_PROVIDERS = ['microsoft', 'google'] as const;
 export type MailOAuthProvider = (typeof MAIL_OAUTH_PROVIDERS)[number];
 export const MAIL_OAUTH_LABELS: Record<MailOAuthProvider, string> = {
@@ -20,15 +26,11 @@ export const MAIL_OAUTH_LABELS: Record<MailOAuthProvider, string> = {
   google: 'Google',
 };
 /**
- * How a mailbox signs in: its password, its provider („Mit Microsoft/Google anmelden“), or – on
- * eigen-platform – `cell`: the person's own mailbox on the cell's mail server, set up by itself and
- * signed in with their sign-in to Eigen Office.
+ * How a mailbox signs in: its password, or – on eigen-platform – `cell`: the person's own mailbox
+ * on the cell's mail server, set up by itself and signed in with their sign-in to Eigen Office.
+ * `microsoft` / `google`: signed in through them before that was gone (`MAIL_OAUTH_PROVIDERS`).
  */
 export type MailSignIn = 'password' | MailOAuthProvider | 'cell';
-
-/** Signs in through Microsoft or Google: signed in anew there („Neu anmelden“). */
-export const isMailOAuth = (signIn: MailSignIn): signIn is MailOAuthProvider =>
-  (MAIL_OAUTH_PROVIDERS as readonly string[]).includes(signIn);
 
 /** A mailbox as its owner sees it – never its password. */
 export interface MailAccount {
@@ -156,9 +158,9 @@ export function mailboxDefaultLabel(
   account: Pick<MailAccount, 'address'> & { signIn?: MailSignIn },
 ): string {
   const provider = mailProviderOf(account.address);
-  return account.signIn === 'google' || provider?.oauth === 'google'
+  return account.signIn === 'google'
     ? 'Google'
-    : account.signIn === 'microsoft' || provider?.oauth === 'microsoft'
+    : account.signIn === 'microsoft'
       ? 'Microsoft'
       : (provider?.name ?? account.address.split('@')[1] ?? account.address);
 }
@@ -717,31 +719,6 @@ export interface MailCheckFailure {
 }
 
 /**
- * „Mit Microsoft/Google anmelden“ for a mailbox: a new one (`accountId` absent – the address
- * comes from the provider) or one whose sign-in ended. `address`, typed into the form, only
- * pre-fills the provider's sign-in (`login_hint`) – the mailbox's address is the one the provider
- * names. The answer is the provider's page to go to; it comes back to `returnTo` with
- * `?anmeldung=<id>` (`MailOAuthResult`).
- */
-export const mailOAuthStartSchema = z.object({
-  provider: z.enum(MAIL_OAUTH_PROVIDERS),
-  name: z.string().trim().max(200).default(''),
-  /** A new mailbox's own name; empty: its default. */
-  label: mailboxLabelSchema.default(''),
-  aiReads: z.boolean().default(true),
-  accountId: z.string().min(1).optional(),
-  address: z.string().trim().email().max(320).optional(),
-  returnTo: z.string().max(500),
-  /**
-   * Signed in for the account's calendars: a new one without a mailbox („Google/Microsoft
-   * Kalender verbinden“ – the calendar scopes and the address alone, `CalendarConnection`), or a
-   * mailbox's calendars turned on again (`accountId`; its mail scopes asked along).
-   */
-  calendarOnly: z.boolean().default(false),
-});
-export type MailOAuthStart = z.input<typeof mailOAuthStartSchema>;
-
-/**
  * A mailbox an agent got ready for its person (`prepare_mailbox`): everything but the password,
  * which the person types into the form on „Neues Postfach“ – it fills in from this. `GET
  * /workspaces/:id/mail/prepared`, the person's latest, kept in memory for half an hour.
@@ -758,25 +735,11 @@ export interface MailPrepared {
   smtpPort: number;
   smtpSecure: boolean;
   aiReads: boolean;
-  /** The provider's own sign-in instead of a password (Outlook.com: only Microsoft's). */
+  /** Always `password` – a provider's own sign-in is gone. */
   signIn: MailSignIn;
   /** When it was got ready – the form takes each one once. */
   at: string;
 }
-
-/** How a sign-in through the provider ended: the mailbox, or why not (the form shows it again). */
-export type MailOAuthResult =
-  | { ok: true; account: MailAccount; renewed: boolean }
-  | {
-      ok: false;
-      provider: MailOAuthProvider;
-      name: string;
-      label: string;
-      aiReads: boolean;
-      accountId: string | null;
-      error: string;
-      mailCheck?: MailCheckFailure;
-    };
 
 /**
  * Presets for the big providers: one types the address and the password (an app password where
@@ -794,15 +757,12 @@ export const MAIL_PROVIDERS: readonly {
   hint?: string;
   refused?: string;
   noPassword?: string;
-  /** Signs in through the provider itself (OAuth) – „Mit Microsoft anmelden“. */
-  oauth?: MailOAuthProvider;
 }[] = [
   {
     name: 'Gmail',
     domains: ['gmail.com', 'googlemail.com'],
     imapHost: 'imap.gmail.com',
     smtpHost: 'smtp.gmail.com',
-    oauth: 'google',
     hint: 'Ein App-Passwort, nicht das normale – es gibt sie erst mit der Bestätigung in zwei Schritten (Google-Konto › Sicherheit › App-Passwörter).',
     refused:
       'Gmail nimmt nur ein App-Passwort an, nicht das normale Passwort – es gibt sie erst mit der Bestätigung in zwei Schritten (Google-Konto › Sicherheit › App-Passwörter).',
@@ -815,8 +775,7 @@ export const MAIL_PROVIDERS: readonly {
     imapHost: 'outlook.office365.com',
     smtpHost: 'smtp-mail.outlook.com',
     noPassword:
-      'Microsoft lässt Mail-Programme bei Outlook.com, Hotmail und Live nur über „Mit Microsoft anmelden“ herein – Passwort und App-Passwort gehen dort nicht, auch richtige nicht.',
-    oauth: 'microsoft',
+      'Outlook.com, Hotmail und Live lassen sich derzeit nicht verbinden – Microsoft nimmt dort kein Passwort und kein App-Passwort an.',
   },
   {
     name: 'iCloud',

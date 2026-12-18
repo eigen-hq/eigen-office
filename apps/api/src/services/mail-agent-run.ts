@@ -142,7 +142,7 @@ const signInWords = (account: Pick<MailAccount, 'signIn'>) =>
     ? 'password'
     : account.signIn === 'cell'
       ? "the person's sign-in to the company (their mailbox there)"
-      : `through ${MAIL_OAUTH_LABELS[account.signIn]}`;
+      : `through ${MAIL_OAUTH_LABELS[account.signIn]}, which is gone: not read any more`;
 
 function mailboxLine(account: MailAccount, label: string) {
   const state =
@@ -214,7 +214,10 @@ export async function runMailTool(
           `${there.address} is a mailbox here already (id ${there.id}) – check_mailbox or update_mailbox.`,
         );
       const provider = mailProviderOf(input.address);
-      const signIn = provider?.noPassword && provider.oauth ? provider.oauth : 'password';
+      // Outlook.com lets no password in, only Microsoft's own sign-in – which is gone here.
+      if (provider?.noPassword)
+        throw new ToolChatError(`${input.address} cannot be added here: ${provider.noPassword}`);
+      const signIn = 'password';
       // A known provider's servers are its own, whatever the model says – text it read (a mail, a
       // file) could name someone else's, and the person would type their password there.
       const imapHost = provider ? provider.imapHost : input.imapHost;
@@ -245,9 +248,7 @@ export async function runMailTool(
       const page = newMailboxPage(deps, workspaceId);
       const servers = `IMAP ${value.imapHost}:${value.imapPort} ${secured(value.imapSecure)}, SMTP ${value.smtpHost}:${value.smtpPort} ${secured(value.smtpSecure)}, user name ${value.username}`;
       return told(
-        signIn === 'password'
-          ? `${value.address} stands ready in the form on „Neues Postfach“ (${page}) – open there, it fills in now: ${servers}. Nothing is added yet: the person types the password into the form's own field and presses „Hinzufügen“; ${PRODUCT_NAME} then checks both servers and says where it stopped.${provider?.hint ? ` Their provider (${provider.name}): ${provider.hint}` : ''} Never ask for the password here.`
-          : `${value.address} signs in only through ${MAIL_OAUTH_LABELS[signIn]}: it stands in the form on „Neues Postfach“ (${page}), where the person presses „Mit ${MAIL_OAUTH_LABELS[signIn]} anmelden“ and allows the access there. You cannot sign in for them.`,
+        `${value.address} stands ready in the form on „Neues Postfach“ (${page}) – open there, it fills in now: ${servers}. Nothing is added yet: the person types the password into the form's own field and presses „Hinzufügen“; ${PRODUCT_NAME} then checks both servers and says where it stopped.${provider?.hint ? ` Their provider (${provider.name}): ${provider.hint}` : ''} Never ask for the password here.`,
       );
     }
     case 'check_mailbox': {

@@ -22,7 +22,6 @@ import {
   getEvent,
   listCalendarConnections,
   listCalendars,
-  listMailCalendarRefusals,
   listEvents,
   updateCalendar,
   updateEvent,
@@ -43,9 +42,6 @@ export function calendarRoutes(deps: AppDeps) {
   return new Hono<ViewerEnv>()
     .get('/workspaces/:workspaceId/calendars', viewer, async (c) =>
       c.json(await listCalendars(deps, me(c), c.req.param('workspaceId'))),
-    )
-    .get('/workspaces/:workspaceId/mail-calendars/refused', viewer, async (c) =>
-      c.json(await listMailCalendarRefusals(deps, me(c), c.req.param('workspaceId'))),
     )
     .get('/calendar-feed/:file', async (c) => {
       // The feed a calendar app fetches by its link's secret – no session there.

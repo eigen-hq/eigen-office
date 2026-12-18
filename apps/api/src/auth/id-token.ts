@@ -74,7 +74,3 @@ export function validateIdToken(
   }
   return claims as IdTokenClaims;
 }
-
-/** `email_verified` arrives as boolean or (some providers) as the string "true"/"false". */
-export const emailVerifiedFalse = (claims: IdTokenClaims) =>
-  claims.email_verified === false || claims.email_verified === 'false';

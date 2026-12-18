@@ -18,13 +18,10 @@ import {
 } from '../../db/schema';
 import type { AppDeps } from '../../deps';
 import { ApiError, forbidden, notFound } from '../../http/errors';
-import { calendarAccessToken, calendarGrant } from '../../mail/oauth';
 import { senderLive } from '../sender';
 import {
   caldavSource,
   CONFLICT,
-  googleSource,
-  microsoftSource,
   type CalendarSource,
   type CalendarWriter,
   type RemoteCalendar,
@@ -61,10 +58,10 @@ const MAX_HELD_EVENTS = 100_000;
 const FIRST_WAIT_MS = 5_000;
 
 /**
- * When an account is compared next, and with which sign-in: a new one (signed in anew, another
- * password) is tried at once. `consent`: its provider did not let Slider read its calendars.
+ * When an account is compared next, and with which sign-in: a new one (another password) is tried
+ * at once.
  */
-const nextSync = new Map<string, { at: number; stamp: string; consent: boolean }>();
+const nextSync = new Map<string, { at: number; stamp: string }>();
 const syncing = new Map<string, Promise<void>>();
 const held = new Map<string, { until: number; events: RemoteEvent[] }>();
 let heldEvents = 0;
@@ -109,19 +106,16 @@ async function sourceFor(
   deps: AppDeps,
   account: MailAccountRow,
 ): Promise<(CalendarSource & Partial<CalendarWriter>) | null> {
+  // The cell's mailboxes come without calendars here; Google's and Microsoft's sign-ins are gone
+  // (`mail/sign-in-needed` `OAUTH_MAILBOX_GONE`).
+  if (account.auth !== 'password') return null;
   if (deps.mailCalendars) return deps.mailCalendars(account);
-  // The cell's mailboxes come without calendars here.
-  if (account.auth === 'cell') return null;
-  if (account.auth === 'password') {
-    if (!account.password) return null;
-    return caldavSource({
-      address: account.address,
-      username: account.username,
-      password: account.password,
-    });
-  }
-  const token = await calendarAccessToken(deps, account);
-  return account.auth === 'google' ? googleSource(token) : microsoftSource(token);
+  if (!account.password) return null;
+  return caldavSource({
+    address: account.address,
+    username: account.username,
+    password: account.password,
+  });
 }
 
 /** The sign-in an account has now, as a hash: what a refusal was for. */
@@ -130,30 +124,15 @@ const stampOf = (account: MailAccountRow) =>
     .update(`${account.auth}\0${account.refreshToken ?? ''}\0${account.password}`)
     .digest('base64url');
 
-/**
- * What a calendar lets in Slider: its provider's word (none: everything may be tried), less what
- * the account's sign-in keeps back – Google renames and deletes with its calendars' scope, takes a
- * subscribed one off the list with its list's; Microsoft writes with `Calendars.ReadWrite`.
- */
-function rightsOf(account: MailAccountRow, provider: RemoteRights | undefined): MailCalendarRights {
+/** What a calendar lets in Slider: its server's word (none: everything may be tried). */
+function rightsOf(provider: RemoteRights | undefined): MailCalendarRights {
   const told = provider ?? { events: true, rename: true, drop: 'delete' };
-  const grant = (account.auth !== 'password' && calendarGrant(account)) || {
-    events: true,
-    calendars: true,
-    list: true,
-  };
-  const drop =
-    told.drop === 'delete' && grant.calendars
-      ? 'delete'
-      : told.drop === 'remove' && grant.list
-        ? 'remove'
-        : null;
   return {
-    events: told.events && grant.events,
-    rename: told.rename && grant.calendars,
-    drop,
-    create: grant.calendars,
-    regrant: !grant.events || !grant.calendars || (told.drop !== null && drop === null),
+    events: told.events,
+    rename: told.rename,
+    drop: told.drop,
+    create: true,
+    regrant: false,
   };
 }
 
@@ -166,8 +145,7 @@ const isRefusal = (error: unknown) =>
   (/kein Kalender-Server|abgelehnt|consent|scope|insufficient|forbidden|Anmeldung/i.test(
     error.message,
   ) ||
-    error.name === 'MailSignInNeeded' ||
-    error.name === 'MailOAuthError');
+    error.name === 'MailSignInNeeded');
 
 function keepCalendar(
   deps: AppDeps,
@@ -198,7 +176,6 @@ async function syncAccount(deps: AppDeps, account: MailAccountRow) {
       nextSync.set(account.id, {
         at: now + REFUSED_FOR_MS,
         stamp: stampOf(account),
-        consent: false,
       });
       return;
     }
@@ -211,7 +188,7 @@ async function syncAccount(deps: AppDeps, account: MailAccountRow) {
     let changed = false;
     for (const one of remote) {
       const color = one.color?.toLowerCase() ?? null;
-      const rights = rightsOf(account, one.rights);
+      const rights = rightsOf(one.rights);
       const row = byRemote.get(one.remoteId);
       byRemote.delete(one.remoteId);
       if (!row) {
@@ -233,7 +210,7 @@ async function syncAccount(deps: AppDeps, account: MailAccountRow) {
       await deps.db.delete(calendars).where(eq(calendars.id, gone.id));
       changed = true;
     }
-    nextSync.set(account.id, { at: now + SYNC_EVERY_MS, stamp: stampOf(account), consent: false });
+    nextSync.set(account.id, { at: now + SYNC_EVERY_MS, stamp: stampOf(account) });
     if (changed && senderLive.open(account.workspaceId)) {
       senderLive.publish(account.workspaceId, new Set([account.userId]), { type: 'calendar' });
     }
@@ -242,8 +219,6 @@ async function syncAccount(deps: AppDeps, account: MailAccountRow) {
     nextSync.set(account.id, {
       at: now + (refused ? REFUSED_FOR_MS : FAILED_FOR_MS),
       stamp: stampOf(account),
-      // Signed in through the provider but without calendars: asked once more at sign-in.
-      consent: refused && account.auth !== 'password',
     });
     deps.log.warn('Calendar: a mail account’s calendars could not be read', {
       accountId: account.id,
@@ -304,20 +279,6 @@ export async function syncMailCalendarsBriefly(deps: AppDeps, workspaceId: strin
     }),
   ]);
   clearTimeout(timer);
-}
-
-/**
- * The caller's mailboxes signed in through Google or Microsoft whose calendars the provider did
- * not let Slider read – signed in before calendars were asked for: signing in anew lets it.
- */
-export async function mailCalendarsRefused(deps: AppDeps, workspaceId: string, userId: string) {
-  const accounts = await withCalendars(deps, workspaceId, userId);
-  return accounts
-    .filter((account) => {
-      const next = nextSync.get(account.id);
-      return next?.consent && next.stamp === stampOf(account);
-    })
-    .map((account) => ({ accountId: account.id, signIn: account.auth as 'google' | 'microsoft' }));
 }
 
 /**
@@ -551,7 +512,7 @@ export async function createMailCalendar(
 ): Promise<CalendarRow> {
   return writing(deps, accountId, userId, async (source, account) => {
     const made = await source.createCalendar(input.name, input.color);
-    const [row] = await keepCalendar(deps, account, made, rightsOf(account, made.rights));
+    const [row] = await keepCalendar(deps, account, made, rightsOf(made.rights));
     return row!;
   });
 }

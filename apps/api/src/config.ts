@@ -60,7 +60,7 @@ export interface Config {
   /** Holds `db/` (PGlite) and `blobs/` (file storage). */
   dataDir: string;
   /**
-   * Signs cookies and login codes, encrypts Microsoft tokens and stored settings. `OFFICE_SECRET`,
+   * Signs cookies and login codes, encrypts tokens and stored settings. `OFFICE_SECRET`,
    * else (production) generated once into `<dataDir>/secret`.
    */
   secret: string;
@@ -86,11 +86,6 @@ export interface Config {
   smtp: SmtpConfig | null;
   /** Where the website's contact form is mailed (`CONTACT_EMAIL`); `null`: the form is off. */
   contactEmail: string | null;
-  /**
-   * Entra app for „Mit Microsoft anmelden“ of mailboxes and calendars (`mail/oauth.ts`); `null`
-   * until MS_CLIENT_ID and MS_CLIENT_SECRET are set.
-   */
-  microsoft: MicrosoftConfig | null;
   /** Voice and video comments (BER-116). */
   media: MediaConfig;
   /**
@@ -239,17 +234,6 @@ export interface AuthConfig {
   devLogin: boolean;
   /** The platform's OpenID Connect provider (Keycloak); `null` only under the dev login. */
   oidc: OidcConfig | null;
-  /**
-   * Google's OAuth client for mailboxes and calendars (`mail/oauth.ts`), with Google's issuer;
-   * `null` without GOOGLE_*.
-   */
-  google: OidcConfig | null;
-  /**
-   * `GOOGLE_MAILBOXES`: „Mit Google anmelden“ for mailboxes and their calendars, with the same
-   * client. Off by default – Google's mail scope is restricted, and until Google has verified the
-   * app only its test users get in; everyone else meets Google's warning or block.
-   */
-  googleMailboxes: boolean;
   /** Session lifetime; renewed on use (at most once a day). */
   sessionTtlDays: number;
   /**
@@ -282,7 +266,7 @@ export interface OidcConfig {
   label: string;
   scopes: string;
   redirectUri: string;
-  /** Further spellings of the issuer in ID tokens (Google also sends `accounts.google.com`). */
+  /** Further spellings of the issuer in ID tokens. */
   issuerAliases?: string[];
   /** Extra authorize parameters, e.g. `prompt=select_account`. */
   authorizeParams?: Record<string, string>;
@@ -293,8 +277,6 @@ export interface OidcConfig {
    */
   authorizeOnIssuerHost?: boolean;
 }
-
-const GOOGLE_ISSUER = 'https://accounts.google.com';
 
 function aiGatewayFrom(parsed: {
   AI_GATEWAY_OPENAI_URL?: string;
@@ -336,24 +318,13 @@ export interface SmtpConfig {
   from: string;
 }
 
-export interface MicrosoftConfig {
-  clientId: string;
-  clientSecret: string;
-  /** `common` = any work/school directory plus personal accounts. */
-  tenant: string;
-  /** Must match a redirect URI of the app registration exactly. */
-  redirectUri: string;
-}
-
 /** The hosted Slider: where the desktop app signs in unless told otherwise. */
 const DEFAULT_CLOUD_URL = HOSTED_URL;
 const DEV_SECRET = 'slider-dev-secret-do-not-use-in-production';
 const DEFAULT_DATA_DIR = fileURLToPath(new URL('../.data', import.meta.url));
 /** `.env` lives in the repo root, so relative paths in it are meant from there – not from `apps/api`. */
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
-const MICROSOFT_CALLBACK_PATH = '/api/auth/microsoft/callback';
 const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
-const GOOGLE_CALLBACK_PATH = '/api/auth/google/callback';
 /**
  * Eigen Office runs behind eigen-platform only: its OIDC provider runs the accounts. The names are
  * those `cell.yaml` sets.
@@ -383,9 +354,6 @@ const envSchema = z.object({
   CLOUD_SHARING: z.enum(['true', 'false']).optional(),
   DEV_OWNER_NAME: z.string().min(1).default('Robert Hofmann'),
   DEV_OWNER_EMAIL: z.email().default('robert@example.org'),
-  MS_CLIENT_ID: z.string().optional(),
-  MS_CLIENT_SECRET: z.string().optional(),
-  MS_TENANT: z.string().optional(),
   AUTH_DEV_LOGIN: booleanEnv.optional(),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   OIDC_ISSUER: z.url().optional(),
@@ -403,9 +371,6 @@ const envSchema = z.object({
     .min(1)
     .transform((name) => name.slice(0, 80).trim())
     .optional(),
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_CLIENT_SECRET: z.string().optional(),
-  GOOGLE_MAILBOXES: booleanEnv.optional(),
   SMTP_URL: z
     .string()
     .regex(/^smtps?:\/\//, 'SMTP_URL muss mit smtp:// oder smtps:// beginnen.')
@@ -499,7 +464,7 @@ type BootConfig = Pick<Config, 'env' | 'dataDir' | 'secret' | 'hosting'>;
 
 /**
  * The boot part of the config, without the cross-field checks of logins, mail and sign-up: one
- * half of a pair (e.g. GOOGLE_CLIENT_ID) may come from the environment and the other from the
+ * half of a pair (e.g. SMTP_USER) may come from the environment and the other from the
  * setup page. {@link loadConfig} validates the merged settings once the database is open.
  */
 export function loadBootConfig(env: NodeJS.ProcessEnv = process.env): BootConfig {
@@ -543,15 +508,6 @@ export function loadConfig(
     if (parsed.NODE_ENV === 'production') secret = loadOrCreateSecret(dataDir);
     else warn('OFFICE_SECRET is not set – using an insecure development secret.');
   }
-  const microsoft: MicrosoftConfig | null =
-    parsed.MS_CLIENT_ID && parsed.MS_CLIENT_SECRET
-      ? {
-          clientId: parsed.MS_CLIENT_ID,
-          clientSecret: parsed.MS_CLIENT_SECRET,
-          tenant: parsed.MS_TENANT ?? 'common',
-          redirectUri: new URL(MICROSOFT_CALLBACK_PATH, webOrigin).toString(),
-        }
-      : null;
   const oidc: OidcConfig | null =
     parsed.OIDC_ISSUER && parsed.OIDC_CLIENT_ID && parsed.OIDC_CLIENT_SECRET
       ? {
@@ -590,22 +546,6 @@ export function loadConfig(
     // Each mailbox signs in with its person's token at the provider: only managed accounts hold one.
     throw new Error('CELL_MAIL_IMAP_HOST needs OIDC_MANAGED and OIDC_ADMIN_GROUP.');
   }
-  if (Boolean(parsed.GOOGLE_CLIENT_ID) !== Boolean(parsed.GOOGLE_CLIENT_SECRET)) {
-    throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.');
-  }
-  const google: OidcConfig | null =
-    parsed.GOOGLE_CLIENT_ID && parsed.GOOGLE_CLIENT_SECRET
-      ? {
-          issuer: GOOGLE_ISSUER,
-          clientId: parsed.GOOGLE_CLIENT_ID,
-          clientSecret: parsed.GOOGLE_CLIENT_SECRET,
-          label: 'Weiter mit Google',
-          scopes: 'openid email profile',
-          redirectUri: new URL(GOOGLE_CALLBACK_PATH, webOrigin).toString(),
-          issuerAliases: ['accounts.google.com'],
-          authorizeParams: { prompt: 'select_account' },
-        }
-      : null;
   if (Boolean(parsed.SMTP_URL) !== Boolean(parsed.MAIL_FROM)) {
     throw new Error('SMTP_URL and MAIL_FROM must be set together.');
   }
@@ -656,14 +596,11 @@ export function loadConfig(
     auth: {
       devLogin,
       oidc,
-      google,
-      googleMailboxes: parsed.GOOGLE_MAILBOXES ?? false,
       sessionTtlDays: parsed.SESSION_TTL_DAYS,
       managed,
     },
     smtp,
     contactEmail: parsed.CONTACT_EMAIL ?? null,
-    microsoft,
     media: {
       dir: parsed.MEDIA_DIR
         ? path.resolve(REPO_ROOT, expandHome(parsed.MEDIA_DIR))

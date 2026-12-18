@@ -102,9 +102,10 @@ async function main(): Promise<void> {
   // … one of them started ahead, so the first thumbnail finds pdf.js loaded.
   warmPdfWorker();
   const background = new BackgroundWork();
-  // Google Drive and OneDrive are gone: their stored grants are revoked and deleted once.
+  // Google Drive, OneDrive and Nextcloud are gone: their stored grants are revoked and deleted
+  // once; Microsoft's and Google's mailboxes are marked signed out (their mails stay).
   retireFileConnections({ db, secret: config.secret, log }).catch((error: unknown) =>
-    log.error('Retiring the Google and Microsoft file connections failed', error),
+    log.error('Retiring the Google and Microsoft connections failed', error),
   );
   // Decks from before storage counted per workspace (BER-151) get measured once.
   backfillDeckFilesBytes({ db, storage, log }).catch((error: unknown) =>

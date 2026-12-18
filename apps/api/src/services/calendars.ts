@@ -13,7 +13,6 @@ import {
   type EventMeeting,
   type EventRepeat,
   type EventScope,
-  type MailCalendarRefusal,
 } from '@slider/shared';
 import {
   calendarEvents,
@@ -35,7 +34,6 @@ import {
   createMailEvent,
   deleteMailEvent,
   dropMailCalendar,
-  mailCalendarsRefused,
   mailEventId,
   mailEventOf,
   mailEvents,
@@ -190,17 +188,7 @@ export async function listCalendars(
     .map((row) => toCalendar(ctx, row, ownColor));
 }
 
-/** The caller's mailboxes whose calendars their provider keeps from Slider (signed in before). */
-export async function listMailCalendarRefusals(
-  deps: AppDeps,
-  userId: string,
-  workspaceId: string,
-): Promise<MailCalendarRefusal[]> {
-  await cloudContext(deps.db, workspaceId, userId);
-  return mailCalendarsRefused(deps, workspaceId, userId);
-}
-
-/** The caller's Google calendars connected without a mailbox. */
+/** The caller's calendars without a mailbox (a mailbox removed while its calendars stayed). */
 export async function listCalendarConnections(
   deps: AppDeps,
   userId: string,

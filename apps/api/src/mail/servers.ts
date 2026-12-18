@@ -356,19 +356,6 @@ export function mailFailure(
         step,
         ...(serverSays ? { serverSays } : {}),
       };
-    if (login?.accessToken) {
-      // Signed in through the provider and still refused: the server takes no mail programs.
-      const gmail = /(^|\.)gmail\.com$/i.test(host ?? '');
-      return {
-        text: `Der ${side}-Server hat die Anmeldung über ${gmail ? 'Google' : 'Microsoft'} abgelehnt. ${
-          gmail
-            ? 'Ist IMAP in Gmail eingeschaltet (Einstellungen › Weiterleitung und POP/IMAP)?'
-            : 'Ist IMAP in Outlook eingeschaltet (Einstellungen › E-Mail › Weiterleitung und IMAP)? Bei einer Firma kann es die IT abgeschaltet haben.'
-        } Sonst melde dich neu an.`,
-        step,
-        ...(serverSays ? { serverSays } : {}),
-      };
-    }
     if (noPassword)
       return {
         text:
