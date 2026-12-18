@@ -1641,12 +1641,7 @@ export function PickItem({
   children?: ReactNode;
 }) {
   return (
-    <ListBoxItem
-      id={id}
-      textValue={label}
-      // Under the pointer as under the keys (a list outside a combobox isn't focused by hover).
-      className="min-h-8 data-hovered:bg-accent data-hovered:text-accent-foreground"
-    >
+    <ListBoxItem id={id} textValue={label} className="min-h-8">
       {icon !== undefined && icon !== null && (
         <span className="flex size-5 shrink-0 items-center justify-center">
           {typeof icon === 'string' ? <Icon name={icon as IconName} size="sm" /> : icon}
