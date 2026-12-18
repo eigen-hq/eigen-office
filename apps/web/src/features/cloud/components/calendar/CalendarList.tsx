@@ -16,7 +16,7 @@ import { Link } from 'react-router';
 import { useCreateCalendar, useDeleteCalendar, useKept, useUpdateCalendar } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { Icon } from '@/components/icon';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { pageRowsClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaColorPicker } from '../AreaColorPicker';
@@ -322,7 +322,7 @@ function Group({
   return (
     <section className="flex flex-col gap-0.5">
       {action || hint ? (
-        <div className="group flex h-6 min-w-0 items-center gap-1 pr-1 pl-2">
+        <div className="group flex h-6 min-w-0 items-center gap-1">
           <h3 className="min-w-0 truncate text-xs font-medium text-fg-subtle">{title}</h3>
           {hint}
           {/* As a calendar's „…“: there on pointing or focus. */}
@@ -331,7 +331,7 @@ function Group({
           </span>
         </div>
       ) : (
-        <h3 className="truncate px-2 pb-1 text-xs font-medium text-fg-subtle">{title}</h3>
+        <h3 className="truncate pb-1 text-xs font-medium text-fg-subtle">{title}</h3>
       )}
       <ul className={pageRowsClass}>{children}</ul>
     </section>
@@ -360,21 +360,20 @@ function Check({
   const id = useId();
   return (
     <li
-      className={cn(pageRowClass, 'flex min-w-0 gap-2')}
+      // Free in the aside, its box level with the words above: no inset of its own.
+      className="group flex h-8 min-w-0 items-center gap-2"
       style={{ '--check': color } as CSSProperties}
       title={checked ? `${label} ausblenden` : `${label} einblenden`}
       onContextMenu={onContextMenu}
     >
       {/* shadcn's checkbox in the calendar's colour; its label beside it clicks it too. */}
-      <span className={rowMarkClass}>
-        <Checkbox
-          id={id}
-          isSelected={checked}
-          onChange={onChange}
-          aria-labelledby={`${id}-label`}
-          className="border-(--check) data-selected:border-(--check) data-selected:bg-(--check) data-selected:text-white dark:data-selected:bg-(--check)"
-        />
-      </span>
+      <Checkbox
+        id={id}
+        isSelected={checked}
+        onChange={onChange}
+        aria-labelledby={`${id}-label`}
+        className="border-(--check) data-selected:border-(--check) data-selected:bg-(--check) data-selected:text-white dark:data-selected:bg-(--check)"
+      />
       <label htmlFor={id} className="flex h-full min-w-0 flex-1 items-center gap-2 text-sm">
         {lead}
         <span id={`${id}-label`} className={cn('truncate', checked ? 'text-fg' : 'text-fg-muted')}>
@@ -603,7 +602,7 @@ function NameField({
 }) {
   const [name, setName] = useState(initial);
   return (
-    <li className={cn(pageRowClass, 'flex')}>
+    <li className="flex h-8 items-center">
       <Input
         autoFocus
         value={name}
