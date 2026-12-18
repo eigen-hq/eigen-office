@@ -13,6 +13,7 @@ import { useCloud } from '../hooks/useCloud';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 
 const tokens = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
@@ -46,23 +47,21 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
   };
   const share = context?.window ? context.tokens / context.window : null;
   return (
-    <section
-      aria-label="Arbeitsweise"
-      className="glass flex shrink-0 flex-col gap-3 rounded-panel p-4"
-    >
-      <div className="flex h-7 shrink-0 items-center gap-2">
-        <Icon name="tune" size={18} className="text-fg-muted" />
-        <h2 className="flex-1 text-base font-semibold text-fg">Arbeitsweise</h2>
-      </div>
-      {agent.mine ? (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={fieldId} className="text-xs text-fg-subtle">
-            Anweisungen
-          </label>
-          <div className="field-well focus-field rounded-control px-3 py-2">
+    <Card role="region" aria-label="Arbeitsweise" className="shrink-0">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+          <Icon name="tune" size={20} className="text-muted-foreground" />
+          Arbeitsweise
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {agent.mine ? (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={fieldId} className="text-xs text-fg-subtle">
+              Anweisungen
+            </label>
             <Textarea
               autoResize
-              variant="bare"
               id={fieldId}
               maxLength={MAX_CLOUD_AGENT_INSTRUCTIONS}
               maxHeight={180}
@@ -71,39 +70,39 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
               placeholder="Wie er arbeiten soll, etwa „Antworte kurz, in Stichpunkten.“"
               onChange={(event) => setText(event.target.value)}
               onBlur={keep}
-              className="w-full text-body text-fg placeholder:text-fg-subtle"
+              className="w-full"
             />
           </div>
-        </div>
-      ) : (
-        agent.instructions && (
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-fg-subtle">Anweisungen</span>
-            <p className="text-body whitespace-pre-line text-fg">{agent.instructions}</p>
-          </div>
-        )
-      )}
-      <AgentMemory agent={agent} />
-      {context && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs text-fg-subtle">Kontext</span>
-            <span className="text-caption text-fg-muted">
-              {share === null
-                ? `${tokens.format(context.tokens)} Tokens`
-                : `${Math.max(1, Math.round(share * 100))} % von ${tokens.format(context.window!)}`}
+        ) : (
+          agent.instructions && (
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-fg-subtle">Anweisungen</span>
+              <p className="text-body whitespace-pre-line text-fg">{agent.instructions}</p>
+            </div>
+          )
+        )}
+        <AgentMemory agent={agent} />
+        {context && (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs text-fg-subtle">Kontext</span>
+              <span className="text-caption text-fg-muted">
+                {share === null
+                  ? `${tokens.format(context.tokens)} Tokens`
+                  : `${Math.max(1, Math.round(share * 100))} % von ${tokens.format(context.window!)}`}
+              </span>
+            </div>
+            {share !== null && (
+              <Progress aria-label="Wie voll sein Kontext ist" value={share * 100} />
+            )}
+            <span className="text-caption text-fg-subtle">
+              {context.model ? `${context.model} | ` : ''}
+              {formatRelativeTime(context.at)}
             </span>
           </div>
-          {share !== null && (
-            <Progress aria-label="Wie voll sein Kontext ist" value={share * 100} />
-          )}
-          <span className="text-caption text-fg-subtle">
-            {context.model ? `${context.model} | ` : ''}
-            {formatRelativeTime(context.at)}
-          </span>
-        </div>
-      )}
-    </section>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -216,23 +215,20 @@ function MemoryFile({
       </div>
       {open &&
         (canWrite ? (
-          <div className="field-well focus-field rounded-control px-3 py-2">
-            <Textarea
-              autoResize
-              variant="bare"
-              aria-label={fileName(file.path)}
-              maxHeight={240}
-              rows={3}
-              maxLength={MAX_CLOUD_AGENT_MEMORY_FILE}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              onBlur={() => {
-                if (text !== file.content && text.trim()) onKeep(text);
-                else setText(file.content);
-              }}
-              className="w-full font-mono text-caption text-fg"
-            />
-          </div>
+          <Textarea
+            autoResize
+            aria-label={fileName(file.path)}
+            maxHeight={240}
+            rows={3}
+            maxLength={MAX_CLOUD_AGENT_MEMORY_FILE}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onBlur={() => {
+              if (text !== file.content && text.trim()) onKeep(text);
+              else setText(file.content);
+            }}
+            className="w-full"
+          />
         ) : (
           <p className="text-caption whitespace-pre-line text-fg-muted">{file.content}</p>
         ))}

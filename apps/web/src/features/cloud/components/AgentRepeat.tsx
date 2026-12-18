@@ -73,7 +73,6 @@ export function AgentRepeat({
           variant="ghost"
           size={edit ? 'icon-sm' : 'icon-lg'}
           {...triggerProps}
-          className={cn('text-muted-foreground', set && !edit && 'text-fg')}
         >
           <Icon name={edit ? 'edit' : set ? 'replay' : 'schedule'} />
         </Button>
@@ -85,7 +84,7 @@ export function AgentRepeat({
           aria-labelledby={titleId}
           placement="bottom end"
           offset={8}
-          className="w-80 max-w-[calc(100vw-32px)] gap-3 overflow-y-auto p-3"
+          className="w-80 max-w-[calc(100vw-32px)] overflow-y-auto"
         >
           <div className="flex flex-col gap-1">
             <h2 id={titleId} className="text-sm font-medium text-fg">
@@ -111,7 +110,7 @@ export function AgentRepeat({
                 value={day}
                 onChange={(key) => setDay(key as typeof day)}
               >
-                <SelectTrigger size="lg">
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -133,7 +132,7 @@ export function AgentRepeat({
               onChange={(time) => setAt(time ? hhmm(time) : '')}
               className={every === 'week' ? 'w-28 shrink-0' : 'flex-1'}
             >
-              <DateFieldGroup className="h-9">
+              <DateFieldGroup>
                 <DateInput />
               </DateFieldGroup>
             </TimeField>
@@ -142,19 +141,16 @@ export function AgentRepeat({
             <label htmlFor={textId} className="text-xs text-fg-subtle">
               Auftrag
             </label>
-            <div className="field-well focus-field rounded-control px-3 py-2">
-              <Textarea
-                autoResize
-                variant="bare"
-                id={textId}
-                maxLength={MAX_CHAT_MESSAGE}
-                maxHeight={140}
-                rows={2}
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                className="w-full text-body text-fg"
-              />
-            </div>
+            <Textarea
+              autoResize
+              id={textId}
+              maxLength={MAX_CHAT_MESSAGE}
+              maxHeight={140}
+              rows={2}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              className="w-full"
+            />
           </div>
           {set && (
             <p className="text-caption text-fg-subtle">

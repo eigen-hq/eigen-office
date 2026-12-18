@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 /** Where the desk stands: Cloud's agent page or Sender's chat with the agent. */
 type DeskNotify = (text: string, tone?: 'danger') => void;
@@ -370,63 +371,66 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
       onError: (error) => host.notify(error.message, 'danger'),
     });
   return (
-    <section
-      aria-label="Schreibtisch"
-      className="glass flex min-h-0 flex-1 flex-col gap-3 rounded-panel p-4"
-    >
-      <div className="flex h-7 shrink-0 items-center gap-2">
-        <Icon name="desk" size={18} className="text-fg-muted" />
-        <h2 className="flex-1 text-base font-semibold text-fg">Schreibtisch</h2>
-        {agent.mine && open.length > 1 && (
-          <Button variant="secondary" size="xs" onPress={takeAll} isDisabled={take.isPending}>
-            Alle übernehmen
-          </Button>
-        )}
-        {!empty && (
-          <SegmentedControl
-            label="Ansicht"
-            iconOnly
-            value={view}
-            onChange={setView}
-            segments={[
-              { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
-              { value: 'list', label: 'Listenansicht', icon: 'viewList' },
-            ]}
-          />
-        )}
-      </div>
-      {empty ? (
-        <p className="text-body text-fg-muted">
-          Was der Agent anlegt, ändert und findet, steht hier: Ein Klick öffnet es, und was er
-          gemacht hat, nimmst du von hier zurück.
-        </p>
-      ) : (
-        <ul
-          className={cn(
-            view === 'tiles'
-              ? // Room for the focus ring and the hairline, which the scroll box would cut.
-                'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-x-3 gap-y-5 p-px pb-1'
-              : '-mx-1 flex flex-col',
-            // After the view's: its right edge (room for the scroll bar) wins over `p-px`/`-mx-1`.
-            '-mr-2 min-h-0 overflow-y-auto overscroll-contain pr-2',
+    <Card role="region" aria-label="Schreibtisch" className="min-h-0 flex-1">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+          <Icon name="desk" size={20} className="text-muted-foreground" />
+          Schreibtisch
+        </CardTitle>
+        <CardAction className="flex items-center gap-2">
+          {agent.mine && open.length > 1 && (
+            <Button variant="secondary" size="xs" onPress={takeAll} isDisabled={take.isPending}>
+              Alle übernehmen
+            </Button>
           )}
-        >
-          {files.map((file) => (
-            <DeskItem
-              key={file.id}
-              agent={agent}
-              file={file}
-              view={view}
-              onShow={() => setShown(file)}
+          {!empty && (
+            <SegmentedControl
+              label="Ansicht"
+              iconOnly
+              value={view}
+              onChange={setView}
+              segments={[
+                { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
+                { value: 'list', label: 'Listenansicht', icon: 'viewList' },
+              ]}
             />
-          ))}
-          {found.map((named) => (
-            <FoundItem key={named.id} named={named} view={view} />
-          ))}
-        </ul>
-      )}
+          )}
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex min-h-0 flex-1 flex-col">
+        {empty ? (
+          <p className="text-body text-fg-muted">
+            Was der Agent anlegt, ändert und findet, steht hier: Ein Klick öffnet es, und was er
+            gemacht hat, nimmst du von hier zurück.
+          </p>
+        ) : (
+          <ul
+            className={cn(
+              view === 'tiles'
+                ? // Room for the focus ring and the hairline, which the scroll box would cut.
+                  'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-x-3 gap-y-5 p-px pb-1'
+                : '-mx-1 flex flex-col',
+              // After the view's: its right edge (room for the scroll bar) wins over `p-px`/`-mx-1`.
+              '-mr-2 min-h-0 overflow-y-auto overscroll-contain pr-2',
+            )}
+          >
+            {files.map((file) => (
+              <DeskItem
+                key={file.id}
+                agent={agent}
+                file={file}
+                view={view}
+                onShow={() => setShown(file)}
+              />
+            ))}
+            {found.map((named) => (
+              <FoundItem key={named.id} named={named} view={view} />
+            ))}
+          </ul>
+        )}
+      </CardContent>
       {shown && <DeskFileDialog agentId={agent.id} file={shown} onClose={() => setShown(null)} />}
-    </section>
+    </Card>
   );
 }
 

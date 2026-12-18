@@ -4,6 +4,7 @@ import { useDecideCloudAgentAsk } from '@/lib/api/cloud-agents';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
+import { Item, ItemActions, ItemContent } from '@/components/ui/item';
 
 /** The button's icon for what it does. */
 const VERB_ICONS: Record<string, IconName> = {
@@ -51,59 +52,57 @@ export function AgentAsks({
   return (
     <ul className={cn('mt-2 flex flex-col gap-2', className)}>
       {asks.map((ask) => (
-        <li
-          key={ask.id}
-          role="group"
-          aria-label={ask.text}
-          className="flex flex-col gap-1 rounded-panel bg-surface-2 px-3 py-2"
-        >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span
-              className={cn(
-                'min-w-0 flex-1 text-body',
-                ask.state === 'open' ? 'text-fg' : 'text-fg-muted',
+        <li key={ask.id} role="group" aria-label={ask.text}>
+          <Item variant="muted" size="sm">
+            <ItemContent className="min-w-0">
+              <span className={cn('text-body', ask.state === 'open' ? 'text-fg' : 'text-fg-muted')}>
+                {ask.text}
+              </span>
+              {ask.state === 'failed' && ask.result && (
+                <p className="text-caption text-danger">{ask.result}</p>
               )}
-            >
-              {ask.text}
-            </span>
-            {ask.state !== 'open' ? (
-              <span
-                className={cn(
-                  'flex items-center gap-1 text-caption',
-                  ask.state === 'failed' ? 'text-danger' : 'text-fg-muted',
-                )}
-              >
-                <Icon
-                  name={ask.state === 'done' ? 'check' : ask.state === 'failed' ? 'error' : 'close'}
-                  size={16}
-                />
-                {ask.state === 'done'
-                  ? ask.doneWord
-                  : ask.state === 'failed'
-                    ? 'Ging nicht'
-                    : 'Abgebrochen'}
-              </span>
-            ) : ask.mine ? (
-              <span className="flex gap-2">
-                <Button variant="ghost" onPress={() => choose(ask, false)}>
-                  Abbrechen
-                </Button>
-                <Button
-                  variant={ask.verb === 'Löschen' ? 'destructive' : 'default'}
-                  onPress={() => choose(ask, true)}
+              {refused?.id === ask.id && (
+                <p className="text-caption text-danger">{refused.message}</p>
+              )}
+            </ItemContent>
+            <ItemActions>
+              {ask.state !== 'open' ? (
+                <span
+                  className={cn(
+                    'flex items-center gap-1 text-caption',
+                    ask.state === 'failed' ? 'text-danger' : 'text-fg-muted',
+                  )}
                 >
-                  <Icon name={VERB_ICONS[ask.verb] ?? 'check'} data-icon="inline-start" />
-                  {ask.verb}
-                </Button>
-              </span>
-            ) : (
-              <span className="text-caption text-fg-muted">Wartet auf {ask.by.name}</span>
-            )}
-          </div>
-          {ask.state === 'failed' && ask.result && (
-            <p className="text-caption text-danger">{ask.result}</p>
-          )}
-          {refused?.id === ask.id && <p className="text-caption text-danger">{refused.message}</p>}
+                  <Icon
+                    name={
+                      ask.state === 'done' ? 'check' : ask.state === 'failed' ? 'error' : 'close'
+                    }
+                    size={16}
+                  />
+                  {ask.state === 'done'
+                    ? ask.doneWord
+                    : ask.state === 'failed'
+                      ? 'Ging nicht'
+                      : 'Abgebrochen'}
+                </span>
+              ) : ask.mine ? (
+                <span className="flex gap-2">
+                  <Button variant="ghost" onPress={() => choose(ask, false)}>
+                    Abbrechen
+                  </Button>
+                  <Button
+                    variant={ask.verb === 'Löschen' ? 'destructive' : 'default'}
+                    onPress={() => choose(ask, true)}
+                  >
+                    <Icon name={VERB_ICONS[ask.verb] ?? 'check'} data-icon="inline-start" />
+                    {ask.verb}
+                  </Button>
+                </span>
+              ) : (
+                <span className="text-caption text-fg-muted">Wartet auf {ask.by.name}</span>
+              )}
+            </ItemActions>
+          </Item>
         </li>
       ))}
     </ul>

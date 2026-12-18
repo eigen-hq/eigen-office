@@ -8,6 +8,7 @@ import { useCloud } from '../hooks/useCloud';
 import { repeatWords, watchWords } from '../lib/kinds';
 import { AgentRepeat } from './AgentRepeat';
 import { Button } from '@/components/ui/button';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 /** One thing the agent does by itself: when, what then, and its owner's ways to change it. */
 function Row({
@@ -57,83 +58,86 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
   const any = Boolean(agent.repeat) || agent.watches.length > 0;
   if (!any && !agent.mine) return null;
   return (
-    <section
-      aria-label="Arbeitet von selbst"
-      className="glass flex shrink-0 flex-col gap-2 rounded-panel p-4"
-    >
-      <div className="flex h-7 shrink-0 items-center gap-2">
-        <Icon name="autoAwesome" size={18} className="text-fg-muted" />
-        <h2 className="flex-1 text-base font-semibold text-fg">
+    <Card role="region" aria-label="Arbeitet von selbst" className="shrink-0">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+          <Icon name="autoAwesome" size={20} className="text-muted-foreground" />
           {agent.paused && any ? 'Pausiert' : 'Arbeitet von selbst'}
-        </h2>
+        </CardTitle>
         {any && agent.mine && (
-          <Button
-            aria-label={agent.paused ? 'Weiterarbeiten lassen' : 'Pausieren'}
-            size="icon-sm"
-            onPress={() => auto.mutate({ paused: !agent.paused }, { onError: refused })}
-            variant="ghost"
-            title={agent.paused ? 'Weiterarbeiten lassen' : 'Pausieren'}
-          >
-            <Icon name={agent.paused ? 'playArrow' : 'pause'} />
-          </Button>
-        )}
-      </div>
-      {any ? (
-        <ul className="flex flex-col gap-2">
-          {agent.repeat && (
-            <Row
-              icon="replay"
-              when={repeatWords(agent.repeat)}
-              text={agent.repeat.text}
-              note={
-                agent.paused ? undefined : `Nächstes Mal: ${formatDateTime(agent.repeat.nextRunAt)}`
-              }
-              off={agent.paused}
+          <CardAction>
+            <Button
+              aria-label={agent.paused ? 'Weiterarbeiten lassen' : 'Pausieren'}
+              size="icon-sm"
+              onPress={() => auto.mutate({ paused: !agent.paused }, { onError: refused })}
+              variant="ghost"
+              title={agent.paused ? 'Weiterarbeiten lassen' : 'Pausieren'}
             >
-              {agent.mine && (
-                <>
-                  <AgentRepeat agent={agent} edit />
+              <Icon name={agent.paused ? 'playArrow' : 'pause'} />
+            </Button>
+          </CardAction>
+        )}
+      </CardHeader>
+      <CardContent>
+        {any ? (
+          <ul className="flex flex-col gap-2">
+            {agent.repeat && (
+              <Row
+                icon="replay"
+                when={repeatWords(agent.repeat)}
+                text={agent.repeat.text}
+                note={
+                  agent.paused
+                    ? undefined
+                    : `Nächstes Mal: ${formatDateTime(agent.repeat.nextRunAt)}`
+                }
+                off={agent.paused}
+              >
+                {agent.mine && (
+                  <>
+                    <AgentRepeat agent={agent} edit />
+                    <Button
+                      aria-label="Nicht mehr wiederholen"
+                      size="icon-sm"
+                      onPress={() => repeat.mutate(null, { onError: refused })}
+                      variant="ghost"
+                      title="Nicht mehr wiederholen"
+                    >
+                      <Icon name="close" />
+                    </Button>
+                  </>
+                )}
+              </Row>
+            )}
+            {agent.watches.map((watch) => (
+              <Row
+                key={watch.id}
+                icon={watch.on === 'people' ? 'groups' : 'visibility'}
+                when={watchWords(watch)}
+                text={watch.text}
+                note={watch.until ? `Sammelt bis ${formatDateTime(watch.until)}` : undefined}
+                off={agent.paused}
+              >
+                {agent.mine && (
                   <Button
-                    aria-label="Nicht mehr wiederholen"
+                    aria-label="Nicht mehr im Blick behalten"
                     size="icon-sm"
-                    onPress={() => repeat.mutate(null, { onError: refused })}
+                    onPress={() => auto.mutate({ removeWatch: watch.id }, { onError: refused })}
                     variant="ghost"
-                    title="Nicht mehr wiederholen"
+                    title="Nicht mehr im Blick behalten"
                   >
                     <Icon name="close" />
                   </Button>
-                </>
-              )}
-            </Row>
-          )}
-          {agent.watches.map((watch) => (
-            <Row
-              key={watch.id}
-              icon={watch.on === 'people' ? 'groups' : 'visibility'}
-              when={watchWords(watch)}
-              text={watch.text}
-              note={watch.until ? `Sammelt bis ${formatDateTime(watch.until)}` : undefined}
-              off={agent.paused}
-            >
-              {agent.mine && (
-                <Button
-                  aria-label="Nicht mehr im Blick behalten"
-                  size="icon-sm"
-                  onPress={() => auto.mutate({ removeWatch: watch.id }, { onError: refused })}
-                  variant="ghost"
-                  title="Nicht mehr im Blick behalten"
-                >
-                  <Icon name="close" />
-                </Button>
-              )}
-            </Row>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-caption text-fg-muted">
-          Sag ihm im Chat, wann er von selbst arbeiten soll, etwa „jeden Montag um 8“.
-        </p>
-      )}
-    </section>
+                )}
+              </Row>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-caption text-fg-muted">
+            Sag ihm im Chat, wann er von selbst arbeiten soll, etwa „jeden Montag um 8“.
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

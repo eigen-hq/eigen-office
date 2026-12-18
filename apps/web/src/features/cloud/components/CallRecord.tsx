@@ -10,7 +10,15 @@ import { AgentAvatar } from './AgentAvatar';
 import { useAgentAside } from './AgentAside';
 import { NamedIcon } from './Named';
 import { UserAvatar, AvatarStack } from '@/components/user-avatar';
-import { IconTile } from '@/components/icon-tile';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item';
 
 /*
  * A call that is over, as one's chat with an agent shows it: one entry („Anruf“, when, how long,
@@ -21,25 +29,22 @@ import { IconTile } from '@/components/icon-tile';
 /** The call in a chat: one entry, as wide as the chat, that opens it (in Cloud beside the chat). */
 export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
   return (
-    <Link
-      to={to}
-      className="glass group flex w-full flex-col gap-2 rounded-panel p-3 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-    >
-      <span className="flex items-center gap-3">
-        <IconTile size={36}>
-          <Icon name="call" size={20} />
-        </IconTile>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-body font-medium text-fg">Anruf</span>
-          <span className="text-caption text-fg-muted" title={formatDateTime(call.startedAt)}>
-            {callWhen(call.startedAt)} | {callMinutes(call)}
-          </span>
-        </span>
+    <Item variant="outline" href={to}>
+      <ItemMedia variant="icon">
+        <Icon name="call" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Anruf</ItemTitle>
+        <ItemDescription title={formatDateTime(call.startedAt)}>
+          {callWhen(call.startedAt)} | {callMinutes(call)}
+        </ItemDescription>
+        {call.summary && <ItemDescription>{call.summary}</ItemDescription>}
+      </ItemContent>
+      <ItemActions>
         <AvatarStack authors={call.people} size={24} max={3} />
-        <Icon name="chevronRight" size={20} className="shrink-0 text-fg-subtle" />
-      </span>
-      {call.summary && <span className="line-clamp-2 text-body text-fg-muted">{call.summary}</span>}
-    </Link>
+        <Icon name="chevronRight" size={16} />
+      </ItemActions>
+    </Item>
   );
 }
 
@@ -91,15 +96,25 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
 }
 
 /** One card of notes beside the talk. */
-function Card({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
+function NoteCard({
+  icon,
+  title,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="glass flex shrink-0 flex-col gap-2.5 rounded-panel p-4">
-      <h2 className="flex h-7 items-center gap-2 text-base font-semibold text-fg">
-        <Icon name={icon} size={18} className="text-fg-muted" />
-        {title}
-      </h2>
-      {children}
-    </section>
+    <Card role="region" aria-label={title} className="shrink-0">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+          <Icon name={icon} size={20} className="text-muted-foreground" />
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }
 
@@ -173,7 +188,7 @@ function Notes({
   const notes = record.notes;
   if (!notes)
     return (
-      <Card icon="notes" title="Zusammenfassung">
+      <NoteCard icon="notes" title="Zusammenfassung">
         {record.notesState === 'pending' ? (
           <div aria-label="Die Notizen werden geschrieben" className="flex flex-col gap-2">
             <span aria-hidden className="skeleton h-3.5 w-full rounded-chip" />
@@ -190,22 +205,22 @@ function Notes({
                 : 'Ohne KI im Workspace gibt es zu Anrufen keine Notizen.'}
           </p>
         )}
-      </Card>
+      </NoteCard>
     );
   return (
     <>
-      <Card icon="notes" title="Zusammenfassung">
+      <NoteCard icon="notes" title="Zusammenfassung">
         <p className="text-body leading-5 text-fg select-text">
           {notes.summary || 'Nichts Besonderes besprochen.'}
         </p>
-      </Card>
+      </NoteCard>
       {notes.decisions.length > 0 && (
-        <Card icon="checkCircle" title="Beschlüsse">
+        <NoteCard icon="checkCircle" title="Beschlüsse">
           <Points icon="check" items={notes.decisions} />
-        </Card>
+        </NoteCard>
       )}
       {notes.todos.length > 0 && (
-        <Card icon="checkCircleOutline" title="Aufgaben">
+        <NoteCard icon="checkCircleOutline" title="Aufgaben">
           <Points
             icon="radioButtonUnchecked"
             items={notes.todos.map((todo) => (
@@ -215,17 +230,17 @@ function Notes({
               </>
             ))}
           />
-        </Card>
+        </NoteCard>
       )}
       {notes.open.length > 0 && (
-        <Card icon="info" title="Offene Fragen">
+        <NoteCard icon="info" title="Offene Fragen">
           <Points icon="dot" items={notes.open} />
-        </Card>
+        </NoteCard>
       )}
       {notes.links.length > 0 && (
-        <Card icon="link" title="Verlinkt">
+        <NoteCard icon="link" title="Verlinkt">
           <Links links={notes.links} workspaceId={workspaceId} agentHref={agentHref} />
-        </Card>
+        </NoteCard>
       )}
     </>
   );

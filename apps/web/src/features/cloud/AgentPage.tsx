@@ -151,7 +151,6 @@ export function Component() {
                 size="icon"
                 onPress={() => setDeleting(true)}
                 title="Agent löschen"
-                className="text-muted-foreground"
               >
                 <Icon name="delete" />
               </Button>

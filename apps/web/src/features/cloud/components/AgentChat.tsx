@@ -37,7 +37,6 @@ import { AgentChoices, AgentWatching } from './AgentWatching';
 import { useShownCall } from './CallPanel';
 import { WithNamed } from './Named';
 import { Button } from '@/components/ui/button';
-import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** Opens what an answer named in Cloud: a file shows its details beside, the rest is gone to. */
@@ -347,7 +346,6 @@ export function AgentChat({
                 variant="ghost"
                 onPress={() => setReplying(null)}
                 title="Nicht antworten"
-                className="text-muted-foreground"
               >
                 <Icon name="close" />
               </Button>
@@ -417,15 +415,17 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
   const failed = steps.filter((step) => step.failed).length;
   return (
     <div className="mt-1 flex flex-col gap-1 pl-1">
-      <InlineButton
+      <Button
+        variant="ghost"
+        size="xs"
         aria-expanded={open}
         onPress={() => setOpen(!open)}
-        className="w-fit rounded-control text-caption"
+        className="w-fit"
       >
-        <Icon name={open ? 'expandLess' : 'expandMore'} size={16} data-icon="inline-start" />
+        <Icon name={open ? 'expandLess' : 'expandMore'} data-icon="inline-start" />
         {pluralize(steps.length, 'Schritt', 'Schritte')}
         {failed > 0 && ` | ${failed} nicht möglich`}
-      </InlineButton>
+      </Button>
       {open && (
         <ol className="flex flex-col gap-0.5 pl-5">
           {steps.map((step, index) => (
