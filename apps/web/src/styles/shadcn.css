@@ -70,9 +70,12 @@
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
+  /* Our page is grey (`--color-canvas` #f4f4f5), not white: shadcn's 97% grey vanished on it (a
+     row's or a ghost button's hover unseen). A step darker, solid – seen on the grey and on white,
+     and laid twice (a calendar's range) still one tone. */
+  --muted: oklch(0.93 0 0);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
+  --accent: oklch(0.93 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);

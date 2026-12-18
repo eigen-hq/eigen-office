@@ -47,8 +47,10 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
     // The focus ring inside the row, as a menu's item has it: the areas' list scrolls and
     // would cut one drawn around it.
     'flex h-9 shrink-0 items-center gap-2.5 rounded-control pr-2.5 pl-[9px] text-sm focus-visible:-outline-offset-2',
+    // Picked it stays on the ink under the pointer and while pressed – the tree's own hover
+    // (shadcn's `hover:bg-accent`) would turn it grey, as if not picked.
     isActive
-      ? 'on-ink bg-primary font-medium text-on-primary'
+      ? 'on-ink bg-primary font-medium text-on-primary hover:bg-primary hover:text-on-primary active:bg-primary active:text-on-primary'
       : unread
         ? 'font-semibold text-fg'
         : 'text-fg-muted',
