@@ -89,8 +89,8 @@ export function SideBarSearchRow({
 }
 
 /**
- * The bar's foot (the user, 2026-12-16: „per Default da unten alles eingeklappt“): open, one's
- * picture (the profile), the arrow and the workspace's picture (its menu); folded the arrow alone.
+ * The bar's foot (the user, 2026-12-16: „per Default da unten alles eingeklappt“): open, the
+ * arrow, one's picture (the profile) and the workspace's picture (its menu); folded the arrow alone.
  * The arrow opens the rest over it as rows of the bar – no ground, only a blur: today (its month
  * over it), Cloud's storage (`children`); folded the search, the calendar, the
  * storage's ring, the profile and the workspace. Going to another page closes it. A meeting coming
@@ -118,25 +118,25 @@ export function SideBarFoot({
       variant="ghost"
       size="icon-lg"
       {...triggerProps}
-      className={cn('text-muted-foreground', !folded && 'w-auto min-w-0 flex-1')}
+      className="text-muted-foreground"
     >
       <Icon name={open ? 'expandMore' : 'expandLess'} />
     </Button>
   );
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-9">
-      {/* Open there is room: one's own picture at the start (the profile, at once), the
-          workspace's at the end (its menu, at once), the arrow between them for the rest (the
-          user, 2026-12-16). Folded only the arrow; its menu holds all. */}
+      {/* The arrow first, open and folded – it never moves as the bar folds (the user,
+          2026-12-18); open one's own picture beside it (the profile, at once) and the
+          workspace's at the end (its menu, at once). Folded only the arrow; its menu holds all. */}
       <div ref={wrapperRef} className="relative flex items-center gap-1">
+        {more}
         {!folded && (
           <span className="flex w-9 shrink-0 justify-center">
             <AccountMenu row="folded" />
           </span>
         )}
-        {more}
         {!folded && (
-          <span className="flex w-9 shrink-0 justify-center">
+          <span className="ml-auto flex w-9 shrink-0 justify-center">
             <WorkspaceMenu row="foot" />
           </span>
         )}
