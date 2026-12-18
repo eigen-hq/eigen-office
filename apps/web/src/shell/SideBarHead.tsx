@@ -27,10 +27,10 @@ import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
  * fold button's, its toolbar with „Aktuell“ (`CloudPage`).
  */
 
-/** A folded foot's row: as the bar's folded rows – 36px, its column's width, no ground. */
+/** A folded foot's row: as the bar's folded rows – 32px, its column's width, no ground. */
 const FOOT_ICON = {
   variant: 'ghost',
-  size: 'icon-lg',
+  size: 'icon',
 } as const;
 
 /**
@@ -53,14 +53,14 @@ export function useHeadInBar() {
 }
 
 /**
- * The bar's first row: the app, its whole width (its menu); folded its mark. The mark stands 10px
- * in (9 and the button's 1px border), open and folded – on the rows' icons' axis, never centred:
+ * The bar's first row: the app, its whole width (its menu); folded its mark. The mark stands 8px
+ * in (7 and the button's 1px border), open and folded – on the rows' icons' axis, never centred:
  * folding and opening, it never moves.
  */
 export function SideBarHead() {
   const folded = useSideBarFolded();
   return (
-    <div className={cn('flex h-9 shrink-0 items-center', folded && 'bar:w-9')}>
+    <div className={cn('flex h-8 shrink-0 items-center', folded && 'bar:w-8')}>
       <AppLogo folded={folded} row />
     </div>
   );
@@ -78,9 +78,9 @@ export function SideBarSearchRow({
   onFold?: ((folded: boolean) => void) | undefined;
 }) {
   const folded = useSideBarFolded();
-  // A row of the bar's 40px: „Aktuell“ under it at 90, as the page's toolbar.
+  // A row of the bar's 36px: „Aktuell“ under it at 80, as the page's toolbar.
   return (
-    <div className="flex h-9 shrink-0 items-center gap-1">
+    <div className="flex h-8 shrink-0 items-center gap-1">
       {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
       {!folded && <div className="flex min-w-0 flex-1">{search}</div>}
     </div>
@@ -115,14 +115,14 @@ export function SideBarFoot({
     <Button
       aria-label={open ? 'Weniger zeigen' : 'Mehr zeigen'}
       variant="ghost"
-      size="icon-lg"
+      size="icon"
       {...triggerProps}
     >
       <Icon name={open ? 'expandMore' : 'expandLess'} />
     </Button>
   );
   return (
-    <div className="mt-auto flex shrink-0 flex-col gap-1 pt-9">
+    <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
       {/* The arrow first, open and folded – it never moves as the bar folds (the user,
           2026-12-18); open one's own picture beside it (the profile, at once) and the
           workspace's at the end (its menu, at once). Folded only the arrow; its menu holds all. */}
@@ -189,7 +189,7 @@ export function SideBarFoot({
                 ref={panelRef as Ref<HTMLDivElement>}
                 className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-1 flex origin-bottom flex-col gap-1 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
               >
-                <div className="flex h-9 items-center justify-end gap-1 empty:hidden">
+                <div className="flex h-8 items-center justify-end gap-1 empty:hidden">
                   <OnlineMembers />
                 </div>
                 <div className="flex">

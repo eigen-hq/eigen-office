@@ -256,7 +256,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
             if (key !== null) setFolder(String(key));
           }}
         >
-          <SelectTrigger size="lg">
+          <SelectTrigger>
             <Icon name="folder" />
             <SelectValue />
           </SelectTrigger>

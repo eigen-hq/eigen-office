@@ -472,7 +472,7 @@ function OpenNote({
       <aside
         aria-label="Notizen"
 
-        className="-ml-2 mt-[76px] flex h-[calc(100dvh-var(--app-header)-86px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-1 overflow-y-auto px-2 pt-1 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
+        className="-ml-2 mt-[68px] flex h-[calc(100dvh-var(--app-header)-76px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-1 overflow-y-auto px-2 pt-1 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
       >
         <div className="contents" style={onCover ? ON_COVER : undefined}>
           {place && <NoteField place={place} goTo={goTo} beside />}

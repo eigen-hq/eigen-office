@@ -100,7 +100,7 @@ export function SelectionBar({
   const button = (action: MenuAction) => (
     <Button
       variant={action.tone === 'danger' ? 'destructive' : 'ghost'}
-      size="sm"
+      size="xs"
       isDisabled={action.disabled}
       title={action.title ?? action.label}
       aria-label={action.label}
@@ -121,13 +121,13 @@ export function SelectionBar({
       ref={rootRef}
       data-selection-bar
       aria-label={label}
-      className={cn('min-h-9', className)}
+      className={cn('min-h-8', className)}
       {...props}
     >
       <Button
         ref={closeRef}
         aria-label="Auswahl aufheben (Esc)"
-        size="icon-sm"
+        size="icon-xs"
         onPress={onClear}
         variant="ghost"
         title="Auswahl aufheben (Esc)"
@@ -147,7 +147,7 @@ export function SelectionBar({
           <Fragment key={action.key ?? action.label}>{button(action)}</Fragment>
         ))}
         {rest.length > 0 && (
-          <ActionMenu label="Weitere Aktionen" actions={rest} triggerSize="icon-sm" />
+          <ActionMenu label="Weitere Aktionen" actions={rest} triggerSize="icon-xs" />
         )}
         {/* The invisible copies the row is measured by – out of reach for focus and readers. */}
         <div
@@ -168,7 +168,7 @@ export function SelectionBar({
           <div className="flex shrink-0" data-measure="more">
             <Button
               aria-label="Weitere Aktionen"
-              size="icon-sm"
+              size="icon-xs"
               variant="ghost"
               title="Weitere Aktionen"
             >

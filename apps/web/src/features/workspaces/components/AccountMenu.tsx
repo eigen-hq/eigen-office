@@ -136,7 +136,7 @@ export function AccountMenu({
     <div ref={wrapperRef} className="flex">
       <Button
         variant="ghost"
-        size={row ? 'icon-lg' : 'icon'}
+        size="icon"
         aria-label={`Konto: ${user.name}`}
         {...triggerProps}
       >

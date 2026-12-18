@@ -347,7 +347,7 @@ export function CoverHead({
       {cover?.credit && (
         <div
           className={cn(
-            'absolute top-10 right-0 z-(--z-overlay) flex h-9 max-w-64 items-center justify-end',
+            'absolute top-9 right-0 z-(--z-overlay) flex h-8 max-w-64 items-center justify-end',
             GIVE_WAY_TO_PANEL,
           )}
           style={cover.style}
@@ -647,7 +647,7 @@ export function CloudPage({
     >
       <div className="flex min-w-0 flex-col gap-1 max-sm:flex-1">
         {/* As high as a button (`Hochladen`): the actions beside never push the title down. */}
-        <div className="flex min-h-9 min-w-0 items-center gap-3">
+        <div className="flex min-h-8 min-w-0 items-center gap-3">
           {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
           <MenuButton />
           {/* As high as the title's words (28px), on its line. On a picture as far from its edge as
@@ -691,9 +691,9 @@ export function CloudPage({
     <PathRow
       aria-label={crumbs?.length ? 'Pfad' : undefined}
       className={cn(
-        // The side bar's fold row's height and place (50–86): its words in that row's middle,
+        // The side bar's fold row's height and place (44–76): its words in that row's middle,
         // as big as a picture's credit beside them (`PageCoverCredit`).
-        'mt-1 flex h-9 min-w-0 shrink-0 items-center gap-1 pl-2.5 text-xs',
+        'mt-1 flex h-8 min-w-0 shrink-0 items-center gap-1 pl-2.5 text-xs',
         'ml-[calc(0px-var(--head-shift,0px))]',
         // On a picture its credit right of it.
         cover?.credit && 'mr-72',
@@ -741,7 +741,7 @@ export function CloudPage({
                 aria-label="Schließen"
                 onPress={() => photoSearch?.close()}
                 variant="ghost"
-                size="icon-lg"
+                size="icon"
                 title="Schließen"
               >
                 <Icon name="close" />
@@ -757,7 +757,7 @@ export function CloudPage({
           {headRow && (
             <div
               ref={setHeadSlot}
-              className={cn('flex min-h-9 min-w-0 flex-col gap-3', searchingPhotos && 'hidden')}
+              className={cn('flex min-h-8 min-w-0 flex-col gap-3', searchingPhotos && 'hidden')}
             />
           )}
         </div>
@@ -768,8 +768,8 @@ export function CloudPage({
   return (
     <CoverPhotoHeadContext.Provider value={photoHead}>
       <div
-        // As high as the window leaves under the app's header (none, wide) and the column's 10px.
-        className="relative flex h-[calc(100dvh-var(--app-header)-10px)] flex-col gap-5"
+        // As high as the window leaves under the app's header (none, wide) and the column's 8px.
+        className="relative flex h-[calc(100dvh-var(--app-header)-8px)] flex-col gap-5"
         // An empty list's picture stands at the same height on every page (`Empty`).
         data-empty-frame=""
         style={selectionStyle(user.color)}
@@ -797,7 +797,7 @@ export function CloudPage({
           // Room around, so a focus ring, a card that grows or a floating field's shadow (the
           // agents' order field) is not cut: up to the title above, towards the side bar, and as
           // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-          // The bar's rows are 40px (36 and 4 between): without a toolbar 4px above, so the first
+          // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
           // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
           // bar's next (as „Agenten“ under „Aktuell“) – 8px under a picture (its 4 and 4).
           className={cn(

@@ -353,7 +353,7 @@ function Place({
       actions={
         <>
           {folder && editable && ui.home?.sharing && (
-            <Button variant="outline" onPress={() => ui.share(folder)} size="lg">
+            <Button variant="outline" onPress={() => ui.share(folder)}>
               <Icon name="personAdd" data-icon="inline-start" />
               Teilen
             </Button>

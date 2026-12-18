@@ -170,7 +170,7 @@ export function SideBarPlaces({
             <GridListItem
               id={place.id}
               textValue={place.label}
-              className="flex h-9 shrink-0 items-center gap-1 pr-2 text-sm"
+              className="flex h-8 shrink-0 items-center gap-1 pr-2 text-sm"
             >
               <GridListDragHandle
                 label={`${place.label} verschieben`}

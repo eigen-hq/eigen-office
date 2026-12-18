@@ -173,10 +173,10 @@ function currentOf(hrefs: readonly string[], pathname: string) {
 const barItemClass =
   (folded: boolean, extra?: (state: TreeItemRenderProps) => string | false | undefined) =>
   (state: TreeItemRenderProps) =>
-    cn(rowClass({ isActive: state.isCurrent }), 'gap-0 p-0', folded && 'bar:w-9', extra?.(state));
+    cn(rowClass({ isActive: state.isCurrent }), 'gap-0 p-0', folded && 'bar:w-8', extra?.(state));
 
 /** The row's link, as wide as the row: its icon, its name, what it says beside them. */
-const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2.5 self-stretch';
+const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
 
 /**
  * What a row of the bar holds, filling it: a place to drop onto (`useRowDrop`'s handlers – React
@@ -202,8 +202,8 @@ function BarRow({
       {...drop?.handlers}
       title={folded ? title : undefined}
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-2.5 self-stretch rounded-[inherit] pl-[10px]',
-        roomAtEnd ? 'pr-8' : 'pr-2.5',
+        'flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[inherit] pl-2',
+        roomAtEnd ? 'pr-8' : 'pr-2',
         // Folded its icon stays where it stood open (`sideBarFoldedRow`): nothing centred.
         folded && 'bar:pr-0',
         drop?.over && overClass,
@@ -482,7 +482,7 @@ function AreaRow({
         </TreeLink>
       </BarRow>
       {adds && (
-        <span className="absolute top-1.5 right-1 flex">
+        <span className="absolute top-1 right-1 flex">
           <Button
             aria-label="Neuer Bereich"
             size="icon-xs"
@@ -529,7 +529,7 @@ function NewAreaItem({ parentId }: { parentId: string | null }) {
     <TreeItem
       id={NEW_AREA}
       textValue="Neuer Bereich"
-      className={() => cn(rowClass({ isActive: true }), 'gap-0 p-0', folded && 'bar:w-9')}
+      className={() => cn(rowClass({ isActive: true }), 'gap-0 p-0', folded && 'bar:w-8')}
       row={(state) => <NewAreaRow parentId={parentId} depth={state.level - 1} />}
     />
   );
@@ -580,7 +580,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
   return (
     <div
       ref={rowRef}
-      className="relative flex min-w-0 flex-1 items-center gap-2.5 self-stretch pr-8 pl-[10px]"
+      className="relative flex min-w-0 flex-1 items-center gap-2 self-stretch pr-8 pl-2"
       style={depth > 0 ? { paddingLeft: 9 + depth * 16 } : undefined}
       onBlur={(event) => {
         // Away from the row and its colours: what is typed is kept.
@@ -624,7 +624,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         }}
         className="min-w-0 flex-1"
       />
-      <span className="absolute top-1.5 right-1 flex">
+      <span className="absolute top-1 right-1 flex">
         <Button
           aria-label="Anlegen (Enter)"
           size="icon-xs"
@@ -1010,8 +1010,8 @@ export function CloudSidebar({
       <StorageBar storage={home.storage} className="h-1" />
     </>
   );
-  // One row of the bar: its words and its bar, two lines in 36px.
-  const footStorageRow = 'flex h-9 flex-col justify-center gap-1 rounded-control px-2.5';
+  // One row of the bar: its words and its bar, two lines in 32px.
+  const footStorageRow = 'flex h-8 flex-col justify-center gap-1 rounded-control px-2';
   // Its parts – files, mail, attachments, the trash – in the tip over the bar or ring.
   const storageTip = home && (
     <span className="flex flex-col gap-1.5">
@@ -1030,7 +1030,7 @@ export function CloudSidebar({
   // Folded, in the foot's column of icons: the ring alone, as big as its buttons.
   const footRing = home && (
     <TooltipTrigger decorative>
-      <span className="flex h-9 w-9 items-center justify-center">
+      <span className="flex h-8 w-8 items-center justify-center">
         <StorageRing storage={home.storage} />
       </span>
       <Tooltip placement="top start" className="max-w-64">
@@ -1165,14 +1165,14 @@ export function CloudSidebar({
               <>
                 <p
                   className={cn(
-                    'flex h-9 shrink-0 items-end pb-1.5 pl-2.5 text-caption font-semibold tracking-wider text-fg-subtle uppercase',
+                    'flex h-8 shrink-0 items-end pb-1.5 pl-2 text-caption font-semibold tracking-wider text-fg-subtle uppercase',
                     folded && foldedHide,
                   )}
                 >
                   Angepinnt
                 </p>
                 {folded && (
-                  <div className="mx-2 hidden h-9 items-center bar:flex">
+                  <div className="mx-2 hidden h-8 items-center bar:flex">
                     <div className="flex-1 border-t border-hairline" />
                   </div>
                 )}
@@ -1186,7 +1186,7 @@ export function CloudSidebar({
           </div>
           {/* The workspace's own, set apart by a free row: the workspace as the home of its
           areas – no heading over them, a new one is made from its row. */}
-          <div className="h-9 shrink-0" />
+          <div className="h-8 shrink-0" />
           <div className="flex shrink-0 flex-col gap-1">
             {/* The areas as a tree: those under one open and close (→ ←, its chevron); the new
             one typed where it will stand. */}
@@ -1207,7 +1207,7 @@ export function CloudSidebar({
             {home && home.areas.length === 0 && !draft && (
               <p
                 className={cn(
-                  'flex h-9 items-center px-2.5 text-xs leading-4.5 text-fg-subtle',
+                  'flex h-8 items-center px-2 text-xs leading-4.5 text-fg-subtle',
                   folded && foldedHide,
                 )}
               >
@@ -1221,7 +1221,7 @@ export function CloudSidebar({
             areas are from the places; the search finds a person to start one with. */}
           {sender && chats.length > 0 && (
             <>
-              <div className="h-9 shrink-0" />
+              <div className="h-8 shrink-0" />
               <Tree aria-label="Chats" selectedRoute={chatRoute} className="shrink-0">
                 {chats.map((chat) => (
                   <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
@@ -1234,7 +1234,7 @@ export function CloudSidebar({
         {search ? (
           <SideBarFoot onSearch={openSearch}>{folded ? footRing : footStorage}</SideBarFoot>
         ) : (
-          <div className="mt-auto flex flex-col gap-1 pt-9">{storage}</div>
+          <div className="mt-auto flex flex-col gap-1 pt-8">{storage}</div>
         )}
       </nav>
     </Folded>

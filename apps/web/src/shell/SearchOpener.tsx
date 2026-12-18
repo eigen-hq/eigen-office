@@ -43,7 +43,7 @@ export function SearchOpener({
       aria-pressed={active}
       onPress={onOpen}
       // At the row's end, the shortcut before the magnifier – no word (the user, 2026-12-16).
-      size="lg"
+      size="default"
       // Pressed (its page open): the one pressed look (`aria-pressed:bg-muted`).
       className="ml-auto aria-pressed:bg-muted aria-pressed:text-foreground"
     >

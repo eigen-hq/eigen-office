@@ -65,7 +65,7 @@ export function WorkspaceMenu({
               // The pictures as the bar's rows (no ground); the field to join on glass.
               ...(column && { panelTone: 'bare' as const }),
               panelClassName: column
-                ? 'absolute bottom-0 left-full ml-2 w-9 origin-bottom-left items-center'
+                ? 'absolute bottom-0 left-full ml-2 w-8 origin-bottom-left items-center'
                 : 'absolute -bottom-1 left-full ml-2 w-[260px] origin-bottom-left',
             }
           : {
@@ -75,7 +75,7 @@ export function WorkspaceMenu({
               panelTone: 'bare' as const,
               panelClassName: 'w-[228px]',
             }))}
-      triggerSize={row ? 'icon-lg' : 'lg'}
+      triggerSize={row ? 'icon' : 'lg'}
       trigger={() => (
         <>
           <WorkspaceMark name={current.name} logoUrl={current.logoUrl} {...(row && { size: 24 })} />
@@ -88,7 +88,7 @@ export function WorkspaceMenu({
           <>
             <Button
               variant="secondary"
-              size="icon-lg"
+              size="icon"
               aria-label={current.name}
               aria-current="true"
               title={current.name}
@@ -99,7 +99,7 @@ export function WorkspaceMenu({
             <Button
               aria-label="Workspace-Einstellungen"
               variant="ghost"
-              size="icon-lg"
+              size="icon"
               onPress={() => {
                 close();
                 void navigate(routes.workspaceSettings(current.id));
@@ -113,7 +113,7 @@ export function WorkspaceMenu({
                 key={origin}
                 aria-label={`Zu ${installationHost(origin)} wechseln`}
                 variant="ghost"
-                size="icon-lg"
+                size="icon"
                 onPress={() => {
                   close();
                   goTo(origin);
@@ -126,7 +126,7 @@ export function WorkspaceMenu({
             <Button
               aria-label="Workspace beitreten …"
               variant="ghost"
-              size="icon-lg"
+              size="icon"
               onPress={() => setJoining(true)}
               title="Workspace beitreten …"
             >

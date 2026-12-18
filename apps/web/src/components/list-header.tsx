@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 import { PAGE_ROW_INSET } from '@/lib/page-row';
 
 /**
- * Over a page's rows (`pageRowClass`): what each column is – a plain header, no icons, 36px as a
- * row, 4px over the first as between rows (the side bar's 40px). Laid out as its rows are (`className`: their `grid-cols-…` or `flex` and gap), each label
+ * Over a page's rows (`pageRowClass`): what each column is – a plain header, no icons, 32px as a
+ * row, 4px over the first as between rows (the side bar's 36px). Laid out as its rows are (`className`: their `grid-cols-…` or `flex` and gap), each label
  * hidden where its column is. Its height is what tiles leave free over them (`TILES_HEAD_ROOM`):
  * switched between rows and tiles, the first thing stands in one place.
  */
@@ -21,7 +21,7 @@ export function ListHeader({
   children: ReactNode;
 }) {
   return (
-    <div role="row" className={cn('mb-1 h-9 items-center select-none', inset, className)}>
+    <div role="row" className={cn('mb-1 h-8 items-center select-none', inset, className)}>
       {children}
     </div>
   );

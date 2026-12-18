@@ -40,7 +40,7 @@ function ColumnRow({
     <GridListItem
       {...props}
       className={cn(
-        'group relative flex h-9 shrink-0 items-center gap-2.5 rounded-control-sm pr-1.5 pl-2',
+        'group relative flex h-8 shrink-0 items-center gap-2.5 rounded-control-sm pr-1.5 pl-2',
         open && 'bg-surface-2',
         selected && (alone ? highlightedRowClass : selectedRowClass),
         'data-drop-target:bg-selected data-drop-target:ring-1 data-drop-target:ring-focus',
@@ -154,7 +154,7 @@ export function ColumnBrowser({
               <p className="px-2 py-2 text-xs text-danger">{column.error}</p>
             ) : (
               Array.from({ length: 4 }, (_, index) => (
-                <div key={index} aria-hidden className="flex h-9 items-center gap-2.5 px-2">
+                <div key={index} aria-hidden className="flex h-8 items-center gap-2.5 px-2">
                   <span className="skeleton size-5 rounded-mark" />
                   <span
                     className="skeleton h-3.5 rounded-mark"

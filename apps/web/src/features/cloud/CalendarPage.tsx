@@ -275,7 +275,6 @@ export function Component() {
                 <div className="flex shrink-0 items-center gap-1">
                   <Button
                     variant="ghost"
-                    size="lg"
                     isDisabled={isToday}
                     onPress={() => navigate(view, todayNoon())}
                     title="Heute (T)"
@@ -285,7 +284,7 @@ export function Component() {
                   <div role="group" aria-label="Blättern" className="flex items-center gap-1">
                     <Button
                       aria-label="Zurück (←)"
-                      size="icon-lg"
+                      size="icon"
                       onPress={() => step(-1)}
                       variant="ghost"
                       title="Zurück (←)"
@@ -294,7 +293,7 @@ export function Component() {
                     </Button>
                     <Button
                       aria-label="Weiter (→)"
-                      size="icon-lg"
+                      size="icon"
                       onPress={() => step(1)}
                       variant="ghost"
                       title="Weiter (→)"
@@ -464,7 +463,7 @@ function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void
     <Button
       aria-label="KI zum Kalender"
       title="KI zum Kalender – Überblick, Vorschläge, Kalender"
-      size="icon-lg"
+      size="icon"
       aria-expanded={shown}
       onPress={onToggle}
       variant="ghost"

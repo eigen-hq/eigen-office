@@ -32,7 +32,7 @@ export function Component() {
       count={files?.length}
       actions={(nodes) =>
         nodes.length > 0 && (
-          <Button variant="ghost" onPress={ui.emptyTrash} size="lg">
+          <Button variant="ghost" onPress={ui.emptyTrash}>
             <Icon name="deleteForever" data-icon="inline-start" />
             Alles endgültig löschen
           </Button>

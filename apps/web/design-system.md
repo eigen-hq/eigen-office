@@ -157,15 +157,18 @@ A page's own text keeps its size.
 
 ### Rows and edges (Cloud, Sender)
 
-The side bar is rows of **40px** (the user, 2026-12-18): everything in it is one row – the app, the
-fold button with the search, each place, area and chat, a free row between groups, the foot. What
-stands in a row is 36px (`h-9`, as fields, buttons and `SegmentedControl`), 4px between (`gap-1`,
-also `Tree`'s) – no other gaps. A row holds a heading (`text-display`) or two small lines. The page's
-head takes the same rows: title on the app's, path on the fold button's, toolbar on „Aktuell“ (its
-field, choices and search 36 high, the page's field too). Under it every page's list keeps them: a
-header (`ListHeader`, 4px under it) and rows (`pageRowsClass`) on the next, a two-line row two rows
-high (76); tiles leave the header's row free (`TILES_HEAD_ROOM`, 40).
-Edges: 10px from the window at top, left and right; 20px from the side bar to the page.
+The side bar is rows of **36px** (the user, 2026-12-18: shadcn's 32, „lieber eine kleinere Zeile
+und kombiniere für große sachen 2 Zeilen“): everything in it is one row – the app, the fold button
+with the search, each place, area and chat, a free row between groups, the foot. What stands in a
+row is 32px (`h-8`: shadcn's own height of fields, buttons, select and tabs – no size override),
+4px between (`gap-1`, also `Tree`'s) – no other gaps. A row's icon 8px in (the middle of 32 for a
+16px icon), a mark (24) 4px in, open and folded; folded the bar is 32 wide. A row holds a heading
+(`text-display`) or two small lines. The page's head takes the same rows: title on the app's, path
+on the fold button's, toolbar on „Aktuell“ (its field, choices, search and buttons shadcn's 32, the
+page's field too). Under it every page's list keeps them: a header (`ListHeader`, 4px under it) and
+rows (`pageRowsClass`) on the next, a bigger thing two rows (68: a two-line row); tiles leave the
+header's row free (`TILES_HEAD_ROOM`, 36).
+Edges: 8px from the window at top, left and right; 16px from the side bar to the page.
 
 ## 5. Radius
 
@@ -311,14 +314,14 @@ shadcn lacks is a cva variant inside its file (marked „Ours“ there), never a
 | File – export                                                                        | Props                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `icon` – `Icon`, `ICON_SIZE`, `iconPx`, `AI_ICON`                                    | Material Symbols Rounded: `name`, `size` (scale step `xs`…`2xl` or px, **24**), `label` (otherwise decorative)                                                                                                                                                                                                                                                                          |
-| `segmented-control` – `SegmentedControl`                                             | **The one row of choices** (filters, tabs, segments, grid/list) on shadcn's tabs (`tablist`, React Aria's arrows/Home/End): `segments` (`{ value, label, count?, icon?, lead?, iconOnly?, disabled?, title?, shortcut? }[]`), `value`, `onChange(value)`, `label`, `fill`, `iconOnly`. shadcn's tabs as they come (the list 36 high, on the rows' grid); no variant, no pill of its own |
+| `segmented-control` – `SegmentedControl`                                             | **The one row of choices** (filters, tabs, segments, grid/list) on shadcn's tabs (`tablist`, React Aria's arrows/Home/End): `segments` (`{ value, label, count?, icon?, lead?, iconOnly?, disabled?, title?, shortcut? }[]`), `value`, `onChange(value)`, `label`, `fill`, `iconOnly`. shadcn's tabs as they come (the list 32 high, on the rows' grid); no variant, no pill of its own |
 | `action-menu` – `ActionMenu`, `ActionContextMenu`, `ActionMenuPopover`, `MenuAction` | The data-driven menu on shadcn's dropdown/context menu: `label`, `actions` (`{ label, icon, onSelect, tone? default · danger, disabled?, title?, divider?, heading? }[]`), trigger `triggerSize` (a `Button` icon size), `triggerVariant`, `triggerText`/`triggerIcon`; the context menu at `at` (`{ x, y }`) with `onClose`                                                            |
 | `confirm-dialog` – `ConfirmDialog`                                                   | `alert-dialog` with „Abbrechen“ + action: `open` (**true**), `onClose`, `title`, `description`, `confirmLabel`, `confirmIcon`, `tone` **danger** · primary, `onConfirm`, `form`, `pending`, `confirmDisabled`, `error`, `placement` **center** · panel                                                                                                                                  |
 | `command-palette` – `PaletteDialog`, `PaletteBody`                                   | ⌘K and Cloud's search on `command`: `entries` (`PaletteEntry[]`), `query`/`onQuery`, `pick`, `onModEnter`, `hints`; ↵ runs the picked row, else the first; focus returns after close                                                                                                                                                                                                    |
 | `page-header` – `PageHeader`                                                         | `title`, `subtitle`, `back` (`{ to, label? }`), `leading`, `actions`, `truncate`, `align` start · center                                                                                                                                                                                                                                                                                |
-| `selection-bar` – `SelectionBar`; `selection-marks` – `SelectedMark`, `SelectionBox` | Several picked, one bar (36px, `role="toolbar"`): `count`, `actions` (`MenuAction[]`), `onClear` (Esc), `label`; the tick on a picked tile and the drag box                                                                                                                                                                                                                             |
+| `selection-bar` – `SelectionBar`; `selection-marks` – `SelectedMark`, `SelectionBox` | Several picked, one bar (32px, `role="toolbar"`): `count`, `actions` (`MenuAction[]`), `onClear` (Esc), `label`; the tick on a picked tile and the drag box                                                                                                                                                                                                                             |
 | `side-panel` – `SidePanel`, `SidePanelHeader`                                        | The page's side panel (`motion-panel`): `side` left · **right** · bottom, aside props                                                                                                                                                                                                                                                                                                   |
-| `list-header` – `ListHeader`, `ColumnLabel`                                          | A list's 36px header row with sortable column labels (`sort`: `{ on, reversed, onSort }`)                                                                                                                                                                                                                                                                                               |
+| `list-header` – `ListHeader`, `ColumnLabel`                                          | A list's 32px header row with sortable column labels (`sort`: `{ on, reversed, onSort }`)                                                                                                                                                                                                                                                                                               |
 | `color-swatches` – `ColorSwatches`; `color-mixer` – `ColorMixer`                     | The swatches: `value`, `onChange(color)`, `colors` (**the six accents**), `label`/`labelledBy`, `swatchLabel`, `disabled`, `size` **28** · 32, `variant` **fill** · dot. „Eigene“: `ColorMixer` (`ColorArea` + hue `ColorSlider` + hex field + pipette): `value`, `onChange(hex)`, `trailing`                                                                                           |
 | `user-avatar` – `UserAvatar`, `AvatarStack`, `AvatarOverflow`                        | On shadcn's avatar: `author`, `size` 16 · 18 · 20 · 24 · 28 · 32 · 36 · 64, `picture`, `ring`, `nativeTitle`; a stack with `max` and a „+n“ chip                                                                                                                                                                                                                                        |
 | `icon-tile`, `loading-state`, `floating-panel`, `page-strip`, `crop-panel`           | `IconTile` (`size` 32 · 36 · 40 · 56, `tone`, `tint`); `LoadingState` (spinner centred: `fullPage`, `height`, `padding`, `size`); `FloatingPanel` (`anchor` ref, `side`, `align`: no popover, nothing outside closes it); `PageStrip` (a page preview's pages); `CropPanel` (crop a picture: `image`, `onApply`, `onClose`)                                                             |
@@ -327,7 +330,7 @@ shadcn lacks is a cva variant inside its file (marked „Ours“ there), never a
 Hooks (`hooks/*`, kebab-case files): `usePopover`, `useMenuButton`, `useModal`, `useGridSelection` +
 `gridSelectionProps`, `useDragSort`, `useFocusLoop`, `useAutoResize`, `usePickAgain`,
 `useRowMenu`, `useMediaQuery`/`useIsNarrow`, `useCopyToClipboard`, `useDebounced`.
-Row helpers (`lib/page-row.ts`): `pageRowClass`, `pageRowsClass`, `rowMarkClass` – one 36px row for
+Row helpers (`lib/page-row.ts`): `pageRowClass`, `pageRowsClass`, `rowMarkClass` – one 32px row for
 every page's list (mails, agents, files, notes, to-dos, drafts, the trash), its mark 24px.
 
 App chrome lives in `shell/` (not `components/`): `SettingsLayout` (`docTitle`, `title`, `subtitle`,
@@ -337,7 +340,7 @@ App chrome lives in `shell/` (not `components/`): `SettingsLayout` (`docTitle`, 
 
 ### Fields
 
-Every field is shadcn's (`InputGroup` + `InputGroupTextarea` for a composer), nothing drawn of its own. **At a page's top**, beside its buttons and button groups: 36 px as they are (`Button` lg) – `Composer top`: the to-dos', notes' and areas' fields, and
+Every field is shadcn's (`InputGroup` + `InputGroupTextarea` for a composer), nothing drawn of its own. **At a page's top**, beside its buttons and button groups: 32 px as they are (`Button` default) – `Composer top`: the to-dos', notes' and areas' fields, and
 `AgentComposer top` where one writes to an agent (`Agenten`, „Zuletzt“, an area's agents, Sender's
 „Neu“). The page's search (`ViewSearch`, a `TextField`) shows no field there, only its magnifier. **Under a conversation**
 (chat, an agent's chat, a mail's reply): the slim 36 px composer – Sender's
@@ -353,9 +356,9 @@ Every field is shadcn's (`InputGroup` + `InputGroupTextarea` for a composer), no
 3. **Which variant?** One `default` per view (the main action). `outline` beside it on glass,
    `secondary` on cards and in lists, `ghost` for low-emphasis actions („Abbrechen“, rows in a
    panel), `destructive` only for destructive actions – and confirm those with `ConfirmDialog`.
-4. **Which size?** Match the row: `lg` / `icon-lg` (36) at a page's top and in dialogs and
-   settings, `sm` / `icon-sm` (28) inside a page's 36px `Toolbar` or `SelectionBar`, `default` /
-   `icon` (32) in panels, `xs` / `icon-xs` (24) in dense comment rows.
+4. **Which size?** Match the row: `default` / `icon` (32) at a page's top, in the side bar and
+   in panels, `lg` / `icon-lg` (36) in dialogs and settings, `xs` / `icon-xs` (24) inside a page's
+   32px `SelectionBar`, `xs` / `icon-xs` (24) in dense comment rows.
 5. **A choice, not an action?** One of a few, always visible → `SegmentedControl`
    (a tab list) – every row of choices, grid/list too, so all look
    alike: same pill, segment, picked state, type. No button group of one's own – no `Card`

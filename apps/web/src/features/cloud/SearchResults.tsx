@@ -249,7 +249,7 @@ export function SearchResults() {
       toolbar={
         <div className="flex flex-wrap items-center gap-2">
           <Select aria-label="Ort" value={place} onChange={(key) => setPlace(key as typeof place)}>
-            <SelectTrigger size="lg">
+            <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -263,7 +263,7 @@ export function SearchResults() {
             </SelectContent>
           </Select>
           <Select aria-label="Von" value={owner} onChange={(key) => setOwner(key as typeof owner)}>
-            <SelectTrigger size="lg">
+            <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

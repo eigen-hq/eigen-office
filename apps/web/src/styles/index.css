@@ -567,9 +567,6 @@
   background-attachment: scroll, scroll, scroll, scroll, fixed, scroll;
 }
 
-/* Featured card (the company to join on the welcome page): deep space under a soft light from
-   above, a faint sage horizon at the bottom – its stars and lines are drawn on top. */
-
 /* The upload zone of "Neue Review": the website's sage horizon below, fading out towards the
    dashed edge. */
 @utility drop-glow {
@@ -1792,7 +1789,7 @@
 }
 @variant bar {
   body:has(.side-bar-folded) .page-gives-way {
-    --bar-to: -192px;
+    --bar-to: -196px;
   }
 }
 .page-keeps-width {

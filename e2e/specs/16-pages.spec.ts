@@ -788,7 +788,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await shot(page, 'notes');
   // A double click opens one, as in the Finder (a click picks it); the notes stay at its left as they stood –
   // the field and the same tiles, one wide, without the row left free over the tiles of the list
-  // (40, `TILES_HEAD_ROOM`: a row of the grid) – and a click there goes to the next.
+  // (36, `TILES_HEAD_ROOM`: a row of the grid) – and a click there goes to the next.
   const fieldAt = (await page.getByRole('form', { name: 'Neue Notiz' }).boundingBox())!;
   const tileAt = (await notes.getByRole('row').first().boundingBox())!;
   await notes.getByRole('row', { name: /^Einkauf(\.md)?$/ }).dblclick();
@@ -805,7 +805,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
       [field.y, fieldAt.y],
       [field.height, fieldAt.height],
       [tile.x, tileAt.x],
-      [tile.y, tileAt.y - 40],
+      [tile.y, tileAt.y - 36],
       [tile.width, tileAt.width],
       [tile.height, tileAt.height],
     ] as const) {

@@ -843,7 +843,7 @@ function AppTaskGroups({
         count={open.length}
       >
         {source.error ? (
-          <li className="flex h-9 items-center px-2.5 text-sm text-fg-muted">
+          <li className="flex h-8 items-center px-2.5 text-sm text-fg-muted">
             {appTaskSaid(source.app, source.error)}
           </li>
         ) : (
@@ -995,7 +995,7 @@ function Group({
           aria-expanded={!shut}
           onPress={() => setShut(!shut)}
           className={cn(
-            'relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 text-left text-sm',
+            'relative flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 text-left text-sm',
             nested ? 'text-fg-muted' : 'font-medium text-fg',
           )}
         >
@@ -1182,7 +1182,7 @@ function NewTodoRow({
   // Over its group's list, not in it: a field among the items would lose its keys to the list.
   return (
     <div>
-      <InputGroup className="h-9">
+      <InputGroup>
         <InputGroupAddon>
           <Icon name="add" size={16} />
         </InputGroupAddon>

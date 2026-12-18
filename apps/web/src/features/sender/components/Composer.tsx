@@ -717,9 +717,9 @@ export function Composer({
             // More than a line: the words take the whole width, the buttons a row of their own
             // below.
             tall && 'flex-wrap justify-end',
-            // A line at a page's top: exactly the side bar's row (36), whatever stands in front
+            // A line at a page's top: exactly the side bar's row (32), whatever stands in front
             // (a status, a colour) – its toolbar beside stays level with the bar's rows.
-            variant === 'top' && !tall && 'h-9 items-center',
+            variant === 'top' && !tall && 'h-8 items-center py-0',
             // Files held over it: where they go.
             drop.over && 'ring-2 ring-focus',
           )}

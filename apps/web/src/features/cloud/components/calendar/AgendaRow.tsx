@@ -32,7 +32,7 @@ export function AgendaRow({
       aria-pressed={pressed}
       onPress={onClick}
       className={cn(
-        'flex h-9 w-full min-w-0 items-center gap-3 rounded-control px-3 text-left text-sm',
+        'flex h-8 w-full min-w-0 items-center gap-3 rounded-control px-3 text-left text-sm',
         pressed && 'bg-selected',
       )}
     >

@@ -40,7 +40,7 @@ export function BarStartLink({
             sideBarRow(state),
             'min-w-0 flex-1',
             folded && cn(sideBarFoldedRow, 'bar:flex-none'),
-            !folded && (action || count > 0) && 'pr-9',
+            !folded && (action || count > 0) && 'pr-8',
           )
         }
       >
@@ -51,7 +51,7 @@ export function BarStartLink({
         <span
           aria-label={`${count} ungelesen`}
           className={cn(
-            'pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-fg-subtle tabular-nums',
+            'pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs text-fg-subtle tabular-nums',
             // Under the pointer or on its focus the action stands there; on touch it always does.
             action &&
               'group-hover/start:opacity-0 group-has-[button:focus-visible]/start:opacity-0 pointer-coarse:right-9',
@@ -60,7 +60,7 @@ export function BarStartLink({
           {count}
         </span>
       )}
-      {action && !folded && <span className="absolute top-1.5 right-1.5 flex">{action}</span>}
+      {action && !folded && <span className="absolute top-1 right-1 flex">{action}</span>}
     </div>
   );
 }

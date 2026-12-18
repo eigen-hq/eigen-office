@@ -54,14 +54,14 @@ import {
 } from '@/components/ui/item';
 
 /**
- * „Ansicht“ (`MailLinesPicker`): a mail's height in the page's rows – 36px each, 4px between
+ * „Ansicht“ (`MailLinesPicker`): a mail's height in the page's rows – 32px each, 4px between
  * (as a note's two, `FileBrowser`). The first holds the picture (24px, as every row's mark) with
  * the name beside it in its middle, as time and menu; the rows under it subject and words, as many
  * lines as fit. `!` because `cn` merges nothing (design-system §1.4).
  */
 const LINE_HEIGHTS: Record<MailLines, string> = {
-  1: 'h-9! py-0!',
-  2: 'h-[4.75rem]! py-0! items-start!',
+  1: 'h-8! py-0!',
+  2: 'h-[4.25rem]! py-0! items-start!',
 };
 /**
  * „Listenansicht“: only „Datum“ sorts it – newest first, clicked the oldest first (the user,
@@ -577,7 +577,7 @@ export function MailInbox({
                   cn(
                     // The picture as near the edge as a mark in the side bar, the menu as near the
                     // other (the user, 2026-12-17).
-                    'pr-1! pl-1.5!',
+                    'pr-1! pl-1!',
                     // Several lines: avatar, time and menu stand in the first, by the name.
                     LINE_HEIGHTS[look.lines],
                     look.lines === 1 && ONE_LINE.row,
@@ -617,7 +617,7 @@ export function MailInbox({
                             className={cn(
                               look.lines === 1
                                 ? 'min-w-0 truncate'
-                                : 'inline-block h-[29px] max-w-full truncate align-top leading-9',
+                                : 'inline-block h-[27px] max-w-full truncate align-top leading-8',
                             )}
                           >
                             {name}
@@ -660,10 +660,10 @@ export function MailInbox({
                       title={`${thread.subject}\n${thread.snippet}`}
                     >
                       <>
-                        {/* Rows 36px, 2px apart: the name in the first's middle (18px), the words'
-                        first line in the second's (56px), the subject between them (37px) and a
-                        little bigger – 13px over the words' 12px. The name's box ends at 29px (its
-                        line 36px high, so its middle stays): the subject's 16px line comes right
+                        {/* Rows 32px, 4px apart: the name in the first's middle (16px), the words'
+                        first line in the second's (52px), the subject between them (35px) and a
+                        little bigger – 13px over the words' 12px. The name's box ends at 27px (its
+                        line 32px high, so its middle stays): the subject's 16px line comes right
                         under it, nothing pulled up and cut. A group's subject is its name. */}
                         {!group && (
                           <span className={cn('block truncate text-body leading-4', subjectClass)}>
@@ -674,7 +674,7 @@ export function MailInbox({
                           className={cn(
                             // `line-clamp-*` is its display: no `block` beside it.
                             'leading-4 whitespace-normal',
-                            group ? 'mt-[19px]' : 'mt-[3px]',
+                            group ? 'mt-[17px]' : 'mt-[1px]',
                             WORD_LINES[look.lines],
                             snippetClass,
                           )}
@@ -689,7 +689,7 @@ export function MailInbox({
                   <span
                     {...itemControlProps}
                     className={cn(
-                      'relative flex h-9 items-center gap-2',
+                      'relative flex h-8 items-center gap-2',
                       look.lines === 1 && ONE_LINE.end,
                     )}
                   >

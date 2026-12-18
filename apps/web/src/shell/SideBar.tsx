@@ -20,10 +20,10 @@ export const SIDEBAR_MARK = 24;
 /** What a folded bar leaves out: names, counts, headings. */
 export const sideBarHide = 'bar:hidden';
 /** A row of a folded bar: its icon alone, in the middle. */
-// Folded a row keeps its icon where it stood open (10px in: the middle of 36 for a 16px icon) –
+// Folded a row keeps its icon where it stood open (8px in: the middle of 32 for a 16px icon) –
 // nothing centred, or the icon slid along as the row's width glided (the user, 2026-12-18); only
 // its words go.
-export const sideBarFoldedRow = 'bar:w-9 bar:pr-0';
+export const sideBarFoldedRow = 'bar:w-8 bar:pr-0';
 /**
  * The bar itself: its width, open and folded – folding and unfolding glides, the page slides along
  * at its new width (`side-bar-folded`, index.css).
@@ -33,13 +33,13 @@ export const sideBarNav = (folded: boolean) =>
     'relative flex w-57 shrink-0 flex-col gap-1',
     // Folding and opening glides – kept (the user, 2026-12-16).
     'bar:motion-fold',
-    folded && 'side-bar-folded bar:w-9',
+    folded && 'side-bar-folded bar:w-8',
   );
 
 /**
- * The bar is rows of 40px, everything in it one row (the user, 2026-12-18): the app, the fold
- * button, each place, area and chat, a free row between groups, the foot. What stands in a row is
- * 36px high (as a page's fields, buttons and rows of choices), 4px between – no other gaps. A row
+ * The bar is rows of 36px, everything in it one row (the user, 2026-12-18: 32 as shadcn's, „lieber
+ * eine kleinere Zeile“): the app, the fold button, each place, area and chat, a free row between
+ * groups, the foot. What stands in a row is 32px high (as a page's fields, buttons and rows of choices), 4px between – no other gaps. A row
  * holds a heading (28px) or two small lines (13 and 11px).
  *
  * A row's look – a place, an area, a chat, „Aktuell“: picked, on the ink (black, white in the
@@ -50,7 +50,7 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
     // The focus ring inside the row, as a menu's item has it: the areas' list scrolls and
     // would cut one drawn around it.
     // Its icon at shadcn's 16 (its sidebar menu button's `[&>svg]:size-4`), as every glyph of the bar.
-    'flex h-9 shrink-0 items-center gap-2.5 rounded-control pr-2.5 pl-[10px] text-sm focus-visible:-outline-offset-2 [&>svg]:size-4',
+    'flex h-8 shrink-0 items-center gap-2 rounded-control pr-2 pl-2 text-sm focus-visible:-outline-offset-2 [&>svg]:size-4',
     // Picked it stays on the ink under the pointer and while pressed – the tree's own hover
     // (shadcn's `hover:bg-accent`) would turn it grey, as if not picked.
     isActive
@@ -75,7 +75,7 @@ export function SideBarMark({ children }: { children: ReactNode }) {
 
 /**
  * Folds the bar to its icons and back – in the row over its start button, beside the search
- * (`SideBarSearchRow`), on the rows' icons' axis open or folded (36px square, as a folded row).
+ * (`SideBarSearchRow`), on the rows' icons' axis open or folded (32px square, as a folded row).
  * The icon tells the state: its left part filled while the bar is open; no
  * background.
  */
@@ -89,7 +89,7 @@ export function SideBarFoldButton({
   return (
     <Button
       aria-label={folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
-      size="icon-lg"
+      size="icon"
       variant="ghost"
       aria-expanded={!folded}
       onPress={() => onFold(!folded)}

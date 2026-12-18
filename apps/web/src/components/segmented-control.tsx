@@ -67,10 +67,10 @@ export function SegmentedControl<T extends string>({
       <TabsList
         aria-label={label}
         {...data}
-        // 36px as everything standing in one of the side bar's rows (design-system.md, „Rows and
-        // edges“); wider than its room it scrolls.
+        // shadcn's 32px, as everything standing in one of the side bar's rows (design-system.md,
+        // „Rows and edges“); wider than its room it scrolls.
         className={cn(
-          'scrollbar-none h-9 max-w-full min-w-0 overflow-x-auto group-data-horizontal/tabs:h-9',
+          'scrollbar-none max-w-full min-w-0 overflow-x-auto',
           fill && 'w-full',
           className,
         )}

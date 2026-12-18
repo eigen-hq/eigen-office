@@ -226,15 +226,15 @@ export function DraftList({
                   isPicked(key) && (alone(key) ? highlightedRowClass : selectedRowClass),
                 )}
               >
-                {/* Inset as every page's row (`PAGE_ROW_INSET`): the mark 6px in, the menu 4px. */}
-                <Item size="sm" className="h-9 flex-nowrap py-0! pr-1! pl-1.5!">
+                {/* Inset as every page's row (`PAGE_ROW_INSET`): the mark 4px in, the menu 4px. */}
+                <Item size="sm" className="h-8 flex-nowrap py-0! pr-1! pl-1!">
                   <ItemMedia>
                     <span className="flex w-6 shrink-0 items-center justify-center">
                       <PlaceMark place={place} />
                     </span>
                   </ItemMedia>
                   <ItemContent className="min-w-0 gap-0">
-                    <ItemTitle className="max-w-full min-w-0 leading-[18px]">
+                    <ItemTitle className="max-w-full min-w-0 leading-4">
                       <span className="truncate">{title}</span>
                     </ItemTitle>
                     <ItemDescription

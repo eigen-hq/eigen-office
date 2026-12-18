@@ -84,8 +84,8 @@ export function ViewSearch({
     >
       <InputGroup
         // Folded, the input lies over the whole field: a click anywhere on it opens it.
-        // 36px high, as the toolbar's choices beside it (a row of the side bar's).
-        className={cn('relative h-9 overflow-hidden', !open && 'sm:cursor-pointer sm:px-2')}
+        // shadcn's 32px, as the toolbar's choices beside it (a row of the side bar's).
+        className={cn('relative overflow-hidden', !open && 'sm:cursor-pointer sm:px-2')}
       >
         <InputGroupAddon>
           <Icon name="search" size={16} />

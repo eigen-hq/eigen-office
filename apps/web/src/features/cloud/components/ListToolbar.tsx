@@ -191,7 +191,7 @@ export function ListToolbar({
             value={sort}
             onChange={(key) => onSortChange(key as typeof sort)}
           >
-            <SelectTrigger size="lg">
+            <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
