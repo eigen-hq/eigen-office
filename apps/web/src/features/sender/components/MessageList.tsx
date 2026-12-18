@@ -180,8 +180,6 @@ function Tools({
             aria-label={action.label}
             title={action.label}
             onPress={action.onSelect}
-            // The glyph its own size (shadcn's button would make its svg 12px – and its parts).
-            className="[&_svg:not([class*='size-'])]:size-full"
           >
             {action.icon}
           </Button>

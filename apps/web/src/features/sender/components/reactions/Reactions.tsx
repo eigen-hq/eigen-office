@@ -59,9 +59,8 @@ export function ReactionChipsOf({
             style={{ '--reaction': REACTION_COLORS[kind] } as CSSProperties}
             className={cn(
               'group/reaction relative z-(--z-raised)',
-              // Behaviour: a chip one can't press still names who reacted (its title on hover);
-              // the glyph keeps its own size (shadcn's button would make its parts 16px).
-              "disabled:pointer-events-auto disabled:opacity-100 [&_svg:not([class*='size-'])]:size-full",
+              // Behaviour: a chip one can't press still names who reacted (its title on hover).
+              'disabled:pointer-events-auto disabled:opacity-100',
               !canReact && 'cursor-default',
             )}
           >

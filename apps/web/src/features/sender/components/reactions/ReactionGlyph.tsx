@@ -65,7 +65,7 @@ export function ReactionGlyph({
         strokeLinecap="round"
         strokeLinejoin="round"
         focusable="false"
-        className="overflow-visible transition-colors"
+        className="size-full overflow-visible transition-colors"
       >
         {kind === 'neutral' ? (
           // Abstaining: a circle with a level bar, like a vote left out.
