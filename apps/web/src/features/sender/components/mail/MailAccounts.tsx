@@ -892,7 +892,7 @@ export function MailAccounts() {
                     {account.state === 'error' ? (
                       <Badge variant="destructive">Fehler</Badge>
                     ) : account.state === 'signin' ? (
-                      <Badge variant="warning">Neu anmelden</Badge>
+                      <Badge variant="warning">Nicht verbunden</Badge>
                     ) : null}
                   </ItemTitle>
                   <ItemDescription

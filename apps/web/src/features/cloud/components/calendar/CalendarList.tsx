@@ -243,9 +243,9 @@ function AccountGroup({
   const [adding, setAdding] = useState(false);
   const canAdd = account.calendars.some((each) => each.canAddCalendar);
   const why = account.signedOut
-    ? 'Abgemeldet – unter „Konten“ neu anmelden'
+    ? 'Nicht verbunden – mehr unter „Konten“'
     : account.readOnly
-      ? 'Nur zum Ansehen – zum Ändern unter „Konten“ neu anmelden'
+      ? 'Nur zum Ansehen'
       : null;
   return (
     <Group

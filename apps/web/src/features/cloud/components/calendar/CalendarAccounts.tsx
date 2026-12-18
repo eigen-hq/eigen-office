@@ -54,7 +54,7 @@ export interface CalendarAccount {
   connection: boolean;
   signIn: MailAccount['signIn'];
   calendars: Calendar[];
-  /** Its sign-in ended: „Neu anmelden“. */
+  /** Its sign-in ended (an old Microsoft/Google one): „Nicht verbunden“. */
   signedOut: boolean;
   /** Its calendars only to look at until signed in anew. */
   readOnly: boolean;
@@ -166,15 +166,15 @@ function AccountMark() {
   );
 }
 
-/** How an account is doing, in a line: why to sign in anew, else what it brings. */
+/** How an account is doing, in a line: why it is not read, else what it brings. */
 function stateLine(account: CalendarAccount) {
   if (account.signedOut)
-    return 'Die Anmeldung ist abgelaufen – nach dem neuen Anmelden stehen die Kalender wieder im Kalender.';
+    return 'Wird nicht mehr gelesen – mit Passwort als Postfach neu hinzufügen.';
   const count = account.calendars.length;
   return [
     account.label ? account.address : null,
     count === 1 ? '1 Kalender' : `${count} Kalender`,
-    account.readOnly ? 'Nur zum Ansehen – zum Ändern neu anmelden' : null,
+    account.readOnly ? 'Nur zum Ansehen' : null,
     account.connection ? null : 'Auch Postfach',
   ]
     .filter(Boolean)
@@ -299,7 +299,7 @@ export function CalendarAccounts() {
                       )}
                     </span>
                     {account.signedOut ? (
-                      <Badge variant="warning">Neu anmelden</Badge>
+                      <Badge variant="warning">Nicht verbunden</Badge>
                     ) : account.readOnly ? (
                       <Badge variant="secondary">Nur ansehen</Badge>
                     ) : null}

@@ -112,7 +112,7 @@ export function LinkedAccountsSection() {
                   <ItemTitle className="max-w-full min-w-0">
                     <span className="truncate">{row.address}</span>
                     {row.mailboxes.some((one) => one.signedOut) ? (
-                      <Badge variant="warning">Neu anmelden</Badge>
+                      <Badge variant="warning">Nicht verbunden</Badge>
                     ) : null}
                   </ItemTitle>
                   <ItemDescription className="line-clamp-none truncate">{`${signInLabel(row.signIn)} | ${usesLine(row, severalWorkspaces)}`}</ItemDescription>
