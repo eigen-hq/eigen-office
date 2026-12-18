@@ -14,7 +14,7 @@ import { Icon } from '@/components/icon';
 
 /*
  * Chips in a row (whom a mail goes to): React Aria's TagGroup in shadcn's way – shadcn has no tag
- * group of its own, so its chips are the combobox's (`components/ui/combobox.tsx`). ← → walk the
+ * group of its own, so its chips are its combobox's chips (registry `combobox`). ← → walk the
  * chips; the ✕ of one, ⌫ or Entf on it calls the group's `onRemove`.
  */
 

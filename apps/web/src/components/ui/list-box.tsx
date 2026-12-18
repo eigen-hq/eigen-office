@@ -18,8 +18,8 @@ import { Icon } from '@/components/icon';
 
 /*
  * A list to pick from (people pickers, address suggestions, a page's „/“ list): React Aria's
- * ListBox in shadcn's way – shadcn has no list box of its own, so its look is the combobox list's
- * and items' (`components/ui/combobox.tsx`). A field that filters it stands in React Aria's
+ * ListBox in shadcn's way – shadcn has no list box of its own, so its look is its combobox's list
+ * and items' (registry `combobox`). A field that filters it stands in React Aria's
  * `Autocomplete` around both: ↑ ↓ move the pick while the focus stays in the field, ↵ takes it.
  */
 
