@@ -21,6 +21,8 @@ import {
   setUpDataKey,
 } from './services/content-encryption';
 import { upsertUser } from './services/users';
+import { devOwnerCompany } from './services/managed-accounts';
+import { findUserByEmail } from './services/accounts';
 import { retireFileConnections } from './services/retired-connections';
 import { backfillPageNodes } from './services/cloud/pages-backfill';
 import { placeOlderDecks } from './services/deck-places';
@@ -73,9 +75,16 @@ async function main(): Promise<void> {
   const { storage, media } = encryptedStores(dataKey, blobStores);
 
   // Without a login (dev only), every request acts as the dev owner; see `auth/viewer`.
-  const owner = config.auth.devLogin ? await upsertUser(db, config.devOwner) : null;
+  // An account of the address that exists keeps its name (a checkout signed in before).
+  const owner = config.auth.devLogin
+    ? ((await findUserByEmail(db, config.devOwner.email.toLowerCase())) ??
+      (await upsertUser(db, config.devOwner)))
+    : null;
   if (owner) {
-    await ensurePersonalWorkspace(db, owner.id, clock.now());
+    // The desktop app keeps copies of the server's workspaces (`cloud-sync`); elsewhere the dev
+    // owner is in the company workspace like everyone the provider signs in.
+    if (config.desktop) await ensurePersonalWorkspace(db, owner.id, clock.now());
+    else await devOwnerCompany({ db, clock, log }, owner.id);
     // The desktop app's one person runs their own instance: admin of it (AI keys, settings)
     // without the setup token, which only guards a server others can reach.
     if (config.desktop) {

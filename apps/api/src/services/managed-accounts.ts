@@ -14,7 +14,7 @@ import type { AppDeps } from '../deps';
 import { ApiError, isUniqueViolation } from '../http/errors';
 import { emailDomain } from '@slider/shared';
 import { isCompanyMailDomain, nameFromDomain } from './workspaces/domains';
-import { createWorkspace } from './workspaces/workspaces';
+import { createWorkspace, ensurePersonalWorkspace } from './workspaces/workspaces';
 
 /**
  * Accounts run by the OIDC provider (`OIDC_MANAGED`, see `config` `auth.managed`): a platform
@@ -217,6 +217,48 @@ export function assertOwnName(deps: Pick<AppDeps, 'config'>): void {
     'managed_login',
     'Name und Adresse kommen von eurer Firmen-Anmeldung und werden dort geändert.',
   );
+}
+
+/**
+ * The dev login's owner (`AUTH_DEV_LOGIN`, no provider) lands in the company workspace like
+ * everyone the provider signs in: their oldest workspace becomes it where none is noted (a
+ * checkout from before keeps its one), else „Mein Workspace“ is made. They are its admin – no
+ * admin group says otherwise. A note pointing at a workspace that is gone counts as none.
+ */
+export async function devOwnerCompany(
+  deps: Pick<AppDeps, 'db' | 'clock' | 'log'>,
+  ownerId: string,
+): Promise<string> {
+  return deps.db.transaction(async (tx) => {
+    await advisoryXactLock(tx, COMPANY_WORKSPACE_KEY);
+    const noted = await companyWorkspaceOf(tx);
+    const [exists] = noted
+      ? await tx.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.id, noted))
+      : [];
+    if (exists) {
+      await tx
+        .insert(workspaceMembers)
+        .values({
+          workspaceId: exists.id,
+          userId: ownerId,
+          role: 'admin',
+          createdAt: deps.clock.now(),
+        })
+        .onConflictDoNothing();
+      return exists.id;
+    }
+    const now = deps.clock.now();
+    const workspaceId = await ensurePersonalWorkspace(tx, ownerId, now);
+    await tx
+      .insert(instanceSettings)
+      .values({ key: COMPANY_WORKSPACE_KEY, value: workspaceId, updatedAt: now })
+      .onConflictDoUpdate({
+        target: instanceSettings.key,
+        set: { value: workspaceId, updatedAt: now },
+      });
+    deps.log.info(`Dev login: workspace ${workspaceId} is the company workspace`);
+    return workspaceId;
+  });
 }
 
 /** The company workspace's id, `null` until its first person signed in. */
