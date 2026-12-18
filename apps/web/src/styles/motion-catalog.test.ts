@@ -64,6 +64,9 @@ const HOVER_CATALOG: RegExp[] = [
   /^hover:opacity-80$/,
   // „Bildnachweis“.
   /^hover:text-fg$/,
+  // The side bar's picked row keeps its ink under the pointer (the user, 2026-12-18): no effect,
+  // the hover of its library row switched off.
+  /^hover:(?:bg-primary|text-on-primary)$/,
 ];
 
 /** The code without its comments – a comment may name what it does not do. */
