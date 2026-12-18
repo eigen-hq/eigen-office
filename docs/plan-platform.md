@@ -85,7 +85,7 @@ Jede Phase wird einzeln committet, auf `main` ohne Push, nach den Regeln in `CLA
    Schlüssel-Eingabe in Office aus. Die
    Integrationsseite zeigt je Feature „kommt von der Plattform" oder „gibt es in dieser Zelle noch
    nicht". Gate: Screenshot und API-Test (Schlüssel anlegen wird abgelehnt).
-7. **Doku:** `docs/self-hosting.md` bekommt den Abschnitt „Auf eigen-platform"; `docs/agent-notes.md`
+7. **Doku:** `docs/self-hosting.md` bekam den Abschnitt „Auf eigen-platform" (seit 2026-12-18 weg: Office nur noch auf der Plattform); `docs/agent-notes.md`
    den Vertrag und was nach P1–P9 nachzuziehen ist.
 
 Nach den Issues: mehrere Modelle (P2), Sprache aus der Zelle (P3), `mcp` ins Manifest (P4), Postfächer

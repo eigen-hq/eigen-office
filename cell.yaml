@@ -4,7 +4,7 @@
 # the open platform issues: docs/plan-platform.md.
 #
 # Mail and TURN are optional (eigen-platform#410): on a cell without its own mail server or public
-# address the office runs without them (no invitation mails, calls without the cell's TURN) and
+# address the office runs without them (no system mail, calls without the cell's TURN) and
 # gets them once the cell has them. Keys for stock photos and pictures are optional credentials an
 # admin enters in the console (#417); the MCP gateway hands people's assistants a token for the
 # office (#413).
@@ -59,8 +59,8 @@ spec:
             secretKeyRef:
               name: '{{ .database.secretName }}'
               key: password
-        # Accounts belong to the cell (docs/self-hosting.md, „Konten von der Plattform“): no setup
-        # token, no other login, admins from the group cell-admins.
+        # Accounts belong to the cell (docs/agent-notes.md, „Accounts run by the platform“): the
+        # only login, admins from the group cell-admins.
         - name: OIDC_MANAGED
           value: 'true'
         # Every key comes from the platform (models through its gateway); none is entered in Office.

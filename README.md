@@ -1,7 +1,7 @@
 # Eigen Office
 
 The office of [Eigen](https://github.com/eigen-hq): apps for a team that work as one, with one
-account and one AI, self-hosted or hosted by Eigen.
+account and one AI, on [eigen-platform](https://github.com/eigen-hq/eigen-platform).
 
 - **Slider** – presentations everyone gets a say in. Link a deck from a plain link
   or upload a `.pptx`; your team pins comments, frames, arrows and drawings to the exact spot on
@@ -16,28 +16,18 @@ account and one AI, self-hosted or hosted by Eigen.
 Collect research beside the work and ask about it, work offline in the desktop apps, and connect
 Claude or ChatGPT over MCP.
 
-## Run it yourself
+## Run it
 
-Needs a Linux server with Docker and a domain that points at it.
-
-```bash
-git clone https://github.com/eigen-hq/eigen-office.git
-cd eigen-office/deploy
-cp .env.example .env          # set OFFICE_DOMAIN and POSTGRES_PASSWORD
-docker compose up -d --build
-```
-
-Eigen Office runs on eigen-platform: logins, admins and legal texts come from there (there is no
-setup page of its own any more).
-
-Full guide (German): [docs/self-hosting.md](docs/self-hosting.md).
+Eigen Office runs on [eigen-platform](https://github.com/eigen-hq/eigen-platform): a cell installs
+it from [`cell.yaml`](cell.yaml) and gives it accounts, admins, database, mail and models. To host
+it yourself, host the platform – there is no standalone server setup.
 
 ## Desktop apps
 
 Slider, Cloud, Writer and Sender for Mac (Apple Silicon) and Linux (x64 and arm64, AppImage and
 deb) are on the [latest release](https://github.com/eigen-hq/eigen-office/releases/latest). Slider
 works offline, keeps presentations on your computer and can sign in to the hosted office or your
-own server („Server ändern“ on the account page).
+cell's („Server ändern“ on the account page).
 
 ## Develop
 
@@ -50,7 +40,8 @@ bun run dev        # API on :8787, web app on http://localhost:5173
 bun run seed       # optional: demo workspace (wipes the local database)
 ```
 
-Logins are optional locally: copy `.env.example` to `.env` and fill in what you need. Slide
+Locally you are signed in as the dev owner (`AUTH_DEV_LOGIN`); copy `.env.example` to `.env` for
+keys and other settings. Slide
 pictures and PDFs come from a Chrome on the server (`scripts/render-chrome.sh` installs it, else
 Playwright's headless shell is used); without it decks show a built-in preview.
 
