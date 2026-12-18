@@ -75,9 +75,9 @@ export function SideBarSearchRow({
   onFold?: ((folded: boolean) => void) | undefined;
 }) {
   const folded = useSideBarFolded();
-  // 4px over it and 2 under, with the bar's 2px gaps – „Aktuell“ then at 90, as the page's toolbar.
+  // A row of the bar's 40px: „Aktuell“ under it at 90, as the page's toolbar.
   return (
-    <div className="mt-0.5 flex h-9 shrink-0 items-center gap-1">
+    <div className="flex h-9 shrink-0 items-center gap-1">
       {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
       {!folded && <div className="flex min-w-0 flex-1">{search}</div>}
     </div>
@@ -120,7 +120,7 @@ export function SideBarFoot({
     </Button>
   );
   return (
-    <div className="mt-auto flex shrink-0 flex-col gap-1 pt-4">
+    <div className="mt-auto flex shrink-0 flex-col gap-1 pt-9">
       {/* Open there is room: one's own picture at the start (the profile, at once), the
           workspace's at the end (its menu, at once), the arrow between them for the rest (the
           user, 2026-12-16). Folded only the arrow; its menu holds all. */}
@@ -146,7 +146,7 @@ export function SideBarFoot({
               <div
                 id={panelId}
                 ref={panelRef as Ref<HTMLDivElement>}
-                className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-9 origin-bottom flex-col items-center gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+                className="absolute bottom-full left-0 z-(--z-popover) mb-1 flex w-9 origin-bottom flex-col items-center gap-1 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
               >
                 <TooltipTrigger>
                   <Button
@@ -185,15 +185,15 @@ export function SideBarFoot({
               <div
                 id={panelId}
                 ref={panelRef as Ref<HTMLDivElement>}
-                className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-0.5 flex origin-bottom flex-col gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+                className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-1 flex origin-bottom flex-col gap-1 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
               >
-                <div className="flex items-center justify-end gap-1 empty:hidden">
+                <div className="flex h-9 items-center justify-end gap-1 empty:hidden">
                   <OnlineMembers />
                 </div>
                 <div className="flex">
                   <DateButton workspaceId={workspace.id} row />
                 </div>
-                {children && <div className="flex flex-col">{children}</div>}
+                {children && <div className="flex flex-col gap-1">{children}</div>}
               </div>
             )}
           </PopoverScope>

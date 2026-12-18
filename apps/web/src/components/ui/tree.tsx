@@ -80,7 +80,7 @@ export function Tree<T extends object>({ className, ...props }: TreeProps<T>) {
     <div className="contents" onKeyDownCapture={keepFieldKeys}>
       <NavigationTree
         {...props}
-        className={cn('flex w-full min-w-0 flex-col gap-0.5 outline-none', className)}
+        className={cn('flex w-full min-w-0 flex-col gap-1 outline-none', className)}
       />
     </div>
   );

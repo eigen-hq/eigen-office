@@ -286,7 +286,7 @@ function PinItem({ pin }: { pin: CloudPin }) {
       id={pin.id}
       href={routes.cloudFolder(ui.workspace.id, pin.id)}
       textValue={pin.name}
-      className={barItemClass(folded, () => 'h-8')}
+      className={barItemClass(folded)}
       row={<PinRow pin={pin} />}
     />
   );
@@ -702,7 +702,7 @@ function ChatItem({
       href={to}
       textValue={isMailChat(chat) ? mailGroupName(chat) : 'title' in chat ? chat.title : chat.name}
       className={barItemClass(folded, (state) =>
-        cn('h-8', unread && !state.isCurrent && 'font-semibold text-fg', ROW_MENU_CLASS),
+        cn(unread && !state.isCurrent && 'font-semibold text-fg', ROW_MENU_CLASS),
       )}
       row={<ChatRow chat={chat} to={to} />}
     />
@@ -1012,7 +1012,8 @@ export function CloudSidebar({
       <StorageBar storage={home.storage} className="h-1" />
     </>
   );
-  const footStorageRow = 'flex flex-col gap-1.5 rounded-control px-2.5 py-2';
+  // One row of the bar: its words and its bar, two lines in 36px.
+  const footStorageRow = 'flex h-9 flex-col justify-center gap-1 rounded-control px-2.5';
   // Its parts – files, mail, attachments, the trash – in the tip over the bar or ring.
   const storageTip = home && (
     <span className="flex flex-col gap-1.5">
@@ -1052,14 +1053,14 @@ export function CloudSidebar({
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). */}
-        <div className="scrollbar-none flex min-h-0 flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto">
+        <div className="scrollbar-none flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
           {/* Cloud's start with „Neu“ as a plus at its end (folded: its right click). Who only
           looks (by their role in the workspace) makes nothing and has no own files: the start
           alone. */}
           <div className="flex shrink-0">
             {home?.ownFiles !== false ? <HomeWithNew /> : <HomeButton />}
           </div>
-          <div className="mt-1.5 flex shrink-0 flex-col gap-0.5">
+          <div className="flex shrink-0 flex-col gap-1">
             {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
             <SideBarPlaces
               app={inSender ? 'sender' : 'cloud'}
@@ -1172,7 +1173,11 @@ export function CloudSidebar({
                 >
                   Angepinnt
                 </p>
-                {folded && <div className="mx-2 my-2 hidden border-t border-hairline bar:block" />}
+                {folded && (
+                  <div className="mx-2 hidden h-9 items-center bar:flex">
+                    <div className="flex-1 border-t border-hairline" />
+                  </div>
+                )}
                 <Tree aria-label="Angepinnt" selectedRoute={pinRoute}>
                   {home.pins.map((pin) => (
                     <PinItem key={pin.id} pin={pin} />
@@ -1184,7 +1189,7 @@ export function CloudSidebar({
           {/* The workspace's own, set apart by a free row: the workspace as the home of its
           areas – no heading over them, a new one is made from its row. */}
           <div className="h-9 shrink-0" />
-          <div className="flex shrink-0 flex-col gap-0.5">
+          <div className="flex shrink-0 flex-col gap-1">
             {/* The areas as a tree: those under one open and close (→ ←, its chevron); the new
             one typed where it will stand. */}
             {(nodes.length > 0 || draft) && (
@@ -1204,7 +1209,7 @@ export function CloudSidebar({
             {home && home.areas.length === 0 && !draft && (
               <p
                 className={cn(
-                  'px-2.5 py-1 text-xs leading-4.5 text-fg-subtle',
+                  'flex h-9 items-center px-2.5 text-xs leading-4.5 text-fg-subtle',
                   folded && foldedHide,
                 )}
               >
@@ -1231,7 +1236,7 @@ export function CloudSidebar({
         {search ? (
           <SideBarFoot onSearch={openSearch}>{folded ? footRing : footStorage}</SideBarFoot>
         ) : (
-          <div className="mt-auto flex flex-col gap-3 pt-8">{storage}</div>
+          <div className="mt-auto flex flex-col gap-1 pt-9">{storage}</div>
         )}
       </nav>
     </Folded>

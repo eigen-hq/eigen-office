@@ -161,6 +161,15 @@ On a touch screen (`pointer: coarse`) every field – `input`, `textarea`, `sele
 on a smaller one when it is tapped. A field of 16px and more keeps its size, and so does a field
 A page's own text keeps its size.
 
+### Rows and edges (Cloud, Sender)
+
+The side bar is rows of **40px** (the user, 2026-12-18): everything in it is one row – the app, the
+fold button with the search, each place, area and chat, a free row between groups, the foot. What
+stands in a row is 36px (`h-9`, as fields, buttons and `SegmentedControl`), 4px between (`gap-1`,
+also `Tree`'s) – no other gaps. A row holds a heading (`text-display`) or two small lines. The page's
+head takes the same rows: title on the app's, path on the fold button's, toolbar on „Aktuell“.
+Edges: 10px from the window at top, left and right; 20px from the side bar to the page.
+
 ## 5. Radius
 
 Slightly boxy, concentric: inner radius = outer radius − padding.

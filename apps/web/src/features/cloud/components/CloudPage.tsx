@@ -314,7 +314,7 @@ function usePickedBar({
  */
 /**
  * Where a page's picture lies: a rounded field around path, title and toolbar, 4px out on every
- * side – 8px short of the window's top and right edge (the column's 12px; with the side panel
+ * side – 6px short of the window's top and right edge (the column's 10px; with the side panel
  * open, of the panel): its field and row of choices as wide as the list under it. Its rows stay
  * level with the side bar's.
  */
@@ -691,7 +691,7 @@ export function CloudPage({
     <PathRow
       aria-label={crumbs?.length ? 'Pfad' : undefined}
       className={cn(
-        // The side bar's fold row's height and place (52–88): its words in that row's middle,
+        // The side bar's fold row's height and place (50–86): its words in that row's middle,
         // as big as a picture's credit beside them (`PageCoverCredit`).
         'mt-1 flex h-9 min-w-0 shrink-0 items-center gap-1 pl-2.5 text-xs',
         'ml-[calc(0px-var(--head-shift,0px))]',
@@ -731,7 +731,7 @@ export function CloudPage({
           choice, a list) stands there (the scroll's room above, below). */}
       {(toolbar || headRow || searchingPhotos) && (
         <div
-          className={cn('mt-0.5 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}
+          className={cn('mt-1 flex shrink-0 flex-col gap-3', GIVE_WAY_TO_PANEL)}
           style={cover?.style}
         >
           {searchingPhotos ? (
@@ -768,8 +768,8 @@ export function CloudPage({
   return (
     <CoverPhotoHeadContext.Provider value={photoHead}>
       <div
-        // As high as the window leaves under the app's header (none, wide) and the column's 12px.
-        className="relative flex h-[calc(100dvh-var(--app-header)-12px)] flex-col gap-5"
+        // As high as the window leaves under the app's header (none, wide) and the column's 10px.
+        className="relative flex h-[calc(100dvh-var(--app-header)-10px)] flex-col gap-5"
         // An empty list's picture stands at the same height on every page (`Empty`).
         data-empty-frame=""
         style={selectionStyle(user.color)}
@@ -797,12 +797,12 @@ export function CloudPage({
           // Room around, so a focus ring, a card that grows or a floating field's shadow (the
           // agents' order field) is not cut: up to the title above, towards the side bar, and as
           // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-          // Without a toolbar 2px above, so the first row is level with the side bar's „Aktuell“;
-          // under one 8px (its picture's 4 and 4), its first row level with the bar's next (as
-          // „Agenten“ under „Aktuell“).
+          // The bar's rows are 40px (36 and 4 between): without a toolbar 4px above, so the first
+          // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
+          // bar's next (as „Agenten“ under „Aktuell“) – 8px under a picture (its 4 and 4).
           className={cn(
             '-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pr-4 pb-6 pl-6',
-            toolbar || headRow ? 'pt-2' : 'pt-0.5',
+            toolbar || headRow ? (cover ? 'pt-2' : 'pt-1') : 'pt-1',
           )}
         >
           <div

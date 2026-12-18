@@ -149,7 +149,7 @@ export function SideBarPlaces({
   if (editing && !folded) {
     return (
       <div
-        className={cn('flex flex-col gap-0.5', className)}
+        className={cn('flex flex-col gap-1', className)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.stopPropagation();
@@ -164,7 +164,7 @@ export function SideBarPlaces({
           dragAndDropHooks={dragAndDropHooks}
           // Tab steps from a handle to its switch and on, as it did.
           keyboardNavigationBehavior="tab"
-          className="flex flex-col gap-0.5"
+          className="flex flex-col gap-1"
         >
           {({ place, shown }) => (
             <GridListItem
@@ -216,10 +216,7 @@ export function SideBarPlaces({
   const shown = ordered.filter((each) => each.shown);
   return (
     <>
-      <div
-        className={cn('flex flex-col gap-0.5', className)}
-        {...(folded ? {} : menu.captureProps)}
-      >
+      <div className={cn('flex flex-col gap-1', className)} {...(folded ? {} : menu.captureProps)}>
         {/* Their rows (`TreeItem`s) in the kit's tree – one Tab stop, the arrows between them. */}
         {shown.length > 0 && (
           <Tree aria-label="Orte" selectedRoute={selectedRoute}>

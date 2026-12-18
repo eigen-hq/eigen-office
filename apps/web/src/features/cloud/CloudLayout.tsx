@@ -133,7 +133,7 @@ export function Component() {
               // crossfade when a view switches (index.css).
               <div
                 data-cloud-sidebar
-                className="sticky top-0 z-(--z-overlay) flex h-dvh shrink-0 pt-3 pb-2 pl-2"
+                className="sticky top-0 z-(--z-overlay) flex h-dvh shrink-0 pt-2.5 pb-2 pl-2.5"
               >
                 <CloudSidebar
                   className="h-full"
@@ -155,7 +155,7 @@ export function Component() {
               Eased as the panel slides (`PAGE_GIVES_WAY`); the page's picture stays under it. */}
             {/* Its dots fade out towards the side bar; a page's own grid gives way – its dots and its ground, or it would cover them. */}
             <div
-              className={`dot-grid min-w-0 flex-1 self-stretch px-4 pt-3 [--dot-fade-l:120px] [&_.dot-grid]:bg-none [&_.dot-grid]:bg-transparent bar:pr-3 bar:pl-4 ${PAGE_GIVES_WAY}`}
+              className={`dot-grid min-w-0 flex-1 self-stretch px-4 pt-2.5 [--dot-fade-l:120px] [&_.dot-grid]:bg-none [&_.dot-grid]:bg-transparent bar:pr-2.5 bar:pl-5 ${PAGE_GIVES_WAY}`}
             >
               {/* On a phone or tablet the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}
@@ -214,7 +214,7 @@ function Page() {
   if (searching) return <SearchResults />;
   if (sender && isNewKind(asked)) {
     return (
-      <div className="flex h-[calc(100dvh-var(--app-header)-12px)] flex-col">
+      <div className="flex h-[calc(100dvh-var(--app-header)-10px)] flex-col">
         <NewConversation kind={asked} />
       </div>
     );

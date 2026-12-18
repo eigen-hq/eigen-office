@@ -27,16 +27,20 @@ export const sideBarFoldedRow = 'bar:w-9 bar:justify-center bar:px-0';
  */
 export const sideBarNav = (folded: boolean) =>
   cn(
-    'relative flex w-57 shrink-0 flex-col gap-0.5',
+    'relative flex w-57 shrink-0 flex-col gap-1',
     // Folding and opening glides – kept (the user, 2026-12-16).
     'bar:motion-fold',
     folded && 'side-bar-folded bar:w-9',
   );
 
 /**
- * A row's look: a place (36px high, as a page's fields and rows of choices) or – `h-8` added – an
- * area or a chat; „Aktuell“ the same. Picked, on the ink (black, white in the dark – `on-ink`);
- * unread, bold.
+ * The bar is rows of 40px, everything in it one row (the user, 2026-12-18): the app, the fold
+ * button, each place, area and chat, a free row between groups, the foot. What stands in a row is
+ * 36px high (as a page's fields, buttons and rows of choices), 4px between – no other gaps. A row
+ * holds a heading (28px) or two small lines (13 and 11px).
+ *
+ * A row's look – a place, an area, a chat, „Aktuell“: picked, on the ink (black, white in the
+ * dark – `on-ink`); unread, bold.
  */
 export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) =>
   cn(
