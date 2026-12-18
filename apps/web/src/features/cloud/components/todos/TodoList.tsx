@@ -106,7 +106,7 @@ import {
 import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { pageRowClass, pageRowsClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET } from '@/lib/page-row';
 import { useCloud } from '../../hooks/useCloud';
 import {
   ALL_SCOPE,
@@ -874,7 +874,7 @@ function AppTaskRow({
   return (
     <li>
       {/* Led by words („#12“), not a mark: 10px in as the head's (`PLAIN_ROW_INSET`). */}
-      <div className={cn(pageRowClass, 'flex gap-2 pl-2.5!')}>
+      <div className={cn(pageRowClass, PLAIN_ROW_INSET, 'flex gap-2')}>
         {/* Where one's own carry their number: the marks stand in one line. */}
         <span className="w-9 shrink-0" />
         <Picker
@@ -995,7 +995,9 @@ function Group({
           aria-expanded={!shut}
           onPress={() => setShut(!shut)}
           className={cn(
-            'relative flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 text-left text-sm',
+            pageRowClass,
+            PLAIN_ROW_INSET,
+            'flex min-w-0 flex-1 gap-2 text-left text-sm',
             nested ? 'text-fg-muted' : 'font-medium text-fg',
           )}
         >
@@ -1265,7 +1267,8 @@ function TodoRow({
       className={cn(
         pageRowClass,
         // Led by its number, not a mark: 10px in as the head's words (`PLAIN_ROW_INSET`).
-        'flex gap-2 pl-2.5!',
+        PLAIN_ROW_INSET,
+        'flex gap-2',
         open && 'bg-selected',
         selected && (alone ? highlightedRowClass : selectedRowClass),
       )}
@@ -1377,7 +1380,7 @@ function TodoCard({
     <GridListItem
       {...props}
       className={cn(
-        'group glass relative flex flex-col gap-2 rounded-panel p-4',
+        'group glass relative flex flex-col gap-2 rounded-xl p-4',
         TILE_CARD_HEIGHT,
         // A picker open on it stands over the tiles after it.
         'has-[[aria-expanded=true]]:z-(--z-raised)',
@@ -1387,7 +1390,7 @@ function TodoCard({
       )}
     >
       {selected && !alone && <SelectedMark />}
-      <div className="relative z-(--z-raised) -mx-1 -mt-1 flex items-center gap-1">
+      <div className="relative z-(--z-raised) flex items-center gap-1">
         <span {...itemControlProps} className="flex">
           <StatusPicker todo={todo} onChange={change} />
         </span>
@@ -1420,7 +1423,7 @@ function TodoCard({
         {todo.title}
       </span>
       {todo.description && (
-        <p className="line-clamp-2 text-xs leading-[17px] text-fg-muted">
+        <p className="line-clamp-2 text-xs text-fg-muted">
           {richPlainText(markdownToRich(todo.description))}
         </p>
       )}
@@ -1492,7 +1495,7 @@ export function Picker({
           aria-label={label}
           title={label}
           className={cn(
-            'flex min-h-12 w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left text-sm',
+            'flex min-h-12 w-full min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm',
             disabled ? 'cursor-default' : 'aria-expanded:bg-hover',
             className,
           )}
@@ -1892,7 +1895,7 @@ function WhoPicker({
         card ? (
           <>
             {todo.assigneeAgent ? (
-              <span className="relative flex shrink-0 rounded-control">
+              <span className="relative flex shrink-0">
                 <AgentAvatar id={todo.assigneeAgent.id} size={32} />
                 {working && (
                   <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-canvas" />
@@ -1919,7 +1922,7 @@ function WhoPicker({
           <>
             <span className="flex shrink-0 items-center -space-x-1">
               {showAgent && todo.assigneeAgent && (
-                <span className="relative flex rounded-control">
+                <span className="relative flex">
                   <AgentAvatar id={todo.assigneeAgent.id} size={20} />
                   {working && (
                     <span className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-canvas" />
@@ -1983,9 +1986,7 @@ function WhoPicker({
               onChange({ assigneeAgentId: id }),
             )}
           >
-            {agentLine && makes && (
-              <PickItem id={NEW_AGENT} label="Neuer Agent" icon="agent" />
-            )}
+            {agentLine && makes && <PickItem id={NEW_AGENT} label="Neuer Agent" icon="agent" />}
             {todo.assigneeAgent && <PickItem id={NO_AGENT} label="Kein Agent" icon="close" />}
             {agentLine &&
               sendable.map((agent) => (
@@ -2294,7 +2295,7 @@ function BlockedByPicker({
         )}
       </Picker>
       {waitingOn.length > 0 && (
-        <p className="flex h-9 min-w-0 items-center gap-2.5 px-2 text-sm text-fg-muted">
+        <p className="flex h-9 min-w-0 items-center gap-1.5 px-2.5 text-sm text-fg-muted">
           <span className="flex size-5 shrink-0 items-center justify-center">
             <Icon name="arrowForward" size="md" />
           </span>
@@ -2456,7 +2457,7 @@ function ProjectTabs({
               setRenaming(null);
             }
           }}
-          className="w-56 h-9"
+          className="w-56"
         />
       )}
       {deleting && (
@@ -2635,7 +2636,7 @@ function AuthorRow({ todo }: { todo: Todo }) {
   return (
     <div
       title={`Autor: ${name}`}
-      className="flex h-9 w-full min-w-0 items-center gap-2.5 rounded-control px-2 text-sm text-fg-muted"
+      className="flex h-9 w-full min-w-0 items-center gap-1.5 px-2.5 text-sm text-fg-muted"
     >
       <span className="flex size-5 shrink-0 items-center justify-center">
         {author ? (
@@ -2871,7 +2872,7 @@ function TodoDetail({
         />
         {/* How it stands, right with its title. */}
         <PickerLook value="chip">
-          <div className="-mt-1 flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <StatusPicker todo={todo} onChange={onChange} labelled />
             <PriorityPicker todo={todo} onChange={onChange} labelled />
           </div>
@@ -2889,17 +2890,16 @@ function TodoDetail({
           shown={(text) => (
             <RichText rich={markdownToRich(text)} className="flex flex-col gap-2 [&_li+li]:mt-1" />
           )}
-          className="resize-none bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
         />
         {(todo.attachments?.length || attach.items.length > 0 || attach.enabled) && (
-          <div className="-mt-2 flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5">
             <SentAttachments
               attachments={todo.attachments}
               onDelete={todo.canEdit ? setDeletingFile : undefined}
             />
             <AttachmentChips files={attach} />
             {attach.enabled && (
-              <div className="-ml-1.5 flex">
+              <div className="flex">
                 <AttachButton files={attach} />
               </div>
             )}
@@ -2922,7 +2922,8 @@ function TodoDetail({
         {/* Who else does it, when, where: lines across, each with its mark in front. */}
         <PickerLook value="row">
           <div className="border-t border-hairline pt-3">
-            <div className="-mx-2 flex flex-col">
+            {/* Each line a ghost button (size lg, px-2.5): its mark level with the words above. */}
+            <div className="-mx-2.5 flex flex-col">
               <WhoPicker todo={todo} onChange={onChange} part="person" />
               <StartPicker todo={todo} onChange={onChange} />
               <DuePicker todo={todo} onChange={onChange} />

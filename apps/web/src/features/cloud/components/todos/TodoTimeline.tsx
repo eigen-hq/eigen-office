@@ -53,7 +53,7 @@ const DAY = 28;
 const LINE = 36;
 /** The days' head over the lines (px, with its border). */
 const HEAD = 53;
-/** A bar's gap to its line's edge, above and below (px; `top-1.5 bottom-1.5`). */
+/** A bar's gap to its line's edge, above and below (px): shadcn's xs button (24px) in the 36px line. */
 const BAR_INSET = 6;
 /**
  * A line from what one waits on to it: a band, chevrons cut out of it the way it runs – its width,
@@ -479,13 +479,13 @@ export function TodoTimeline({
       aria-label="Zeitplan"
       // Its drags are its own (bars, diamonds, lines drawn on): never the page's selection box.
       data-own-drag
-      className="overflow-hidden rounded-panel border border-hairline bg-canvas"
+      className="overflow-hidden rounded-xl border border-hairline bg-canvas"
     >
       {/* The line lifted: its name under the pointer, over the place it would go. */}
       {lift && byId.get(lift.id) && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-(--z-popover) flex items-center gap-2 rounded-control bg-canvas pr-3 pl-8 text-sm opacity-90 shadow-lg ring-hairline"
+          className="pointer-events-none fixed z-(--z-popover) flex items-center gap-1.5 rounded-lg bg-canvas px-2.5 text-sm opacity-90 shadow-lg ring-hairline"
           style={{
             top: lift.y + lift.dy - LINE / 2,
             left: lift.left,
@@ -736,7 +736,7 @@ export function TodoTimeline({
                           >
                             {span && (
                               <span
-                                className="absolute top-1/2 size-3.5 -translate-y-1/2 rotate-45 rounded-[3px] bg-fg"
+                                className="absolute inset-y-0 my-auto size-3.5 rotate-45 rounded-xs bg-fg"
                                 style={{ left: xOf(span[1]) + DAY / 2 - 7 }}
                               />
                             )}
@@ -745,8 +745,7 @@ export function TodoTimeline({
                       );
                     if (!span) return null;
                     return (
-                      <Button
-                        variant="ghost"
+                      <InlineButton
                         aria-label={`${milestone.name}: ${dayLabel.format(at(span[1]))}`}
                         title={`${milestone.name} | ${dayLabel.format(at(span[1]))}${milestone.canEdit ? ' – ziehen, um es zu verschieben' : ''}`}
                         isDisabled={!milestone.canEdit}
@@ -763,15 +762,14 @@ export function TodoTimeline({
                           const day = iso(plus(at(span[1]), event.key === 'ArrowLeft' ? -1 : 1));
                           dateMilestone(milestone, day);
                         }}
-                        size="lg"
                         className={cn(
-                          'absolute top-1/2 h-auto -translate-y-1/2 gap-2 rounded-none border-0 p-0 font-normal bg-transparent active:not-aria-[haspopup]:translate-y-[-50%] disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100',
-                          milestone.canEdit && 'cursor-ew-resize touch-none',
+                          'absolute inset-y-0 flex items-center gap-2',
+                          milestone.canEdit ? 'cursor-ew-resize touch-none' : 'cursor-default',
                         )}
                       >
                         <span
                           className={cn(
-                            'size-3.5 rotate-45 rounded-[3px]',
+                            'size-3.5 rotate-45 rounded-xs',
                             group.todos.length > 0 && done === group.todos.length
                               ? 'bg-success'
                               : 'bg-fg',
@@ -780,7 +778,7 @@ export function TodoTimeline({
                         <span className="text-xs whitespace-nowrap text-fg-muted tabular-nums">
                           {dayLabel.format(at(span[1]))}
                         </span>
-                      </Button>
+                      </InlineButton>
                     );
                   })()}
                 />
@@ -823,62 +821,67 @@ export function TodoTimeline({
                             className="pointer-events-none absolute inset-0 z-(--z-overlay) bg-canvas/60"
                           />
                         )}
-                        <Button
-                          variant="ghost"
-                          aria-pressed={open}
-                          {...press(todo)}
-                          title={
-                            todo.canEdit
-                              ? 'Ziehen, um sie zu verschieben – auch in einen anderen Meilenstein'
-                              : undefined
-                          }
+                        {/* The names' column: a cell with its edge, in it shadcn's ghost button
+                            (lg, the line's 36px). */}
+                        <div
+                          className={cn(nameCell, 'border-r border-hairline')}
                           style={{ width: names }}
-                          size="lg"
-                          className={cn(
-                            nameCell,
-                            ROW_MENU_CLASS,
-                            'h-auto justify-start gap-2 rounded-none border-0 border-r border-hairline pr-3 pl-8 text-left text-sm font-normal bg-canvas active:not-aria-[haspopup]:translate-y-0',
-                            // Tinted over its canvas, not instead: what scrolls under it never
-                            // shows through.
-                            !open && lift?.id === todo.id && 'cursor-grabbing',
-                          )}
                         >
-                          {/* Picked: over its canvas, so the line scrolled under it never shows through. */}
-                          {open && (
-                            <span
-                              aria-hidden
-                              className="pointer-events-none absolute inset-0 bg-selected"
-                            />
-                          )}
-                          {/* Its mark where the bar may be scrolled away: red, or held up. */}
-                          {(tooEarly || (marked && !open)) && (
-                            <span
-                              aria-hidden
-                              className={cn(
-                                'pointer-events-none absolute inset-0',
-                                tooEarly ? 'bg-danger/15' : 'bg-accent-blue/10',
-                              )}
-                            />
-                          )}
-                          <StatusMark status={todo.status} />
-                          <span
+                          <Button
+                            variant="ghost"
+                            aria-pressed={open}
+                            {...press(todo)}
+                            title={
+                              todo.canEdit
+                                ? 'Ziehen, um sie zu verschieben – auch in einen anderen Meilenstein'
+                                : undefined
+                            }
+                            size="lg"
                             className={cn(
-                              'min-w-0 flex-1 truncate',
-                              isOpenTodo(todo.status) ? 'text-fg' : 'text-fg-muted line-through',
+                              ROW_MENU_CLASS,
+                              'w-full min-w-0 justify-start text-left font-normal',
+                              !open && lift?.id === todo.id && 'cursor-grabbing',
                             )}
                           >
-                            {todo.title}
-                          </span>
-                          {tooEarly && (
-                            <Icon
-                              name="warning"
-                              size="sm"
-                              label={`Beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`}
-                              className="shrink-0 text-danger"
-                            />
-                          )}
-                          <span className="text-xs text-fg-faint tabular-nums">#{todo.number}</span>
-                        </Button>
+                            {/* Picked: over its canvas, so the line scrolled under it never shows through. */}
+                            {open && (
+                              <span
+                                aria-hidden
+                                className="pointer-events-none absolute inset-0 bg-selected"
+                              />
+                            )}
+                            {/* Its mark where the bar may be scrolled away: red, or held up. */}
+                            {(tooEarly || (marked && !open)) && (
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  'pointer-events-none absolute inset-0',
+                                  tooEarly ? 'bg-danger/15' : 'bg-accent-blue/10',
+                                )}
+                              />
+                            )}
+                            <StatusMark status={todo.status} />
+                            <span
+                              className={cn(
+                                'min-w-0 flex-1 truncate',
+                                isOpenTodo(todo.status) ? 'text-fg' : 'text-fg-muted line-through',
+                              )}
+                            >
+                              {todo.title}
+                            </span>
+                            {tooEarly && (
+                              <Icon
+                                name="warning"
+                                size="sm"
+                                label={`Beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`}
+                                className="shrink-0 text-danger"
+                              />
+                            )}
+                            <span className="text-xs text-fg-faint tabular-nums">
+                              #{todo.number}
+                            </span>
+                          </Button>
+                        </div>
                         <div
                           className={cn(
                             'relative',
@@ -929,9 +932,10 @@ export function TodoTimeline({
                                   onToggle(todo.id);
                                 } else nudge(todo, own)(event);
                               }}
-                              size="lg"
+                              size="xs"
                               className={cn(
-                                'absolute top-1.5 bottom-1.5 h-auto justify-start gap-1.5 overflow-hidden rounded-control border-0 px-2 text-xs font-normal select-none active:not-aria-[haspopup]:translate-y-0',
+                                // shadcn's xs button, in the middle of its line (`BAR_INSET`).
+                                'absolute inset-y-0 my-auto justify-start overflow-hidden font-normal select-none',
                                 // Starts before what it waits on is done: red all over. Under the
                                 // pointer the ghost button's own hover shows (shadcn's default).
                                 tooEarly
