@@ -20,19 +20,19 @@ import type { PdfText } from './pdf-text';
  */
 export const PDF_TIMEOUT_MS = 120_000;
 /** Time added to the deadline per page of the PDF. */
-export const PDF_PAGE_ALLOWANCE_MS = 1_000;
+const PDF_PAGE_ALLOWANCE_MS = 1_000;
 
 /**
  * PDFs read at once, across imports, syncs and re-renders: each is a thread busy on a CPU core
  * with a page's canvas in memory. The rest wait their turn – re-renders and syncs after imports,
  * else in order of arrival; the deadline starts with the run, not the wait.
  */
-export const MAX_PARALLEL_PDF_JOBS = 2;
+const MAX_PARALLEL_PDF_JOBS = 2;
 /**
  * … and those someone waits for on screen (an edited slide, the picture a text is typed over):
  * a line of their own, so a long import never holds them up.
  */
-export const MAX_PARALLEL_INTERACTIVE_PDF_JOBS = 2;
+const MAX_PARALLEL_INTERACTIVE_PDF_JOBS = 2;
 /**
  * An interactive job's worker is kept for the next one (pdf.js and its fonts loaded): about a
  * tenth of a second less each. After this many – or any failure – the thread goes.
@@ -40,7 +40,7 @@ export const MAX_PARALLEL_INTERACTIVE_PDF_JOBS = 2;
 const JOBS_PER_WARM_WORKER = 50;
 
 /** A PDF that was cut off after its deadline – a pathological file or a very busy server. */
-export class PdfTimedOut extends Error {
+class PdfTimedOut extends Error {
   constructor(readonly timeoutMs: number) {
     super(`Reading the PDF timed out after ${timeoutMs} ms`);
     this.name = 'PdfTimedOut';
@@ -67,7 +67,7 @@ type PdfResult<T extends PdfTask> = T extends { kind: 'deck' }
 /** What a worker answers with in the end. */
 type AnyPdfResult = PdfDeckData | PdfText | Uint8Array | number;
 
-export type OnPdfPage = (page: PageImages, index: number) => Promise<void>;
+type OnPdfPage = (page: PageImages, index: number) => Promise<void>;
 
 /** An error as it crosses the thread boundary: classes do not survive structured cloning. */
 export interface WorkerError {

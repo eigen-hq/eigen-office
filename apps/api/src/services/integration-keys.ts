@@ -84,7 +84,7 @@ export function assignedTo(
  * Per kind, the rule for all workspaces and those for single ones apart – each of those with the
  * model of the instance's key there, where the instance set one.
  */
-export type IntegrationPolicy = Record<
+type IntegrationPolicy = Record<
   IntegrationKind,
   {
     rule: IntegrationRule;
@@ -297,7 +297,7 @@ export async function keyRows(
     .orderBy(desc(integrationKeys.setAt));
 }
 
-export type EffectiveKey =
+type EffectiveKey =
   | { row: IntegrationKeyRow; from: 'workspace' | 'instance' }
   | {
       row: null;
@@ -396,7 +396,7 @@ const missing = (
 ) => (deps.config.platform ? MISSING_ON_PLATFORM[kind] : MISSING[kind][why]);
 
 /** `keyId`: the key it runs on. */
-export type WorkspaceConnection =
+type WorkspaceConnection =
   { connection: AiConnection; keyId: string; error: null } | { connection: null; error: string };
 
 /**
@@ -464,7 +464,7 @@ function connectionOf(
  * the workspace's rules set it, like the other two), and `runToolCall` asks it through
  * `quickModelOf` – unset, Haiku on an Anthropic key, else the connection's `model` (no quicker one).
  */
-export type AiPurpose = 'review' | 'create';
+type AiPurpose = 'review' | 'create';
 
 /**
  * The key for a workspace's AI request, with its id – or why there is none (German). `create`:
@@ -811,7 +811,7 @@ async function importEnvKeys(deps: AppDeps, kind?: IntegrationKind): Promise<voi
 }
 
 /** Mistral's realtime model – what a key taken over for `live` runs on, unless it offers a newer one. */
-export const DEFAULT_LIVE_MODEL = 'voxtral-mini-transcribe-realtime-3';
+const DEFAULT_LIVE_MODEL = 'voxtral-mini-transcribe-realtime-3';
 
 /** Per database, the places whose `live` key is settled in this process. */
 const adoptedLiveKeys = new WeakMap<object, Set<string>>();

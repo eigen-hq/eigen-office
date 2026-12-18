@@ -65,5 +65,4 @@ export {
   saveWorkspaceSso,
   setWorkspaceSsoRequired,
   verifyWorkspaceSso,
-  type ActiveSso,
 } from './sso';

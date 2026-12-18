@@ -136,7 +136,7 @@ const EDIT_TOOL: Anthropic.Beta.BetaTool = {
 const escaped = (text: string) => text.replace(/([\\*[])/g, '\\$1').replace(/<(\/?u>)/g, '\\<$1');
 
 /** A paragraph's runs as one line: `**bold**`, `*italic*`, `<u>…</u>`, `[words](link)`. */
-export function markedText(runs: readonly WriterRun[]): string {
+function markedText(runs: readonly WriterRun[]): string {
   return runs
     .map((run) => {
       if (run.text === '') return '';
@@ -165,7 +165,7 @@ function lookOf(runs: readonly WriterRun[]): Partial<WriterRun> {
 }
 
 /** The line back into runs. A sign that opens nothing is the sign itself. */
-export function runsOf(text: string, look: Partial<WriterRun> = {}): WriterRun[] {
+function runsOf(text: string, look: Partial<WriterRun> = {}): WriterRun[] {
   const runs: WriterRun[] = [];
   const marks = { bold: false, italic: false, underline: false };
   let buffer = '';
@@ -343,10 +343,7 @@ function paragraphFrom(
  * stays. Fences are followed as `inkStrokeLines` does: a ```ink 0 line inside another code block is
  * that block's text. A page that would be emptied so keeps its line, empty.
  */
-export function keepInkWithItsText(
-  blocks: readonly WriterBlock[],
-  changes: readonly Change[],
-): Change[] {
+function keepInkWithItsText(blocks: readonly WriterBlock[], changes: readonly Change[]): Change[] {
   const lines = blocks.map((block) => (block.type === 'paragraph' ? writerText(block) : null));
   type Drawing = {
     ids: string[];

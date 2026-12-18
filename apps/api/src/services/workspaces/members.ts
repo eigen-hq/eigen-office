@@ -174,7 +174,7 @@ export async function personProfile(
   return person!;
 }
 
-export async function adminCount(db: Executor, workspaceId: string): Promise<number> {
+async function adminCount(db: Executor, workspaceId: string): Promise<number> {
   const [row] = await db
     .select({ count: count() })
     .from(workspaceMembers)

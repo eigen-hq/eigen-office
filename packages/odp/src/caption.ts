@@ -18,7 +18,7 @@ type Point = { x: number; y: number };
 type Side = 'left' | 'right' | 'top' | 'bottom';
 
 /** What the style says of the tail, lengths in 1/1000 cm, Impress's defaults filled in. */
-export interface CaptionParams {
+interface CaptionParams {
   /** straight-line: Impress's type 1, angled-line: 2, angled-connector-line: 3. */
   type: 'straight-line' | 'angled-line' | 'angled-connector-line';
   direction: 'horizontal' | 'vertical' | 'auto';
@@ -38,7 +38,7 @@ const milli = (value: string | undefined): number | null => {
 };
 
 /** The graphic style's `draw:caption-*`, `null` when one is unreadable. */
-export function captionParamsOf(styles: StyleIndex, node: XmlNode): CaptionParams | null {
+function captionParamsOf(styles: StyleIndex, node: XmlNode): CaptionParams | null {
   const props = graphicPropsOf(styles, node);
   const pick = <T extends string>(value: string | undefined, of: readonly T[], fallback: T) =>
     value === undefined ? fallback : of.find((option) => option === value);
@@ -108,7 +108,7 @@ function escapeOf(
 }
 
 /** The tail's points from the caption point to the box (`ImpCalcTail1..3`). */
-export function captionTail(params: CaptionParams, tail: Point, w: number, h: number): Point[] {
+function captionTail(params: CaptionParams, tail: Point, w: number, h: number): Point[] {
   const { at, side } = escapeOf(params, tail, w, h);
   const across = side === 'left' || side === 'right';
   if (params.type === 'straight-line')

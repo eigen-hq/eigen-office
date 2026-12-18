@@ -47,7 +47,7 @@ import { senderLive } from './sender';
  * is refused. One API process holds them; a restart in between asks to sign in again.
  */
 
-export const MAIL_OAUTH_COOKIE = 'slider_mail_oauth';
+const MAIL_OAUTH_COOKIE = 'slider_mail_oauth';
 const STATE_PREFIX = 'mail.';
 const TTL_MS = 10 * 60_000;
 

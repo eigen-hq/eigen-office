@@ -195,7 +195,7 @@ function castOf(props: Record<string, string>): { cast?: [number, number, number
 }
 
 /** A connector laid: what the editor keeps of it, its way, whether it is glued at all. */
-export interface LaidConnector {
+interface LaidConnector {
   connector: Connector;
   layout: ConnectorLayout;
   glued: boolean;
@@ -209,7 +209,7 @@ export interface LaidConnector {
  * free ends at `svg:x1` … `svg:y2`, the file's path where nothing is glued and it runs between
  * those. `undefined` (a reason in `why`) for what is not measured to match.
  */
-export function layConnectorNode(
+function layConnectorNode(
   node: XmlNode,
   page: XmlNode | null,
   styles: StyleIndex,
@@ -325,7 +325,7 @@ export function layConnectorNode(
  * its box (`lineTextOf`). Its shadow as Impress casts it; glow and soft edge Impress draws on no
  * connector (probed R10), nor does the browser (`ElementView`).
  */
-export function connectorPaintOf(
+function connectorPaintOf(
   styles: StyleIndex,
   node: XmlNode,
   look: ElementLook | null,
@@ -465,7 +465,7 @@ export function pageHolding(node: XmlNode, pages: Iterable<XmlNode>): XmlNode | 
 }
 
 /** A connector's look: its line, no area (a style's fill draws nothing on a connector). */
-export const connectorLookOf = (styles: StyleIndex, node: XmlNode): ElementLook => ({
+const connectorLookOf = (styles: StyleIndex, node: XmlNode): ElementLook => ({
   ...readLook(styles, node, true),
   fill: null,
   fills: [],

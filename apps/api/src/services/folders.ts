@@ -11,7 +11,7 @@ const FOLDER_RIGHTS_MESSAGE = 'Ordner verwalten dürfen Mitglieder und Admins.';
 
 const folderNotFound = () => notFound('Diesen Ordner gibt es nicht (mehr).');
 
-export const toFolderDto = (row: DeckFolderRow): DeckFolder => ({
+const toFolderDto = (row: DeckFolderRow): DeckFolder => ({
   id: row.id,
   workspaceId: row.workspaceId,
   name: row.name,

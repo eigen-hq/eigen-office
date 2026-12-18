@@ -91,7 +91,7 @@ interface Listener {
  * Who of a workspace has Sender open, and what is said to them: each event goes to the people
  * who see its conversation (`audienceOf`), worked out when it is sent.
  */
-export class SenderLive {
+class SenderLive {
   private readonly rooms = new Map<string, Set<Listener>>();
   private readonly watchers = new Set<
     (workspaceId: string, audience: ReadonlySet<string> | null, event: SenderEvent) => void
@@ -236,7 +236,7 @@ export async function announceAgent(deps: Deps, ...rows: CloudAgentRow[]): Promi
   }
 }
 
-export interface Seen {
+interface Seen {
   row: SenderChannelRow;
   ctx: CloudCtx;
   /** The caller's place in it (read state; for groups and direct ones: membership). */
@@ -847,7 +847,7 @@ async function openedAgents(db: Executor, userId: string, agentIds: readonly str
  * The caller read an agent's chats up to their latest (its page asks on while open). `true`:
  * something was unread – their side bars are to ask again (`readAgentHere`).
  */
-export async function readAgent(db: Executor, userId: string, agentId: string): Promise<boolean> {
+async function readAgent(db: Executor, userId: string, agentId: string): Promise<boolean> {
   const chats = await db
     .select({ id: senderChannels.id, seq: senderChannels.lastSeq, read: senderMembers.readSeq })
     .from(senderChannels)
@@ -2035,7 +2035,7 @@ export async function createGroup(
 }
 
 /** A direct conversation of one person with themself: its key names them twice. */
-export const isOwnDirect = (row: Pick<SenderChannelRow, 'kind' | 'directKey'>) => {
+const isOwnDirect = (row: Pick<SenderChannelRow, 'kind' | 'directKey'>) => {
   const [one, two] = row.directKey?.split(':') ?? [];
   return row.kind === 'direct' && Boolean(one) && one === two;
 };
@@ -2318,4 +2318,3 @@ export async function seesSender(deps: Deps, userId: string, workspaceId: string
   await cloudContext(deps.db, workspaceId, userId);
 }
 
-export type { SenderChannelRow };

@@ -102,7 +102,7 @@ function parameterAt(text: string, at: number): { parameter: Parameter; next: nu
 }
 
 /** The path's commands and coordinate pairs as Impress reads them, `null` when unreadable. */
-export function parseEnhancedPath(text: string): { segments: Segment[]; pairs: Pair[] } | null {
+function parseEnhancedPath(text: string): { segments: Segment[]; pairs: Pair[] } | null {
   const segments: Segment[] = [];
   const pairs: Pair[] = [];
   let at = 0;
@@ -156,7 +156,7 @@ interface Polygon {
 }
 
 /** A drawing Impress makes of one part: its polygons, with an area, a line or both. */
-export interface ShapePart {
+interface ShapePart {
   polygons: Polygon[];
   fill: boolean;
   stroke: boolean;
@@ -245,10 +245,10 @@ const plainAngle = (degrees: number) => {
 };
 
 /** Why a geometry is not drawn, for the census. */
-export class Refused extends Error {}
+class Refused extends Error {}
 
 /** What the engine needs of the shape beyond its geometry. */
-export interface ShapeContext {
+interface ShapeContext {
   /** The box in 1/100 mm. */
   width: number;
   height: number;
@@ -267,7 +267,7 @@ const viewNumbers = (text: string | undefined): number[] | null => {
  * The parts Impress draws of the geometry, in the box's own 1/100 mm (mirrored as the
  * geometry says); throws {@link Refused} with the reason when it cannot be worked out here.
  */
-export function enhancedParts(geometry: XmlNode, shape: ShapeContext): ShapePart[] {
+function enhancedParts(geometry: XmlNode, shape: ShapeContext): ShapePart[] {
   const type = attr(geometry, 'draw:type') ?? '';
   const ooxml = type.startsWith('ooxml-');
   const text = attr(geometry, 'drawooo:enhanced-path') ?? attr(geometry, 'draw:enhanced-path');
@@ -720,7 +720,7 @@ const num = (n: number) => {
 const pt = (p: Point) => `${num(p[0])} ${num(p[1])}`;
 
 /** Polygons as SVG path data (absolute M, L, C, Z). */
-export function pathData(polygons: Polygon[]): string {
+function pathData(polygons: Polygon[]): string {
   return polygons
     .map(
       (polygon) =>

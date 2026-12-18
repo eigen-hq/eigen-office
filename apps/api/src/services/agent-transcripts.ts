@@ -161,7 +161,7 @@ export function workNote(
 }
 
 /** The steps beside each answer, as the chat shows them. */
-export function shownSteps(turns: Turns, messageId: string): CloudAgentStep[] {
+function shownSteps(turns: Turns, messageId: string): CloudAgentStep[] {
   return (turns.steps[messageId] ?? []).flatMap((step) =>
     step.label
       ? [{ label: step.label, app: TOOL_CARDS[step.tool]?.app ?? null, failed: step.failed }]
@@ -291,7 +291,7 @@ export async function fitHistory(
 }
 
 /** What a run measured at its last turn in a chat. */
-export interface Measured {
+interface Measured {
   tokens: number;
   window: number | null;
   model: string;

@@ -20,7 +20,7 @@ type ToolResult = Anthropic.Beta.BetaToolResultBlockParam;
 /** Turns before it must answer: a listing, some reading, a few changes. */
 const MAX_TURNS = 40;
 /** Told before the last turn: it answers now, with no more tools. */
-export const LAST_TURN =
+const LAST_TURN =
   'That was your last step with tools: answer now – what is done, what is not, and what is left.';
 /** Tokens one answer may take, all its turns. */
 const TASK_BUDGET_TOKENS = 600_000;
@@ -29,7 +29,7 @@ const TASK_BUDGET_TOKENS = 600_000;
 export class ToolChatError extends Error {}
 
 /** What an answer runs with. */
-export interface ToolChat {
+interface ToolChat {
   /** For the log: „Cloud chat“. */
   name: string;
   connection: AiConnection;

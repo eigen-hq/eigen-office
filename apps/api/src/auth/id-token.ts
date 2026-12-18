@@ -20,7 +20,7 @@ export interface IdTokenClaims {
   [claim: string]: unknown;
 }
 
-export class IdTokenError extends Error {
+class IdTokenError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'IdTokenError';

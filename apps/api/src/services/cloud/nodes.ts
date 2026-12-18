@@ -432,7 +432,7 @@ async function listFolder(
 const EXCERPT_CHARS = 600;
 
 /** A page's Markdown as words: links by their names, no marks of headings, lists, emphasis. */
-export const plainExcerpt = (text: string) =>
+const plainExcerpt = (text: string) =>
   text
     // Drawings, diagrams, code: no words to read (```ink, ```mermaid, …).
     .replace(/```[\s\S]*?```/g, ' ')
@@ -497,7 +497,7 @@ async function withAccess(
  * Conditions for the living files in the areas open to the caller and in their own files – an
  * app's (pages and what is drawn on them) left out: no list across folders shows them as files.
  */
-export function reachable(ctx: CloudCtx, { pages = false }: { pages?: boolean } = {}) {
+function reachable(ctx: CloudCtx, { pages = false }: { pages?: boolean } = {}) {
   const open = [...ctx.areas.values()].filter((area) => area.access).map((area) => area.row.id);
   // Who only looks has no files of their own.
   const own = looksOnly(ctx.role)

@@ -22,7 +22,7 @@ import { decryptToken, encryptToken } from './token-crypto';
  */
 
 /** How often a session asks the provider whether it still holds. */
-export const CHECK_EVERY_MS = 5 * 60_000;
+const CHECK_EVERY_MS = 5 * 60_000;
 
 const TOKENS_PURPOSE = 'oidc-session-tokens';
 

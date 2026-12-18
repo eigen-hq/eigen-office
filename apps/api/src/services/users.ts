@@ -3,7 +3,7 @@ import type { AccentColor, CompanionMode, Viewer } from '@slider/shared';
 import type { Database, Executor } from '../db/client';
 import { comments, users, type UserRow } from '../db/schema';
 
-export interface PersonInput {
+interface PersonInput {
   name: string;
   email: string;
   color?: AccentColor;

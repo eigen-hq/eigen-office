@@ -32,8 +32,8 @@ export interface SafeFetchOptions {
   pin?: boolean;
 }
 
-export const MAX_REDIRECTS = 5;
-export const FETCH_TIMEOUT_MS = 60_000;
+const MAX_REDIRECTS = 5;
+const FETCH_TIMEOUT_MS = 60_000;
 
 export const dnsLookup: LookupAll = (host) => lookup(host, { all: true });
 
@@ -156,7 +156,7 @@ const runsOnBun = 'Bun' in globalThis;
  * (SNI and the certificate check) still the host. Bun-only `tls` options; other runtimes would
  * check the certificate against the bare address and fail.
  */
-export function pinnedRequest(
+function pinnedRequest(
   url: URL,
   address: string,
   init: RequestInit,
@@ -388,15 +388,13 @@ export const isPdfBytes = (bytes: Uint8Array): boolean =>
   bytes[4] === 0x2d;
 
 /** What a linked deck may be: an ODP or a PDF (Keynote, Canva, Google exports). */
-export const isDeckBytes = (bytes: Uint8Array): boolean => isOdpBytes(bytes) || isPdfBytes(bytes);
+const isDeckBytes = (bytes: Uint8Array): boolean => isOdpBytes(bytes) || isPdfBytes(bytes);
 
-/** Media types of the two deck files, as cloud sources name them. */
-export const ODP_MIME = 'application/vnd.oasis.opendocument.presentation';
 /** A deck file by its name: `.odp` or `.pdf`. */
-export const isDeckName = (name: string): boolean => /\.(odp|pdf)$/i.test(name);
+const isDeckName = (name: string): boolean => /\.(odp|pdf)$/i.test(name);
 
 /** A deck's file name ending in what it is – `.pdf` for a PDF, else `.odp`. */
-export function deckFileName(name: string, pdf: boolean): string {
+function deckFileName(name: string, pdf: boolean): string {
   const extension = pdf ? '.pdf' : '.odp';
   if (name.toLowerCase().endsWith(extension)) return name;
   return `${isDeckName(name) ? name.replace(/\.[^.]*$/, '') : name}${extension}`;
@@ -406,7 +404,7 @@ export const isHtmlResponse = (response: Response): boolean =>
   (response.headers.get('content-type') ?? '').toLowerCase().startsWith('text/html');
 
 /** `filename*` (RFC 5987, UTF-8) wins over `filename`; `null` when the header names no file. */
-export function parseContentDispositionFileName(header: string | null): string | null {
+function parseContentDispositionFileName(header: string | null): string | null {
   if (!header) return null;
   const extended = /filename\*\s*=\s*([^']*)'[^']*'([^;]+)/i.exec(header);
   if (extended?.[2]) {

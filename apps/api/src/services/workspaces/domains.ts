@@ -64,7 +64,7 @@ export const isCompanyMailDomain = (domain: string) =>
  * account was registered with – no directory vouches for the domain (an ex-employee's personal
  * account under `name@firma.de` would still be one).
  */
-export const MICROSOFT_CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
+const MICROSOFT_CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
 
 /** Whether a login's provider vouches for the domain of its address, not just the address. */
 export const vouchesForDomain = (identity: { provider: string; subject: string }) =>
@@ -81,7 +81,7 @@ export const vouchesForDomain = (identity: { provider: string; subject: string }
  * it ({@link vouchesForDomain}) with an address there. Accounts without logins (from before
  * logins existed, dev login) keep counting.
  */
-export async function domainVerified(db: Executor, user: UserRow): Promise<boolean> {
+async function domainVerified(db: Executor, user: UserRow): Promise<boolean> {
   const logins = await db
     .select({
       provider: userIdentities.provider,

@@ -26,7 +26,7 @@ const DELETE_BATCH = 1000;
 /** When the original file was last written, kept on an object copied over (`modifiedAt`). */
 const MTIME_HEADER = 'x-amz-meta-mtime';
 
-export interface PutOptions {
+interface PutOptions {
   /** Kept as the blob's `modifiedAt` instead of the time of the write (a moved file). */
   modifiedAt?: Date;
 }

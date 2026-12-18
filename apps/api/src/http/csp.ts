@@ -5,7 +5,7 @@ import { API_PREFIX } from '@slider/shared';
  * send what the policy would have blocked to {@link CSP_REPORT_PATH}, which logs it. Switch to
  * `true` once the server log stays quiet in real use.
  */
-export const ENFORCE_CSP = false;
+const ENFORCE_CSP = false;
 
 export const CSP_REPORT_PATH = `${API_PREFIX}/csp-report`;
 /** The `report-to` group, named in `Reporting-Endpoints`. */
@@ -62,7 +62,7 @@ export function contentSecurityPolicy(connect: readonly string[] = []): string {
   );
 }
 
-export const CONTENT_SECURITY_POLICY = contentSecurityPolicy();
+const CONTENT_SECURITY_POLICY = contentSecurityPolicy();
 
 /** The origins a LiveKit address (`wss://call.firma.de`) needs in `connect-src`. */
 export function sfuOrigins(url: string | null | undefined): string[] {

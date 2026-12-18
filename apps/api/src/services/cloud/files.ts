@@ -104,7 +104,7 @@ export function mimeOf(name: string, given?: string | null): string {
 const placeKey = (place: Place) =>
   `cloud:${place.workspaceId}:${place.parentId ?? place.areaId ?? place.ownerId ?? ''}`;
 
-export interface UploadSource {
+interface UploadSource {
   /** The bytes as they come in. */
   data: AsyncIterable<Uint8Array>;
   /** What the sender said it sends; `null` when it did not say. */
@@ -117,7 +117,7 @@ export interface UploadSource {
   held?: { key: string; sha256: string };
 }
 
-export interface UploadInput {
+interface UploadInput {
   name: string;
   parentId?: string;
   areaId?: string;
@@ -392,7 +392,7 @@ async function storeComing(
 
 // ── Versions ────────────────────────────────────────────────────────────────
 
-export async function toVersionDtos(
+async function toVersionDtos(
   deps: Pick<CloudDeps, 'db'>,
   node: Pick<CloudNodeRow, 'currentVersionId'>,
   rows: readonly CloudVersionRow[],
@@ -601,10 +601,7 @@ type FileDeps = Pick<CloudDeps, 'db' | 'storage' | 'clock' | 'log'>;
  * ones before that pointed at earlier steps go, and one with the very same bytes (the upload a
  * presentation was made of). Answers that version – `null` where the file is no presentation's.
  */
-export async function followDeckFile(
-  deps: FileDeps,
-  nodeId: string,
-): Promise<CloudVersionRow | null> {
+async function followDeckFile(deps: FileDeps, nodeId: string): Promise<CloudVersionRow | null> {
   const [found] = await deps.db
     .select({ key: revisions.fileKey, node: cloudNodes })
     .from(decks)

@@ -1,6 +1,5 @@
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { runPdfTask } from './pdf-jobs';
 
 /**
  * Width of the full slide image and of its thumbnail, in pixels (BER-94). The thumbnail serves
@@ -75,35 +74,4 @@ export class PageCountMismatch extends Error {
     super(`PDF has ${pages} pages, expected ${expected}`);
     this.name = 'PageCountMismatch';
   }
-}
-
-/**
- * Renders every page of a PDF to WebP images, in page order, and hands each page to `onPage`
- * before the next one is drawn – so only one page's images are in memory at a time, however
- * long the deck. With `expectedPages`, a PDF with another page count is refused with
- * {@link PageCountMismatch} before any page is drawn. Resolves to the number of pages. Drawn in
- * a worker thread with a deadline (`pdf-jobs.ts`): a PDF that takes too long ends in
- * `PdfTimedOut`.
- */
-export function rasterizePdf(
-  pdf: Uint8Array,
-  onPage: (page: PageImages, index: number) => Promise<void>,
-  {
-    expectedPages,
-    picture,
-    interactive,
-    background,
-  }: {
-    expectedPages?: number;
-    picture?: PagePicture;
-    /** Someone waits for it on screen: drawn in a line of its own, not after imports. */
-    interactive?: boolean;
-    /** Nobody waits for it (a re-render, a sync): drawn after the imports. */
-    background?: boolean;
-  } = {},
-): Promise<number> {
-  return runPdfTask({ kind: 'pages', bytes: pdf, expectedPages, picture }, onPage, {
-    interactive,
-    background,
-  });
 }

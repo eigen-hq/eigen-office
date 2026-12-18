@@ -2,5 +2,4 @@
 export { LoginErrorBanner } from './components/LoginBits';
 export { LoginOptions } from './components/LoginOptions';
 export { useAccount } from './hooks/useAccount';
-export { isSignedOutError } from './lib/gate';
 export { isLoginError, providerLoginUrl } from './lib/return-to';

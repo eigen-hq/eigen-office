@@ -47,7 +47,7 @@ import {
 } from '../services/documents';
 
 /** What a document's stream sends its events as. */
-export const DOCUMENT_EVENT = 'document';
+const DOCUMENT_EVENT = 'document';
 const HEARTBEAT_MS = 15_000;
 const ACCESS_CHECK_MS = 30_000;
 

@@ -180,7 +180,7 @@ export interface MailServers {
 }
 
 /** On a folder's first read: this many of its latest mails. */
-export const FIRST_READ = 30;
+const FIRST_READ = 30;
 /** At most this many mails per round, all folders together – the rest comes the next round. */
 const PER_ROUND = 100;
 const TIMEOUT_MS = 20_000;
@@ -198,13 +198,13 @@ const WATCHED = new Set(['inbox', 'spam']);
 /** Mails whose header fields one FETCH asks for (`headers`). */
 const HEADERS_PER_FETCH = 400;
 /** Without CONDSTORE: the read state of this many latest mails, each round. */
-export const FLAGS_WINDOW = 300;
+const FLAGS_WINDOW = 300;
 /** What one ask for older mails reads at most (`older`) – the rest the next ask. */
 const OLDER_BYTES = 50 * 1024 * 1024;
 const OLDER_MS = 60 * 1000;
 
 /** A server named for a mailbox that is no public one – the network inside, the cloud's metadata. */
-export class MailHostBlocked extends Error {}
+class MailHostBlocked extends Error {}
 
 /**
  * Where a mailbox's server is reached: the address its name resolves to, only when every one of
@@ -299,7 +299,7 @@ const MICROSOFT_HOST = /(^|\.)(office365\.com|outlook\.com)$/i;
  * username or an address inside – and without IMAP's tag or the trace Microsoft appends
  * (`[BE1P…COM 2026-…]`).
  */
-export function serverWords(text: unknown, login?: Pick<MailLogin, 'username' | 'password'>) {
+function serverWords(text: unknown, login?: Pick<MailLogin, 'username' | 'password'>) {
   if (typeof text !== 'string') return undefined;
   // eslint-disable-next-line no-control-regex
   let words = text.replace(/[\x00-\x1f\x7f]+/g, ' ');
@@ -507,7 +507,7 @@ interface EnvelopeAddress {
 }
 
 /** What the server says of a mail without handing it over (IMAP's envelope). */
-export interface MailEnvelope {
+interface MailEnvelope {
   date?: Date | string;
   subject?: string;
   messageId?: string;
@@ -559,7 +559,7 @@ export interface Round {
 }
 
 /** A folder as the server lists it (imapflow's `list()`). */
-export interface ListedFolder {
+interface ListedFolder {
   path: string;
   delimiter?: string;
   flags: Set<string>;
@@ -611,7 +611,7 @@ const ROLE_BY_NAME: Record<string, MailFolderRole | null> = {
  * own – all but the shared namespaces' (`skip`, prefixes ending in the delimiter), which other
  * mailboxes are read from.
  */
-export interface FolderScope {
+interface FolderScope {
   root?: string;
   skip?: readonly string[];
 }

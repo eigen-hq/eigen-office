@@ -8,7 +8,7 @@ import { vi, type Mock } from 'vitest';
  * would otherwise pass for the wrong reason.
  */
 
-export interface StorageStub {
+interface StorageStub {
   /** What is stored, by key. */
   values: Map<string, string>;
   getItem: Mock<(key: string) => string | null>;

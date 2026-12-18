@@ -21,7 +21,7 @@ export interface Reminder {
   when: string;
 }
 
-export const reminderTime = (deadline: Date, { months = 0, days = 0 }: Reminder) =>
+const reminderTime = (deadline: Date, { months = 0, days = 0 }: Reminder) =>
   new Date(addMonths(deadline, -months).getTime() - days * DAY_MS);
 
 export const formatDate = (date: Date) =>

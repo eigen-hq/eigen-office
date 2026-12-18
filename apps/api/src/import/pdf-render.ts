@@ -20,8 +20,6 @@ import {
   PAGE_PATH,
   PageCountMismatch,
   STANDARD_FONTS,
-  LAYER_IMAGE_WIDTH,
-  type LayerImages,
   type PageImages,
   type PagePicture,
 } from './pdf-pages';
@@ -76,7 +74,7 @@ const open = (bytes: Uint8Array) =>
   });
 
 /** Told the page count as soon as the PDF is open – the worker's deadline grows with it. */
-export type OnPdfOpened = (pages: number) => void;
+type OnPdfOpened = (pages: number) => void;
 
 /** A PDF as the import reads a PowerPoint: its pages as slides with their boxes. */
 export async function readPdfDeck(
@@ -283,68 +281,6 @@ async function encodePage(
   return { image: new Uint8Array(image), thumbnail: new Uint8Array(preview) };
 }
 
-/** Less opaque than this (of 255) is see-through in a matted drawing: the page edge's noise. */
-const MIN_OPACITY = 8;
-
-/** Pixels around what was drawn, kept with it: the edges' soft pixels stay whole. */
-const CUTOUT_MARGIN = 2;
-
-/** Where `alpha` is not zero, widened by {@link CUTOUT_MARGIN}; `null` when nowhere. */
-function coveredBox(alphas: readonly Uint8Array[], width: number, height: number) {
-  let left = width;
-  let top = height;
-  let right = -1;
-  let bottom = -1;
-  for (const alpha of alphas) {
-    for (let y = 0; y < height; y++) {
-      const row = y * width;
-      for (let x = 0; x < width; x++) {
-        if ((alpha[row + x] as number) === 0) continue;
-        if (x < left) left = x;
-        if (x > right) right = x;
-        if (y < top) top = y;
-        if (y > bottom) bottom = y;
-      }
-    }
-  }
-  if (right < 0) return null;
-  left = Math.max(0, left - CUTOUT_MARGIN);
-  top = Math.max(0, top - CUTOUT_MARGIN);
-  right = Math.min(width - 1, right + CUTOUT_MARGIN);
-  bottom = Math.min(height - 1, bottom + CUTOUT_MARGIN);
-  return { left, top, w: right - left + 1, h: bottom - top + 1 };
-}
-
-/**
- * A page drawn on `ground` (where the page leaves the canvas bare – a rounded-off last row),
- * `width` px wide, as its pixels.
- */
-async function drawRgba(
-  document: Awaited<ReturnType<typeof open>['promise']>,
-  number: number,
-  width = PAGE_IMAGE_WIDTH,
-  ground = '#ffffff',
-): Promise<Drawn> {
-  const page = await document.getPage(number);
-  const viewport = page.getViewport({ scale: 1 });
-  const scaled = page.getViewport({ scale: width / viewport.width });
-  const height = Math.round(scaled.height);
-  if (!Number.isFinite(height) || height < 1 || height > MAX_PAGE_HEIGHT) {
-    throw new Error(`PDF page ${number} is too tall to draw (${height} px)`);
-  }
-  const canvas = createCanvas(width, height);
-  const context = canvas.getContext('2d');
-  context.fillStyle = ground;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({
-    canvas: canvas as unknown as RenderParameters['canvas'],
-    canvasContext: context as unknown as RenderParameters['canvasContext'],
-    viewport: scaled,
-  }).promise;
-  page.cleanup();
-  return { canvas, rgba: smoothGradients(context, canvas.width, height), height };
-}
-
 /**
  * Gradients drawn as bands (an Impress PDF), smoothed over in a drawn page (`deband.ts`); its
  * pixels after.
@@ -358,94 +294,4 @@ function smoothGradients(
   deband(image.data, width, height);
   context.putImageData(image, 0, 0);
   return image.data;
-}
-
-interface Drawn {
-  canvas: Canvas;
-  rgba: Uint8ClampedArray;
-  height: number;
-}
-
-/**
- * What the same drawing on a white and on a black page shows alone: see-through where the page
- * showed – where the two differ –, its colours as drawn; PNG cut to the part it covers (0–1 of
- * the page), `null` when it covers nothing.
- */
-async function matted(
-  onWhite: Drawn,
-  onBlack: Drawn,
-): Promise<{ image: Uint8Array; box: { x: number; y: number; w: number; h: number } } | null> {
-  const w = onWhite.canvas.width;
-  const h = onWhite.height;
-  const alpha = new Uint8Array(w * h);
-  for (let i = 0; i < alpha.length; i++) {
-    let through = 0;
-    for (let c = 0; c < 3; c++) {
-      const d = (onWhite.rgba[i * 4 + c] as number) - (onBlack.rgba[i * 4 + c] as number);
-      if (d > through) through = d;
-    }
-    // The page's own edges differ by a shade on white and black: not drawn there.
-    alpha[i] = through > 255 - MIN_OPACITY ? 0 : 255 - through;
-  }
-  const part = coveredBox([alpha], w, h);
-  if (!part) return null;
-  const out = createCanvas(part.w, part.h);
-  const context = out.getContext('2d');
-  const image = context.createImageData(part.w, part.h);
-  for (let y = 0; y < part.h; y++) {
-    for (let x = 0; x < part.w; x++) {
-      const from = (part.top + y) * w + part.left + x;
-      const to = (y * part.w + x) * 4;
-      const a = alpha[from] as number;
-      if (a === 0) continue;
-      // On black, a pixel is its colour times its opacity.
-      for (let c = 0; c < 3; c++) {
-        image.data[to + c] = Math.min(
-          255,
-          Math.round(((onBlack.rgba[from * 4 + c] as number) * 255) / a),
-        );
-      }
-      image.data[to + 3] = a;
-    }
-  }
-  context.putImageData(image, 0, 0);
-  return {
-    image: new Uint8Array(await out.encode('png')),
-    box: { x: part.left / w, y: part.top / h, w: part.w / w, h: part.h / h },
-  };
-}
-
-/**
- * A slide taken apart from its PDF (`OdpDocument.toLayerBytes`), `width` wide: with `background`,
- * the first page – the slide without its elements – as a JPEG; then each pair of pages – an
- * element alone on white and on black – as that element alone ({@link matted}).
- */
-export async function drawLayerPages(
-  pdf: Uint8Array,
-  background = true,
-  width = LAYER_IMAGE_WIDTH,
-): Promise<LayerImages> {
-  const loading = open(pdf);
-  try {
-    const document = await loading.promise;
-    const first = background ? 1 : 0;
-    if ((document.numPages - first) % 2 !== 0) {
-      throw new PageCountMismatch(document.numPages, first);
-    }
-    const ground = background
-      ? new Uint8Array(
-          await (await drawRgba(document, 1, width)).canvas.encode('jpeg', JPEG_QUALITY),
-        )
-      : null;
-    const layers: LayerImages['layers'] = [];
-    for (let number = first + 1; number < document.numPages; number += 2) {
-      const onWhite = await drawRgba(document, number, width);
-      // On a black canvas too: a bare edge shows through, like the page.
-      const onBlack = await drawRgba(document, number + 1, width, '#000000');
-      layers.push((await matted(onWhite, onBlack)) ?? { image: null, box: null });
-    }
-    return { background: ground, layers };
-  } finally {
-    await loading.destroy();
-  }
 }

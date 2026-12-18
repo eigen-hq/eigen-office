@@ -64,7 +64,7 @@ const RIGHTS_MS = 30_000;
 /** Looked at whether the file changed elsewhere without an event (an upload). */
 const WATCH_MS = 10_000;
 /** The largest update taken (a drawing's strokes are long lines). */
-export const MAX_PAGE_UPDATE_BYTES = 8 * 1024 ** 2;
+const MAX_PAGE_UPDATE_BYTES = 8 * 1024 ** 2;
 
 /** Why an update changed the page: a person typing, or the file read into it. */
 interface Typed {

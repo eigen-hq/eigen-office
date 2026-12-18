@@ -129,7 +129,7 @@ export async function keepCall(deps: AppDeps, call: KeptCall): Promise<void> {
  * What the agent remembers of a call with it – its chat entry's text, read as its own turn in
  * later runs: not shown, the entry shows the call.
  */
-export function memoryOf(startedAt: Date, endedAt: Date, lines: readonly CallRecordLine[]) {
+function memoryOf(startedAt: Date, endedAt: Date, lines: readonly CallRecordLine[]) {
   const day = startedAt.toLocaleDateString('de-DE');
   const time = startedAt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   let talk = lines.map((line) => `${line.userId ? line.name : 'Ich'}: ${line.text}`).join('\n');
@@ -141,7 +141,7 @@ const minutesOf = (startedAt: Date, endedAt: Date) =>
   Math.max(1, Math.round((endedAt.getTime() - startedAt.getTime()) / 60_000));
 
 /** Writes the call's notes in the background – once at a time per call. */
-export function writeNotesLater(deps: AppDeps, callId: string): void {
+function writeNotesLater(deps: AppDeps, callId: string): void {
   if (writing.has(callId)) return;
   writing.add(callId);
   runInBackground(deps, async () => {

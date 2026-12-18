@@ -35,7 +35,7 @@ export interface OidcTokens {
 }
 
 /** What a refresh gave: the ID token's claims when it sent one, and the access token. */
-export interface RefreshedTokens {
+interface RefreshedTokens {
   claims: IdTokenClaims | null;
   idToken: string | null;
   refreshToken: string;

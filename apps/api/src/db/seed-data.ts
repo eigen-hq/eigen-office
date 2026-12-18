@@ -13,15 +13,15 @@ import type {
  * Times are relative to "now" so the overview always reads "vor 5 Min." etc.
  */
 
-export const MINUTE = 60_000;
-export const HOUR = 60 * MINUTE;
-export const DAY = 24 * HOUR;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 // ── People ──────────────────────────────────────────────────────────────────
 
 export type PersonKey = 'robert' | 'lena' | 'max' | 'anna';
 
-export interface PersonSeed {
+interface PersonSeed {
   name: string;
   email: string;
   color: AccentColor;
@@ -104,7 +104,7 @@ export const SLIDE_TEMPLATES: Record<SlideImage, SlideTemplate> = {
 };
 
 /** `count` slides cycling through the four images, starting with `first`. */
-export function cycleSlides(count: number, first: SlideImage): SlideImage[] {
+function cycleSlides(count: number, first: SlideImage): SlideImage[] {
   return Array.from({ length: count }, (_, i) => (((first - 1 + i) % 4) + 1) as SlideImage);
 }
 

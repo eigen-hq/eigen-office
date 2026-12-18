@@ -25,7 +25,7 @@ export interface S3Request {
   body?: Uint8Array;
 }
 
-export class S3Error extends Error {
+class S3Error extends Error {
   constructor(
     readonly status: number,
     readonly code: string | null,
@@ -121,7 +121,7 @@ export class S3Client {
   }
 }
 
-export interface SignInput {
+interface SignInput {
   method: string;
   host: string;
   /** Already URI-encoded, as sent. */
@@ -181,7 +181,7 @@ export function signV4(input: SignInput): Record<string, string> {
 }
 
 /** RFC 3986 unreserved characters stay, everything else is percent-encoded (S3's rule). */
-export function encodeSegment(value: string): string {
+function encodeSegment(value: string): string {
   return encodeURIComponent(value).replace(
     /[!'()*]/g,
     (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,

@@ -44,7 +44,7 @@ import { folderStats, isFileRow, live, siblingsIn } from './tree';
  * to change, until it expires or is taken back. Whoever may edit something may share it.
  */
 
-export const shareUrl = (deps: Pick<CloudDeps, 'config'>, token: string) =>
+const shareUrl = (deps: Pick<CloudDeps, 'config'>, token: string) =>
   `${deps.config.webOrigin}/s/${token}`;
 
 export async function toShareDtos(

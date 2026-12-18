@@ -14,7 +14,7 @@ import { S3Client, type S3Config } from './s3-client';
  * `blobs/` and `media/`, with the folders behind it until their files are copied over
  * (`MovingBlobStorage`).
  */
-export interface BlobStores {
+interface BlobStores {
   storage: BlobStorage;
   media: BlobStorage;
   /** After the start, in the background: copies the folders into the bucket, sweeps old parts. */

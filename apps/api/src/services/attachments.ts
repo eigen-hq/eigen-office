@@ -143,7 +143,7 @@ export const pagesPrefix = (key: string) => `${key}.pages/`;
  * A file's blobs: its bytes, a video's digest beside them (`video-digest.ts`) and a document's
  * pages as drawn for its preview (`attachment-pages.ts`).
  */
-export const attachmentBlobs = (keys: readonly string[]): BlobDeletion[] => [
+const attachmentBlobs = (keys: readonly string[]): BlobDeletion[] => [
   ...storageBlobs(keys.flatMap((key) => [key, key + VIDEO_DIGEST_SUFFIX])),
   ...keys.map((key) => ({ store: 'storage' as const, key: pagesPrefix(key), prefix: true })),
 ];
@@ -573,7 +573,7 @@ async function referenceBlocks(
 }
 
 /** The names of the files put on a message, for a line of text (`„a.pdf“, „b.png“`). */
-export const attachmentNames = (list: readonly Pick<Attachment, 'name'>[]) =>
+const attachmentNames = (list: readonly Pick<Attachment, 'name'>[]) =>
   list.map((one) => `„${one.name}“`).join(', ');
 
 /** Words as a line tells them, with the files put on them named after („[Dateien: „a.pdf“]“). */

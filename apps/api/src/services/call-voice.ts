@@ -12,7 +12,7 @@ import { PRODUCT_NAME } from '@slider/shared';
  */
 
 /** Mistral's small model: first words ~0.2 s after the question (measured 2026-11-20). */
-export const CALL_VOICE_MODEL = 'mistral-small-latest';
+const CALL_VOICE_MODEL = 'mistral-small-latest';
 /** Two spoken sentences, and an order's text beside them. */
 const MAX_TOKENS = 400;
 /** What it remembers of the call's talk with it (questions and answers). */

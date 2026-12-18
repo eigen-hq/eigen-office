@@ -68,8 +68,8 @@ import {
  * the calendar checked to be the caller's before the provider is asked.
  */
 
-export const calendarNotFound = () => notFound('Diesen Kalender gibt es nicht (mehr).');
-export const eventNotFound = () => notFound('Diesen Termin gibt es nicht (mehr).');
+const calendarNotFound = () => notFound('Diesen Kalender gibt es nicht (mehr).');
+const eventNotFound = () => notFound('Diesen Termin gibt es nicht (mehr).');
 const READ_ONLY = 'In diesem Kalender darfst du nur ansehen, nichts ändern.';
 
 /** As many events as one look holds – a year of a busy team, not an archive. */

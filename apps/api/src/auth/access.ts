@@ -9,12 +9,12 @@ import { deckPermissions, membership, workspaceBlocked } from '../services/works
  * `view` ⊂ `comment` ⊂ `edit` (the slides, by hand and with the AI: members on every deck they may
  * open, a template only who manages it) ⊂ `own` (= manage: rename, delete, share, new versions).
  */
-export type DeckRight = 'view' | 'comment' | 'edit' | 'own';
+type DeckRight = 'view' | 'comment' | 'edit' | 'own';
 
-export const VIEWER_COMMENT_MESSAGE =
+const VIEWER_COMMENT_MESSAGE =
   'Als Betrachter kannst du nur ansehen. Zum Kommentieren braucht es eine andere Rolle im Workspace.';
 
-export const deckNotFound = () => notFound('Diese Präsentation gibt es nicht (mehr).');
+const deckNotFound = () => notFound('Diese Präsentation gibt es nicht (mehr).');
 
 /**
  * Whether a deck restricted to selected accounts (`decks.restricted_at`) lets `userId` in: its
@@ -36,7 +36,7 @@ async function passesRestriction(
 }
 
 /** What a deck access check reads. */
-export interface DeckAccessDeps {
+interface DeckAccessDeps {
   db: Executor;
 }
 

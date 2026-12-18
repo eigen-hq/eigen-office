@@ -230,7 +230,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
  * one as Impress's default does: the language's short date, the time with seconds. `null`
  * where the style holds what is not read here.
  */
-export function formatWhen(
+function formatWhen(
   now: Date,
   given: XmlNode | undefined,
   kind: 'date' | 'time',

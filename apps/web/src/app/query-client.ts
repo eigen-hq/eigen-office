@@ -18,7 +18,7 @@ import { currentPath, routes } from '@/lib/routes';
  * Only for `unauthorized`, and only while `me` says signed in – signed-out pages
  * (login, setup, join) and the deck page handle their own 401s.
  */
-export function signedOutHandler(
+function signedOutHandler(
   getClient: () => QueryClient,
   redirect: (path: string) => void = (path) => window.location.assign(path),
 ) {
@@ -47,7 +47,7 @@ export function signedOutHandler(
  *
  * A query with a `persister` of its own would go without this – none has one.
  */
-export const keepNewerData: QueryPersister<unknown, QueryKey> = async (queryFn, context, query) => {
+const keepNewerData: QueryPersister<unknown, QueryKey> = async (queryFn, context, query) => {
   const data = await queryFn(context);
   // Read after the answer came: an edit's answer may have been stored meanwhile.
   const held = query.state.data;

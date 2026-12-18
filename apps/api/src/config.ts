@@ -276,7 +276,7 @@ export interface AuthConfig {
   managed?: ManagedAccountsConfig | null;
 }
 
-export interface ManagedAccountsConfig {
+interface ManagedAccountsConfig {
   /** `OIDC_ADMIN_GROUP`: members of this group (`groups` claim) are instance and workspace admins. */
   adminGroup: string;
   /** `SCIM_TOKEN`: the bearer token the provider sends to `/api/scim/v2`; `null`: SCIM is off. */
@@ -309,7 +309,7 @@ export interface OidcConfig {
   authorizeOnIssuerHost?: boolean;
 }
 
-export const GOOGLE_ISSUER = 'https://accounts.google.com';
+const GOOGLE_ISSUER = 'https://accounts.google.com';
 
 function aiGatewayFrom(parsed: {
   AI_GATEWAY_OPENAI_URL?: string;
@@ -336,7 +336,7 @@ function aiGatewayFrom(parsed: {
 }
 
 /** `SMTP_URL` with `SMTP_USER`/`SMTP_PASSWORD` as its login, percent-encoded (`@` in an address). */
-export function smtpUrlWithLogin(url: string, user?: string, password?: string): string {
+function smtpUrlWithLogin(url: string, user?: string, password?: string): string {
   if (!user || !password) return url;
   const withLogin = new URL(url);
   withLogin.username = encodeURIComponent(user);
@@ -366,9 +366,9 @@ const DEV_SECRET = 'slider-dev-secret-do-not-use-in-production';
 const DEFAULT_DATA_DIR = fileURLToPath(new URL('../.data', import.meta.url));
 /** `.env` lives in the repo root, so relative paths in it are meant from there – not from `apps/api`. */
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
-export const MICROSOFT_CALLBACK_PATH = '/api/auth/microsoft/callback';
-export const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
-export const GOOGLE_CALLBACK_PATH = '/api/auth/google/callback';
+const MICROSOFT_CALLBACK_PATH = '/api/auth/microsoft/callback';
+const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
+const GOOGLE_CALLBACK_PATH = '/api/auth/google/callback';
 /** Company login of a workspace (BER-162): one redirect URI for all of them. */
 export const SSO_CALLBACK_PATH = '/api/auth/sso/callback';
 const booleanEnv = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
@@ -496,7 +496,7 @@ const envSchema = z.object({
  * https://, or plain http on this machine (localhost, 127.0.0.1, ::1) – the addresses where
  * browsers keep `Secure` cookies.
  */
-export function isSecureOrigin(origin: string): boolean {
+function isSecureOrigin(origin: string): boolean {
   const url = new URL(origin);
   if (url.protocol === 'https:') return true;
   const host = url.hostname;
@@ -510,7 +510,7 @@ export function isSecureOrigin(origin: string): boolean {
 }
 
 /** What the server needs before the database is open: data folder, secret, database. */
-export type BootConfig = Pick<Config, 'env' | 'dataDir' | 'secret' | 'hosting'>;
+type BootConfig = Pick<Config, 'env' | 'dataDir' | 'secret' | 'hosting'>;
 
 /**
  * The boot part of the config, without the cross-field checks of logins, mail and sign-up: one
@@ -770,7 +770,7 @@ function expandHome(dir: string): string {
  * A platform cell without a mail server (`needs.optional: [mail]` in cell.yaml) fills each of its
  * values empty, so its SMTP_URL is `smtp://:` and its MAIL_FROM `Eigen Office <>`: no mail then.
  */
-export function stripEmpty(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+function stripEmpty(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const set = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
   if (set.SMTP_URL && /^smtps?:\/\/:?\d*\/?$/.test(set.SMTP_URL)) {
     delete set.SMTP_URL;
@@ -899,7 +899,7 @@ function loadHostingConfig(env: NodeJS.ProcessEnv, nodeEnv: Config['env']): Host
 }
 
 /** `CALL_ICE_SERVERS`: a JSON list of STUN/TURN servers (`RTCIceServer`), checked loosely. */
-export function parseIceServers(raw: string | undefined): CallIceServer[] {
+function parseIceServers(raw: string | undefined): CallIceServer[] {
   if (!raw?.trim()) return [];
   const parsed: unknown = JSON.parse(raw);
   if (!Array.isArray(parsed)) throw new Error('CALL_ICE_SERVERS muss eine JSON-Liste sein.');

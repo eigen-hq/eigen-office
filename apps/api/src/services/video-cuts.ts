@@ -69,7 +69,7 @@ export async function suggestVideoCuts(
 }
 
 /** The silences: before the first word, between words (or pieces), after the last. */
-export function pauses(
+function pauses(
   heard: Pick<TimedTranscript, 'segments' | 'words'>,
   duration: number,
 ): SuggestedVideoCut[] {
@@ -127,10 +127,7 @@ async function slips(
 }
 
 /** The AI's answer (`{"cut":[{"id","why"}]}`) as cuts over the pieces it names. */
-export function slipsFrom(
-  answer: string,
-  segments: TimedTranscript['segments'],
-): SuggestedVideoCut[] {
+function slipsFrom(answer: string, segments: TimedTranscript['segments']): SuggestedVideoCut[] {
   const json = /\{[\s\S]*\}/.exec(answer)?.[0];
   if (!json) return [];
   let parsed: unknown;

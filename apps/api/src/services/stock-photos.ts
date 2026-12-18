@@ -75,8 +75,7 @@ const toRecord = (photo: UnsplashPhoto): StockPhotoRecord => ({
 });
 
 /** The photo as the browser and the API's answers see it: without Unsplash's tracking address. */
-export const toStockPhoto = ({ downloadLocation: _, ...photo }: StockPhotoRecord): StockPhoto =>
-  photo;
+const toStockPhoto = ({ downloadLocation: _, ...photo }: StockPhotoRecord): StockPhoto => photo;
 
 class StockUnavailable extends ApiError {
   constructor(message = 'Die Fotosuche ist gerade nicht erreichbar. Bitte gleich nochmal.') {
@@ -85,7 +84,7 @@ class StockUnavailable extends ApiError {
 }
 
 /** The service refused the key: the integration needs a new one. */
-export class StockKeyRefused extends StockUnavailable {
+class StockKeyRefused extends StockUnavailable {
   constructor(readonly provider: PhotoProvider) {
     super(
       `${PROVIDER_LABELS[provider]} hat den API-Key abgelehnt – vielleicht gelöscht oder falsch kopiert.`,
@@ -113,7 +112,7 @@ async function fetchPicture(url: string, host: string, fetchImpl: typeof fetch =
   });
 }
 
-export class UnsplashSource implements StockPhotoSource {
+class UnsplashSource implements StockPhotoSource {
   constructor(
     private readonly accessKey: string,
     private readonly fetchImpl: typeof fetch = fetch,
@@ -212,7 +211,7 @@ const pexelsRecord = (photo: PexelsPhoto): StockPhotoRecord => ({
 });
 
 /** Pexels (pexels.com/api): a key per account, 200 requests an hour unless raised. */
-export class PexelsSource implements StockPhotoSource {
+class PexelsSource implements StockPhotoSource {
   constructor(
     private readonly apiKey: string,
     private readonly fetchImpl: typeof fetch = fetch,
@@ -279,7 +278,7 @@ export class PexelsSource implements StockPhotoSource {
 }
 
 /** A service for a key of the integrations – reached like the AI's (`deps.aiFetch` in tests). */
-export function photoSourceFor(
+function photoSourceFor(
   deps: Pick<AppDeps, 'aiFetch'>,
   provider: PhotoProvider,
   apiKey: string,
@@ -308,7 +307,7 @@ export async function checkPhotoKey(
 }
 
 /** The photo service a workspace searches with, and the key it runs on (to mark it refused). */
-export interface PhotoSource {
+interface PhotoSource {
   source: StockPhotoSource;
   provider: PhotoProvider;
   /** `null`: a test's fake. */

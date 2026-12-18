@@ -27,10 +27,10 @@ import { requireRole } from './workspaces/roles';
  * domain in the blob store: found for {@link LOGO_FOUND_DAYS}, none for {@link LOGO_MISSING_DAYS}.
  */
 
-export const LOGO_FOUND_DAYS = 7;
-export const LOGO_MISSING_DAYS = 1;
+const LOGO_FOUND_DAYS = 7;
+const LOGO_MISSING_DAYS = 1;
 /** The picture's side: sharp in a 32px avatar on a 3× screen. */
-export const LOGO_PX = 128;
+const LOGO_PX = 128;
 /** A site icon smaller than this looks worse than the pattern it replaces. */
 const MIN_ICON_PX = 32;
 /** BIMI asks for at most 32 KB; some are larger. */
@@ -56,7 +56,7 @@ const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}
  * The firm's domain a logo is looked up for (`mail.acme.com` → `acme.com`), or `null`: not a
  * domain, an address, or a mail provider's.
  */
-export function logoDomain(input: string): string | null {
+function logoDomain(input: string): string | null {
   const raw = input.trim().toLowerCase().replace(/\.$/, '');
   if (!raw || raw.length > 253 || !/^[\p{L}\p{N}.-]+$/u.test(raw)) return null;
   let host: string;
@@ -122,7 +122,7 @@ const STAMP = 8;
  * marks nothing; asked for, it is looked up anew after {@link LOGO_FOUND_DAYS} – so a firm still
  * written with is never this old.
  */
-export const LOGO_KEEP_DAYS = 30;
+const LOGO_KEEP_DAYS = 30;
 
 /** Drops the kept pictures (and „none“ answers) looked up more than {@link LOGO_KEEP_DAYS} ago. */
 export async function sweepMailLogos(deps: AppDeps): Promise<void> {
@@ -139,7 +139,7 @@ export async function sweepMailLogos(deps: AppDeps): Promise<void> {
 const running = new Map<string, Promise<Uint8Array | null>>();
 
 /** The picture of a firm's domain (see {@link logoDomain}), kept or looked up once at a time. */
-export async function senderLogo(
+async function senderLogo(
   deps: AppDeps,
   domain: string,
   mayLookUp: () => boolean = () => true,
@@ -328,7 +328,7 @@ export function safeSvg(text: string): string | null {
  * (a touch icon, most BIMI logos), with room around it where its corners are clear, so the round
  * avatar never cuts into it. `null` when it cannot be read or is too small.
  */
-export async function drawLogo(bytes: Uint8Array): Promise<Uint8Array | null> {
+async function drawLogo(bytes: Uint8Array): Promise<Uint8Array | null> {
   let source = bytes;
   if (looksLikeSvg(bytes)) {
     const svg = safeSvg(new TextDecoder().decode(bytes));

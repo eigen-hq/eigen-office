@@ -1,6 +1,5 @@
 import {
   INTEGRATION_KIND_LABELS,
-  INTEGRATION_KINDS,
   PROVIDER_LABELS,
   type InheritedIntegration,
   type IntegrationKey,
@@ -123,9 +122,6 @@ const navOf = (kinds: readonly IntegrationKind[]) =>
     title: INTEGRATION_KIND_LABELS[kind],
     icon: KINDS[kind].icon,
   }));
-
-/** The panel's sections, for the nav at the side – each `integration-<kind>`. */
-export const INTEGRATIONS_NAV = navOf(INTEGRATION_KINDS);
 
 /** The workspace's own first section, before the kinds: what its AI is called. */
 export const AI_NAME_SECTION = {

@@ -17,7 +17,7 @@ import { descendantsOf } from './tree';
 const MAX_ARCHIVE_BYTES = 4 * 1024 ** 3 - 64 * 1024 ** 2;
 const MAX_ARCHIVE_FILES = 20_000;
 
-export const archiveTooLarge = () =>
+const archiveTooLarge = () =>
   new ApiError(
     413,
     'file_too_large',

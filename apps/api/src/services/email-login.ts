@@ -40,7 +40,7 @@ import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
 export const EMAIL_LOGIN_TTL_MS = 15 * 60 * 1000;
 
 /** The login identity of an address whose mailbox just confirmed it. */
-export function emailIdentity(email: string, inviteToken: string | null): IdentityInput {
+function emailIdentity(email: string, inviteToken: string | null): IdentityInput {
   const address = normalizeEmail(email);
   return {
     provider: 'email',
@@ -67,7 +67,7 @@ async function signsInByEmail(deps: Pick<AppDeps, 'db'>, email: string): Promise
  * The code of a link: six digits from the server's secret and the token's hash – nothing more to
  * store, and the hash alone (a database dump) does not give it.
  */
-export function emailLoginCode(secret: string, tokenHash: string): string {
+function emailLoginCode(secret: string, tokenHash: string): string {
   const digest = createHmac('sha256', secret).update(`email-login-code:${tokenHash}`).digest();
   return String(digest.readUInt32BE(0) % 1_000_000).padStart(6, '0');
 }

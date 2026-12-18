@@ -95,7 +95,7 @@ import {
 import { blobKeys } from '../storage/blob-storage';
 
 /** A file's name for `Content-Disposition`: plain ASCII, and the real one for browsers that read it. */
-export const dispositionName = (name: string) =>
+const dispositionName = (name: string) =>
   `filename="${name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 
 /** Runs nothing, loads nothing: whatever someone uploaded stays a picture or text in Slider's origin. */

@@ -36,7 +36,7 @@ export type CloudDeps = Pick<AppDeps, 'db' | 'storage' | 'clock' | 'log' | 'conf
   Partial<Pick<AppDeps, 'background'>>;
 
 /** The largest file one upload may bring, unless the instance says otherwise. */
-export const DEFAULT_CLOUD_MAX_FILE_BYTES = 5 * 1024 ** 3;
+const DEFAULT_CLOUD_MAX_FILE_BYTES = 5 * 1024 ** 3;
 export const cloudMaxFileBytes = (config: AppDeps['config']) =>
   config.cloud?.maxFileBytes ?? DEFAULT_CLOUD_MAX_FILE_BYTES;
 /**
@@ -220,7 +220,7 @@ export async function sharedAccess(
   return result;
 }
 
-export interface NodeAccess {
+interface NodeAccess {
   access: CloudAccess | null;
   /** The folders above it, nearest first. */
   chain: CloudNodeRow[];
@@ -298,7 +298,7 @@ export async function loadNode(
 // ── People ──────────────────────────────────────────────────────────────────
 
 /** Whoever's account is gone: their files and versions stay, without a name. */
-export const GONE_AUTHOR: Author = {
+const GONE_AUTHOR: Author = {
   id: 'deleted',
   name: 'Gelöschtes Konto',
   type: 'deleted',

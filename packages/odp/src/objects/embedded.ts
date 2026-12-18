@@ -24,7 +24,7 @@ const MAX_REPLACEMENTS = 500;
 const RASTER_OR_SVG = /\.(png|jpe?g|gif|webp|svg)$/i;
 
 /** What an object's parts and replacements are read from (`OdpDocument`). */
-export type EmbeddedParts = {
+type EmbeddedParts = {
   /** The XML parts of embedded objects (`Object 1/content.xml`, …), by path. */
   parts: ReadonlyMap<string, XmlPart>;
   /** The formats of `ObjectReplacements/…`, by path ({@link readReplacementFormats}). */

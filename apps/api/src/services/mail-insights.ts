@@ -44,7 +44,7 @@ import { orgDomain } from '@slider/shared';
  */
 
 /** How long the AI's bullets are kept (the retention job drops older rows, reads ignore them). */
-export const MAIL_INSIGHTS_KEEP_DAYS = 14;
+const MAIL_INSIGHTS_KEEP_DAYS = 14;
 /** What the summary call reads of a conversation at most – its latest part. */
 const MAX_SUMMARY_CHARS = 8_000;
 /** One mail alone gets bullets only from this many characters of its own words on. */

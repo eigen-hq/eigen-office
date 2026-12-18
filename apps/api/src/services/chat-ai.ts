@@ -30,7 +30,7 @@ import { answerToolChat, ToolChatError } from './tool-chat';
  */
 
 /** What it is shown of a conversation before the message it answers. */
-export const CHAT_AI_SEES = 30;
+const CHAT_AI_SEES = 30;
 /** At most so many answers of one person at once. */
 const MAX_RUNNING_PER_USER = 3;
 const running = new Map<AbortController, string>();

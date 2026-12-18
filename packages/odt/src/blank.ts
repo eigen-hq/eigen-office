@@ -9,7 +9,7 @@ import { ODT_MIME } from './archive';
  * and offers them under their usual names.
  */
 
-export const NAMESPACES = [
+const NAMESPACES = [
   'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"',
   'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"',
   'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"',

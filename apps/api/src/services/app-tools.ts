@@ -23,7 +23,7 @@ import { PRODUCT_NAME } from '@slider/shared';
  */
 
 /** Why the other apps' tools are not there – each said its own way. */
-export type AppToolsFailure =
+type AppToolsFailure =
   /** No browser sign-in of the person holds tokens (desktop app, signed out, nobody there). */
   | 'not_signed_in'
   /** The provider would not trade the token, or the gateway or the app turned it down. */
@@ -275,7 +275,7 @@ export const callAppTool = (
 ): Promise<AppToolResult> => appToolsReach(deps, userId).call(name, args);
 
 /** The app a gateway tool belongs to: `forgejo_list_issues` → `forgejo` (app names have no `_`). */
-export const appOfTool = (name: string): string => name.split('_', 1)[0] ?? name;
+const appOfTool = (name: string): string => name.split('_', 1)[0] ?? name;
 
 /** The tools by the app they belong to. */
 export function toolsByApp(tools: readonly AppTool[]): Map<string, AppTool[]> {

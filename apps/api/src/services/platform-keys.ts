@@ -16,10 +16,10 @@ import { DEFAULT_ANTHROPIC_MODEL, keyHint } from './ai-providers';
 export const PLATFORM_KEY_PREFIX = 'platform-';
 const PREFIX = PLATFORM_KEY_PREFIX;
 
-export const platformKeyId = (kind: IntegrationKind) => `${PREFIX}${kind}`;
+const platformKeyId = (kind: IntegrationKind) => `${PREFIX}${kind}`;
 
 /** Who set them, as the settings show it. */
-export const PLATFORM_KEY_NAME = 'Plattform';
+const PLATFORM_KEY_NAME = 'Plattform';
 
 type PlatformKey = Pick<
   IntegrationKeyRow,
@@ -28,7 +28,7 @@ type PlatformKey = Pick<
   Partial<Pick<IntegrationKeyRow, 'createModel'>>;
 
 /** The keys the platform's environment gives – none off a platform. */
-export function platformKeys(config: Config): PlatformKey[] {
+function platformKeys(config: Config): PlatformKey[] {
   if (!config.platform) return [];
   const keys: PlatformKey[] = [];
   const gateway = config.aiGateway;

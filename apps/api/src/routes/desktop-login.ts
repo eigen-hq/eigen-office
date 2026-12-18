@@ -41,7 +41,7 @@ interface CodeClaims {
 const sign = (secret: string, payload: string) =>
   createHmac('sha256', `desktop-code:${secret}`).update(payload).digest('base64url');
 
-export function desktopCode(secret: string, claims: CodeClaims): string {
+function desktopCode(secret: string, claims: CodeClaims): string {
   const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
   return `${payload}.${sign(secret, payload)}`;
 }

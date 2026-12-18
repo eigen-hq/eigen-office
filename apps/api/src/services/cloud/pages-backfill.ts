@@ -30,7 +30,7 @@ const DIAGRAM_EXTENSION = 'diagram';
 const MAX_PAGE_BYTES = 4 * 1024 ** 2;
 const FILE_LINK = /\[\[file:([0-9a-f-]{36})\|[^\]\n}]+\][\]}]/g;
 
-export interface PagesBackfillOptions {
+interface PagesBackfillOptions {
   db: Database;
   storage: BlobStorage;
   log: Logger;
@@ -42,7 +42,7 @@ const sameRealm = (a: CloudNodeRow, b: CloudNodeRow) =>
   a.areaId ? a.areaId === b.areaId : !b.areaId && a.ownerId === b.ownerId;
 
 /** The ids of what in this workspace is a page (or drawn on one), by the rules above. */
-export function pagesAmong(
+function pagesAmong(
   rows: readonly CloudNodeRow[],
   linksOf: (page: CloudNodeRow) => Promise<string[]>,
 ): Promise<Set<string>> {

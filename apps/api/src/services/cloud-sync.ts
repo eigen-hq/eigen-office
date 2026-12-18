@@ -61,7 +61,7 @@ class Refused extends Error {
 }
 
 /** The server's session cookie: `__Host-` on https, as its own cookies (auth/cookies.ts). */
-export const sessionCookie = (server: string, token: string) =>
+const sessionCookie = (server: string, token: string) =>
   `${server.startsWith('https://') ? '__Host-' : ''}slider_session=${token}`;
 
 export class CloudSync {

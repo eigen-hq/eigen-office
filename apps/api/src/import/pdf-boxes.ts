@@ -26,7 +26,7 @@ const MAX_BOXES = 60;
  * their text: walking and grouping them would take long (grouping is quadratic), and on a page
  * this busy – a map, a scanned plot – they would not help anyone. Real slides draw a few thousand.
  */
-export const MAX_PAGE_OPERATIONS = 50_000;
+const MAX_PAGE_OPERATIONS = 50_000;
 /** Text runs looked at per page; the rest have no box (grouping them is quadratic too). */
 const MAX_TEXT_RUNS = 5_000;
 /** Pictures, fills and lines each looked at per page, in drawing order. */
@@ -296,58 +296,6 @@ function textBlocks(
     w: w + 2 * TEXT_PAD,
     h: h + 2 * TEXT_PAD,
   }));
-}
-
-/**
- * A later version of a page takes over the ids of the version before, so comments stay on their
- * box: the same text first, else the same kind most overlapping. New boxes get fresh ids.
- */
-export function carryShapeIds(previous: readonly Shape[], next: readonly Shape[]): Shape[] {
-  const kindOf = (shape: Shape) => shape.id.replace(/\d+$/, '');
-  const taken = new Set<string>();
-  const assigned = new Map<Shape, string>();
-  // Same text: the strongest match.
-  for (const shape of next) {
-    if (!shape.text) continue;
-    const match = previous.find((p) => !taken.has(p.id) && p.text === shape.text);
-    if (match) {
-      taken.add(match.id);
-      assigned.set(shape, match.id);
-    }
-  }
-  // Then the same kind where it overlaps most.
-  for (const shape of next) {
-    if (assigned.has(shape)) continue;
-    let best: Shape | null = null;
-    let bestShare = 0.3;
-    for (const p of previous) {
-      if (taken.has(p.id) || kindOf(p) !== kindOf(shape)) continue;
-      const share = overlapShare(p.bbox, shape.bbox);
-      if (share > bestShare) {
-        best = p;
-        bestShare = share;
-      }
-    }
-    if (best) {
-      taken.add(best.id);
-      assigned.set(shape, best.id);
-    }
-  }
-  // Fresh ids above every one in use.
-  const used = new Set([...previous.map((p) => p.id), ...assigned.values()]);
-  const counters = new Map<string, number>();
-  return next.map((shape) => {
-    const carried = assigned.get(shape);
-    if (carried) return { ...shape, id: carried };
-    const kind = kindOf(shape);
-    let n = counters.get(kind) ?? 0;
-    let id: string;
-    do id = `${kind}${++n}`;
-    while (used.has(id));
-    counters.set(kind, n);
-    used.add(id);
-    return { ...shape, id };
-  });
 }
 
 const area = (r: Rect) => Math.max(0, r.w) * Math.max(0, r.h);

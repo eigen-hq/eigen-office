@@ -5,7 +5,7 @@ import type { Clock } from '../clock';
 import { ApiError } from './errors';
 import { FORWARDED_CLIENT } from './hosting';
 
-export interface RateLimitOptions {
+interface RateLimitOptions {
   /** Requests allowed per window and client. */
   limit: number;
   windowMs: number;
@@ -27,7 +27,7 @@ export function clientAddress(c: Context): string {
 }
 
 /** IPv4 as is (also IPv4-mapped IPv6), IPv6 as its /64 prefix (`2001:db8:1:2::/64`). */
-export function addressBucket(address: string): string {
+function addressBucket(address: string): string {
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
   if (mapped && isIPv4(mapped)) return mapped;
   const bare = address.split('%')[0] ?? address;

@@ -37,7 +37,7 @@ export interface DatabaseHandle {
   close(): Promise<void>;
 }
 
-export const isPostgresUrl = (value: string) => /^postgres(ql)?:\/\//i.test(value);
+const isPostgresUrl = (value: string) => /^postgres(ql)?:\/\//i.test(value);
 
 /**
  * Opens and migrates the database:

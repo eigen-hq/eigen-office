@@ -572,7 +572,7 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
  * Shadow, soft edge and glow as graphic properties – each spelt out, also when off: a style the
  * element's derives from may have one. `loext:` ones need the prefix declared (the document does).
  */
-export function effectProperties(effects: ElementEffects): Record<string, string> {
+function effectProperties(effects: ElementEffects): Record<string, string> {
   const { shadow, blur, glow } = effects;
   return {
     'draw:shadow': shadow ? 'visible' : 'hidden',

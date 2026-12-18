@@ -158,7 +158,7 @@ export async function runMcpTool(
 }
 
 /** A tool's error as its answer – what the app or the AI may read of it. */
-export function toolFailure(deps: AppDeps, name: string, error: unknown): McpToolResult {
+function toolFailure(deps: AppDeps, name: string, error: unknown): McpToolResult {
   const message =
     error instanceof ToolError || error instanceof ApiError
       ? error.message

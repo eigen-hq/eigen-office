@@ -205,7 +205,7 @@ const GENERIC_FONT =
  * A list of fonts that ends in a kind of font: the fonts a mail brings are not loaded, and a list
  * of only those fell to the browser's default (Times) – now to the nearest kind of what it names.
  */
-export function withFallbackFont(families: string): string {
+function withFallbackFont(families: string): string {
   if (GENERIC_FONT.test(families)) return families;
   const kind = /mono|courier|consolas|menlo|monaco/i.test(families)
     ? 'monospace'
@@ -370,7 +370,7 @@ export function mailHtmlDocument(body: string, remoteImages: number): string {
 }
 
 /** The picture's format by its first bytes – never by what the server says; `null`: none we show. */
-export function imageType(bytes: Uint8Array): string | null {
+function imageType(bytes: Uint8Array): string | null {
   const ascii = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
   if (bytes[0] === 0x89 && ascii(1, 4) === 'PNG') return 'image/png';
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';

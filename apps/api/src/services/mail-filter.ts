@@ -12,7 +12,7 @@ import { headerFields } from '../mail/dkim';
  */
 
 /** Rspamd's word on a mail: spam or not, and its strongest reasons (symbols, highest first). */
-export interface FilterVerdict {
+interface FilterVerdict {
   spam: boolean;
   symbols: string[];
 }

@@ -48,14 +48,14 @@ export function paragraphText(paragraph: XmlNode): string {
 }
 
 /** A paragraph and where it sits, so it can be cloned or removed with its list item. */
-export interface ParagraphSlot {
+interface ParagraphSlot {
   paragraph: XmlNode;
   parent: XmlNode;
   /** Set when the paragraph is inside a list: its item and the list holding that item. */
   item?: { node: XmlNode; list: XmlNode };
 }
 
-export function paragraphSlots(container: XmlNode): ParagraphSlot[] {
+function paragraphSlots(container: XmlNode): ParagraphSlot[] {
   const slots: ParagraphSlot[] = [];
   const walk = (node: XmlNode, item?: ParagraphSlot['item']) => {
     for (const child of childrenOf(node)) {

@@ -2,7 +2,7 @@ import { loadImage as decode, type Image } from '@napi-rs/canvas';
 import { imageSize } from './any-file';
 
 /** A picture claiming more pixels than this is not decoded (a small file can unpack to GBs). */
-export const MAX_DECODED_PIXELS = 120_000_000;
+const MAX_DECODED_PIXELS = 120_000_000;
 
 /**
  * `loadImage` for bytes that came from outside (an upload, a deck's file, a web address): the

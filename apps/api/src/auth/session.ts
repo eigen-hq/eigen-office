@@ -22,9 +22,9 @@ export const SESSION_COOKIE = 'slider_session';
  * has none). Signing in while signed in keeps the account one was in here; switching swaps a
  * token with the session cookie – no signing out and in for a second account.
  */
-export const ACCOUNTS_COOKIE = 'slider_accounts';
+const ACCOUNTS_COOKIE = 'slider_accounts';
 /** Accounts kept beside the one in use; signing in to one more lets go of the oldest. */
-export const MAX_OTHER_ACCOUNTS = 4;
+const MAX_OTHER_ACCOUNTS = 4;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Sliding expiry, but at most one write per session and day. */
 const RENEW_AFTER_MS = DAY_MS;
@@ -56,7 +56,7 @@ function setSessionCookie(c: Context, deps: AppDeps, token: string): void {
   });
 }
 
-export const accountBlocked = () =>
+const accountBlocked = () =>
   new ApiError(
     403,
     'account_blocked',

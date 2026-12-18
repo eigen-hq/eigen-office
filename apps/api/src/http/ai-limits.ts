@@ -2,7 +2,7 @@ import type { AppDeps } from '../deps';
 import { fixedWindow } from './rate-limit';
 
 /** Text searches per account and minute (BER-175): a search asks once typing pauses. */
-export const SEARCHES_PER_MINUTE = 60;
+const SEARCHES_PER_MINUTE = 60;
 
 const MINUTE_MS = 60_000;
 

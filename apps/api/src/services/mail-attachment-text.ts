@@ -19,11 +19,11 @@ import { runPdfTask } from '../import/pdf-jobs';
  * A file larger than this is not read – its name still tells the AI it is there. What mail itself
  * carries (Gmail 25 MB, Outlook 20 MB): any attachment that came is read.
  */
-export const MAX_ATTACHMENT_READ_BYTES = 25 * 1024 * 1024;
+const MAX_ATTACHMENT_READ_BYTES = 25 * 1024 * 1024;
 /** Characters of one file's text the AI sees, at most. */
 const MAX_FILE_CHARS = 12_000;
 /** Characters of all a conversation's attachments together. */
-export const MAX_ATTACHMENTS_CHARS = 30_000;
+const MAX_ATTACHMENTS_CHARS = 30_000;
 const MAX_ZIP_PARTS = 2000;
 const MAX_UNPACKED = 40 * 1024 * 1024;
 
@@ -31,7 +31,7 @@ const TEXT = new Set(['txt', 'md', 'csv', 'tsv', 'log', 'ics', 'vcf', 'json', 'x
 const OPEN_DOCUMENT = new Set(['odt', 'odp', 'ods']);
 
 /** Whether an attachment is one whose text is read (by its name). */
-export const readableAttachment = (name: string) => {
+const readableAttachment = (name: string) => {
   const extension = extensionOf(name);
   return TEXT.has(extension) || OPEN_DOCUMENT.has(extension) || extension === 'pdf';
 };
@@ -49,7 +49,7 @@ const decoded = (text: string) =>
     .replace(/&amp;/g, '&');
 
 /** The words of an office XML part: a paragraph a line, tabs and breaks as spaces. */
-export function xmlWords(xml: string): string {
+function xmlWords(xml: string): string {
   return decoded(
     xml
       .replace(/<\/(?:w:p|a:p|text:p|text:h)>/g, '\n')

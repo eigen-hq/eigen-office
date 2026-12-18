@@ -69,7 +69,7 @@ const documentNotFound = () => notFound('Dieses Dokument gibt es nicht (mehr).')
 /** The largest text file opened here: it is read whole for every step. */
 const MAX_DOCUMENT_FILE_BYTES = 60 * 1024 ** 2;
 /** Typing by one person within this long is one version of the file. */
-export const DRAFT_WINDOW_MS = 10 * 60_000;
+const DRAFT_WINDOW_MS = 10 * 60_000;
 const EDIT_MEMORY_MS = 24 * 60 * 60_000;
 
 // ── Who has it open ─────────────────────────────────────────────────────────
@@ -385,7 +385,7 @@ class ChangedMeanwhile extends Error {}
 /** The file is no longer the version the steps were made on (`EditOptions.on`). */
 export class FileMovedOn extends Error {}
 
-export interface EditOptions {
+interface EditOptions {
   /** A version of its own (the AI's change): not typed on into, not typing on from. */
   apart?: boolean;
   /**

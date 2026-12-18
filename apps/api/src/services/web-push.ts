@@ -24,7 +24,7 @@ import { badRequest } from '../http/errors';
 type Deps = Pick<AppDeps, 'db' | 'config' | 'clock' | 'log'>;
 
 /** What the service worker shows: as the page's own notification (`features/sender/lib/notify.ts`). */
-export interface PushNotice {
+interface PushNotice {
   title: string;
   body: string;
   /** A newer one of the same conversation takes the older one's place. */
@@ -84,7 +84,7 @@ function vapidHeader(deps: Deps, endpoint: string): string {
 }
 
 /** The message encrypted for the browser (RFC 8291): one record, `aes128gcm`. */
-export function encryptFor(p256dh: string, auth: string, plain: Buffer): Buffer {
+function encryptFor(p256dh: string, auth: string, plain: Buffer): Buffer {
   const browserKey = Buffer.from(p256dh, 'base64url');
   const authSecret = Buffer.from(auth, 'base64url');
   const ecdh = createECDH('prime256v1');
@@ -120,7 +120,7 @@ const PUSH_SERVICES = [
 ];
 
 /** Whether `endpoint` is a push service's https address. */
-export function isPushService(endpoint: string): boolean {
+function isPushService(endpoint: string): boolean {
   try {
     const url = new URL(endpoint);
     return (

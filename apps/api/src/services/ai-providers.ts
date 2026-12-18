@@ -256,7 +256,7 @@ export function failureMessage(
 }
 
 /** The SDK could not read a tool call's input: the model wrote broken JSON. */
-export const isUnreadableToolInput = (error: unknown): boolean =>
+const isUnreadableToolInput = (error: unknown): boolean =>
   error instanceof Anthropic.AnthropicError &&
   !(error instanceof Anthropic.APIError) &&
   error.message.startsWith('Unable to parse tool parameter JSON');
@@ -631,7 +631,7 @@ export async function liveTranscriptionToken(
 }
 
 /** Mistral's voice (Voxtral TTS) – an agent's answers read out in a call. */
-export const SPEECH_OUT_MODEL = 'voxtral-mini-tts-3-0';
+const SPEECH_OUT_MODEL = 'voxtral-mini-tts-3-0';
 const SPEECH_OUT_TIMEOUT_MS = 30_000;
 /** Per key: the voices of its account (presets and its own), asked once. */
 const speechVoiceLists = new Map<string, Promise<CallVoice[]>>();
@@ -1196,10 +1196,10 @@ export function recommendedModel(
 
 type Message = Anthropic.Beta.BetaMessageParam;
 /** How hard an Anthropic model thinks. */
-export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 type Block = Anthropic.Beta.BetaContentBlock;
 
-export interface TurnRequest {
+interface TurnRequest {
   system: string;
   /** Anthropic's own tools (web search) only reach Anthropic; the others get the custom ones. */
   tools: Anthropic.Beta.BetaToolUnion[];
@@ -1267,7 +1267,7 @@ function chatTokens(usage: z.infer<typeof chatUsageSchema>) {
   };
 }
 
-export interface TurnResult {
+interface TurnResult {
   /**
    * `tool_use`: it called tools; `max_tokens`: cut off; `refusal`: it declined; `pause_turn`:
    * Anthropic paused a long turn of its own tools (web search) – sent again as it is, it goes on.
@@ -1284,7 +1284,7 @@ export interface TurnResult {
 }
 
 /** Where a turn's time went: waiting for the first token, then writing. */
-export interface TurnTiming {
+interface TurnTiming {
   /** From the request to the whole answer. */
   ms: number;
   /** From the request to the first token of the answer (thinking included), if seen. */
@@ -1301,7 +1301,7 @@ export interface TurnTiming {
  * pictures if one is larger than 3000 px – slides are drawn 3840 px wide, phone photos are 4000 –
  * and its models see no more than about 2576 px of a picture anyway.
  */
-export const MAX_PICTURE_SIDE = 2560;
+const MAX_PICTURE_SIDE = 2560;
 
 /** Pictures of the conversation already looked at: each is fitted once. */
 const fitted = new WeakSet<object>();
@@ -1310,7 +1310,7 @@ const fitted = new WeakSet<object>();
  * Shrinks, in place, the conversation's pictures whose longer side exceeds
  * {@link MAX_PICTURE_SIDE}. In place and once: later turns send the same bytes (prompt cache).
  */
-export async function fitPictures(messages: Anthropic.Beta.BetaMessageParam[]): Promise<void> {
+async function fitPictures(messages: Anthropic.Beta.BetaMessageParam[]): Promise<void> {
   const images: Anthropic.Beta.BetaBase64ImageSource[] = [];
   const collect = (blocks: readonly unknown[]) => {
     for (const block of blocks as Anthropic.Beta.BetaContentBlockParam[]) {
@@ -1452,7 +1452,7 @@ async function anthropicTurn(
  * `defer_loading` stay out of what the model reads until it looks for them. Only Anthropic's own
  * API – a gateway in between may not know it; elsewhere every tool is sent whole.
  */
-export const findsTools = (connection: AiConnection) =>
+const findsTools = (connection: AiConnection) =>
   connection.provider === 'anthropic' && connection.baseUrl === null;
 
 const TOOL_SEARCH: Anthropic.Beta.Messages.BetaToolSearchToolBm25_20251119 = {
@@ -1595,8 +1595,7 @@ async function anthropicTurnAt(
 }
 
 /** A part of an OpenAI chat message (Mistral reads the same: words, or a picture's `data:` URL). */
-export type ChatPart =
-  { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
+type ChatPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
 
 interface ChatMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -1802,7 +1801,7 @@ async function openAiTurn(
 /** A quick decision may take this long. */
 const QUICK_TIMEOUT_MS = 45_000;
 
-export interface ToolCallRequest {
+interface ToolCallRequest {
   system: string;
   /** The one tool the model must call – its input is the decision. */
   tool: Anthropic.Beta.BetaTool & { input_schema: Anthropic.Beta.BetaTool.InputSchema };
@@ -1981,7 +1980,7 @@ export interface ImageReference {
 }
 
 /** Pictures a model takes at most to go after. */
-export const MAX_IMAGE_REFERENCES = 4;
+const MAX_IMAGE_REFERENCES = 4;
 
 /**
  * The image model takes pictures to go after: FLUX Kontext and FLUX.2 at Black Forest Labs,

@@ -9,10 +9,10 @@ import { OdpError } from './errors';
  */
 
 /** content.xml holds every slide, so it gets more room than a part of one slide would. */
-export const MAX_XML_PART = 40 * 1024 ** 2;
+const MAX_XML_PART = 40 * 1024 ** 2;
 /** All unpacked XML of one file together: at most this, and at most RATIO × the file. */
-export const MAX_XML_TOTAL = 80 * 1024 ** 2;
-export const MAX_XML_RATIO = 100;
+const MAX_XML_TOTAL = 80 * 1024 ** 2;
+const MAX_XML_RATIO = 100;
 const XML_BUDGET_FLOOR = 8 * 1024 ** 2;
 const MAX_ENTRIES = 10_000;
 const MAX_PART = 300 * 1024 ** 2;

@@ -31,7 +31,7 @@ import { putBlobStream, type BlobStorage } from './blob-storage';
 const MAGIC = Buffer.from('SLS2', 'ascii');
 /** The stream format before the key was bound in; same layout, opened without additional data. */
 const UNBOUND_MAGIC = Buffer.from('SLS1', 'ascii');
-export const CHUNK_BYTES = 64 * 1024;
+const CHUNK_BYTES = 64 * 1024;
 const STREAM_HEADER_BYTES = 24;
 const PREFIX_BYTES = MAGIC.length + STREAM_HEADER_BYTES;
 const ABYTES = 17;
@@ -215,7 +215,7 @@ function openAny<T extends Uint8Array>(
 }
 
 /** `blobKey` is the key the file is stored under; only that key opens it again. */
-export function sealBlob(data: Uint8Array, key: DataKey, blobKey: string): Uint8Array {
+function sealBlob(data: Uint8Array, key: DataKey, blobKey: string): Uint8Array {
   const { state, header } = sodium.crypto_secretstream_xchacha20poly1305_init_push(key.blobKey);
   const count = chunkCount(data.length);
   // Written into one buffer as it goes: a deck of hundreds of MB is not held twice more.
@@ -240,7 +240,7 @@ export function sealBlob(data: Uint8Array, key: DataKey, blobKey: string): Uint8
  * `sealBlob` for bytes that come in pieces: the prefix, then every 64 KiB of plaintext as one
  * sealed chunk – the last one (also of an empty file) tagged final.
  */
-export async function* sealStream(
+async function* sealStream(
   data: AsyncIterable<Uint8Array>,
   key: DataKey,
   blobKey: string,
@@ -269,11 +269,7 @@ export async function* sealStream(
 }
 
 /** `blobKey` as sealed with, or `null` for the `SLS1` format. */
-export function openBlob(
-  raw: Uint8Array,
-  key: DataKey,
-  blobKey: string | null,
-): Uint8Array<ArrayBuffer> {
+function openBlob(raw: Uint8Array, key: DataKey, blobKey: string | null): Uint8Array<ArrayBuffer> {
   const opener = new ChunkOpener(raw.subarray(MAGIC.length, PREFIX_BYTES), key, blobKey);
   const out = new Uint8Array(plaintextSize(raw.length));
   let read = PREFIX_BYTES;

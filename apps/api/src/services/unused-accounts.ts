@@ -24,10 +24,10 @@ import { PRODUCT_NAME } from '@slider/shared';
  */
 
 /** Months without use until deletion. */
-export const UNUSED_ACCOUNT_MONTHS = 18;
+const UNUSED_ACCOUNT_MONTHS = 18;
 
 /** Reminders, in order, by how long before the deletion they go out. */
-export const ACCOUNT_REMINDERS: readonly Reminder[] = [
+const ACCOUNT_REMINDERS: readonly Reminder[] = [
   { months: 6, when: 'in 6 Monaten' },
   { months: 3, when: 'in 3 Monaten' },
   { months: 1, when: 'in einem Monat' },

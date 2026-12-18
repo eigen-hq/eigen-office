@@ -16,13 +16,13 @@ import { PRODUCT_NAME } from '@slider/shared';
 /** The scope the cell's mail server requires on IMAP and SMTP. */
 export const CELL_MAIL_SCOPE = 'urn:ietf:params:oauth:scope:mail';
 /** The audience it takes. */
-export const CELL_MAIL_AUDIENCE = 'cell-mail';
+const CELL_MAIL_AUDIENCE = 'cell-mail';
 
 /** Said on a cell mailbox nobody can sign in to right now. */
 export const CELL_MAIL_AWAY = `Dein Postfach der Firma wird abgerufen, während du in ${PRODUCT_NAME} im Browser angemeldet bist.`;
 
 /** The login provider did not answer: the next round tries again. */
-export class CellMailUnreachable extends Error {
+class CellMailUnreachable extends Error {
   constructor(options?: ErrorOptions) {
     super(
       'Die Anmeldung der Firma antwortet gerade nicht – es geht beim nächsten Abruf weiter.',

@@ -2,7 +2,6 @@
 export { hearsCallsOf, IntegrationsPanel } from './IntegrationsPanel';
 export {
   INTEGRATION_GROUPS,
-  INTEGRATIONS_NAV,
   workspaceIntegrationsNav,
   type IntegrationGroup,
 } from './lib/providers';

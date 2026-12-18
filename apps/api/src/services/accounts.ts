@@ -64,7 +64,7 @@ export async function findUserByEmail(db: Executor, email: string): Promise<User
 }
 
 /** Ways into the account: provider identities and passkeys. */
-export async function loginCount(db: Executor, userId: string): Promise<number> {
+async function loginCount(db: Executor, userId: string): Promise<number> {
   const [identities] = await db
     .select({ count: count() })
     .from(userIdentities)
@@ -84,7 +84,7 @@ export async function loginCount(db: Executor, userId: string): Promise<number> 
  * modes other than `invite` let in only addresses at the domain it is opened to. The domain rules also need the login to vouch
  * for the domain (`domainVouched`, not a personal Microsoft account – `vouchesForDomain`).
  */
-export async function maySignUp(
+async function maySignUp(
   deps: AppDeps,
   email: string,
   emailVerified: boolean,
@@ -332,7 +332,7 @@ export async function listIdentities(db: Executor, userId: string) {
   return rows.map(({ subject, ...row }) => ({ id: `${row.provider}:${subject}`, ...row }));
 }
 
-export type UnlinkResult = { ok: true } | { ok: false; error: 'not_found' | 'last_login' };
+type UnlinkResult = { ok: true } | { ok: false; error: 'not_found' | 'last_login' };
 
 /**
  * Removes a provider login from the account ("Trennen" on /konto). Only while another login
@@ -373,7 +373,7 @@ export async function unlinkIdentity(
   });
 }
 
-export type RemovePasskeyResult = UnlinkResult;
+type RemovePasskeyResult = UnlinkResult;
 
 /**
  * Deletes one of the account's passkeys ("Entfernen" on /konto). Never the last way in – under a

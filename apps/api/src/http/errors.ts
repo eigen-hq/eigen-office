@@ -38,7 +38,7 @@ export const fileTooLarge = (maxBytes: number) =>
  * The first validation problem in German, for the toast: zod's own messages are English and
  * name the field by its JSON path. The path only shows where no German text says what is wrong.
  */
-export function describeZodError(error: ZodError): string {
+function describeZodError(error: ZodError): string {
   const issue = error.issues[0];
   if (!issue) return 'Ungültige Anfrage.';
   const field = issue.path.join('.');

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { and, desc, eq, gt, inArray, isNull, lt, notInArray, or, type SQL } from 'drizzle-orm';
-import type { CloudActivityQuery, CloudEvent, CloudEventKind, CloudNodeKind } from '@slider/shared';
+import type { CloudEvent, CloudEventKind, CloudNodeKind } from '@slider/shared';
 import type { Executor } from '../../db/client';
 import { cloudEvents, cloudNodes, type CloudEventRow, type CloudNodeRow } from '../../db/schema';
 import {
@@ -36,7 +36,7 @@ const OWN = (agentId: string) => `agent:${agentId}|`;
 export const ownEvent = (agentId: string, event: Pick<CloudEventRow, 'groupKey'>): boolean =>
   event.groupKey?.startsWith(OWN(agentId)) ?? false;
 
-export interface NewEvent {
+interface NewEvent {
   kind: CloudEventKind;
   actorId: string;
   /** The file or folder it is about; `null` for an area's own events. */
@@ -103,10 +103,7 @@ export async function recordEvent(db: Executor, event: NewEvent, now: Date): Pro
   });
 }
 
-export async function toEventDtos(
-  db: Executor,
-  rows: readonly CloudEventRow[],
-): Promise<CloudEvent[]> {
+async function toEventDtos(db: Executor, rows: readonly CloudEventRow[]): Promise<CloudEvent[]> {
   const authors = await authorsOf(
     db,
     rows.map((row) => row.actorId),
@@ -207,5 +204,3 @@ export async function listActivity(
     rows.map((row) => row.event),
   );
 }
-
-export type { CloudActivityQuery };

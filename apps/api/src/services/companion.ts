@@ -34,7 +34,7 @@ const UNSTREAMED_MS = 2 * 60_000;
 const MAX_TABS = 20;
 
 /** What became of a command from the phone. */
-export type CompanionAsked = 'sent' | 'none' | 'busy';
+type CompanionAsked = 'sent' | 'none' | 'busy';
 
 /**
  * The phone beside the computer („Begleiter“): every tab says what it is (phone or desk), whether

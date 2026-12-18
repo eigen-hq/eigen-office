@@ -22,9 +22,9 @@ const SIDE = 512;
 /** An upload or photo larger than this is refused. */
 export const MAX_PICTURE_BYTES = 15_000_000;
 /** What the person may wish for the picture, at most. */
-export const MAX_PICTURE_WISH = 300;
+const MAX_PICTURE_WISH = 300;
 /** Pixels an own picture or photo may have (any phone's photo; decoding takes 4 bytes each). */
-export const MAX_PICTURE_PIXELS = 40_000_000;
+const MAX_PICTURE_PIXELS = 40_000_000;
 /** Roles whose workspace key makes pictures for them – who may make pictures there anyway. */
 const MAKERS = ['admin', 'member'] as const;
 

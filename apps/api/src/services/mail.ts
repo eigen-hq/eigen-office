@@ -241,7 +241,7 @@ const CELL_LOOK_MS = 10 * 60_000;
  * token says they have one, it is added – no form, no password – and read at once. Nothing when
  * it is there already (its address with a password counts) or nobody can sign in to it now.
  */
-export async function ensureCellMailbox(deps: AppDeps, userId: string, workspaceId: string) {
+async function ensureCellMailbox(deps: AppDeps, userId: string, workspaceId: string) {
   const box = deps.config.cellMailboxes;
   if (!box) return;
   const key = `${userId}:${workspaceId}`;
@@ -795,7 +795,7 @@ const RECHECK_AT_MOST = 2000;
  * (`providerVouches`) is `pass` now, its firm's logo shown. Never the other way: what passed
  * stays. A mail at that UID with another `Message-ID` (the folder numbered anew) is left alone.
  */
-export async function recheckAuth(deps: AppDeps, accountId: string): Promise<void> {
+async function recheckAuth(deps: AppDeps, accountId: string): Promise<void> {
   const servers = mailServersOf(deps);
   if (!servers.headers || rechecked.has(accountId)) return;
   rechecked.add(accountId);
@@ -908,7 +908,7 @@ const marking = new Set<string>();
  * background: the page never waits. What does not get there (the server away, the sign-in ended)
  * stays `seen_pending` and goes with the next round.
  */
-export async function pushSeen(deps: AppDeps, accountId: string): Promise<void> {
+async function pushSeen(deps: AppDeps, accountId: string): Promise<void> {
   const servers = mailServersOf(deps);
   if (!servers.mark || marking.has(accountId)) return;
   marking.add(accountId);
@@ -1817,7 +1817,7 @@ const arrivedHere = sql`(${mailMessages.folder} in ('inbox', 'spam') or ${mailMe
 const arrivedOrSent = sql`(${mailMessages.folder} in ('inbox', 'spam') or (${mailMessages.uid} is null and ${mailMessages.sendState} is null))`;
 
 /** Which conversations a list shows: one mailbox's, one folder's (by its key). */
-export interface MailThreadFilter {
+interface MailThreadFilter {
   accountId?: string | undefined;
   folder?: string | undefined;
   /** Words each to be in its subject or among its people's names and addresses – in any folder. */

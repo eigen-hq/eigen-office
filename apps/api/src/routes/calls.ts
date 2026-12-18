@@ -7,7 +7,6 @@ import {
   callAgentInviteSchema,
   callOrderAnswerSchema,
   callJoinSchema,
-  callLeaveSchema,
   callMediaSchema,
   callPeerIdSchema,
   callPeerSchema,
@@ -240,7 +239,7 @@ export function callRoutes(
         return c.body(null, 204);
       })
       .post('/calls/:callId/leave', viewer, async (c) => {
-        const { peerId } = await readJson(c, callLeaveSchema);
+        const { peerId } = await readJson(c, callPeerSchema);
         calls.leave(c.req.param('callId'), me(c).id, peerId);
         return c.body(null, 204);
       })

@@ -27,8 +27,8 @@ export interface DataKey {
   readonly legacy: { readonly textKey: Buffer; readonly wrapKey: Buffer };
 }
 
-export const DATA_KEY_BYTES = 32;
-export const DATA_KEY_FILE = 'data-key';
+const DATA_KEY_BYTES = 32;
+const DATA_KEY_FILE = 'data-key';
 const KDF_CONTEXT = 'sliderdk';
 const FIELD_SUBKEY = 1;
 const BLOB_SUBKEY = 2;
@@ -52,7 +52,7 @@ export function dataKeyFromBytes(raw: Uint8Array): DataKey {
   };
 }
 
-export function parseDataKey(text: string, source: string): DataKey {
+function parseDataKey(text: string, source: string): DataKey {
   const raw = Buffer.from(text.trim(), 'base64url');
   if (raw.length !== DATA_KEY_BYTES) {
     throw new Error(
@@ -64,7 +64,7 @@ export function parseDataKey(text: string, source: string): DataKey {
 
 export const generateDataKey = (): string => randomBytes(DATA_KEY_BYTES).toString('base64url');
 
-export interface LoadedDataKey {
+interface LoadedDataKey {
   key: DataKey;
   /** Where it came from – a key in the data folder sits next to what it protects. */
   source: 'env' | 'file' | 'data-dir';

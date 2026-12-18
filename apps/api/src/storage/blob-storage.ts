@@ -69,7 +69,7 @@ export function assertValidKey(key: string): void {
   if (!isValidKey(key)) throw new InvalidBlobKeyError(key);
 }
 
-export class InvalidBlobKeyError extends Error {
+class InvalidBlobKeyError extends Error {
   constructor(key: string) {
     super(`Invalid blob key: ${JSON.stringify(key)}`);
     this.name = 'InvalidBlobKeyError';
@@ -77,7 +77,7 @@ export class InvalidBlobKeyError extends Error {
 }
 
 /** What a revision's original is stored as. */
-export type DeckFileExtension = 'pdf' | 'odp';
+type DeckFileExtension = 'pdf' | 'odp';
 
 const CONTENT_TYPES: Record<string, string> = {
   svg: 'image/svg+xml',

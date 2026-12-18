@@ -28,7 +28,7 @@ export function trustProxy() {
  * New with every start of this process: after saving on the setup page, the page waits until
  * `/health` shows another one – the restarted server – instead of guessing from timing.
  */
-export const BOOT_ID = randomUUID();
+const BOOT_ID = randomUUID();
 
 /** `GET /api/health` for Docker and uptime checks: 200 when the database answers, else 503. */
 export function healthCheck(deps: {

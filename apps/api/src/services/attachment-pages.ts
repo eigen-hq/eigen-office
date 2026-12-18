@@ -19,7 +19,7 @@ import { PAGE_WIDTH } from './cloud/pictures';
 const MAX_DOCUMENT_BYTES = 96 * 1024 * 1024;
 
 /** What the preview needs before any page: how many there are, the first one's width / height. */
-export interface AttachmentPages {
+interface AttachmentPages {
   pages: number;
   ratio: number;
 }

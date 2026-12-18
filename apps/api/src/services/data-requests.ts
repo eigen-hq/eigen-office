@@ -29,7 +29,7 @@ import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
  * How long a link works: a copy two days, a deletion a day – a forwarded or forgotten mail must
  * not be able to hand out the whole account or delete it (and choose a new admin) long after.
  */
-export const DATA_REQUEST_TTL_MS: Record<'export' | 'delete', number> = {
+const DATA_REQUEST_TTL_MS: Record<'export' | 'delete', number> = {
   export: 48 * 60 * 60 * 1000,
   delete: 24 * 60 * 60 * 1000,
 };
@@ -67,7 +67,7 @@ export function dataRequestToken(
   return `${body}.${sign(secret, body)}`;
 }
 
-export interface ResolvedDataRequest {
+interface ResolvedDataRequest {
   purpose: DataRequestPurpose;
   email: string;
   /** `null`: no account – the request is about invitations to the address. */
@@ -126,7 +126,7 @@ const MAILS: Record<'export' | 'delete', Omit<Parameters<typeof inviteMail>[0], 
 };
 
 /** Throws when the instance can't send mail: then no request can be answered automatically. */
-export function assertMailConfigured(deps: AppDeps): void {
+function assertMailConfigured(deps: AppDeps): void {
   if (!deps.mailer.configured) {
     throw new ApiError(
       503,

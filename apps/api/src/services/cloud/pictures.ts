@@ -76,7 +76,7 @@ function remember(versions: Set<string>, version: string): void {
 }
 
 /** The key of the version's PDF drawn by an older server; `null` when there is none. */
-export function previewPdfKey(node: CloudNodeRow, version: CloudVersionRow): string | null {
+function previewPdfKey(node: CloudNodeRow, version: CloudVersionRow): string | null {
   return version.preview === 'ready'
     ? blobKeys.cloudPreview(node.workspaceId, node.id, version.id)
     : null;

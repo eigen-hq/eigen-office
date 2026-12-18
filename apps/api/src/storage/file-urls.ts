@@ -26,7 +26,7 @@ function sign(key: string, exp: number): string {
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-export function fileUrlAt(key: string, now: number): string {
+function fileUrlAt(key: string, now: number): string {
   const exp = (Math.floor(now / WINDOW_S) + 2) * WINDOW_S;
   return `/files/${key}?exp=${exp}&sig=${sign(key, exp)}`;
 }

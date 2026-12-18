@@ -31,7 +31,7 @@ const PENDING_TTL_MS = 15 * 60_000;
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /** `slider.firma.de/irgendwas` → `https://slider.firma.de`: a Slider lives at its origin. */
-export function cloudServerOrigin(typed: string): string {
+function cloudServerOrigin(typed: string): string {
   const trimmed = typed.trim();
   if (!trimmed) throw badRequest(`Gib die Adresse des ${PRODUCT_COMPOUND}-Servers ein.`);
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;

@@ -58,7 +58,7 @@ export async function purgeStaleRows(deps: AppDeps): Promise<void> {
  * Workspaces without members: their last one deleted the account, and purging them right
  * after failed. Older than a day, so none is caught between being created and its first member.
  */
-export async function purgeEmptyWorkspaces(deps: AppDeps): Promise<void> {
+async function purgeEmptyWorkspaces(deps: AppDeps): Promise<void> {
   const createdBefore = new Date(deps.clock.now().getTime() - DAY_MS);
   const empty = await deps.db
     .select({ id: workspaces.id })
@@ -84,7 +84,7 @@ export async function purgeEmptyWorkspaces(deps: AppDeps): Promise<void> {
 }
 
 /** Everything above, once; one step failing doesn't hold up the others. */
-export async function enforceRetention(deps: AppDeps): Promise<void> {
+async function enforceRetention(deps: AppDeps): Promise<void> {
   const steps = [
     purgeStaleRows,
     purgeEmptyWorkspaces,

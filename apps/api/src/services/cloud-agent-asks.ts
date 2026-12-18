@@ -145,7 +145,7 @@ const one = (key: string) => z.object({ [key]: z.string().trim().min(1).max(300)
  * (`why` – shared, or working by itself), the card names nothing of the person's own either –
  * the question would tell it as much as the deed.
  */
-export interface AskScope {
+interface AskScope {
   /** Why only areas' things (`areasOnly` in `cloud-agents.ts`), else null. */
   why?: string | null;
   /** The run works on words others wrote: not the person's own calendars either. */

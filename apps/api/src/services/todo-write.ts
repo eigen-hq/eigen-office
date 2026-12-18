@@ -52,7 +52,7 @@ const HEARING_WAIT_MS = 60_000;
 const unframed = (text: string) => text.replace(/<\/?\s*(notes|datei)\b/gi, '‹');
 
 /** What was jotted down, read for the AI: the words, and the files with what was said in them. */
-export interface Jotted {
+interface Jotted {
   text: string;
   /** One's own uploads among those given, as the AI reads them (`<datei>` with their words). */
   files: { id: string; name: string; type: string }[];

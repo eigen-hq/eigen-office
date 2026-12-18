@@ -54,7 +54,7 @@ const VERTICAL: Record<string, MeasurePaint['vertical']> = {
  * The measured length as Impress writes it: rounded to `decimals`, trailing zeros (and a bare
  * point) cut – its „automatic decimal places“.
  */
-export function measureValue(lengthCm: number, unit: string | undefined, decimals: number): string {
+function measureValue(lengthCm: number, unit: string | undefined, decimals: number): string {
   const per = UNITS[unit && unit !== 'automatic' ? unit : UI_UNIT] ?? UNITS[UI_UNIT]!;
   const fixed = (lengthCm / per.cm).toFixed(Math.max(0, Math.min(decimals, 10)));
   return fixed.includes('.') ? fixed.replace(/0+$/, '').replace(/\.$/, '') : fixed;

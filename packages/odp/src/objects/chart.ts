@@ -29,7 +29,7 @@ import { cellsOf, readChartTable, type ChartCell } from './chart-table';
  */
 
 /** Impress's default series colours, in order. */
-export const CHART_PALETTE = [
+const CHART_PALETTE = [
   '#004586',
   '#ff420e',
   '#ffd320',

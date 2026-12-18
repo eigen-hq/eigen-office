@@ -43,7 +43,7 @@ const isOwn = (text: string) =>
 export const creditText = (credit: ImageCredit): string =>
   `Foto von ${credit.name} (${credit.profileUrl}) auf ${SOURCES[credit.source ?? 'unsplash'].name} (${credit.photoUrl})`;
 
-export const symbolText = (symbol: ImageSymbol): string =>
+const symbolText = (symbol: ImageSymbol): string =>
   `Symbol „${symbol.label}“ (${symbol.id}, ${symbol.color.toUpperCase()})`;
 
 const descriptionsOf = (frame: XmlNode) =>

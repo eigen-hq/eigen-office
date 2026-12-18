@@ -31,7 +31,7 @@ export function useDataKey(key: DataKey): void {
   active = key;
 }
 
-export function activeDataKey(): DataKey {
+function activeDataKey(): DataKey {
   if (!active) throw new Error('No data key set – call useDataKey() on start.');
   return active;
 }

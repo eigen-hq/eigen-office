@@ -51,7 +51,7 @@ import {
  * the slide.
  */
 
-export const PT_PER_CM = 72 / 2.54;
+const PT_PER_CM = 72 / 2.54;
 
 /** An ODF length in points, to 1/1000 – sizes written in points read back exactly. */
 const pt = (value: string | undefined): number | null => {
@@ -129,7 +129,7 @@ const ONLY_TEXT_BOX = (node: XmlNode) =>
     return tag === 'draw:text-box' || NOT_DRAWN_CHILDREN.has(tag);
   }) && firstChild(node, 'draw:text-box') !== undefined;
 
-export type LiveShape = 'text' | 'shape';
+type LiveShape = 'text' | 'shape';
 
 /** `text` for a text frame, `shape` for a shape with text, `null` for anything else. */
 export function liveShapeOf(node: XmlNode): LiveShape | null {
@@ -224,7 +224,7 @@ function checkText(props: Properties, next: Letters): void {
   } else if (relief) delete next.relief;
 }
 
-export function applyText<Style extends Letters>(
+function applyText<Style extends Letters>(
   index: StyleIndex,
   base: Style,
   props: Properties,
@@ -349,7 +349,7 @@ function applyParagraph(base: ParagraphLook, props: Properties): ParagraphLook {
 // ── Element ──────────────────────────────────────────────────────────────
 
 /** Where an element's text gets its look, outermost first (see {@link explainLive}). */
-export interface TextContext {
+interface TextContext {
   index: StyleIndex;
   /** The family default's and shape style's text and paragraph properties. */
   shapeText: (level: number) => Properties[];
@@ -593,7 +593,7 @@ function readRuns(ctx: TextContext, paragraph: XmlNode, base: Letters): PaintedR
   return runs;
 }
 
-export interface ParagraphPlace {
+interface ParagraphPlace {
   paragraph: XmlNode;
   level: number;
   /** The list style in effect, `undefined` outside a list. */
@@ -897,7 +897,7 @@ function share(value: string | undefined, fallback: number): number {
 }
 
 /** Shadow, soft edge and glow from the shape's graphic properties (Impress's defaults). */
-export function effectsOf(props: Properties): ElementEffects {
+function effectsOf(props: Properties): ElementEffects {
   const color = (value: string | undefined, fallback: string) =>
     /^#[0-9a-f]{6}$/i.test(value ?? '') ? (value as string).toLowerCase() : fallback;
   const shadow =

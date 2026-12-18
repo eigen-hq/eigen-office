@@ -13,7 +13,7 @@ export interface MailAttachment {
 }
 
 /** An image the HTML part shows through `cid:<cid>`. */
-export interface InlineImage extends MailAttachment {
+interface InlineImage extends MailAttachment {
   cid: string;
 }
 
@@ -34,8 +34,7 @@ export interface MailMessage {
 }
 
 /** The address in a `from` like „Slider <noreply@example.org>“ (or the bare address). */
-export const fromAddress = (from: string): string =>
-  /<([^>]+)>/.exec(from)?.[1]?.trim() ?? from.trim();
+const fromAddress = (from: string): string => /<([^>]+)>/.exec(from)?.[1]?.trim() ?? from.trim();
 
 export interface Mailer {
   /** `false` when no SMTP server is configured – the invite link is then shown to copy. */
@@ -48,14 +47,14 @@ export interface Mailer {
  * 25/465) must fail within seconds – nodemailer's defaults wait 2 minutes, longer than proxies
  * like Cloudflare keep the request open. The invite stands either way; the link is shown.
  */
-export const SMTP_TIMEOUTS = {
+const SMTP_TIMEOUTS = {
   connectionTimeout: 10_000,
   greetingTimeout: 10_000,
   socketTimeout: 20_000,
 };
 
 /** Sends through SMTP (`SMTP_URL`, e.g. `smtps://user:pass@host:465`). */
-export class SmtpMailer implements Mailer {
+class SmtpMailer implements Mailer {
   readonly configured = true;
   private readonly transport: Transporter;
 
@@ -88,7 +87,7 @@ export class NullMailer implements Mailer {
  * Development without SMTP: logs every mail (with its link) to the console instead of sending
  * it, so invitations can be tried right away. Never used in production.
  */
-export class DevMailer implements Mailer {
+class DevMailer implements Mailer {
   readonly configured = true;
   constructor(private readonly log: Logger) {}
 
@@ -140,7 +139,7 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${cha
  * An app a mail belongs to: its name stands in the mail's head, beside Eigen's mark (Cloud and Sender
  * have no marks of their own), and under its text.
  */
-export type MailApp = 'office' | 'cloud' | 'sender';
+type MailApp = 'office' | 'cloud' | 'sender';
 
 const APP_NAMES: Record<MailApp, string> = {
   office: PRODUCT_NAME,

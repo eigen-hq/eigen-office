@@ -1,7 +1,7 @@
 import type { MeResponse } from '@slider/shared';
 import { ApiError } from '@/lib/api-client';
 
-export type GateState = 'loading' | 'login' | 'error' | 'ready';
+type GateState = 'loading' | 'login' | 'error' | 'ready';
 
 /**
  * What a member page shows for the `GET /me` state: signed out (401) goes to the login page;
@@ -15,7 +15,3 @@ export function accountGate(me: { data?: MeResponse; error: Error | null }): Gat
   if (me.error) return me.error instanceof ApiError && me.error.status === 401 ? 'login' : 'error';
   return 'loading';
 }
-
-/** Signed out: the deck route sends the visitor to the login page instead of an error. */
-export const isSignedOutError = (error: unknown) =>
-  error instanceof ApiError && error.status === 401;

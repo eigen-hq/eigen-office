@@ -33,7 +33,7 @@ import { createWorkspace } from './workspaces/workspaces';
 const COMPANY_WORKSPACE_KEY = 'managed_workspace_id';
 
 /** The company workspace's name when the platform names no company and no address tells one. */
-export const COMPANY_WORKSPACE_FALLBACK = 'Firma';
+const COMPANY_WORKSPACE_FALLBACK = 'Firma';
 
 /**
  * The company workspace's name: the platform's word (`COMPANY_NAME`), else a guess from its first
@@ -53,7 +53,7 @@ export const managedLoginOnly = (label: string) =>
  * The provider's groups of a token: `null` when it sent no `groups` claim at all – never read
  * as „in no group“, which would demote every admin on a token from a client without the mapper.
  */
-export function groupsOf(claims: Record<string, unknown>): string[] | null {
+function groupsOf(claims: Record<string, unknown>): string[] | null {
   const raw = claims['groups'];
   if (!Array.isArray(raw)) return null;
   // Keycloak's full paths („/cell-admins“) mean the same group.
@@ -61,7 +61,7 @@ export function groupsOf(claims: Record<string, unknown>): string[] | null {
 }
 
 /** The company workspace, created with `founderId` as its first member if there is none yet. */
-export async function companyWorkspaceId(
+async function companyWorkspaceId(
   deps: AppDeps,
   tx: Transaction,
   founder: { id: string; email: string },
@@ -111,7 +111,7 @@ export async function joinCompany(deps: AppDeps, user: { id: string; email: stri
   });
 }
 
-export interface ProviderProfile {
+interface ProviderProfile {
   name: string | null;
   email: string | null;
   /** `null`: the token said nothing about groups – roles stay as they are. */

@@ -57,7 +57,7 @@ interface Kept {
 }
 
 /** An address a card may be made of: https, no login in it, not this instance's own pages. */
-export function previewableUrl(deps: Pick<AppDeps, 'config'>, raw: string): URL | null {
+function previewableUrl(deps: Pick<AppDeps, 'config'>, raw: string): URL | null {
   let url: URL;
   try {
     url = new URL(raw.trim());
@@ -351,7 +351,7 @@ function attributes(tag: string): Map<string, string> {
 }
 
 /** What a page's head says of it. */
-export function readPage(html: string): {
+function readPage(html: string): {
   title: string | null;
   description: string | null;
   site: string | null;

@@ -38,7 +38,7 @@ export const HELPERS_PER_RUN = 12;
 /** How many turns a helper takes at most – before its last it is told to answer. */
 const HELPER_TURNS = 12;
 
-export interface Helper {
+interface Helper {
   connection: AiConnection;
   /** The workspace and today, for its prompt. */
   setting: string;

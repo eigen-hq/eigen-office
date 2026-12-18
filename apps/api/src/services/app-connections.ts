@@ -36,7 +36,7 @@ import { listWorkspaces } from './workspaces/workspaces';
  */
 
 /** How long an access token lives; the refresh token gets a new one. */
-export const ACCESS_TTL_MS = 60 * 60 * 1000;
+const ACCESS_TTL_MS = 60 * 60 * 1000;
 /** A refresh token not used for this long is dead: the app asks its person again. */
 const REFRESH_IDLE_MS = 180 * 24 * 60 * 60 * 1000;
 /** How long the app's person has to say yes on `/verbinden`. */
@@ -80,7 +80,7 @@ export class OAuthError extends Error {
 
 // ── Clients ────────────────────────────────────────────────────────────────
 
-export interface AppClient {
+interface AppClient {
   id: string;
   name: string;
   redirectUris: string[];
@@ -165,7 +165,7 @@ const clientDocuments = new Map<string, { client: AppClient; until: number }>();
  * the metadata document it names (Client ID Metadata Documents), whose `client_id` must be
  * that very address. `null` when there is none.
  */
-export async function findClient(deps: AppDeps, clientId: string): Promise<AppClient | null> {
+async function findClient(deps: AppDeps, clientId: string): Promise<AppClient | null> {
   if (!clientId || clientId.length > 2000) return null;
   if (clientId.startsWith('https://')) return clientDocument(deps, clientId);
   const [row] = await deps.db.select().from(appClients).where(eq(appClients.id, clientId));
@@ -210,7 +210,7 @@ async function clientDocument(deps: AppDeps, clientId: string): Promise<AppClien
  * Whether `uri` is one of the client's redirects – exactly, but on this computer (http
  * loopback) any port (RFC 8252: native apps pick a free one each time).
  */
-export function redirectAllowed(client: AppClient, uri: string): boolean {
+function redirectAllowed(client: AppClient, uri: string): boolean {
   if (client.redirectUris.includes(uri)) return true;
   let given: URL;
   try {

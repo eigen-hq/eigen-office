@@ -13,8 +13,6 @@ import { accentColorSchema, accountAuthorSchema, authorSchema, workspaceRoleSche
 
 /** Days a deleted file or folder stays in „Gelöscht“ before it goes for good. */
 export const CLOUD_TRASH_DAYS = 30;
-/** Deleted presentations stay in the trash as long as deleted files. */
-export const DECK_TRASH_DAYS = CLOUD_TRASH_DAYS;
 /** Days an older version without a name stays; named versions and the current one stay. */
 export const CLOUD_VERSION_DAYS = 180;
 /** Files from this size go up in parts (tus), each part well under a proxy's limit per request. */

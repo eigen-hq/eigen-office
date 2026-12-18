@@ -55,7 +55,7 @@ import { countBy } from './workspaces/usage';
 type AdminDeps = Pick<AppDeps, 'db' | 'config' | 'clock' | 'log'>;
 
 /** Whether the caller is the instance admin (`users.is_instance_admin`). */
-export async function isInstanceAdmin(db: Executor, viewer: Viewer | null): Promise<boolean> {
+async function isInstanceAdmin(db: Executor, viewer: Viewer | null): Promise<boolean> {
   if (viewer?.kind !== 'owner') return false;
   const [row] = await db
     .select({ admin: users.isInstanceAdmin })

@@ -12,14 +12,14 @@ import { knownZone, seriesStarts, zonedToUtc } from './ical';
 
 const DAY = 86_400_000;
 /** A series made without a zone, or with one the runtime does not know: Slider's people sit here. */
-export const DEFAULT_ZONE = 'Europe/Berlin';
+const DEFAULT_ZONE = 'Europe/Berlin';
 const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
 export const zoneOr = (zone: string | null | undefined) =>
   zone && knownZone(zone) ? zone : DEFAULT_ZONE;
 
 /** The day (`YYYY-MM-DD`) an instant falls on in `zone`. */
-export function localDay(at: number, zone: string): string {
+function localDay(at: number, zone: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date(at));
 }
 

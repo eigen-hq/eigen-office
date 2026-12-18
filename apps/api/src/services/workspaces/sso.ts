@@ -275,7 +275,7 @@ export async function deleteWorkspaceSso(
   await deps.db.delete(workspaceSso).where(eq(workspaceSso.workspaceId, workspaceId));
 }
 
-export interface ActiveSso {
+interface ActiveSso {
   workspace: WorkspaceRow;
   sso: WorkspaceSsoRow;
 }
@@ -289,7 +289,7 @@ export async function findSsoForEmail(deps: SsoDeps, email: string): Promise<Act
 }
 
 /** How long a DNS proof is trusted before a login looks for the TXT record again. */
-export const SSO_PROOF_RECHECK_MS = 7 * 24 * 60 * 60 * 1000;
+const SSO_PROOF_RECHECK_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Whether the domain still carries the TXT record, looked at again once the proof is a week

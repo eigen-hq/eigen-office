@@ -1,5 +1,5 @@
 import { and, eq, isNull, lt, type SQL } from 'drizzle-orm';
-import { DECK_TRASH_DAYS } from '@slider/shared';
+import { CLOUD_TRASH_DAYS } from '@slider/shared';
 import { cloudNodes, decks } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { purgeRow } from './cloud/nodes';
@@ -8,7 +8,7 @@ import { deckBlobs, deleteBlobs } from './blob-deletions';
 
 /**
  * „Löschen“: into the trash – out of every list and unreachable, yet whole, until someone
- * restores it or the trash clears it (`sweepDeckTrash`, `DECK_TRASH_DAYS`). One trash for both
+ * restores it or the trash clears it (`sweepDeckTrash`, `CLOUD_TRASH_DAYS`). One trash for both
  * apps: its file in Cloud lies in „Gelöscht“ with it (and deleting that file brings the
  * presentation here – `cloud/nodes.ts` `trashNodes`).
  */
@@ -60,9 +60,9 @@ export async function restoreDeck({ db }: Pick<AppDeps, 'db'>, deckId: string) {
     .where(eq(cloudNodes.id, node.id));
 }
 
-/** Clears the trash of what lay in it longer than `DECK_TRASH_DAYS` (hourly, `enforceRetention`). */
+/** Clears the trash of what lay in it longer than `CLOUD_TRASH_DAYS` (hourly, `enforceRetention`). */
 export async function sweepDeckTrash(deps: AppDeps): Promise<void> {
-  const before = new Date(deps.clock.now().getTime() - DECK_TRASH_DAYS * 86_400_000);
+  const before = new Date(deps.clock.now().getTime() - CLOUD_TRASH_DAYS * 86_400_000);
   const old = await deps.db.select({ id: decks.id }).from(decks).where(lt(decks.deletedAt, before));
   for (const { id } of old) await deleteDeck(deps, id, lt(decks.deletedAt, before));
 }

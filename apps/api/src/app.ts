@@ -183,5 +183,3 @@ export function createApp(appDeps: AppDeps) {
   app.notFound(notFoundHandler);
   return app;
 }
-
-export type App = ReturnType<typeof createApp>;

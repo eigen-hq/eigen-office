@@ -79,7 +79,7 @@ export function liveApps(
   return apps;
 }
 
-export interface WatchAppsOptions {
+interface WatchAppsOptions {
   /** How often to look. */
   everyMs?: number;
   /** Looks in a row without an app before the service ends: an app starting is not missed. */

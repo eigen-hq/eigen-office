@@ -20,7 +20,7 @@ import type { AppDeps } from '../deps';
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /** The servers a provider's mailboxes are read and sent through. */
-export interface MailServerSettings {
+interface MailServerSettings {
   imapHost: string;
   imapPort: number;
   imapSecure: boolean;
@@ -69,12 +69,12 @@ const MS_MAIL_SCOPES =
 /** Google's scope for a calendar's events: granted, the calendars may be read (`finishMailOAuth`). */
 export const GOOGLE_CALENDAR_EVENTS = 'https://www.googleapis.com/auth/calendar.events';
 /** Google's scopes to make, rename and delete calendars, and to colour or drop them from one's list. */
-export const GOOGLE_CALENDARS = 'https://www.googleapis.com/auth/calendar.calendars';
-export const GOOGLE_CALENDAR_LIST = 'https://www.googleapis.com/auth/calendar.calendarlist';
+const GOOGLE_CALENDARS = 'https://www.googleapis.com/auth/calendar.calendars';
+const GOOGLE_CALENDAR_LIST = 'https://www.googleapis.com/auth/calendar.calendarlist';
 const MS_CALENDARS_WRITE = 'https://graph.microsoft.com/Calendars.ReadWrite';
 const MS_CALENDARS_READ = 'https://graph.microsoft.com/Calendars.Read';
 
-export const MAIL_OAUTH: Record<MailOAuthProvider, ProviderSpec> = {
+const MAIL_OAUTH: Record<MailOAuthProvider, ProviderSpec> = {
   microsoft: {
     client: (config) => config.microsoft,
     authorizeUrl: (config) => `${msAuthority(config)}/authorize`,
@@ -156,7 +156,7 @@ export const calendarOAuthConfigured = (config: Config, provider: MailOAuthProvi
   MAIL_OAUTH[provider].client(config) !== null;
 
 /** What a sign-in asks for: the mail (IMAP, SMTP), the calendars, or both. */
-export interface MailOAuthUses {
+interface MailOAuthUses {
   mail: boolean;
   calendars: boolean;
 }
@@ -174,7 +174,7 @@ export class MailOAuthError extends Error {
 }
 
 /** The provider is not reached (network, its outage) – try again later, nothing is wrong. */
-export class MailOAuthUnreachable extends Error {}
+class MailOAuthUnreachable extends Error {}
 
 /** The provider ended the mailbox's sign-in: its person signs in anew (state `signin`). */
 export class MailSignInNeeded extends Error {
@@ -185,7 +185,7 @@ export class MailSignInNeeded extends Error {
   }
 }
 
-export const signInAgainText = (provider: MailOAuthProvider, calendarOnly = false) =>
+const signInAgainText = (provider: MailOAuthProvider, calendarOnly = false) =>
   `${MAIL_OAUTH_LABELS[provider]} hat die Anmeldung ${calendarOnly ? 'dieses Kalenders' : 'dieses Postfachs'} beendet – melde dich neu an.`;
 
 /** Answers of a token endpoint that mean: this grant is over, only a new sign-in helps. */

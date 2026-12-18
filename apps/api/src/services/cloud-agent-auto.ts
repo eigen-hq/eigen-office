@@ -310,7 +310,7 @@ async function foldersAbove(
 }
 
 /** One watch, looked at: what happened there that the agent has not worked on, and what comes. */
-export interface Looked {
+interface Looked {
   watch: CloudAgentWatch;
   /** What others did there since it last worked on it, oldest first. */
   events: CloudEventRow[];

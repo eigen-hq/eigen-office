@@ -1,5 +1,5 @@
 /** An inclusive byte range of a resource. */
-export interface ByteRange {
+interface ByteRange {
   start: number;
   end: number;
 }

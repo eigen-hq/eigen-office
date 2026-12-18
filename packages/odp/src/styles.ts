@@ -11,7 +11,7 @@ import { attr, attributeNames, childrenOf, element, firstChild, tagOf, type XmlN
 export type Properties = Record<string, string>;
 
 /** `style:text-properties`, `style:paragraph-properties`, `style:graphic-properties`. */
-export type PropertyKind = 'text' | 'paragraph' | 'graphic';
+type PropertyKind = 'text' | 'paragraph' | 'graphic';
 
 const PROPERTY_TAG: Record<PropertyKind, string> = {
   text: 'style:text-properties',
@@ -87,14 +87,14 @@ const KNOWN_VALUES: Readonly<Record<string, ReadonlySet<string>>> = {
  * line colour – a gradient from it to white, top to bottom, and its lines across 0.2 mm apart
  * (probed, R12 probe: the gradient's colours to the pixel).
  */
-export const IMPRESS_GRADIENT: XmlNode = element('draw:gradient', {
+const IMPRESS_GRADIENT: XmlNode = element('draw:gradient', {
   'draw:style': 'linear',
   'draw:start-color': '#3465a4',
   'draw:end-color': '#ffffff',
   'draw:angle': '0',
   'draw:border': '0%',
 });
-export const IMPRESS_HATCH: XmlNode = element('draw:hatch', {
+const IMPRESS_HATCH: XmlNode = element('draw:hatch', {
   'draw:style': 'single',
   'draw:color': '#3465a4',
   'draw:distance': '0.02cm',

@@ -40,7 +40,7 @@ export const placeOf = (
 });
 
 /** What lies directly in `place` (deleted things too – add `isNull(deletedAt)` for the living). */
-export function inPlace(place: Place): SQL {
+function inPlace(place: Place): SQL {
   if (place.parentId) return eq(cloudNodes.parentId, place.parentId);
   const top = place.areaId
     ? eq(cloudNodes.areaId, place.areaId)

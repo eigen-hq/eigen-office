@@ -96,7 +96,7 @@ export function boxOf(node: XmlNode): CmBox | null {
 }
 
 /** Whether every part of the element sits at a plain `svg:x/y` (or line end points) – no transforms. */
-export function hasPlainGeometry(node: XmlNode): boolean {
+function hasPlainGeometry(node: XmlNode): boolean {
   const tag = tagOf(node);
   if (tag === 'draw:g') {
     const children = childrenOf(node).filter((child) => tagOf(child));
@@ -115,7 +115,7 @@ function shiftLength(node: XmlNode, name: string, delta: number): void {
 }
 
 /** Moves an element (a group with all its parts) by `dx`/`dy` centimetres. */
-export function shift(node: XmlNode, dx: number, dy: number): void {
+function shift(node: XmlNode, dx: number, dy: number): void {
   const tag = tagOf(node);
   if (tag === 'draw:g') {
     for (const child of childrenOf(node)) if (tagOf(child)) shift(child, dx, dy);
@@ -165,7 +165,7 @@ export function moveBy(node: XmlNode, dx: number, dy: number): void {
   shift(node, dx, dy);
 }
 
-export function setBox(node: XmlNode, box: CmBox): void {
+function setBox(node: XmlNode, box: CmBox): void {
   setAttr(node, 'svg:x', cm(box.x));
   setAttr(node, 'svg:y', cm(box.y));
   setAttr(node, 'svg:width', cm(Math.max(0.01, box.w)));
@@ -173,7 +173,7 @@ export function setBox(node: XmlNode, box: CmBox): void {
 }
 
 /** An element as the editor moves, sizes and turns it: its box before the turn, and the turn. */
-export interface Frame {
+interface Frame {
   box: CmBox;
   /** Degrees clockwise as seen, around the box's centre, 0 ≤ rotation < 360. */
   rotation: number;

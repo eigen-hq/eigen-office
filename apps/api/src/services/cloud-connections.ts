@@ -211,7 +211,7 @@ class Kept implements OAuthClientProvider {
   }
 }
 
-export interface RpcAnswer {
+interface RpcAnswer {
   result?: Record<string, unknown>;
   error?: { code?: number; message?: string };
 }
@@ -404,7 +404,7 @@ const API_SPEC_METHODS = ['get', 'head', 'post', 'put', 'patch', 'delete'] as co
  * An OpenAPI (or Swagger 2) description as a short list for the agent: one line per operation,
  * its summary and what it takes, GET and HEAD reading.
  */
-export function operationsOf(spec: unknown): CloudConnectionTool[] {
+function operationsOf(spec: unknown): CloudConnectionTool[] {
   const paths = (spec as { paths?: unknown } | null)?.paths;
   if (!paths || typeof paths !== 'object')
     throw new ServiceError('Das ist keine OpenAPI-Beschreibung.');
@@ -497,7 +497,7 @@ async function apiTools(deps: AppDeps, row: CloudConnectionRow): Promise<CloudCo
  * nothing that climbs out of it (`..`, `..;` as Tomcat reads it, encoded or twice-encoded dots
  * and slashes, another host) and no query in the path.
  */
-export function apiTarget(
+function apiTarget(
   base: URL,
   path: string,
   query: Record<string, string | number | boolean> = {},
@@ -809,7 +809,7 @@ export async function checkCloudConnection(
 }
 
 /** The page the person comes back to. */
-export const connectionsPage = (deps: AppDeps, workspaceId: string) =>
+const connectionsPage = (deps: AppDeps, workspaceId: string) =>
   `${deps.config.webOrigin}/w/${workspaceId}/dateien/verbindungen`;
 
 /**
@@ -1502,6 +1502,3 @@ async function proposeCloudConnection(
   if (!row) throw new Error('Insert returned nothing');
   return row;
 }
-
-/** What a service offers, as the page shows it. */
-export type { CloudConnectionTool };

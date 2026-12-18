@@ -52,7 +52,7 @@ const TOOL = {
 const MAX_TITLE = 120;
 
 /** A title as a file's name: no marks a name may not hold, one line, not too long. */
-export function noteName(title: string) {
+function noteName(title: string) {
   const clean = title
     .replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ')
     .replace(/\s+/g, ' ')
@@ -63,7 +63,7 @@ export function noteName(title: string) {
 }
 
 /** Typed as it is: the first line the title – a long one cut there, the words kept whole. */
-export function plainNote(text: string): { title: string; text: string } {
+function plainNote(text: string): { title: string; text: string } {
   const [first = '', ...rest] = text.split('\n');
   const long = first.trim().length > MAX_TITLE;
   return { title: first, text: (long ? text : rest.join('\n')).trim() };

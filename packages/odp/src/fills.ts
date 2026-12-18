@@ -40,7 +40,7 @@ function fillKey(props: Properties): string {
 }
 
 /** Layers as written on a shape: `aspect`, that of their picture (`null`: none). */
-export interface FillsMark {
+interface FillsMark {
   fills: FillLayer[];
   aspect: number | null;
   /**
@@ -52,13 +52,13 @@ export interface FillsMark {
   backdrop?: BackdropMark;
 }
 
-export interface BackdropMark {
+interface BackdropMark {
   radius: number;
   source: string;
 }
 
 /** The layers written on the shape, if its fill is still the one they were written as. */
-export function readFillsMark(node: XmlNode, props: Properties): FillsMark | null {
+function readFillsMark(node: XmlNode, props: Properties): FillsMark | null {
   const raw = attr(node, MARK);
   if (!raw) return null;
   try {
@@ -183,7 +183,7 @@ function fileGeometry(layer: GradientLayer): Record<string, string> {
 }
 
 /** A gradient as styles.xml names it (`draw:name` set), its colours as stops too. */
-export function gradientElement(layer: GradientLayer): XmlNode {
+function gradientElement(layer: GradientLayer): XmlNode {
   const ends = fileEnds(layer).map((stop) => ({ color: stop.color, at: stop.at }));
   const first = ends[0] as GradientStop;
   const last = ends[ends.length - 1] as GradientStop;
@@ -220,7 +220,7 @@ export function gradientElement(layer: GradientLayer): XmlNode {
  * each stop's opacity times the layer's – running as its colours do. `null`: no stop see-through
  * (the layer's opacity alone is `draw:opacity` of the shape).
  */
-export function opacityElement(layer: GradientLayer): XmlNode | null {
+function opacityElement(layer: GradientLayer): XmlNode | null {
   if (!layer.stops.some((stop) => stopOpacity(stop) < 1)) return null;
   const ends = fileEnds(layer).map((stop) => ({
     at: stop.at,
@@ -377,7 +377,7 @@ const colorAt = (stops: GradientStop[], at: number) =>
  * (`MAX_GRADIENT_STOPS`: over 31 bands, each a shade or two – drawn smooth, within those shades of
  * Impress's).
  */
-export function gradientBands(gradient: XmlNode, steps: string | undefined): number {
+function gradientBands(gradient: XmlNode, steps: string | undefined): number {
   const count = Math.round(Number(steps ?? 0));
   if (!(count > 1)) return 0;
   const stops = fileColorStops(gradient);
@@ -507,7 +507,7 @@ function shapedLayer(
 // ── Pictures ─────────────────────────────────────────────────────────────
 
 /** A fill picture as styles.xml names it (`draw:name` set). */
-export function fillImageElement(path: string): XmlNode {
+function fillImageElement(path: string): XmlNode {
   const name = `Slider_20_Fill_${createHash('sha256').update(path).digest('hex').slice(0, 12)}`;
   return element('draw:fill-image', {
     'draw:name': name,
@@ -575,7 +575,7 @@ function fileFills(index: StyleIndex, props: Properties, fill: string): FillLaye
 }
 
 /** What the document needs to write a fill: its named gradients and pictures. */
-export interface FillSink {
+interface FillSink {
   /** Adds a `draw:gradient` or `draw:fill-image` to styles.xml (once) and returns its name. */
   named: (node: XmlNode) => string;
 }

@@ -13,11 +13,11 @@ import { toBase64Url } from './token-crypto';
  * MSAL – Slider needs only "code → ID token".
  */
 
-export const MICROSOFT_SCOPES = 'openid profile email';
+const MICROSOFT_SCOPES = 'openid profile email';
 
 type Fetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
 
-export const authority = (config: MicrosoftConfig) =>
+const authority = (config: MicrosoftConfig) =>
   `https://login.microsoftonline.com/${encodeURIComponent(config.tenant)}/oauth2/v2.0`;
 
 /** What went wrong at Microsoft, as far as the web app needs to know. */
@@ -146,7 +146,7 @@ async function exchangeCode(
   return { id_token: body.id_token };
 }
 
-export interface MicrosoftLoginDeps {
+interface MicrosoftLoginDeps {
   /** `null` when no app registration is configured – then nobody signs in with Microsoft. */
   config: MicrosoftConfig | null;
   clock: Clock;

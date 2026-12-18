@@ -77,7 +77,7 @@ const cubicAt = (p0: number, p1: number, p2: number, p3: number, t: number) =>
  * The bounds of SVG path data – of the curves themselves, not their control points – as
  * `[x, y, w, h]`; `null` when unreadable. An elliptical arc (`A`) counts as its cubics.
  */
-export function pathBounds(d: string): [number, number, number, number] | null {
+function pathBounds(d: string): [number, number, number, number] | null {
   let at = 0;
   const skip = () => {
     while (at < d.length && /[\s,]/.test(d[at]!)) at++;

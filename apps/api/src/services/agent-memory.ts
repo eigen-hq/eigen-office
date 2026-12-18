@@ -17,11 +17,11 @@ import { ToolChatError } from './tool-chat';
  * prompt – the agent looks itself; it writes only on a person's own message.
  */
 
-export const MEMORY_ROOT = '/memories';
+const MEMORY_ROOT = '/memories';
 /** The most files one agent keeps. */
 const MAX_FILES = 50;
 /** The longest a file may be (characters). */
-export const MAX_MEMORY_FILE = MAX_CLOUD_AGENT_MEMORY_FILE;
+const MAX_MEMORY_FILE = MAX_CLOUD_AGENT_MEMORY_FILE;
 const MAX_PATH = 200;
 
 export const MEMORY_TOOL: Anthropic.Beta.BetaTool = {
@@ -80,7 +80,7 @@ export const memoryLabel = (input: unknown) =>
   memoryReads(input) ? 'Sieht in sein Gedächtnis' : 'Merkt sich etwas';
 
 /** A path under `/memories`, made plain; anything else (`..`, odd signs, too long) refused. */
-export function memoryPath(raw: string): string {
+function memoryPath(raw: string): string {
   const path = raw.trim().replace(/\/+$/, '') || MEMORY_ROOT;
   const parts = path.split('/').slice(1);
   if (

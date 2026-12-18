@@ -12,7 +12,7 @@ const MARK = 'Slider 3D: ';
 /** A description that is Slider's tilt mark, not words for a reader. */
 export const isTiltMark = (text: string): boolean => text.startsWith(MARK);
 
-export interface TiltMark {
+interface TiltMark {
   /** The `xml:id` of the element the picture shows. */
   of: string;
   tilt: ElementTilt;

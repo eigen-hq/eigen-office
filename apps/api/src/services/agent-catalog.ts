@@ -7,10 +7,10 @@
  */
 
 /** The app a tool belongs to – its tools load together, and its mark shows while it works. */
-export type ToolApp =
+type ToolApp =
   'cloud' | 'sender' | 'todo' | 'calendar' | 'mail' | 'connections' | 'settings' | 'agent';
 
-export interface ToolCard {
+interface ToolCard {
   app: ToolApp;
   /** Only reads: nothing changes, nothing goes out – a helper that only reads may have it. */
   reads?: true;

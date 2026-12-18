@@ -9,9 +9,9 @@ import { MAX_PAGE_HEIGHT, MAX_PDF_IMAGE_PIXELS, STANDARD_FONTS } from './pdf-pag
  */
 
 /** Pages read at most: a longer PDF is read as far as this. */
-export const MAX_TEXT_PAGES = 2000;
+const MAX_TEXT_PAGES = 2000;
 /** Width of a card's picture of the first page. */
-export const PREVIEW_WIDTH = 480;
+const PREVIEW_WIDTH = 480;
 
 type RenderParameters = Parameters<PDFPageProxy['render']>[0];
 

@@ -84,23 +84,23 @@ import {
  * Short-lived cookies that carry PKCE state, nonce and `returnTo` from `/login` to `/callback`.
  * `Path=/` and told apart by name only, so production can use `__Host-` names (../auth/cookies).
  */
-export const MS_OAUTH_COOKIE = 'slider_ms_oauth';
-export const OIDC_COOKIE = 'slider_oidc';
-export const GOOGLE_COOKIE = 'slider_google';
+const MS_OAUTH_COOKIE = 'slider_ms_oauth';
+const OIDC_COOKIE = 'slider_oidc';
+const GOOGLE_COOKIE = 'slider_google';
 /** A workspace's company login (BER-162); the workspace is in the cookie. */
-export const SSO_COOKIE = 'slider_sso';
+const SSO_COOKIE = 'slider_sso';
 /**
  * Company-login lookups per client address and hour: each says whether a domain has one. A whole
  * company behind one NAT may sign in at once when it rolls its login out.
  */
-export const SSO_DISCOVERIES_PER_HOUR = 600;
+const SSO_DISCOVERIES_PER_HOUR = 600;
 /** Company-login starts per client address and hour: each fetches the workspace's discovery. */
 export const SSO_LOGINS_PER_HOUR = 600;
 /**
  * This browser's key for login links by mail (BER-168): a link only works where it was asked
  * for (`services/email-login`).
  */
-export const EMAIL_LOGIN_COOKIE = 'slider_email_login';
+const EMAIL_LOGIN_COOKIE = 'slider_email_login';
 /** Login links per address and hour: anyone can type a stranger's address. */
 const EMAIL_LOGIN_MAILS_PER_ADDRESS = 5;
 /** Login links per client address and hour; a company behind one NAT signs in now and then. */

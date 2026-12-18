@@ -201,9 +201,8 @@ export const callJoinSchema = z.object({
   mic: z.boolean().default(true),
 });
 
-export const callLeaveSchema = z.object({ peerId: peerIdSchema });
 /** Calling a Cloud agent, leaving, asking for the live writing's token: the tab. */
-export const callPeerSchema = callLeaveSchema;
+export const callPeerSchema = z.object({ peerId: peerIdSchema });
 
 /** Bringing a Cloud agent into a conversation's call – `null`: a new one, made for the call. */
 export const callAgentInviteSchema = z.object({

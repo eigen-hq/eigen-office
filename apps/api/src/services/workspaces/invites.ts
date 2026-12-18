@@ -36,7 +36,7 @@ const inviteNotFound = () => notFound('Diese Einladung gibt es nicht.');
 
 // ── Invitations ─────────────────────────────────────────────────────────────
 
-export function inviteState(row: WorkspaceInviteRow, now: Date): InviteState {
+function inviteState(row: WorkspaceInviteRow, now: Date): InviteState {
   if (row.revokedAt) return 'revoked';
   if (row.email && row.acceptedAt) return 'used';
   if (row.expiresAt.getTime() <= now.getTime()) return 'expired';
@@ -105,7 +105,7 @@ export async function listInvites(
   );
 }
 
-export const inviteUrl = (deps: AppDeps, token: string) =>
+const inviteUrl = (deps: AppDeps, token: string) =>
   new URL(`/join/${token}`, deps.config.webOrigin).toString();
 
 /** Admins invite by e-mail (single use) or create a link (multi use); both valid 7 days. */
