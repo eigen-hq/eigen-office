@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { pageRowsClass } from '@/lib/page-row';
 import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
-import { Card, CardContent, CardTitle } from '@/components/ui/card';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import {
   highlightedCardClass,
@@ -179,23 +179,18 @@ export function DraftList({
               {isPicked(key) && !alone(key) && <SelectedMark />}
               {/* shadcn's card as it ships. */}
               <Card size="sm" className="h-full">
+                {/* Its place's mark and name as the title, its menu shadcn's card action. */}
+                <CardHeader>
+                  <CardTitle className="flex min-w-0 items-center gap-2">
+                    <PlaceMark place={place} />
+                    <span className="truncate">{title}</span>
+                  </CardTitle>
+                  <CardAction {...itemControlProps} className="relative">
+                    {menuOf(key, title)}
+                  </CardAction>
+                </CardHeader>
                 <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
-                  <div className="flex items-start gap-2.5">
-                    <span className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center">
-                      <PlaceMark place={place} />
-                    </span>
-                    <CardTitle className="min-w-0 flex-1 truncate">{title}</CardTitle>
-                    <span
-                      {...itemControlProps}
-                      className="relative -mt-1.5 -mr-1 flex h-8 items-center"
-                    >
-                      {menuOf(key, title)}
-                    </span>
-                  </div>
-                  <p
-                    title={draft.text}
-                    className="line-clamp-3 text-xs leading-[17px] text-fg-muted"
-                  >
+                  <p title={draft.text} className="line-clamp-3 text-xs text-fg-muted">
                     {summary(draft)}
                   </p>
                   <span className="mt-auto text-xs text-fg-subtle">
