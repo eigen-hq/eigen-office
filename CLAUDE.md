@@ -55,7 +55,15 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
 - Same for everything else (behaviour, parsing, dates, drag & drop, state, server parts): first look for the
   established library or the platform's own way; build it yourself only if none fits, and say so to the user
   before you start.
-- Our own design (spacing, radius, glass) goes into shadcn's files and theme tokens, never into a layer on top.
+- Our own design (colours, glass) goes into shadcn's files and theme tokens, never into a layer on top.
+- No own numbers over shadcn's components (the user, 2026-12-18): no `h-*`/`size-*`/`p*-*`/`gap-*`/
+  `rounded-*`/`text-*` size, no `[..px]`, no `!`, no negative margins or `top-*` nudges on a component from
+  `components/ui/*` – its `variant`/`size` only, else the nearest shadcn size. Something sits off-centre:
+  remove the override, or use the shadcn part made for that place (a side bar row is `SidebarMenuButton`
+  + `SidebarMenuAction`, not a `Button`), never add a correction or propose a scale of our own. Only
+  placement stays (`w-full`, `min-w-0`, `ml-auto`, an overlay's position) and a negative margin that
+  cancels a ghost button's own padding exactly (as shadcn's data table header). Rows: `h-8` as shadcn's
+  side bar row (`lib/page-row.ts`).
 
 ## Product rules
 
