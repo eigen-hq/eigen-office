@@ -294,8 +294,7 @@ function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDon
       maxLength={MAX_MAILBOX_LABEL}
       placeholder={account.address}
       aria-label="Name des Kontos"
-      // As tall as the title it stands in for, its font the row's.
-      className="w-full max-w-80 min-w-0 h-auto px-1 py-0 text-[length:inherit] md:text-[length:inherit]"
+      className="w-full max-w-80 min-w-0"
     />
   );
 }

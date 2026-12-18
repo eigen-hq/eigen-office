@@ -836,7 +836,6 @@ function Fields({
     <>
       <Textarea
         autoResize
-        variant="bare"
         rows={1}
         value={fields.title}
         ref={titleRef}
@@ -855,7 +854,6 @@ function Fields({
         maxHeight={Infinity}
         placeholder="Titel"
         aria-label="Titel"
-        className="text-lg leading-snug font-semibold text-fg placeholder:text-fg-faint"
       />
       <div className="flex flex-col gap-2">
         <Field orientation="horizontal" data-disabled={!canEdit}>
@@ -928,7 +926,6 @@ function Fields({
         <Icon name="location" size="sm" className="mt-0.5 shrink-0 text-fg-subtle" />
         <Textarea
           autoResize
-          variant="bare"
           rows={1}
           value={fields.location}
           readOnly={!canEdit}
@@ -948,7 +945,7 @@ function Fields({
           maxHeight={120}
           placeholder={canEdit ? 'Ort oder Link hinzufügen' : 'Kein Ort'}
           aria-label="Ort"
-          className="flex-1 resize-none bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
+          className="flex-1"
         />
       </div>
       <Notes

@@ -245,11 +245,7 @@ export function AgentTitleInput({
       onClick={(event) => event.stopPropagation()}
       maxLength={CLOUD_AGENT_TITLE_MAX}
       aria-label="Name des Agenten"
-      // As tall as the name it stands in for: its font from the row.
-      className={cn(
-        cn('-mx-1 w-full min-w-0', className),
-        'h-auto px-1 py-0 text-[length:inherit] md:text-[length:inherit]',
-      )}
+      className={cn('w-full min-w-0', className)}
     />
   );
 }

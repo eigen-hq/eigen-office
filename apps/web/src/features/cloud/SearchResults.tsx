@@ -119,8 +119,8 @@ function SearchField({
           if (query !== '') onQuery('');
           else onClose();
         }}
-        // Typed where the path stands: the line of the head, no box of its own.
-        className="min-w-0 flex-1 h-auto rounded-none border-0 bg-transparent p-0 text-body shadow-none focus-visible:ring-0 md:text-body dark:bg-transparent [&::-webkit-search-cancel-button]:hidden"
+        // Esc empties it: no browser clear button besides.
+        className="min-w-0 flex-1 [&::-webkit-search-cancel-button]:hidden"
       />
     </span>
   );

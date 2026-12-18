@@ -2859,7 +2859,6 @@ function TodoDetail({
         {/* A long title wraps, as Linear's; it stays one line of words – Enter puts it in. */}
         <Textarea
           autoResize
-          variant="bare"
           rows={1}
           value={title}
           readOnly={!todo.canEdit}
@@ -2873,7 +2872,6 @@ function TodoDetail({
           maxLength={300}
           maxHeight={Infinity}
           aria-label="Titel"
-          className="text-lg leading-snug font-semibold text-fg"
         />
         {/* How it stands, right with its title. */}
         <PickerLook value="chip">

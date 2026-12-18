@@ -159,8 +159,7 @@ export function PageScreen({
             }
           }
         }}
-        // The heading itself, typed into: no box of its own, the heading's type.
-        className="w-full min-w-0 h-auto rounded-none border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit] shadow-none placeholder:text-fg-faint focus-visible:ring-0 md:text-[length:inherit] dark:bg-transparent"
+        className="w-full min-w-0"
       />
     ) : (
       name || ' '

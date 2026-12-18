@@ -87,11 +87,7 @@ export function NodeNameInput({
       maxLength={200}
       placeholder={fresh ? node.name : undefined}
       aria-label={node.kind === 'folder' ? 'Name des Ordners' : 'Name der Datei'}
-      // In the line of the name it replaces, in its type: as tall as the name, ringed.
-      className={cn(
-        cn('relative z-(--z-raised) -mx-1 w-full min-w-0', className),
-        'h-auto rounded-badge border-0 bg-surface-1 px-1 py-0 text-[length:inherit] text-fg ring-2 ring-focus md:text-[length:inherit] dark:bg-surface-1',
-      )}
+      className={cn('relative z-(--z-raised) w-full min-w-0', className)}
     />
   );
 }
