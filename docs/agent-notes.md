@@ -654,7 +654,7 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   (`--use-fake-device-for-media-stream`) shows a green pattern, no face – feed a photo through
   „Foto auswählen“ to judge the model.
 
-## Command panel – ⌘K (`features/commands/`, `ui/Palette.tsx`)
+## Command panel – ⌘K (`features/commands/`, `components/command-palette.tsx`)
 
 - `CommandKey` (at the router root, signed in) takes ⌘K on the window's **capture**, before any
   field – also those that stop every key (Sender's chat). A page where ⌘K means something else
@@ -798,7 +798,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   move dialog list by it; `canHaveAreasUnder` says whether „Neuer Unterbereich“ shows) has it at
   the top.
 - Cloud's file lists (rows, tiles, columns, the search's files, Notizen) are React Aria GridLists
-  picked as in the Finder (`useFileList` in `FileBrowser.tsx` on the kit's `useGridSelection`): a
+  picked as in the Finder (`useFileList` in `FileBrowser.tsx` on `useGridSelection`, `hooks/use-grid-selection.tsx`): a
   click picks (one file: its details follow), ⌘/⇧-click adds, a double click or Enter opens –
   folders and notes too; the whole row or tile drags (`useDragAndDrop`, one drag item carrying
   `NODES_DRAG`), folders and the list's empty part take drops (React Aria stops drag events at
@@ -1051,7 +1051,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`AgentAvatar`, calls, menus) – never `generatedAgentAvatar` alone, or it ignores the choice.
 - „Bereiche“ › „Personen“ fills the page (`CloudPage fill`), so the page does not scroll, and has
   a full window button (Esc leaves). Folded, the side bar shows storage as a ring (`StorageRing`).
-- `SidePanel` lives in `@/ui` (`side="left"` for a menu). Cloud's
+- `SidePanel` lives in `components/side-panel.tsx` (`side="left"` for a menu). Cloud's
   file details and, below lg, its places („Orte zeigen“, ✕/Esc close) are that panel.
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
@@ -1217,7 +1217,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - One look: pages share the 16px side margin (`px-4`, as the header) and the header's logo stands
   7px further in from `lg` on every page (`AppHeader`, `LogoHeader`: the axis of Cloud's and
   Sender's side bar icons, bar or not); Cloud's details panel wears `glass-floating`
-  at the width of `SidePanel`; colours are mixed in `ui/ColorMixer` (no native dialog).
+  at the width of `SidePanel`; colours are mixed in `components/color-mixer.tsx` (no native dialog).
 - A click on a file shows its details, „Öffnen“ or a double click hands it to the computer.
   Folders: round, white/black by mode, a colour of their own (`cloud_nodes.color`, „Farbe …“);
   pinned to the side bar per person (`cloud_pins`, „Anpinnen“ / „Lösen“, `CloudHome.pins`).
@@ -2474,7 +2474,7 @@ https://outlook.office.com/SMTP.Send`, IMAP `outlook.office365.com:993`, SMTP
   (`attachmentBlobs`). No digest (old video, browser without `VideoDecoder`, failed): the old
   „Inhalt nicht lesbar“. Checked end to end with a real agent on Chrome's fake camera.
 - PDFs on a Sender message show their pages over
-  their chip – Cloud's preview, one component (`ui/PageStrip.tsx`; Cloud's `PagePreview` and
+  their chip – Cloud's preview, one component (`components/page-strip.tsx`; Cloud's `PagePreview` and
   `DocumentPages` in `AttachmentParts.tsx` only say where the pages come from). Only where
   `SentAttachments` gets `pages` (Sender's `MessageList`); to-dos and events keep chips.
   An upload: `GET /attachments/:id/pages` (`{ pages, ratio }`, 404 = none → chip alone),

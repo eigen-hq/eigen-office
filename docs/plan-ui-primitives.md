@@ -1,5 +1,16 @@
 # Plan: React Aria Components unter den eigenen ui-Komponenten
 
+> **Endstand 2026-12-18 – dieser Plan ist erledigt und überholt.** Der Nutzer hat sich gegen die
+> `ui/`-Fassaden entschieden („clean“, ohne Hüllen, shadcns Namen): `apps/web/src/ui/` gibt es nicht
+> mehr. shadcns eigene Dateien (aria-nova, auf React Aria) liegen in `apps/web/src/components/ui/`
+> und werden direkt importiert (`@/components/ui/button`), mit shadcns Varianten und Größen und
+> React Arias Props (`onPress`, `isDisabled` …); was shadcn fehlt, steht als shadcn-artige Datei
+> daneben (`link`, `toolbar`, `list-box`, `tree`, `grid-list` …). Zusammengesetzte Teile
+> (`SegmentedControl`, `ConfirmDialog`, `ActionMenu`, `Icon` …) liegen in `components/`, Verhalten
+> in `hooks/`, Hilfen in `lib/` (`lib/aria-native.tsx`, `lib/utils.ts`). Aktuelle Übersicht:
+> [`apps/web/design-system.md`](../apps/web/design-system.md) §10. Der Text unten ist der
+> Stand vom 2026-12-17 und nennt Pfade, die es nicht mehr gibt.
+
 Stand 2026-12-17. Frage: shadcn, Radix, Base UI oder React Aria unter `apps/web/src/ui/` legen,
 damit Barrierefreiheit (Fokus, Tastatur, Rollen, Schließen) nicht mehr selbst gebaut wird? Das
 Aussehen (Glas, Vorlagen-Farben, Animationen) und die Props bleiben in jedem Fall unsere.
