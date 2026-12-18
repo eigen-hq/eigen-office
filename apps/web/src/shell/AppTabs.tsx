@@ -19,7 +19,6 @@ export function AppTabs<T extends string>({
   return (
     <SegmentedControl<T>
       label={label}
-      mode="tabs"
       value={value}
       onChange={onChange}
       segments={segments}

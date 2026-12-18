@@ -212,9 +212,7 @@ export function Component() {
     if (isTextTarget(event.target) || overlayOpen()) return;
     const key = event.key.toLowerCase();
     if (key === 'arrowleft' || key === 'arrowright') {
-      if (
-        (event.target as HTMLElement).closest('[role="grid"], [role="group"], [role="radiogroup"]')
-      )
+      if ((event.target as HTMLElement).closest('[role="grid"], [role="group"], [role="tablist"]'))
         return;
       step(key === 'arrowleft' ? -1 : 1);
     } else if (key === 't') navigate(view, todayNoon());

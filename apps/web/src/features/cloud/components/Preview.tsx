@@ -308,7 +308,6 @@ export function Preview() {
         {node && (
           <SegmentedControl
             label="Zur Datei"
-            mode="tabs"
             fill
             segments={TABS.filter((each) => each.value !== 'versions' || node.kind === 'file')}
             value={shownTab}

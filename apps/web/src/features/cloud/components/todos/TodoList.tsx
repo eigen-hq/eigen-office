@@ -2406,7 +2406,6 @@ function ProjectTabs({
         >
           <SegmentedControl
             label="Projekte"
-            mode="tabs"
             bare="pill"
             segments={[
               { value: '', label: DEFAULT_PROJECT_NAME },

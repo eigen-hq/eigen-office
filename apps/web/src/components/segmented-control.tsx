@@ -1,15 +1,8 @@
-import { useEffect, useRef, useState, type JSX, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
 import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/lib/utils';
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  tabsListVariants,
-  tabsTriggerClasses,
-} from '@/components/ui/tabs';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export interface Segment<T extends string> {
   value: T;
@@ -44,12 +37,6 @@ interface SegmentedControlProps<T extends string> {
    * with „Weitere“, the to-dos' projects – 28px segments). Never for a look of its own.
    */
   bare?: boolean | 'pill';
-  /**
-   * `radio` (default): shadcn's toggle group, single select (a radio group). `tabs`: shadcn's tabs
-   * (a tab list). Both: one Tab stop, the arrow keys and Home/End select and focus the next
-   * segment (disabled ones are skipped), so the arrows never reach page shortcuts behind it.
-   */
-  mode?: 'radio' | 'tabs';
   /** Full width, the segments grow to share it (the composer's kinds, flush with its field). */
   fill?: boolean;
   /** Icon and count only: the label becomes the segment's accessible name and tooltip. */
@@ -66,8 +53,6 @@ const fromKey = (key: Key) => String(key).slice(1);
 /** The row: shadcn's tab list (muted pill), or none where it stands in a pill already. */
 function listClasses(bare: boolean | 'pill', fill: boolean, className: string | undefined) {
   return cn(
-    tabsListVariants(),
-    'group/tabs-list',
     bare
       ? 'h-auto justify-start gap-1 rounded-none bg-transparent p-0'
       : 'scrollbar-none h-8 max-w-full min-w-0 justify-start overflow-x-auto',
@@ -76,7 +61,7 @@ function listClasses(bare: boolean | 'pill', fill: boolean, className: string | 
   );
 }
 
-/** One segment: shadcn's tab trigger, at the bar's height where it has no pill of its own. */
+/** One segment (on shadcn's tab trigger), at the bar's height where it has no pill of its own. */
 function itemClasses({
   bare,
   fill,
@@ -91,7 +76,6 @@ function itemClasses({
   hint: boolean;
 }) {
   return cn(
-    tabsTriggerClasses,
     // Margins (below), not a gap: a folded label takes its space along.
     'min-w-0 gap-0',
     bare === true ? 'h-8' : bare === 'pill' && 'h-7',
@@ -107,8 +91,9 @@ function itemClasses({
 
 /**
  * Single-select row of segments (e.g. Alle | Offen | Erledigt, or Text | Audio | Video | Bild):
- * shadcn's toggle group (a radio group) or tabs (a tab list), both in shadcn's tab list look –
- * one look for every row of choices. Labels fold away and back (`iconOnly`) at once – only
+ * shadcn's tabs (a tab list) – one look for every row of choices. One Tab stop; the arrow keys
+ * and Home/End (React Aria's) pick and focus the next segment, disabled ones skipped, and never
+ * reach page shortcuts behind it. Labels fold away and back (`iconOnly`) at once – only
  * beside a panel coming or going they fold as long as the column moves (`--morph-duration`).
  * Picking the picked segment again calls `onChange` again (the viewer's „Text“ starts typing).
  */
@@ -119,7 +104,6 @@ export function SegmentedControl<T extends string>({
   label,
   size = 'md',
   bare = false,
-  mode = 'radio',
   fill = false,
   iconOnly = false,
   className,
@@ -135,14 +119,10 @@ export function SegmentedControl<T extends string>({
   // The tab under the pointer was the picked one: its press picks it again (React Aria's tabs
   // don't report a pick of the picked).
   const repick = useRef<string | null>(null);
-  const enabled = segments.filter((segment) => !segment.disabled);
-  // Roving focus: the selected segment takes Tab; the first enabled one if none is selected.
-  const focusable = enabled.some((segment) => segment.value === value) ? value : enabled[0]?.value;
 
   const item = (segment: Segment<T>) => {
     const folded = iconOnly || !!segment.iconOnly;
     return {
-      folded,
       className: itemClasses({
         bare,
         fill,
@@ -171,115 +151,39 @@ export function SegmentedControl<T extends string>({
     };
   };
 
-  if (mode === 'tabs') {
-    return (
-      <Tabs
-        className="contents"
-        selectedKey={toKey(value)}
-        onSelectionChange={(key) => onChange(fromKey(key) as T)}
-        disabledKeys={segments.filter((s) => s.disabled).map((s) => toKey(s.value))}
-      >
-        <TabsList aria-label={label} {...data} className={listClasses(bare, fill, className)}>
-          {segments.map((segment) => {
-            const { className: itemClass, attributes, content } = item(segment);
-            return (
-              <TabsTrigger
-                key={segment.value}
-                id={toKey(segment.value)}
-                data-segment={segment.value}
-                className={itemClass}
-                onPointerDown={() => {
-                  repick.current = segment.value === value ? segment.value : null;
-                }}
-                onPointerUp={() => {
-                  if (repick.current === segment.value && !segment.disabled)
-                    onChange(segment.value);
-                  repick.current = null;
-                }}
-                render={(props) => (
-                  <div {...(props as JSX.IntrinsicElements['div'])} {...attributes} />
-                )}
-              >
-                {content}
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-      </Tabs>
-    );
-  }
-
-  // React Aria's toggle group only moves the focus with ←/→ (and not at all inside a toolbar):
-  // a radio group's arrows (and Home/End) pick, here before it sees them.
-  const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (enabled.length === 0) return;
-    if (!(event.target instanceof Element) || !event.target.closest('[data-segment]')) return;
-    const index = enabled.findIndex((segment) => segment.value === value);
-    const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown';
-    const backward = event.key === 'ArrowLeft' || event.key === 'ArrowUp';
-    let next: number;
-    switch (true) {
-      case forward:
-        next = (index + 1) % enabled.length;
-        break;
-      case backward:
-        next = index <= 0 ? enabled.length - 1 : index - 1;
-        break;
-      case event.key === 'Home':
-        next = 0;
-        break;
-      case event.key === 'End':
-        next = enabled.length - 1;
-        break;
-      default:
-        return;
-    }
-    // Handled: page shortcuts (e.g. the viewer's ←/→ slide navigation) skip prevented keys.
-    event.preventDefault();
-    event.stopPropagation();
-    const target = enabled[next]!;
-    onChange(target.value);
-    const chips = event.currentTarget.querySelectorAll<HTMLElement>('[data-segment]');
-    [...chips].find((chip) => chip.dataset.segment === target.value)?.focus();
-  };
-
   return (
-    <div className="contents" onKeyDownCapture={onKeyDownCapture}>
-      <ToggleGroup
-        aria-label={label}
-        {...data}
-        variant="default"
-        spacing={1}
-        selectionMode="single"
-        disallowEmptySelection
-        selectedKeys={[toKey(value)]}
-        className={listClasses(bare, fill, className)}
-      >
+    <Tabs
+      className="contents"
+      selectedKey={toKey(value)}
+      onSelectionChange={(key) => onChange(fromKey(key) as T)}
+      disabledKeys={segments.filter((s) => s.disabled).map((s) => toKey(s.value))}
+    >
+      <TabsList aria-label={label} {...data} className={listClasses(bare, fill, className)}>
         {segments.map((segment) => {
           const { className: itemClass, attributes, content } = item(segment);
           return (
-            <ToggleGroupItem
+            <TabsTrigger
               key={segment.value}
               id={toKey(segment.value)}
               data-segment={segment.value}
-              isDisabled={segment.disabled}
-              // Every press, the picked one's too (a pick again).
-              onPress={() => onChange(segment.value)}
               className={itemClass}
+              onPointerDown={() => {
+                repick.current = segment.value === value ? segment.value : null;
+              }}
+              onPointerUp={() => {
+                if (repick.current === segment.value && !segment.disabled) onChange(segment.value);
+                repick.current = null;
+              }}
               render={(props) => (
-                <button
-                  {...props}
-                  {...attributes}
-                  tabIndex={segment.value === focusable ? 0 : -1}
-                />
+                <div {...(props as JSX.IntrinsicElements['div'])} {...attributes} />
               )}
             >
               {content}
-            </ToggleGroupItem>
+            </TabsTrigger>
           );
         })}
-      </ToggleGroup>
-    </div>
+      </TabsList>
+    </Tabs>
   );
 }
 
