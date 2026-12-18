@@ -174,10 +174,10 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
       )}
     >
       <div ref={startRef} className="flex min-w-0 items-center gap-2 justify-self-start sm:gap-3">
-        {/* The mark (24px) stands on the axis of Cloud's and Sender's side bar icons (11px in
-          from its edge), open or folded – on every page with room for that bar, with it or not:
-          the logo never moves between the apps and their settings. */}
-        <div className="flex shrink-0 items-center gap-0.5 lg:-ml-px">
+        {/* The mark stands on the axis of Cloud's and Sender's side bar icons (16px in, the
+          header's padding as the bar's and its row's), open or folded: the logo never moves
+          between the apps and their settings. */}
+        <div className="flex shrink-0 items-center gap-0.5">
           <AppLogo logoLink={logoLink} />
         </div>
         <ToolbarSeparator className="mx-0 max-sm:hidden" />
