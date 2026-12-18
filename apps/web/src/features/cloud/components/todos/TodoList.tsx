@@ -1931,7 +1931,7 @@ function WhoPicker({
               )}
               {!label && (
                 <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-fg-faint text-fg-faint">
-                  <Icon name={part === 'agent' ? 'autoAwesome' : 'person'} size={12} />
+                  <Icon name={part === 'agent' ? 'agent' : 'person'} size={12} />
                 </span>
               )}
             </span>
@@ -1984,7 +1984,7 @@ function WhoPicker({
             )}
           >
             {agentLine && makes && (
-              <PickItem id={NEW_AGENT} label="Neuer Agent" icon="autoAwesome" />
+              <PickItem id={NEW_AGENT} label="Neuer Agent" icon="agent" />
             )}
             {todo.assigneeAgent && <PickItem id={NO_AGENT} label="Kein Agent" icon="close" />}
             {agentLine &&

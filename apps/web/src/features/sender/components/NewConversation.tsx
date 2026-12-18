@@ -121,7 +121,7 @@ function NewDirect() {
 }
 
 const KIND_WORDS: Record<PickedKind, { label: string; icon: IconName }> = {
-  agent: { label: 'Agent', icon: 'autoAwesome' },
+  agent: { label: 'Agent', icon: 'agent' },
   gruppe: { label: 'Gruppe', icon: 'groups' },
 };
 

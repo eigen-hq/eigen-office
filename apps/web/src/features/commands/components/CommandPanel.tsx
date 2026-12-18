@@ -432,7 +432,7 @@ function CommandBody({
           })),
           page('recent', 'Aktuell', 'home', routes.cloud(workspace.id), 'start übersicht'),
           page('files', 'Dateien', 'folder', routes.cloudFiles(workspace.id), 'meine ordner'),
-          page('agents', 'Agenten', 'autoAwesome', routes.cloudAgents(workspace.id), 'ki'),
+          page('agents', 'Agenten', 'agent', routes.cloudAgents(workspace.id), 'ki'),
           page('todos', 'Aufgaben', 'checklist', routes.cloudTodos(workspace.id), 'todo'),
           page('calendar', 'Kalender', 'event', routes.cloudCalendar(workspace.id), 'termine'),
           page('mail', 'Post', 'mail', routes.cloudMail(workspace.id), 'mails e-mail'),

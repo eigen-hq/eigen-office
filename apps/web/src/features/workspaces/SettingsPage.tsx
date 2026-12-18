@@ -29,7 +29,7 @@ const SECTIONS = {
   usage: { id: 'nutzung', title: 'Nutzung', icon: 'cloud' },
   general: { id: 'allgemein', title: 'Allgemein', icon: 'settings' },
   files: { id: 'dateien', title: 'Dateien', icon: 'folder' },
-  agents: { id: 'agenten', title: 'Agenten', icon: 'autoAwesome' },
+  agents: { id: 'agenten', title: 'Agenten', icon: 'agent' },
   members: { id: 'mitglieder', title: 'Mitglieder', icon: 'manageAccounts' },
 } as const satisfies Record<string, { id: string; title: string; icon: IconName }>;
 type SectionKey = keyof typeof SECTIONS;

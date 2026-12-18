@@ -1068,10 +1068,10 @@ export function CloudSidebar({
                   // What works shows on the agents' page, not as a count here.
                   id: 'agents',
                   label: 'Agenten',
-                  icon: 'autoAwesome',
+                  icon: 'agent',
                   shown: !inSender,
                   row: (
-                    <NavRow to={routes.cloudAgents(workspace.id)} icon="autoAwesome">
+                    <NavRow to={routes.cloudAgents(workspace.id)} icon="agent">
                       Agenten
                     </NavRow>
                   ),

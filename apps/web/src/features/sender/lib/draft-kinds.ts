@@ -18,7 +18,7 @@ export const summary = (draft: Draft) =>
 export const DRAFT_KINDS = [
   { value: 'all', label: 'Alle', icon: 'edit' },
   { value: 'chats', label: 'Chats', icon: 'chatBubble' },
-  { value: 'agents', label: 'Agenten', icon: 'autoAwesome' },
+  { value: 'agents', label: 'Agenten', icon: 'agent' },
   { value: 'mails', label: 'Mails', icon: 'mail' },
 ] as const satisfies readonly { value: string; label: string; icon: IconName }[];
 export type DraftKind = (typeof DRAFT_KINDS)[number]['value'];
