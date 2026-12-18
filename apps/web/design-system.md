@@ -183,7 +183,10 @@ Slightly boxy, concentric: inner radius = outer radius − padding.
 | `rounded-badge`      | 6   | Badges, kbd, switch tracks, 24px buttons, xs buttons            |
 | `rounded-thumb`      | 4   | Thumbnails, knobs, segments inside badges                       |
 | `rounded-mark`       | 3   | Frames and marquees, skeleton bars                              |
-| `rounded-full`       | –   | Avatars, pin dots, swatches, spinners, round icon buttons       |
+| `rounded-full`       | –   | Pin dots, swatches, spinners, round icon buttons                |
+
+Marks – a person's avatar, an agent's picture, an area's or a workspace's sign – are rounded
+squares, a quarter of their side (`markRadius`, the avatar's `rounded-[25%]`), never circles.
 
 ## 6. Elevation
 

@@ -22,9 +22,9 @@ interface AvatarProps {
   size?: AvatarSize;
   /** Native name tooltip; off where the caller shows its own. */
   nativeTitle?: boolean;
-  /** Another picture in the circle instead of the one seeded by the name (a mail sender's initials). */
+  /** Another picture in the square instead of the one seeded by the name (a mail sender's initials). */
   picture?: string;
-  /** Over the picture, inside the circle (a sender's logo once it has loaded). */
+  /** Over the picture, inside its square (a sender's logo once it has loaded). */
   children?: ReactNode;
   /** The person's pastel ring round the picture – only one's own avatar in the header has it. */
   ring?: boolean;
@@ -48,7 +48,7 @@ const initials = (name: string) =>
  * DiceBear avatar seeded by the name, so everyone has one (authors of imported comments too); its
  * initials if a picture fails. One's own in the header has the person's pastel ring (`ring`). A
  * deleted account shows a plain person icon – no avatar that could still point to who it was
- * (BER-145); the AI its own sign (the sparkles of „KI“) in white on a grey circle.
+ * (BER-145); the AI its own sign (the sparkles of „KI“) in white on a grey square.
  */
 export function UserAvatar({
   author,

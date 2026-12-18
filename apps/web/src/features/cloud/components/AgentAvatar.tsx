@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { markRadius } from '@/lib/mark-radius';
 
 /**
- * An agent's own picture – a rounded square, so it is not taken for a person's round avatar – in
+ * An agent's own picture – a rounded square, as a person's and an area's (`markRadius`) – in
  * the style its workspace picked (`workspaceId`, else the active one). `working`: a light runs
  * round its rim and glows under it, as round a comment the AI is answering (`ai-rim`, `ai-glow`).
  */
