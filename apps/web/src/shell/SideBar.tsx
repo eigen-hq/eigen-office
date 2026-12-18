@@ -20,7 +20,7 @@ export const SIDEBAR_MARK = 24;
 /** What a folded bar leaves out: names, counts, headings. */
 export const sideBarHide = 'bar:hidden';
 /** A row of a folded bar: its icon alone, in the middle. */
-// Folded a row keeps its icon where it stood open (9px in: the middle of 36 for an 18px icon) –
+// Folded a row keeps its icon where it stood open (10px in: the middle of 36 for a 16px icon) –
 // nothing centred, or the icon slid along as the row's width glided (the user, 2026-12-18); only
 // its words go.
 export const sideBarFoldedRow = 'bar:w-9 bar:pr-0';
@@ -50,7 +50,7 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
     // The focus ring inside the row, as a menu's item has it: the areas' list scrolls and
     // would cut one drawn around it.
     // Its icon at shadcn's 16 (its sidebar menu button's `[&>svg]:size-4`), as every glyph of the bar.
-    'flex h-9 shrink-0 items-center gap-2.5 rounded-control pr-2.5 pl-[9px] text-sm focus-visible:-outline-offset-2 [&>svg]:size-4',
+    'flex h-9 shrink-0 items-center gap-2.5 rounded-control pr-2.5 pl-[10px] text-sm focus-visible:-outline-offset-2 [&>svg]:size-4',
     // Picked it stays on the ink under the pointer and while pressed – the tree's own hover
     // (shadcn's `hover:bg-accent`) would turn it grey, as if not picked.
     isActive
@@ -64,7 +64,7 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
  * The box a row's mark stands in – as large as an avatar, yet taking an icon's 18 px in the row
  * (3 px out on each side): its middle on the icons' line, open and folded, names on theirs.
  */
-export const sideBarMarkClass = 'flex shrink-0 items-center justify-center -mx-[3px]';
+export const sideBarMarkClass = 'flex shrink-0 items-center justify-center -mx-[4px]';
 export function SideBarMark({ children }: { children: ReactNode }) {
   return (
     <span className={sideBarMarkClass} style={{ width: SIDEBAR_MARK, height: SIDEBAR_MARK }}>

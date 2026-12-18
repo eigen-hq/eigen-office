@@ -19,7 +19,7 @@ import type { Key } from 'react-aria-components';
 export function SuiteLogo({ app, folded = false }: { app: AppId; folded?: boolean }) {
   return (
     <span className="inline-flex items-center gap-3 text-fg">
-      <LogoMark width={22} />
+      <LogoMark width={16} />
       {!folded && (
         <>
           <span className="text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
@@ -244,7 +244,7 @@ export function AppSwitcher({
                   className={cn(
                     'flex shrink-0 items-center justify-center',
                     // The mark at its own 20px: the item shrinks an svg without a size to 16.
-                    row && '-mx-[3px] size-6 [&_svg]:size-5!',
+                    row && '-mx-[4px] size-6 [&_svg]:size-5!',
                   )}
                 >
                   {markOf(each)}

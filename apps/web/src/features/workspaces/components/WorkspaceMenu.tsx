@@ -152,7 +152,7 @@ export function WorkspaceMenu({
                 <span
                   className={cn(
                     'flex shrink-0 items-center justify-center',
-                    row && '-mx-[3px] size-6',
+                    row && '-mx-[4px] size-6',
                   )}
                 >
                   <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
