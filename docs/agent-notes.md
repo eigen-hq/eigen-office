@@ -32,33 +32,44 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
 
 ## One installation, one workspace (2026-12-15, the user's call)
 
-- An installation is one organisation with one workspace; smaller groups are areas. Someone in
-  several organisations switches between their addresses (a switcher across installations is a
-  later feature), never between workspaces of one installation.
-- `canCreateWorkspace` (`services/workspaces/founding.ts`) is true only while the installation has none (and
-  never under `OIDC_MANAGED`, where the first login makes the company's). `foundWorkspace` and
-  `foundAtSignUp` take the advisory lock `ONE_WORKSPACE_LOCK` and check it.
-- Sign-up (`maySignUp`): once the workspace exists, `SIGNUP` other than `invite` lets in only
-  addresses at the domain it is opened to; invitations always. Tests that sign up on a „new
-  installation“ call `withoutWorkspace(ctx)` (`test/helpers.ts`) first.
-- Gone in the web app: the header's workspace switcher (other accounts: the account menu), „Neuer
-  Workspace“, ⌘K „Workspace wechseln“, workspace selects (Nutzung, KI-Apps), the dashboard's
-  workspace figures. The data model stays keyed by `workspaceId` (`/w/:id`, desktop cloud-sync,
-  the macOS drive) – an older install's extra workspaces stay readable.
+- An installation is one organisation with one workspace, the company workspace
+  (`instance_settings.managed_workspace_id`); smaller groups are areas. Someone in several
+  organisations switches between their addresses (a switcher across installations is a later
+  feature), never between workspaces of one installation.
+- Nobody founds, joins or leaves it: the platform's first login makes it, every login puts the
+  person in (`services/managed-accounts.ts` `joinCompany`); under `AUTH_DEV_LOGIN` the owner lands
+  there too (`devOwnerCompany`). `instance-gate.ts` refuses deleting it and leaving or removing
+  members (`managed_login`). `withoutWorkspace(ctx)` (`test/helpers.ts`) still empties a test's
+  installation.
+- Gone in the web app: the header's workspace switcher, „Neuer Workspace“, ⌘K „Workspace
+  wechseln“, workspace selects (Nutzung, KI-Apps), the dashboard's workspace figures. The data
+  model stays keyed by `workspaceId` (`/w/:id`, desktop cloud-sync, the macOS drive) – an older
+  install's extra workspaces stay readable.
 - No plans, limits or payment (2026-12-15, the user's call): the hosted demo's free/paid plans,
   Stripe, the paying admin, downgrade grace, `OFFICE_DEMO`/`PLAN_FREE_*`/`STRIPE_*` and the
-  „Sperrmodus“ are gone – every installation works as an unlimited self-hosted one. „Nutzung“
-  shows plain numbers (`services/workspaces/usage.ts`, `GET /workspaces/:id/usage`). The columns
-  (`workspaces.plan`, Stripe ids, `billing_owner_id`, grace dates …) and the sync state's
+  „Sperrmodus“ are gone – every installation is unlimited. „Nutzung“ shows plain numbers
+  (`services/workspaces/usage.ts`, `GET /workspaces/:id/usage`). The columns (`workspaces.plan`,
+  Stripe ids, `billing_owner_id`, grace dates …), `stripe_events` and the sync state's
   `storageBlocked` stay in `schema.ts`, unused.
 
 ## Accounts run by the platform – `OIDC_MANAGED` (2026-12-08, the user's call)
 
-- Direction: on eigen-platform Eigen Office is only the programs; accounts, admins, how long a
-  sign-in lasts and who exists belong to the platform's OIDC provider (Keycloak realm `cell`,
-  admin group `cell-admins`). Self-hosted on its own Eigen Office need not be corporate-complete –
-  what the platform brings is not rebuilt here. Env: `OIDC_MANAGED=true`, `OIDC_ADMIN_GROUP`,
-  `OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET/LABEL`, `OFFICE_URL`, optional `SCIM_TOKEN` (≥ 32).
+- Office runs server-side only behind eigen-platform (2026-12-18, the user's call): no standalone
+  server, self-hosting means self-hosting the platform. Dev may move onto a local cell later
+  (the user: dev as close to the real thing as possible); until then localhost runs on
+  `AUTH_DEV_LOGIN`. Gone with it: login by mail link, passkeys, registration, Microsoft/Google
+  sign-in and every Microsoft/Google connection (mailboxes, calendars, OneDrive), workspace SSO,
+  founding workspaces, invites and joining (link, domain), more accounts per browser, deleting or
+  blocking accounts, data requests, the sweep of unused accounts; env `SIGNUP`, `SIGNUP_DOMAINS`,
+  `DELETE_UNUSED`, `INVITE_RATE_LIMIT`, `MS_*`, `GOOGLE_*`, `GOOGLE_MAILBOXES`; `docs/self-hosting.md`,
+  `deploy/proxy`, `docker-compose.shared-proxy.yml` and `docker-compose.image.yml`. Stays: IMAP/SMTP
+  with password, the cell's mailboxes (`CELL_MAIL_*`), CalDAV/ICS, the desktop app.
+- Accounts, admins, how long a sign-in lasts and who exists belong to the platform's OIDC
+  provider (Keycloak realm `cell`, admin group `cell-admins`); what the platform brings is not
+  rebuilt here. Env, all or none: `OIDC_MANAGED=true`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`,
+  `OIDC_CLIENT_SECRET`, `OIDC_ADMIN_GROUP` (optional `OIDC_LABEL`, `OIDC_SCOPES`, `SCIM_TOKEN` ≥ 32,
+  `COMPANY_NAME`). Without them `config.ts` throws at start unless the dev login is on (not in
+  production, except the desktop app); with them the dev login is off by default.
 - Platform contract (what eigen-platform's manifest has to give the client): redirect
   `/api/auth/oidc/callback`, post-logout `/login?abgemeldet=1`, back-channel logout
   `/api/auth/oidc/backchannel-logout` (signed `logout_token`, `sid` or `sub`), the `groups` claim
@@ -68,15 +79,16 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   base `/api/scim/v2` (Users only, Bearer `SCIM_TOKEN`, `externalId` = the provider's `sub`, an
   e-mail required; `active:false`/`DELETE` retire, data stays). SCIM carries no groups – admin
   comes from the token alone.
-- Refusals are server-side first: `instance-gate.ts` `ownAccountsOnly` (path list) and
-  `leavesCompany` (DELETE of the company workspace or a membership in it),
-  `assertCompanyRoleChange` (nobody made or unmade admin there by hand), `assertOwnName`
-  (`PATCH /me` name), code `managed_login`; `sweepUnusedAccounts` deletes no account (SCIM may
-  make people who never sign in).
-  The web app only hides what the server refuses: `useAuthProviders().data.managed` (passkeys,
-  other accounts, invites, deleting the account) and `useAccount().companyWorkspace` (`/me`
-  `limits.companyWorkspace`, sent only when managed: leave, remove, delete, admin role). A new
-  menu or route that invites, joins, deletes accounts or adds logins needs both.
+- Refusals server-side: `instance-gate.ts` (above), `assertCompanyRoleChange` (nobody made or
+  unmade admin by hand), `assertCompanyRename`, `assertOwnName` (`PATCH /me` name), code
+  `managed_login`. The routes of the removed features are gone, not refused.
+- Left for a later migration with the API stopped (no feature writes them; export, retention,
+  `retired-connections.ts` and the mail logos still read some): tables `passkeys`,
+  `auth_challenges`, `login_links`, `workspace_invites`, `workspace_removals`, `workspace_sso`, `google_connections`,
+  `microsoft_connections`, `nextcloud_connections`; columns `mail_accounts.refresh_token` and its
+  `auth` values `microsoft`/`google` (`retireMailOAuth` marks such mailboxes signed out once at
+  start, their mails stay, never read again), `workspaces.join_domain`/`audience_pending`,
+  `users.inactivity_notices`/`inactivity_notice_at`.
 - `groupsOf` returns `null` for a token without `groups` – never „in no group“: a client without
   the mapper would demote every admin. Roles change only on a token that has the claim.
 - Keycloak marks accounts it created `email_verified: false`; managed trusts the provider's address
@@ -710,7 +722,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   „Office“ is the family's name over all the apps – on the website (`apps/site`, `/office/`) and,
   since 2026-11-22 (the user), in the app wherever the software, the instance or the account is
   meant: „Office einrichten“, „diese Office-Instanz“, „wer Office betreibt“, „bei Office
-  anmelden“, „dein Konto“ (never „Slider-Konto“), the privacy template, the passkey's RP name,
+  anmelden“, „dein Konto“ (never „Slider-Konto“), the privacy template,
   the OAuth client name towards foreign MCP servers,
   and since 2026-11-25 (the user: „slider ist ja nicht mehr die hauptbrand“) our own MCP connector –
   „… mit Office verbinden?“, `serverInfo` `office`/„Office“, `resource_name`, the 401 text, the
@@ -721,8 +733,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   ist“, the AI's „Office adds the sign-in“/„Office then checks both servers“, MCP „signed in to
   Office“, the desktop guard's and the shared desktop service's errors; a `docTitle`'s „| Slider“
   is `appTitle`'s placeholder for the current app and stays. The
-  OAuth scope `slider` and the token prefixes stay (protocol, connections made); code identifiers, env vars, packages, docker and the self-hosting
-  docs keep „Slider“ as the project's name. System mails (`inviteMail`, `mail/mailer.ts`): without
+  OAuth scope `slider` and the token prefixes stay (protocol, connections made); code identifiers, env vars, packages and docker
+  keep „Slider“ as the project's name. System mails (`mail/mailer.ts`): without
   `app` the head is the words „Eigen Office“ alone (no picture) and the text ends „– Eigen Office“; with `app` the
   app's mark travels inline (`cid:<app>-logo`, PNGs 72 px wide in `mail/logo.ts`, drawn from
   `features/cloud/assets/<app>-mark.svg`) beside its name. The From display name is the
@@ -732,8 +744,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   unternehmen“) the family's name is „Eigen Office“ – Eigen is the company. Every use above that
   means the software, the instance or the account now says „Eigen Office“, compounds with hyphens
   („Eigen-Office-Instanz“, „Eigen-Office-Server“, „Eigen-Office-Adresse“, „Eigen-Office-App“):
-  setup, sign-in, system mails (head and „– Eigen Office“), the privacy template, the passkey's RP
-  name, the OAuth `client_name` and `clientInfo`
+  setup, sign-in, system mails (head and „– Eigen Office“), the privacy template, the OAuth
+  `client_name` and `clientInfo`
   towards foreign MCP servers, our connector's `serverInfo` title, `resource_name`, the 401, the
   instructions and „Search Eigen Office“, the AI's prompts, the calendar feed's `PRODID`, the
   desktop guard's and desktop service's errors. Still „Office“: Microsoft Office, office files, the Linux desktop category, and
@@ -750,34 +762,6 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   .git/config, 2026-11-27 the user) – never a private one; Claude is no author or co-author. The checkout stays
   `~/Developer/eigen-office` (`~/Developer/slider-dev` a symlink to it). Workflows test
   `github.repository` against `eigen-hq/eigen-office` – a rename changes them too.
-- „Nur Firmen-Login“ (`workspace_sso.required`, migration 0189, 2026-11-25 the user's call): while
-  a workspace's company login is active, addresses at its domain sign in through it alone – the
-  check is in `startSession` (every login passes it; the SSO callback passes `companyLogin`),
-  plus `/auth/email/start` sends no mail. Not in `createSession`: the desktop handoff comes from a
-  session that exists. Sessions already open stay. On only once an admin at the domain signed in
-  through it since the provider was last saved or proven (`workspace_sso.updated_at`, which the
-  switch itself leaves alone; a company login's `user_identities.created_at` is its last use,
-  stamped in `signInWithIdentity` – no schema change; else 400), off by itself with another
-  provider or a lapsed proof/plan (`companyLoginRequired` → `findSsoForWorkspace`), so nobody is
-  shut out with no way in. A proof for another domain (`verifyWorkspaceSso`) turns it off like
-  another provider does. Before anything is written the new login is refused: a mailed link or
-  code before `signInWithEmail`, Google/Microsoft/OIDC in `signInWithIdentity` after a
-  known identity and before account, domain join or attach; `/auth/email/start` counts against its limit before that check (it may ask the domain's
-  DNS). Still open: a provider broken at its own end does not turn it off (by design – an outage
-  must not lower the rule): admins with an open session turn it off (needs no provider); with all
-  admins at the domain signed out, only removing the TXT record (off within 7 days) or the
-  operator helps. A same-provider save with a wrong new secret keeps it on.
-- Login by mail (`services/email-login.ts`, since 2026-11-24 after the user's report of a login
-  mail without code): every account of the address gets link + code, also one that signs in with
-  Microsoft/Google/passkey (`signInWithEmail` adds „E-Mail“ to its logins; removing it on /konto
-  does not lock mail out) – no „Du hast schon ein Konto“ mail any more. The link only works in the
-  browser that asked (login CSRF); mail apps on phones open links in their own browser, so the
-  code is the way there. Brevo (the hosted instance's SMTP) rewrites links to click-tracking
-  redirects over an own domain `r.send.<domain>` (CNAME at Cloudflare, DNS only) – no reason for
-  failing links; no header turns it off per mail. Its `img.send.<domain>` (Brevo's images and open
-  pixel) leads on to Brevo's generic `img.mailin.fr` with an expired certificate (2026-11) – only
-  Brevo (support) can fix it. Known and settled with the user (2026-11-26): not an open point,
-  don't list it as a to-do in reports.
 - Cut shadows and focus rings: every Cloud page's content scrolls in `CloudPage`'s scroll box, and
   a scroll box cuts what reaches past its padding – `shadow-float` (`glass-elevated`, the agents'
   order field, tooltips) reaches 24 px up, 32 px sideways, 40 px down; a focus ring 4 px. The box
@@ -1971,7 +1955,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   a notification when it is to oneself, in a group, or names one (`mentionsIn`, shared) – not
   when that conversation is open and the window focused. One per conversation (`tag`), a click
   opens it. Permission is asked only at a click (a card „Nichts verpassen“ in the account menu
-  under the passkey's, `AccountMenu` – the user's call 2026-12-15, before a pill in the header;
+  (`AccountMenu` – the user's call 2026-12-15, before a pill in the header;
   its ✕ in localStorage `sender:notify-later`). The icon's count (`badgeCount`: direct +
   groups + mentioned channels + agents) goes to `window.senderDesktop.setBadge` and
   `navigator.setAppBadge` (installed web app). Nothing arrives while no Sender page is open –
@@ -2295,44 +2279,14 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   `AUTH=XOAUTH2 LOGINDISABLED` (imapflow then throws „Login is disabled“ before sending
   anything); its SMTP still offers `AUTH LOGIN` but answers `535 5.7.3` (probed 2026-11-20 with a
   made-up account; Microsoft's own settings page lists OAuth2 only). Outlook.com, Hotmail, Live
-  therefore need OAuth – „Mit Microsoft anmelden“ (below); an Outlook address in the form leads
-  to that button instead of a password field. A refused check answers 400 with
+  cannot be added any more (`noPassword`: the form says so at once). A refused check answers 400 with
   `error.mailCheck` (`step`, `serverSays` – the server's reply without tag, password, username,
   IPs, Microsoft's trace); only sign-in replies are passed on, never banners. Probe with a made-up
   account (`openssl s_client -connect host:993` + `a1 CAPABILITY`), never a real one.
-- Mail through Microsoft/Google (`mail/oauth.ts` provider table + token store,
-  `services/mail-oauth.ts` flow): the login's app and registered redirect URIs
-  (`/api/auth/{microsoft,google}/callback`); a state starting `mail.` sends the callback to
-  `finishMailOAuth`. The flow lives in memory 10 min, bound to user + workspace + a signed cookie
-  `slider_mail_oauth`, used once (a replay gets an error outcome, the token endpoint is not asked
-  again); the page reads the end at `GET /mail/oauth/:id` after `?anmeldung=<id>`. PKCE + client
-  secret; Microsoft authority = the configured tenant (`common`: work and personal accounts),
-  scopes `openid email offline_access https://outlook.office.com/IMAP.AccessAsUser.All
-https://outlook.office.com/SMTP.Send`, IMAP `outlook.office365.com:993`, SMTP
-  `smtp-mail.outlook.com:587` STARTTLS for the personal tenant (`tid` 9188040d-…), else
-  `smtp.office365.com:587`. Google: `openid email https://mail.google.com/`, `access_type=offline`,
-  `prompt=consent select_account` (else no refresh token on a second sign-in), `imap.gmail.com:993`,
-  `smtp.gmail.com:465`. Address = the ID token's `email` (Google: only `email_verified`). Refresh
-  token sealed in `mail_accounts.refresh_token` (`auth` = provider, `password` empty); access token
-  in memory only, renewed 5 min before expiry, one refresh per mailbox at a time, a rotated refresh
-  token kept. `invalid_grant`/`interaction_required`/`consent_required`/`login_required` → state
-  `signin`, token dropped, sync skips it until „Neu anmelden“ (same address only, `login_hint`).
-  imapflow `auth: {user, accessToken}` (XOAUTH2/OAUTHBEARER), nodemailer `type: 'OAuth2'`.
-  Export: `signIn` only; deletion cascades. Live check 2026-11-20: Microsoft's authorize page
-  with the mail scopes shows the sign-in (only `sErrorCode 16000` = pick an account), Google's
-  goes to its identifier page – no AADSTS/redirect error before signing in.
-- Google's `https://mail.google.com/` is a **restricted** scope: production needs the OAuth
-  consent screen verified by Google plus a yearly CASA security assessment. While the app is in
-  „Testing“ only listed test users get in and their refresh tokens end after 7 days (then the
-  mailbox asks for „Neu anmelden“). Console: APIs & Services → OAuth consent screen → Data
-  access: add `https://mail.google.com/`; Audience: add test users (or publish + verify); the
-  Gmail API need not be enabled for IMAP/SMTP. Gmail's app password stays the other way.
-  „Mit Google anmelden“ for mailboxes (and their calendars, Calendar API enabled) shows only with
-  `GOOGLE_MAILBOXES=true` (`mailOAuthConfigured`, `AuthProviders.mailOAuth`): Google's client alone
-  is the login. Google asks not to put unverified scopes before production traffic – off on the
-  hosted instance until verified; on locally to record the verification's demo video.
-  Off with Google's login set up, the button shows greyed with a tooltip (`GoogleMailPending`):
-  Gmail's scope is restricted – its verification needs a yearly CASA audit; app password till then.
+- Mail and calendars through Microsoft/Google sign-in are gone (2026-12-18, the user's call):
+  only IMAP/SMTP with password, CalDAV and the cell's mailboxes. Existing such mailboxes keep
+  their mails; `retireMailOAuth` (`services/retired-connections.ts`) marks them signed out once at
+  start, nothing reads them again.
 - Calls: see „Calls“ below (also calling an agent and the agent that writes along).
 
 - Gone since 2026-12-15 (the user: the starts empty): `/sender/triage(/read)`, `/sender/summary`,
@@ -2548,36 +2502,21 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   Month and time grid as Apple's: a click shows the day beside, a double click makes a new event
   where the _first_ click was (`useDayClicks`) – the panel coming in shifts the days (`mr-14`)
   under the second click. Mail accounts' calendars:
-  `services/calendar/remote.ts` (CalDAV through `fetchHop`, Google, Graph). Their list
+  `services/calendar/remote.ts` (CalDAV through `fetchHop`). Their list
   is kept as calendars of kind `mail` (`calendar/mail-calendars.ts`, `remote_id` sealed: a CalDAV
   URL holds the address), compared every 15 min (a first look waits ≤ 5 s); events are never
-  stored, only held in memory 5 min per range. Sign-in asks for calendars beside mail
-  (`calendarScopes`: Google `calendar.events` + `calendar.calendars` + `calendar.calendarlist`,
-  Graph `Calendars.ReadWrite` – another resource, so `calendarAccessToken` refreshes for it apart,
-  falls back to `Calendars.Read` on `AADSTS70000` and never marks the mailbox `signin`). Mailboxes
-  signed in before have no consent (`AADSTS70000`, Google 403): no calendars, retried after 12 h,
-  until signed in anew („Kalender › Konten“ shows „Neu anmelden“ – the refusal is remembered in
-  memory with a hash of the sign-in, so a new token retries at once). Tests:
+  stored, only held in memory 5 min per range. Tests:
   `createTestContext({ mailCalendars })`.
 - Writing to mail calendars (events and calendars, as one's own – same panel, menu, confirms):
-  event ids are `mail:<calendar row>:<provider's id>` (encode them in paths – CalDAV/Graph ids
+  event ids are `mail:<calendar row>:<provider's id>` (encode them in paths – CalDAV ids
   hold `/`, `=`); `services/calendars.ts` checks the calendar is the caller's before
   `mail-calendars.ts` asks the provider, and a write drops the held range (5 min) of that
-  calendar. What may be done is `calendars.remote_rights` (migration 0163), set at each compare:
-  the provider's word (Google `accessRole` + `primary`, Graph `canEdit`/`canShare`/
-  `isDefaultCalendar`, CalDAV `current-user-privilege-set`) AND the sign-in's grant – the scopes
-  of the last token, held in memory only (`calendarGrant` in `mail/oauth.ts`; Google: one token
-  for all scopes, `calendar.readonly`/old `calendarlist.readonly` = read only). Unknown (no token
-  yet, password accounts): everything may be tried, the provider refuses. `regrant` shows „Zum
-  Ändern neu anmelden“. Someone else's calendar is only taken off one's list (Google
-  `calendarList.delete`, Graph DELETE does that for a shared one): „Entfernen“; Google's primary
-  and Graph's default can't go. Conflicts: the etag seen (held, `If-Match`; CalDAV `getetag`,
-  Google `etag`, Graph `@odata.etag`) → 412 → „Der Termin wurde inzwischen woanders geändert.“,
-  the range read anew. Occurrences of a series: Google/Graph instance ids change that one alone;
-  CalDAV refuses (RRULE/RECURRENCE-ID or an id `uid/<start>`) – overrides are not written.
-  Moving between a mail calendar and another is make-there + delete-here (new id; the panel
-  follows it). Graph reads whole days as UTC – rounded to the nearest midnight; written at
-  midnight `Europe/Berlin`. Graph colours are names: recolouring refused at the provider.
+  calendar. What may be done is `calendars.remote_rights` (migration 0163), set at each compare
+  from CalDAV's `current-user-privilege-set`; unknown: everything may be tried, the server
+  refuses. Conflicts: the etag seen (held, `If-Match`, CalDAV `getetag`) → 412 → „Der Termin
+  wurde inzwischen woanders geändert.“, the range read anew. Occurrences of a series: CalDAV
+  refuses (RRULE/RECURRENCE-ID or an id `uid/<start>`) – overrides are not written. Moving
+  between a mail calendar and another is make-there + delete-here (new id; the panel follows it).
 - Calendar colours and names (user's call 2026-11-25, migration 0191): `toCalendar` derives them –
   an area's own calendar the area's colour, one's private one `users.color` („Deine Farbe“),
   sub-calendars without a colour of their own their area's / one's own (`useUpdateMe` and
@@ -2626,40 +2565,30 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   frame: listeners go on each touch's target. A two-finger move that is not cancelable (one finger
   already scrolled the strip) is a swipe, never a pinch; iOS's `gesture*` are ignored while
   fingers are down.
-- An account's uses come and go apart (Anmeldung, Post, Kalender): one `mail_accounts` row per
-  address per workspace, `calendar_only` = no mailbox, `with_calendars` (migration 0164) = its
-  calendars stand in the calendar; the login is `user_identities`, matched only by provider +
-  address. „Microsoft/Google Kalender verbinden“ on „Konten“ (`calendarOnly`, offered where the
-  provider's login client is set up – `calendarOAuth`, no `GOOGLE_MAILBOXES`): only `openid email`
-  (+ Microsoft `offline_access`) + the calendar scopes, so Microsoft's code is traded for Graph's
-  token straight away (held under `<id>#calendar`, `holdCalendarToken`); refused at finish
-  without calendar rights. Google always asks `include_granted_scopes`, so adding one use keeps
-  the other. Removing calendars (`DELETE /mail/accounts/:id/calendars`): `with_calendars` off,
-  calendar rows dropped, never read or written (`mailEvents`, `writing()` → 404); calendars
+- An account's uses come and go apart (Post, Kalender): one `mail_accounts` row per address per
+  workspace, `calendar_only` = no mailbox, `with_calendars` (migration 0164) = its calendars stand
+  in the calendar. Removing calendars (`DELETE /mail/accounts/:id/calendars`): `with_calendars`
+  off, calendar rows dropped, never read or written (`mailEvents`, `writing()` → 404); calendars
   alone → the row goes. Removing the mailbox (`DELETE /mail/accounts/:id`) with calendar rows:
   the row turns `calendar_only`, mails/threads/uploads and folders dropped, hosts and password
-  kept (CalDAV); without calendars the row goes. On again: `POST …/calendars` turns them on if
-  the sign-in reads them (Google `calendarGrant().events`, Microsoft a Graph token) else
-  `{signIn:true}` → the client starts `calendarOnly` + `accountId`; `POST …/mailbox` for password
-  calendars alone (servers checked again), OAuth ones start the mail sign-in with `accountId`
-  (mail + calendar scopes). Signing in for one use with an address that has the other joins that
-  row; a password mailbox added for the address of password calendars alone joins it too. Every
-  mail path still skips `calendar_only` (`listMailAccounts`, `ownAccount` – only delete takes it –,
-  sync, `sendQueued`, address book, logos); `GET /workspaces/:id/calendar-connections` lists it
-  (`signIn` google/microsoft/password); renamed by `PATCH /mail/accounts/:id` with `label` alone.
-  `GET /me/mail-accounts` lists every workspace's rows with their uses for „Verknüpfte Konten“.
+  kept (CalDAV); without calendars the row goes. On again: `POST …/calendars`; `POST …/mailbox`
+  for password calendars alone (servers checked again). A password mailbox added for the address
+  of password calendars alone joins that row. Every mail path still skips `calendar_only`
+  (`listMailAccounts`, `ownAccount` – only delete takes it –, sync, `sendQueued`, address book,
+  logos); `GET /workspaces/:id/calendar-connections` lists it; renamed by
+  `PATCH /mail/accounts/:id` with `label` alone. `GET /me/mail-accounts` lists every workspace's
+  rows with their uses for „Verknüpfte Konten“.
 - „Konten“ (`/dateien/kalender/konten`, „Konten“ at the calendar's top right as „Postfächer“ in Post;
-  `CalendarAccounts.tsx`): every account with calendars – mailboxes with calendars or a refusal,
-  calendars alone – state, „Auch Postfach“/„Auch Anmeldung“ in its line, „Neu anmelden“,
+  `CalendarAccounts.tsx`): every account with calendars – mailboxes with calendars, calendars
+  alone – state („Nicht verbunden“: an old Microsoft/Google one), „Auch Postfach“ in its line,
   „Umbenennen“ (the mailbox's `label`, shared with Post), „Postfach hinzufügen“ (calendars alone),
   „In Post verwalten“, „Entfernen“ (its calendars; the mailbox stays). Below, dimmed, mailboxes
-  whose calendars are off with „Verbinden“. Post › Postfächer mirrors it: „Auch Kalender“/„Auch
-  Anmeldung“, „Kalender verwalten“, „Entfernen“ (the mailbox; calendars stay), calendars alone
-  dimmed with „Verbinden“. „Entfernen“ everywhere here: the link goes, the account at the
-  provider stays. `/konto` „Verknüpfte Konten“ (`LinkedAccountsSection.tsx`, only once a mail
-  account exists): one row per provider + address with its uses, the menu leads to Post/Kalender
-  of each workspace and „Anmeldung entfernen“ (not the last login). Sign-ins return to the page
-  they started on (`useCalendarOAuthOutcome` toasts). The side list only groups: an account's
+  whose calendars are off with „Verbinden“. Post › Postfächer mirrors it: „Auch Kalender“,
+  „Kalender verwalten“, „Entfernen“ (the mailbox; calendars stay), calendars alone dimmed with
+  „Verbinden“. „Entfernen“ everywhere here: the link goes, the account at the provider stays.
+  `/konto` „Verknüpfte Konten“ (`LinkedAccountsSection.tsx`, only once a mail account exists):
+  one row per address with its uses, the menu leads to Post/Kalender of each workspace. The side
+  list only groups: an account's
   calendars under its `label` or address (`useCalendarAccounts` – no group until mail accounts and
   connections loaded, never a made-up name), a quiet key to „Konten“ when signed out or read-only.
 - AI tools `list_calendars/list_events/create_event/update_event/delete_event`: definitions in
@@ -2806,7 +2735,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   else dev's `devkey`/`secret` with a warning. API address: `LIVEKIT_API_URL`, else LIVEKIT_URL's
   http(s), else `http://livekit:7880`. CSP: `sfuOrigins` puts its wss + https origin into the
   page's `connect-src`. Deploy: compose profile `call`, `deploy/livekit/start.sh` (keys from
-  Slider's volume, TURN/TLS with Caddy's certificate – restart at once when it first appears, a renewed one only 2–4 h UTC: LiveKit's SIGTERM drains, taking no new rooms until every call in it ends), docs/self-hosting.md.
+  Slider's volume, TURN/TLS with Caddy's certificate – restart at once when it first appears, a renewed one only 2–4 h UTC: LiveKit's SIGTERM drains, taking no new rooms until every call in it ends).
 - Many people (`CallDock`): small view with more than 4 tiles = the speaker (`useSpokeAt`, last
   spoke wins, the agent too) + a chip „{n} im Anruf“ that enlarges; large = a grid up to 4 × 4,
   first page self + those who spoke last (kept in join order), the rest paged („Vorherige /
@@ -2851,8 +2780,8 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
 port>/api/calls/livekit]}` and `--config`). Rooms: `lk room list` / `lk room participants list
 <call id>` (`--url ws://localhost:7880 --api-key devkey --api-secret secret`). Many people
   without many Chromes: join each extra person through the API (open its `live` stream, `POST
-/calls/:id/join` – more users via the email code flow against a small SMTP sink, `SMTP_URL` /
-  `MAIL_FROM` on the scratch API), then `lk room join --identity <its peerId> --publish-demo <call
+/calls/:id/join` – more users signed in through a fake OIDC provider as in „Accounts run by
+  the platform“; the dev login is one person), then `lk room join --identity <its peerId> --publish-demo <call
 id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 10 `lk`
   publishers, all 12 videos played in the large grid for 30 s+, a foreign identity was sent out by
   the webhook, hanging up closed the room. Without `LIVEKIT_URL` the same check runs the mesh.
@@ -3151,8 +3080,8 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   installation (the user, 2026-12-15; no „Neuer Workspace“: a new one is a new installation).
   Kept per account on each installation (`/me/kept/installations`, origins only – https, or http
   on this machine; `installationOrigin` in `@slider/shared` › `kept.ts`; a host without a dot is
-  refused but on this machine). „Workspace beitreten …“ takes an address or an invitation link
-  (`/join/…`), typed in place: kept first – `useKept`'s setter settles once the server has it,
+  refused but on this machine). „Workspace beitreten …“ takes an address or a link to one of its
+  pages, typed in place: kept first – `useKept`'s setter settles once the server has it,
   leaving at once cancelled the write – then the link's own page (`?von-installation=` added).
   „Entfernen“ takes one off the list.
 - Going from A to B opens `B/?von-installation=A`; B reads it as the app loads (before the router
@@ -3209,8 +3138,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   Started from the repo it runs a clone of Electron.app named `node_modules/.eigen-office-dev/Eigen Office.app`
   (`scripts/dev-name.mjs`): the Dock takes the bundle folder's name, the Info.plist alone is not enough.
 - `OFFICE_DESKTOP`: dev login allowed in production, `HOST` defaults to and must stay loopback,
-  the owner is instance admin (AI keys via the normal Integrationen page), unused accounts never
-  deleted. The Electron env is clean (no shell variables, no `.env`) – Bun loads `.env` from its
+  the owner is instance admin (AI keys via the normal Integrationen page). The Electron env is clean (no shell variables, no `.env`) – Bun loads `.env` from its
   cwd, so testing the API from the repo root picks up the dev logins and turns dev login off.
 - Sign-in to a Slider server (BER-201, like Figma): „Anmelden“ → local `POST /desktop/cloud/start`
   (PKCE) → system browser on `<server>/desktop-anmelden` → `POST /auth/desktop/code` (signed,
@@ -3348,8 +3276,7 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
   instead of building: each release built on the server had filled the build cache (12 GB beside
   32 GB used, 2026-11-29). The package is private, so deploy.sh logs in for that one pull with the
   run's token (stdin, a throwaway `DOCKER_CONFIG`), then drops every other tag of the image and
-  the old `slider:local`. Without `OFFICE_IMAGE` (an old tag, a self-hosted install) Slider is
-  built as before. The website (deploy-website.yml) is built in CI too, for the server's
+  the old `slider:local`. Without `OFFICE_IMAGE` (an old tag) Slider is built as before. The website (deploy-website.yml) is built in CI too, for the server's
   platform (arm64), and handed to `deploy-website.sh --load` as a `docker save` on stdin. Still
   built on the server: speech to text (once, its image holds the model), the spam filter's small
   resolver. release.yml runs on main's workflow files with `TAG` from
@@ -3357,8 +3284,10 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
   tag's. Container image: release.yml builds each platform on its own runner (ubuntu-24.04,
   ubuntu-24.04-arm – the tag's smoke caches are out of main's reach), pushes by digest and tags
   `ghcr.io/eigen-hq/eigen-office:<version>`, `:<major.minor>`, `:latest`. GHCR makes the package
-  private on its first push – set it public once by hand. `deploy/docker-compose.image.yml`
-  (Slider + Postgres, no Caddy) pulls it, for hosts doing HTTPS.
+  private on its first push – set it public once by hand. Since 2026-12-18 (platform only) the
+  server's `DEPLOY_ENV` needs the platform's `OIDC_MANAGED`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`,
+  `OIDC_CLIENT_SECRET`, `OIDC_ADMIN_GROUP`, else the release does not start there; a cell pulls
+  the image by `cell.yaml`.
 - Linux: system window frame with the menu bar hidden (Alt shows it, „Datei“ in place of the app
   menu). `eigen-office://` links arrive as an argument (first start or `second-instance`), not
   `open-url`; the .desktop file registers `x-scheme-handler/slider`. electron-updater updates
