@@ -131,7 +131,7 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
       {...props}
       className={cn(
         pageRowClass,
-        'flex gap-3.5 data-focus-visible:ring-2 data-focus-visible:ring-focus',
+        'flex gap-3.5',
         selected && (alone ? highlightedRowClass : selectedRowClass),
       )}
     >
@@ -215,7 +215,7 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
     <GridListItem
       {...props}
       className={cn(
-        'group glass relative flex flex-col gap-3 rounded-panel p-4 data-focus-visible:ring-2 data-focus-visible:ring-focus',
+        'group glass relative flex flex-col gap-3 rounded-panel p-4',
         CARD_HEIGHT,
         // Picked: as a file's card – one alone lit, several marked.
         selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),

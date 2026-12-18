@@ -40,7 +40,7 @@ function ColumnRow({
     <GridListItem
       {...props}
       className={cn(
-        'group relative flex h-9 shrink-0 items-center gap-2.5 rounded-control-sm pr-1.5 pl-2 data-focus-visible:ring-2 data-focus-visible:ring-focus',
+        'group relative flex h-9 shrink-0 items-center gap-2.5 rounded-control-sm pr-1.5 pl-2',
         open && 'bg-surface-2',
         selected && (alone ? highlightedRowClass : selectedRowClass),
         'data-drop-target:bg-selected data-drop-target:ring-1 data-drop-target:ring-focus',

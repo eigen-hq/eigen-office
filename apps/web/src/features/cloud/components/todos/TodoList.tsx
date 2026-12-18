@@ -1265,7 +1265,7 @@ function TodoRow({
       className={cn(
         pageRowClass,
         // Led by its number, not a mark: 10px in as the head's words (`PLAIN_ROW_INSET`).
-        'flex gap-2 pl-2.5! data-focus-visible:ring-2 data-focus-visible:ring-focus',
+        'flex gap-2 pl-2.5!',
         open && 'bg-selected',
         selected && (alone ? highlightedRowClass : selectedRowClass),
       )}
@@ -1380,7 +1380,7 @@ function TodoCard({
         'group glass relative flex flex-col gap-2 rounded-panel p-4',
         TILE_CARD_HEIGHT,
         // A picker open on it stands over the tiles after it.
-        'has-[[aria-expanded=true]]:z-(--z-raised) data-focus-visible:ring-2 data-focus-visible:ring-focus',
+        'has-[[aria-expanded=true]]:z-(--z-raised)',
         open && 'bg-selected',
         // Picked: as an agent's card – one alone lit, several marked.
         selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),

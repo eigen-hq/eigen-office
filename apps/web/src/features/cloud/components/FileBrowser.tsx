@@ -758,7 +758,7 @@ function FileRow({
       {...props}
       className={cn(
         pageRowClass,
-        'grid gap-x-3 data-focus-visible:ring-2 data-focus-visible:ring-focus',
+        'grid gap-x-3',
         ROW_GRID[mode],
         // No mark: the name where the head's words are (`PLAIN_ROW_INSET`).
         plain && 'pl-2.5!',
@@ -1167,14 +1167,7 @@ function AreaFolder({
   };
   if (view === 'list') {
     return (
-      <GridListItem
-        {...props}
-        className={cn(
-          pageRowClass,
-          'grid gap-x-3 data-focus-visible:ring-2 data-focus-visible:ring-focus',
-          ROW_GRID[mode],
-        )}
-      >
+      <GridListItem {...props} className={cn(pageRowClass, 'grid gap-x-3', ROW_GRID[mode])}>
         <div className="flex max-w-full min-w-0 items-center gap-2.5 justify-self-start">
           <TintedFolderGlyph tint={tint} />
           {name('text-sm text-fg')}
