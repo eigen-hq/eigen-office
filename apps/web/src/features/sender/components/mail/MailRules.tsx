@@ -61,7 +61,7 @@ export function MailRules() {
                 <Icon name={rule.kind === 'block' ? 'personRemove' : 'shield'} size={18} />
               </span>
             </ItemMedia>
-            <ItemContent className="min-w-0 gap-0">
+            <ItemContent className="min-w-0">
               <ItemTitle className="max-w-full min-w-0">
                 <span className="truncate">{rule.value}</span>
               </ItemTitle>

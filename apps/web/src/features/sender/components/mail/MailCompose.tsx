@@ -651,7 +651,7 @@ export function MailCompose() {
           <Button type="submit" title={`Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}>
             <Icon name="send" data-icon="inline-start" />
             Senden
-            <Kbd className="-mr-1 max-sm:hidden max-sm:in-data-hovered:hidden">
+            <Kbd className="max-sm:hidden max-sm:in-data-hovered:hidden">
               {isApplePlatform() ? '⌘' : 'Strg'}
               <ReturnKey />
             </Kbd>

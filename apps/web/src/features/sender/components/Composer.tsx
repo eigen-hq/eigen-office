@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -32,7 +33,6 @@ import { isModEnter, isModKey } from '@/lib/keyboard';
 import { useTallField } from '@/lib/useTallField';
 import { useTypeInto } from '@/lib/useTypeInto';
 import { isApplePlatform } from '@/lib/platform';
-import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
@@ -41,7 +41,7 @@ import { ROW_MENU_CLASS, useRowMenu } from '../hooks/useRowMenu';
 import { draftOf, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';
 import { markupTrim } from '../lib/markup';
 import { Autocomplete } from 'react-aria-components';
-import { ListBox, ListBoxItem } from '@/components/ui/list-box';
+import { ListBox, ListBoxItem, ListBoxSeparator } from '@/components/ui/list-box';
 import { AutocompleteEditor } from '@/components/ui/autocomplete-editor';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichField } from './LazyRichField';
@@ -660,7 +660,7 @@ export function Composer({
             onChange={(day) => pickTime({ ...picking, day: day ? day.toString() : '' })}
             className="w-40"
           >
-            <DateFieldGroup className="h-9">
+            <DateFieldGroup>
               <DateInput />
               <DatePickerButton />
             </DateFieldGroup>
@@ -674,7 +674,7 @@ export function Composer({
             onChange={(time) => pickTime({ ...picking, time: time ? hhmm(time) : '' })}
             className="w-20"
           >
-            <DateFieldGroup className="h-9">
+            <DateFieldGroup>
               <DateInput />
             </DateFieldGroup>
           </TimeField>
@@ -814,42 +814,34 @@ export function Composer({
                       className="max-h-[min(28rem,60vh)] overflow-y-auto"
                     >
                       {suggestions.map((named, index) => (
-                        <ListBoxItem
-                          key={keyOf(named)}
-                          id={keyOf(named)}
-                          textValue={nameOf(named)}
-                          // The line between the agents and the people.
-                          className={cn(index === agentRows.length && index > 0 && 'mt-2.5')}
-                        >
-                          {index === agentRows.length && index > 0 && (
-                            // Decorative: React Aria's separator passes no `aria-hidden` on.
-                            <span aria-hidden className="contents">
-                              <Separator className="pointer-events-none absolute inset-x-2 -top-1.5" />
-                            </span>
-                          )}
-                          {named.kind === 'person' ? (
-                            <UserAvatar author={named.person} size={20} nativeTitle={false} />
-                          ) : named.kind === 'everyone' ? (
-                            <span className="flex size-5 shrink-0 items-center justify-center">
-                              <Icon name="groups" size={16} />
-                            </span>
-                          ) : named.id ? (
-                            <AgentAvatar id={named.id} size={20} />
-                          ) : (
-                            <span className="flex size-5 shrink-0 items-center justify-center rounded-mark bg-selected">
-                              <Icon name="autoAwesome" size={14} />
-                            </span>
-                          )}
-                          <span className="truncate">{nameOf(named)}</span>
-                          {named.kind === 'everyone' && (
-                            <span className="ml-auto shrink-0 text-xs text-fg-subtle">
-                              Alle hier
-                            </span>
-                          )}
-                          {named.kind === 'agent' && named.name !== 'Agent' && (
-                            <span className="ml-auto shrink-0 text-xs text-fg-subtle">Agent</span>
-                          )}
-                        </ListBoxItem>
+                        <Fragment key={keyOf(named)}>
+                          {/* The line between the agents and the people. */}
+                          {index === agentRows.length && index > 0 && <ListBoxSeparator />}
+                          <ListBoxItem id={keyOf(named)} textValue={nameOf(named)}>
+                            {named.kind === 'person' ? (
+                              <UserAvatar author={named.person} size={20} nativeTitle={false} />
+                            ) : named.kind === 'everyone' ? (
+                              <span className="flex size-5 shrink-0 items-center justify-center">
+                                <Icon name="groups" size={16} />
+                              </span>
+                            ) : named.id ? (
+                              <AgentAvatar id={named.id} size={20} />
+                            ) : (
+                              <span className="flex size-5 shrink-0 items-center justify-center rounded-mark bg-selected">
+                                <Icon name="autoAwesome" size={14} />
+                              </span>
+                            )}
+                            <span className="truncate">{nameOf(named)}</span>
+                            {named.kind === 'everyone' && (
+                              <span className="ml-auto shrink-0 text-xs text-fg-subtle">
+                                Alle hier
+                              </span>
+                            )}
+                            {named.kind === 'agent' && named.name !== 'Agent' && (
+                              <span className="ml-auto shrink-0 text-xs text-fg-subtle">Agent</span>
+                            )}
+                          </ListBoxItem>
+                        </Fragment>
                       ))}
                     </ListBox>
                   </PopoverInline>
@@ -1014,7 +1006,7 @@ export function Composer({
             (!crowded || assisting) &&
             (assisting ? (
               <span className="flex size-7 shrink-0 items-center justify-center">
-                <Spinner aria-label="Die KI schreibt" className="size-4" />
+                <Spinner aria-label="Die KI schreibt" />
               </span>
             ) : (
               <Button

@@ -161,8 +161,7 @@ export function NewConversation({ kind }: { kind: NewKind }) {
           value={picked}
           onChange={pick}
           segments={kinds.map((each) => ({ value: each, ...KIND_WORDS[each] }))}
-          // 40px beside the 36px title row: it reaches over it rather than pushing the title down.
-          className="-my-0.5 shrink-0"
+          className="shrink-0"
         />
       </header>
       {picked === 'agent' ? (

@@ -874,7 +874,7 @@ export function MailAccounts() {
                 <ItemMedia variant="icon">
                   <Icon name="mail" />
                 </ItemMedia>
-                <ItemContent className="min-w-0 gap-0">
+                <ItemContent className="min-w-0">
                   <ItemTitle className="max-w-full min-w-0">
                     <span className="truncate">
                       {renaming === account.id ? (
@@ -926,7 +926,7 @@ export function MailAccounts() {
               <ItemMedia variant="icon">
                 <Icon name="mail" />
               </ItemMedia>
-              <ItemContent className="min-w-0 gap-0">
+              <ItemContent className="min-w-0">
                 <ItemTitle className="max-w-full min-w-0 text-muted-foreground">
                   <span className="truncate">{connection.label || connection.address}</span>
                 </ItemTitle>

@@ -27,7 +27,7 @@ export function MenuButton() {
       onPress={menu.toggle}
       variant="ghost"
       title={menu.label ?? 'Unterhaltungen zeigen'}
-      className="-ml-1.5 lg:hidden"
+      className="lg:hidden"
     >
       <Icon name="menu" />
     </Button>
