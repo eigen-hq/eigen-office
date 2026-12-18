@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { pageRowsClass } from '@/lib/page-row';
 import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import {
   highlightedCardClass,
@@ -179,15 +179,16 @@ export function DraftList({
               {isPicked(key) && !alone(key) && <SelectedMark />}
               {/* shadcn's card as it ships. */}
               <Card size="sm" className="h-full">
-                {/* Its place's mark and name as the title, its menu shadcn's card action. */}
-                <CardHeader>
-                  <CardTitle className="flex min-w-0 items-center gap-2">
+                {/* Its place's mark and name as the title, its menu at the end of the same line –
+                    on the title's middle (shadcn's card action stands at the top of two rows). */}
+                <CardHeader className="flex items-center gap-2">
+                  <CardTitle className="flex min-w-0 flex-1 items-center gap-2">
                     <PlaceMark place={place} />
                     <span className="truncate">{title}</span>
                   </CardTitle>
-                  <CardAction {...itemControlProps} className="relative">
+                  <div {...itemControlProps} className="relative shrink-0">
                     {menuOf(key, title)}
-                  </CardAction>
+                  </div>
                 </CardHeader>
                 <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
                   <p title={draft.text} className="line-clamp-3 text-xs text-fg-muted">
