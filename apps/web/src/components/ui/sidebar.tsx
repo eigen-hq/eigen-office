@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
  * shadcn's sidebar (style aria-nova) – its menu only: the row's look, the action at its end, the
  * count. The rest of it (provider, sheet, rail, collapsing) the app's own bar does (`shell/SideBar`).
  * Its `sidebar-*` colours are shadcn's base ones here (no own sidebar theme); hover and
- * transitions as shadcn ships them.
+ * transitions as shadcn ships them. The action takes its row's colour (as the badge does) instead
+ * of `text-sidebar-foreground`: on the picked row's ink it would vanish.
  */
 
 const sidebarMenuButtonVariants = cva(
@@ -36,7 +37,7 @@ function SidebarMenuAction({
       data-slot="sidebar-menu-action"
       data-sidebar="menu-action"
       className={cn(
-        'absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-foreground ring-ring outline-hidden transition-transform peer-hover/menu-button:text-accent-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 [&>svg]:shrink-0',
+        'absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 ring-ring outline-hidden transition-transform peer-hover/menu-button:text-accent-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 [&>svg]:shrink-0',
         className,
       )}
       {...props}

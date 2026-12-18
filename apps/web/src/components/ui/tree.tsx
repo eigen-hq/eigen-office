@@ -105,8 +105,9 @@ export function TreeItem({ className, row, children, ...props }: TreeItemProps) 
       className={(state) =>
         cn(
           sidebarMenuButtonVariants(),
-          // shadcn's focus ring (`focus-visible:ring-2`), on React Aria's state.
-          'relative data-focus-visible:ring-2',
+          // shadcn's focus ring (`focus-visible:ring-2`), on React Aria's state – inside the row:
+          // the bar's list scrolls and would cut one drawn around it.
+          'relative ring-inset data-focus-visible:ring-2',
           typeof className === 'function' ? className(state) : className,
         )
       }
