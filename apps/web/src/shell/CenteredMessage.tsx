@@ -32,14 +32,14 @@ export function CenteredMessage({
   const home = appStart(app);
   return (
     <main className="dot-grid flex min-h-full flex-col items-center justify-center p-6">
-      <Empty className="p-0">
+      <Empty>
         <EmptyHeader>
           <EmptyMedia>
             <Link to={home.to} aria-label={home.label} className="hover:opacity-80">
               <AppLogo app={app} />
             </Link>
           </EmptyMedia>
-          <EmptyTitle role="heading" aria-level={1} className="text-2xl">
+          <EmptyTitle role="heading" aria-level={1}>
             {title}
           </EmptyTitle>
           <EmptyDescription>{message}</EmptyDescription>

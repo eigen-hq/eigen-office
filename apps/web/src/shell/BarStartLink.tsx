@@ -44,7 +44,7 @@ export function BarStartLink({
           )
         }
       >
-        <Icon name="home" size={18} />
+        <Icon name="home" />
         <span className={cn('min-w-0 flex-1 truncate', folded && sideBarHide)}>{label}</span>
       </NavLink>
       {count > 0 && !folded && (
@@ -84,8 +84,8 @@ export function BarStartAction({
       aria-label={label}
       title={label}
       {...props}
-      // In the row's colours – on the ink where one is (`on-ink`): its text and a veil of it.
-      className="text-fg-subtle! opacity-0 group-hover/start:opacity-100 focus-visible:opacity-100 aria-expanded:bg-fg/10! aria-expanded:opacity-100 pointer-coarse:opacity-100"
+      // Shown on the row's hover or focus (behaviour); its look ghost's.
+      className="opacity-0 group-hover/start:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100"
     >
       <Icon name={icon} />
     </Button>

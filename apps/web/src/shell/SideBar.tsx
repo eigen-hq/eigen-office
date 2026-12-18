@@ -49,7 +49,8 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
   cn(
     // The focus ring inside the row, as a menu's item has it: the areas' list scrolls and
     // would cut one drawn around it.
-    'flex h-9 shrink-0 items-center gap-2.5 rounded-control pr-2.5 pl-[9px] text-sm focus-visible:-outline-offset-2',
+    // Its icon at shadcn's 16 (its sidebar menu button's `[&>svg]:size-4`), as every glyph of the bar.
+    'flex h-9 shrink-0 items-center gap-2.5 rounded-control pr-2.5 pl-[9px] text-sm focus-visible:-outline-offset-2 [&>svg]:size-4',
     // Picked it stays on the ink under the pointer and while pressed – the tree's own hover
     // (shadcn's `hover:bg-accent`) would turn it grey, as if not picked.
     isActive
@@ -94,8 +95,8 @@ export function SideBarFoldButton({
       onPress={() => onFold(!folded)}
       title={folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
       // `aria-expanded` is the bar's, open as it rests – not a menu shown: no open look (ghost's
-      // `aria-expanded:bg-muted` would back it always); its hover stays.
-      className="text-muted-foreground shrink-0 rounded-control! no-bar:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-fg-subtle"
+      // `aria-expanded:bg-muted` would back it always); ghost's hover stays.
+      className="shrink-0 no-bar:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-current"
     >
       <Icon name={folded ? 'sidePanel' : 'sidePanelOpen'} />
     </Button>

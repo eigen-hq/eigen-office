@@ -184,7 +184,7 @@ export function SideBarPlaces({
                 }}
               />
               <Field orientation="horizontal" className="min-w-0 flex-1">
-                <Icon name={place.icon} size={20} className="shrink-0 text-muted-foreground" />
+                <Icon name={place.icon} size={16} className="shrink-0 text-muted-foreground" />
                 <FieldLabel htmlFor={`${switchId}-${place.id}`}>{place.label}</FieldLabel>
                 <Switch
                   id={`${switchId}-${place.id}`}

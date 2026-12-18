@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { isSearchKey } from '@/lib/keyboard';
 import { searchKeyLabel } from '@/lib/platform';
-import { cn } from '@/lib/utils';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
@@ -45,8 +44,8 @@ export function SearchOpener({
       onPress={onOpen}
       // At the row's end, the shortcut before the magnifier – no word (the user, 2026-12-16).
       size="lg"
-      // At the row's end, the shortcut before the magnifier – no word (the user, 2026-12-16).
-      className={cn('ml-auto gap-2 px-2 text-fg-subtle', active && 'text-fg')}
+      // Pressed (its page open): the one pressed look (`aria-pressed:bg-muted`).
+      className="ml-auto aria-pressed:bg-muted aria-pressed:text-foreground"
     >
       <Kbd>{searchKeyLabel('main')}</Kbd>
       <Icon name="search" data-icon="inline-end" />

@@ -31,7 +31,6 @@ import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 const FOOT_ICON = {
   variant: 'ghost',
   size: 'icon-lg',
-  className: 'text-muted-foreground',
 } as const;
 
 /**
@@ -118,7 +117,6 @@ export function SideBarFoot({
       variant="ghost"
       size="icon-lg"
       {...triggerProps}
-      className="text-muted-foreground"
     >
       <Icon name={open ? 'expandMore' : 'expandLess'} />
     </Button>

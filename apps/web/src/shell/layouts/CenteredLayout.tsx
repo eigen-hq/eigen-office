@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { appStart, appTitle, useCurrentApp, type AppId } from '@/lib/apps';
 import { LogoHeader } from './LogoHeader';
 import { IconTile } from '@/components/icon-tile';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface CenteredLayoutProps {
   /** Document title (`<title>`), e.g. "Anmelden | Slider" – „Slider“ becomes the app's name. */
@@ -79,7 +80,7 @@ interface CenteredCardProps {
   children?: ReactNode;
 }
 
-/** Hero card of a standalone page: icon tile, 24px title, message, then the actions. */
+/** Hero card of a standalone page: icon tile, title, message, then the actions. */
 export function CenteredCard({
   icon,
   eyebrow,
@@ -92,26 +93,29 @@ export function CenteredCard({
 }: CenteredCardProps) {
   const generatedId = useId();
   const headingId = titleId ?? generatedId;
-  const Heading = headingLevel === 1 ? 'h1' : 'h2';
+  // shadcn's Card as it ships; `compact` its small size. Centred: layout only.
   return (
-    <section
+    <Card
+      role="region"
       aria-labelledby={headingId}
-      className={cn(
-        'glass flex flex-col items-center rounded-panel pt-10 pb-8 text-center',
-        density === 'compact' ? 'gap-5 px-8' : 'gap-6 px-6 sm:px-10',
-      )}
+      size={density === 'compact' ? 'sm' : 'default'}
+      className="items-center text-center"
     >
-      <IconTile size={56} tone="fg">
-        {icon}
-      </IconTile>
-      <div className="flex flex-col gap-2">
-        {eyebrow && <p className="text-xs text-fg-subtle">{eyebrow}</p>}
-        <Heading id={headingId} className="text-2xl leading-8 font-semibold break-words text-fg">
+      <CardHeader className="w-full justify-items-center gap-2">
+        <IconTile size={56} tone="fg">
+          {icon}
+        </IconTile>
+        {eyebrow && <p className="text-xs text-muted-foreground">{eyebrow}</p>}
+        <CardTitle id={headingId} role="heading" aria-level={headingLevel}>
           {title}
-        </Heading>
-        <p className="text-sm leading-5 text-fg-subtle">{message}</p>
-      </div>
-      {children}
-    </section>
+        </CardTitle>
+        <CardDescription>{message}</CardDescription>
+      </CardHeader>
+      {children && (
+        <CardContent className="flex w-full flex-col items-center gap-(--card-spacing)">
+          {children}
+        </CardContent>
+      )}
+    </Card>
   );
 }
