@@ -121,7 +121,7 @@ export function CalendarPicker({
         >
           {groups.map((group) => (
             <ListBoxSection key={group.title}>
-              <ListBoxHeader className="truncate">{group.title}</ListBoxHeader>
+              {group.title && <ListBoxHeader className="truncate">{group.title}</ListBoxHeader>}
               {group.list.map(({ calendar }) => (
                 <PickItem
                   key={calendar.id}

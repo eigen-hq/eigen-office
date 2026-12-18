@@ -86,6 +86,7 @@ export function RepeatField({
     <div className="flex min-w-0 items-center gap-2 text-sm">
       <Icon name="repeat" size="sm" className="shrink-0 text-fg-subtle" />
       <Select
+        className="contents"
         aria-label="Wiederholen"
         isDisabled={disabled}
         // A series made elsewhere („Alle 3 Wochen“) is none of them: nothing ticked.

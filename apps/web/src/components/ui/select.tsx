@@ -36,6 +36,8 @@ const SelectContainerContext = React.createContext<Element | undefined>(undefine
 function Select<T extends object, M extends 'single' | 'multiple' = 'single'>({
   className,
   onOpenChange,
+  // Ours: a value none of the options holds shows nothing – not React Aria's „Element auswählen“.
+  placeholder = '',
   ...props
 }: SelectProps<T, M>) {
   const [open, setOpen] = React.useState(false);
@@ -46,6 +48,7 @@ function Select<T extends object, M extends 'single' | 'multiple' = 'single'>({
       <SelectPrimitive
         data-slot="select"
         className={cn('w-fit', className)}
+        placeholder={placeholder}
         onOpenChange={(next) => {
           if (next) setContainer(document.fullscreenElement ?? undefined);
           setOpen(next);
@@ -140,7 +143,11 @@ function SelectTrigger({
     /** Ours: `bare` – no look of its own, no chevron: only what `className` makes it. */
     variant?: 'default' | 'bare';
   }) {
-  const render = renderNative<HTMLButtonElement>({ title, onKeyDown }, 'button');
+  // Only where needed: React Aria's own mouse down stays otherwise.
+  const render =
+    title !== undefined || onKeyDown
+      ? renderNative<HTMLButtonElement>({ title, onKeyDown }, 'button')
+      : undefined;
   if (variant === 'bare')
     return (
       <ButtonPrimitive
