@@ -170,7 +170,7 @@ export function AreaColorPicker({
         </RadioGroup>
       </div>
       {(mixing || own) && (
-        <div className="w-64 max-w-full rounded-panel bg-surface-1 p-3">
+        <div className="w-64 max-w-full">
           <ColorMixer
             value={own && value.startsWith('#') ? value : START}
             onChange={(color) => onChange(color.toLowerCase() as `#${string}`)}

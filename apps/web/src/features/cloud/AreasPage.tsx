@@ -27,6 +27,7 @@ import { usePopover } from '@/hooks/use-popover';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 
 /** How many of an area's people its card names before „+ n weitere“. */
 const SHOWN_PEOPLE = 5;
@@ -103,77 +104,80 @@ function AreaCard({
   const actions = areaActions(ui, area, areas);
   const shown = area.members.slice(0, SHOWN_PEOPLE);
   return (
-    <div className="glass group relative flex w-60 flex-col gap-3 rounded-panel p-4 max-sm:w-full text-left has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus">
-      <div className="flex items-start gap-3">
-        <AreaMark area={area} size="lg" />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex min-w-0 items-center gap-2">
-            <Link
-              to={routes.cloudArea(ui.workspace.id, area.id)}
-              className="truncate text-base font-semibold text-fg outline-none after:absolute after:inset-0"
-            >
-              {area.name}
-            </Link>
-            {area.visibility === 'members' && (
-              <Icon
-                name="lock"
-                size={14}
-                className="shrink-0 text-fg-subtle"
-                label="Nur für seine Personen"
-              />
-            )}
-          </span>
-          <span className="truncate text-xs text-fg-muted">
-            {view === 'people' ? (
-              pluralize(area.members.length, 'Person', 'Personen')
-            ) : (
-              <>
-                {pluralize(area.fileCount, 'Datei', 'Dateien')}
-                {area.sizeBytes > 0 && ` | ${formatFileSize(area.sizeBytes)}`}
-              </>
-            )}
-          </span>
+    // Its name's link covers the card: the card shows where the keys are.
+    <Card className="group relative w-60 max-sm:w-full has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
+      <CardContent className="flex flex-col gap-3">
+        <div className="flex items-start gap-3">
+          <AreaMark area={area} size="lg" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex min-w-0 items-center gap-2">
+              <Link
+                to={routes.cloudArea(ui.workspace.id, area.id)}
+                className="truncate text-base font-semibold text-fg outline-none after:absolute after:inset-0"
+              >
+                {area.name}
+              </Link>
+              {area.visibility === 'members' && (
+                <Icon
+                  name="lock"
+                  size={14}
+                  className="shrink-0 text-fg-subtle"
+                  label="Nur für seine Personen"
+                />
+              )}
+            </span>
+            <span className="truncate text-xs text-fg-muted">
+              {view === 'people' ? (
+                pluralize(area.members.length, 'Person', 'Personen')
+              ) : (
+                <>
+                  {pluralize(area.fileCount, 'Datei', 'Dateien')}
+                  {area.sizeBytes > 0 && ` | ${formatFileSize(area.sizeBytes)}`}
+                </>
+              )}
+            </span>
+          </div>
+          {actions.length > 0 && (
+            <span className="relative z-(--z-raised) -mt-1 -mr-2">
+              <ActionMenu label={`Aktionen für den Bereich ${area.name}`} actions={actions} />
+            </span>
+          )}
         </div>
-        {actions.length > 0 && (
-          <span className="relative z-(--z-raised) -mt-1 -mr-2">
-            <ActionMenu label={`Aktionen für den Bereich ${area.name}`} actions={actions} />
-          </span>
+        {view === 'folders' && (area.description || area.activeAt) && (
+          <p className="line-clamp-3 text-xs text-fg-muted">
+            {area.description}
+            {area.description && area.activeAt && ' | '}
+            {area.activeAt && `zuletzt ${formatRelativeTime(area.activeAt)}`}
+          </p>
         )}
-      </div>
-      {view === 'folders' && (area.description || area.activeAt) && (
-        <p className="line-clamp-3 text-xs text-fg-muted">
-          {area.description}
-          {area.description && area.activeAt && ' | '}
-          {area.activeAt && `zuletzt ${formatRelativeTime(area.activeAt)}`}
-        </p>
-      )}
-      {view === 'people' && (
-        <ul className="flex flex-col gap-0.5 border-t border-hairline pt-3">
-          {shown.map((member) => (
-            <li key={member.id} className="flex h-10 items-center gap-3">
-              <UserAvatar author={member} size={28} nativeTitle={false} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-body font-medium text-fg">
-                  {member.id === ui.userId ? 'Du' : member.name}
+        {view === 'people' && (
+          <ul className="flex flex-col gap-0.5 border-t border-hairline pt-3">
+            {shown.map((member) => (
+              <li key={member.id} className="flex h-10 items-center gap-3">
+                <UserAvatar author={member} size={28} nativeTitle={false} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-body font-medium text-fg">
+                    {member.id === ui.userId ? 'Du' : member.name}
+                  </span>
+                  {member.title && (
+                    <span className="truncate text-xs text-fg-subtle">{member.title}</span>
+                  )}
                 </span>
-                {member.title && (
-                  <span className="truncate text-xs text-fg-subtle">{member.title}</span>
-                )}
-              </span>
-              {member.role === 'viewer' && <Badge variant="secondary">Betrachter</Badge>}
-            </li>
-          ))}
-          {area.members.length > shown.length && (
-            <li className="pt-1 text-xs text-fg-subtle">
-              und {area.members.length - shown.length} weitere
-            </li>
-          )}
-          {area.members.length === 0 && (
-            <li className="py-1 text-xs text-fg-subtle">Noch niemand benannt.</li>
-          )}
-        </ul>
-      )}
-    </div>
+                {member.role === 'viewer' && <Badge variant="secondary">Betrachter</Badge>}
+              </li>
+            ))}
+            {area.members.length > shown.length && (
+              <li className="pt-1 text-xs text-fg-subtle">
+                und {area.members.length - shown.length} weitere
+              </li>
+            )}
+            {area.members.length === 0 && (
+              <li className="py-1 text-xs text-fg-subtle">Noch niemand benannt.</li>
+            )}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -273,7 +277,6 @@ function NewAreaField() {
             {...triggerProps}
             aria-label={`Farbe des neuen Bereichs: ${colorName}`}
             title="Farbe"
-            className="px-1.5"
           >
             <AreaDot color={color} size="md" />
             <span className="text-fg-muted">{colorName}</span>
@@ -285,7 +288,7 @@ function NewAreaField() {
               placement="bottom start"
               offset={8}
               aria-labelledby={colorLabel}
-              className="w-64 gap-2 overflow-y-auto p-1.5"
+              className="w-64 overflow-y-auto"
             >
               <span id={colorLabel} className="text-xs text-fg-subtle">
                 Farbe
@@ -438,17 +441,21 @@ export function Component() {
                   {root ? (
                     <AreaCard area={root} areas={ui.home.areas} view={view} />
                   ) : (
-                    <div className="glass flex items-center gap-3 rounded-panel px-4 py-3">
-                      <Icon name="workspaces" size={20} className="text-fg-muted" />
-                      <span className="flex flex-col">
-                        <span className="text-base font-semibold text-fg">{ui.workspace.name}</span>
-                        <span className="text-xs text-fg-muted">
-                          {view === 'people'
-                            ? pluralize(people.size, 'Person', 'Personen')
-                            : pluralize(areas.length, 'Bereich', 'Bereiche')}
+                    <Card size="sm">
+                      <CardContent className="flex items-center gap-3">
+                        <Icon name="workspaces" size={20} className="text-fg-muted" />
+                        <span className="flex flex-col">
+                          <span className="text-base font-semibold text-fg">
+                            {ui.workspace.name}
+                          </span>
+                          <span className="text-xs text-fg-muted">
+                            {view === 'people'
+                              ? pluralize(people.size, 'Person', 'Personen')
+                              : pluralize(areas.length, 'Bereich', 'Bereiche')}
+                          </span>
                         </span>
-                      </span>
-                    </div>
+                      </CardContent>
+                    </Card>
                   )}
                   <Branches parentId={null} areas={named} view={view} />
                 </div>

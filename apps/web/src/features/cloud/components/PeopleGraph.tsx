@@ -20,6 +20,7 @@ import { InlineButton } from '@/components/ui/link';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 
 /** Where the graph stands in its frame: moved by `x`, `y` (px), `k` times as large. */
 interface Camera {
@@ -409,68 +410,70 @@ export function PeopleGraph({
 
       {/* On the page's edges, as the bar above and the zoom below. */}
       {pickedArea && (
-        <div className="glass absolute top-0 left-0 flex max-w-72 items-center gap-3 rounded-panel py-2 pr-2 pl-3">
-          <AreaAvatar area={pickedArea} size={32} />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="flex min-w-0 items-center gap-1.5">
-              <Link
-                to={areaTo(pickedArea)}
-                className="truncate rounded-mark text-body font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
-              >
-                {pickedArea.name}
-              </Link>
-              {pickedArea.visibility === 'members' && (
-                <Icon
-                  name="lock"
-                  size={14}
-                  className="shrink-0 text-fg-subtle"
-                  label="Nur für seine Personen"
-                />
-              )}
+        <Card size="sm" className="absolute top-0 left-0 max-w-72">
+          <CardContent className="flex items-center gap-3">
+            <AreaAvatar area={pickedArea} size={32} />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <Link
+                  to={areaTo(pickedArea)}
+                  className="truncate rounded-mark text-body font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  {pickedArea.name}
+                </Link>
+                {pickedArea.visibility === 'members' && (
+                  <Icon
+                    name="lock"
+                    size={14}
+                    className="shrink-0 text-fg-subtle"
+                    label="Nur für seine Personen"
+                  />
+                )}
+              </span>
+              <span className="text-xs text-fg-muted">
+                {pluralize(pickedArea.members.length, 'Person', 'Personen')}
+              </span>
             </span>
-            <span className="text-xs text-fg-muted">
-              {pluralize(pickedArea.members.length, 'Person', 'Personen')}
-            </span>
-          </span>
-          {actionsFor(pickedArea).length > 0 && (
-            <ActionMenu
-              label={`Aktionen für den Bereich ${pickedArea.name}`}
-              actions={actionsFor(pickedArea)}
-            />
-          )}
-        </div>
+            {actionsFor(pickedArea).length > 0 && (
+              <ActionMenu
+                label={`Aktionen für den Bereich ${pickedArea.name}`}
+                actions={actionsFor(pickedArea)}
+              />
+            )}
+          </CardContent>
+        </Card>
       )}
 
-      <div className="glass absolute right-0 bottom-0 flex items-center gap-0.5 rounded-control p-1">
-        <Button
-          aria-label="Verkleinern"
-          size="icon"
-          variant="ghost"
-          isDisabled={camera.k <= MIN_ZOOM}
-          onPress={() => zoomBy(1 / 1.3)}
-          title="Verkleinern"
-          className="text-muted-foreground"
-        >
-          <Icon name="remove" />
-        </Button>
-        <span className="w-10 text-center text-xs text-fg-muted tabular-nums">
-          {Math.round(camera.k * 100)} %
-        </span>
-        <Button
-          aria-label="Vergrößern"
-          size="icon"
-          variant="ghost"
-          isDisabled={camera.k >= MAX_ZOOM}
-          onPress={() => zoomBy(1.3)}
-          title="Vergrößern"
-          className="text-muted-foreground"
-        >
-          <Icon name="add" />
-        </Button>
-        <Button variant="ghost" isDisabled={moved === null} onPress={() => setMoved(null)}>
-          Alles zeigen
-        </Button>
-      </div>
+      <Card size="sm" className="absolute right-0 bottom-0">
+        <CardContent className="flex items-center gap-0.5">
+          <Button
+            aria-label="Verkleinern"
+            size="icon"
+            variant="ghost"
+            isDisabled={camera.k <= MIN_ZOOM}
+            onPress={() => zoomBy(1 / 1.3)}
+            title="Verkleinern"
+          >
+            <Icon name="remove" />
+          </Button>
+          <span className="w-10 text-center text-xs text-fg-muted tabular-nums">
+            {Math.round(camera.k * 100)} %
+          </span>
+          <Button
+            aria-label="Vergrößern"
+            size="icon"
+            variant="ghost"
+            isDisabled={camera.k >= MAX_ZOOM}
+            onPress={() => zoomBy(1.3)}
+            title="Vergrößern"
+          >
+            <Icon name="add" />
+          </Button>
+          <Button variant="ghost" isDisabled={moved === null} onPress={() => setMoved(null)}>
+            Alles zeigen
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }
