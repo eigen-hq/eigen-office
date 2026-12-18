@@ -39,6 +39,7 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { ActionContextMenu } from '@/components/action-menu';
 import { Card } from '@/components/ui/card';
+import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 
 /**
  * Before the switch's snapshot: the list at its top (Cloud's page, or Sender's list scrolling in
@@ -269,28 +270,31 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
           )}
         >
           {(close) => (
-            <div className="-m-1 flex max-h-80 flex-col overflow-y-auto p-1">
+            // The folder picked here ticked (as `PickList`): a press opens one and closes the
+            // list – on the ticked one too.
+            <ListBox
+              aria-label="Weitere Ordner"
+              selectionMode="single"
+              selectedKeys={picked ? [picked.key] : []}
+              escapeKeyBehavior="none"
+              autoFocus
+              onSelectionChange={(keys) => {
+                if (keys === 'all') return;
+                const key = [...keys][0] ?? picked?.key;
+                close();
+                if (key !== undefined) setFolder(String(key));
+              }}
+              className="-m-1 max-h-80"
+            >
               {own.map((each) => (
-                <Button
-                  key={each.key}
-                  variant="ghost"
-                  size="sm"
-                  aria-current={each.key === folder ? 'true' : undefined}
-                  title={each.name}
-                  onPress={() => {
-                    setFolder(each.key);
-                    close();
-                  }}
-                  className={cn(
-                    'w-full justify-start font-normal text-sm',
-                    each.key === folder && 'bg-muted',
-                  )}
-                >
+                <ListBoxItem key={each.key} id={each.key} textValue={each.name} className="h-7">
                   <Icon name="folder" />
-                  <span className="min-w-0 flex-1 truncate">{each.name}</span>
-                </Button>
+                  <span title={each.name} className="min-w-0 flex-1 truncate">
+                    {each.name}
+                  </span>
+                </ListBoxItem>
               ))}
-            </div>
+            </ListBox>
           )}
         </HeaderPopover>
       )}

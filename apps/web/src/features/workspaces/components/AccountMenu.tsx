@@ -23,6 +23,7 @@ import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { atLeast } from '../lib/roles';
 import { Button } from '@/components/ui/button';
+import { DropdownMenuInline, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { FieldError } from '@/components/ui/field';
 import { showToast } from '@/components/ui/sonner';
 import { PopoverScope } from '@/components/ui/popover';
@@ -281,44 +282,31 @@ export function AccountMenu({
                 )}
                 {/* A line only between groups – none under the header with nothing above it. */}
                 {(hints || accountsList) && <Separator className="-mx-1 my-1" />}
-                <Button
-                  variant="ghost"
-                  size="default"
-                  onPress={() => {
+                {/* Where to go from here: a menu in place (↑ ↓ move, ↵ goes). */}
+                <DropdownMenuInline
+                  aria-label="Konto"
+                  onAction={(key) => {
                     close();
-                    void navigate(routes.account());
+                    if (key === 'account') void navigate(routes.account());
+                    else if (key === 'trash' && trash) void navigate(routes.cloudTrash(trash.id));
+                    else if (key === 'preferences') void navigate(routes.preferences());
                   }}
-                  className="w-full justify-start font-normal"
                 >
-                  <Icon name="person" />
-                  <span className="flex min-w-0 flex-1 items-center gap-2">Konto & Anmeldung</span>
-                </Button>
-                {trash && (
-                  <Button
-                    variant="ghost"
-                    size="default"
-                    onPress={() => {
-                      close();
-                      void navigate(routes.cloudTrash(trash.id));
-                    }}
-                    className="w-full justify-start font-normal"
-                  >
-                    <Icon name="delete" />
-                    <span className="flex min-w-0 flex-1 items-center gap-2">Papierkorb</span>
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="default"
-                  onPress={() => {
-                    close();
-                    void navigate(routes.preferences());
-                  }}
-                  className="w-full justify-start font-normal"
-                >
-                  <Icon name="settings" />
-                  <span className="flex min-w-0 flex-1 items-center gap-2">Einstellungen</span>
-                </Button>
+                  <DropdownMenuItem id="account" textValue="Konto & Anmeldung">
+                    <Icon name="person" />
+                    Konto & Anmeldung
+                  </DropdownMenuItem>
+                  {trash && (
+                    <DropdownMenuItem id="trash" textValue="Papierkorb">
+                      <Icon name="delete" />
+                      Papierkorb
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem id="preferences" textValue="Einstellungen">
+                    <Icon name="settings" />
+                    Einstellungen
+                  </DropdownMenuItem>
+                </DropdownMenuInline>
                 {/* The theme and signing out stand at the panel's foot (the user, 2026-12-16). */}
                 <div className="mt-auto pt-2">
                   <div className="px-2 pt-2 pb-1">
@@ -340,28 +328,26 @@ export function AccountMenu({
                               {syncTrouble(cloud.data?.sync ?? null)}
                             </p>
                           )}
-                          <Button
-                            variant="ghost"
-                            size="default"
-                            onPress={() => {
+                          <DropdownMenuInline
+                            aria-label="Abmelden"
+                            onAction={() => {
                               close();
                               askCloudSignOut();
                             }}
-                            className="w-full justify-start font-normal"
                           >
-                            <Icon name="logout" />
-                            <span className="flex min-w-0 flex-1 items-center gap-2">Abmelden</span>
-                          </Button>
+                            <DropdownMenuItem id="out" textValue="Abmelden">
+                              <Icon name="logout" />
+                              Abmelden
+                            </DropdownMenuItem>
+                          </DropdownMenuInline>
                         </>
                       ) : (
-                        <Button
-                          variant="ghost"
-                          size="default"
-                          onPress={() => startCloud.mutate(undefined, { onSuccess: close })}
-                          className="w-full justify-start font-normal h-auto py-1.5"
+                        <DropdownMenuInline
+                          aria-label="Anmelden"
+                          onAction={() => startCloud.mutate(undefined, { onSuccess: close })}
                         >
-                          <Icon name="person" />
-                          <span className="flex min-w-0 flex-1 items-center gap-2">
+                          <DropdownMenuItem id="in" textValue="Anmelden" className="py-1.5">
+                            <Icon name="person" />
                             {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
                             <span className="flex min-w-0 flex-col">
                               <span>Anmelden</span>
@@ -371,8 +357,8 @@ export function AccountMenu({
                                 </span>
                               )}
                             </span>
-                          </span>
-                        </Button>
+                          </DropdownMenuItem>
+                        </DropdownMenuInline>
                       )}
                       {startCloud.isError && (
                         <FieldError className="text-xs px-3 pt-0.5 pb-1.5">
@@ -386,34 +372,30 @@ export function AccountMenu({
                       <Separator className="-mx-1 my-1" />
                       {/* Only this account; the next one signed in here takes over. In the desktop app
                     its own account goes with its copies – „Von allen Konten abmelden“ there. */}
-                      {signsOutOne && (
-                        <Button
-                          variant="ghost"
-                          size="default"
-                          isDisabled={accounts.busy}
-                          onPress={accounts.signOut}
-                          className="w-full justify-start font-normal"
-                        >
-                          <Icon name="logout" />
-                          <span className="flex min-w-0 flex-1 items-center gap-2">Abmelden</span>
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="default"
-                        onPress={() => signOutAll(close)}
-                        className="w-full justify-start font-normal"
+                      <DropdownMenuInline
+                        aria-label="Abmelden"
+                        disabledKeys={accounts.busy ? ['one'] : []}
+                        onAction={(key) => {
+                          if (key === 'one') accounts.signOut();
+                          else signOutAll(close);
+                        }}
                       >
-                        {signingOut ? (
-                          <Spinner className="size-[18px]" />
-                        ) : (
-                          <Icon name="logout" size={18} className="text-fg-subtle" />
+                        {signsOutOne && (
+                          <DropdownMenuItem id="one" textValue="Abmelden">
+                            <Icon name="logout" />
+                            Abmelden
+                          </DropdownMenuItem>
                         )}
-                        <span className="flex min-w-0 flex-1 items-center gap-2">
-                          {/* Every account on this browser goes: a shared computer is left clean. */}
+                        {/* Every account on this browser goes: a shared computer is left clean. */}
+                        <DropdownMenuItem id="all" textValue={allLabel}>
+                          {signingOut ? (
+                            <Spinner className="size-[18px]" />
+                          ) : (
+                            <Icon name="logout" size={18} className="text-fg-subtle" />
+                          )}
                           {allLabel}
-                        </span>
-                      </Button>
+                        </DropdownMenuItem>
+                      </DropdownMenuInline>
                       {logoutFailed && (
                         <FieldError className="text-xs px-3 pt-0.5 pb-1.5">
                           Abmelden hat nicht geklappt. Bitte erneut versuchen.

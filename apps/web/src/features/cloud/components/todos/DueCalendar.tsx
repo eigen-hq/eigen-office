@@ -1,11 +1,12 @@
 import { Calendar } from '@/components/ui/calendar';
 import { dayValue } from '@/lib/date-values';
 import { iso, plus, todayNoon } from '../calendar/days';
-import { Button } from '@/components/ui/button';
+import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
 
 const weekdayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
+/** „Kein Datum“'s key – no day's label. */
+const NONE = ':kein';
 
 /**
  * When a to-do is due, as Linear asks it: the likely days at the top, a month to pick from under
@@ -26,34 +27,39 @@ export function DueCalendar({
     ['Nächsten Montag', nextMonday],
     ['In einer Woche', plus(today, 7)],
   ];
+  // The likely days as a list to pick from (as `PickList`): the due one ticked – on a Monday the
+  // first of two of that day –, a press picks, the ticked one too (it stays). „Kein Datum“ is no
+  // day: pressed it clears.
+  const ticked = quick.find(([, day]) => value === iso(day))?.[0];
   return (
     <>
-      {quick.map(([label, day]) => (
-        <Button
-          key={label}
-          variant="ghost"
-          size="sm"
-          aria-current={value === iso(day) ? 'true' : undefined}
-          onPress={() => onPick(iso(day))}
-          className={cn(
-            'w-full justify-start font-normal text-sm',
-            value === iso(day) && 'bg-muted',
-          )}
-        >
-          <span className="flex min-w-0 flex-1 items-center gap-2">{label}</span>
-          <span className="text-xs text-fg-subtle">{weekdayFormat.format(day)}</span>
-        </Button>
-      ))}
-      {value && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={() => onPick(null)}
-          className="w-full justify-start font-normal text-sm"
-        >
-          <span className="flex min-w-0 flex-1 items-center gap-2">Kein Datum</span>
-        </Button>
-      )}
+      <ListBox
+        aria-label="Tage"
+        selectionMode="single"
+        selectedKeys={ticked ? [ticked] : []}
+        escapeKeyBehavior="none"
+        autoFocus
+        onSelectionChange={(keys) => {
+          if (keys === 'all') return;
+          const key = [...keys][0] ?? ticked;
+          if (key === NONE) return onPick(null);
+          const day = quick.find(([label]) => label === key)?.[1];
+          if (day) onPick(iso(day));
+        }}
+        className="-m-1"
+      >
+        {quick.map(([label, day]) => (
+          <ListBoxItem key={label} id={label} textValue={label} className="h-7">
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <span className="text-xs text-fg-subtle">{weekdayFormat.format(day)}</span>
+          </ListBoxItem>
+        ))}
+        {value && (
+          <ListBoxItem id={NONE} textValue="Kein Datum" className="h-7">
+            <span className="min-w-0 flex-1 truncate">Kein Datum</span>
+          </ListBoxItem>
+        )}
+      </ListBox>
       <Separator className="-mx-1 my-1" />
       <Calendar
         value={dayValue(value)}

@@ -220,6 +220,29 @@ function DropdownMenu({
   );
 }
 
+/**
+ * Ours: the menu's items standing in place – in a panel that is open already (a popover's rows,
+ * the account panel), no layer or popover of its own. React Aria's Menu: ↑ ↓ Home End and the
+ * first letters move, ↵ and a press pick (`onAction`, also on the picked one of a
+ * `selectionMode="single"` row of choices), one Tab stop.
+ */
+function DropdownMenuInline<T extends object>({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof MenuPrimitive<T>>, 'className'> & { className?: string }) {
+  return (
+    <MenuPrimitive
+      data-slot="dropdown-menu-inline"
+      className={cn(
+        // Its items as tall and inset as the panel's buttons beside them (shadcn's `default`).
+        'flex flex-col outline-hidden *:data-[slot=dropdown-menu-item]:min-h-8 *:data-[slot=dropdown-menu-item]:px-2.5 **:data-[slot$=-item]:data-focused:bg-foreground/10',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 function DropdownMenuGroup({
   ...props
 }: Omit<MenuSectionPrimitiveProps<object>, 'children'> & {
@@ -390,6 +413,7 @@ export {
   MenuLayer,
   DropdownMenuTrigger,
   DropdownMenu,
+  DropdownMenuInline,
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuItem,

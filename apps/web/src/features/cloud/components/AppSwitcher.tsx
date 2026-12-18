@@ -8,8 +8,9 @@ import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { Logo, LogoMark } from '@/components/logo';
 import { AppMark } from './AppMark';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { ListBox, ListBoxItem } from '@/components/ui/list-box';
+import type { Key } from 'react-aria-components';
 
 /**
  * A side bar's first row, as the console's (the user, 2026-12-16): Eigen's mark, „Eigen“, a stroke
@@ -182,87 +183,93 @@ export function AppSwitcher({
         )
       }
     >
-      {(close) =>
-        compact ? (
-          apps.map((each) => (
-            <Button
+      {(close) => {
+        // One of the apps picked, the open one ticked (as `PickList`): a press opens one and
+        // closes the menu – on the open one too (its tick goes off for a moment: the press).
+        const pick = (key: Key) => {
+          const each = apps.find((one) => one.id === key);
+          if (!each) return;
+          close();
+          openApp(each);
+        };
+        const list = (children: (each: AppEntry) => ReactNode) => (
+          <ListBox
+            aria-label="Apps"
+            selectionMode="single"
+            selectedKeys={[app]}
+            escapeKeyBehavior="none"
+            autoFocus
+            onSelectionChange={(keys) => {
+              if (keys === 'all') return;
+              pick([...keys][0] ?? app);
+            }}
+            className={cn('flex flex-col gap-0.5 p-0', compact && 'items-center')}
+          >
+            {apps.map(children)}
+          </ListBox>
+        );
+        // Alpha: greyed, still a click away – one sees it is early before going there.
+        const markOf = (each: AppEntry) =>
+          each.stage === 'Alpha' ? (
+            <span className="opacity-60 grayscale">{each.mark}</span>
+          ) : (
+            each.mark
+          );
+        if (compact)
+          return list((each) => (
+            <ListBoxItem
               key={each.id}
-              variant="ghost"
+              id={each.id}
+              textValue={each.name}
+              variant="icon"
               aria-label={each.name}
-              aria-current={each.id === app ? 'page' : undefined}
-              title={each.stage ? `${each.name} | ${each.stage}` : each.name}
-              onPress={() => {
-                close();
-                openApp(each);
-              }}
-              size="lg"
-              className={cn('w-9 px-0', each.id === app && 'bg-muted')}
             >
-              {each.stage === 'Alpha' ? (
-                <span className="opacity-60 grayscale">{each.mark}</span>
-              ) : (
-                each.mark
-              )}
-            </Button>
-          ))
-        ) : (
+              <span title={each.stage ? `${each.name} | ${each.stage}` : each.name}>
+                {markOf(each)}
+              </span>
+            </ListBoxItem>
+          ));
+        return (
           <>
             {/* In a side bar its trigger says what this is: no heading, no note. */}
             {!row && <p className="px-1.5 py-1 text-xs font-medium text-muted-foreground">Apps</p>}
-            <div className="flex flex-col gap-0.5">
-              {apps.map((each) => (
-                <Button
-                  key={each.id}
-                  variant="ghost"
-                  size={row ? 'lg' : 'sm'}
-                  aria-current={each.id === app ? 'true' : undefined}
-                  onPress={() => {
-                    close();
-                    openApp(each);
-                  }}
+            {list((each) => (
+              <ListBoxItem
+                key={each.id}
+                id={each.id}
+                textValue={each.name}
+                className={cn(row ? 'h-9 gap-2.5' : 'h-7')}
+              >
+                <span
                   className={cn(
-                    'w-full justify-start font-normal',
-                    !row && 'text-sm',
-                    row && 'gap-2.5',
-                    each.id === app && 'bg-muted',
+                    'flex shrink-0 items-center justify-center',
+                    // The mark at its own 20px: the item shrinks an svg without a size to 16.
+                    row && '-mx-[3px] size-6 [&_svg]:size-5!',
                   )}
                 >
-                  <span
-                    className={cn(
-                      'flex shrink-0 items-center justify-center',
-                      // The mark at its own 20px: the button shrinks an svg without a size to 16.
-                      row && '-mx-[3px] size-6 [&_svg]:size-5!',
-                    )}
-                  >
-                    {/* Alpha: greyed, still a click away – one sees it is early before going there. */}
-                    {each.stage === 'Alpha' ? (
-                      <span className="opacity-60 grayscale">{each.mark}</span>
-                    ) : (
-                      each.mark
-                    )}
+                  {markOf(each)}
+                </span>
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className={cn('truncate', each.stage === 'Alpha' && 'text-fg-subtle')}>
+                    {each.name}
                   </span>
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <span className={cn('truncate', each.stage === 'Alpha' && 'text-fg-subtle')}>
-                      {each.name}
+                  {!row && (
+                    <span
+                      className={cn(
+                        'shrink-0 text-xs',
+                        each.stage === 'Alpha' ? 'text-fg-faint' : 'text-fg-subtle',
+                      )}
+                    >
+                      {each.note}
                     </span>
-                    {!row && (
-                      <span
-                        className={cn(
-                          'shrink-0 text-xs',
-                          each.stage === 'Alpha' ? 'text-fg-faint' : 'text-fg-subtle',
-                        )}
-                      >
-                        {each.note}
-                      </span>
-                    )}
-                  </span>
-                  {each.stage && <Badge variant="secondary">{each.stage}</Badge>}
-                </Button>
-              ))}
-            </div>
+                  )}
+                </span>
+                {each.stage && <Badge variant="secondary">{each.stage}</Badge>}
+              </ListBoxItem>
+            ))}
           </>
-        )
-      }
+        );
+      }}
     </HeaderPopover>
   );
 }
