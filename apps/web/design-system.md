@@ -117,7 +117,7 @@ white-on-colour spots listed in §12 (count bubbles, brand marks).
 | `ring-hairline`        | `inset 0 0 0 1px hairline` as box-shadow                                                                                                                                              |
 | `ring-hairline-strong` | `inset 0 0 0 1px hairline-strong` as box-shadow                                                                                                                                       |
 | `dot-grid`             | Canvas with the 22px dot grid (`--color-dot`)                                                                                                                                         |
-| `ground-cover`         | Canvas under what stays put over a scrolling page (sticky rows, a composer at the foot); over a background picture see-through, blurring what scrolls beneath                         |
+| `ground-cover`         | Canvas under what stays put over a scrolling page (sticky rows, a composer at the foot)                                                                                               |
 | `skeleton`             | Shimmering loading placeholder                                                                                                                                                        |
 | `ai-rim`               | AI at work on a thing: a light round its rim (card, agent, ✨)                                                                                                                        |
 | `scrollbar-none`       | Hidden scrollbar                                                                                                                                                                      |

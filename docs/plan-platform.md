@@ -12,12 +12,12 @@ Vorlage für den Katalog.
 
 ## Entscheidung (2026-12-10)
 
-- **Externe APIs als Produktfeature bleiben** (Unsplash, Pexels, Linkvorschau, MCP-Verbindungen in
-  Cloud, IMAP-Konten bei fremden Anbietern).
+- **Externe APIs als Produktfeature bleiben** (Linkvorschau, MCP-Verbindungen in Cloud,
+  IMAP-Konten bei fremden Anbietern).
 - **Alles, wofür ein Dienst oder Container läuft, kommt von der Plattform** (Postgres, Mail, TURN,
   Sprache, Freistellen, SFU, Spamfilter). Office startet in der Zelle nichts Eigenes daneben.
 - **Schlüssel für Modelle und APIs verwaltet die Plattform zentral**: Modelle über ihr Gateway,
-  Schlüssel externer APIs (Unsplash, Pexels, Bildgenerierung wie Black Forest Labs) in der Konsole. In
+  Schlüssel externer APIs (Bildgenerierung wie Black Forest Labs) in der Konsole. In
   der Zelle trägt niemand Schlüssel in Office ein, weder Admin noch Workspace.
 - **Microsoft und Google sind nur Login**, und den macht die Plattform. Office braucht in der Zelle
   keine eigene App-Registrierung; Postfächer und Kalender über Microsoft-/Google-OAuth gibt es dort
@@ -53,7 +53,6 @@ Vorlage für den Katalog.
 | KI (Text)          | Schlüssel in DB (Instanz/Workspace), Anthropic-SDK ohne `baseURL`, Sonnet + Haiku                | `needs.models`: Anthropic-Messages- und OpenAI-Adresse, Key als `Authorization: Bearer`, ein Modell je App, Stundenlimit je App | neue Quelle „Plattform": `AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`, `AI_GATEWAY_MODEL`; OpenAI-kompatibel (Chat Completions, Key als Bearer), weil der Messages-Weg des Gateways das eigene llama.cpp der Zelle nicht lesen kann; in der Admin-Oberfläche fest und ohne Bearbeiten; eigene Workspace-Schlüssel aus; Tool-Search und serverseitiges `web_search` hinter dem Gateway aus; 429 → klare Meldung | ein Modell und ein Schlüssel je App → **P2**                                                           |
 | Sprache            | Mistral (STT, TTS, Live über `wss` aus dem Browser), Whisper selbst gehostet                     | Sprachmodell und Stimme in der Zelle, aber nur `/v0/transcriptions`, `/v0/speech` für Leute (Admins), nicht für App-Keys        | in der Zelle aus, bis P3 da ist; dann über `AI_GATEWAY_OPENAI_URL`                                                                                                                                                                                                                                                                | **P3**                                                                                                 |
 | Bilder             | Black Forest Labs, Schlüssel in der DB                                                           | –                                                                                                                               | externe API wie jede andere: Schlüssel aus der Umgebung (`BFL_API_KEY`), zentral in der Konsole; bis P8 aus                                                                                                                                                                                                                       | **P8**                                                                                                 |
-| Stockfotos         | Unsplash/Pexels-Schlüssel in der DB                                                              | `needs.credentials` gibt es, blockiert aber die Installation, bis jemand einträgt                                               | Feature bleibt; Schlüssel aus der Umgebung (`UNSPLASH_ACCESS_KEY`, neu `PEXELS_API_KEY`), in der Zelle ohne Eingabe in Office; bis P8 aus                                                                                                                                                                                         | **P8**                                                                                                 |
 | Freistellen        | rembg-Container                                                                                  | heute nur als Container im Office-Pod (`source.image.containers`)                                                               | in der Zelle aus, bis die Plattform es betreibt                                                                                                                                                                                                                                                                                   | **P9**                                                                                                 |
 | Calls              | Mesh + `CALL_ICE_SERVERS`/`CALL_TURN_SECRET`, LiveKit optional                                   | `needs.turn` mit `.turn.iceServers` und Secret `secret`                                                                         | nur Manifest; LiveKit (SFU) aus, bis die Plattform eine SFU betreibt                                                                                                                                                                                                                                                              | TURN blockiert die Installation auf lokalen/NAT-Zellen → **P1**; SFU → **P9**                          |
 | Sender             | IMAP/SMTP je Person, MS/Google-OAuth, Rspamd                                                     | Postfächer der Leute auf Stalwart (IMAP 993, SMTP 465, App-Passwort)                                                            | IMAP-Konten mit Passwort bleiben (Produktfeature), `needs.outbound` 993/465/587; MS/Google-OAuth aus (in der Zelle nur Login, siehe Entscheidung); Rspamd aus (Stalwart filtert die Postfächer der Zelle)                                                                                                                         | Postfach der Zelle automatisch → **P5**                                                                |
@@ -80,7 +79,7 @@ Jede Phase wird einzeln committet, auf `main` ohne Push, nach den Regeln in `CLA
    bleiben aus. Gate: Screenshot der Einrichtungsseite.
 5. **MCP mit Zellen-Tokens:** `/api/mcp` nimmt im verwalteten Modus auch JWTs des Issuers an
    (JWKS, `aud`, `sub` → Konto). Gate: Auth-Test mit selbst signiertem JWKS.
-6. **Aus, was fehlt:** In der Zelle (`OIDC_MANAGED` + Gateway) sind Sprache, Bilder und Stockfotos
+6. **Aus, was fehlt:** In der Zelle (`OIDC_MANAGED` + Gateway) sind Sprache und Bilder
    ohne Schlüssel aus der Umgebung, Freistellen, LiveKit, MS/Google-Postfächer und -Kalender und
    Schlüssel-Eingabe in Office aus. Die
    Integrationsseite zeigt je Feature „kommt von der Plattform" oder „gibt es in dieser Zelle noch
@@ -89,7 +88,7 @@ Jede Phase wird einzeln committet, auf `main` ohne Push, nach den Regeln in `CLA
    den Vertrag und was nach P1–P9 nachzuziehen ist.
 
 Nach den Issues: mehrere Modelle (P2), Sprache aus der Zelle (P3), `mcp` ins Manifest (P4), Postfächer
-automatisch verbunden (P5), Launcher (P7), Bilder und Stockfotos mit zentralen Schlüsseln (P8),
+automatisch verbunden (P5), Launcher (P7), Bilder mit zentralem Schlüssel (P8),
 Freistellen und SFU (P9), Kontext.
 
 ## Abnahme
@@ -166,13 +165,12 @@ Plattform verlangt, und nennt nur Lücken, die im Code nachgesehen sind.
   not `cell-api`. Want: token exchange or an audience so Office may call the API as that person,
   with only their rights.
 - **P8 – Keys for external APIs, managed in the console.** Use case: the admin keeps every API key
-  of the company in one place, the console, not in each app: in Office the Unsplash and Pexels keys
-  for stock photos and the image generation key (Black Forest Labs) for pictures in Slider; other
+  of the company in one place, the console, not in each app: in Office the image generation key
+  (Black Forest Labs) for pictures; other
   apps have theirs. Today `needs.credentials` makes the install wait until each is entered (E-199).
   Want: credentials marked `optional` that do not block the install; the app starts without them
   and gets them (restart via `.credentials.version`) once the admin enters one; the console shows
-  per app which keys it can use and which are set. Office reads them as env (`UNSPLASH_ACCESS_KEY`,
-  `PEXELS_API_KEY`, `BFL_API_KEY`).
+  per app which keys it can use and which are set. Office reads it as env (`BFL_API_KEY`).
 - **P9 – Two services the cell should run for Office: cutting out pictures and calls with many
   people.** Until now Office brought two extra programs with it: rembg, which cuts a person or object
   out of a photo with one click in Slider, and LiveKit, a call server needed once a call has more

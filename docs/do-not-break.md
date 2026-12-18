@@ -13,11 +13,6 @@ test. Made something new perfect the user cares about → add a line here.
   `app.ts` (CORS, `sameOriginWrites`), `http/desktop-guard.ts`. Check: api `mcp.test.ts`,
   `auth.test.ts`.
 
-## Unsplash
-
-- **Unsplash guideline compliance** – hotlinks, `download_location` once, visible credit. See
-  agent-notes §Unsplash.
-
 ## Cloud (the workspace's files)
 
 - **What goes up comes down byte for byte, and nothing is overwritten** – a second upload of a

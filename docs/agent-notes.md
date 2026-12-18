@@ -92,7 +92,13 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   once at start, their mails stay, never read again; `mail-calendars.ts` hashes the column);
   `workspaces.join_domain` (nothing writes it; `mail-insights.ts`, `mail-logos.ts`,
   `instance-admin.ts` still read it) and `audience_pending` (`workspaces.ts`);
-  `users.inactivity_notices`/`inactivity_notice_at` (`users.ts` resets them on use).
+  `users.inactivity_notices`/`inactivity_notice_at` (`users.ts` resets them on use);
+  `head_covers` (only `schema.ts`) – with the „Hintergrundbild“ (page covers, Unsplash/Pexels, gone
+  2026-12-18) also left: `cover:` lines in pages' front matter (read as front matter, shown
+  nowhere, `write_page` keeps them), the own pictures uploaded for it (`app: 'pages'`, `of` a
+  page or `head:<key>`, never among the files) and `integration_keys` rows of kind `photos`
+  (`ofKnownKind` hides them; `platform-photos` goes at the next `syncPlatformKeys`, a policy's
+  `photos` entry at its next save).
 - `groupsOf` returns `null` for a token without `groups` – never „in no group“: a client without
   the mapper would demote every admin. Roles change only on a token that has the claim.
 - Keycloak marks accounts it created `email_verified: false`; managed trusts the provider's address
@@ -124,7 +130,7 @@ a scratch clone) plus Office's tests.
 
 - **The rule:** whatever needs a running service (Postgres, mail, TURN, speech, SFU, spam
   filter) and every key (models and external APIs) comes from the platform. External APIs as
-  product features (Unsplash, Pexels, link previews, MCP connections, IMAP at other providers)
+  product features (link previews, MCP connections, IMAP at other providers)
   stay in Office. What the platform does not give yet is off in a cell – no fallback in Office.
 - **Keys:** with `EIGEN_PLATFORM` the instance's keys are `platform-<kind>` rows, written at each
   start by `syncPlatformKeys` (`services/platform-keys.ts`) from the environment; every other key
@@ -182,7 +188,7 @@ a scratch clone) plus Office's tests.
     (`/audio/speech`, WAV, Thorsten) stays unused until calls can speak without `live`.
   - #683 realtime transcription, streaming speech, image and video generation → a `live` key from
     the gateway (voice mode and call agents on the cell), an `images` key instead of
-    `BFL_API_KEY`; video the first feature on it. Unsplash/Pexels stay console keys (#417).
+    `BFL_API_KEY`; video the first feature on it.
   - #413 MCP identity → add `mcp: {path: /api/mcp}` and `MCP_TOKEN_CLIENT` (the gateway's
     client) to `cell.yaml`.
   - #414 mailboxes → done: `needs.mailboxes` in `cell.yaml`, `CELL_MAIL_*` → `config.cellMailboxes`.
@@ -208,8 +214,8 @@ a scratch clone) plus Office's tests.
     re-sign-in shows only after that. A person without an outside address is invited with a
     one-time password the console shows the admin once (Team → person → „Send again“).
   - #415 catalog, #416 API on behalf of the person → manifest/launcher only.
-  - #417 optional external API keys → declare Unsplash/Pexels/BFL in `cell.yaml`
-    (`needs.credentials`), they arrive as `UNSPLASH_ACCESS_KEY`/`PEXELS_API_KEY`/`BFL_API_KEY`.
+  - #417 optional external API keys → declare BFL in `cell.yaml` (`needs.credentials`), it
+    arrives as `BFL_API_KEY`.
   - #418 LiveKit → `LIVEKIT_*` from the platform.
 - **Files in a bucket (2026-12-15, the user's call: Cloud should hold a terabyte per person; a
   volume has to be grown by approval and is copied whole by every snapshot):** `S3_ENDPOINT`,
@@ -565,38 +571,6 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - Secret scan: `bun run security:secrets`; a new checkout needs Gitleaks, and `bun install`
   (`prepare`) sets `core.hooksPath .githooks` – without it the pre-push hook never ran here and a
   test's fake TURN secret reached GitHub before the Secrets workflow flagged it (blocks without Gitleaks).
-
-## Unsplash (`services/stock-photos.ts`)
-
-Unsplash can revoke the key; production approval needs screenshots of credits.
-
-- Access key server-side only; all display hotlinks `images.unsplash.com`.
-- `download_location` exactly once per kept photo (at pick). Never per click.
-- Credit „Foto von X auf Unsplash“ with utm links (`stockLink`) wherever shown.
-- Page cover („Hintergrundbild“, `PUT /documents/:id/cover`, `services/page-cover.ts`): a line
-  `cover: {json}` in the page's front matter (`@slider/shared/page` › `cover.ts`). A photo is
-  hotlinked at 2400 px (only `images.unsplash.com` / `images.pexels.com` are read back), tracked
-  once at pick, its credit on the cover. An own image/video is a file beside the page
-  (`app: 'pages'`, `of: pageId`); only a file with `of` = this page is trashed when replaced, so a
-  copied page never takes the original's. `write_page` (AI) keeps the front matter
-  (`keepFrontMatter`); search text and excerpts drop it (`searchText`).
-- The picture only lies behind the head (`CloudPage`, `data-page-cover`): path, title and toolbar
-  stand exactly where they stand without one – the title level with „Aktuell“ (the user,
-  2026-12-15). From under the app's header down under the toolbar; beside a column (an open note)
-  over the column too (`--head-shift`), its field on the picture.
-- Its part shown: `y` in the cover (0 top … 100 bottom, `object-position`, the middle unset), set by
-  „Ausschnitt verschieben“ in the ⋯ – the picture dragged up and down over the head, each drag
-  kept as it ends (`PUT …/cover {y}`), „Fertig“/Esc/Enter end it. A new picture starts centred.
-- Pages without a file of their own have one too, by head (`CloudPage head=…`, `useHeadCover`,
-  `head_covers`, `GET/PUT /workspaces/:id/heads`, the user 2026-12-15: „Workspace-Sachen sind
-  geteilt, meine eigenen sind meine eigenen“): `SHARED_HEADS` (Übersicht, Dateien, Aufgaben,
-  Agenten, Kontakte) one for everyone, set by `member`+, an own picture into the workspace's own
-  area; `OWN_HEADS` (Aktuell, Notizen, Entwürfe, Kalender, Post, Verbindungen, Suche) and each own mailbox
-  (`mail:<id>`, owner only) and each conversation one sees (`chat:<id>`, as a messenger's chat
-  wallpaper; in its own head, Sender's and Cloud's, `CoverHead`) one's own, an own picture among
-  one's own files. `of: head:<key>`. An
-  area's views keep their Startseite's (`usePlaceCover`). The ⋯ (`Aktionen für diese Seite`)
-  comes with `head`; a page's first row goes on the picture with `headRow` + `InHead`.
 
 ## Sender is Cloud (2026-12-16, the user's call)
 
@@ -1530,9 +1504,6 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   tile wide (rows 320 px), path and title over it (`--head-shift`); the switch is a view transition
   (`.note-morph`: field and rows narrow from the right, not scaled). Beside a note the field takes
   no typing (`typeInto`). A `Composer` under three times as wide as its tools puts them in „Mehr“.
-  A new note gets its first Hintergrundbild from its title: the photo service's first landscape hit
-  (`titlePhoto` in `services/notes.ts`, ≤ 2.5 s, else none), written into its front matter as one
-  set in the ⋯ (`photoCover`, `page-cover.ts`) – changed or taken off there like any page's.
   No Startseite of its own (a `Startseite.md` there from before is one note; `PageScreen` keeps „Löschen“ off only an area's top one). Tried and
   dropped the same day: „Seiten“ (every place's Startseite as tabs – a second way to the areas)
   and a place „Privat“ shaped as an area. `/dateien/seiten` leads to „Notizen“, `?von=` a place
@@ -2030,8 +2001,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   row's middle, the subject (13px) halfway between both rows; words 1 line in two rows (three rows are gone)
   (a group's too, from the same line). One row: a table – „Absender“ (192px), „Betreff“ (256px), „Inhalt“ (the rest), „Datum“ (112px, „17. Dez 26 14:32“, `dateTimeOf`) under a `ListHeader`, each cut with „…“, all giving way alike when narrow (`ONE_LINE`). Only „Datum“ sorts it (the user, 2026-12-17: by sender or subject is what the search over the mails' words is for): newest first, clicked the oldest first – from the server, over the whole folder before `limit` cuts (`&turn=reversed`, stored `slider.mail.sort-turn`); pinned stay on top; tiles always by date. The column names stand still over the scroller (`MailBody`'s head slot, portalled from `MailInbox`): the rows end at them – in the tiles 20px under the toolbar, never under it; a hard edge there, no fade, no line (the user, 2026-12-17); the list's column reaches over the page's 24px foot (`-mb-6`) to its bottom. „Postausgang“ (`MAIL_OUTBOX`, no server folder): a tab after the special folders while anything written here has not gone (`send_state` set) – those stand nowhere else meanwhile (`arrivedOrSent`, Gesendet without them). The folder tabs count: Posteingang and Spam their unread conversations (from the side bar's list, as its count), Postausgang what waits. The open mail on the same rows (`MailCards`), no frame (the user, 2026-12-17): right under the subject's row, the picture (24px) at the column's edge; who wrote a row (`text-sm/9` – a text size's own line height beats a parent's `leading-9`), to whom with Cc and Bcc the next („an … | Cc …“); date „16. Dez 26“ right in the first, time under it (`dateAndTimeOf`); the words from the third row at 19px a line (two a row); „An …“ and the reply a row each, 2px apart. Between list and open mail
   exactly one row (36px), the grip in its middle. Rows on every page (`pageRowClass`, `RowList`,
-  `ListHeader`, mail): the picked look starts at the page's edge – where the toolbar inside the
-  cover starts, 4px in from the picture – never out towards the side bar; the content 10px inside, level with the head's words (`pl-2.5`)
+  `ListHeader`, mail): the picked look starts at the page's edge – where the toolbar starts –
+  never out towards the side bar; the content 10px inside, level with the head's words (`pl-2.5`)
   (the user, 2026-12-17: „immer der gleiche Abstand, auf allen Seiten“). No `-mx-*` bleed. The folder pill
   (`MailFolderPicker`) and Aufgaben' projects are 12px round like every `SegmentedControl` pill
   (`rounded-control!` on their `GlassPanel`, which is `rounded-panel`).
