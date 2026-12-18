@@ -79,7 +79,13 @@ function CommandDialog({
     <Dialog
       isOpen={open}
       onOpenChange={onOpenChange}
-      className={cn('top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0', className)}
+      // Its top at the window's first third, half the window wide, no veil behind – a shadow
+      // (the user, 2026-12-18: „hintergrund nicht blurry … drop shadow … 50% breite“).
+      className={cn(
+        'top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0 shadow-float sm:w-1/2 sm:max-w-none',
+        className,
+      )}
+      overlayClassName="bg-transparent supports-backdrop-filter:backdrop-blur-none"
       showCloseButton={showCloseButton}
       isDismissable
       // Ours: counts as open under its title (⌘K over its own panel closes it); Escape is React
