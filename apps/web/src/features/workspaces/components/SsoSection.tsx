@@ -251,7 +251,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
         <InputGroupInput onFocus={(event) => event.currentTarget.select()} />
         <InputGroupAddon align="inline-end">
           <InlineButton size="xs" onPress={() => void copy(value)}>
-            <Icon name={state === 'copied' ? 'check' : 'contentCopy'} data-icon="inline-start" />
+            <Icon name={state === 'copied' ? 'check' : 'contentCopy'} size={16} data-icon="inline-start" />
             {state === 'copied' ? 'Kopiert' : 'Kopieren'}
           </InlineButton>
         </InputGroupAddon>

@@ -92,7 +92,7 @@ export function PageHeader({
   return (
     <div className={cn('flex flex-col gap-3', centered && 'items-center', className)}>
       <Link href={back.to} size="body" className="w-fit">
-        <Icon name="arrowBack" data-icon="inline-start" />
+        <Icon name="arrowBack" size={16} data-icon="inline-start" />
         {back.label ?? 'Zurück'}
       </Link>
       {block}

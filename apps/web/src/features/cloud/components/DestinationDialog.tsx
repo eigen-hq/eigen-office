@@ -175,7 +175,7 @@ export function DestinationDialog({
           ) : (
             <>
               <InlineButton size="body" onPress={up}>
-                <Icon name="arrowBack" data-icon="inline-start" />
+                <Icon name="arrowBack" size={16} data-icon="inline-start" />
                 Zurück
               </InlineButton>
               <Icon name="chevronRight" size={16} className="shrink-0" />

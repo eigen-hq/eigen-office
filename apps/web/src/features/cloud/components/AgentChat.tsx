@@ -423,7 +423,7 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
         onPress={() => setOpen(!open)}
         className="w-fit rounded-control text-caption"
       >
-        <Icon name={open ? 'expandLess' : 'expandMore'} data-icon="inline-start" />
+        <Icon name={open ? 'expandLess' : 'expandMore'} size={16} data-icon="inline-start" />
         {pluralize(steps.length, 'Schritt', 'Schritte')}
         {failed > 0 && ` | ${failed} nicht möglich`}
       </InlineButton>
