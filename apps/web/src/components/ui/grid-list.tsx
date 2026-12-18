@@ -136,7 +136,7 @@ export function GridListDragHandle({
         onKeyDown?.(event);
         itemControlProps.onKeyDown(event);
       }}
-      className={cn('cursor-grab text-muted-foreground', className)}
+      className={cn('cursor-grab', className)}
     >
       <Icon name="dragIndicator" size={20} />
     </Button>

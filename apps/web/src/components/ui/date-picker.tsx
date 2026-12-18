@@ -72,7 +72,7 @@ function DatePickerContent({ className }: { className?: string }) {
       className={cn('w-auto p-0', className)}
     >
       <Dialog className="outline-hidden">
-        <Calendar className="bg-transparent" />
+        <Calendar />
       </Dialog>
     </Popover>
   );

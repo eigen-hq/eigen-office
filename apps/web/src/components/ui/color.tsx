@@ -8,7 +8,6 @@ import {
   ColorSwatchPickerItem as ColorSwatchPickerItemPrimitive,
   ColorThumb as ColorThumbPrimitive,
   composeRenderProps,
-  Input as InputPrimitive,
   SliderTrack,
   type ColorAreaProps,
   type ColorFieldProps,
@@ -19,6 +18,7 @@ import {
   type ColorThumbProps,
 } from 'react-aria-components';
 import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
 /*
  * shadcn has no colour pickers: these are React Aria's in shadcn's manner – the slider's thumb
@@ -117,25 +117,21 @@ function ColorSwatchPickerItem({ className, ...props }: ColorSwatchPickerItemPro
   );
 }
 
-/** A colour typed as hex, in shadcn's input. */
+/** A colour typed as hex: shadcn's input. */
 function ColorField({
   className,
   inputProps,
   ...props
-}: ColorFieldProps & { inputProps?: React.ComponentProps<typeof InputPrimitive> }) {
+}: ColorFieldProps & { inputProps?: React.ComponentProps<typeof Input> }) {
   return (
     <ColorFieldPrimitive
       data-slot="color-field"
       className={composeRenderProps(className, (className) => cn('flex min-w-0 flex-1', className))}
       {...props}
     >
-      <InputPrimitive
-        data-slot="input"
+      <Input
         {...inputProps}
-        className={cn(
-          'h-7 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 py-1 text-xs uppercase tabular-nums transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30',
-          inputProps?.className as string | undefined,
-        )}
+        className={cn('uppercase tabular-nums', inputProps?.className as string | undefined)}
       />
     </ColorFieldPrimitive>
   );
