@@ -466,13 +466,13 @@ function OpenNote({
     >
       {/* The overview's rhythm: its title's and its path's rows (CloudPage: 36 + 4 + 36 + 4 px)
           above the field, level with the note's tools – the column starts there, not over the
-          path, whose links take clicks (2px over it for the field's ring); the list 8 px under it, level with the side bar's rows;
+          path, whose links take clicks (4px over it for the field's ring); the list 4 px under it (the rows' 40px grid), level with the side bar's rows;
           8 px aside for a picked tile's ring. Over the note's picture where it has one
           (it lies behind the column's top too). */}
       <aside
         aria-label="Notizen"
 
-        className="-ml-2 mt-[76px] flex h-[calc(100dvh-var(--app-header)-86px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
+        className="-ml-2 mt-[76px] flex h-[calc(100dvh-var(--app-header)-86px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-1 overflow-y-auto px-2 pt-1 pb-6 group-has-data-page-cover/note:relative group-has-data-page-cover/note:z-1 max-lg:hidden"
       >
         <div className="contents" style={onCover ? ON_COVER : undefined}>
           {place && <NoteField place={place} goTo={goTo} beside />}

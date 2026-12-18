@@ -94,11 +94,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // no „Fertig“, no caret, nothing typable.
   const tools = page.getByRole('toolbar', { name: 'Werkzeuge (Tab wechselt)' });
   const inHand = (name: string) =>
-    expect(tools.getByRole('tab', { name, exact: true })).toHaveAttribute(
-      'aria-selected',
-      'true',
-      { timeout: 1000 },
-    );
+    expect(tools.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true', {
+      timeout: 1000,
+    });
   await inHand('Ansehen');
   await expect(body).toHaveAttribute('contenteditable', 'false');
   await expect(body).not.toBeFocused();
@@ -115,9 +113,10 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const find = page.getByRole('searchbox', { name: 'Seite durchsuchen' });
   const toolsAt = (await tools.boundingBox())!;
   expect((await find.boundingBox())!.x).toBeLessThan(toolsAt.x);
-  // The first line right under the row, as a list under its row (8) – no room of its own above it.
+  // The first line right under the row, the rows' 4px apart (the 40px grid) – no room of its own
+  // above it.
   const firstLine = (await body.locator('> *').first().boundingBox())!;
-  expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeGreaterThan(7.5);
+  expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeGreaterThan(3.5);
   expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeLessThan(32);
   const findRow = page.locator('search', { has: find });
   const marked = (name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
@@ -330,7 +329,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // Its ⋯ has the „Hintergrundbild“ already (picking one makes it), nothing of a file – opening
   // it makes nothing.
   await page.getByRole('button', { name: 'Aktionen für „Seite“' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Hintergrundbild hochladen …' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Hintergrund hochladen …' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Herunterladen' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   expect(made).toHaveLength(0);
