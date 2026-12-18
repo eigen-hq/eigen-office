@@ -39,7 +39,6 @@ const pkceValue = z.string().regex(/^[\w-]{43}$/);
 
 /** `POST /auth/desktop/code` (on the server, signed in): a code for the PKCE challenge. */
 export const desktopCodeInputSchema = z.object({ challenge: pkceValue });
-export type DesktopCodeInput = z.infer<typeof desktopCodeInputSchema>;
 export interface DesktopCode {
   code: string;
 }
@@ -57,7 +56,6 @@ export const desktopTokenInputSchema = z.object({
   code: z.string().min(1).max(2000),
   verifier: pkceValue,
 });
-export type DesktopTokenInput = z.infer<typeof desktopTokenInputSchema>;
 export const desktopTokenSchema = z.object({
   token: z.string(),
   account: cloudAccountSchema,
@@ -81,10 +79,6 @@ export interface CloudStatus {
   cloudDecks?: Record<string, { keep: boolean }>;
 }
 
-/** `PUT /desktop/cloud/decks/:deckId/keep`: „Auf diesem Gerät behalten“ on or off. */
-export const cloudKeepInputSchema = z.object({ keep: z.boolean() });
-export type CloudKeepInput = z.infer<typeof cloudKeepInputSchema>;
-
 /**
  * The desktop keeps the account's workspaces and decks as copies here (BER-201): `syncing` while
  * a pass runs, `offline` without a connection (edits wait), `error` with the first problem.
@@ -103,7 +97,6 @@ export interface CloudSync {
  * first the hosted Slider), with it a self-hosted one – `slider.firma.de` will do.
  */
 export const cloudStartInputSchema = z.object({ server: z.string().max(500).optional() });
-export type CloudStartInput = z.infer<typeof cloudStartInputSchema>;
 
 /** `POST /desktop/cloud/start`: the page to open in the system browser. */
 export interface CloudSignInStart {
@@ -115,7 +108,6 @@ export const cloudFinishInputSchema = z.object({
   code: z.string().min(1).max(2000),
   state: z.string().min(1).max(200),
 });
-export type CloudFinishInput = z.infer<typeof cloudFinishInputSchema>;
 
 /**
  * `GET /desktop/cloud/session` (the desktop's local server, for Electron only – it proves itself
@@ -142,37 +134,3 @@ export const DESKTOP_SECRET_HEADER = 'x-slider-desktop-secret';
  * reaching 127.0.0.1, gets no access to the one person it signs in without a login.
  */
 export const DESKTOP_PAGE_COOKIE = 'slider_desktop';
-
-/*
- * Files on this computer (BER-201, desktop only): an ODP opened from the Finder, „Öffnen …“ or
- * saved with „Als Datei sichern …“ is linked to its path – every step is written back to it, a
- * change made to it elsewhere comes in as a new version. A PowerPoint opens as a copy (saving it
- * as PowerPoint would lose detail). The routes that take a path only answer Electron (the app's
- * secret, {@link DESKTOP_SECRET_HEADER}): no web page can make the app read or write a file.
- */
-
-/** An absolute path on this computer. */
-const localPath = z.string().min(2).max(4096).startsWith('/');
-
-/** `POST /desktop/files/open` (Electron): a file as a presentation – the one it is already, if so. */
-export const localFileOpenInputSchema = z.object({ path: localPath });
-export type LocalFileOpenInput = z.infer<typeof localFileOpenInputSchema>;
-export interface LocalFileOpened {
-  deckId: string;
-  /** Written back to the file from now on (an ODP); `false`: a copy (a PowerPoint, a PDF …). */
-  linked: boolean;
-}
-
-/** `POST /desktop/files/:deckId/save` (Electron): the presentation into this file, linked from now on. */
-export const localFileSaveInputSchema = z.object({ path: localPath });
-export type LocalFileSaveInput = z.infer<typeof localFileSaveInputSchema>;
-
-/** A presentation's file on this computer, as `GET /desktop/files` lists them by deck id. */
-export interface LocalFile {
-  path: string;
-  /** Moved or deleted elsewhere: nothing is written until it is opened again. */
-  missing: boolean;
-  /** When a change made to the file elsewhere last came in as a new version (ISO), if ever. */
-  changedAt: string | null;
-}
-export type LocalFiles = Record<string, LocalFile>;

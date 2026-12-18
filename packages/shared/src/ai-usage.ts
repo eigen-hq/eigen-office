@@ -37,7 +37,6 @@ export const aiUsageBucketSchema = z.object({
   images: z.number().int(),
   requests: z.number().int(),
 });
-export type AiUsageBucket = z.infer<typeof aiUsageBucketSchema>;
 
 /** Sums of one group of requests (all of them, one feature, one model, one workspace). */
 export const aiUsageSumSchema = z.object({

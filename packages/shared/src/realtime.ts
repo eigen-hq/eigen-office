@@ -16,7 +16,6 @@ const liveId = z.string().min(1).max(200);
  * cursor is hidden.
  */
 export const liveCursorSchema = z.object({ slideId: liveId, point: aroundPointSchema });
-export type LiveCursor = z.infer<typeof liveCursorSchema>;
 
 // ── Typing together (`@slider/shared/live-text`) ────────────────────────────
 
@@ -29,50 +28,6 @@ const base64 = z
   .regex(/^[A-Za-z0-9+/]*={0,2}$/);
 
 /**
- * The way a shared text is kept (`@slider/shared/live-text`): an editor and the server type
- * together only when they agree on it – an editor from before an update types alone until reloaded.
- */
-export const LIVE_TEXT_VERSION = 2;
-
-/**
- * One editor typing in a text (its open text box): a tab may open the same text twice for a
- * moment (closed and opened again), each joins and leaves on its own.
- */
-const liveTextMember = z.string().min(1).max(100);
-
-/** What a shared text started from (`liveTextDoc`'s `start`): equal ones merge. */
-const liveTextStart = z.string().max(40);
-
-/** `POST /live/:key/text/:elementId/join` – an editor starts typing in a text with the others. */
-export const liveTextJoinInputSchema = z.object({
-  version: z.literal(LIVE_TEXT_VERSION),
-  member: liveTextMember,
-  /** What the editor's text started from (`liveTextDoc`'s `start`). */
-  start: liveTextStart,
-  /** What the editor's text has (a Y state vector): only the rest comes back. */
-  state: base64,
-});
-
-export const liveTextJoinSchema = z.object({
-  /**
-   * The shared text (a Y update): what `state` does not have yet – all of it when it started
-   * from another `start` than the editor's (the file changed meanwhile).
-   */
-  update: z.string(),
-  /** What the shared text started from: the editor's start, or another (its text is carried over). */
-  start: liveTextStart,
-  /** What the shared text has (a Y state vector): the editor sends only the rest. */
-  state: z.string(),
-});
-export type LiveTextJoin = z.infer<typeof liveTextJoinSchema>;
-
-/** `POST /live/:key/text/:elementId` – what this editor typed (a Y update). */
-export const liveTextUpdateInputSchema = z.object({ member: liveTextMember, update: base64 });
-
-/** `POST /live/:key/text/:elementId/leave` – that editor stopped typing in the text. */
-export const liveTextLeaveInputSchema = z.object({ member: liveTextMember });
-
-/**
  * Where someone's caret is in the text they type in: Y relative positions (base64), which stay
  * on their character whatever is typed around it.
  */
@@ -81,7 +36,6 @@ export const liveTextCaretSchema = z.object({
   anchor: base64.max(1000),
   head: base64.max(1000),
 });
-export type LiveTextCaret = z.infer<typeof liveTextCaretSchema>;
 
 /** Where an element someone drags is right now (shares of the slide, degrees) – no step yet. */
 export const liveDragSchema = z.object({
@@ -95,7 +49,6 @@ export const liveDragSchema = z.object({
   columns: z.array(z.number().min(0).max(1)).max(256).optional(),
   rows: z.array(z.number().min(0).max(1)).max(256).optional(),
 });
-export type LiveDrag = z.infer<typeof liveDragSchema>;
 
 /** What a viewer reports about itself. */
 export const livePresenceInputSchema = z.object({
@@ -150,9 +103,3 @@ export interface LiveStep {
   /** The editor's own id for the edit (`clientEditId`) – its own tab knows it; `null`: the AI's. */
   clientEditId: string | null;
 }
-
-/** SSE event name all {@link LiveEvent}s are sent under. */
-export const LIVE_EVENT = 'live';
-
-/** Clients re-post their presence this often while idle, so the server knows they're still there. */
-export const LIVE_HEARTBEAT_MS = 15_000;

@@ -36,7 +36,6 @@ const chartRectSchema = z.object({
   w: z.number().nonnegative().max(1e5),
   h: z.number().nonnegative().max(1e5),
 });
-export type ChartRect = z.infer<typeof chartRectSchema>;
 
 const chartPointSchema = z.object({
   x: z.number().min(-1e5).max(1e5),
@@ -266,7 +265,6 @@ export const embeddedObjectKindSchema = z.enum([
   'object',
   'picture',
 ]);
-export type EmbeddedObjectKind = z.infer<typeof embeddedObjectKindSchema>;
 
 export const embeddedObjectSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('chart'), chart: chartSchema }),

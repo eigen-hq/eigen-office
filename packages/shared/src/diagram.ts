@@ -1,7 +1,5 @@
 import dagre from '@dagrejs/dagre';
 import { z } from 'zod';
-import { authorSchema } from './model';
-import { cloudAppSchema } from './cloud';
 
 /*
  * A diagram („Diagramm“) – a Cloud file of its own (`Name.diagram`, JSON), drawn and changed on a
@@ -14,7 +12,6 @@ import { cloudAppSchema } from './cloud';
  */
 
 export const DIAGRAM_EXTENSION = 'diagram';
-export const DIAGRAM_MIME = 'application/vnd.slider.diagram+json';
 
 export const DIAGRAM_SHAPES = [
   'rect',
@@ -34,13 +31,10 @@ export type DiagramShape = (typeof DIAGRAM_SHAPES)[number];
 
 /** Tints that follow light and dark; anything else is a colour of one's own as `#rrggbb`. */
 export const DIAGRAM_TINTS = ['gray', 'blue', 'cyan', 'green', 'yellow', 'red', 'violet'] as const;
-export type DiagramTint = (typeof DIAGRAM_TINTS)[number];
 
 const colorSchema = z.union([z.enum(DIAGRAM_TINTS), z.string().regex(/^#[0-9a-fA-F]{6}$/)]);
-export type DiagramColor = z.infer<typeof colorSchema>;
 
 export const DIAGRAM_SIDES = ['top', 'right', 'bottom', 'left'] as const;
-export type DiagramSide = (typeof DIAGRAM_SIDES)[number];
 
 const idSchema = z.string().trim().min(1).max(64);
 const coord = z.number().finite().min(-1_000_000).max(1_000_000);
@@ -410,27 +404,6 @@ export const diagramChangeSchema = z.discriminatedUnion('type', [
 ]);
 export type DiagramChange = z.infer<typeof diagramChangeSchema>;
 
-/**
- * The changes an AI sent, each read on its own: what is well formed is done, each that is not is
- * said by its place – one wrong field never throws the rest away.
- */
-export function readDiagramChanges(raw: unknown): { changes: DiagramChange[]; problems: string[] } {
-  const list = Array.isArray(raw) ? raw : [];
-  const changes: DiagramChange[] = [];
-  const problems: string[] = [];
-  if (!Array.isArray(raw)) problems.push('changes must be a list');
-  list.forEach((each, index) => {
-    const read = diagramChangeSchema.safeParse(each);
-    if (read.success) changes.push(read.data);
-    else {
-      const issue = read.error.issues[0];
-      const where = issue?.path.length ? ` (${issue.path.join('.')})` : '';
-      problems.push(`change ${index + 1}: ${issue?.message ?? 'not understood'}${where}`);
-    }
-  });
-  return { changes, problems };
-}
-
 const GAP = 72;
 
 /**
@@ -732,122 +705,3 @@ export function describeDiagram(diagram: Diagram): string {
     ...diagram.edges.map(arrow),
   ].join('\n');
 }
-
-// ── Two people at once ──────────────────────────────────────────────────────
-
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
-function mergeById<T extends { id: string }>(
-  base: readonly T[],
-  mine: readonly T[],
-  theirs: readonly T[],
-): T[] {
-  const was = new Map(base.map((each) => [each.id, each]));
-  const mineById = new Map(mine.map((each) => [each.id, each]));
-  const theirsById = new Map(theirs.map((each) => [each.id, each]));
-  const merged: T[] = [];
-  for (const their of theirs) {
-    const before = was.get(their.id);
-    const my = mineById.get(their.id);
-    if (!before) {
-      // Theirs new; mine too only by chance of the same id – mine wins, as it is on my screen.
-      merged.push(my ?? their);
-    } else if (!my) {
-      // I deleted it: gone, unless they changed it meanwhile – then nothing of theirs is lost.
-      if (!same(before, their)) merged.push(their);
-    } else {
-      merged.push(same(before, my) ? their : my);
-    }
-  }
-  for (const my of mine) {
-    if (theirsById.has(my.id)) continue;
-    const before = was.get(my.id);
-    // New of mine stays; one they deleted comes back only where I changed it.
-    if (!before || !same(before, my)) merged.push(my);
-  }
-  return merged;
-}
-
-/**
- * What I drew on `base` joined with what someone else saved on it meanwhile (`theirs`): box by
- * box and arrow by arrow, the one who changed a thing keeps it; both changed it – mine.
- */
-export function mergeDiagrams(base: Diagram, mine: Diagram, theirs: Diagram): Diagram {
-  return repairDiagram({
-    ...theirs,
-    ...(!same(base.direction, mine.direction) && { direction: mine.direction }),
-    nodes: mergeById(base.nodes, mine.nodes, theirs.nodes),
-    edges: mergeById(base.edges, mine.edges, theirs.edges),
-  });
-}
-
-// ── The API ─────────────────────────────────────────────────────────────────
-
-export const diagramFileSchema = z.object({
-  /** The file's id in Cloud. */
-  id: z.string(),
-  workspaceId: z.string(),
-  title: z.string(),
-  fileName: z.string(),
-  /** Where it lies („Meine Dateien“, an area, a folder in one). */
-  place: z.string(),
-  versionId: z.string().nullable(),
-  updatedBy: authorSchema.nullable(),
-  updatedAt: z.iso.datetime(),
-  canEdit: z.boolean(),
-});
-export type DiagramFile = z.infer<typeof diagramFileSchema>;
-
-export const diagramOpenedSchema = z.object({
-  file: diagramFileSchema,
-  diagram: diagramSchema,
-});
-export type DiagramOpened = z.infer<typeof diagramOpenedSchema>;
-
-export const createDiagramInputSchema = z.object({
-  workspaceId: z.string().min(1),
-  title: z.string().trim().min(1).max(200).optional(),
-  parentId: z.string().optional(),
-  areaId: z.string().optional(),
-  /** What it starts with (a diagram drawn elsewhere, turned into a file); empty without. */
-  diagram: diagramSchema.optional(),
-  /** Drawn on a page: it belongs to „Seiten“, not to the files (`CLOUD_APPS`). */
-  app: cloudAppSchema.optional(),
-});
-export type CreateDiagramInput = z.infer<typeof createDiagramInputSchema>;
-
-export const saveDiagramInputSchema = z.object({
-  diagram: diagramSchema,
-  /** The version this was drawn on: someone else's save since is joined in, not overwritten. */
-  baseVersionId: z.string().nullable(),
-  /** Which open editor saved – it does not hear its own save back. */
-  clientId: z.string().min(1).max(64),
-});
-export type SaveDiagramInput = z.infer<typeof saveDiagramInputSchema>;
-
-export const diagramSavedSchema = z.object({
-  versionId: z.string().nullable(),
-  /** The diagram as it is now: with someone else's changes where they were joined in. */
-  diagram: diagramSchema,
-  joined: z.boolean(),
-});
-export type DiagramSaved = z.infer<typeof diagramSavedSchema>;
-
-export const askDiagramInputSchema = z.object({
-  prompt: z.string().trim().min(1).max(4_000),
-  /** The diagram as it is on the screen, not yet saved perhaps. */
-  diagram: diagramSchema,
-  /** What is picked: „das hier“ means these. */
-  picked: z.array(idSchema).max(MAX_DIAGRAM_NODES).optional(),
-});
-export type AskDiagramInput = z.infer<typeof askDiagramInputSchema>;
-
-export const diagramAnswerSchema = z.object({
-  changes: z.array(diagramChangeSchema),
-  /** Lay it all out anew afterwards („Aufräumen“). */
-  tidy: z.boolean(),
-  direction: z.enum(DIAGRAM_DIRECTIONS).optional(),
-  /** What the AI says about it, one sentence – or why it did nothing. */
-  note: z.string(),
-});
-export type DiagramAnswer = z.infer<typeof diagramAnswerSchema>;

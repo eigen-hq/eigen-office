@@ -14,7 +14,6 @@ import { callPeerIdSchema, MAX_CALL_HERE } from './calls';
 export const COMPANION_MODES = ['auto', 'ask', 'never'] as const;
 export const companionModeSchema = z.enum(COMPANION_MODES);
 export type CompanionMode = z.infer<typeof companionModeSchema>;
-export const DEFAULT_COMPANION_MODE: CompanionMode = 'auto';
 
 /** What the computer's page is about – the phone shows the panel that goes with it. */
 export const COMPANION_KINDS = [
@@ -41,7 +40,6 @@ export const COMPANION_KINDS = [
   'page',
 ] as const;
 export const companionKindSchema = z.enum(COMPANION_KINDS);
-export type CompanionKind = z.infer<typeof companionKindSchema>;
 
 /** Slides a show's report names at most – a longer deck's phone goes by the slides it loaded. */
 export const MAX_COMPANION_SLIDE_IDS = 1000;
@@ -66,7 +64,6 @@ export const companionShowSchema = z.object({
    */
   slideIds: z.array(z.string().min(1).max(200)).max(MAX_COMPANION_SLIDE_IDS).optional(),
 });
-export type CompanionShow = z.infer<typeof companionShowSchema>;
 
 export const companionViewSchema = z.object({
   kind: companionKindSchema,
@@ -152,8 +149,6 @@ export interface CompanionEvent {
   desk: CompanionDesk | null;
 }
 
-/** The computer counts as in use this long after its tab was last in front or changed. */
-export const COMPANION_RECENT_MS = 2 * 60_000;
 /**
  * A computer tab in use or presenting says so again this often (its report unchanged): a tab that
  * stops saying it – gone without its stream noticing (a lid closed, a proxy holding on) – soon

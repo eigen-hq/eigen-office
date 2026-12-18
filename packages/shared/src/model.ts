@@ -67,7 +67,6 @@ export type AuthorColor = z.infer<typeof authorColorSchema>;
  * `ai`: the AI, for comments it leaves where it noticed something on its own.
  */
 export const authorTypeSchema = z.enum(['owner', 'external', 'deleted', 'ai']);
-export type AuthorType = z.infer<typeof authorTypeSchema>;
 
 export const authorSchema = z.object({
   id: z.string(),
@@ -128,7 +127,6 @@ export type DeckSource = z.infer<typeof deckSourceSchema>;
 /** Import pipeline steps, in order (BER-97). */
 export const IMPORT_STEPS = ['received', 'parsing', 'rendering', 'comments'] as const;
 export const importStepSchema = z.enum(IMPORT_STEPS);
-export type ImportStep = z.infer<typeof importStepSchema>;
 
 export const importStateSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('queued') }),
@@ -189,7 +187,6 @@ export type Guide = z.infer<typeof guideSchema>;
 
 /** What a placeholder of a layout holds: a title, subtitle or text to type, or a picture. */
 export const templatePlaceholderKindSchema = z.enum(['title', 'subtitle', 'outline', 'picture']);
-export type TemplatePlaceholderKind = z.infer<typeof templatePlaceholderKindSchema>;
 
 /** Guides a template may have. */
 export const TEMPLATE_MAX_GUIDES = 40;
@@ -217,7 +214,6 @@ export const layoutGridAxisSchema = z.object({
   gutter: z.number().min(0).max(100),
   margin: z.number().min(0).max(100),
 });
-export type LayoutGridAxis = z.infer<typeof layoutGridAxisSchema>;
 
 /** A template's layout grid: its columns and its rows. */
 export const layoutGridSchema = z.object({
@@ -252,7 +248,6 @@ export const deckColorsSchema = z.object({
   template: templateColorsSchema.nullable(),
   custom: customColorsSchema,
 });
-export type DeckColors = z.infer<typeof deckColorsSchema>;
 
 /**
  * A template being designed in the editor (`Deck.template`): each slide is a layout. What the
@@ -302,75 +297,6 @@ export function layoutGuidesOf(
   return (pageId === null ? undefined : template.layoutGuides?.[pageId]) ?? template.guides;
 }
 
-/**
- * The change that gives a template's layout `pageId` the guides `next`: every other layout of
- * `pageIds` that still shared the template's guides keeps them as its own, so changing one
- * layout's guides changes no other.
- */
-export function withLayoutGuides(
-  template: Pick<DeckTemplate, 'guides' | 'layoutGuides'>,
-  pageIds: readonly string[],
-  pageId: string,
-  next: Guide[],
-): Pick<DeckTemplate, 'guides' | 'layoutGuides'> {
-  const layoutGuides: Record<string, Guide[]> = { ...template.layoutGuides };
-  if (template.guides.length > 0) {
-    for (const id of pageIds) layoutGuides[id] ??= template.guides;
-  }
-  layoutGuides[pageId] = next;
-  return { guides: [], layoutGuides };
-}
-
-/**
- * A template's guides once layouts were added: each of `added` (its page id → the layout it is a
- * copy of, `null`: a new, empty one) gets the guides of the layout it copies, a new one none; the
- * layouts of `kept` that still shared the template's guides keep them as their own. One that has
- * guides of its own already (back by undo) keeps them. `null`: nothing changes.
- */
-export function withAddedLayouts(
-  template: Pick<DeckTemplate, 'guides' | 'layoutGuides' | 'layoutGrids'>,
-  kept: readonly string[],
-  added: ReadonlyMap<string, string | null>,
-): Partial<Pick<DeckTemplate, 'guides' | 'layoutGuides' | 'layoutGrids'>> | null {
-  const change: Partial<Pick<DeckTemplate, 'guides' | 'layoutGuides' | 'layoutGrids'>> = {};
-  const missing = [...added].filter(([pageId]) => !template.layoutGuides?.[pageId]);
-  const shared = template.guides.length > 0;
-  // Without shared guides a new layout has none anyway.
-  if (missing.some(([, copyOf]) => shared || copyOf !== null)) {
-    const layoutGuides: Record<string, Guide[]> = { ...template.layoutGuides };
-    if (shared) for (const id of kept) layoutGuides[id] ??= template.guides;
-    for (const [pageId, copyOf] of missing) {
-      layoutGuides[pageId] = copyOf === null ? [] : (layoutGuides[copyOf] ?? template.guides);
-    }
-    Object.assign(change, { guides: [], layoutGuides });
-  }
-  // A copy takes its layout's own grid along.
-  const grids = [...added].filter(
-    ([pageId, copyOf]) =>
-      copyOf !== null && !template.layoutGrids?.[pageId] && template.layoutGrids?.[copyOf],
-  );
-  if (grids.length > 0) {
-    const layoutGrids = { ...template.layoutGrids };
-    for (const [pageId, copyOf] of grids) layoutGrids[pageId] = layoutGrids[copyOf!]!;
-    change.layoutGrids = layoutGrids;
-  }
-  return Object.keys(change).length > 0 ? change : null;
-}
-
-/** `PATCH /decks/:id/template`: what changes of a template being designed. */
-export const updateDeckTemplateInputSchema = deckTemplateSchema
-  .pick({
-    layoutNames: true,
-    placeholders: true,
-    guides: true,
-    layoutGuides: true,
-    grid: true,
-    layoutGrids: true,
-    colors: true,
-  })
-  .partial();
-export type UpdateDeckTemplateInput = z.infer<typeof updateDeckTemplateInputSchema>;
-
 /** Where a presentation lies in the files: in words, and the folder or area to open for it. */
 export const deckPlaceSchema = z.object({
   words: z.string(),
@@ -378,7 +304,6 @@ export const deckPlaceSchema = z.object({
   folderId: z.string().nullable(),
   areaId: z.string().nullable(),
 });
-export type DeckPlace = z.infer<typeof deckPlaceSchema>;
 
 export const deckSchema = z.object({
   id: z.string(),
@@ -529,14 +454,12 @@ export const shapeRefSchema = z.object({
   name: z.string().optional(),
   bbox: rectSchema.optional(),
 });
-export type ShapeRef = z.infer<typeof shapeRefSchema>;
 
 /** A box a comment marks: an area, bound to a PowerPoint shape or free. */
 export const anchorBoxSchema = z.object({
   rect: aroundRectSchema,
   shapeRef: shapeRefSchema.nullable(),
 });
-export type AnchorBox = z.infer<typeof anchorBoxSchema>;
 
 /** How many boxes one comment may mark at most (its own and `more`). */
 export const MAX_ANCHOR_BOXES = 50;
@@ -571,12 +494,6 @@ export const anchorSchema = z.discriminatedUnion('type', [
 ]);
 export type Anchor = z.infer<typeof anchorSchema>;
 
-/** The boxes a comment marks, its first (`rect`, `shapeRef`) first; none for other anchors. */
-export const anchorBoxes = (anchor: Anchor): AnchorBox[] =>
-  anchor.type === 'rect'
-    ? [{ rect: anchor.rect, shapeRef: anchor.shapeRef }, ...(anchor.more ?? [])]
-    : [];
-
 /**
  * Drawn strokes: freehand, arrow and marker follow their points; `rect` and `ellipse` are shapes
  * spanned by their first and last point (two opposite corners of the bounding box).
@@ -587,8 +504,6 @@ export const pathStrokeSchema = z.object({
   color: accentColorSchema,
   points: z.array(aroundPointSchema).min(2).max(2000),
 });
-export type PathStroke = z.infer<typeof pathStrokeSchema>;
-export type PathStrokeTool = PathStroke['tool'];
 
 /** Relative font size of on-slide text: a fraction of the slide height. */
 export const TEXT_FONT_SIZE = { min: 0.01, max: 0.2, default: 0.04 } as const;
@@ -609,86 +524,10 @@ export const textStrokeSchema = z.object({
   text: z.string().trim().min(1).max(MAX_TEXT_ANNOTATION_LENGTH),
   fontSize: z.number().min(TEXT_FONT_SIZE.min).max(TEXT_FONT_SIZE.max),
 });
-export type TextStroke = z.infer<typeof textStrokeSchema>;
 
 /** Everything drawn or written on a slide as part of a comment (BER-99). */
 export const strokeSchema = z.union([pathStrokeSchema, textStrokeSchema]);
 export type Stroke = z.infer<typeof strokeSchema>;
-
-export const isTextStroke = (stroke: Stroke): stroke is TextStroke => stroke.tool === 'text';
-export const isPathStroke = (stroke: Stroke): stroke is PathStroke => stroke.tool !== 'text';
-
-/** A comment's sticker – its text written on the slide – if it has one. */
-export const stickerOf = (comment: { strokes: readonly Stroke[] }): TextStroke | null =>
-  comment.strokes.find(isTextStroke) ?? null;
-
-/**
- * What a comment says in words: its body, else its sticker's text. A sticker is a comment like
- * any other – the AI reads it, ✨ and ⌘↵ give it to the AI.
- */
-export const commentWords = (comment: { body: string; strokes: readonly Stroke[] }): string =>
-  comment.body.trim() || (stickerOf(comment)?.text.trim() ?? '');
-
-/** A comment that is only a drawing (freehand, arrow, marker, shapes): it moves as a whole. */
-export const isDrawing = (comment: { strokes: readonly Stroke[] }): boolean =>
-  comment.strokes.length > 0 && comment.strokes.every(isPathStroke);
-
-type Placed = { anchor: Anchor; strokes: Stroke[] };
-
-/**
- * The shift by (`dx`, `dy`) cut down so the drawing and its anchor stay where things may lie
- * (`AROUND_SLIDE`: the slide and the room around it).
- */
-export function clampDrawingShift(
-  { anchor, strokes }: Placed,
-  dx: number,
-  dy: number,
-): { dx: number; dy: number } {
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (const stroke of strokes)
-    if (isPathStroke(stroke))
-      for (const point of stroke.points) {
-        xs.push(point.x);
-        ys.push(point.y);
-      }
-  if (anchor.type === 'point') {
-    xs.push(anchor.point.x);
-    ys.push(anchor.point.y);
-  } else if (anchor.type === 'rect') {
-    xs.push(anchor.rect.x, anchor.rect.x + anchor.rect.w);
-    ys.push(anchor.rect.y, anchor.rect.y + anchor.rect.h);
-  }
-  if (xs.length === 0) return { dx: 0, dy: 0 };
-  const within = (value: number, values: number[]) =>
-    Math.min(
-      AROUND_SLIDE.max - Math.max(...values),
-      Math.max(AROUND_SLIDE.min - Math.min(...values), value),
-    );
-  return { dx: within(dx, xs), dy: within(dy, ys) };
-}
-
-/** Moves a comment's drawn strokes and its point/box anchor by (`dx`, `dy`) – off the slide too. */
-export function moveDrawing<T extends Placed>(comment: T, dx: number, dy: number): T {
-  const shift = clampDrawingShift(comment, dx, dy);
-  const move = ({ x, y }: { x: number; y: number }) => ({
-    x: x + shift.dx,
-    y: y + shift.dy,
-  });
-  const { anchor } = comment;
-  return {
-    ...comment,
-    strokes: comment.strokes.map((stroke) =>
-      isPathStroke(stroke) ? { ...stroke, points: stroke.points.map(move) } : stroke,
-    ),
-    anchor:
-      anchor.type === 'point'
-        ? { ...anchor, point: move(anchor.point) }
-        : anchor.type === 'rect'
-          ? { ...anchor, rect: { ...anchor.rect, ...move(anchor.rect) } }
-          : anchor,
-  };
-}
 
 export const commentStatusSchema = z.enum(['open', 'done']);
 export type CommentStatus = z.infer<typeof commentStatusSchema>;
@@ -702,7 +541,6 @@ export type CommentSource = z.infer<typeof commentSourceSchema>;
 
 /** `removed_in_source`: an imported comment that was deleted where it came from (BER-114). */
 export const commentSourceStatusSchema = z.enum(['present', 'removed_in_source']);
-export type CommentSourceStatus = z.infer<typeof commentSourceStatusSchema>;
 
 // ── Voice and video (BER-116) ───────────────────────────────────────────────
 
@@ -736,7 +574,6 @@ export const commentMediaSchema = z.object({
   /** The transcript in short – made when the comment goes to the AI, shown in its place. */
   transcriptSummary: z.string().nullable(),
 });
-export type CommentMedia = z.infer<typeof commentMediaSchema>;
 
 /**
  * An image of a comment, stored as PNG: a sketch drawn in the composer's Bild tab (beside an
@@ -749,7 +586,6 @@ export const commentImageSchema = z.object({
   mimeType: z.string(),
   sizeBytes: z.number().int(),
 });
-export type CommentImage = z.infer<typeof commentImageSchema>;
 
 /**
  * How someone reacts to a comment: thumbs up, thumbs down or „egal“ (`neutral`). One reaction

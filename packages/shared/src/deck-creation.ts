@@ -22,34 +22,6 @@ export const DECK_KINDS = [
 ] as const;
 
 export type DeckKind = (typeof DECK_KINDS)[number]['id'];
-export const deckKindSchema = z.enum(
-  DECK_KINDS.map((kind) => kind.id) as [DeckKind, ...DeckKind[]],
-);
-/** Picked when the prompt opens. */
-export const DEFAULT_DECK_KIND: DeckKind = 'auto';
-
-export const MIN_CREATED_SLIDES = 5;
-export const MAX_CREATED_SLIDES = 30;
-export const MAX_CREATION_PROMPT_LENGTH = 8_000;
-
-/**
- * `POST /decks/:id/creation`: build the deck from the description and the given files. `templateId` `null`: Slider's own look; `pages`
- * `null`: „KI wählt“ – as many slides as the content needs, within the bounds.
- */
-/** A file the deck is built from: a file in Cloud beside the deck (`POST /decks/:id/creation/files`). */
-export const creationFileSchema = z.object({ id: z.string().min(1).max(100), name: z.string() });
-export type CreationFile = z.infer<typeof creationFileSchema>;
-export const MAX_CREATION_FILES = 20;
-
-export const startDeckCreationInputSchema = z.object({
-  description: z.string().trim().min(1).max(MAX_CREATION_PROMPT_LENGTH),
-  /** The files given for it; the AI reads them (`read_file`). */
-  files: z.array(creationFileSchema).max(MAX_CREATION_FILES).default([]),
-  kind: deckKindSchema,
-  pages: z.number().int().min(MIN_CREATED_SLIDES).max(MAX_CREATED_SLIDES).nullable(),
-  templateId: z.string().max(100).nullable(),
-});
-export type StartDeckCreationInput = z.infer<typeof startDeckCreationInputSchema>;
 
 /** A slide of the outline the AI writes first. */
 export const outlineSlideSchema = z.object({
@@ -81,22 +53,3 @@ export const DECK_CREATION_STATUSES = [
   'cancelled',
 ] as const;
 export type DeckCreationStatus = (typeof DECK_CREATION_STATUSES)[number];
-
-/** `GET /decks/:id/creation` – `null` for decks never offered one. */
-export const deckCreationSchema = z.object({
-  status: z.enum(DECK_CREATION_STATUSES),
-  /** The prompt shows on Folie 1: offered (or ended before a slide) and the deck still blank. */
-  prompt: z.boolean(),
-  kind: deckKindSchema.nullable(),
-  pages: z.number().int().nullable(),
-  templateId: z.string().nullable(),
-  /** Written once the AI has read what it needs. */
-  outline: z.array(outlineSlideSchema).nullable(),
-  /** Slides built so far. */
-  built: z.number().int().nonnegative(),
-  /** What it is doing right now, in a few words („Liest die Dateien“); `null` when not running. */
-  step: z.string().nullable(),
-  error: z.string().nullable(),
-  updatedAt: z.iso.datetime(),
-});
-export type DeckCreation = z.infer<typeof deckCreationSchema>;

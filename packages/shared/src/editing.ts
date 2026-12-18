@@ -1,16 +1,9 @@
 import { z } from 'zod';
 import { photoProviderSchema, type PhotoProvider } from './integrations';
-import {
-  commentReactionSchema,
-  commentStatusSchema,
-  layoutGridSchema,
-  slideTransitionSchema,
-  type TemplatePlaceholderKind,
-} from './model';
+import { layoutGridSchema, slideTransitionSchema } from './model';
 import { connectorSchema } from './connector-route';
 import { shapeOutlineSchema } from './shape-outline';
 import { elementPictureSchema, pictureFitSchema, pictureFocusSchema } from './image-fit';
-import { workspaceFontSchema } from './workspaces';
 import { embeddedObjectSchema } from './embedded-object';
 
 /*
@@ -144,8 +137,6 @@ export const liveRunSchema = liveTextStyleSchema.extend({
   link: textLinkSchema.optional(),
 });
 
-/** Runs copied in the editor (one list per paragraph), fields with them: what its clipboard holds. */
-export const copiedRunsSchema = z.array(z.array(liveRunSchema).max(200)).min(1).max(1_000);
 export type LiveRun = z.infer<typeof liveRunSchema>;
 
 export const textAlignSchema = z.enum(['left', 'center', 'right', 'justify']);
@@ -233,7 +224,6 @@ export const elementStrokeSchema = z.object({
   /** Left out: a line. */
   dash: strokeDashSchema.optional(),
 });
-export type ElementStroke = z.infer<typeof elementStrokeSchema>;
 
 /** A shadow an element casts: offset and blur in points, its colour as see-through as `opacity`. */
 export const elementShadowSchema = z.object({
@@ -243,7 +233,6 @@ export const elementShadowSchema = z.object({
   color: colorSchema,
   opacity: z.number().min(0).max(1),
 });
-export type ElementShadow = z.infer<typeof elementShadowSchema>;
 
 /** A glow around an element: how far it reaches (points), its colour and opacity. */
 export const elementGlowSchema = z.object({
@@ -251,7 +240,6 @@ export const elementGlowSchema = z.object({
   color: colorSchema,
   opacity: z.number().min(0).max(1),
 });
-export type ElementGlow = z.infer<typeof elementGlowSchema>;
 
 /**
  * Effects on a shape or text frame as Impress draws them: a shadow, its edges blurred inwards
@@ -342,7 +330,6 @@ export const stopOpacity = (stop: { opacity?: number }): number => stop.opacity 
  * element's), whole inside it, stretched or repeated.
  */
 export const imageFitSchema = z.enum(['fill', 'fit', 'stretch', 'tile']);
-export type ImageFit = z.infer<typeof imageFitSchema>;
 
 /**
  * The forms of gradient Impress draws: along a line (`linear`), along it and back
@@ -1033,7 +1020,6 @@ export const elementPaintSchema = z.object({
   fontwork: fontworkPaintSchema.optional(),
 });
 export type ElementPaint = z.infer<typeof elementPaintSchema>;
-export type PaintMarker = z.infer<typeof paintMarkerSchema>;
 
 /** Which ends of a line carry an arrow head (Impress's „Arrow“ marker). */
 export const lineHeadsSchema = z.enum(['none', 'start', 'end', 'both']);
@@ -1283,60 +1269,6 @@ export function parentOf(
 }
 
 /**
- * What the elements of one layout of a template being designed hold for slides made from it
- * (`DeckTemplate.placeholders` for that layout's elements). What was typed into a text box is
- * what its placeholder asks for, so every text box one can type into is a text placeholder – save
- * a locked one (⇧⌘L), which stays as it is on every slide (a footer „Vertraulich“), and one that
- * is turned or tilted. Its kind is the one marked before (templates from before kept them), else
- * the file's (`role`), else: the one in the largest letters is the title – unless the layout has
- * one –, ties the topmost, the others text. Pictures are placeholders only as marked (`picture`).
- */
-export function layoutPlaceholders(
-  elements: readonly EditableElement[],
-  marked: Readonly<Record<string, TemplatePlaceholderKind>>,
-): Record<string, TemplatePlaceholderKind> {
-  const kinds: Record<string, TemplatePlaceholderKind> = {};
-  const open: EditableElement[] = [];
-  for (const element of elements) {
-    const mark = marked[element.id];
-    if (mark === 'picture') {
-      if (element.kind === 'image') kinds[element.id] = mark;
-      continue;
-    }
-    const typable =
-      element.kind === 'text' &&
-      element.live !== null &&
-      !element.locked &&
-      element.rotation === 0 &&
-      element.tilt === null;
-    if (!typable) continue;
-    const role = element.role;
-    const kind =
-      mark ?? (role === 'title' || role === 'subtitle' || role === 'outline' ? role : undefined);
-    if (kind) kinds[element.id] = kind;
-    else open.push(element);
-  }
-  const letters = (element: EditableElement) =>
-    Math.max(
-      0,
-      ...(element.live?.paragraphs ?? []).flatMap((paragraph) => [
-        paragraph.mark.size,
-        ...paragraph.runs.map((run) => run.size),
-      ]),
-    );
-  const titled = Object.values(kinds).includes('title');
-  const title = titled
-    ? undefined
-    : open.reduce<EditableElement | undefined>((best, element) => {
-        if (!best) return element;
-        const [a, b] = [letters(element), letters(best)];
-        return a > b || (a === b && element.bbox.y < best.bbox.y) ? element : best;
-      }, undefined);
-  for (const element of open) kinds[element.id] = element === title ? 'title' : 'outline';
-  return kinds;
-}
-
-/**
  * A stretch of speaker notes in one style: only what notes are formatted with – the font, size
  * and colour stay the notes page's own.
  */
@@ -1529,13 +1461,6 @@ const newShapeSchema = z.enum(Object.keys(NEW_SHAPES) as [NewShape, ...NewShape[
 
 /** The lines a frame can be filled with (`addElement` kind `line`), beside the shapes. */
 export const NEW_LINES = { line: 'Linie', arrow: 'Pfeil' } as const;
-export type NewLine = keyof typeof NEW_LINES;
-/** What „Form“ offers: a shape, or a line across the frame. */
-export type FrameShape = NewShape | NewLine;
-export const isNewLine = (shape: FrameShape | null | undefined): shape is NewLine =>
-  shape === 'line' || shape === 'arrow';
-/** A new line's look until it is changed. */
-export const NEW_LINE_STROKE = { color: '#1e40af', width: 2 };
 
 /**
  * A new text box, box or line on a slide, on top; the editor picks its id (`sl…`). A line runs
@@ -2017,12 +1942,8 @@ export const slideOperationSchema = z.discriminatedUnion('type', [
   useVariantOperationSchema,
 ]);
 export type SlideOperation = z.infer<typeof slideOperationSchema>;
-export type SetTextOperation = z.infer<typeof setTextOperationSchema>;
-export type SetBoxOperation = z.infer<typeof setBoxOperationSchema>;
-export type SetRichTextOperation = z.infer<typeof setRichTextOperationSchema>;
 export type SetShapeStyleOperation = z.infer<typeof setShapeStyleOperationSchema>;
 export type AddElementOperation = z.infer<typeof addElementOperationSchema>;
-export type AddImageOperation = z.infer<typeof addImageOperationSchema>;
 export type AddTableOperation = z.infer<typeof addTableOperationSchema>;
 export type SetTableCellsOperation = z.infer<typeof setTableCellsOperationSchema>;
 export type InsertTableLineOperation = z.infer<typeof insertTableLineOperationSchema>;
@@ -2032,29 +1953,6 @@ export type SetTableStyleOperation = z.infer<typeof setTableStyleOperationSchema
 export type SetTableSizesOperation = z.infer<typeof setTableSizesOperationSchema>;
 export type MergeTableCellsOperation = z.infer<typeof mergeTableCellsOperationSchema>;
 export type SplitTableCellOperation = z.infer<typeof splitTableCellOperationSchema>;
-export type CopyElementOperation = z.infer<typeof copyElementOperationSchema>;
-export type ReplaceImageOperation = z.infer<typeof replaceImageOperationSchema>;
-export type SetTiltOperation = z.infer<typeof setTiltOperationSchema>;
-export type SetLockedOperation = z.infer<typeof setLockedOperationSchema>;
-export type SetEntranceOperation = z.infer<typeof setEntranceOperationSchema>;
-export type SetFlowOperation = z.infer<typeof setFlowOperationSchema>;
-export type SetCornerRadiusOperation = z.infer<typeof setCornerRadiusOperationSchema>;
-export type SetImageFitOperation = z.infer<typeof setImageFitOperationSchema>;
-export type DeleteElementOperation = z.infer<typeof deleteElementOperationSchema>;
-export type MoveElementOperation = z.infer<typeof moveElementOperationSchema>;
-export type GroupElementsOperation = z.infer<typeof groupElementsOperationSchema>;
-export type UngroupElementsOperation = z.infer<typeof ungroupElementsOperationSchema>;
-export type DeleteSlideOperation = z.infer<typeof deleteSlideOperationSchema>;
-export type SetSlideHiddenOperation = z.infer<typeof setSlideHiddenOperationSchema>;
-export type SetSlideBackgroundOperation = z.infer<typeof setSlideBackgroundOperationSchema>;
-export type SetSlideTransitionOperation = z.infer<typeof setSlideTransitionOperationSchema>;
-export type SetSlideGridOperation = z.infer<typeof setSlideGridOperationSchema>;
-export type MoveSlideOperation = z.infer<typeof moveSlideOperationSchema>;
-export type DuplicateSlideOperation = z.infer<typeof duplicateSlideOperationSchema>;
-export type AddSlideOperation = z.infer<typeof addSlideOperationSchema>;
-export type SetSlideNotesOperation = z.infer<typeof setSlideNotesOperationSchema>;
-export type AddVariantOperation = z.infer<typeof addVariantOperationSchema>;
-export type UseVariantOperation = z.infer<typeof useVariantOperationSchema>;
 
 /** Most operations one request (or one AI proposal) may carry. */
 export const MAX_OPERATIONS_PER_EDIT = 100;
@@ -2078,117 +1976,6 @@ export const editSlideSchema = editableSlideSchema.extend({
 });
 export type EditSlide = z.infer<typeof editSlideSchema>;
 
-/** `GET /decks/:id/edit` – whether and how the deck can be edited, and its elements. */
-export const deckEditStateSchema = z.object({
-  /** Only ODP decks can be edited for now (BER-177). */
-  editable: z.boolean(),
-  /** Why not, in German; `null` when it can. */
-  reason: z.string().nullable(),
-  /** The edit step the deck shows (0 = as it came). */
-  seq: z.number().int().nonnegative(),
-  /** The workspace has a working AI key: the AI can propose changes (BER-183). */
-  aiAvailable: z.boolean(),
-  /** Why not, in German (no key, the service refused it); `null` while it is there. */
-  aiReason: z.string().nullable().default(null),
-  /** Stock photos can be searched: the workspace or the instance has a photo service. */
-  stockPhotos: z.boolean().default(false),
-  /** Which one – named in the search's credit. */
-  photoSource: photoProviderSchema.nullable().default(null),
-  /** Pictures can be generated: the workspace or the instance has a key for it. */
-  imageGeneration: z.boolean().default(false),
-  /** Its image model takes pictures to go after (`references`). */
-  imageReferences: z.boolean().default(false),
-  /** Pictures can be cut out of their background: the server has rembg (REMBG_URL). */
-  cutOut: z.boolean().default(false),
-  /** The server sends mail: „Exportieren“ can send the file to someone (`…/edit/send`). */
-  mail: z.boolean().default(false),
-  /** The workspace's own fonts: slides are drawn in them, the editor offers them. */
-  fonts: z.array(workspaceFontSchema).default([]),
-  /** The slides' size in centimetres, for drawing live elements to scale. */
-  pageSize: z
-    .object({ width: z.number().positive(), height: z.number().positive() })
-    .default({ width: 28, height: 15.75 }),
-  slides: z.array(editSlideSchema),
-});
-export type DeckEditState = z.infer<typeof deckEditStateSchema>;
-
-/**
- * A deck's speaker notes, slide by slide – for everyone who may open it (the presenter view);
- * changing them stays with edit rights (`setSlideNotes`).
- */
-export const deckNotesSchema = z.object({
-  slides: z.array(
-    z.object({
-      slideId: z.string(),
-      notes: z.string(),
-      notesRich: z.array(notesParagraphSchema).optional(),
-    }),
-  ),
-});
-export type DeckNotes = z.infer<typeof deckNotesSchema>;
-
-/**
- * `GET /decks/:id/view` – the deck's model for everyone who may open it (Prüfen and the slide
- * show draw it like Bearbeiten): its step, fonts, size and slides with their elements – hidden
- * slides, variants and notes included, as `GET /decks/:id/slides` and `/notes` show them. Nothing
- * that presumes editing (whether it can be edited, AI, photos, cut-outs, mail). A deck without a
- * model (still being processed, a PDF) answers 409: its slide pictures stay.
- */
-export const deckViewStateSchema = deckEditStateSchema.pick({
-  seq: true,
-  fonts: true,
-  pageSize: true,
-  slides: true,
-});
-export type DeckViewState = z.infer<typeof deckViewStateSchema>;
-
-/**
- * `POST /decks/:id/notes/write` – the AI writes speaker notes for the slides that have none (or
- * for `pageIds`), from what is on them and around them. It changes nothing: the editor puts them
- * in as one step of its own (`setSlideNotes`), so ⌘Z takes them back.
- */
-export const writeNotesInputSchema = z.object({
-  pageIds: z.array(z.string().min(1).max(200)).max(500).optional(),
-});
-export type WriteNotesInput = z.infer<typeof writeNotesInputSchema>;
-export const writtenNotesSchema = z.object({
-  notes: z.array(z.object({ pageId: z.string(), text: z.string() })),
-});
-export type WrittenNotes = z.infer<typeof writtenNotesSchema>;
-
-/**
- * What „Exportieren“ hands out: the deck's file (a template as `.otp`), its PDF, or one slide
- * (`slideId`) as a PDF or as its picture (PNG).
- */
-export const exportFormatSchema = z.enum(['file', 'pdf', 'slidePdf', 'slidePng']);
-export type ExportFormat = z.infer<typeof exportFormatSchema>;
-
-/** Longest note sent along with an exported file. */
-export const EXPORT_NOTE_MAX = 2000;
-
-/** `POST /decks/:id/edit/send` – the export mailed to someone, as an attachment. */
-export const sendExportInputSchema = z.object({
-  to: z.email().max(320),
-  note: z.string().trim().max(EXPORT_NOTE_MAX).optional(),
-  format: exportFormatSchema,
-  /** The slide for `slidePdf` and `slidePng`. */
-  slideId: z.string().min(1).max(100).optional(),
-});
-export type SendExportInput = z.infer<typeof sendExportInputSchema>;
-
-/**
- * `POST /decks/:id/edit/keep` – the export kept in Cloud as a file of its own: in a folder, at
- * an area's top, or (neither) in one's own files.
- */
-export const keepExportInputSchema = z.object({
-  format: exportFormatSchema,
-  /** The slide for `slidePdf` and `slidePng`. */
-  slideId: z.string().min(1).max(100).optional(),
-  parentId: z.string().min(1).max(100).nullable().optional(),
-  areaId: z.string().min(1).max(100).nullable().optional(),
-});
-export type KeepExportInput = z.infer<typeof keepExportInputSchema>;
-
 export const applyEditInputSchema = z.object({
   operations: slideOperationsSchema,
   /**
@@ -2209,34 +1996,6 @@ export const applyEditInputSchema = z.object({
   userId: z.string().min(1).max(100).optional(),
 });
 export type ApplyEditInput = z.infer<typeof applyEditInputSchema>;
-
-/**
- * `POST /decks/:id/edit/operations` and `…/edit/revert` – the new edit state, the step made and
- * how many operations (slides, taking back) were left out.
- */
-export const applyEditResultSchema = deckEditStateSchema.extend({
-  /**
-   * Operations that no longer fit the deck (their element or slide went meanwhile) – for taking
-   * a step back, the slides left as they are (someone changed the same things since).
-   */
-  dropped: z.number().int().nonnegative().default(0),
-  /** The step the edit made (`null`: none – nothing of it fitted any more). */
-  step: z.number().int().nonnegative().nullable().default(null),
-});
-export type ApplyEditResult = z.infer<typeof applyEditResultSchema>;
-
-/**
- * `POST /decks/:id/edit/revert` – takes back one step of one's own (undo; redo takes back that
- * undo's step) on top of the deck as it is now: what others changed since stays.
- */
-export const revertEditInputSchema = z.object({
-  seq: z.number().int().positive(),
-  /** As for an edit ({@link applyEditInputSchema}): sent again, the step is taken back once. */
-  clientEditId: z.string().min(1).max(100).optional(),
-  /** As for an edit ({@link applyEditInputSchema}): refused under another account. */
-  userId: z.string().min(1).max(100).optional(),
-});
-export type RevertEditInput = z.infer<typeof revertEditInputSchema>;
 
 /**
  * `POST /decks/:id/edit/slides/:slideId/layers` – a slide's parts (`plainParts` in the API): its
@@ -2315,36 +2074,6 @@ export const drawnParts = (elements: readonly EditableElement[]): number =>
   composedParts(elements).filter((element) => !element.paint).length;
 
 /**
- * Everything composed on a slide, bottom first: what its master shows on it (`masterElements`),
- * then its elements – the parts counted and checked for `composable`, `picturesInFile`,
- * `drawnParts` wherever the whole slide is meant.
- */
-export const slideParts = (slide: {
-  elements: readonly EditableElement[];
-  masterElements?: readonly EditableElement[];
-}): EditableElement[] => [...(slide.masterElements ?? []), ...slide.elements];
-
-/** Every part the browser does not draw on the slide composed is found by an id of its own. */
-export function partsIdentified(elements: readonly EditableElement[]): boolean {
-  const seen = new Set<string>();
-  return composedParts(elements).every((element) => {
-    if (element.paint) return true;
-    if (!element.id || seen.has(element.id)) return false;
-    seen.add(element.id);
-    return true;
-  });
-}
-
-/**
- * Whether a slide is composed from its parts where nobody edits it – Prüfen, the slide show, a
- * reader – and drawn so by the server Chrome; else the slide's picture is shown. One rule for all
- * of them, so they never draw a slide differently (P3k: no limit on parts any more – every slide
- * composed, the show morphs every slide).
- */
-export const composable = (elements: readonly EditableElement[]): boolean =>
-  partsIdentified(elements);
-
-/**
  * The picture the browser draws of an element (`ElementView`'s `src`): a picture's own, or the
  * picture its area is filled with (`paint.fillPicture`).
  */
@@ -2416,41 +2145,6 @@ export function picturesInFile(elements: readonly EditableElement[]): boolean {
   );
 }
 
-/**
- * `GET /decks/:id/view/slides/:slideId/layers` – a slide's layers for everyone who may open the
- * deck, the same answer as for the editor.
- */
-export const viewSlideLayersSchema = slideLayersSchema;
-export type ViewSlideLayers = z.infer<typeof viewSlideLayersSchema>;
-
-/** `POST /decks/:id/edit/images` – a picture ready for `replaceImage`. */
-export const uploadedEditImageSchema = z.object({
-  imageId: z.string(),
-  width: z.number().int().positive(),
-  height: z.number().int().positive(),
-});
-export type UploadedEditImage = z.infer<typeof uploadedEditImageSchema>;
-
-/** Longest description a picture is generated from. */
-export const IMAGE_PROMPT_MAX = 2000;
-
-/** `POST /decks/:id/edit/images/generate` – a picture generated from a description. */
-export const generateEditImageInputSchema = z.object({
-  prompt: z
-    .string()
-    .trim()
-    .min(1, 'Bitte beschreiben, was das Bild zeigen soll.')
-    .max(IMAGE_PROMPT_MAX),
-  /** The frame's width / height: the picture is generated roughly so and cut to it. */
-  aspect: z.number().min(0.01).max(100).nullable().default(null),
-  /**
-   * Pictures up already (`/attachments`) that it goes after – its look, a person, a product;
-   * only where the image model takes them (`imageReferences`).
-   */
-  references: z.array(z.string().min(1).max(100)).max(4).optional(),
-});
-export type GenerateEditImageInput = z.infer<typeof generateEditImageInputSchema>;
-
 // ── Stock photos (Unsplash, Pexels) ──────────────────────────────────────
 
 /**
@@ -2505,13 +2199,6 @@ export const STOCK_PAGES = 20;
 export const stockSearchSchema = z.object({ photos: z.array(stockPhotoSchema) });
 export type StockSearch = z.infer<typeof stockSearchSchema>;
 
-/** `POST /decks/:id/stock/photos/:photoId` – the photo cut to the frame it goes into. */
-export const pickStockPhotoInputSchema = z.object({
-  /** The frame's width / height; without it the photo keeps its own proportions. */
-  aspect: z.number().min(0.05).max(20).optional(),
-});
-export type PickStockPhotoInput = z.infer<typeof pickStockPhotoInputSchema>;
-
 // ── AI proposals ─────────────────────────────────────────────────────────
 
 /** How long the AI may work on a request, waiting included: then it stops, and its change goes back. */
@@ -2532,77 +2219,3 @@ export const aiProposalStatusSchema = z.enum([
   'cancelled',
 ]);
 export type AiProposalStatus = z.infer<typeof aiProposalStatusSchema>;
-
-/**
- * Asked from a comment (⌘↵): the AI reads its thread and edits the deck, starting at the comment's
- * slide. Or „Variante erstellen“ with words: the AI makes a variant of slide `variantOf` as they say.
- */
-export const createAiProposalInputSchema = z.union([
-  z.object({ commentId: z.string().min(1) }),
-  z.object({
-    variantOf: z.string().min(1),
-    prompt: z.string().trim().min(1).max(4_000),
-    /** Pictures up already (`/attachments`), for the AI to look at or put on the variant. */
-    attachments: z.array(z.string().min(1).max(100)).max(6).optional(),
-  }),
-]);
-export type CreateAiProposalInput = z.infer<typeof createAiProposalInputSchema>;
-
-export const aiProposalSchema = z.object({
-  id: z.string(),
-  slideId: z.string(),
-  /** The comment that asked for it; the proposal shows in its thread, right after it. */
-  commentId: z.string().nullable(),
-  prompt: z.string(),
-  status: aiProposalStatusSchema,
-  /** What the AI did, in its words. */
-  summary: z.string().nullable(),
-  /**
-   * Its reply asks the people something about the request: the thread waits under „KI“ for their
-   * answer instead of going to „Erledigt“.
-   */
-  asks: z.boolean().default(false),
-  error: z.string().nullable(),
-  /**
-   * The stock photo the AI put on the slide, and the others it would take: one click puts
-   * another in its place.
-   */
-  photos: z
-    .object({
-      /** The frame showing it, when it is one the editor knows. */
-      elementId: z.string().nullable(),
-      /** The frame's width / height: every choice is cut to it. */
-      aspect: z.number().nullable(),
-      chosenId: z.string(),
-      /** The AI's choice first. */
-      candidates: z.array(stockPhotoSchema),
-    })
-    .nullable()
-    .default(null),
-  /**
-   * While it runs: what it does now and the latest slide it drew – known to the server process
-   * running it, `null` elsewhere and once it is done.
-   */
-  progress: z
-    .object({ step: z.string(), previewUrl: z.string().nullable() })
-    .nullable()
-    .default(null),
-  /**
-   * Its card closed („Erledigt“) – for everyone, like a thread done (`Comment.status`): a
-   * variant's answer (no thread) stays open on it until then. `null`: open.
-   */
-  resolvedAt: z.iso.datetime().nullable().default(null),
-  /** Reactions to its answer (👍 / 👎 / egal), oldest first – as on a comment. */
-  reactions: z.array(commentReactionSchema).optional(),
-  createdByName: z.string().nullable(),
-  createdAt: z.iso.datetime(),
-});
-export type AiProposal = z.infer<typeof aiProposalSchema>;
-
-/** `PATCH /decks/:id/ai/proposals/:proposalId` – its card done or open again, for everyone. */
-export const updateAiProposalInputSchema = z.object({ status: commentStatusSchema });
-export type UpdateAiProposalInput = z.infer<typeof updateAiProposalInputSchema>;
-
-/** `POST /decks/:id/ai/proposals/:proposalId/photo` – another of its photos. */
-export const choosePhotoInputSchema = z.object({ photoId: z.string().min(1).max(100) });
-export type ChoosePhotoInput = z.infer<typeof choosePhotoInputSchema>;

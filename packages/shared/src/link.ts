@@ -23,10 +23,6 @@ function pointsAtDeckFile(url: URL): boolean {
   return /\.(odp|pdf)$/i.test(pathname);
 }
 
-/** Why a link with a user name or password in it is refused (`linkHasCredentials`). */
-export const LINK_CREDENTIALS_MESSAGE =
-  'Links mit Benutzername oder Passwort darin können wir nicht übernehmen – nimm einen Freigabelink ohne Zugangsdaten.';
-
 const parseUrl = (input: string): URL | null => {
   try {
     return new URL(input.trim());

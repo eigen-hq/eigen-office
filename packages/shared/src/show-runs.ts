@@ -18,5 +18,3 @@ export const showRunSchema = z.object({
     .max(1000),
 });
 export type ShowRun = z.infer<typeof showRunSchema>;
-export type ShowRunRow = ShowRun['rows'][number];
-export type SavedShowRun = ShowRun & { id: string; recordingUrl: string | null };

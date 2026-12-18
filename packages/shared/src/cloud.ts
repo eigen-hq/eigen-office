@@ -248,7 +248,6 @@ export const cloudAreaInputSchema = z.object({
   color: cloudAreaColorSchema,
   visibility: cloudAreaVisibilitySchema.default('workspace'),
 });
-export type CloudAreaInput = z.input<typeof cloudAreaInputSchema>;
 /** Areas under areas, this deep at most (the top counts as one). */
 export const CLOUD_AREA_MAX_DEPTH = 4;
 /** `POST /workspaces/:id/cloud/areas`: with `parentId` an area under that one. */
@@ -270,7 +269,6 @@ export const cloudAreaMembersInputSchema = z.object({
     )
     .max(500),
 });
-export type CloudAreaMembersInput = z.input<typeof cloudAreaMembersInputSchema>;
 
 // ── Files and folders ───────────────────────────────────────────────────────
 
@@ -381,7 +379,6 @@ export const cloudListQuerySchema = z.object({
   /** `scope=folder` only: what of that app lies there (a place's pages) instead of its files. */
   app: cloudAppSchema.optional(),
 });
-export type CloudListQuery = z.input<typeof cloudListQuerySchema>;
 
 export const cloudListingSchema = z.object({
   scope: cloudScopeSchema,
@@ -405,17 +402,12 @@ const targetShape = {
   areaId: z.string().min(1).nullable().optional(),
 };
 
-/** `PUT /decks/:deckId/place`: the folder (or the top of an area, or of one's own files). */
-export const cloudTargetInputSchema = z.object(targetShape);
-export type CloudTargetInput = z.input<typeof cloudTargetInputSchema>;
-
 export const cloudFolderInputSchema = z.object({
   name: cloudNameSchema,
   /** A name already there is counted on („Neuer Ordner 2“) instead of refused. */
   numbered: z.boolean().optional(),
   ...targetShape,
 });
-export type CloudFolderInput = z.input<typeof cloudFolderInputSchema>;
 
 export const cloudRenameInputSchema = z.object({ name: cloudNameSchema });
 
@@ -423,14 +415,9 @@ const idsSchema = z.array(z.string().min(1)).min(1).max(CLOUD_MAX_BATCH);
 
 /** `POST /cloud/nodes/move` and `/copy`. */
 export const cloudMoveInputSchema = z.object({ ids: idsSchema, ...targetShape });
-export type CloudMoveInput = z.input<typeof cloudMoveInputSchema>;
 
 /** `POST /cloud/nodes/trash`, `/restore`, `/purge`. */
 export const cloudIdsInputSchema = z.object({ ids: idsSchema });
-export type CloudIdsInput = z.input<typeof cloudIdsInputSchema>;
-
-/** `POST /cloud/nodes/pdf`. */
-export const cloudPdfInputSchema = z.object({ ids: idsSchema.max(CLOUD_PDF_BATCH) });
 
 /** What a batch did: the items as they are now, and those left out with the reason. */
 export const cloudBatchResultSchema = z.object({
@@ -502,7 +489,6 @@ export const cloudUploadQuerySchema = z.object({
   /** A new file: made by that app, it belongs to it (folders made on the way too), not to the files. */
   app: cloudAppSchema.optional(),
 });
-export type CloudUploadQuery = z.input<typeof cloudUploadQuerySchema>;
 
 export const cloudUploadResultSchema = z.object({
   node: cloudNodeSchema,
@@ -521,7 +507,6 @@ export const cloudChangesQuerySchema = z.object({
   cursor: z.string().max(400).optional(),
   limit: z.coerce.number().int().min(1).max(5000).default(1000),
 });
-export type CloudChangesQuery = z.input<typeof cloudChangesQuerySchema>;
 
 /** Where files lie at the top: one's own files, or an area. */
 export const cloudDriveRootSchema = z.object({

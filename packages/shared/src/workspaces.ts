@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { cloudAreaColorSchema } from './cloud';
 import { companionModeSchema } from './companion';
-import { accentColorSchema, templateColorsSchema, workspaceRoleSchema } from './model';
+import { accentColorSchema, workspaceRoleSchema } from './model';
 
 /**
  * Accounts, login and workspaces (BER-129). Routes are listed in the contract table in `api.ts`.
@@ -281,7 +281,6 @@ export const switchAccountInputSchema = z.object({ userId: z.string().min(1) });
  * signed in here, without it the one in use (the next then takes over).
  */
 export const signOutAccountInputSchema = z.object({ userId: z.string().min(1).optional() });
-export type SignOutAccountInput = z.infer<typeof signOutAccountInputSchema>;
 export type SwitchAccountInput = z.infer<typeof switchAccountInputSchema>;
 
 // ── Usage ───────────────────────────────────────────────────────────────────
@@ -313,16 +312,6 @@ export const storageBreakdownSchema = z.object({
   files: z.number().int().nonnegative().default(0),
 });
 export type StorageBreakdown = z.infer<typeof storageBreakdownSchema>;
-export const STORAGE_CATEGORIES = [
-  'originals',
-  'slideImages',
-  'images',
-  'videos',
-  'audio',
-  'files',
-  'other',
-] as const satisfies readonly (keyof StorageBreakdown)[];
-export type StorageCategory = (typeof STORAGE_CATEGORIES)[number];
 
 /**
  * Only the type of the unused `workspaces.downgrade_reason` column (the paid plan went on
@@ -508,127 +497,6 @@ export const isCompanyDomain = (domain: string) =>
 /** `PUT /workspaces/:id/logo` (multipart, field `file`): PNG, JPEG or WebP up to this size. */
 export const WORKSPACE_LOGO_MAX_BYTES = 1024 * 1024;
 export const WORKSPACE_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
-
-/** `POST /workspaces/:id/fonts` (multipart, field `files`, several): TTF or OTF files, or zips of them. */
-export const WORKSPACE_FONT_MAX_BYTES = 20 * 1024 ** 2;
-/** All files of one upload together. */
-export const WORKSPACE_FONT_UPLOAD_MAX_BYTES = 80 * 1024 ** 2;
-/** Faces one workspace may have. */
-export const WORKSPACE_FONT_MAX_FACES = 200;
-
-/**
- * A font a workspace uploaded – or took from a deck that brought it along – one face of a
- * family: its decks are drawn in it. `url` loads the file; the metrics (in font units) are how
- * Impress lays it out.
- */
-export const workspaceFontSchema = z.object({
-  id: z.string(),
-  family: z.string(),
-  weight: z.union([z.literal(400), z.literal(700)]),
-  italic: z.boolean(),
-  url: z.string(),
-  upm: z.number().int().positive(),
-  ascent: z.number().int(),
-  descent: z.number().int(),
-  sizeBytes: z.number().int().nonnegative(),
-  /** The deck the face was taken from (the font came embedded in its file); `null`: uploaded. */
-  sourceFile: z.string().nullable().default(null),
-});
-export type WorkspaceFont = z.infer<typeof workspaceFontSchema>;
-
-/** `POST /workspaces/:id/fonts`: the workspace's fonts now, and the files that were no font. */
-export const workspaceFontUploadSchema = z.object({
-  fonts: z.array(workspaceFontSchema),
-  /** A file that could not be taken, and why (German). */
-  skipped: z.array(z.object({ name: z.string(), reason: z.string() })),
-});
-export type WorkspaceFontUpload = z.infer<typeof workspaceFontUploadSchema>;
-
-/** One design file uploaded as slide masters. */
-export const WORKSPACE_MASTER_MAX_BYTES = 100 * 1024 ** 2;
-/** Designs one workspace may have. */
-export const WORKSPACE_MASTER_MAX_SETS = 100;
-
-/** A layout of an uploaded design, drawn with placeholders saying "Titel" and "Text". */
-export const workspaceMasterLayoutSchema = z.object({
-  /** "Titelfolie", "Title and Content"; `null` when the file names none. */
-  name: z.string().nullable(),
-  /** The PowerPoint master it belongs to (its theme name), when a file has several. */
-  master: z.string().nullable(),
-  imageUrl: z.string(),
-  thumbnailUrl: z.string(),
-});
-export type WorkspaceMasterLayout = z.infer<typeof workspaceMasterLayoutSchema>;
-
-/**
- * A company design the workspace uploaded as a template (`.otp`): its slide masters and their
- * layouts. `fileUrl` loads the file as kept: a template, `fileExtension` its ending (designs
- * uploaded before they were kept so are presentations, `.odp`).
- */
-export const workspaceMasterSchema = z.object({
-  id: z.string(),
-  /** The file's name without its extension. */
-  name: z.string(),
-  format: z.enum(['odp']),
-  /** The file and the layout pictures together. */
-  sizeBytes: z.number().int().nonnegative(),
-  /** Width / height of its slides. */
-  aspectRatio: z.number().positive(),
-  fileUrl: z.string(),
-  fileExtension: z.enum(['otp', 'odp']),
-  layouts: z.array(workspaceMasterLayoutSchema),
-  /** Designed in Slider: the template deck it is edited in. Optional for older API versions. */
-  draftDeckId: z.string().nullable().optional(),
-  /**
-   * Its colours („Farben“): set where it is designed, or its theme's when uploaded. Optional for
-   * older API versions.
-   */
-  colors: templateColorsSchema.optional(),
-  createdAt: z.iso.datetime(),
-});
-export type WorkspaceMaster = z.infer<typeof workspaceMasterSchema>;
-
-/** What the `design.id` of an `addSlide` starts with when the layout is one of Slider's own. */
-export const SLIDER_TEMPLATE_PREFIX = 'slider:';
-
-/**
- * `GET /slider-templates`: a template Slider brings along – the same on every instance, for the
- * „Slider“ source of „Folie einfügen“. `id` is what an `addSlide` names as its `design`.
- */
-export const sliderTemplateSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  /** What it is listed under: „Kunststil“, „Plakat“ … */
-  group: z.string(),
-  description: z.string(),
-  tags: z.array(z.string()),
-  /** Width / height of its slides. */
-  aspectRatio: z.number().positive(),
-  /** Each drawn with sample content. */
-  layouts: z.array(z.object({ name: z.string(), thumbnailUrl: z.string() })),
-});
-export type SliderTemplate = z.infer<typeof sliderTemplateSchema>;
-
-/**
- * `GET /decks/:id/layouts`: the layouts of a deck's own design – the master pages in its file –
- * for the editor's „Folie einfügen“, each by its master page (`page`, the `master` of an
- * `addSlide`) with a picture. None for a deck that is no ODP.
- */
-export const deckLayoutsSchema = z.object({
-  aspectRatio: z.number().positive(),
-  layouts: z.array(
-    workspaceMasterLayoutSchema.pick({ name: true, imageUrl: true, thumbnailUrl: true }).extend({
-      page: z.string(),
-    }),
-  ),
-});
-export type DeckLayouts = z.infer<typeof deckLayoutsSchema>;
-
-/** `PATCH /workspaces/:id/masters/:masterId`: a design's name in Slider (the file keeps its own). */
-export const renameWorkspaceMasterInputSchema = z.object({
-  name: z.string().trim().min(1, 'Bitte einen Namen angeben.').max(200),
-});
-export type RenameWorkspaceMasterInput = z.infer<typeof renameWorkspaceMasterInputSchema>;
 
 export const workspaceMemberSchema = z.object({
   userId: z.string(),

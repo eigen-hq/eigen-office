@@ -206,10 +206,6 @@ export function layConnector(
   return track.length >= 2 ? trackLayout(track, page) : null;
 }
 
-/** Whether a connector is glued to element `id` at either end. */
-export const gluedTo = (connector: Connector, id: string): boolean =>
-  connector.start.shape?.elementId === id || connector.end.shape?.elementId === id;
-
 /**
  * A connector element as it is once the elements it is glued to lie at `boxOf`: its way laid
  * again, its box and path with it – unchanged when that fails.

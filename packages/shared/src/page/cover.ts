@@ -13,7 +13,6 @@ import type { PhotoProvider } from '../integrations';
 /** How a video plays: over and over, or on to its end and back again. */
 export const PAGE_COVER_MOTIONS = ['loop', 'bounce'] as const;
 export const pageCoverMotionSchema = z.enum(PAGE_COVER_MOTIONS);
-export type PageCoverMotion = z.infer<typeof pageCoverMotionSchema>;
 
 /**
  * Which part of a picture taller than its field shows: from its top (0) to its bottom (100) – the

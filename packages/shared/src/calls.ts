@@ -200,7 +200,6 @@ export const callJoinSchema = z.object({
   video: z.boolean().default(false),
   mic: z.boolean().default(true),
 });
-export type CallJoin = z.input<typeof callJoinSchema>;
 
 export const callLeaveSchema = z.object({ peerId: peerIdSchema });
 /** Calling a Cloud agent, leaving, asking for the live writing's token: the tab. */
@@ -252,7 +251,6 @@ export const callMediaSchema = z.object({
   camera: z.boolean(),
   screen: z.boolean(),
 });
-export type CallMedia = z.input<typeof callMediaSchema>;
 
 const sdpSchema = z.string().min(1).max(64_000);
 export const callSignalSchema = z.object({

@@ -49,7 +49,6 @@ export type UpdateWorkspaceSsoInput = z.infer<typeof updateWorkspaceSsoInputSche
 
 /** `PUT /workspaces/:id/sso/required` – „Nur Firmen-Login“ on or off. */
 export const setWorkspaceSsoRequiredInputSchema = z.object({ required: z.boolean() });
-export type SetWorkspaceSsoRequiredInput = z.infer<typeof setWorkspaceSsoRequiredInputSchema>;
 
 /** `POST /auth/sso/discover` – the address someone wants to sign in with. */
 export const discoverSsoInputSchema = z.object({

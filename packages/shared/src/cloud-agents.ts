@@ -42,7 +42,6 @@ export const cloudAgentChatRefSchema = z.object({ chatId: z.string().min(1).max(
  * the agent's chats (their ids no `:`) – nothing of it is kept in them.
  */
 export const isTagChat = (chatId: string) => chatId.includes(':');
-export type CloudAgentInput = z.input<typeof cloudAgentInputSchema>;
 /**
  * `PATCH /cloud/agents/:id`: where it stands (`areaId`: in an area, or in none) and who sees it
  * – its owner alone, or (`shared`) everyone who sees that area, in none the workspace.
@@ -51,7 +50,6 @@ export const cloudAgentShareSchema = z.object({
   shared: z.boolean(),
   areaId: z.string().min(1).max(100).nullable().optional(),
 });
-export type CloudAgentShare = z.input<typeof cloudAgentShareSchema>;
 /** An agent's name: what its chat is about, as a heading. */
 export const CLOUD_AGENT_TITLE_MAX = 60;
 /** `PATCH /cloud/agents/:id/title`: its owner names it – the agent names it no more. */
@@ -98,7 +96,6 @@ export const cloudAgentOrderSchema = cloudAgentInputSchema
     areaId: z.string().min(1).max(100).nullable().optional(),
     shared: z.boolean().optional(),
   });
-export type CloudAgentOrder = z.input<typeof cloudAgentOrderSchema>;
 
 /** How often a repeated order runs: every day, Monday to Friday, or once a week. */
 export const CLOUD_AGENT_REPEATS = ['day', 'weekdays', 'week'] as const;

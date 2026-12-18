@@ -58,18 +58,6 @@ export function coverCrop(
   return { x: clamp(x, w), y: clamp(y, h), w, h };
 }
 
-/** The focus that shows `crop` (as {@link coverCrop} would): its middle, pushed inside. */
-export function focusOf(aspect: number, frameAspect: number, crop: PictureCrop): PictureFocus {
-  const whole = coverCrop(aspect, frameAspect);
-  const zoom = Math.min(20, Math.max(1, crop.w > 0 ? whole.w / crop.w : 1));
-  const round = (value: number) => Math.round(value * 10000) / 10000;
-  return {
-    x: round(Math.min(1, Math.max(0, crop.x + crop.w / 2))),
-    y: round(Math.min(1, Math.max(0, crop.y + crop.h / 2))),
-    zoom: round(zoom),
-  };
-}
-
 /** What a picture shows of itself in its frame: filled, its crop; stretched, all of it. */
 export function shownCrop(picture: ElementPicture, frameAspect: number): PictureCrop {
   return picture.fit === 'fill' && picture.aspect

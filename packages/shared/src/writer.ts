@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { attachmentIdsSchema, attachmentSchema } from './attachments';
-import { authorSchema, commentReactionSchema } from './model';
+import { authorSchema } from './model';
 import { imageCreditSchema } from './editing';
 import { photoProviderSchema } from './integrations';
 
@@ -467,48 +466,6 @@ export const writerAnchorSchema = z.object({
 });
 export type WriterAnchor = z.infer<typeof writerAnchorSchema>;
 
-export const MAX_WRITER_COMMENT = 8000;
-
-export const writerCommentSchema = z.object({
-  id: z.string(),
-  documentId: z.string(),
-  parentId: z.string().nullable(),
-  author: authorSchema,
-  body: z.string(),
-  /** Files put on it. */
-  attachments: z.array(attachmentSchema).optional(),
-  /** `null` on an answer: it stands where its comment stands. */
-  anchor: writerAnchorSchema.nullable(),
-  status: z.enum(['open', 'done']),
-  resolvedBy: authorSchema.nullable(),
-  resolvedAt: z.iso.datetime().nullable(),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-  /** 👍 / 👎 / egal, one per person – as on a slide's comment. */
-  reactions: z.array(commentReactionSchema).optional(),
-});
-export type WriterComment = z.infer<typeof writerCommentSchema>;
-
-export const createWriterCommentInputSchema = z.object({
-  /** Made in the browser, so a comment written offline is sent once. */
-  id: z.string().uuid(),
-  parentId: z.string().nullable(),
-  /** May stay empty where files are put on it. */
-  body: z.string().trim().max(MAX_WRITER_COMMENT),
-  /** Files put on it (`attachments`). */
-  attachments: attachmentIdsSchema,
-  anchor: writerAnchorSchema.nullable(),
-});
-export type CreateWriterCommentInput = z.input<typeof createWriterCommentInputSchema>;
-
-export const updateWriterCommentInputSchema = z
-  .object({
-    body: z.string().trim().min(1).max(MAX_WRITER_COMMENT),
-    status: z.enum(['open', 'done']),
-  })
-  .partial();
-export type UpdateWriterCommentInput = z.infer<typeof updateWriterCommentInputSchema>;
-
 /**
  * Where a stretch of a paragraph lies after its text changed: what was typed before it moves
  * it, what was typed in it stretches it. Told by the text's common start and end alone – right
@@ -583,7 +540,6 @@ export const writerPermissionsSchema = z.object({
   canComment: z.boolean(),
   canManage: z.boolean(),
 });
-export type WriterPermissions = z.infer<typeof writerPermissionsSchema>;
 
 export const writerDocumentSchema = z.object({
   /** The file's id in Cloud. */
@@ -627,22 +583,9 @@ export const WRITER_TEMPLATES = ['plain', 'letter', 'report', 'minutes'] as cons
 export const writerTemplateSchema = z.enum(WRITER_TEMPLATES);
 export type WriterTemplate = z.infer<typeof writerTemplateSchema>;
 
-export const createWriterDocumentInputSchema = z.object({
-  workspaceId: z.string(),
-  title: z.string().trim().min(1).max(200).optional(),
-  template: writerTemplateSchema.optional(),
-  /** Made from inside a folder or an area (Cloud's „Neu“): it goes there, else „Meine Dateien“. */
-  parentId: z.string().min(1).optional(),
-  areaId: z.string().min(1).optional(),
-});
-export type CreateWriterDocumentInput = z.infer<typeof createWriterDocumentInputSchema>;
-
 /** What Writer opens as it is, and what it takes in by making a document of it. */
 export const WRITER_EXTENSION = 'odt';
 export const WRITER_MIME = 'application/vnd.oasis.opendocument.text';
-export const WRITER_IMPORTS = ['odt', 'ott', 'txt', 'md', 'markdown'] as const;
-export const WRITER_PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
-export const MAX_WRITER_PICTURE_BYTES = 20 * 1024 ** 2;
 
 /** What a live connection of a document hears. */
 export const writerStepSchema = z.object({

@@ -32,7 +32,6 @@ export const syncErrorSchema = z.object({
   message: z.string(),
   at: z.iso.datetime(),
 });
-export type SyncError = z.infer<typeof syncErrorSchema>;
 
 const count = z.number().int().min(0);
 
@@ -49,7 +48,6 @@ export const syncSummarySchema = z.object({
   text: z.string(),
 });
 export type SyncSummary = z.infer<typeof syncSummarySchema>;
-export type SyncCounts = Omit<SyncSummary, 'text'>;
 
 /** Sync state of a deck, for the "updated" / "could not update" banner. */
 export const deckSyncSchema = z.object({
@@ -65,7 +63,6 @@ export const deckSyncSchema = z.object({
   /** Summary of the current revision (`null` for revision 1). */
   latestSummary: syncSummarySchema.nullable(),
 });
-export type DeckSync = z.infer<typeof deckSyncSchema>;
 
 /** How a slide of the current revision relates to the previous revision (BER-108). */
 export const slideDiffStatusSchema = z.enum(['unchanged', 'moved', 'modified', 'new']);
@@ -83,15 +80,6 @@ export const slideChangeSchema = z.object({
    */
   hiddenChanged: z.enum(['hidden', 'shown']).optional(),
 });
-export type SlideChange = z.infer<typeof slideChangeSchema>;
-
-export const slideDiffSchema = slideChangeSchema.extend({
-  slideId: z.string(),
-  position: z.number().int(),
-  previousPosition: z.number().int().nullable(),
-  matchedBy: z.enum(['sldId', 'content']).nullable(),
-});
-export type SlideDiff = z.infer<typeof slideDiffSchema>;
 
 export const revisionStatusSchema = z.enum(['pending', 'ready', 'failed']);
 export type RevisionStatus = z.infer<typeof revisionStatusSchema>;
@@ -123,48 +111,3 @@ export const syncResultSchema = z.object({
   error: syncErrorSchema.optional(),
 });
 export type SyncResult = z.infer<typeof syncResultSchema>;
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/** The German one-liner for a sync summary, e.g. for a toast. */
-export function formatSyncSummary(counts: SyncCounts): string {
-  const parts: string[] = [];
-  if (counts.slidesModified > 0)
-    parts.push(plural(counts.slidesModified, 'Folie geändert', 'Folien geändert'));
-  if (counts.slidesNew > 0) parts.push(`${counts.slidesNew} neu`);
-  if (counts.slidesDeleted > 0) parts.push(`${counts.slidesDeleted} gelöscht`);
-  if (counts.slidesMoved > 0) parts.push(`${counts.slidesMoved} verschoben`);
-  if (counts.commentsNew > 0) {
-    parts.push(
-      plural(
-        counts.commentsNew,
-        'neuer Kommentar aus PowerPoint',
-        'neue Kommentare aus PowerPoint',
-      ),
-    );
-  }
-  if (counts.commentsUpdated > 0) {
-    parts.push(
-      plural(
-        counts.commentsUpdated,
-        'Kommentar in PowerPoint geändert',
-        'Kommentare in PowerPoint geändert',
-      ),
-    );
-  }
-  if (counts.commentsRemoved > 0) {
-    parts.push(
-      plural(
-        counts.commentsRemoved,
-        'Kommentar in PowerPoint entfernt',
-        'Kommentare in PowerPoint entfernt',
-      ),
-    );
-  }
-  return parts.length > 0 ? parts.join(', ') : 'Keine sichtbaren Änderungen';
-}
-
-export const toSyncSummary = (counts: SyncCounts): SyncSummary => ({
-  ...counts,
-  text: formatSyncSummary(counts),
-});

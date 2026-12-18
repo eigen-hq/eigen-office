@@ -11,7 +11,3 @@ export const deckAccessSchema = z.object({
   userIds: z.array(z.string().min(1).max(100)).max(500),
 });
 export type DeckAccess = z.infer<typeof deckAccessSchema>;
-
-/** `PUT /decks/:deckId/access` (managers and admins): replaces the whole list. */
-export const updateDeckAccessInputSchema = deckAccessSchema;
-export type UpdateDeckAccessInput = z.infer<typeof updateDeckAccessInputSchema>;

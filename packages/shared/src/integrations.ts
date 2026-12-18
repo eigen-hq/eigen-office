@@ -179,7 +179,6 @@ export type IntegrationKey = z.infer<typeof integrationKeySchema>;
  */
 export const INTEGRATION_INHERITS = ['all', 'key', 'none'] as const;
 export const integrationInheritSchema = z.enum(INTEGRATION_INHERITS);
-export type IntegrationInherit = z.infer<typeof integrationInheritSchema>;
 
 /** The instance's rule for a kind – for all workspaces, or for one apart. */
 export const integrationRuleSchema = z.object({
@@ -207,7 +206,6 @@ export const integrationExceptionSchema = z.object({
   /** AI: the model of quick requests there; `null`: the key's own. */
   quickModel: z.string().nullable(),
 });
-export type IntegrationException = z.infer<typeof integrationExceptionSchema>;
 
 /** What applies where nothing is set: for a workspace the instance's active key (as the rule lets it). */
 export const inheritedIntegrationSchema = z.object({
@@ -298,7 +296,6 @@ export type CallVoices = z.infer<typeof callVoicesSchema>;
 export const updateCallVoiceInputSchema = z.object({
   voice: z.string().trim().min(1).max(200).nullable(),
 });
-export type UpdateCallVoiceInput = z.infer<typeof updateCallVoiceInputSchema>;
 
 /**
  * `PATCH /workspaces/:id/ai` – the AI's name (empty gives it back its default) and whether an
@@ -351,7 +348,6 @@ export const updateIntegrationPolicyInputSchema = z
       });
     }
   });
-export type UpdateIntegrationPolicyInput = z.input<typeof updateIntegrationPolicyInputSchema>;
 
 /**
  * `PUT /workspaces/:id/integrations/instance/:kind/model` – the model the workspace runs the

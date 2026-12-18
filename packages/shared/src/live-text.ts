@@ -898,39 +898,6 @@ export function pointOfIndex(text: Y.Text, index: number): LiveTextPoint {
   return { paragraph, offset: Math.max(0, index - (starts[paragraph] ?? 0)) };
 }
 
-/** An update that holds nothing: no characters, nothing deleted. */
-export function isEmptyUpdate(update: Uint8Array): boolean {
-  const { structs, ds } = Y.decodeUpdate(update);
-  return structs.length === 0 && ds.clients.size === 0;
-}
-
-/**
- * An update builds on something `doc` does not have – it skips ahead of what `doc` knows of a
- * client, or places a character next to (or in) one neither has: applied, it would wait forever
- * for what it misses.
- */
-export function updateHasGaps(doc: Y.Doc, update: Uint8Array): boolean {
-  const known = Y.decodeStateVector(Y.encodeStateVector(doc));
-  const { from, to } = Y.parseUpdateMeta(update);
-  for (const [client, clock] of from) if (clock > (known.get(client) ?? 0)) return true;
-  // In `doc`, or among what the update brings itself.
-  const has = (id: { client: number; clock: number } | null) =>
-    !id ||
-    id.clock < (known.get(id.client) ?? 0) ||
-    (id.clock >= (from.get(id.client) ?? Infinity) && id.clock < (to.get(id.client) ?? 0));
-  for (const struct of Y.decodeUpdate(update).structs) {
-    if (struct instanceof Y.Skip) return true;
-    if (!(struct instanceof Y.Item)) continue;
-    const parent = struct.parent as unknown;
-    const parentId =
-      parent && typeof parent === 'object' && 'client' in parent
-        ? (parent as { client: number; clock: number })
-        : null;
-    if (!has(struct.origin) || !has(struct.rightOrigin) || !has(parentId)) return true;
-  }
-  return false;
-}
-
 // ── Over the wire ────────────────────────────────────────────────────────────
 
 /** Bytes as base64, for JSON (updates, caret positions). */

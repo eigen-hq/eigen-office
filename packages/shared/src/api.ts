@@ -203,9 +203,6 @@ export const MAX_UPLOAD_BYTES = 512 * 1024 * 1024;
  * under a proxy's limit per request (Cloudflare: 100 MB). Smaller ones take one request.
  */
 export const DECK_UPLOAD_IN_PARTS_FROM = 64 * 1024 * 1024;
-export const DECK_UPLOAD_PART_BYTES = 32 * 1024 * 1024;
-/** Where tus uploads of deck files begin (under `API_PREFIX`). */
-export const DECK_TUS_PATH = '/decks/tus';
 
 export interface MeResponse {
   viewer: Viewer;
@@ -303,7 +300,6 @@ export interface SuccessorChoice {
 }
 
 export const confirmDataDeletionInputSchema = z.object({ successors: successorsSchema });
-export type ConfirmDataDeletionInput = z.infer<typeof confirmDataDeletionInputSchema>;
 
 /**
  * Deleting an account (`DELETE /me`, BER-145): the person types their e-mail address to confirm,
@@ -331,7 +327,6 @@ export const updateDeckInputSchema = z
 export type UpdateDeckInput = z.infer<typeof updateDeckInputSchema>;
 
 export const deckFolderInputSchema = z.object({ name: z.string().trim().min(1).max(80) });
-export type DeckFolderInput = z.infer<typeof deckFolderInputSchema>;
 
 /** Longest comment text; the comment fields stop there too. */
 export const MAX_COMMENT_BODY_LENGTH = 10_000;
@@ -364,23 +359,11 @@ export const MAX_MEDIA_DURATION_MS = 5 * 60_000;
  */
 export const MAX_MEDIA_BYTES = 512 * 1024 * 1024;
 
-/** What browsers' MediaRecorder produces: WebM/Opus (Chrome, Firefox), MP4/AAC (Safari), Ogg. */
-export const MEDIA_MIME_TYPES = {
-  audio: ['audio/webm', 'audio/ogg', 'audio/mp4'],
-  video: ['video/webm', 'video/mp4'],
-} as const;
-
 /** A drawn image (PNG from the composer's canvas); a full-screen sketch is well below this. */
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 /** Images one comment can carry (pasted or picked, BER-174). */
 export const MAX_COMMENT_IMAGES = 10;
-
-/** `audio/webm;codecs=opus` → `audio/webm`. */
-export const baseMimeType = (mimeType: string) => mimeType.split(';')[0]!.trim().toLowerCase();
-
-export const isAllowedMediaMimeType = (kind: 'audio' | 'video', mimeType: string) =>
-  (MEDIA_MIME_TYPES[kind] as readonly string[]).includes(baseMimeType(mimeType));
 
 /**
  * The `comment` field of the multipart upload; the recording goes in `file`, a drawn image in

@@ -61,20 +61,6 @@ export const TABLE_CELL_PADDING_CM = 0.1;
 export const tableCellId = (tableId: string, row: number, col: number): string =>
   `${tableId}-c${row}-${col}`;
 
-/** A cell of a table drawn by its id, with its row. */
-export function tableCellOf(
-  table: TablePaint,
-  cellId: string,
-): { cell: TableCell; row: number } | null {
-  for (const [row, line] of table.rows.entries())
-    for (const cell of line.cells) if (cell.id === cellId) return { cell, row };
-  return null;
-}
-
-/** A table drawn with merged cells. */
-export const tableHasMerged = (table: TablePaint): boolean =>
-  table.rows.some((row) => row.cells.some((cell) => cell.cols > 1 || cell.rows > 1));
-
 /** Shares of the box: as Impress stretches its columns and rows over its frame. */
 export function tableShares(values: readonly (number | null)[]): number[] {
   const known = values.filter((value): value is number => value !== null && value > 0);

@@ -66,4 +66,3 @@ export const appRequestInputSchema = z.object({ request: z.string().min(1).max(8
 export const approveAppInputSchema = appRequestInputSchema.extend({
   workspaceId: z.string().min(1).max(100).nullable(),
 });
-export type ApproveAppInput = z.infer<typeof approveAppInputSchema>;

@@ -35,13 +35,6 @@ export type CloudConnectionKind = (typeof CLOUD_CONNECTION_KINDS)[number];
  * server and is never shown again – not to the page, not to an agent.
  */
 export const API_AUTHS = ['none', 'bearer', 'header', 'basic'] as const;
-export type ApiAuth = (typeof API_AUTHS)[number];
-export const API_AUTH_LABELS: Record<ApiAuth, string> = {
-  none: 'Keine',
-  bearer: 'Token',
-  header: 'Schlüssel im Header',
-  basic: 'Benutzer und Passwort',
-};
 export const MAX_API_ABOUT = 1000;
 /** A header's name, as HTTP has it – the key's header of an API. */
 export const API_HEADER_NAME = /^[A-Za-z0-9][A-Za-z0-9-]{0,59}$/;
@@ -99,22 +92,6 @@ export const cloudConnectionPatchSchema = z.object({ mayChange: z.boolean() });
  */
 export const CLOUD_CONNECTION_STATES = ['connected', 'sign_in', 'failed', 'proposed'] as const;
 export type CloudConnectionState = (typeof CLOUD_CONNECTION_STATES)[number];
-
-/**
- * Whether an address reads as an HTTP API rather than an MCP server – one that is no MCP server
- * is then offered as an API on the page, anything else gets an agent that helps.
- */
-export function looksLikeApi(address: string): boolean {
-  try {
-    const url = new URL(address.trim());
-    return (
-      /^api[.-]/i.test(url.hostname) ||
-      /(^|\/)(api|rest|graphql)(\/|$)|(^|\/)v\d+(\.\d+)?(\/|$)/i.test(url.pathname)
-    );
-  } catch {
-    return false;
-  }
-}
 
 /** What a service lets an agent do there – an API's operations (`GET /users`). */
 export interface CloudConnectionTool {

@@ -326,7 +326,6 @@ export type SenderUpdateChannel = z.input<typeof senderUpdateChannelSchema>;
 
 /** „Agent hinzufügen“: one of the agents one may call here, or (none named) a new one. */
 export const senderAddAgentSchema = z.object({ agentId: z.string().min(1).max(100).optional() });
-export type SenderAddAgent = z.input<typeof senderAddAgentSchema>;
 
 export const senderReadSchema = z.object({ seq: z.number().int().min(0) });
 
@@ -483,7 +482,6 @@ export const senderDraftInputSchema = z.object({
   /** When it was written – the server never takes one from its future. */
   at: z.iso.datetime(),
 });
-export type SenderDraftInput = z.input<typeof senderDraftInputSchema>;
 
 /** One's draft as the server keeps it. */
 export interface SenderDraft {
