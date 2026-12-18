@@ -82,7 +82,8 @@ export function FormatBar({ editor }: { editor: Editor }) {
       style={{
         left: at.left,
         top: at.top,
-        transform: 'translate(-50%, -100%)',
+        // `translate`, not `transform`: the popover's coming in (`zoom-in`) animates that.
+        translate: '-50% -100%',
         // A phone narrower than the bar: it scrolls sideways, nothing sticks out.
         maxWidth: `calc(100vw - ${2 * EDGE}px)`,
       }}

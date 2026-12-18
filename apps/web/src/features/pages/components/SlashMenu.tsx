@@ -240,14 +240,15 @@ export function SlashMenu({
       {open &&
         at &&
         createPortal(
-          // shadcn's popover panel, placed by hand at the caret; anew with each letter typed: the
-          // first option picked again.
+          // shadcn's popover panel, placed by hand at the caret; the list anew with each letter
+          // typed: the first option picked again.
           <PopoverInline
-            key={found?.query}
-            className="page-slash-menu fixed z-(--z-raised)"
+            className="fixed z-(--z-raised) w-auto"
             style={{ left: at.left, top: at.top }}
           >
             <ListBox
+              key={found?.query}
+              className="page-slash-menu"
               ref={list}
               aria-label="Blöcke"
               autoFocus="first"

@@ -84,8 +84,9 @@ export function BarStartAction({
       aria-label={label}
       title={label}
       {...props}
-      // Shown on the row's hover or focus (behaviour); its look ghost's.
-      className="opacity-0 group-hover/start:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100"
+      // Shown on the row's hover or focus. Its colours kept: it stands beside the row, not in it, so
+      // on the picked row's ink ghost's own would be dark on black.
+      className="text-fg-subtle! opacity-0 group-hover/start:opacity-100 focus-visible:opacity-100 aria-expanded:bg-fg/10! aria-expanded:opacity-100 pointer-coarse:opacity-100"
     >
       <Icon name={icon} />
     </Button>
