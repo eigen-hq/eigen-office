@@ -458,8 +458,9 @@ function AreaRow({
         drop={drop}
         title={area.name}
         roomAtEnd={toggles || adds}
-        // An area under another stands in from it, a step per level (not as a dot alone).
-        style={depth > 0 && !folded ? { paddingLeft: 9 + depth * 16 } : undefined}
+        // An area under another stands in from it, 16 a level (the user, 2026-12-18) – from the
+        // row's own 7 (`BarRow`), not as a dot alone.
+        style={depth > 0 && !folded ? { paddingLeft: 7 + depth * 16 } : undefined}
         onContextMenu={(event) => {
           if (actions.length === 0) return;
           event.preventDefault();
@@ -581,7 +582,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
     <div
       ref={rowRef}
       className="relative flex min-w-0 flex-1 items-center gap-2 self-stretch pr-8 pl-[7px]"
-      style={depth > 0 ? { paddingLeft: 9 + depth * 16 } : undefined}
+      style={depth > 0 ? { paddingLeft: 7 + depth * 16 } : undefined}
       onBlur={(event) => {
         // Away from the row and its colours: what is typed is kept.
         const to = event.relatedTarget as Node | null;
