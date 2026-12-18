@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { PAGE_ROW_INSET } from '@/lib/page-row';
 
@@ -56,16 +57,17 @@ export function ColumnLabel({
     >
       {sort ? (
         // shadcn's ghost button (`components/ui/button.tsx`), its text where the plain labels stand.
+        // The sorted column shows its direction (shadcn's data table: an arrow beside the name).
         <Button
           variant="ghost"
           size="xs"
           onPress={sort.onSort}
-          className={cn(
-            '-mx-2 min-w-0 justify-start',
-            sort.on ? 'text-foreground' : 'font-normal text-muted-foreground',
-          )}
+          className="-mx-2 min-w-0 justify-start"
         >
           <span className="truncate">{label}</span>
+          {sort.on && (
+            <Icon name={sort.reversed ? 'expandMore' : 'expandLess'} data-icon="inline-end" />
+          )}
         </Button>
       ) : (
         <span className="truncate py-0.5 text-xs text-muted-foreground">{label}</span>

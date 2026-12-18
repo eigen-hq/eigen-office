@@ -71,7 +71,7 @@ export function PageStrip({
         tabIndex={0}
         aria-roledescription="Seiten"
         aria-label={`Seite ${current + 1} von ${count}`}
-        className="group overflow-hidden rounded-thumb bg-surface-1 ring-hairline outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="group overflow-hidden"
       >
         <CarouselContent className="ml-0">
           {Array.from({ length: count }, (_, index) => (
@@ -89,16 +89,12 @@ export function PageStrip({
         {count > 1 && (
           <>
             <CarouselPrevious
-              variant="ghost"
-              size="icon"
               aria-label="Vorige Seite"
               title="Vorige Seite"
               tabIndex={-1}
               className={cn(STEP, 'left-2')}
             />
             <CarouselNext
-              variant="ghost"
-              size="icon"
               aria-label="Nächste Seite"
               title="Nächste Seite"
               tabIndex={-1}
@@ -117,11 +113,10 @@ export function PageStrip({
 }
 
 /**
- * The arrows over the page, on its scrim (`glass-dark`, light in either theme), in from the
- * edges. Out of the Tab order: ← → step once the strip has the focus.
+ * The arrows over the page (shadcn's carousel buttons), in from the edges, shown on hover. Out of
+ * the Tab order: ← → step once the strip has the focus.
  */
-const STEP =
-  'glass-dark text-fg opacity-0 group-hover:opacity-100 disabled:invisible pointer-coarse:hidden';
+const STEP = 'opacity-0 group-hover:opacity-100 disabled:invisible pointer-coarse:hidden';
 
 /** One page: its picture once drawn, over the small one (the first page) or a quiet ground. */
 function Page({

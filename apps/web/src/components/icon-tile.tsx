@@ -3,56 +3,41 @@ import { cn } from '@/lib/utils';
 
 type IconTileSize = 32 | 36 | 40 | 56;
 
-/** Concentric radii per tile size (design-system §5). */
+/** The tile's size; its look is shadcn's media tile (`EmptyMedia` variant icon). */
 const SIZES: Record<IconTileSize, string> = {
-  32: 'size-8 rounded-chip',
-  36: 'size-9 rounded-control',
-  40: 'size-10 rounded-control',
-  56: 'size-14 rounded-panel',
+  32: 'size-8',
+  36: 'size-9',
+  40: 'size-10',
+  56: 'size-14',
 };
 
 const TONES = {
-  /** Icon in `fg-muted` – list rows, progress cards. */
-  muted: 'text-fg-muted',
-  /** Icon in `fg` – hero cards (login, join, no access). */
-  fg: 'text-fg',
+  /** Icon muted – list rows, progress cards. */
+  muted: 'text-muted-foreground',
+  /** Icon in the text's colour – hero cards (login, join, no access). */
+  fg: 'text-foreground',
   /** Keeps the inherited colour, e.g. brand marks that bring their own. */
   inherit: '',
-  /** Failed state: red tint and icon (replaces `tint`). */
-  danger: 'bg-danger/15 text-danger',
-} as const;
-
-const TINTS = {
-  /** 5 % white – the standard tile. */
-  'surface-1': 'bg-surface-1',
-  /** 10 % white – tiles on a glass card (upload / import progress). */
-  hover: 'bg-hover',
+  /** Failed state. */
+  danger: 'bg-destructive/10 text-destructive',
 } as const;
 
 interface IconTileProps {
   size?: IconTileSize;
   tone?: keyof typeof TONES;
-  tint?: keyof typeof TINTS;
   /** Layout only (margins); the look comes from the props. */
   className?: string;
   children: ReactNode;
 }
 
-/** Square tinted tile around an icon or mark (settings rows, hero cards, progress cards). */
-export function IconTile({
-  size = 36,
-  tone = 'muted',
-  tint = 'surface-1',
-  className,
-  children,
-}: IconTileProps) {
+/** Square tile around an icon or mark (settings rows, hero cards, progress cards). */
+export function IconTile({ size = 36, tone = 'muted', className, children }: IconTileProps) {
   return (
     <span
       className={cn(
-        'flex shrink-0 items-center justify-center',
+        'flex shrink-0 items-center justify-center rounded-lg',
         SIZES[size],
-        TONES[tone],
-        tone !== 'danger' && TINTS[tint],
+        tone === 'danger' ? TONES.danger : cn('bg-muted', TONES[tone]),
         className,
       )}
     >

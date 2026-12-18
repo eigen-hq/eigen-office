@@ -70,8 +70,8 @@ export function UserAvatar({
       title={nativeTitle ? author.name : undefined}
     >
       {author.type === 'ai' ? (
-        <AvatarFallback className="bg-logo-grey">
-          <Icon name={AI_ICON} size={Math.round(size * 0.6)} className="text-white" />
+        <AvatarFallback>
+          <Icon name={AI_ICON} size={Math.round(size * 0.6)} />
         </AvatarFallback>
       ) : author.type === 'deleted' ? (
         <AvatarFallback>

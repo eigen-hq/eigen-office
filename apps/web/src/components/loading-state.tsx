@@ -37,19 +37,13 @@ export function LoadingState({
         )}
         aria-busy
       >
-        <Spinner
-          className="text-muted-foreground"
-          style={{ width: size ?? 28, height: size ?? 28 }}
-        />
+        <Spinner style={{ width: size ?? 28, height: size ?? 28 }} />
       </main>
     );
   }
   return (
     <div className={cn('flex justify-center', PADDING[padding])} aria-busy>
-      <Spinner
-        className="text-muted-foreground"
-        style={{ width: size ?? 20, height: size ?? 20 }}
-      />
+      <Spinner style={{ width: size ?? 20, height: size ?? 20 }} />
     </div>
   );
 }

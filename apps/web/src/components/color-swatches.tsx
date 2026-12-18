@@ -71,11 +71,8 @@ export function ColorSwatches({
     const color = element.dataset.swatch as AccentColor | undefined;
     if (color && !disabled) onChange(color);
   });
-  // The ring's gap painted in the surface right behind: a panel's glass, a tool bar's well.
-  const ring = cn(
-    'ring-2 ring-foreground ring-offset-2',
-    fill ? 'ring-offset-glass-solid' : 'ring-offset-placeholder',
-  );
+  // The picked one's ring (shadcn's swatch picker item has no picked look of its own).
+  const ring = 'ring-2 ring-ring ring-offset-2 ring-offset-background';
   const pickedKey = value ? keys[colors.indexOf(value)] : undefined;
   return (
     <div className="contents" {...pickAgain}>
