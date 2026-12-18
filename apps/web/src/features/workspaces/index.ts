@@ -7,7 +7,7 @@ export { WorkspaceMark } from './components/WorkspaceMark';
 export { HeaderPopover } from './components/HeaderPopover';
 export { ViewToolbar } from './components/ViewToolbar';
 export { ViewSearch } from './components/ViewSearch';
-export { ViewTitles, VIEW_NAMES, WorkspaceViews } from './components/WorkspaceViews';
+export { ViewTitles, VIEW_NAMES } from './components/WorkspaceViews';
 export {
   startViewSwitch,
   useViewSwitchTop,

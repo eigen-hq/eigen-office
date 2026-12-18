@@ -2,7 +2,6 @@ import type { HTMLAttributes } from 'react';
 import { Link } from 'react-router';
 import { keptViewOrderSchema } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useDragSort } from '@/hooks/use-drag-sort';
@@ -17,19 +16,6 @@ const SECOND_NAME = '[view-transition-name:workspace-view-material]';
 const AGENTS_NAME = '[view-transition-name:workspace-view-agents]';
 const TODOS_NAME = '[view-transition-name:workspace-view-todos]';
 const AREAS_NAME = '[view-transition-name:workspace-view-areas]';
-
-/**
- * The page title of Cloud's start, „Aktuell“ – as a view (`ViewTitles`), so it morphs into the
- * title of the page one switches to (view transition) while the page below crossfades.
- */
-export function WorkspaceViews({ workspaceId }: { workspaceId: string }) {
-  return (
-    <ViewTitles
-      views={[{ key: 'recent', label: 'Aktuell', to: routes.cloud(workspaceId), name: FIRST_NAME }]}
-      current="recent"
-    />
-  );
-}
 
 /** A view's name in the title, where it leads, and the name its label morphs under. */
 interface ViewTitle {
@@ -53,8 +39,7 @@ export const VIEW_NAMES = {
 } as const;
 
 /**
- * Views as a page's title – the open one large, the others links beside it. A workspace's
- * (`WorkspaceViews`), and an area's in Cloud: its files and its agents. With `kept`, in one's own
+ * Views as a page's title – the open one large, the others links beside it. An area's in Cloud: its files and its agents. With `kept`, in one's own
  * order (`KeptViewTitles`).
  */
 export function ViewTitles({

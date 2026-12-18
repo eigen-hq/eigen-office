@@ -1,6 +1,6 @@
 import { expect, test } from '../support';
 
-test('Sender: a message is formatted, answered with its quote, found from the header’s search, a message is planned for later, files are dropped on it, the conversation takes a topic, „Aktuell“ opens without the AI, Sender’s side bar has its own places and an area opens on its chat, and files dropped on a chat row in Cloud open it with them', async ({
+test('Sender: a message is formatted, answered with its quote, found from the header’s search, a message is planned for later, files are dropped on it, the conversation takes a topic, its own address opens „Kontakte“, Sender’s side bar has its own places and an area opens on its chat, and files dropped on a chat row in Cloud open it with them', async ({
   page,
 }) => {
   const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
@@ -99,11 +99,11 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(page).toHaveURL(new RegExp(`/bereich/[^/]+/chat(/${chat.id})?$`));
   await expect(page.getByText('Ich bringe die Kabel').first()).toBeVisible();
 
-  // „Aktuell“ opens without the AI (none here). Sender is Cloud's side bar with its own places on
-  // (Kontakte, Post, Entwürfe – no Agenten, Aufgaben, Dateien or Notizen); an area's row opens its chat, „Dateien“ beside it the
-  // files sent there.
+  // Sender's own address leads to its bar's first place, „Kontakte“ (no „Aktuell“ any more). Sender
+  // is Cloud's side bar with its own places on (Kontakte, Post, Entwürfe – no Agenten, Aufgaben,
+  // Dateien or Notizen); an area's row opens its chat, „Dateien“ beside it the files sent there.
   await page.goto(`/w/${workspace!.id}/nachrichten`);
-  await expect(page.getByRole('heading', { name: 'Aktuell' })).toBeVisible();
+  await expect(page).toHaveURL(/\/nachrichten\/kontakte$/);
   const bar = page.getByRole('navigation', { name: 'Sender' });
   await expect(bar.getByRole('link', { name: 'Kontakte' })).toBeVisible();
   await expect(bar.getByRole('link', { name: /^Aufgaben/ })).toHaveCount(0);

@@ -16,7 +16,8 @@ const SENDER_AREA_PAGES = [
 
 /** Cloud's pages – Sender's too, under `/nachrichten` (`SENDER_PLACE` in `lib/routes`). */
 const cloudPages: RouteObject[] = [
-  { index: true, lazy: () => import('@/features/cloud/RecentPage') },
+  // No start of its own (the user, 2026-12-18: „Aktuell“ gone): the bar's first place.
+  { index: true, lazy: () => import('@/features/cloud/StartRedirect') },
   { path: 'meine', lazy: () => import('@/features/cloud/FilesPage') },
   { path: 'bereich/:areaId', lazy: () => import('@/features/cloud/AreaHomePage') },
   {

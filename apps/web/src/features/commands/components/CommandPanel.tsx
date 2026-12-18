@@ -430,7 +430,6 @@ function CommandBody({
             words: 'app',
             run: () => openApp(entry),
           })),
-          page('recent', 'Aktuell', 'home', routes.cloud(workspace.id), 'start übersicht'),
           page('files', 'Dateien', 'folder', routes.cloudFiles(workspace.id), 'meine ordner'),
           page('agents', 'Agenten', 'agent', routes.cloudAgents(workspace.id), 'ki'),
           page('todos', 'Aufgaben', 'checklist', routes.cloudTodos(workspace.id), 'todo'),

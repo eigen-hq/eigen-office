@@ -25,7 +25,6 @@ import { atLeast } from '@/features/workspaces';
 import { useCreateCloudArea, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { useSideBarMoves } from '@/lib/page-give';
 import { isSenderPath, routes } from '@/lib/routes';
-import { BarStartAction, BarStartLink } from '@/shell/BarStartLink';
 import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
@@ -55,7 +54,6 @@ import {
   isNewKind,
   Unread,
   useSenderOrNull,
-  useUnreadNow,
   useWorkspaceDrafts,
 } from '@/features/sender';
 import { itemControlProps, itemFieldProps } from '@/components/ui/grid-list';
@@ -73,7 +71,6 @@ import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';
 import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from '../lib/areas';
 import { useBarSearch } from '../hooks/useBarSearch';
 import { useClosedAreas } from '../hooks/useClosedAreas';
-import { useCloudNewActions } from '../hooks/useNewActions';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { AreaColorPicker, freeAreaColor } from './AreaColorPicker';
 import { areaColor, AreaAvatar } from './AreaDot';
@@ -86,8 +83,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
-import { ActionContextMenu, ActionMenuPopover, type MenuAction } from '@/components/action-menu';
-import { useMenuButton } from '@/hooks/use-menu-button';
+import { ActionContextMenu, type MenuAction } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
@@ -816,75 +812,7 @@ function ChatRow({
 }
 
 /**
- * Cloud's start („Aktuell“) as the bar's first button: the ink of the bar, the same from every
- * page. `action`: „Neu“'s plus at its right end.
- */
-function HomeButton({ action }: { action?: ReactNode }) {
-  const ui = useCloud();
-  const folded = use(Folded);
-  // As the rows: under „Neu“'s page (`?neu=`) the page it was opened from is not where one is.
-  const [params] = useSearchParams();
-  // What is unread – the count of „Aktuell“'s „Ungelesen“, the same as Sender's start.
-  const unread = useUnreadNow().unread.data?.items.length ?? 0;
-  return (
-    <BarStartLink
-      to={routes.cloud(ui.workspace.id)}
-      label="Aktuell"
-      count={unread}
-      away={isNewKind(params.get('neu'))}
-      folded={folded}
-      action={action}
-    />
-  );
-}
-
-/**
- * „Neu“: what can be made or brought here – into the open folder or area. A plus at the start's
- * right end, there on hover; a right click on the start opens it too (folded, the only way).
- */
-function HomeWithNew() {
-  const ui = useCloud();
-  const actions = useCloudNewActions();
-  const { open, show, close, triggerRef, triggerProps, menuId, focusFirst } = useMenuButton();
-  const folded = use(Folded);
-  // Folded, the plus is not there: the menu hangs from the start itself.
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  // Where the first group lands, over it – before the line to what is made.
-  const placeEnds = actions.findIndex((action) => action.divider);
-  const shown =
-    placeEnds > 0
-      ? actions.map((action, index) =>
-          index === 0 ? { ...action, heading: `Nach „${ui.place.name}“` } : action,
-        )
-      : actions;
-  return (
-    <div
-      ref={wrapperRef}
-      className="relative flex min-w-0 flex-1"
-      onContextMenu={(event) => {
-        event.preventDefault();
-        show();
-      }}
-    >
-      <HomeButton action={<BarStartAction {...triggerProps} icon="add" label="Neu" />} />
-      {/* Out of its corner at the bar's right edge, as wide as the bar; folded, over the page. */}
-      <ActionMenuPopover
-        id={menuId}
-        label="Neu"
-        actions={shown}
-        open={open}
-        onClose={close}
-        triggerRef={folded ? wrapperRef : triggerRef}
-        focusFirst={focusFirst}
-        placement={folded ? 'bottom start' : 'bottom end'}
-        className="w-57"
-      />
-    </div>
-  );
-}
-
-/**
- * Cloud's side bar: its start with „Neu“, the lists across folders, the areas with their
+ * Cloud's side bar: the lists across folders, the areas with their
  * colours, and at its foot how full the workspace is.
  */
 export function CloudSidebar({
@@ -1043,7 +971,7 @@ export function CloudSidebar({
     <Folded value={folded}>
       <nav aria-label={inSender ? 'Sender' : 'Cloud'} className={cn(sideBarNav(folded), className)}>
         {/* The app and the workspace level with the page's title, the fold button and the search
-          with its path – „Aktuell“ then with its toolbar. */}
+          with its path – the first place then with its toolbar. */}
         {search && (
           <>
             <SideBarHead />
@@ -1053,12 +981,6 @@ export function CloudSidebar({
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). */}
         <div className="scrollbar-none flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
-          {/* Cloud's start with „Neu“ as a plus at its end (folded: its right click). Who only
-          looks (by their role in the workspace) makes nothing and has no own files: the start
-          alone. */}
-          <div className="flex shrink-0">
-            {home?.ownFiles !== false ? <HomeWithNew /> : <HomeButton />}
-          </div>
           <div className="flex shrink-0 flex-col gap-1">
             {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
             <SideBarPlaces
