@@ -197,7 +197,13 @@ export function GridListItem<T extends object>({
         <>
           {typeof children === 'function' ? children(state) : children}
           {dragLabel && (
-            <ShadcnButton slot="drag" aria-label={dragLabel} className="sr-only">
+            <ShadcnButton
+              slot="drag"
+              aria-label={dragLabel}
+              {...itemControlProps}
+              onClick={(event) => event.stopPropagation()}
+              className="sr-only"
+            >
               {null}
             </ShadcnButton>
           )}
@@ -227,7 +233,13 @@ export function GridListDragHandle({
       variant="ghost"
       size="icon"
       aria-label={label}
-      onKeyDown={onKeyDown}
+      // Its press its own (the kit's button lets presses bubble): not the row's too.
+      onPointerDown={itemControlProps.onPointerDown}
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        itemControlProps.onKeyDown(event);
+      }}
       className={cn('cursor-grab text-muted-foreground', className)}
     >
       <Icon name="dragIndicator" size={20} />

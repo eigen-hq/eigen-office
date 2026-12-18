@@ -66,7 +66,13 @@ export function DatePicker({
       <FieldFrame label={label} hint={hint} error={error}>
         <FieldGroup className="h-9 pr-1">
           <DateInput />
-          <Button variant="ghost" size="icon-xs" className="-my-1">
+          {/* Its press not the field's too (that one puts the caret in the last segment). */}
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onPointerDown={(event) => event.stopPropagation()}
+            className="-my-1"
+          >
             <Icon name="event" size={16} />
           </Button>
         </FieldGroup>
