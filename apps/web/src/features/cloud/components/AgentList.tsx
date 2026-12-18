@@ -148,10 +148,7 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
           />
           {renaming ? (
             <span {...itemFieldProps} className="relative z-(--z-raised) flex min-w-0 flex-1">
-              <AgentTitleInput
-                agent={agent}
-                onDone={() => setRenaming(false)}
-              />
+              <AgentTitleInput agent={agent} onDone={() => setRenaming(false)} />
             </span>
           ) : (
             <span className="min-w-0 truncate text-sm text-fg">{agent.title}</span>
@@ -236,20 +233,14 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
           <div className="flex items-center gap-2">
             {renaming ? (
               <span {...itemFieldProps} className="relative z-(--z-raised) flex min-w-0 flex-1">
-                <AgentTitleInput
-                  agent={agent}
-                  onDone={() => setRenaming(false)}
-                />
+                <AgentTitleInput agent={agent} onDone={() => setRenaming(false)} />
               </span>
             ) : (
               <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">
                 {agent.title}
               </span>
             )}
-            <span
-              {...itemControlProps}
-              className="relative z-(--z-raised) ml-auto flex shrink-0"
-            >
+            <span {...itemControlProps} className="relative z-(--z-raised) ml-auto flex shrink-0">
               <AgentActions agent={agent} {...contextMenu} onRename={() => setRenaming(true)} />
             </span>
           </div>
@@ -258,33 +249,32 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
             <div
               role="img"
               aria-label={`Auf dem Schreibtisch: ${agent.desk.map((file) => file.name).join(', ')}`}
-              className="pointer-events-none flex h-[52px] items-start pl-2.5"
+              className="pointer-events-none flex h-[52px] min-w-0 items-start pl-2.5"
             >
               {agent.desk.map((file, at) => (
                 <DeskSheet
                   key={file.id}
                   file={file}
-                  className={cn('h-[46px] w-[76px] shrink-0', SHEETS[at])}
+                  // Narrower where the card is: the count after them stays inside it.
+                  className={cn('h-[46px] w-[76px] min-w-0', SHEETS[at])}
                 />
               ))}
               {agent.openFiles > agent.desk.length && (
-                <span className="ml-3 self-center text-xs text-fg-muted">
+                <span className="ml-3 shrink-0 self-center text-xs text-fg-muted">
                   +{agent.openFiles - agent.desk.length}
                 </span>
               )}
             </div>
           ) : (
             // Nothing made yet: how its last answer begins.
-            agent.summary && (
-              <p className="line-clamp-3 text-xs text-fg-muted">{agent.summary}</p>
-            )
+            agent.summary && <p className="line-clamp-3 text-xs text-fg-muted">{agent.summary}</p>
           )}
         </div>
       </div>
       <div className="mt-auto flex items-center gap-2 text-xs text-fg-muted">
         <UserAvatar author={agent.owner} size={20} nativeTitle={false} />
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="shrink-0 truncate">
+          <span className="truncate">
             {agent.mine ? 'Du' : agent.owner.name} | {formatRelativeTime(agent.updatedAt)}
           </span>
           {showArea && agent.areaId && <AreaMark agent={agent} bar />}
