@@ -97,7 +97,7 @@ export function WebLinkBar({ editor }: { editor: Editor }) {
     <div
       ref={bar}
       data-popover-panel=""
-      className="fixed z-(--z-raised) rounded-lg shadow-md"
+      className="fixed z-(--z-raised)"
       style={{ left: at.left, top: at.top, transform: 'translate(-50%, -100%)' }}
       // The page keeps its selection: the bar is pressed, not focused into.
       onMouseDown={(event) => event.preventDefault()}

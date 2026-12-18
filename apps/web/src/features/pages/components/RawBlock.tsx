@@ -40,12 +40,11 @@ export function RawBlock({ text, raw }: { text: string; raw: RawKind }) {
     return (
       <Textarea
         autoResize
-        variant="bare"
         rows={1}
         autoFocus
         value={typing}
         aria-label="Markdown"
-        className="page-raw-field"
+        className="font-mono"
         onChange={(event) => setTyping(event.target.value)}
         onBlur={done}
         onKeyDown={(event) => {

@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/autocomplete-editor';
 import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
+import { PopoverInline } from '@/components/ui/popover';
 import { keepPos, placeBlock } from '../lib/blocks';
 import { usePageHost, type PageHost } from './PageHost';
 
@@ -239,33 +240,31 @@ export function SlashMenu({
       {open &&
         at &&
         createPortal(
-          // Anew with each letter typed: the first option picked again.
-          <ListBox
+          // shadcn's popover panel, placed by hand at the caret; anew with each letter typed: the
+          // first option picked again.
+          <PopoverInline
             key={found?.query}
-            ref={list}
-            aria-label="Blöcke"
-            autoFocus="first"
-            shouldFocusWrap
-            onAction={(key) => {
-              const option = shown.find((one) => one.label === key);
-              if (option) choose(option);
-            }}
-            data-popover-panel=""
-            className="glass-elevated page-slash-menu fixed z-(--z-raised) rounded-panel p-1"
+            className="page-slash-menu fixed z-(--z-raised)"
             style={{ left: at.left, top: at.top }}
           >
-            {shown.map((option) => (
-              <ListBoxItem
-                key={option.label}
-                id={option.label}
-                textValue={option.label}
-                className="h-8 gap-2 rounded-chip px-2 text-sm data-focused:bg-selected"
-              >
-                <Icon name={option.glyph} size={18} />
-                {option.label}
-              </ListBoxItem>
-            ))}
-          </ListBox>,
+            <ListBox
+              ref={list}
+              aria-label="Blöcke"
+              autoFocus="first"
+              shouldFocusWrap
+              onAction={(key) => {
+                const option = shown.find((one) => one.label === key);
+                if (option) choose(option);
+              }}
+            >
+              {shown.map((option) => (
+                <ListBoxItem key={option.label} id={option.label} textValue={option.label}>
+                  <Icon name={option.glyph} />
+                  {option.label}
+                </ListBoxItem>
+              ))}
+            </ListBox>
+          </PopoverInline>,
           document.body,
         )}
     </Autocomplete>

@@ -59,7 +59,7 @@ const SIDE_IN = 40;
  * The grip's width and its gap to the block: both within the 24px the page's scroll box keeps left
  * of the sheet (`CloudPage`), or its hover box is cut there.
  */
-const GRIP = 20;
+const GRIP = 24;
 const GRIP_GAP = 2;
 
 /** The page's blocks, its rows of columns and their columns' blocks, top to bottom. */

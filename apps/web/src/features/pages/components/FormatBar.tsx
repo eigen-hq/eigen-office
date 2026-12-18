@@ -3,11 +3,11 @@ import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '@/lib/utils';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { type IconName, Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PopoverInline } from '@/components/ui/popover';
 
 /** How far above the selected words the bar floats. */
 const GAP = 10;
@@ -75,10 +75,10 @@ export function FormatBar({ editor }: { editor: Editor }) {
 
   if (!at) return null;
   return createPortal(
-    <div
+    // shadcn's popover panel, placed by hand over the words.
+    <PopoverInline
       ref={bar}
-      data-popover-panel=""
-      className="page-format-bar glass-elevated fixed z-(--z-raised) rounded-panel"
+      className="page-format-bar fixed z-(--z-raised) w-auto"
       style={{
         left: at.left,
         top: at.top,
@@ -93,7 +93,7 @@ export function FormatBar({ editor }: { editor: Editor }) {
           linking.current = on;
         }}
       />
-    </div>,
+    </PopoverInline>,
     document.body,
   );
 }
@@ -146,7 +146,8 @@ function PageFormatToolbar({
       onPress={run}
       variant="ghost"
       title={label}
-      className={cn(on && 'bg-selected text-fg')}
+      // Pressed: the one pressed look (`aria-pressed:bg-muted`).
+      className="aria-pressed:bg-muted aria-pressed:text-foreground"
     >
       <Icon name={icon} />
     </Button>
@@ -185,7 +186,7 @@ function PageFormatToolbar({
               editor.commands.focus();
             }
           }}
-          className="w-56 h-7"
+          className="w-56"
         />
         <Button
           type="submit"

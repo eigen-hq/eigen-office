@@ -212,16 +212,16 @@ export function InkPalette({ editor }: { editor: Editor }) {
           <ToolbarSeparator />
           <Button
             variant="ghost"
+            size="icon-sm"
             aria-label="Farbe Text"
             title="Farbe Text"
             aria-pressed={color === 'text'}
             onPress={() => pickColor('text')}
-            className="size-7 rounded-full px-0"
           >
             <span
               className={cn(
                 'size-4 rounded-full bg-fg inset-ring inset-ring-surface-4',
-                color === 'text' && 'ring-2 ring-fg ring-offset-2 ring-offset-placeholder',
+                color === 'text' && 'ring-2 ring-ring ring-offset-2 ring-offset-background',
               )}
             />
           </Button>
