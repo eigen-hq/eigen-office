@@ -224,7 +224,9 @@ export function SideBarPlaces({
         {shown.length > 0 && (
           <Tree aria-label="Orte" selectedRoute={selectedRoute}>
             {shown.map((each) => (
-              <Fragment key={each.place.id}>{each.place.row}</Fragment>
+              // Keyed by the app too: a row's id is its route, which moves with the app (Cloud's
+              // /dateien/mail, Sender's /nachrichten/mail) – React Aria refuses an item a new id.
+              <Fragment key={`${app}:${each.place.id}`}>{each.place.row}</Fragment>
             ))}
           </Tree>
         )}
