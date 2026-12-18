@@ -185,7 +185,10 @@ export function AddressField({
             maxLength={1000}
             onKeyDownCapture={onKey}
             onPaste={onPaste}
-            onBlur={() => close()}
+            // Only when the focus leaves it: an address moved to (↑ ↓, hover) blurs it virtually.
+            onBlur={(event) => {
+              if (event.currentTarget.ownerDocument.activeElement !== event.currentTarget) close();
+            }}
             className="h-7 w-auto min-w-24 flex-1 rounded-none border-0 bg-transparent px-0 py-0 text-body text-fg shadow-none outline-none placeholder:text-fg-subtle focus-visible:ring-0 aria-invalid:ring-0 md:text-body dark:bg-transparent"
           />
         </TextField>
