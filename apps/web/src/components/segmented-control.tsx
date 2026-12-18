@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useState, type JSX, type ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
 import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/lib/utils';
@@ -54,7 +54,8 @@ const fromKey = (key: Key) => String(key).slice(1);
 function listClasses(bare: boolean | 'pill', fill: boolean, className: string | undefined) {
   return cn(
     bare
-      ? 'h-auto justify-start gap-1 rounded-none bg-transparent p-0'
+      ? // Its segments' height, not the list's 32px (shadcn sets that on horizontal tabs).
+        'h-auto justify-start gap-1 rounded-none bg-transparent p-0 group-data-horizontal/tabs:h-auto'
       : 'scrollbar-none h-8 max-w-full min-w-0 justify-start overflow-x-auto',
     fill ? 'w-full' : 'w-fit',
     className,
@@ -95,7 +96,8 @@ function itemClasses({
  * and Home/End (React Aria's) pick and focus the next segment, disabled ones skipped, and never
  * reach page shortcuts behind it. Labels fold away and back (`iconOnly`) at once – only
  * beside a panel coming or going they fold as long as the column moves (`--morph-duration`).
- * Picking the picked segment again calls `onChange` again (the viewer's „Text“ starts typing).
+ * Picking the picked segment again calls `onChange` again (React Aria's tabs report it, pressed or
+ * ↵: the viewer's „Text“ starts typing).
  */
 export function SegmentedControl<T extends string>({
   segments,
@@ -116,9 +118,6 @@ export function SegmentedControl<T extends string>({
     const frame = requestAnimationFrame(() => setSettled(true));
     return () => cancelAnimationFrame(frame);
   }, []);
-  // The tab under the pointer was the picked one: its press picks it again (React Aria's tabs
-  // don't report a pick of the picked).
-  const repick = useRef<string | null>(null);
 
   const item = (segment: Segment<T>) => {
     const folded = iconOnly || !!segment.iconOnly;
@@ -167,13 +166,6 @@ export function SegmentedControl<T extends string>({
               id={toKey(segment.value)}
               data-segment={segment.value}
               className={itemClass}
-              onPointerDown={() => {
-                repick.current = segment.value === value ? segment.value : null;
-              }}
-              onPointerUp={() => {
-                if (repick.current === segment.value && !segment.disabled) onChange(segment.value);
-                repick.current = null;
-              }}
               render={(props) => (
                 <div {...(props as JSX.IntrinsicElements['div'])} {...attributes} />
               )}
