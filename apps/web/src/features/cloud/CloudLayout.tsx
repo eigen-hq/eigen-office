@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
 import { isSenderPath } from '@/lib/routes';
 import {
@@ -79,6 +79,9 @@ export function Component() {
     },
     [touch, narrow, across],
   );
+  // The page, kept while the bar folds or opens: only the bar draws anew – the whole page drawn
+  // again held the window up to 300ms and the glide stuttered (the user, 2026-12-18).
+  const page = useMemo(() => <Page />, []);
   return (
     <SenderProvider workspace={workspace}>
       {/* Sender is these pages under `/nachrichten`: its tab title and desktop menu on top. */}
@@ -170,9 +173,7 @@ export function Component() {
                     : null
                 }
               >
-                <FoldForPage value={foldForPage}>
-                  <Page />
-                </FoldForPage>
+                <FoldForPage value={foldForPage}>{page}</FoldForPage>
               </SenderMenuContext.Provider>
             </div>
           </div>

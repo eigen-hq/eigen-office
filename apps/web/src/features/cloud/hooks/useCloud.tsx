@@ -367,6 +367,12 @@ export function CloudProvider({
   const emptyTrashNow = useEmptyCloudTrash(workspace.id);
   const colorNode = useColorCloudNode(workspace.id);
   const deleteAreaNow = useDeleteCloudArea(workspace.id);
+  // A mutation's object is new at each render, its `mutate` stays: callbacks hang on the latter, or
+  // the whole Cloud context (`ui`) changed with every render and every page under it drew again.
+  const { mutate: mutateTrash } = trashNodes;
+  const { mutate: moveNow } = moveNodes;
+  const { mutate: pinNow } = pinNode;
+  const { mutate: renameNow } = renameNode;
 
   const failed = useCallback((error: Error) => showToast(error.message, 'danger'), []);
   const client = useQueryClient();
@@ -528,7 +534,7 @@ export function CloudProvider({
       const ids = nodes.map((node) => node.id);
       // Gone at once, as from the list: their details close and are not asked for again.
       setGone((now) => new Map([...now, ...ids.map((id) => [id, null] as const)]));
-      trashNodes.mutate(ids, {
+      mutateTrash(ids, {
         onSuccess: (result) => {
           const [skipped] = result.skipped;
           const at = Date.now();
@@ -558,7 +564,7 @@ export function CloudProvider({
         },
       });
     },
-    [failed, trashNodes],
+    [failed, mutateTrash],
   );
 
   const trash = useCallback(
@@ -569,7 +575,7 @@ export function CloudProvider({
 
   const moveInto = useCallback(
     (nodes: readonly Pick<CloudNode, 'id'>[], destination: Destination) =>
-      moveNodes.mutate(
+      moveNow(
         {
           ids: nodes.map((node) => node.id),
           parentId: destination.parentId,
@@ -594,7 +600,7 @@ export function CloudProvider({
           onError: failed,
         },
       ),
-    [failed, moveNodes],
+    [failed, moveNow],
   );
 
   const takeFrom = useCallback(
@@ -841,7 +847,7 @@ export function CloudProvider({
             label: first.pinned ? 'Lösen' : 'Anpinnen',
             icon: 'pushPin',
             onSelect: () =>
-              pinNode.mutate(
+              pinNow(
                 { id: first.id, pinned: !first.pinned },
                 { onError: (error) => showToast(error.message, 'danger') },
               ),
@@ -922,7 +928,7 @@ export function CloudProvider({
       onComputer,
       open,
       openFile,
-      pinNode,
+      pinNow,
       rename,
       restore,
       trash,
@@ -954,7 +960,7 @@ export function CloudProvider({
       renaming,
       endRename: (node, name) => {
         setRenaming(null);
-        if (node && name) renameNode.mutate({ id: node.id, name }, { onError: failed });
+        if (node && name) renameNow({ id: node.id, name }, { onError: failed });
       },
       moveTo: (nodes) => setDialog({ kind: 'place', nodes: [...nodes], copy: false }),
       moveInto,
@@ -998,7 +1004,7 @@ export function CloudProvider({
       tidy,
       rename,
       renaming,
-      renameNode,
+      renameNow,
       failed,
       moveInto,
       takeFrom,

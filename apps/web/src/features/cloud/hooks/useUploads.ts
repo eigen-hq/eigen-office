@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CLOUD_PDF_BATCH,
@@ -234,7 +234,12 @@ export function useUploads(workspaceId: string) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [sending]);
 
-  return { items, add, cancel, retry, clear, busy, makePdfs };
+  // One object while nothing changed: it stands in Cloud's context (`useCloud`), a new one each
+  // render drew every page under it again.
+  return useMemo(
+    () => ({ items, add, cancel, retry, clear, busy, makePdfs }),
+    [items, add, cancel, retry, clear, busy, makePdfs],
+  );
 }
 
 export type Uploads = ReturnType<typeof useUploads>;

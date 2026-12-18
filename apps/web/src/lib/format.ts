@@ -49,6 +49,14 @@ export const withCount = (label: string, count: number, selected: number) =>
  * Recording and storage sizes from bytes up to GB; one decimal below 10 of a unit –
  * `512` → `512 B`, `1_536_000` → `1,5 MB`. Uploads use {@link formatBytes}.
  */
+/**
+ * Made once: a formatter per call (`toLocaleString` with options) cost ~1ms each – the side bar's
+ * storage drew it at every fold.
+ */
+const sizeNumber = [0, 1].map(
+  (digits) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: digits }),
+) as [Intl.NumberFormat, Intl.NumberFormat];
+
 export function formatFileSize(bytes: number): string {
   const units = ['B', 'KB', 'MB', 'GB'];
   let value = bytes;
@@ -58,7 +66,7 @@ export function formatFileSize(bytes: number): string {
     unit += 1;
   }
   const digits = unit === 0 || value >= 10 ? 0 : 1;
-  return `${value.toLocaleString('de-DE', { maximumFractionDigits: digits })} ${units[unit]}`;
+  return `${sizeNumber[digits].format(value)} ${units[unit]}`;
 }
 
 /** Media clock: `83_000` → `1:23`; negative → `0:00`. */

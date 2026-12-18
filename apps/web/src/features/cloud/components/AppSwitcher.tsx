@@ -145,9 +145,9 @@ export function AppSwitcher({
       }
       triggerClassName={
         row
-          ? 'flex h-9 w-full items-center gap-0.5 rounded-chip px-[7px] text-fg aria-expanded:bg-hover'
+          ? 'flex h-9 w-full items-center gap-0.5 rounded-chip pr-[7px] pl-[9px] text-fg aria-expanded:bg-hover'
           : compact
-            ? 'flex h-9 w-9 items-center justify-center rounded-chip aria-expanded:bg-hover'
+            ? 'flex h-9 w-9 items-center rounded-chip pl-[9px] aria-expanded:bg-hover'
             : logo
               ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg aria-expanded:bg-hover'
               : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle aria-expanded:bg-hover aria-expanded:text-fg'

@@ -53,11 +53,15 @@ export function useHeadInBar() {
   );
 }
 
-/** The bar's first row: the app, its whole width (its menu); folded its mark. */
+/**
+ * The bar's first row: the app, its whole width (its menu); folded its mark. The mark stands 10px
+ * in (9 and the button's 1px border), open and folded – on the rows' icons' axis, never centred:
+ * folding and opening, it never moves.
+ */
 export function SideBarHead() {
   const folded = useSideBarFolded();
   return (
-    <div className={cn('flex h-9 shrink-0 items-center', folded && 'bar:w-9 bar:justify-center')}>
+    <div className={cn('flex h-9 shrink-0 items-center', folded && 'bar:w-9')}>
       <AppLogo folded={folded} row />
     </div>
   );
