@@ -1,17 +1,16 @@
 import type { Workspace } from '@slider/shared';
 import { appStart, useBackApp } from '@/lib/apps';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
-import { LeaveSection } from './WorkspaceSections';
 import { WorkspaceMark } from './WorkspaceMark';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Icon } from '@/components/icon';
 
 /**
- * Every page of a workspace the instance admin blocked (BER-167): why nothing opens, and the
- * one thing left – leaving it. Its reviews stay where they are; nothing was deleted.
+ * Every page of a workspace the instance admin blocked (BER-167): why nothing opens. What is in
+ * it stays where it is; nothing was deleted.
  */
-export function BlockedWorkspace({ workspace, userId }: { workspace: Workspace; userId: string }) {
+export function BlockedWorkspace({ workspace }: { workspace: Workspace }) {
   // Back to the start of the app it was opened in (Cloud's files, Sender…), as „not found“ does.
   const back = appStart(useBackApp());
   return (
@@ -30,7 +29,6 @@ export function BlockedWorkspace({ workspace, userId }: { workspace: Workspace; 
           das ein Irrtum ist.
         </AlertDescription>
       </Alert>
-      <LeaveSection workspace={workspace} userId={userId} />
     </SettingsLayout>
   );
 }

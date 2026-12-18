@@ -86,9 +86,9 @@ const cloudPages: RouteObject[] = [
  * Feature pages are lazy-loaded so a page doesn't ship the whole app.
  * Each page module exports `Component` (React Router lazy-route convention).
  *
- * Member pages sit below `AccountGate` (signed-out visitors go to `/login?returnTo=…`); login,
- * the invitation page and what a link shows to someone outside stay outside it. There are no
- * guests: sharing invites into the workspace.
+ * Member pages sit below `AccountGate` (signed-out visitors go to `/login?returnTo=…`); login
+ * and what a link shows to someone outside stay outside it. Accounts come from the platform's
+ * login; there are no guests.
  */
 export const router = createBrowserRouter([
   {
@@ -110,11 +110,6 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: <div className="dot-grid min-h-full" aria-busy />,
     children: [
       { path: 'login', lazy: () => import('@/features/auth/LoginPage') },
-      { path: 'registrieren', lazy: () => import('@/features/auth/RegisterPage') },
-      { path: 'anmelden/:token', lazy: () => import('@/features/auth/EmailLoginPage') },
-      { path: 'join/:token', lazy: () => import('@/features/workspaces/JoinPage') },
-      { path: 'datenanfrage', lazy: () => import('@/features/account/DataRequestFormPage') },
-      { path: 'daten/:token', lazy: () => import('@/features/account/DataRequestPage') },
       // Cloud: what a link shows to someone outside – no account needed.
       { path: 's/:token', lazy: () => import('@/features/cloud/PublicPage') },
       {

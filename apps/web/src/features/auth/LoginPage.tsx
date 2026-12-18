@@ -3,11 +3,10 @@ import { Navigate, useSearchParams } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { appOfTarget, useCurrentApp, type AppId } from '@/lib/apps';
-import { LoginErrorBanner, SignupHint } from './components/LoginBits';
+import { LoginErrorBanner } from './components/LoginBits';
 import { LoginHero } from './components/LoginHero';
 import { LoginOptions } from './components/LoginOptions';
 import { isLoginError, providerLoginUrl, safeReturnTo } from './lib/return-to';
-import { Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
 
 /**
@@ -20,17 +19,12 @@ const SLOGANS: Record<AppId, string> = {
 };
 
 /**
- * `/login?returnTo=…&error=…` – sign in with Microsoft, Google, a login link by mail, the configured SSO
- * provider or a passkey (BER-129). No card: the hero picture, the title and the buttons sit
+ * `/login?returnTo=…&error=…` – accounts are the platform's: its login (OIDC) is the one way in.
+ * The page goes straight there; after a sign-out (`?abgemeldet`) or a refusal – which would only
+ * bounce back – it shows its one button. No card: the hero picture, the title and the button sit
  * straight on the dot grid, in a column a little narrower than the other standalone pages.
- * The first login creates the account (BER-130), so `/registrieren` is the same page: the
- * title is the slogan, below it one neutral sign-in line (not "sign in or sign up").
  */
 export function Component() {
-  return <AuthPage mode="login" />;
-}
-
-export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [searchParams] = useSearchParams();
   const returnTo = safeReturnTo(searchParams.get('returnTo'));
   const errorCode = searchParams.get('error');
@@ -40,35 +34,20 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const current = useCurrentApp();
   const app = appOfTarget(returnTo) ?? current;
 
-  // „Weiteres Konto hinzufügen“ (`?add=1`): signed in, one more account on this browser.
-  // The server's way back after a login refused carries no `add`: signed in and sent here with
-  // something to say is still adding – else the reason would never show.
-  const adding =
-    Boolean(me.data?.user) && (searchParams.get('add') === '1' || isLoginError(errorCode));
-  // Accounts run by the platform's login (`managed`): straight there – not after a sign-out
-  // (`?abgemeldet`) or a refusal, which would only bounce back; those show its one button.
-  const managedLogin =
-    providers.data?.managed &&
-    !adding &&
-    !isLoginError(errorCode) &&
-    !searchParams.has('abgemeldet')
-      ? providers.data.providers.find((provider) => provider.id === 'oidc')
+  const platformLogin =
+    !isLoginError(errorCode) && !searchParams.has('abgemeldet')
+      ? providers.data?.providers.find((provider) => provider.id === 'oidc')
       : undefined;
   const signedIn = Boolean(me.data?.user);
   useEffect(() => {
-    if (!managedLogin || signedIn || me.isPending) return;
-    window.location.replace(providerLoginUrl(`${managedLogin.loginUrl}?intent=login`, returnTo));
-  }, [managedLogin, signedIn, me.isPending, returnTo]);
+    if (!platformLogin || signedIn || me.isPending) return;
+    window.location.replace(providerLoginUrl(`${platformLogin.loginUrl}?intent=login`, returnTo));
+  }, [platformLogin, signedIn, me.isPending, returnTo]);
   // Already signed in (or the dev login is on): straight on.
-  if (me.data?.user && !adding) return <Navigate to={returnTo} replace />;
-
-  const joining = returnTo.startsWith('/join/');
+  if (signedIn) return <Navigate to={returnTo} replace />;
 
   return (
-    <CenteredLayout
-      app={app}
-      docTitle={mode === 'register' ? 'Konto erstellen | Slider' : 'Anmelden | Slider'}
-    >
+    <CenteredLayout app={app} docTitle="Anmelden | Slider">
       <div className="mx-auto flex w-full max-w-[420px] flex-col gap-6">
         {isLoginError(errorCode) && <LoginErrorBanner code={errorCode} />}
         <section
@@ -81,17 +60,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               id="login-title"
               className="text-2xl leading-8 font-semibold tracking-tight text-balance text-fg"
             >
-              {adding ? 'Weiteres Konto hinzufügen' : SLOGANS[app]}
+              {SLOGANS[app]}
             </h1>
-            <p className="text-sm leading-5 text-fg-subtle">
-              {adding
-                ? 'Melde dich mit einem anderen Konto an. Gewechselt wird dann über dein Bild oben rechts.'
-                : joining
-                  ? 'Melde dich an, um der Einladung zu folgen.'
-                  : 'Melde dich bei deinem Konto an.'}
-            </p>
+            <p className="text-sm leading-5 text-fg-subtle">Melde dich bei deinem Konto an.</p>
           </div>
-          {providers.isPending || managedLogin ? (
+          {providers.isPending || platformLogin ? (
             <Spinner />
           ) : providers.isError ? (
             <p className="text-sm text-danger">{providers.error.message}</p>
@@ -99,16 +72,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             <LoginOptions config={providers.data} returnTo={returnTo} />
           )}
         </section>
-        {adding ? (
-          <Link href={returnTo} variant="inline" size="sm" className="self-center">
-            Abbrechen
-          </Link>
-        ) : (
-          providers.data &&
-          !providers.data.managed && (
-            <SignupHint signup={providers.data.signup} mode={mode} returnTo={returnTo} />
-          )
-        )}
       </div>
     </CenteredLayout>
   );

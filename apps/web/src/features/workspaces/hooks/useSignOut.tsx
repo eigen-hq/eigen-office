@@ -9,9 +9,7 @@ import {
   useDesktopState,
   useLogout,
   useMe,
-  useOtherAccounts,
 } from '@/lib/api';
-import { useAccountSwitch } from './useAccountSwitch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { type MenuAction } from '@/components/action-menu';
 
@@ -36,17 +34,7 @@ export function useSignOut() {
   const cloudAccount = cloud.data?.account ?? null;
   const cloudSignOut = useCloudSignOut();
   const [confirmCloudSignOut, setConfirmCloudSignOut] = useState(false);
-  // More accounts on this browser – and in the desktop app's server pages, as in Figma (not on
-  // this computer's own pages: they are the app's one account).
-  const accountsShown = Boolean(me?.user) && !desktop;
   const desktopState = useDesktopState();
-  /** The app's account, when the pages are on another one (its workspaces are this computer's). */
-  const offlineAccount =
-    bridge && desktopState?.account && desktopState.account.email !== me?.user?.email
-      ? desktopState.account
-      : null;
-  const others = useOtherAccounts(accountsShown).data ?? [];
-  const accounts = useAccountSwitch();
 
   const leave = () =>
     logout.mutate(undefined, {
@@ -56,7 +44,7 @@ export function useSignOut() {
     if (logout.isPending) return;
     leave();
   };
-  /** Every account here – „Abmelden“, or „Von allen Konten abmelden“ beside others. `asking`: just before the bridge's question opens. */
+  /** „Abmelden“ – in the desktop app's server pages after its question. `asking`: just before it opens. */
   const signOutAll = (asking?: () => void) => {
     if (!bridge) return signOutHere();
     asking?.();
@@ -64,9 +52,6 @@ export function useSignOut() {
     setConfirmBridgeSignOut(true);
   };
   const askCloudSignOut = () => setConfirmCloudSignOut(true);
-  /** Only this account (others are signed in here): the next one takes over. */
-  const signsOutOne = others.length > 0 && (!bridge || offlineAccount !== null);
-  const allLabel = others.length > 0 ? 'Von allen Konten abmelden' : 'Abmelden';
 
   const actions: MenuAction[] = !me?.user
     ? []
@@ -74,20 +59,7 @@ export function useSignOut() {
       ? cloudAccount
         ? [{ key: 'sign-out', label: 'Abmelden', icon: 'logout', onSelect: askCloudSignOut }]
         : []
-      : [
-          ...(signsOutOne
-            ? [
-                {
-                  key: 'sign-out-one',
-                  label: 'Abmelden',
-                  icon: 'logout',
-                  disabled: accounts.busy,
-                  onSelect: accounts.signOut,
-                } satisfies MenuAction,
-              ]
-            : []),
-          { key: 'sign-out', label: allLabel, icon: 'logout', onSelect: () => signOutAll() },
-        ];
+      : [{ key: 'sign-out', label: 'Abmelden', icon: 'logout', onSelect: () => signOutAll() }];
 
   const dialog: ReactNode = (
     <>
@@ -112,10 +84,8 @@ export function useSignOut() {
       )}
       {confirmBridgeSignOut && bridge && (
         <ConfirmDialog
-          title={others.length > 0 ? 'Von allen Konten abmelden?' : 'Abmelden?'}
-          description={`${
-            others.length > 0 ? 'Alle Konten in dieser App werden abgemeldet. ' : ''
-          }Die Workspaces ${
+          title="Abmelden?"
+          description={`Die Workspaces ${
             desktopState?.account?.email ? `von ${desktopState.account.email}` : 'des Kontos'
           } verschwinden von diesem Computer und bleiben auf ${window.location.host}. Was hier erstellt wurde, bleibt hier.`}
           confirmLabel="Abmelden"
@@ -152,20 +122,12 @@ export function useSignOut() {
     bridge,
     cloud,
     cloudAccount,
-    others,
-    accounts,
-    desktopState,
-    offlineAccount,
-    signsOutOne,
-    allLabel,
     signOutAll,
     askCloudSignOut,
     /** Signing out. */
     busy: logout.isPending,
     logoutFailed: logout.isError,
     /** Signing out failed where no question stands to say it. */
-    failed: logout.isError
-      ? 'Abmelden hat nicht geklappt. Bitte erneut versuchen.'
-      : (accounts.error ?? null),
+    failed: logout.isError ? 'Abmelden hat nicht geklappt. Bitte erneut versuchen.' : null,
   };
 }

@@ -16,17 +16,11 @@ import {
 import { AgentAvatarsSection } from './components/AgentAvatarsSection';
 import { CloudUsage } from './components/CloudUsage';
 import { MembersSection } from './components/MembersSection';
-import { SsoSection } from './components/SsoSection';
 import { UsageSection } from './components/UsageSection';
-import {
-  DeleteSection,
-  DomainSection,
-  GeneralSection,
-  LeaveSection,
-} from './components/WorkspaceSections';
+import { GeneralSection } from './components/WorkspaceSections';
 import { Part } from './components/SettingsPart';
 import { WorkspaceMark } from './components/WorkspaceMark';
-import { canDeleteWorkspace, canManageIntegrations } from './lib/roles';
+import { canManageIntegrations } from './lib/roles';
 import { useWorkspace } from './hooks/useWorkspace';
 import { showToast } from '@/components/ui/sonner';
 
@@ -36,18 +30,14 @@ const SECTIONS = {
   general: { id: 'allgemein', title: 'Allgemein', icon: 'settings' },
   files: { id: 'dateien', title: 'Dateien', icon: 'folder' },
   agents: { id: 'agenten', title: 'Agenten', icon: 'autoAwesome' },
-  domain: { id: 'domain', title: 'Beitritt per Domain', icon: 'link' },
-  sso: { id: 'firmen-login', title: 'Firmen-Login', icon: 'key' },
   members: { id: 'mitglieder', title: 'Mitglieder', icon: 'manageAccounts' },
-  leave: { id: 'verlassen', title: 'Verlassen', icon: 'logout' },
-  delete: { id: 'loeschen', title: 'Löschen', icon: 'delete' },
 } as const satisfies Record<string, { id: string; title: string; icon: IconName }>;
 type SectionKey = keyof typeof SECTIONS;
 /**
- * On eigen-platform the cell gives what these are about – its usage, accounts and logins from its
- * people, keys in its console – and its one workspace's members are its people: none of them here.
+ * On eigen-platform the cell gives what these are about – its usage, keys in its console – and its
+ * one workspace's members are its people: none of them here.
  */
-const NOT_ON_PLATFORM: readonly SectionKey[] = ['usage', 'domain', 'sso'];
+const NOT_ON_PLATFORM: readonly SectionKey[] = ['usage', 'members'];
 /**
  * The page's tabs, by what they are about – never by app, since what the AI, speech and pictures
  * run on serves every app: the workspace itself, then the three parts of its integrations
@@ -73,28 +63,19 @@ const titleOf = (tab: SettingsTab) =>
   tab === 'workspace' ? 'Einstellungen' : INTEGRATION_GROUPS[tab].label;
 
 /**
- * `/w/:workspaceId/einstellungen` – usage (BER-151), name, joining by domain (BER-148),
- * company login (BER-162), members, invitations, leave and delete (BER-129). `#einladen` scrolls to the members card with the invite row.
+ * `/w/:workspaceId/einstellungen` – usage (BER-151), name and logo, members and their roles. Who
+ * belongs and who is admin is the company login's to say – nobody invites, leaves or deletes the
+ * workspace here. `#<section>` scrolls to that section.
  * Cloud's files stand among them, marked as Cloud's. Admins get the integrations beside it, a
  * tab per subject – „KI“ (`/einstellungen/integrationen`), „Sprache“, „Bilder“: the services the workspace works with, within what the instance
  * allows.
  */
 export function Component() {
   const workspace = useWorkspace();
-  const { user, domainJoin, companyWorkspace, platform } = useAccount();
-  // The company workspace's members are the login provider's to decide: nobody leaves or deletes it.
-  const company = companyWorkspace === workspace.id;
+  const { user, platform } = useAccount();
   // What this page shows, in order – the side nav lists the same.
-  const shown = (Object.keys(SECTIONS) as SectionKey[]).filter((key) =>
-    platform && NOT_ON_PLATFORM.includes(key)
-      ? false
-      : key === 'members'
-        ? !(platform && company)
-        : key === 'leave'
-          ? !company
-          : key === 'delete'
-            ? canDeleteWorkspace(workspace.role) && !company
-            : true,
+  const shown = (Object.keys(SECTIONS) as SectionKey[]).filter(
+    (key) => !(platform && NOT_ON_PLATFORM.includes(key)),
   );
   const show = (key: SectionKey) => shown.includes(key);
   const { hash } = useLocation();
@@ -107,7 +88,7 @@ export function Component() {
   // The same query the panel reads: whether its call notes are there to list.
   const loaded = useIntegrations(workspace.id, integrations && tab !== 'workspace');
 
-  // `#einladen` from the share dialog: React Router doesn't scroll to anchors by itself.
+  // `#dateien` and the like: React Router doesn't scroll to anchors by itself.
   useEffect(() => {
     if (!hash) return;
     try {
@@ -174,34 +155,9 @@ export function Component() {
           <Part section={SECTIONS.agents}>
             <AgentAvatarsSection workspace={workspace} onNotify={showToast} />
           </Part>
-          {show('domain') && (
-            <Part section={SECTIONS.domain}>
-              <DomainSection
-                workspace={workspace}
-                email={user.email}
-                enabled={domainJoin}
-                onNotify={showToast}
-              />
-            </Part>
-          )}
-          {show('sso') && (
-            <Part section={SECTIONS.sso}>
-              <SsoSection workspace={workspace} enabled={domainJoin} onNotify={showToast} />
-            </Part>
-          )}
           {show('members') && (
             <Part section={SECTIONS.members}>
               <MembersSection workspace={workspace} userId={user.id} onNotify={showToast} />
-            </Part>
-          )}
-          {show('leave') && (
-            <Part section={SECTIONS.leave}>
-              <LeaveSection workspace={workspace} userId={user.id} />
-            </Part>
-          )}
-          {show('delete') && (
-            <Part section={SECTIONS.delete}>
-              <DeleteSection workspace={workspace} />
             </Part>
           )}
         </>

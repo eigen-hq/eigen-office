@@ -9,7 +9,7 @@ import { FieldError } from '@/components/ui/field';
 /**
  * The workspace menu's other workspaces (`WorkspaceMenu`): each another Eigen Office, by its
  * address – a click goes there (`useInstallations`). „Workspace beitreten …“ is typed into where it
- * stood: an address or an invitation link, and one is there; „Entfernen“ takes one off the list
+ * stood: an address or a link to it, and one is there; „Entfernen“ takes one off the list
  * (the installation stays).
  */
 export function InstallationRows({
@@ -79,7 +79,7 @@ export function InstallationRows({
       {typing ? (
         <form onSubmit={submit} className="flex items-start gap-2 px-1 py-1">
           <TextField
-            aria-label="Adresse oder Einladungslink"
+            aria-label="Adresse"
             value={typed}
             onChange={(text) => {
               setTyped(text);
@@ -89,7 +89,7 @@ export function InstallationRows({
             className="min-w-0 flex-1"
           >
             <Input
-              placeholder="office.firma.de oder Einladungslink"
+              placeholder="office.firma.de"
               inputMode="url"
               autoComplete="url"
               autoFocus

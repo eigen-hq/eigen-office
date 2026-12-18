@@ -1,7 +1,7 @@
 import { useMe } from '@/lib/api';
 
 /**
- * The signed-in account, its workspaces and pending invitations. Only below `AccountGate`,
+ * The signed-in account and its workspaces. Only below `AccountGate`,
  * which renders its children once `/me` returned an account.
  */
 export function useAccount() {
@@ -11,15 +11,6 @@ export function useAccount() {
     viewer: data.viewer,
     user: data.user,
     workspaces: data.workspaces ?? [],
-    pendingInvites: data.pendingInvites ?? [],
-    /** The company workspace of the viewer's e-mail domain, not joined yet (BER-148). */
-    domainWorkspace: data.domainWorkspace ?? null,
-    /** Two self-founded workspaces per account (BER-130); older servers send no limits. */
-    canCreateWorkspace: data.limits?.canCreateWorkspace ?? true,
-    /** Workspaces can be opened to a company domain (`SIGNUP` is not `invite`, BER-148). */
-    domainJoin: data.limits?.domainJoin ?? false,
-    /** The company workspace whose members the login provider decides (`OIDC_MANAGED`). */
-    companyWorkspace: data.limits?.companyWorkspace ?? null,
     /** Run by eigen-platform: no instance setup, legal texts or workspaces beyond the company's. */
     platform: data.limits?.platform ?? false,
     /** The release the server runs; `null` from a checkout or an older server. */

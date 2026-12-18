@@ -18,28 +18,19 @@ const place = (workspaceId: string) => `/w/${workspaceId}/${inSender() ? SENDER_
 
 /** Typed URL builders – the only place that knows the URL structure. */
 export const routes = {
-  /** `/`: Cloud of the workspace last open (onboarding without one). */
+  /** `/`: Cloud of the workspace last open. */
   home: () => '/',
   workspace: (workspaceId: string) => `/w/${workspaceId}`,
   workspaceSettings: (workspaceId: string) => `/w/${workspaceId}/einstellungen`,
   /** The settings' second tab, „Integrationen“: the workspace's AI – keys, model, its name (admins). */
   workspaceIntegrations: (workspaceId: string) => `/w/${workspaceId}/einstellungen/integrationen`,
-  /** The invitations on the settings page (BER-130). */
-  workspaceInvites: (workspaceId: string) => `/w/${workspaceId}/einstellungen#einladen`,
-  /** Workspace invitation link (BER-129). */
-  join: (token: string) => `/join/${token}`,
   login: (returnTo?: string | null) => loginPath(returnTo),
-  /** The login page while signed in: one more account on this browser, to switch between. */
-  addAccount: (returnTo?: string) =>
-    `/login?add=1${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ''}`,
-  /** "Konto & Anmeldung": connected logins and passkeys. */
+  /** "Konto & Anmeldung": who one is, how one signs in, linked accounts, KI-Apps, one's data. */
   account: () => '/konto',
   /** "Einstellungen": your colour and the like – kept apart from the account. */
   preferences: () => '/einstellungen',
   /** Ask for a copy or deletion of one's data without login (BER-146). */
   dataRequestForm: () => '/datenanfrage',
-  /** Same page as the login – the first login creates the account (BER-130). */
-  register: () => '/registrieren',
   /** Cloud – the workspace's files; its start is „Aktuell“. */
   cloud: place,
   /** Cloud itself, from wherever one is (the app menu, „In Cloud öffnen“). */

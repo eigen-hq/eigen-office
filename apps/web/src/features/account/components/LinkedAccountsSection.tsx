@@ -1,13 +1,11 @@
-import { Fragment, useState } from 'react';
+import { Fragment } from 'react';
 import { useNavigate } from 'react-router';
-import type { LinkedMailAccount, LoginIdentity, MailSignIn } from '@slider/shared';
-import { providerLoginUrl } from '@/features/auth';
-import { useAuthProviders, useIdentities, useLinkedMailAccounts } from '@/lib/api';
+import type { LinkedMailAccount, MailSignIn } from '@slider/shared';
+import { useLinkedMailAccounts } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
-import { UnlinkDialog } from './AccountSections';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { IconTile } from '@/components/icon-tile';
 import { Badge } from '@/components/ui/badge';
@@ -25,16 +23,15 @@ import {
 
 /**
  * „Verknüpfte Konten“ on `/konto`: each address at Microsoft, Google or a mail server once, with
- * what it is linked for here – „Anmeldung“, „Post“, „Kalender“ (in which workspace, where there
- * are several). Each use is added and removed where it lives: the sign-in here, the mailbox in
- * Post › Postfächer, the calendars in Kalender › Konten – the menu leads there.
+ * what it is linked for here – „Post“, „Kalender“ (in which workspace, where there are several).
+ * Each use is added and removed where it lives: the mailbox in Post › Postfächer, the calendars in
+ * Kalender › Konten – the menu leads there.
  */
 
 interface Linked {
   key: string;
   address: string;
   signIn: MailSignIn;
-  identity: LoginIdentity | null;
   mailboxes: LinkedMailAccount[];
 }
 
@@ -45,31 +42,26 @@ const SIGN_IN_LABELS: Record<MailSignIn, string> = {
   cell: 'Firma',
 };
 
-/** Logins and mail accounts of one address at one provider, together. */
+/** Mail accounts of one address at one provider, together. */
 function useLinked(): Linked[] | null {
-  const identities = useIdentities().data;
   const mailboxes = useLinkedMailAccounts().data;
-  if (!identities || !mailboxes) return null;
+  if (!mailboxes) return null;
   const rows = new Map<string, Linked>();
   const rowOf = (signIn: MailSignIn, address: string) => {
     const key = `${signIn}:${address.toLowerCase()}`;
-    const row = rows.get(key) ?? { key, address, signIn, identity: null, mailboxes: [] };
+    const row = rows.get(key) ?? { key, address, signIn, mailboxes: [] };
     rows.set(key, row);
     return row;
   };
-  for (const identity of identities)
-    if ((identity.provider === 'microsoft' || identity.provider === 'google') && identity.email)
-      rowOf(identity.provider, identity.email).identity = identity;
   for (const mailbox of mailboxes) rowOf(mailbox.signIn, mailbox.address).mailboxes.push(mailbox);
   return [...rows.values()];
 }
 
-/** „Anmeldung | Post | Kalender“ – each in its workspace where one has several. */
+/** „Post | Kalender“ – each in its workspace where one has several. */
 function usesLine(row: Linked, severalWorkspaces: boolean) {
   const where = (mailbox: LinkedMailAccount) =>
     severalWorkspaces ? ` (${mailbox.workspaceName})` : '';
   return [
-    row.identity ? 'Anmeldung' : null,
     ...row.mailboxes.filter((one) => one.mail).map((one) => `Post${where(one)}`),
     ...row.mailboxes.filter((one) => one.calendars).map((one) => `Kalender${where(one)}`),
   ]
@@ -80,17 +72,10 @@ function usesLine(row: Linked, severalWorkspaces: boolean) {
 export function LinkedAccountsSection() {
   const navigate = useNavigate();
   const linked = useLinked();
-  const identities = useIdentities().data ?? [];
-  const loginProviders = useAuthProviders().data?.providers ?? [];
-  const [unlinking, setUnlinking] = useState<LoginIdentity | null>(null);
-  // Nothing at a mail provider: the logins above say it all.
-  if (!linked || !linked.some((row) => row.mailboxes.length > 0)) return null;
+  if (!linked || linked.length === 0) return null;
   const severalWorkspaces =
     new Set(linked.flatMap((row) => row.mailboxes.map((one) => one.workspaceId))).size > 1;
-  // Never the last login: a passkey alone doesn't count (the server checks the same).
-  const canUnlink = identities.length > 1;
   const actionsFor = (row: Linked): MenuAction[] => {
-    const loginUrl = loginProviders.find((one) => one.id === row.signIn)?.loginUrl;
     const where = (mailbox: LinkedMailAccount) =>
       severalWorkspaces ? ` (${mailbox.workspaceName})` : '';
     return [
@@ -106,29 +91,6 @@ export function LinkedAccountsSection() {
         icon: 'calendar' as const,
         onSelect: () => void navigate(routes.cloudCalendarAccounts(mailbox.workspaceId)),
       })),
-      ...(row.identity
-        ? [
-            {
-              label: 'Anmeldung entfernen',
-              icon: 'delete' as const,
-              tone: 'danger' as const,
-              disabled: !canUnlink,
-              title: canUnlink
-                ? undefined
-                : 'Deine letzte Anmeldung – verbinde vorher eine andere.',
-              onSelect: () => row.identity && setUnlinking(row.identity),
-            },
-          ]
-        : loginUrl
-          ? [
-              {
-                label: 'Als Anmeldung verbinden',
-                icon: 'key' as const,
-                onSelect: () =>
-                  window.location.assign(providerLoginUrl(`${loginUrl}?intent=connect`, '/konto')),
-              },
-            ]
-          : []),
     ];
   };
   return (
@@ -174,7 +136,6 @@ export function LinkedAccountsSection() {
             </Fragment>
           ))}
         </ItemGroup>
-        {unlinking && <UnlinkDialog identity={unlinking} onClose={() => setUnlinking(null)} />}
       </CardContent>
     </Card>
   );

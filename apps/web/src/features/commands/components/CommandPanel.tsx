@@ -444,7 +444,7 @@ function CommandBody({
             leading: <PaletteMark icon="tune" />,
             title: 'Workspace-Einstellungen',
             subtitle: workspace.name,
-            words: 'personen mitglieder einladen',
+            words: 'personen mitglieder',
             run: go(routes.workspaceSettings(workspace.id)),
           },
         ]
@@ -454,7 +454,7 @@ function CommandBody({
       group: 'Gehe zu',
       leading: <PaletteMark icon="person" />,
       title: 'Konto & Anmeldung',
-      words: 'profil passwort',
+      words: 'profil anmeldung',
       run: go(routes.account()),
     },
     {

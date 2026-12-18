@@ -2,17 +2,10 @@ import type {
   AgentAvatarStyle,
   MeResponse,
   Author,
-  CreatedWorkspaceInvite,
-  CreateWorkspaceInviteInput,
-  JoinPreview,
-  JoinResult,
-  UpdateWorkspaceSsoInput,
   Workspace,
-  WorkspaceInvite,
   WorkspaceMember,
   WorkspacePerson,
   WorkspaceRole,
-  WorkspaceSso,
 } from '@slider/shared';
 import { WORKSPACE_PRESENCE_POLL_MS } from '@slider/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,20 +17,6 @@ import { queryKeys, workspaceKeys } from './keys';
 function useReloadMe() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: queryKeys.me });
-}
-
-/** Joining or leaving a workspace changes the workspaces one can see. */
-function useReloadMembership() {
-  const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.me });
-}
-
-export function useCreateWorkspace() {
-  const reloadMe = useReloadMe();
-  return useMutation({
-    mutationFn: (name: string) => api.post<Workspace>('/workspaces', { name }),
-    onSuccess: () => reloadMe(),
-  });
 }
 
 export function useRenameWorkspace(workspaceId: string) {
@@ -108,86 +87,6 @@ export function useWorkspaceLogo(workspaceId: string) {
   });
 }
 
-/**
- * Admins only (BER-148): `true` opens the workspace to the admin's e-mail domain, `false` makes
- * it private. Either answers the question after sign-up.
- */
-export function useSetWorkspaceDomain(workspaceId: string) {
-  const reloadMe = useReloadMe();
-  return useMutation({
-    mutationFn: (enabled: boolean) =>
-      api.put<Workspace>(`/workspaces/${workspaceId}/domain`, { enabled }),
-    onSuccess: () => reloadMe(),
-  });
-}
-
-/** Joins `me.domainWorkspace`, the company workspace of the viewer's domain. */
-export function useJoinByDomain() {
-  const reloadMembership = useReloadMembership();
-  return useMutation({
-    mutationFn: (workspaceId: string) =>
-      api.post<JoinResult>(`/workspaces/${workspaceId}/domain-join`),
-    onSuccess: () => reloadMembership(),
-  });
-}
-
-// ── Company login (BER-162) ─────────────────────────────────────────────────
-
-export const useWorkspaceSso = (workspaceId: string, enabled = true) =>
-  useQuery({
-    queryKey: workspaceKeys.sso(workspaceId),
-    queryFn: () => api.get<WorkspaceSso>(`/workspaces/${workspaceId}/sso`),
-    enabled,
-  });
-
-/** Saves the provider (`verify`: looks for the DNS record instead); answers the new state. */
-export function useSaveWorkspaceSso(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: UpdateWorkspaceSsoInput | 'verify') =>
-      input === 'verify'
-        ? api.post<WorkspaceSso>(`/workspaces/${workspaceId}/sso/verify`)
-        : api.put<WorkspaceSso>(`/workspaces/${workspaceId}/sso`, input),
-    onSuccess: (sso) => queryClient.setQueryData(workspaceKeys.sso(workspaceId), sso),
-  });
-}
-
-/** „Nur Firmen-Login“ on or off – shown at once, back as it was if refused. */
-export function useSetWorkspaceSsoRequired(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const key = workspaceKeys.sso(workspaceId);
-  return useMutation({
-    mutationFn: (required: boolean) =>
-      api.put<WorkspaceSso>(`/workspaces/${workspaceId}/sso/required`, { required }),
-    onMutate: async (required) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const before = queryClient.getQueryData<WorkspaceSso>(key);
-      if (before) queryClient.setQueryData<WorkspaceSso>(key, { ...before, required });
-      return { before };
-    },
-    onError: (_error, _required, context) => {
-      if (context?.before) queryClient.setQueryData(key, context.before);
-    },
-    onSuccess: (sso) => queryClient.setQueryData(key, sso),
-  });
-}
-
-export function useDeleteWorkspaceSso(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.delete(`/workspaces/${workspaceId}/sso`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.sso(workspaceId) }),
-  });
-}
-
-export function useDeleteWorkspace(workspaceId: string) {
-  const reloadMe = useReloadMembership();
-  return useMutation({
-    mutationFn: () => api.delete(`/workspaces/${workspaceId}`),
-    onSuccess: () => reloadMe(),
-  });
-}
-
 // ── Members ─────────────────────────────────────────────────────────────────
 
 export const useMembers = (workspaceId: string) =>
@@ -237,78 +136,5 @@ export function useUpdateMemberRole(workspaceId: string) {
       // The caller's own role may have changed.
       void reloadMe();
     },
-  });
-}
-
-/** Removes a member – or, with the caller's own id, leaves the workspace. */
-export function useRemoveMember(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const reloadMembership = useReloadMembership();
-  return useMutation({
-    /** `successor`: the last owner leaves and hands the workspace to this member. */
-    mutationFn: ({ userId, successor }: { userId: string; successor?: string }) =>
-      api.delete(
-        `/workspaces/${workspaceId}/members/${userId}${successor ? `?successor=${encodeURIComponent(successor)}` : ''}`,
-      ),
-    // Awaited: after leaving, the start page must not pick the workspace just left.
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: workspaceKeys.members(workspaceId) });
-      // `me`: after leaving, the workspace is gone from one's own.
-      return reloadMembership();
-    },
-  });
-}
-
-// ── Invitations ─────────────────────────────────────────────────────────────
-
-export const useWorkspaceInvites = (workspaceId: string, enabled = true) =>
-  useQuery({
-    queryKey: workspaceKeys.invites(workspaceId),
-    queryFn: () => api.get<WorkspaceInvite[]>(`/workspaces/${workspaceId}/invites`),
-    enabled,
-  });
-
-export function useCreateWorkspaceInvite(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: CreateWorkspaceInviteInput) =>
-      api.post<CreatedWorkspaceInvite>(`/workspaces/${workspaceId}/invites`, input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: workspaceKeys.invites(workspaceId) });
-    },
-  });
-}
-
-export function useRevokeWorkspaceInvite(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (inviteId: string) => api.delete(`/workspace-invites/${inviteId}`),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: workspaceKeys.invites(workspaceId) });
-    },
-  });
-}
-
-/** Accepts an e-mail invitation listed in `me.pendingInvites`. */
-export function useAcceptInvite() {
-  const reloadMe = useReloadMembership();
-  return useMutation({
-    mutationFn: (inviteId: string) => api.post<JoinResult>(`/workspace-invites/${inviteId}/accept`),
-    onSuccess: () => reloadMe(),
-  });
-}
-
-export const useJoinPreview = (token: string) =>
-  useQuery({
-    queryKey: workspaceKeys.join(token),
-    queryFn: () => api.get<JoinPreview>(`/join/${encodeURIComponent(token)}`),
-    retry: false,
-  });
-
-export function useJoinWorkspace(token: string) {
-  const reloadMe = useReloadMembership();
-  return useMutation({
-    mutationFn: () => api.post<JoinResult>(`/join/${encodeURIComponent(token)}`),
-    onSuccess: () => reloadMe(),
   });
 }

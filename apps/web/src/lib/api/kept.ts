@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { api } from '../api-client';
 import { readJson, readString, writeJson, writeString } from '../storage';
-import { useOtherAccounts } from './auth';
 import { useMe } from './me';
 
 const keptKeys = { one: (userId: string, key: string) => ['kept', userId, key] as const };
@@ -16,11 +15,10 @@ const goingUp = new Set<string>();
 /**
  * What the account keeps under `key` (`packages/shared/src/kept.ts`) – the same on each of its
  * devices, the phone beside the computer among them. `local`: the name of this browser's copy
- * (per account – several can be signed in here), shown at once while the server is asked and kept
- * in step with it. What the browser kept alone before, under `local` itself, goes up once – only
- * where no other account is signed in here (whose it was is unknown otherwise). A change shows at
- * once and is sent behind it – applied to what the server keeps right then, so a change made on
- * the other device meanwhile (the phone beside the computer) is not overwritten.
+ * (per account), shown at once while the server is asked and kept in step with it. What the
+ * browser kept alone before, under `local` itself, goes up once. A change shows at once and is
+ * sent behind it – applied to what the server keeps right then, so a change made on the other
+ * device meanwhile (the phone beside the computer) is not overwritten.
  */
 export function useKept<T>(
   key: string,
@@ -70,7 +68,6 @@ export function useKept<T>(
   const data = query.data;
   const empty = fetched && (data === null || data === undefined);
   const legacy = empty && readString(local) !== null;
-  const others = useOtherAccounts(legacy);
   useEffect(() => {
     if (!own || !fetched) return;
     if (!empty) {
@@ -78,9 +75,9 @@ export function useKept<T>(
       return;
     }
     // Kept in this browser alone so far, by this account: up it goes, for the other devices.
-    if (!legacy || others.data === undefined) return;
+    if (!legacy) return;
     // Read again now: another use of the same key in this render may have sent it up already.
-    if (others.data.length === 0 && readString(local) !== null && !goingUp.has(local)) {
+    if (readString(local) !== null && !goingUp.has(local)) {
       const before = readJson<T>(local, parse, fallback);
       queryClient.setQueryData(queryKey, before);
       writeJson(own, before);
@@ -97,7 +94,7 @@ export function useKept<T>(
     }
     // Once the server answered (and when what it keeps changes) – not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [own, fetched, data, others.data]);
+  }, [own, fetched, data]);
   // `parse` and `fallback` are the caller's constants.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const value = useMemo(() => read(data), [data]);

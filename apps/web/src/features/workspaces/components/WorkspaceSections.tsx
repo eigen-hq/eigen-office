@@ -1,33 +1,14 @@
-import { useId, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useRef, useState } from 'react';
 import {
-  emailDomain,
-  isCompanyDomain,
   WORKSPACE_LOGO_MAX_BYTES,
   WORKSPACE_LOGO_TYPES,
   workspaceNameSchema,
   type Workspace,
 } from '@slider/shared';
 import { coversFrame, drawCrop, loadPicture, type Crop } from '@/lib/image-crop';
-import { routes } from '@/lib/routes';
-import {
-  useDeleteWorkspace,
-  useMembers,
-  useRemoveMember,
-  useRenameWorkspace,
-  useSetWorkspaceDomain,
-  useWorkspaceLogo,
-} from '@/lib/api';
+import { useRenameWorkspace, useWorkspaceLogo } from '@/lib/api';
 import { CropPanel } from '@/components/crop-panel';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { canRenameWorkspace, isLastAdmin, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
+import { canRenameWorkspace, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
@@ -36,25 +17,10 @@ import { FileTrigger } from '@/components/ui/file-trigger';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  FieldError,
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-} from '@/components/ui/field';
-import { Switch } from '@/components/ui/switch';
+import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Badge } from '@/components/ui/badge';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardAction,
-} from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 export function GeneralSection({
   workspace,
@@ -120,64 +86,6 @@ export function GeneralSection({
           <Badge variant="secondary">{ROLE_LABELS[workspace.role]}</Badge>
           {ROLE_HINTS[workspace.role]}
         </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-/**
- * Company workspace (BER-148): everyone with an address at the admin's domain finds it and
- * joins as member. Admins only; mail provider domains can't be opened, only closed again.
- */
-export function DomainSection({
-  workspace,
-  email,
-  enabled,
-  onNotify,
-}: {
-  workspace: Workspace;
-  email: string;
-  /** Joining by domain is on for the instance (`SIGNUP` is not `invite`). */
-  enabled: boolean;
-  onNotify: ShowToast;
-}) {
-  const switchId = useId();
-  const setDomain = useSetWorkspaceDomain(workspace.id);
-  const own = emailDomain(email);
-  const domain = workspace.joinDomain ?? own;
-  if (!enabled || workspace.role !== 'admin') return null;
-  if (!workspace.joinDomain && !isCompanyDomain(own)) return null;
-
-  return (
-    <Card role="region" aria-label="Beitritt per Domain" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Beitritt per Domain
-        </CardTitle>
-        <CardDescription>
-          Wer sich mit einer Adresse eurer Firma anmeldet, sieht den Workspace und kann ohne
-          Einladung beitreten.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        <Field orientation="horizontal" data-disabled={setDomain.isPending}>
-          <Icon name="personAdd" size={20} className="shrink-0 text-muted-foreground" />
-          <FieldContent>
-            <FieldLabel htmlFor={switchId}>{`Alle mit @${domain} können beitreten`}</FieldLabel>
-            <FieldDescription id={`${switchId}-description`}>
-              Sie treten als Mitglied bei. Rollen änderst du danach unter Mitglieder.
-            </FieldDescription>
-          </FieldContent>
-          <Switch
-            id={switchId}
-            isSelected={workspace.joinDomain !== null}
-            onChange={(enabled) =>
-              setDomain.mutate(enabled, { onError: (error) => onNotify(error.message, 'danger') })
-            }
-            isDisabled={setDomain.isPending}
-            aria-describedby={`${switchId}-description`}
-          />
-        </Field>
       </CardContent>
     </Card>
   );
@@ -334,176 +242,5 @@ function LogoRow({
         </p>
       )}
     </div>
-  );
-}
-
-/**
- * Leaving. The last admin hands the workspace to another member first – picked right in the
- * dialog, they become admin in the same step. Alone in it, only deleting is left.
- */
-export function LeaveSection({ workspace, userId }: { workspace: Workspace; userId: string }) {
-  const [confirming, setConfirming] = useState(false);
-  const leave = useRemoveMember(workspace.id);
-  const members = useMembers(workspace.id);
-  const navigate = useNavigate();
-  const list = members.data ?? [];
-  // Viewers (guests) take the workspace over only when nobody else is left (the API too).
-  const rest = list.filter((member) => member.userId !== userId);
-  const nonViewers = rest.filter((member) => member.role !== 'viewer');
-  const others = nonViewers.length > 0 ? nonViewers : rest;
-  const mustHandOver = isLastAdmin(
-    workspace.role,
-    list.filter((member) => member.role === 'admin').length,
-  );
-  const [picked, setPicked] = useState<string | null>(null);
-  const successor = others.find((member) => member.userId === picked) ?? others[0];
-  // No one to hand over to: really alone.
-  const noSuccessor = mustHandOver && members.isSuccess && others.length === 0;
-  const descriptionId = useId();
-
-  return (
-    <Card role="region" aria-label="Workspace verlassen" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Workspace verlassen
-        </CardTitle>
-        <CardDescription>
-          {/* The id ties the reason to the disabled button. */}
-          <span id={descriptionId}>
-            {noSuccessor
-              ? 'Du bist allein in diesem Workspace. Lade jemanden ein und übergib ihn, oder lösche ihn.'
-              : mustHandOver
-                ? 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Als einziger Admin übergibst du ihn beim Verlassen an ein anderes Mitglied.'
-                : 'Du verlierst den Zugriff auf die Dateien, Bereiche und Chats dieses Workspace. Was du in Bereiche gelegt und geschrieben hast, bleibt hier; deine Postfächer und eigenen To-dos hier gehen.'}
-          </span>
-        </CardDescription>
-        <CardAction>
-          <Button
-            variant="outline"
-            isDisabled={noSuccessor || (mustHandOver && !members.isSuccess)}
-            aria-describedby={noSuccessor ? descriptionId : undefined}
-            onPress={() => setConfirming(true)}
-            size="lg"
-          >
-            <Icon name="logout" data-icon="inline-start" />
-            Verlassen
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        <ConfirmDialog
-          open={confirming}
-          onClose={() => {
-            setConfirming(false);
-            leave.reset();
-          }}
-          title={`„${workspace.name}“ verlassen?`}
-          description={
-            mustHandOver && successor
-              ? `${successor.name} wird Admin. Zurück kommst du nur mit einer neuen Einladung.`
-              : 'Zurück kommst du nur mit einer neuen Einladung.'
-          }
-          confirmLabel={mustHandOver ? 'Übergeben & verlassen' : 'Verlassen'}
-          pending={leave.isPending}
-          // In the dialog: a toast would sit behind its backdrop.
-          error={leave.error?.message}
-          onConfirm={() =>
-            leave.mutate(
-              { userId, successor: mustHandOver ? successor?.userId : undefined },
-              { onSuccess: () => void navigate(routes.home(), { replace: true }) },
-            )
-          }
-        >
-          {mustHandOver && successor && (
-            <Select
-              className="flex w-full flex-col gap-2"
-              value={successor.userId}
-              onChange={(key) => setPicked(String(key))}
-            >
-              <Label>Neuer Admin</Label>
-              <SelectTrigger size="lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {others.map((member) => (
-                    <SelectItem key={member.userId} id={member.userId}>
-                      {`${member.name} | ${ROLE_LABELS[member.role]}`}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          )}
-        </ConfirmDialog>
-      </CardContent>
-    </Card>
-  );
-}
-
-/** Deleting, admins only. */
-export function DeleteSection({ workspace }: { workspace: Workspace }) {
-  const [confirming, setConfirming] = useState(false);
-  const [typed, setTyped] = useState('');
-  const remove = useDeleteWorkspace(workspace.id);
-  const navigate = useNavigate();
-  const close = () => {
-    setConfirming(false);
-    setTyped('');
-    remove.reset();
-  };
-
-  return (
-    <Card role="region" aria-label="Workspace löschen" className="scroll-mt-4">
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          Workspace löschen
-        </CardTitle>
-        <CardDescription>
-          Löscht den Workspace mit allen Dateien, Bereichen, Chats, Aufnahmen und Einladungen. Das
-          lässt sich nicht rückgängig machen.
-        </CardDescription>
-        <CardAction>
-          <Button variant="destructive" onPress={() => setConfirming(true)} size="lg">
-            <Icon name="delete" data-icon="inline-start" />
-            Löschen
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        <ConfirmDialog
-          open={confirming}
-          onClose={close}
-          title={`„${workspace.name}“ endgültig löschen?`}
-          description={
-            <>
-              Alle Dateien, Chats und Mitgliedschaften gehen verloren. Tippe zur Bestätigung den
-              Namen des Workspace ein.
-            </>
-          }
-          confirmLabel="Endgültig löschen"
-          confirmIcon="delete"
-          confirmDisabled={typed.trim() !== workspace.name}
-          pending={remove.isPending}
-          // In the dialog: a toast would sit behind its backdrop.
-          error={remove.error?.message}
-          onConfirm={() =>
-            remove.mutate(undefined, {
-              onSuccess: () => void navigate(routes.home(), { replace: true }),
-            })
-          }
-        >
-          {confirming && (
-            <Input
-              aria-label="Name des Workspace"
-              placeholder={workspace.name}
-              value={typed}
-              autoFocus
-              onChange={(event) => setTyped(event.target.value)}
-            />
-          )}
-        </ConfirmDialog>
-      </CardContent>
-    </Card>
   );
 }

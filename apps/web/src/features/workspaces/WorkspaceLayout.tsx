@@ -1,23 +1,20 @@
 import { useEffect, type CSSProperties } from 'react';
-import { Outlet, useParams } from 'react-router';
+import { Navigate, Outlet, useParams } from 'react-router';
 import { useAccount } from '@/features/auth';
 import { AppHeader } from '@/shell/AppHeader';
 import { useHeadInBar } from '@/shell/SideBarHead';
-import { AudienceDialog } from './components/AudienceDialog';
 import { BlockedWorkspace } from './components/BlockedWorkspace';
-import { ForeignWorkspace } from './components/ForeignWorkspace';
+import { routes } from '@/lib/routes';
 import { rememberWorkspace } from './lib/last-workspace';
 
 /**
- * `/w/:workspaceId/*`: remembers the workspace for `/`. Workspaces the account doesn't (or no
- * longer) belong to – just left, deleted, or a foreign link – go to `/`, which opens another one;
- * one of another account signed in here offers the switch (`ForeignWorkspace`).
- * A workspace founded at sign-up asks its admin once whether it is private or the company's.
- * Blocked by the instance admin (BER-167): only that, and leaving.
+ * `/w/:workspaceId/*`: remembers the workspace for `/`. Workspaces the account doesn't belong
+ * to – a foreign or old link – go to `/`, which opens its own.
+ * Blocked by the instance admin (BER-167): only that.
  */
 export function Component() {
   const { workspaceId = '' } = useParams();
-  const { workspaces, user, domainJoin } = useAccount();
+  const { workspaces } = useAccount();
   const workspace = workspaces.find((candidate) => candidate.id === workspaceId);
   // Cloud and Sender, wide: no header – its things stand in their side bar (`SideBarHead`).
   const headInBar = useHeadInBar();
@@ -26,8 +23,8 @@ export function Component() {
     if (workspace) rememberWorkspace(workspace.id);
   }, [workspace]);
 
-  if (!workspace) return <ForeignWorkspace workspaceId={workspaceId} />;
-  if (workspace.blocked) return <BlockedWorkspace workspace={workspace} userId={user.id} />;
+  if (!workspace) return <Navigate to={routes.home()} replace />;
+  if (workspace.blocked) return <BlockedWorkspace workspace={workspace} />;
   // A fresh page per workspace: /w/A → /w/B matches the same route, and without the key its
   // pages keep A's state (running bulk re-render, search, tab) – see WorkspaceLayout.test.tsx.
   // The header is the layout's, not each page's: switching views (Projekte ⇄ Bibliothek, a master)
@@ -46,10 +43,6 @@ export function Component() {
       <div className="dot-grid flex flex-1 flex-col [--dot-fade-b:96px] [--dot-fade-r:96px] [--dot-fade-t:80px] [--dot-gap-t:16px] *:flex-1">
         <Outlet key={workspace.id} />
       </div>
-      {/* Founded at sign-up: private or the company's? (BER-148) */}
-      {domainJoin && workspace.audiencePending && workspace.role === 'admin' && (
-        <AudienceDialog key={workspace.id} workspace={workspace} email={user.email} />
-      )}
     </div>
   );
 }

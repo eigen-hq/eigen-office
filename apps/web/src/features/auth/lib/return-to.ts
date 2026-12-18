@@ -6,45 +6,24 @@ export { loginPath, providerLoginUrl, safeReturnTo } from '@/lib/return-to';
 export const isLoginError = (value: string | null): value is LoginError =>
   value !== null && (LOGIN_ERRORS as readonly string[]).includes(value);
 
-/** Friendly explanations for `/login?error=<code>`. */
-const LOGIN_ERROR_COPY: Record<LoginError, { title: string; message: string }> = {
-  signup_closed: {
-    title: 'Kein Konto gefunden',
-    message:
-      'Für diese Adresse gibt es noch kein Konto, und auf diesem Server entstehen neue Konten nur über eine Einladung oder mit einer freigegebenen Firmenadresse. Bitte jemanden aus deinem Team, dich in euren Workspace einzuladen.',
-  },
-  account_exists: {
-    title: 'Konto meldet sich anders an',
-    message:
-      'Zu dieser E-Mail-Adresse gibt es schon ein Konto, das eine andere Anmeldung nutzt. Melde dich so an wie beim ersten Mal. Unter „Konto & Anmeldung“ kannst du danach weitere Wege verbinden.',
-  },
+/**
+ * Friendly explanations for `/login?error=<code>` – the platform's login is the only way in, so
+ * only what it can answer; any other code reads as „failed“.
+ */
+const LOGIN_ERROR_COPY: Partial<Record<LoginError, { title: string; message: string }>> = {
   no_email: {
     title: 'Keine E-Mail-Adresse erhalten',
     message:
-      'Dein Anmeldedienst hat uns keine E-Mail-Adresse geschickt. Ohne sie können wir dich nicht anmelden – frag deinen Admin.',
+      'Eure Firmen-Anmeldung hat uns keine E-Mail-Adresse geschickt. Ohne sie können wir dich nicht anmelden – frag euren Admin.',
   },
   email_unverified: {
     title: 'E-Mail-Adresse nicht bestätigt',
     message:
-      'Dein Anmeldedienst meldet die E-Mail-Adresse als nicht bestätigt. Bestätige sie dort und versuche es erneut.',
-  },
-  admin_consent: {
-    title: 'Freigabe durch Admin nötig',
-    message: `Deine Organisation erlaubt die Anmeldung bei ${PRODUCT_NAME} noch nicht. Ein Microsoft-365-Admin muss die App einmal freigeben.`,
+      'Eure Firmen-Anmeldung meldet die E-Mail-Adresse als nicht bestätigt. Bestätige sie dort und versuche es erneut.',
   },
   denied: {
     title: 'Anmeldung abgebrochen',
     message: 'Die Anmeldung wurde abgebrochen oder nicht erlaubt. Versuche es erneut.',
-  },
-  sso_unavailable: {
-    title: 'Firmen-Login nicht verfügbar',
-    message:
-      'Der Firmen-Login dieses Workspace ist gerade nicht eingerichtet. Melde dich anders an oder frag die Admins deines Workspace.',
-  },
-  sso_domain: {
-    title: 'Adresse passt nicht',
-    message:
-      'Über diesen Firmen-Login kommen nur Adressen der Firmen-Domain des Workspace. Melde dich mit deiner Firmen-Adresse an.',
   },
   rate_limited: {
     title: 'Zu viele Anmeldeversuche',
@@ -52,20 +31,16 @@ const LOGIN_ERROR_COPY: Record<LoginError, { title: string; message: string }> =
   },
   account_blocked: {
     title: 'Konto gesperrt',
-    message: `Dieses Konto wurde von der Person gesperrt, die ${PRODUCT_NAME} hier betreibt. Wende dich an sie, wenn du glaubst, dass das ein Irrtum ist.`,
-  },
-  sso_required: {
-    title: 'Nur Firmen-Login',
-    message:
-      'Für Adressen eurer Firma gilt nur der Firmen-Login. Melde dich mit „Mit Firmen-Login anmelden“ an.',
-  },
-  failed: {
-    title: 'Anmeldung fehlgeschlagen',
-    message: 'Bei der Anmeldung ist etwas schiefgelaufen. Bitte versuche es erneut.',
+    message: `Dieses Konto ist für ${PRODUCT_NAME} gesperrt. Wende dich an euren Admin, wenn du glaubst, dass das ein Irrtum ist.`,
   },
 };
 
-export const loginErrorCopy = (code: LoginError) => LOGIN_ERROR_COPY[code];
+const FAILED = {
+  title: 'Anmeldung fehlgeschlagen',
+  message: 'Bei der Anmeldung ist etwas schiefgelaufen. Bitte versuche es erneut.',
+};
+
+export const loginErrorCopy = (code: LoginError) => LOGIN_ERROR_COPY[code] ?? FAILED;
 
 /** Under the login card: how an account comes about with this instance's `SIGNUP` (BER-130). */
 export function signupHintCopy(signup: SignupMode): string {

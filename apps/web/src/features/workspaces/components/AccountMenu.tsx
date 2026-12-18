@@ -1,24 +1,15 @@
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import type { CloudSync } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { takeAccountNotice } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { NOTIFY_ABOUT, askToNotify, useNotifyPrefs } from '@/lib/notify-prefs';
-import { dismissPasskeyHint, passkeyHintDismissed, passkeysSupported } from '@/lib/passkeys';
-import {
-  useAuthProviders,
-  useMe,
-  useSignOutOtherAccount,
-  usePasskeys,
-  useStartCloudSignIn,
-} from '@/lib/api';
+import { useMe, useStartCloudSignIn } from '@/lib/api';
 import { type ThemePreference, useThemePreference } from '@/lib/theme';
 import { type Segment, SegmentedControl } from '@/components/segmented-control';
 import { SidePanel, SidePanelHeader } from '@/components/side-panel';
 import { Icon } from '@/components/icon';
-import { PasskeyMark } from '@/components/brand/passkey-mark';
-import { MAX_OTHER_ACCOUNTS } from '../hooks/useAccountSwitch';
 import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { atLeast } from '../lib/roles';
@@ -41,11 +32,10 @@ const THEMES: readonly Segment<ThemePreference>[] = [
 ];
 
 /**
- * Header avatar with the account menu: who is signed in, the other accounts of this browser,
- * "Konto & Anmeldung", "Papierkorb" (Cloud's, of the workspace one is in – for who has files of
+ * Header avatar with the account menu: who is signed in, "Konto & Anmeldung", "Papierkorb" (Cloud's, of the workspace one is in – for who has files of
  * their own), "Einstellungen" (its own page, kept apart from the account) – the other Eigen Offices
  * are the header's workspace menu (`WorkspaceMenu`) –, at the foot the theme and sign out – and
- * once, until dismissed, a nudge to add a passkey. Nothing more for Cloud's first release: no
+ * once, until dismissed, a nudge to turn on notifications. Nothing more for Cloud's first release: no
  * „Nutzung“, „Verbindungen“, „Dashboard“ or workspace settings here (the user, 2026-12-16). Signing out waits a moment for edits still on their
  * way; any left unsent would go with it, so it asks first. Logins and connections live on "Konto & Anmeldung".
  * It opens as the side panel at the right (`SidePanel`, a bottom sheet on phones), signing out at
@@ -58,18 +48,11 @@ export function AccountMenu({
   row?: 'folded' | null;
 } = {}) {
   const { data: me } = useMe();
-  const managed = useAuthProviders().data?.managed ?? false;
   const {
     dialog: signOutDialog,
     desktop,
-    bridge,
     cloud,
     cloudAccount,
-    others,
-    accounts,
-    desktopState,
-    signsOutOne,
-    allLabel,
     signOutAll,
     askCloudSignOut,
     busy: signingOut,
@@ -77,20 +60,12 @@ export function AccountMenu({
   } = useSignOut();
   const startCloud = useStartCloudSignIn();
   const navigate = useNavigate();
-  const [hintWanted, setHintWanted] = useState(
-    () => passkeysSupported() && !passkeyHintDismissed(),
-  );
-  // No passkeys where the login provider runs the accounts: its login is the only way in.
-  const passkeys = usePasskeys(Boolean(me?.user) && hintWanted && !managed);
   const [theme, setTheme] = useThemePreference();
   const notify = useNotifyPrefs();
   const workspace = useActiveWorkspace();
   // As Cloud gives own files (and so something to delete): members and admins.
   const trash =
     workspace && !workspace.blocked && atLeast(workspace.role, 'member') ? workspace : null;
-  // More accounts on this browser – and in the desktop app's server pages (`useSignOut`).
-  const accountsShown = Boolean(me?.user) && !desktop;
-  const signOutOther = useSignOutOtherAccount();
   // On another account than this browser was on before: said once, whoever changed it.
   const {
     open,
@@ -120,17 +95,8 @@ export function AccountMenu({
   if (!me) return null;
   const user = me.user;
   if (!user) return <UserAvatar author={me.viewer.author} size={32} ring />;
-  const passkeyHint = !desktop && !managed && hintWanted && passkeys.data?.length === 0;
   // Notifications not asked for yet in this browser – until „Später“ (✕) or an answer.
   const notifyHint = notify.state === 'ask' && !notify.later;
-  const hints = passkeyHint || notifyHint;
-  // Cloud's app (`window.cloudDesktop`) is one account's, as its place in the Finder: no second one
-  // there. Nor where the login provider runs the accounts: its login would only bring back the one
-  // signed in there.
-  const addable = !((bridge && !bridge.addAccount) || window.cloudDesktop || managed);
-  const accountError = accounts.error ?? signOutOther.error?.message;
-  // The other accounts' group – only with something in it (a managed login has none to add).
-  const accountsList = accountsShown && (others.length > 0 || addable || Boolean(accountError));
 
   return (
     <div ref={wrapperRef} className="flex">
@@ -183,21 +149,6 @@ export function AccountMenu({
                 </div>
               </SidePanelHeader>
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
-                {passkeyHint && (
-                  <AccountHint
-                    mark={<PasskeyMark size={18} />}
-                    title="Schneller anmelden"
-                    detail="Passkey hinzufügen"
-                    onPick={() => {
-                      close();
-                      void navigate(routes.account());
-                    }}
-                    onDismiss={() => {
-                      dismissPasskeyHint();
-                      setHintWanted(false);
-                    }}
-                  />
-                )}
                 {notifyHint && (
                   // Allowed at a click only – the browser asks; once answered the card goes.
                   <AccountHint
@@ -209,77 +160,8 @@ export function AccountMenu({
                     onDismiss={() => notify.setLater(true)}
                   />
                 )}
-                {accountsList && (
-                  <>
-                    {hints && <Separator className="-mx-1 my-1" />}
-                    {others.map((other) => (
-                      // As a workspace's row: its own button over the right edge – here „Abmelden“.
-                      <div key={other.user.id} className="group relative">
-                        <Button
-                          variant="ghost"
-                          size="default"
-                          title={`Zu ${other.user.name} wechseln`}
-                          isDisabled={accounts.busy}
-                          onPress={() => accounts.switchTo(other.user.id)}
-                          className="w-full justify-start font-normal h-auto py-1.5 disabled:opacity-100 pr-10"
-                        >
-                          <UserAvatar
-                            author={{ ...other.user, type: 'owner' }}
-                            size={20}
-                            nativeTitle={false}
-                          />
-                          <span className="flex min-w-0 flex-1 items-center gap-2">
-                            <span className="flex min-w-0 flex-col">
-                              <span className="truncate">{other.user.name}</span>
-                              <span className="truncate text-xs text-fg-subtle">
-                                {other.user.email}
-                              </span>
-                            </span>
-                          </span>
-                        </Button>
-                        {/* Not the desktop app's own account: that goes with its copies („Von allen
-                        Konten abmelden“). */}
-                        {other.user.email !== desktopState?.account?.email && (
-                          <Button
-                            aria-label={`${other.user.email} abmelden`}
-                            variant="ghost"
-                            size="icon-sm"
-                            isDisabled={signOutOther.isPending}
-                            onPress={() => signOutOther.mutate(other.user.id)}
-                            title={`${other.user.email} abmelden`}
-                            className="absolute inset-y-0 right-1 my-auto"
-                          >
-                            <Icon name="logout" />
-                          </Button>
-                        )}
-                      </div>
-                    ))}
-                    {!addable ? null : others.length < MAX_OTHER_ACCOUNTS ? (
-                      <DropdownMenuInline
-                        aria-label="Konten"
-                        disabledKeys={accounts.busy ? ['add'] : []}
-                        onAction={() => {
-                          // In the desktop app the browser comes to the front for it.
-                          if (bridge) close();
-                          accounts.addAccount();
-                        }}
-                      >
-                        <DropdownMenuItem id="add" textValue="Weiteres Konto hinzufügen">
-                          <Icon name="personAdd" />
-                          Weiteres Konto hinzufügen
-                        </DropdownMenuItem>
-                      </DropdownMenuInline>
-                    ) : (
-                      // One more would push the oldest out unseen.
-                      <p className="px-3 py-1.5 text-xs text-fg-subtle">
-                        Mehr als fünf Konten gehen hier nicht. Melde zuerst eins ab.
-                      </p>
-                    )}
-                    {accountError && <FieldError>{accountError}</FieldError>}
-                  </>
-                )}
                 {/* A line only between groups – none under the header with nothing above it. */}
-                {(hints || accountsList) && <Separator className="-mx-1 my-1" />}
+                {notifyHint && <Separator className="-mx-1 my-1" />}
                 {/* Where to go from here: a menu in place (↑ ↓ move, ↵ goes). */}
                 <DropdownMenuInline
                   aria-label="Konto"
@@ -364,30 +246,10 @@ export function AccountMenu({
                   {!desktop && (
                     <>
                       <Separator className="-mx-1 my-1" />
-                      {/* Only this account; the next one signed in here takes over. In the desktop app
-                    its own account goes with its copies – „Von allen Konten abmelden“ there. */}
-                      <DropdownMenuInline
-                        aria-label="Abmelden"
-                        disabledKeys={accounts.busy ? ['one'] : []}
-                        onAction={(key) => {
-                          if (key === 'one') accounts.signOut();
-                          else signOutAll(close);
-                        }}
-                      >
-                        {signsOutOne && (
-                          <DropdownMenuItem id="one" textValue="Abmelden">
-                            <Icon name="logout" />
-                            Abmelden
-                          </DropdownMenuItem>
-                        )}
-                        {/* Every account on this browser goes: a shared computer is left clean. */}
-                        <DropdownMenuItem id="all" textValue={allLabel}>
-                          {signingOut ? (
-                            <Spinner />
-                          ) : (
-                            <Icon name="logout" size={18} className="text-fg-subtle" />
-                          )}
-                          {allLabel}
+                      <DropdownMenuInline aria-label="Abmelden" onAction={() => signOutAll(close)}>
+                        <DropdownMenuItem id="out" textValue="Abmelden">
+                          {signingOut ? <Spinner /> : <Icon name="logout" />}
+                          Abmelden
                         </DropdownMenuItem>
                       </DropdownMenuInline>
                       {logoutFailed && (
@@ -419,7 +281,7 @@ function syncTrouble(sync: CloudSync | null): string | null {
 }
 
 /**
- * A nudge at the panel's top (a passkey, notifications): a card of its own, set in from the
+ * A nudge at the panel's top (notifications): a card of its own, set in from the
  * panel's edge, its mark on the rows' icons; picked it does the thing, ✕ hides it.
  */
 function AccountHint({

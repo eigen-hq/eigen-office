@@ -2,12 +2,10 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { handCodeToDesktop, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { routes } from '@/lib/routes';
 import { APP_NAMES } from '@/lib/apps';
 import { Icon } from '@/components/icon';
 import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';
-import { linkVariants } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
 
@@ -115,14 +113,6 @@ export function Component() {
             {busy && <Spinner data-icon="inline-start" />}
             {add ? 'Dieses Konto hinzufügen' : 'In der App anmelden'}
           </Button>
-          {/* Another account than the browser is on: signed in here first, then back – a full
-          page load (a plain `<a>`, not the router's way). */}
-          <a
-            href={routes.addAccount(`${window.location.pathname}${window.location.search}`)}
-            className={linkVariants({ variant: 'inline', size: 'sm', className: 'self-center' })}
-          >
-            Anderes Konto verwenden
-          </a>
           {error && <FieldError>{error}</FieldError>}
         </div>
       </CenteredCard>

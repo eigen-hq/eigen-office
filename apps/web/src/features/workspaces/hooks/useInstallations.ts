@@ -79,8 +79,8 @@ export function useInstallations() {
   };
 
   /**
-   * „Workspace beitreten“: by its address or an invitation link (`/join/…`) – kept, then there,
-   * on the link's own page so the invitation is taken (with this one handed along, as `goTo`).
+   * „Workspace beitreten“: by its address or a link to one of its pages – kept, then there, on
+   * the link's own page (with this one handed along, as `goTo`).
    * Cloud's app opens the installation in its window. `false`: no address.
    */
   const join = (text: string) => {

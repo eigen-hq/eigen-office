@@ -1,18 +1,8 @@
-import type {
-  AuthProviders,
-  EmailLoginResult,
-  LoginIdentity,
-  Passkey,
-  SignedInAccount,
-  SignOutResult,
-  SsoLogin,
-  StartEmailLoginInput,
-} from '@slider/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, currentAccount, leavingAccount, onAccountChanged } from '../api-client';
-import { forgetDrafts, forgetOffline } from '../offline';
-import { registerPasskey } from '../passkeys';
-import { queryKeys, workspaceKeys } from './keys';
+import type { AuthProviders, LoginIdentity, SignOutResult } from '@slider/shared';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { api, onAccountChanged } from '../api-client';
+import { forgetOffline } from '../offline';
+import { workspaceKeys } from './keys';
 
 // ── Login ───────────────────────────────────────────────────────────────────
 
@@ -23,22 +13,7 @@ export const useAuthProviders = () =>
     staleTime: Infinity,
   });
 
-/** The company login of the address's workspace (BER-162); 404 when it has none. */
-export const discoverSso = (email: string) => api.post<SsoLogin>('/auth/sso/discover', { email });
-
-/** "Mit E-Mail fortfahren" (BER-168): mails a login link – the same answer for every address. */
-export const startEmailLogin = (input: StartEmailLoginInput) =>
-  api.post<void>('/auth/email/start', input);
-
-/** The link from the login mail: signs in, or creates the account. */
-export const confirmEmailLogin = (token: string) =>
-  api.post<EmailLoginResult>('/auth/email/confirm', { token });
-
-/** The code from the login mail, typed in this browser – where its link was asked for. */
-export const confirmEmailCode = (code: string) =>
-  api.post<EmailLoginResult>('/auth/email/code', { code });
-
-// ── Account: connected logins and passkeys ──────────────────────────────────
+// ── Account: connected logins ───────────────────────────────────────────────
 
 export const useIdentities = () =>
   useQuery({
@@ -46,60 +21,7 @@ export const useIdentities = () =>
     queryFn: () => api.get<LoginIdentity[]>('/me/identities'),
   });
 
-/** Only while another login remains. */
-export function useUnlinkIdentity() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.delete(`/me/identities/${encodeURIComponent(id)}`),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: workspaceKeys.identities }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.me }),
-      ]),
-  });
-}
-
-export const usePasskeys = (enabled = true) =>
-  useQuery({
-    queryKey: workspaceKeys.passkeys,
-    queryFn: () => api.get<Passkey[]>('/passkeys'),
-    enabled,
-  });
-
-export function useRegisterPasskey() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => registerPasskey(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.passkeys }),
-  });
-}
-
-export function useRenamePasskey() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, name }: { id: string; name: string }) =>
-      api.patch<Passkey>(`/passkeys/${id}`, { name }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.passkeys }),
-  });
-}
-
-export function useDeletePasskey() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.delete(`/passkeys/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.passkeys }),
-  });
-}
-
-// ── More accounts on one browser ────────────────────────────────────────────
-
-/** The other accounts signed in on this browser, each with its workspaces. */
-export const useOtherAccounts = (enabled = true) =>
-  useQuery({
-    queryKey: workspaceKeys.otherAccounts,
-    queryFn: () => api.get<SignedInAccount[]>('/auth/accounts'),
-    enabled,
-  });
+// ── Account changes in other tabs ───────────────────────────────────────────
 
 /**
  * Tabs of this browser hear here that another tab changed the account. One object per tab: what
@@ -109,70 +31,6 @@ let accountChannel: BroadcastChannel | null | undefined;
 const channel = () =>
   (accountChannel ??=
     typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('slider-account'));
-
-/**
- * Switches this browser to another account signed in here. What the browser kept of the one in
- * use for offline goes first – its queued edits must not go out under the other account; every
- * other tab starts over (`followAccountSwitches`). The caller then loads the new account's page.
- */
-export function useSwitchAccount() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (userId: string) => {
-      // Requests on their way come back `account_changed`: this page is leaving anyway.
-      leavingAccount(true);
-      try {
-        await api.post<void>('/auth/accounts/switch', { userId });
-      } catch (error) {
-        leavingAccount(false);
-        throw error;
-      }
-      // Only once switched: a switch refused keeps what the browser holds for this account.
-      await forgetOffline();
-      announceAccountChange();
-    },
-    // Signed out there meanwhile: no longer offered.
-    onError: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.otherAccounts }),
-  });
-}
-
-/**
- * Signs the account in use out, here only: the next one signed in on this browser takes over
- * (none left: the login). As switching – what the browser kept of it goes first.
- */
-export function useSignOutAccount() {
-  return useMutation({
-    mutationFn: async () => {
-      const account = currentAccount();
-      const signedOut = account ? { userId: account } : null;
-      leavingAccount(true);
-      let result: SignOutResult | undefined;
-      try {
-        result = await api.post<SignOutResult>('/auth/accounts/logout');
-      } catch (error) {
-        leavingAccount(false);
-        throw error;
-      }
-      // Its drafts go with it; the other accounts' stay theirs.
-      await forgetOffline(signedOut);
-      announceAccountChange();
-      // Accounts run by the login provider: sign out there too (else its login signs back in).
-      return result?.redirectTo ?? null;
-    },
-  });
-}
-
-/** Signs another account signed in on this browser out; the one in use stays as it is. */
-export function useSignOutOtherAccount() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (userId: string) => {
-      await api.post<void>('/auth/accounts/logout', { userId });
-      forgetDrafts({ userId });
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.otherAccounts }),
-  });
-}
 
 /** Tells the other tabs that this browser's account changed. */
 function announceAccountChange(): void {
