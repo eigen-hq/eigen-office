@@ -1,15 +1,18 @@
 import type { Workspace } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Item, ItemContent, ItemDescription } from '@/components/ui/item';
 
 /** One tile: big number, label and, where it helps, a line below. */
 function UsageTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3 rounded-panel bg-surface-1 p-4">
-      <span className="text-display leading-none font-semibold text-fg tabular-nums">{value}</span>
-      <span className="text-body text-fg-muted">{label}</span>
-      {hint && <p className="text-xs text-fg-subtle">{hint}</p>}
-    </div>
+    <Item variant="muted" className="min-w-0 flex-1">
+      <ItemContent>
+        <span className="text-display leading-none font-semibold tabular-nums">{value}</span>
+        <ItemDescription>{label}</ItemDescription>
+        {hint && <ItemDescription>{hint}</ItemDescription>}
+      </ItemContent>
+    </Item>
   );
 }
 

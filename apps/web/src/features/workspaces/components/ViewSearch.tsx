@@ -83,9 +83,7 @@ export function ViewSearch({
       )}
     >
       <InputGroup
-        // Its outline and the magnifier, folded and open (`bare`). Folded, the input lies over
-        // the whole field: a click anywhere on it opens it.
-        variant="bare"
+        // Folded, the input lies over the whole field: a click anywhere on it opens it.
         // 36px high, as the toolbar's choices beside it (a row of the side bar's).
         className={cn('relative h-9 overflow-hidden', !open && 'sm:cursor-pointer sm:px-2')}
       >
@@ -116,7 +114,7 @@ export function ViewSearch({
         <InputGroupAddon align="inline-end">
           <span className={cn('flex items-center gap-1.5', !open && 'sm:hidden')}>
             {searching ? (
-              <Spinner aria-label="Sucht in den Inhalten" className="size-4 text-fg-subtle" />
+              <Spinner aria-label="Sucht in den Inhalten" />
             ) : count ? (
               <span aria-live="polite" className="text-xs whitespace-nowrap text-fg-subtle">
                 {count}
@@ -133,9 +131,8 @@ export function ViewSearch({
                   onContentChange(!content);
                   inputRef.current?.focus();
                 }}
-                variant="ghost"
+                variant={content ? 'secondary' : 'ghost'}
                 title={contentLabel}
-                className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
                 <Icon name="textFields" />
               </Button>

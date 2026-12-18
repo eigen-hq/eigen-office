@@ -5,7 +5,6 @@ import { Icon } from '@/components/icon';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
-import { cn } from '@/lib/utils';
 
 /**
  * The workspace menu's other workspaces (`WorkspaceMenu`): each another Eigen Office, by its
@@ -57,9 +56,9 @@ export function InstallationRows({
                 close();
                 goTo(origin);
               }}
-              className={cn('w-full justify-start font-normal pr-10', bar && 'gap-2.5')}
+              className="w-full justify-start pr-10"
             >
-              <Icon name="public" className={cn(bar && 'size-[18px] text-fg-subtle')} />
+              <Icon name="public" />
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="truncate">{host}</span>
               </span>
@@ -70,7 +69,7 @@ export function InstallationRows({
               size="icon-sm"
               onPress={() => remove(origin)}
               title={`${host} entfernen`}
-              className="text-muted-foreground absolute inset-y-0 right-1 my-auto"
+              className="absolute inset-y-0 right-1 my-auto"
             >
               <Icon name="close" />
             </Button>
@@ -113,9 +112,9 @@ export function InstallationRows({
           variant="ghost"
           size={bar ? 'lg' : 'default'}
           onPress={() => setTyping(true)}
-          className={cn('w-full justify-start font-normal', bar && 'gap-2.5')}
+          className="w-full justify-start"
         >
-          <Icon name="add" className={cn(bar && 'size-[18px] text-fg-subtle')} />
+          <Icon name="add" />
           <span className="flex min-w-0 flex-1 items-center gap-2">Workspace beitreten …</span>
         </Button>
       )}

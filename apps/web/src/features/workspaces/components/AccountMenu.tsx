@@ -31,6 +31,8 @@ import { usePopover } from '@/hooks/use-popover';
 import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { InlineButton } from '@/components/ui/link';
 
 const THEMES: readonly Segment<ThemePreference>[] = [
   { value: 'light', label: 'Hell', icon: 'lightMode' },
@@ -134,9 +136,9 @@ export function AccountMenu({
     <div ref={wrapperRef} className="flex">
       <Button
         variant="ghost"
+        size={row ? 'icon-lg' : 'icon'}
         aria-label={`Konto: ${user.name}`}
         {...triggerProps}
-        className={row ? 'size-9 rounded-chip px-0' : 'h-auto rounded-[8px] p-0'}
       >
         <UserAvatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />
       </Button>
@@ -183,7 +185,7 @@ export function AccountMenu({
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
                 {passkeyHint && (
                   <AccountHint
-                    mark={<PasskeyMark size={18} className="mt-0.5 text-fg-muted" />}
+                    mark={<PasskeyMark size={18} />}
                     title="Schneller anmelden"
                     detail="Passkey hinzufügen"
                     onPick={() => {
@@ -199,7 +201,7 @@ export function AccountMenu({
                 {notifyHint && (
                   // Allowed at a click only – the browser asks; once answered the card goes.
                   <AccountHint
-                    mark={<Icon name="notifications" size={18} className="mt-0.5 text-fg-muted" />}
+                    mark={<Icon name="notifications" />}
                     title="Nichts verpassen"
                     detail="Benachrichtigungen einschalten"
                     about={NOTIFY_ABOUT}
@@ -245,7 +247,7 @@ export function AccountMenu({
                             isDisabled={signOutOther.isPending}
                             onPress={() => signOutOther.mutate(other.user.id)}
                             title={`${other.user.email} abmelden`}
-                            className="text-muted-foreground absolute inset-y-0 right-1 my-auto"
+                            className="absolute inset-y-0 right-1 my-auto"
                           >
                             <Icon name="logout" />
                           </Button>
@@ -253,31 +255,27 @@ export function AccountMenu({
                       </div>
                     ))}
                     {!addable ? null : others.length < MAX_OTHER_ACCOUNTS ? (
-                      <Button
-                        variant="ghost"
-                        size="default"
-                        isDisabled={accounts.busy}
-                        onPress={() => {
+                      <DropdownMenuInline
+                        aria-label="Konten"
+                        disabledKeys={accounts.busy ? ['add'] : []}
+                        onAction={() => {
                           // In the desktop app the browser comes to the front for it.
                           if (bridge) close();
                           accounts.addAccount();
                         }}
-                        className="w-full justify-start font-normal"
                       >
-                        <Icon name="personAdd" />
-                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                        <DropdownMenuItem id="add" textValue="Weiteres Konto hinzufügen">
+                          <Icon name="personAdd" />
                           Weiteres Konto hinzufügen
-                        </span>
-                      </Button>
+                        </DropdownMenuItem>
+                      </DropdownMenuInline>
                     ) : (
                       // One more would push the oldest out unseen.
                       <p className="px-3 py-1.5 text-xs text-fg-subtle">
                         Mehr als fünf Konten gehen hier nicht. Melde zuerst eins ab.
                       </p>
                     )}
-                    {accountError && (
-                      <FieldError className="text-xs px-3 pt-0.5 pb-1.5">{accountError}</FieldError>
-                    )}
+                    {accountError && <FieldError>{accountError}</FieldError>}
                   </>
                 )}
                 {/* A line only between groups – none under the header with nothing above it. */}
@@ -346,7 +344,7 @@ export function AccountMenu({
                           aria-label="Anmelden"
                           onAction={() => startCloud.mutate(undefined, { onSuccess: close })}
                         >
-                          <DropdownMenuItem id="in" textValue="Anmelden" className="py-1.5">
+                          <DropdownMenuItem id="in" textValue="Anmelden">
                             <Icon name="person" />
                             {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
                             <span className="flex min-w-0 flex-col">
@@ -360,11 +358,7 @@ export function AccountMenu({
                           </DropdownMenuItem>
                         </DropdownMenuInline>
                       )}
-                      {startCloud.isError && (
-                        <FieldError className="text-xs px-3 pt-0.5 pb-1.5">
-                          {startCloud.error.message}
-                        </FieldError>
-                      )}
+                      {startCloud.isError && <FieldError>{startCloud.error.message}</FieldError>}
                     </>
                   )}
                   {!desktop && (
@@ -389,7 +383,7 @@ export function AccountMenu({
                         {/* Every account on this browser goes: a shared computer is left clean. */}
                         <DropdownMenuItem id="all" textValue={allLabel}>
                           {signingOut ? (
-                            <Spinner className="size-[18px]" />
+                            <Spinner />
                           ) : (
                             <Icon name="logout" size={18} className="text-fg-subtle" />
                           )}
@@ -397,7 +391,7 @@ export function AccountMenu({
                         </DropdownMenuItem>
                       </DropdownMenuInline>
                       {logoutFailed && (
-                        <FieldError className="text-xs px-3 pt-0.5 pb-1.5">
+                        <FieldError>
                           Abmelden hat nicht geklappt. Bitte erneut versuchen.
                         </FieldError>
                       )}
@@ -444,38 +438,36 @@ function AccountHint({
   onDismiss: () => void;
 }) {
   return (
-    <div
-      data-account-hint
-      title={about}
-      className="mb-1 flex items-start gap-2.5 rounded-control bg-surface-1 py-3 pr-2 pl-3"
-    >
+    <Alert data-account-hint title={about} className="mb-1">
       {mark}
-      <Button
-        variant="ghost"
-        onPress={onPick}
-        className="h-auto min-w-0 flex-1 flex-col items-start gap-0 px-0 text-left font-normal whitespace-normal"
-      >
-        <span className="text-body font-medium text-fg">{title}</span>
-        <span className="text-xs text-fg-subtle">{detail}</span>
-      </Button>
-      <Button
-        aria-label="Hinweis ausblenden"
-        size="icon"
-        onPress={(event) => {
-          // The focused button goes away with the hint: the focus moves on to the next item
-          // instead of dropping to <body>.
-          const hint = event.target.closest('[data-account-hint]');
-          const next = [
-            ...(hint?.parentElement?.querySelectorAll<HTMLElement>('a[href], button') ?? []),
-          ].find((element) => !hint?.contains(element));
-          next?.focus();
-          onDismiss();
-        }}
-        variant="ghost"
-        title="Hinweis ausblenden"
-      >
-        <Icon name="close" />
-      </Button>
-    </div>
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>
+        <InlineButton variant="underline" onPress={onPick}>
+          {detail}
+        </InlineButton>
+      </AlertDescription>
+      <AlertAction>
+        <Button
+          aria-label="Hinweis ausblenden"
+          size="icon"
+          onPress={(event) => {
+            // The focused button goes away with the hint: the focus moves on to the next item
+            // instead of dropping to <body>.
+            const hint = event.target.closest('[data-account-hint]');
+            const next = [
+              ...(hint?.parentElement?.querySelectorAll<HTMLElement>(
+                'a[href], button, [role="menuitem"]',
+              ) ?? []),
+            ].find((element) => !hint?.contains(element));
+            next?.focus();
+            onDismiss();
+          }}
+          variant="ghost"
+          title="Hinweis ausblenden"
+        >
+          <Icon name="close" />
+        </Button>
+      </AlertAction>
+    </Alert>
   );
 }

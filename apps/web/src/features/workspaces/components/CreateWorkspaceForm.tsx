@@ -52,7 +52,6 @@ export function CreateWorkspaceForm({
           placeholder="z. B. Marketing oder Agentur Nord"
           maxLength={MAX_NAME}
           autoFocus={autoFocus}
-          className="h-9"
         />
         <FieldDescription>
           Den Namen sehen alle Mitglieder. Du kannst ihn später ändern.

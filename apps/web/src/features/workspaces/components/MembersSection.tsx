@@ -105,7 +105,7 @@ export function MembersSection({
 
         {canInvite && <InviteList workspace={workspace} onNotify={onNotify} />}
 
-        <dl className="grid gap-x-4 gap-y-2 rounded-control bg-surface-1 px-4 py-3 text-xs sm:grid-cols-[auto_1fr]">
+        <dl className="grid gap-x-4 gap-y-2 text-xs sm:grid-cols-[auto_1fr]">
           {WORKSPACE_ROLES.toReversed().map((role) => (
             <div key={role} className="contents">
               <dt className="font-medium text-fg-muted">{ROLE_LABELS[role]}</dt>
@@ -196,8 +196,8 @@ function MemberRow({
         <ItemMedia>
           <UserAvatar author={{ ...member, type: 'owner' }} size={32} />
         </ItemMedia>
-        <ItemContent className="min-w-0 gap-0">
-          <ItemTitle className="max-w-full min-w-0 text-body">
+        <ItemContent className="min-w-0">
+          <ItemTitle className="max-w-full min-w-0">
             <span className="truncate">
               <>
                 {member.name}

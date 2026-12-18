@@ -6,14 +6,18 @@ import { Icon } from '@/components/icon';
 import { FieldError } from '@/components/ui/field';
 import { LoadingState } from '@/components/loading-state';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Item, ItemContent, ItemDescription } from '@/components/ui/item';
+import { Progress } from '@/components/ui/progress';
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-panel bg-surface-1 p-4">
-      <span className="text-display leading-none font-semibold text-fg tabular-nums">{value}</span>
-      <span className="text-body text-fg-muted">{label}</span>
-      {hint && <span className="text-xs text-fg-subtle">{hint}</span>}
-    </div>
+    <Item variant="muted" className="min-w-0 flex-1">
+      <ItemContent>
+        <span className="text-display leading-none font-semibold tabular-nums">{value}</span>
+        <ItemDescription>{label}</ItemDescription>
+        {hint && <ItemDescription>{hint}</ItemDescription>}
+      </ItemContent>
+    </Item>
   );
 }
 
@@ -121,12 +125,7 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
                     {pluralize(area.files, 'Datei', 'Dateien')} | {formatFileSize(area.bytes)}
                   </span>
                 </div>
-                <div aria-hidden className="h-1 rounded-full bg-surface-2">
-                  <div
-                    className="h-full min-w-1 rounded-full bg-fg/45"
-                    style={{ width: `${(area.bytes / largest) * 100}%` }}
-                  />
-                </div>
+                <Progress aria-label={area.name} value={(area.bytes / largest) * 100} />
               </li>
             ))}
           </ul>

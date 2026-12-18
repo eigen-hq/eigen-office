@@ -2,7 +2,7 @@ import { useId, type ReactNode, type Ref } from 'react';
 import { Popover, PopoverInline, PopoverScope } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button, type ButtonProps } from '@/components/ui/button';
 
 /** Undoes the button's own size and centring: the trigger's content sets them. */
 const TRIGGER_RESET =
@@ -18,6 +18,7 @@ export function HeaderPopover({
   className,
   trigger,
   triggerClassName,
+  triggerSize,
   align = 'left',
   side = 'bottom',
   panelPosition = 'anchored',
@@ -34,6 +35,11 @@ export function HeaderPopover({
   className?: string;
   trigger: (open: boolean) => ReactNode;
   triggerClassName?: string;
+  /**
+   * The trigger as shadcn's ghost button of this size, `triggerClassName` for its place only.
+   * Without it the old way: the button's look undone (`TRIGGER_RESET`), the caller's classes draw it.
+   */
+  triggerSize?: ButtonProps['size'];
   align?: 'left' | 'right';
   /** `top`: over the trigger – at a side bar's foot. */
   side?: 'top' | 'bottom';
@@ -66,11 +72,11 @@ export function HeaderPopover({
       {before}
       <Button
         variant="ghost"
+        size={triggerSize}
         id={triggerId}
         aria-label={label}
         {...triggerProps}
-        // The kit's ghost button; the caller draws the trigger's shape (`triggerClassName`).
-        className={cn(TRIGGER_RESET, triggerClassName)}
+        className={triggerSize ? triggerClassName : cn(TRIGGER_RESET, triggerClassName)}
       >
         {trigger(open)}
       </Button>

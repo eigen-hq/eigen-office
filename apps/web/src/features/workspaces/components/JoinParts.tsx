@@ -17,6 +17,7 @@ import { Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Item, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
 
 /** Id of the join card's heading (`CenteredCard`), kept stable. */
 const JOIN_TITLE_ID = 'join-title';
@@ -88,18 +89,15 @@ export function Invitation({
       title={preview.workspaceName}
       message={roleLine}
     >
-      <div className="flex w-full flex-col gap-2 rounded-control bg-surface-1 px-4 py-3 text-left">
-        <p className="flex items-center gap-2 text-body text-fg">
-          <Badge variant="secondary">{ROLE_LABELS[preview.role]}</Badge>
-          {ROLE_HINTS[preview.role]}
-        </p>
-        {preview.email && (
-          <p className="flex items-center gap-2 text-xs text-fg-subtle">
-            <Icon name="at" size={16} className="shrink-0" />
-            Gilt nur für {preview.email}
-          </p>
-        )}
-      </div>
+      <Item variant="muted" className="w-full text-left">
+        <ItemContent>
+          <ItemTitle>
+            <Badge variant="secondary">{ROLE_LABELS[preview.role]}</Badge>
+            {ROLE_HINTS[preview.role]}
+          </ItemTitle>
+          {preview.email && <ItemDescription>Gilt nur für {preview.email}</ItemDescription>}
+        </ItemContent>
+      </Item>
       {signedIn ? (
         <JoinButton token={token} email={preview.email} auto />
       ) : (
@@ -189,7 +187,7 @@ function SignInToJoin({ token }: { token: string }) {
     <div className="flex w-full flex-col gap-3">
       <p className="text-body text-fg-subtle">Melde dich an, um beizutreten.</p>
       {providers.isPending ? (
-        <Spinner className="mx-auto size-6 text-fg-subtle" />
+        <Spinner className="mx-auto" />
       ) : providers.isError ? (
         <p className="text-sm text-danger">{providers.error.message}</p>
       ) : (

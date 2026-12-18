@@ -13,7 +13,6 @@ import { CreateWorkspaceForm } from './CreateWorkspaceForm';
 import { useAcceptPendingInvite, useJoinDomainWorkspace } from '../hooks/useJoinActions';
 import { inviteDetails, memberCountLabel } from '../lib/join-labels';
 import { ROLE_LABELS } from '../lib/roles';
-import { FeaturedJoinCard } from './FeaturedJoinCard';
 import { JoinByCodeForm } from './JoinByCodeForm';
 import { JoinCard } from './JoinCard';
 import { SpaceBackdrop } from './SpaceBackdrop';
@@ -78,11 +77,11 @@ export function WorkspaceOnboarding() {
         </ul>
         <p className="flex items-center gap-3 text-xs text-muted-foreground">
           <span aria-hidden className="contents">
-            <Separator elementType="span" className="h-px w-auto flex-1" />
+            <Separator elementType="span" className="flex-1" />
           </span>
           oder
           <span aria-hidden className="contents">
-            <Separator elementType="span" className="h-px w-auto flex-1" />
+            <Separator elementType="span" className="flex-1" />
           </span>
         </p>
         {byCode}
@@ -128,11 +127,11 @@ export function WorkspaceOnboarding() {
       </Card>
       <p className="flex items-center gap-3 text-xs text-muted-foreground">
         <span aria-hidden className="contents">
-          <Separator elementType="span" className="h-px w-auto flex-1" />
+          <Separator elementType="span" className="flex-1" />
         </span>
         oder
         <span aria-hidden className="contents">
-          <Separator elementType="span" className="h-px w-auto flex-1" />
+          <Separator elementType="span" className="flex-1" />
         </span>
       </p>
       {byCode}
@@ -144,12 +143,12 @@ export function WorkspaceOnboarding() {
 function CompanyCard({ workspace, onError }: { workspace: DomainWorkspace; onError: ShowToast }) {
   const { pending, join } = useJoinDomainWorkspace(workspace, { onError });
   return (
-    <FeaturedJoinCard
-      leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={64} />}
+    <JoinCard
+      leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={40} />}
       title={workspace.name}
       subtitle={`@${workspace.domain} | ${memberCountLabel(workspace.memberCount)} an Bord`}
       action={
-        <Button size="lg" isPending={pending} onPress={join} className="shadow-glow min-w-48">
+        <Button size="lg" isPending={pending} onPress={join}>
           {pending && <Spinner data-icon="inline-start" />}
           Einsteigen
         </Button>

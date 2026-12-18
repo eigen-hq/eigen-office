@@ -40,7 +40,7 @@ export function OtherAccounts({
           <span className="min-w-0 truncate">{label(other.user.email)}</span>
         </Button>
       ))}
-      {accounts.error && <FieldError className="text-xs">{accounts.error}</FieldError>}
+      {accounts.error && <FieldError>{accounts.error}</FieldError>}
     </div>
   );
 }

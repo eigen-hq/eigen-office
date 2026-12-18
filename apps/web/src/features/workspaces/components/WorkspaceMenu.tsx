@@ -75,15 +75,11 @@ export function WorkspaceMenu({
               panelTone: 'bare' as const,
               panelClassName: 'w-[228px]',
             }))}
-      triggerClassName={
-        row
-          ? 'flex h-9 w-9 items-center justify-center rounded-chip aria-expanded:bg-hover'
-          : 'flex h-9 items-center gap-1 rounded-control px-1.5 text-fg aria-expanded:bg-hover'
-      }
+      triggerSize={row ? 'icon-lg' : 'lg'}
       trigger={() => (
         <>
           <WorkspaceMark name={current.name} logoUrl={current.logoUrl} {...(row && { size: 24 })} />
-          {!row && <Icon name="expandMore" size={18} className="shrink-0 text-fg-subtle" />}
+          {!row && <Icon name="expandMore" data-icon="inline-end" />}
         </>
       )}
     >
@@ -91,12 +87,12 @@ export function WorkspaceMenu({
         column ? (
           <>
             <Button
-              variant="ghost"
+              variant="secondary"
+              size="icon-lg"
               aria-label={current.name}
               aria-current="true"
               title={current.name}
               onPress={close}
-              className="size-9 rounded-chip bg-muted px-0"
             >
               <WorkspaceMark name={current.name} logoUrl={current.logoUrl} size={24} />
             </Button>
@@ -147,15 +143,11 @@ export function WorkspaceMenu({
                 „Entfernen“ (the user, 2026-12-16) – no longer in the account's panel there. */}
             <div className="group relative">
               <Button
-                variant="ghost"
+                variant="secondary"
                 size={row ? 'lg' : 'default'}
                 aria-current="true"
                 onPress={close}
-                className={cn(
-                  'w-full justify-start font-normal bg-muted',
-                  row && 'gap-2.5',
-                  row && 'pr-10',
-                )}
+                className={cn('w-full justify-start', row && 'pr-10')}
               >
                 <span
                   className={cn(
@@ -182,7 +174,7 @@ export function WorkspaceMenu({
                     void navigate(routes.workspaceSettings(current.id));
                   }}
                   title="Workspace-Einstellungen"
-                  className="text-muted-foreground absolute inset-y-0 right-1 my-auto"
+                  className="absolute inset-y-0 right-1 my-auto"
                 >
                   <Icon name="settings" />
                 </Button>

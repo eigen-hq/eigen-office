@@ -1,7 +1,6 @@
 import { AGENT_AVATAR_STYLES, type AgentAvatarStyle, type Workspace } from '@slider/shared';
 import { generatedAgentAvatar } from '@/lib/generated-avatar';
 import { useSetAgentAvatars } from '@/lib/api';
-import { cn } from '@/lib/utils';
 import { RadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
 import { type ShowToast } from '@/components/ui/sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -60,11 +59,7 @@ export function AgentAvatarsSection({
           className="grid gap-2 sm:grid-cols-2"
         >
           {AGENT_AVATAR_STYLES.map((style) => (
-            <RadioGroupCard
-              key={style}
-              value={style}
-              className={cn(!editable && style !== picked && 'opacity-60')}
-            >
+            <RadioGroupCard key={style} value={style}>
               <span className="flex gap-2" aria-hidden>
                 {PREVIEW_SEEDS.map((seed) => (
                   <img

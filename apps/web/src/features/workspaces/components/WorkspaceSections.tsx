@@ -415,27 +415,25 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
           }
         >
           {mustHandOver && successor && (
-            <label className="flex flex-col gap-1.5 text-body text-fg-muted">
-              Neuer Admin
-              <Select
-                aria-label="Neuer Admin"
-                value={successor.userId}
-                onChange={(key) => setPicked(String(key))}
-              >
-                <SelectTrigger size="lg">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {others.map((member) => (
-                      <SelectItem key={member.userId} id={member.userId}>
-                        {`${member.name} | ${ROLE_LABELS[member.role]}`}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </label>
+            <Select
+              className="flex w-full flex-col gap-2"
+              value={successor.userId}
+              onChange={(key) => setPicked(String(key))}
+            >
+              <Label>Neuer Admin</Label>
+              <SelectTrigger size="lg">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {others.map((member) => (
+                    <SelectItem key={member.userId} id={member.userId}>
+                      {`${member.name} | ${ROLE_LABELS[member.role]}`}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           )}
         </ConfirmDialog>
       </CardContent>
@@ -456,9 +454,9 @@ export function DeleteSection({ workspace }: { workspace: Workspace }) {
   };
 
   return (
-    <Card role="region" aria-label="Workspace löschen" className="scroll-mt-4 ring-destructive/30">
+    <Card role="region" aria-label="Workspace löschen" className="scroll-mt-4">
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="text-destructive">
+        <CardTitle role="heading" aria-level={2}>
           Workspace löschen
         </CardTitle>
         <CardDescription>

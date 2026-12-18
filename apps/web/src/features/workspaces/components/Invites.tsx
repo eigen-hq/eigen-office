@@ -44,7 +44,6 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
-import { cn } from '@/lib/utils';
 
 const ROLE_OPTIONS = INVITE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
@@ -124,7 +123,7 @@ export function InviteForm({ workspace, onNotify }: { workspace: Workspace; onNo
         </TextField>
         <Select
           aria-label="Rolle der eingeladenen Person"
-          className="h-10 w-[120px] [&>select]:h-10"
+          className="w-[120px]"
           value={role}
           onChange={(key) => setRole(key as InviteRole)}
         >
@@ -316,13 +315,8 @@ function InviteRow({
           <Icon name={invite.email ? 'at' : 'link'} size={16} />
         </IconTile>
       </ItemMedia>
-      <ItemContent className="min-w-0 gap-0">
-        <ItemTitle
-          className={cn(
-            'max-w-full min-w-0 text-body font-normal',
-            !open && 'text-muted-foreground',
-          )}
-        >
+      <ItemContent className="min-w-0">
+        <ItemTitle className="max-w-full min-w-0">
           <span className="truncate">{invite.email ?? 'Einladungslink'}</span>
           <Badge variant="secondary">{ROLE_LABELS[invite.role]}</Badge>
         </ItemTitle>
