@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { FocusScope, useOverlay } from 'react-aria';
@@ -8,6 +10,7 @@ import {
   OverlayTriggerStateContext,
   Popover as PopoverPrimitive,
   type DialogTriggerProps,
+  type PopoverProps as PopoverPrimitiveProps,
 } from 'react-aria-components';
 import { keepsOpen } from '@/hooks/use-modal';
 
@@ -27,7 +30,7 @@ function Popover({
   shouldCloseOnInteractOutside,
   UNSTABLE_portalContainer,
   ...props
-}: Omit<React.ComponentProps<typeof PopoverPrimitive>, 'className'> & {
+}: Omit<PopoverPrimitiveProps, 'className'> & {
   className?: string;
 }) {
   // Ours: in the element shown fullscreen (the viewer, F) while there is one – read as it opens
@@ -48,8 +51,6 @@ function Popover({
       placement={placement}
       offset={offset}
       crossOffset={crossOffset}
-      // React Aria keeps 12px from the window's edge; ours 8 (the panels at the page's edge).
-      containerPadding={8}
       UNSTABLE_portalContainer={UNSTABLE_portalContainer ?? opened.in}
       // Ours: a press on a toast (its „Rückgängig“) or a menu floating over the page keeps it open.
       shouldCloseOnInteractOutside={(element) =>
@@ -147,9 +148,9 @@ function PopoverScope({
 const popoverInlineVariants = cva('z-50 flex flex-col outline-hidden', {
   variants: {
     variant: {
-      // shadcn's popover look as it ships, coming in as it does.
+      // shadcn's popover (`Popover` above) as it ships, coming in as it does.
       default:
-        'gap-0 rounded-lg bg-popover text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 animate-in duration-100 fade-in-0 zoom-in-95 motion-reduce:animate-none',
+        'w-72 gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 animate-in fade-in-0 zoom-in-95',
       // The page's own ground, opaque, no border: rows of a side bar opened over it (its head,
       // its foot), as if they stood in the bar with nothing behind (the user, 2026-12-16).
       bare: 'gap-0.5 rounded-chip bg-canvas',
