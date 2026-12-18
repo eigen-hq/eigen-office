@@ -1,5 +1,4 @@
-import type { KeyboardEvent, PointerEvent } from 'react';
-import { cn } from '@/ui';
+import { BareSlider, BareSliderThumb, BareSliderTrack, cn } from '@/ui';
 
 /** Fallback when a recording has no peaks: a calm, even line of bars. */
 const FLAT = Array.from({ length: 32 }, () => 0.35);
@@ -41,52 +40,47 @@ function fitPeaks(peaks: readonly number[], bars = BARS): readonly number[] {
   });
 }
 
-/** Audio waveform as bars (Figma Desktop-7 voice note); doubles as the seek bar. */
+/**
+ * Audio waveform as bars (Figma Desktop-7 voice note); with `onSeek` the seek bar too: React
+ * Aria's Slider over it (a press or drag on it seeks, ← → too).
+ */
 export function Waveform({ peaks, progress = 0, onSeek, label, className }: WaveformProps) {
-  const bars = fitPeaks(peaks);
-  const seek = (event: PointerEvent<HTMLDivElement>) => {
-    if (!onSeek) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    onSeek(Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)));
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!onSeek) return;
-    if (event.key === 'ArrowRight') onSeek(Math.min(1, progress + 0.05));
-    else if (event.key === 'ArrowLeft') onSeek(Math.max(0, progress - 0.05));
-    else return;
-    event.preventDefault();
-  };
-
-  return (
-    <div
-      role={onSeek ? 'slider' : undefined}
-      aria-label={onSeek ? label : undefined}
-      aria-valuemin={onSeek ? 0 : undefined}
-      aria-valuemax={onSeek ? 100 : undefined}
-      aria-valuenow={onSeek ? Math.round(progress * 100) : undefined}
-      tabIndex={onSeek ? 0 : undefined}
-      onPointerDown={seek}
-      onKeyDown={onKeyDown}
+  const fitted = fitPeaks(peaks);
+  const bars = fitted.map((peak, index) => (
+    <span
+      key={index}
+      aria-hidden
       className={cn(
-        'flex h-7 min-w-0 flex-1 items-center gap-[2px] overflow-hidden',
-        onSeek &&
-          'cursor-pointer rounded-badge outline-none focus-visible:ring-1 focus-visible:ring-border-focus',
-        className,
+        'min-w-[2px] flex-1 rounded-full transition-colors duration-100',
+        (index + 0.5) / fitted.length <= progress
+          ? 'bg-(--card-accent,var(--color-fg))'
+          : 'bg-handle',
       )}
+      style={{ height: `${Math.max(12, Math.round(peak * 100))}%` }}
+    />
+  ));
+  const shape = 'flex h-7 min-w-0 flex-1 items-center gap-[2px] overflow-hidden';
+  if (!onSeek) return <div className={cn(shape, className)}>{bars}</div>;
+  return (
+    <BareSlider
+      aria-label={label}
+      value={progress}
+      onChange={onSeek}
+      minValue={0}
+      maxValue={1}
+      step={0.01}
+      formatOptions={{ style: 'percent' }}
+      className={cn('flex min-w-0 flex-1', className)}
     >
-      {bars.map((peak, index) => (
-        <span
-          key={index}
-          aria-hidden
-          className={cn(
-            'min-w-[2px] flex-1 rounded-full transition-colors duration-100',
-            (index + 0.5) / bars.length <= progress
-              ? 'bg-(--card-accent,var(--color-fg))'
-              : 'bg-handle',
-          )}
-          style={{ height: `${Math.max(12, Math.round(peak * 100))}%` }}
-        />
-      ))}
-    </div>
+      <BareSliderTrack
+        className={cn(
+          shape,
+          'relative cursor-pointer rounded-badge has-focus-visible:ring-1 has-focus-visible:ring-border-focus',
+        )}
+      >
+        {bars}
+        <BareSliderThumb className="top-1/2 h-full w-0 outline-none" />
+      </BareSliderTrack>
+    </BareSlider>
   );
 }
