@@ -5,7 +5,7 @@ import type { AccountAuthor, CallState, MeResponse } from '@slider/shared';
 import { api } from '@/lib/api-client';
 import { HAND_OVER_EVENT, handOverName } from '@/lib/call-handover';
 import { queryKeys } from '@/lib/api/keys';
-import { CallProvider, useCallsOrNull, usePanelForCalls } from './CallProvider';
+import { CallProvider } from './CallProvider';
 import type { CallsSnapshot } from './lib/call-client';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -88,17 +88,6 @@ vi.mock('./lib/sounds', () => ({ ring: () => () => {}, ringBack: () => () => {} 
 
 afterEach(() => vi.restoreAllMocks());
 
-/** A page with an AI's side panel (closed), and a way to let the call float from its card. */
-function PanelPage({ panel }: { panel: boolean }) {
-  usePanelForCalls(panel);
-  const calls = useCallsOrNull();
-  return (
-    <button type="button" onClick={() => calls?.setFloating(true)}>
-      Schweben
-    </button>
-  );
-}
-
 describe('CallProvider', () => {
   it('shows the call one is in around the router – no router hook in the dock (it blanked the app)', async () => {
     // The workspace's members: oneself, Anna (in the call) and Ben – only Ben can be rung in.
@@ -131,17 +120,15 @@ describe('CallProvider', () => {
     // Opened by another window of one's own to take its call over (`windowForApp`).
     window.name = 'slider-call:c1';
     // No <Router> on purpose: the provider sits around it in `App.tsx`.
-    const page = (panel: boolean) => (
+    render(
       <QueryClientProvider client={queryClient}>
         <CallProvider navigate={() => {}}>
           <p>Seite</p>
-          <PanelPage panel={panel} />
         </CallProvider>
         {/* Toasts show where the app mounts them (`App`). */}
         <Toaster />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
-    const { rerender } = render(page(false));
     expect(screen.getByText('Seite')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Anruf: Anna Beck' })).toBeTruthy();
     // Taken over once it is heard of, the name read once; a window opened from here takes it on.
@@ -211,9 +198,7 @@ describe('CallProvider', () => {
       'Gast 20',
     ]);
 
-    // A page with the AI's side panel, closed: the call stays in it – no dock over the page, Anna
-    // heard all the same. „Schweben lassen“ floats it („In die Seitenleiste“ sends it back,
-    // kept); a page without a panel lets it float as before.
+    // Small again: the dock in the corner plays who is heard (Anna).
     fireEvent.click(screen.getByRole('button', { name: 'Verkleinern' }));
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     fake.snap = {
@@ -228,19 +213,7 @@ describe('CallProvider', () => {
     act(() => fake.listeners.forEach((listener) => listener()));
     const dock = () => screen.queryByRole('region', { name: 'Anruf: Anna Beck' });
     expect(dock()).toBeTruthy();
-    rerender(page(true));
-    expect(dock()).toBeNull();
     expect(document.querySelectorAll('audio[data-call-audio]')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Schweben' }));
-    expect(dock()).toBeTruthy();
-    expect(document.querySelectorAll('audio[data-call-audio]')).toHaveLength(1);
-    expect(localStorage.getItem('slider:call-floating')).toBe('1');
-    fireEvent.click(screen.getByRole('button', { name: 'In die Seitenleiste' }));
-    expect(dock()).toBeNull();
-    expect(localStorage.getItem('slider:call-floating')).toBeNull();
-    rerender(page(false));
-    expect(dock()).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'In die Seitenleiste' })).toBeNull();
 
     // A ringing card that breaks with no call going on: declined and said – and the next call
     // that rings shows again (the guard once stayed blank for good).

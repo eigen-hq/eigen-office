@@ -98,34 +98,11 @@ function speakerOf(entries: Entry[], me: string, spoke: ReadonlyMap<string, numb
  * click – as large as the window, a shared screen first. Its title opens the conversation (or the
  * called agent's chat). Where an agent writes along, a mark in its head says so; what the agent
  * proposed for other agents waits below the tiles for a yes, what was sent shows how far it got.
- * On the called agent's own page it is a card there instead (`box`, `CallBoxes`): the same call,
- * its orders a card of their own below it; „Vergrößern“ grows it over the window as everywhere.
  * Many people: small it shows who speaks and how many are there, large up to 4 × 4 at once –
  * who spoke last on the first page, the others on further pages.
  */
-export function CallDock({
-  call,
-  place = 'dock',
-  inPanel = false,
-}: {
-  call: CallState;
-  place?: 'dock' | 'box';
-  /** The card in the AI's side panel: it can be let float. */
-  inPanel?: boolean;
-}) {
-  const {
-    snap,
-    client,
-    open,
-    openAgent,
-    expanded: grown,
-    setExpanded,
-    panelHere,
-    setFloating,
-  } = useCalls();
-  const box = place === 'box';
-  // The card stays in its column; grown, the window-wide dock shows the call (and plays it).
-  const expanded = grown && !box;
+export function CallDock({ call }: { call: CallState }) {
+  const { snap, client, open, openAgent, expanded, setExpanded } = useCalls();
   const now = useNow();
   const voices = useMemo(
     () => (snap.saying ? new Set([...snap.speaking, 'agent']) : snap.speaking),
@@ -257,83 +234,37 @@ export function CallDock({
     <section
       aria-label={`Anruf: ${title}`}
       className={cn(
-        box
-          ? 'glass flex shrink-0 flex-col gap-3 rounded-panel p-4'
-          : 'glass-elevated pointer-events-auto flex flex-col gap-2 rounded-panel p-2',
+        'glass-elevated pointer-events-auto flex flex-col gap-2 rounded-panel p-2',
         expanded && 'min-h-0 flex-1 gap-3 p-3',
       )}
     >
-      {!(box && grown) &&
-        [...snap.remote].map(([peerId, media]) =>
-          media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
-        )}
-      {box ? (
-        // Headed like the cards under it; the page is the chat already, so no link to it.
-        <div className="flex h-7 shrink-0 items-center gap-2">
-          <Icon name="call" size={18} className="text-success" />
-          <h2 className="flex-1 text-base font-semibold text-fg">Im Anruf</h2>
-          <NotesBadge call={call} />
-          <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
-            {duration(now - since)}
-          </span>
-          {inPanel && (
-            <Button
-              size="icon-sm"
-              aria-label="Schweben lassen"
-              title="Schweben lassen – sichtbar auch bei geschlossener Seitenleiste"
-              onPress={() => setFloating(true)}
-              variant="ghost"
-            >
-              <Icon name="pictureInPicture" />
-            </Button>
-          )}
-          <Button
-            size="icon-sm"
-            aria-label="Vergrößern"
-            onPress={() => setExpanded(true)}
-            variant="ghost"
-            title="Vergrößern"
-          >
-            <Icon name="openInFull" />
-          </Button>
-        </div>
-      ) : (
-        <header className="flex items-center gap-2 px-1">
-          <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
-          <InlineButton
-            onPress={() => open(call)}
-            size="body"
-            title={call.channelId ? 'Zur Unterhaltung' : 'Zum Chat'}
-            className="font-medium min-w-0 flex-1 truncate text-left text-fg"
-          >
-            {title}
-          </InlineButton>
-          <NotesBadge call={call} />
-          <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
-            {duration(now - since)}
-          </span>
-          {panelHere && !expanded && (
-            <Button
-              size="icon-xs"
-              aria-label="In die Seitenleiste"
-              title="In die Seitenleiste – der Anruf läuft dort weiter, auch wenn sie zu ist"
-              onPress={() => setFloating(false)}
-              variant="ghost"
-            >
-              <Icon name="sidePanel" />
-            </Button>
-          )}
-          <Button
-            size="icon-xs"
-            aria-label={expanded ? 'Verkleinern' : 'Vergrößern'}
-            onPress={() => setExpanded(!expanded)}
-            variant="ghost"
-            title={expanded ? 'Verkleinern' : 'Vergrößern'}
-          >
-            <Icon name={expanded ? 'closeFullscreen' : 'openInFull'} />
-          </Button>
-        </header>
+      {[...snap.remote].map(([peerId, media]) =>
+        media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
       )}
+      <header className="flex items-center gap-2 px-1">
+        <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
+        <InlineButton
+          onPress={() => open(call)}
+          size="body"
+          title={call.channelId ? 'Zur Unterhaltung' : 'Zum Chat'}
+          className="font-medium min-w-0 flex-1 truncate text-left text-fg"
+        >
+          {title}
+        </InlineButton>
+        <NotesBadge call={call} />
+        <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
+          {duration(now - since)}
+        </span>
+        <Button
+          size="icon-xs"
+          aria-label={expanded ? 'Verkleinern' : 'Vergrößern'}
+          onPress={() => setExpanded(!expanded)}
+          variant="ghost"
+          title={expanded ? 'Verkleinern' : 'Vergrößern'}
+        >
+          <Icon name={expanded ? 'closeFullscreen' : 'openInFull'} />
+        </Button>
+      </header>
 
       {sharer ? (
         <div
@@ -419,15 +350,13 @@ export function CallDock({
         </div>
       )}
 
-      {!box && call.agent && <CallAsks workspaceId={call.workspaceId} agentId={call.agent.id} />}
+      {call.agent && <CallAsks workspaceId={call.workspaceId} agentId={call.agent.id} />}
 
-      {!box && (
-        <CallOrders
-          orders={call.orders}
-          onAnswer={(orderId, send) => client.answerOrder(orderId, send)}
-          onOpen={(agentId) => openAgent(call.workspaceId, agentId)}
-        />
-      )}
+      <CallOrders
+        orders={call.orders}
+        onAnswer={(orderId, send) => client.answerOrder(orderId, send)}
+        onOpen={(agentId) => openAgent(call.workspaceId, agentId)}
+      />
 
       <div className="flex items-center justify-center gap-2 pt-0.5">
         <Button

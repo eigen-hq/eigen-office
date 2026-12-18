@@ -24,7 +24,6 @@ import {
 } from '@/lib/call-handover';
 import { mayNotify } from '@/lib/notify-prefs';
 import { CallDock } from './components/CallDock';
-import { CallAudio } from './components/CallTile';
 import { IncomingCall } from './components/IncomingCall';
 import { CallClient, type CallsSnapshot } from './lib/call-client';
 import { agentPath, callPath, callTitle } from './lib/names';
@@ -42,29 +41,7 @@ interface CallsUi {
   /** The dock fills the window. */
   expanded: boolean;
   setExpanded: (expanded: boolean) => void;
-  /**
-   * A page shows this call itself (the called agent's page, `CallBoxes`) – or the AI's side
-   * panel does (`panel`): the corner's dock stands back while one does. Returns the undo.
-   */
-  host: (callId: string, place?: CallHost) => () => void;
-  /** A page (not a panel) shows this call: a panel opened over it does not show it twice. */
-  onPage: (callId: string) => boolean;
-  /**
-   * The page has an AI's side panel (open or closed – `usePanelForCalls`): the call one is in
-   * stays in it and never floats over the page, unless one lets it float. Returns the undo.
-   */
-  panelPlace: () => () => void;
-  /** The page has an AI's side panel the call can stay in. */
-  panelHere: boolean;
-  /** The call floats in the corner (as before) instead of staying in the side panel – kept. */
-  floating: boolean;
-  setFloating: (floating: boolean) => void;
-  /** The call goes on in the side panel while it is closed: ✨ says so (`useCallInBackground`). */
-  inBackground: boolean;
 }
-
-/** Where a call is shown instead of the corner's dock. */
-export type CallHost = 'page' | 'panel';
 
 const Context = createContext<CallsUi | null>(null);
 
@@ -116,26 +93,6 @@ export function CallProvider({
   );
   const userId = isPopup() ? null : (me?.user?.id ?? null);
   const [expanded, setExpanded] = useState(false);
-  const [hosts, setHosts] = useState<readonly { callId: string; place: CallHost }[]>([]);
-  const host = useCallback((callId: string, place: CallHost = 'page') => {
-    const entry = { callId, place };
-    setHosts((now) => [...now, entry]);
-    return () => setHosts((now) => now.filter((each) => each !== entry));
-  }, []);
-  const onPage = useCallback(
-    (callId: string) => hosts.some((each) => each.callId === callId && each.place === 'page'),
-    [hosts],
-  );
-  const [panelPlaces, setPanelPlaces] = useState(0);
-  const panelPlace = useCallback(() => {
-    setPanelPlaces((now) => now + 1);
-    return () => setPanelPlaces((now) => now - 1);
-  }, []);
-  const [floating, setFloatingState] = useState(loadFloating);
-  const setFloating = useCallback((next: boolean) => {
-    setFloatingState(next);
-    storeFloating(next);
-  }, []);
 
   useEffect(() => client.setTell(showToast), [client]);
   useEffect(() => client.signedIn(userId), [client, userId]);
@@ -247,41 +204,16 @@ export function CallProvider({
     [activeId, client],
   );
 
-  const panelHere = panelPlaces > 0;
-  const hosted = !!active && hosts.some((each) => each.callId === active.id);
-  // In the side panel while it is closed: nothing floats over the page – heard all the same.
-  const inBackground = !!active && !expanded && !hosted && panelHere && !floating;
-  const docked = !!active && !expanded && !hosted && (floating || !panelHere);
-
   const ui = useMemo<CallsUi>(
     () => ({
       snap,
       client,
       expanded,
       setExpanded,
-      host,
-      onPage,
-      panelPlace,
-      panelHere,
-      floating,
-      setFloating,
-      inBackground,
       open: (call) => navigate(callPath(call)),
       openAgent: (workspaceId, agentId) => navigate(agentPath(workspaceId, agentId)),
     }),
-    [
-      snap,
-      client,
-      expanded,
-      host,
-      onPage,
-      panelPlace,
-      panelHere,
-      floating,
-      setFloating,
-      inBackground,
-      navigate,
-    ],
+    [snap, client, expanded, navigate],
   );
 
   return (
@@ -289,18 +221,13 @@ export function CallProvider({
       {children}
       <CallGuard calls={shown} onCrash={crashed}>
         {(incoming.length > 0 || active) && (
-          // Beside an AI's side panel that is open, not over it.
-          <div className="pointer-events-none fixed right-4 bottom-18 z-(--z-popover) flex w-[min(360px,calc(100vw-32px))] flex-col gap-2 md:[body:has([data-ai-panel])_&]:right-[424px]">
+          <div className="pointer-events-none fixed right-4 bottom-18 z-(--z-popover) flex w-[min(360px,calc(100vw-32px))] flex-col gap-2">
             {incoming.map((call) => (
               <IncomingCall key={call.id} call={call} />
             ))}
-            {active && docked && <CallDock call={active} />}
+            {active && !expanded && <CallDock call={active} />}
           </div>
         )}
-        {inBackground &&
-          [...snap.remote].map(([peerId, media]) =>
-            media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
-          )}
         {active && expanded && (
           <div className="fixed inset-3 z-(--z-popover) flex sm:inset-6">
             <CallDock call={active} />
@@ -309,26 +236,6 @@ export function CallProvider({
       </CallGuard>
     </Context>
   );
-}
-
-const FLOATING_KEY = 'slider:call-floating';
-
-/** Per browser: once let float, calls float until sent back to the side panel. */
-function loadFloating(): boolean {
-  try {
-    return localStorage.getItem(FLOATING_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function storeFloating(floating: boolean) {
-  try {
-    if (floating) localStorage.setItem(FLOATING_KEY, '1');
-    else localStorage.removeItem(FLOATING_KEY);
-  } catch {
-    // Without storage it holds for this page only.
-  }
 }
 
 /**
@@ -363,13 +270,6 @@ class CallGuard extends Component<
   override render() {
     return this.state.broken ? null : this.props.children;
   }
-}
-
-/** Where an AI's side panel can show (open or closed): the call stays in it, not floating. */
-export function usePanelForCalls(enabled = true): void {
-  const panelPlace = use(Context)?.panelPlace;
-  // Before paint: the corner's dock never flashes up as the page comes.
-  useLayoutEffect(() => (enabled && panelPlace ? panelPlace() : undefined), [enabled, panelPlace]);
 }
 
 /** The calls of the provider around (inside it only). */

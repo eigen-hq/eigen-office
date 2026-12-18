@@ -7,40 +7,25 @@ import { InlineButton } from '@/components/ui/link';
 /**
  * What the agent in the call noted for agents of their own and what was sent: a noted one waits,
  * quietly – its ✓ („Losschicken“) or „Schick … los“ sends it, ✕ or „Verwirf …“ drops it; what
- * someone told it to do now was sent at once. A sent one shows what its agent does and opens it. In the dock a well under the tiles; on the called
- * agent's page (`box`) a card of its own beside its chat, like the cards under it.
+ * someone told it to do now was sent at once. A sent one shows what its agent does and opens it. In the dock: a well under the tiles.
  */
 export function CallOrders({
   orders,
   onAnswer,
   onOpen,
-  place = 'dock',
 }: {
   orders: CallOrder[];
   onAnswer: (orderId: string, send: boolean) => void;
   onOpen: (agentId: string) => void;
-  place?: 'dock' | 'box';
 }) {
   if (orders.length === 0) return null;
-  const box = place === 'box';
   return (
     <section
       aria-label="Aufträge aus dem Anruf"
-      className={
-        box
-          ? 'glass flex shrink-0 flex-col gap-2 rounded-panel p-4'
-          : 'flex flex-col gap-0.5 rounded-control bg-surface-1 p-1 ring-hairline'
-      }
+      className="flex flex-col gap-0.5 rounded-control bg-surface-1 p-1 ring-hairline"
     >
-      {box ? (
-        <div className="flex h-7 shrink-0 items-center gap-2">
-          <Icon name="send" size={18} className="text-fg-muted" />
-          <h2 className="flex-1 text-base font-semibold text-fg">Aufträge</h2>
-        </div>
-      ) : (
-        <p className="px-1.5 pt-0.5 text-caption text-fg-subtle">Aufträge</p>
-      )}
-      <ul className={cn('flex flex-col', box ? '-mx-1.5' : 'max-h-44 overflow-y-auto')}>
+      <p className="px-1.5 pt-0.5 text-caption text-fg-subtle">Aufträge</p>
+      <ul className="flex max-h-44 flex-col overflow-y-auto">
         {orders.map((order) => (
           <li key={order.id} className="flex items-center gap-2 rounded-control px-1.5 py-1">
             <Mark state={order.state} />

@@ -2771,9 +2771,8 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   over the page, `useAsideRoom` measured a page that never got narrow and the agent's chat kept its
   call card under the panel.
 - The AI's side panel and the agent page's call card (`CallBoxes`, „Anrufen“ in the panel's head)
-  are gone (panel 2026-12-15, the rest 2026-12-18): a call shows in the corner's dock only.
-  `CallProvider` still has their hooks (`host`, `usePanelForCalls`, `inBackground`) – no caller
-  but its test.
+  are gone (panel 2026-12-15, the rest 2026-12-18): a call shows in the corner's dock only, or
+  window-wide („Vergrößern“). No hosts, no panel place, no „Schweben lassen“ in `CallProvider`.
 - Media, two transports behind one `Transport` (`lib/mesh.ts`; `CallClient` picks by
   `CallJoined.sfu`, the UI is the same): **LiveKit** (`lib/sfu.ts`, the user's decision
   2026-11-22) when the server has one (`CALL_DOMAIN` or `LIVEKIT_URL`, `config.calls.sfu`), up to
