@@ -7,7 +7,6 @@ import {
   useCalendarConnections,
   useCalendars,
   useMailAccounts,
-  useMailCalendarRefusals,
   useRemoveAccountCalendars,
   useRenameCalendarConnection,
   useRenameMailAccount,
@@ -55,10 +54,8 @@ export interface CalendarAccount {
   connection: boolean;
   signIn: MailAccount['signIn'];
   calendars: Calendar[];
-  /** The provider ended its sign-in or never let the calendars be read: „Neu anmelden“. */
+  /** Its sign-in ended: „Neu anmelden“. */
   signedOut: boolean;
-  /** Signed in before calendars could be read at all (no calendars until signed in anew). */
-  refused: boolean;
   /** Its calendars only to look at until signed in anew. */
   readOnly: boolean;
 }
@@ -73,14 +70,12 @@ export function useCalendarAccounts(
 ): CalendarAccount[] | null {
   const mailboxes = useMailAccounts(workspaceId).data;
   const connections = useCalendarConnections(workspaceId).data;
-  const refusals = useMailCalendarRefusals(workspaceId).data ?? [];
   if (!mailboxes || !connections || !calendars) return null;
   const of = (id: string) => calendars.filter((each) => each.mailAccountId === id);
-  const refused = (id: string) => refusals.some((each) => each.accountId === id);
   const readOnly = (list: Calendar[]) => list.some((each) => each.signInToChange);
   return [
     ...mailboxes
-      .filter((mailbox) => of(mailbox.id).length > 0 || refused(mailbox.id))
+      .filter((mailbox) => of(mailbox.id).length > 0)
       .map((mailbox) => ({
         id: mailbox.id,
         name: mailbox.label || mailbox.address,
@@ -89,8 +84,7 @@ export function useCalendarAccounts(
         connection: false,
         signIn: mailbox.signIn,
         calendars: of(mailbox.id),
-        signedOut: mailbox.state === 'signin' || refused(mailbox.id),
-        refused: refused(mailbox.id),
+        signedOut: mailbox.state === 'signin',
         readOnly: readOnly(of(mailbox.id)),
       })),
     ...connections.map((connection) => ({
@@ -101,8 +95,7 @@ export function useCalendarAccounts(
       connection: true,
       signIn: connection.signIn,
       calendars: of(connection.accountId),
-      signedOut: connection.signedOut || refused(connection.accountId),
-      refused: refused(connection.accountId),
+      signedOut: connection.signedOut,
       readOnly: readOnly(of(connection.accountId)),
     })),
   ];
@@ -175,8 +168,6 @@ function AccountMark() {
 
 /** How an account is doing, in a line: why to sign in anew, else what it brings. */
 function stateLine(account: CalendarAccount) {
-  if (account.refused)
-    return 'Die Kalender dürfen noch nicht gelesen werden – nach dem neuen Anmelden stehen sie im Kalender.';
   if (account.signedOut)
     return 'Die Anmeldung ist abgelaufen – nach dem neuen Anmelden stehen die Kalender wieder im Kalender.';
   const count = account.calendars.length;

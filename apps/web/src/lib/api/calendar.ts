@@ -9,7 +9,6 @@ import type {
   CalendarInput,
   CalendarOverview,
   EventScope,
-  MailCalendarRefusal,
 } from '@slider/shared';
 import {
   keepPreviousData,
@@ -114,16 +113,6 @@ export function useCalendarOverview(
     staleTime: 60_000,
     retry: false,
     placeholderData: keepPreviousData,
-  });
-}
-
-/** One's mailboxes whose calendars their provider keeps from Slider until signed in anew. */
-export function useMailCalendarRefusals(workspaceId: string) {
-  return useQuery({
-    queryKey: [...calendarKeys.all(workspaceId), 'refused'] as const,
-    queryFn: () =>
-      api.get<MailCalendarRefusal[]>(`/workspaces/${workspaceId}/mail-calendars/refused`),
-    staleTime: 60_000,
   });
 }
 
