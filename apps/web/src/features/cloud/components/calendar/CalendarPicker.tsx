@@ -14,7 +14,7 @@ import { colorOf } from './entries';
  * its area's mark (the workspace's its logo), one's private one one's picture, a mailbox's its
  * provider's sign; a sub-calendar its colour.
  */
-export function CalendarMark({ calendar }: { calendar: Calendar }) {
+function CalendarMark({ calendar }: { calendar: Calendar }) {
   const ui = useCloud();
   const accounts = useCalendarAccounts(ui.workspace.id, [calendar]);
   const area = calendar.areaId ? ui.home?.areas.find((each) => each.id === calendar.areaId) : null;

@@ -176,7 +176,7 @@ function markerOf(head: Head, prefix: string, end: 'start' | 'end'): string | un
   return `url(#${prefix}-${head}${end === 'start' ? '-start' : ''})`;
 }
 
-export interface DiagramViewProps {
+interface DiagramViewProps {
   placed: Placed;
   /** Read out for who cannot see it. */
   label: string;

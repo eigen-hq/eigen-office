@@ -196,7 +196,7 @@ export interface CloudPicks {
  * without a toolbar, the `bar` of the picked ones to put where its first row stands (the start
  * page's search).
  */
-export interface CloudSelection extends CloudItems {
+interface CloudSelection extends CloudItems {
   bar: ReactNode;
 }
 

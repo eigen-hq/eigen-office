@@ -9,7 +9,7 @@ import { AppHeader } from '../AppHeader';
 import { LogoHeader } from './LogoHeader';
 import { SectionNav } from './SectionNav';
 
-export interface SettingsLayoutProps {
+interface SettingsLayoutProps {
   /** Document title (`<title>`), e.g. "Einstellungen | Slider" – „Slider“ becomes the app's name. */
   docTitle: string;
   /** The page's `<h1>`. */

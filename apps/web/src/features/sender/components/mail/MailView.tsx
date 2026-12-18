@@ -185,7 +185,7 @@ const ROLE_ICONS: Record<MailFolderRole, IconName> = {
  * edge. On a phone (beside „Neue Mail“) icons only, the picked one backed, its name in its
  * tooltip. Tab with nothing focused steps through all.
  */
-export function MailFolderPicker({ view }: { view: MailViewState }) {
+function MailFolderPicker({ view }: { view: MailViewState }) {
   const ui = useSender();
   const narrow = useMediaQuery('(max-width: 639px)');
   const { folders, folder, setFolder } = view;

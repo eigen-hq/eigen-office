@@ -50,7 +50,7 @@ export const itemFieldProps = {
   onKeyDown: (event: ReactKeyboardEvent) => event.stopPropagation(),
 };
 
-export type GridListProps<T extends object> = Omit<RacGridListProps<T>, 'className'> & {
+type GridListProps<T extends object> = Omit<RacGridListProps<T>, 'className'> & {
   className?: string;
   ref?: Ref<HTMLDivElement>;
 };
@@ -60,7 +60,7 @@ export function GridList<T extends object>({ className, ...props }: GridListProp
   return <GridListPrimitive {...props} className={cn('outline-none', className)} />;
 }
 
-export type GridListItemProps<T extends object> = Omit<
+type GridListItemProps<T extends object> = Omit<
   RacGridListItemProps<T>,
   'className' | 'children'
 > & {

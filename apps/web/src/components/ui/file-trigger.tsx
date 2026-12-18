@@ -3,7 +3,7 @@ import { FileTrigger as FileTriggerPrimitive } from 'react-aria-components';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { usePress } from 'react-aria/usePress';
 
-export interface FileTriggerProps {
+interface FileTriggerProps {
   /** MIME types or extensions it takes (`image/*`, `.pdf`); none: any file. */
   accept?: readonly string[];
   multiple?: boolean;

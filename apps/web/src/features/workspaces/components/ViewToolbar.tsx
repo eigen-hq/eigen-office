@@ -3,7 +3,7 @@ import { onSidePanelMoved, stillToGive } from '@/lib/page-give';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useWidthMorph } from '@/lib/useWidthMorph';
 
-export type CollectionView = 'grid' | 'list';
+type CollectionView = 'grid' | 'list';
 
 interface ViewToolbarProps {
   /**

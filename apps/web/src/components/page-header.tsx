@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { Link } from '@/components/ui/link';
 
-export interface PageHeaderProps {
+interface PageHeaderProps {
   /** The page's `<h1>` (28px, `text-display`). */
   title: ReactNode;
   /** Line under the title (14px). */

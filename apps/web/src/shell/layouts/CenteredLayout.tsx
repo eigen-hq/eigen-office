@@ -4,7 +4,7 @@ import { appStart, appTitle, useCurrentApp, type AppId } from '@/lib/apps';
 import { LogoHeader } from './LogoHeader';
 import { IconTile } from '@/components/icon-tile';
 
-export interface CenteredLayoutProps {
+interface CenteredLayoutProps {
   /** Document title (`<title>`), e.g. "Anmelden | Slider" – „Slider“ becomes the app's name. */
   docTitle: string;
   /**
@@ -62,7 +62,7 @@ export function CenteredLayout({
   );
 }
 
-export interface CenteredCardProps {
+interface CenteredCardProps {
   /** Shown in a 56px tile above the title. */
   icon: ReactNode;
   /** Small line above the title, e.g. "Einladung von …". */

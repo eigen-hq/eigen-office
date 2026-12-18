@@ -24,7 +24,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { ActionContextMenu } from '@/components/action-menu';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
-export interface SideBarPlace {
+interface SideBarPlace {
   /** Kept with the account – never renamed. */
   id: string;
   label: string;

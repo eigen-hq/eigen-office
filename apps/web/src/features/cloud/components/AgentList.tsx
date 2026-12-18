@@ -313,7 +313,7 @@ function AreaMark({ agent, bar = false }: { agent: CloudAgentSummary; bar?: bool
 }
 
 const AGENT_VIEWS = ['tiles', 'list'] as const;
-export type AgentView = (typeof AGENT_VIEWS)[number];
+type AgentView = (typeof AGENT_VIEWS)[number];
 /** Tiles or rows: one choice for every list of agents. */
 export const useAgentView = () => useViewChoice('slider.cloud.agents-view', AGENT_VIEWS, 'tiles');
 

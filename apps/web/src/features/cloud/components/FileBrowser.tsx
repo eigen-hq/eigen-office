@@ -94,7 +94,7 @@ interface BrowserProps {
   into?: CloudTarget | null | undefined;
 }
 
-export interface ListSorting {
+interface ListSorting {
   sort: CloudSort;
   turn: SortTurn;
   onSort: (sort: CloudSort) => void;
@@ -615,7 +615,7 @@ function AgentsBar({ node }: { node: CloudNode }) {
  * Beside a name in „Papierkorb“: why the last „Wiederherstellen“ or „Endgültig löschen“ left it
  * there (`CloudUi.refused`) – until it is acted on again.
  */
-export function RefusedMark({ id }: { id: string }) {
+function RefusedMark({ id }: { id: string }) {
   const reason = useCloud().refused.get(id);
   if (!reason) return null;
   return (
@@ -726,7 +726,7 @@ function Person({ node }: { node: CloudNode }) {
 // ── Rows ────────────────────────────────────────────────────────────────────
 
 /** The columns of a row, by where it stands – for items drawn beside the files (`lead`). */
-export const ROW_GRID: Record<BrowserMode, string> = {
+const ROW_GRID: Record<BrowserMode, string> = {
   folder:
     'grid-cols-[minmax(0,1fr)_auto_72px] @xl:grid-cols-[minmax(0,1fr)_auto_112px_72px] @4xl:grid-cols-[minmax(0,1fr)_auto_112px_184px_80px_72px]',
   across:
@@ -983,7 +983,7 @@ function FolderBack({
 }
 
 /** A file's small picture where there is one, else its symbol on a quiet ground. */
-export function FilePicture({ node, className }: { node: CloudNode; className?: string }) {
+function FilePicture({ node, className }: { node: CloudNode; className?: string }) {
   const { src, failed, onError } = usePictureRetry(
     `${API_PREFIX}${cloudPaths.thumbnail(node.id, node.versionId)}`,
   );

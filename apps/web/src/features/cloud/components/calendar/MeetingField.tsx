@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { UserAvatar } from '@/components/user-avatar';
 
 /** Where a meeting is held, as one says it: Sender's conversation by name, a link by its host. */
-export function meetingPlace(meeting: EventMeeting, channel: SenderChannel | undefined): string {
+function meetingPlace(meeting: EventMeeting, channel: SenderChannel | undefined): string {
   if (meeting.kind === 'link') return hostOf(meeting.url);
   return channel ? `Anruf in ${channel.name}` : 'Anruf in Sender';
 }
@@ -71,7 +71,7 @@ export function hostOf(url: string): string {
 }
 
 /** Opens a meeting's link outside (the desktop apps hand it to the system's browser). */
-export function openMeetingLink(url: string) {
+function openMeetingLink(url: string) {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
@@ -119,7 +119,7 @@ function PlaceMark({ channel }: { channel: SenderChannel }) {
  * „Beitreten“ for a meeting: a call in Sender joined where one is (while one is in it: „Im
  * Anruf“, which brings the call up), a link opened outside.
  */
-export function JoinMeeting({
+function JoinMeeting({
   meeting,
   size = 'default',
   variant = 'default',

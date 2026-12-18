@@ -21,13 +21,13 @@ import { InlineButton } from '@/components/ui/link';
 import { Icon } from '@/components/icon';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
-export type ProfileKind = 'person' | 'agent';
+type ProfileKind = 'person' | 'agent';
 
 /** The panel's width less its padding: the picture as wide as what stands under it. */
 const PICTURE_PX = 364;
 
 /** `?profil=` beside the page – one panel at a time: a file's, a to-do's, an event's, a call's make way. */
-export function withProfile(search: string, profile: string | null): string {
+function withProfile(search: string, profile: string | null): string {
   const after = new URLSearchParams(search);
   if (profile) after.set(CLOUD_PROFILE_PARAM, profile);
   else after.delete(CLOUD_PROFILE_PARAM);

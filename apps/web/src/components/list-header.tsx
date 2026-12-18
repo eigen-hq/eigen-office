@@ -27,7 +27,7 @@ export function ListHeader({
 }
 
 /** A sort a column header carries: it is on, which way, and a click sorts by it (again: turned). */
-export interface ColumnSort {
+interface ColumnSort {
   on: boolean;
   reversed: boolean;
   onSort: () => void;

@@ -7,7 +7,7 @@ const PADDING = {
   lg: 'py-16',
 } as const;
 
-export interface LoadingStateProps {
+interface LoadingStateProps {
   /**
    * Fills the page on the dot grid (`<main>`), e.g. while the account or a deck loads. Without
    * it the spinner is centred in a block with vertical `padding`.

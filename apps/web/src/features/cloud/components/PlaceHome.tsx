@@ -25,7 +25,7 @@ import { LoadingState } from '@/components/loading-state';
  * nothing. It is the place's, so it is not deleted, only emptied.
  */
 
-export interface PlaceChrome {
+interface PlaceChrome {
   docTitle: string;
   title: ReactNode;
   lead?: ReactNode;

@@ -72,7 +72,7 @@ const Context = createContext<CallsUi | null>(null);
 export const useCallsOrNull = (): CallsUi | null => use(Context);
 
 /** The calls that ring at oneself right now, the newest first. */
-export const ringingAt = (snap: CallsSnapshot): CallState[] =>
+const ringingAt = (snap: CallsSnapshot): CallState[] =>
   [...snap.calls.values()]
     .filter(
       (call) => !!snap.me && call.ringing.includes(snap.me) && call.id !== snap.active?.callId,

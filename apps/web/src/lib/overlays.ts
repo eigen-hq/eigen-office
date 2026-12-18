@@ -5,7 +5,7 @@ import { useLayoutEffect } from 'react';
  * overlays (React Aria's modals and popovers, portalled into `<body>`) say so themselves while
  * they are open, so the page's keys can step back.
  */
-export type OverlayKind = 'dialog' | 'menu';
+type OverlayKind = 'dialog' | 'menu';
 
 interface Shown {
   kind: OverlayKind;

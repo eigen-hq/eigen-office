@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 
-export interface SenderMenu {
+interface SenderMenu {
   open: boolean;
   toggle: () => void;
   /** What the panel shows – Sender's conversations, Cloud's places. */

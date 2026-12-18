@@ -45,7 +45,7 @@ export function mailAuthor(
 }
 
 /** Mail conversations with colleagues only on them stand among the chats, as a group would. */
-export const mailGroupsOf = (threads: readonly MailThreadSummary[] | undefined) =>
+const mailGroupsOf = (threads: readonly MailThreadSummary[] | undefined) =>
   (threads ?? []).filter((each) => !each.spam && mailThreadKind(each.people) === 'group');
 
 export const isMailChat = (
@@ -183,7 +183,7 @@ const FILTER_REASONS: [RegExp, string][] = [
 ];
 
 /** The filter's reasons as words, strongest first, at most three. */
-export function filterReasons(symbols: readonly string[]): string[] {
+function filterReasons(symbols: readonly string[]): string[] {
   const said = symbols
     .map((symbol) => FILTER_REASONS.find(([pattern]) => pattern.test(symbol))?.[1])
     .filter((one): one is string => !!one);
@@ -263,7 +263,7 @@ export function spamActions(
 }
 
 /** One's rule that counts for an address: its own before its firm's. */
-export function ruleFor(address: string, rules: readonly MailRule[]): MailRule | null {
+function ruleFor(address: string, rules: readonly MailRule[]): MailRule | null {
   const own = address.trim().toLowerCase();
   const firm = orgDomain(emailDomain(own));
   return (

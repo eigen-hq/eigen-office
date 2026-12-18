@@ -5,7 +5,7 @@ import { useBlockPick } from './useBlockPick';
 import { Textarea } from '@/components/ui/textarea';
 
 /** A table's rows as cells: the line under the head left out, `\|` a bar in a cell. */
-export function tableRows(text: string): string[][] {
+function tableRows(text: string): string[][] {
   return text
     .split('\n')
     .filter((line, index) => index !== 1 && line.trim() !== '')

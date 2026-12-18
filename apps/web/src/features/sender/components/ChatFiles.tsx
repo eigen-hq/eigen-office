@@ -20,7 +20,7 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 /** A file in the list: a conversation's, or one put on an agent's chat (no time, not in Cloud). */
-export type ChatFile = Omit<SenderFile, 'createdAt'> & { createdAt: string | null };
+type ChatFile = Omit<SenderFile, 'createdAt'> & { createdAt: string | null };
 
 /** An agent's „Dateien“: what was put on the messages of all its chats, newest first. */
 export function agentFiles(agent: CloudAgentDetail): ChatFile[] {

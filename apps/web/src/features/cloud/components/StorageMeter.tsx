@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  * their versions and all else a workspace keeps), mail, attachments, the trash. Colours from the
  * swatches, the trash the grey of what is gone.
  */
-export const storageParts = (storage: CloudHome['storage']) => [
+const storageParts = (storage: CloudHome['storage']) => [
   {
     key: 'files',
     label: 'Dateien',

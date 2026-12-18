@@ -90,10 +90,10 @@ function Toaster(props: ToasterProps) {
   );
 }
 
-export type ToastTone = 'neutral' | 'danger';
+type ToastTone = 'neutral' | 'danger';
 
 /** One thing to do about it, e.g. „Rückgängig“ (as Cloud's toast). */
-export interface ToastAction {
+interface ToastAction {
   label: string;
   run: () => void;
 }

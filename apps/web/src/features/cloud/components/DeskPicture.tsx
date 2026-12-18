@@ -6,7 +6,7 @@ import { FILE_KINDS } from '../lib/kinds';
 import { FileIcon } from './FileIcon';
 
 /** A thing on an agent's desk, as far as its picture needs it. */
-export type DeskThing = Pick<CloudAgentFile, 'name' | 'kind' | 'nodeId' | 'thumbnailUrl'>;
+type DeskThing = Pick<CloudAgentFile, 'name' | 'kind' | 'nodeId' | 'thumbnailUrl'>;
 
 /** What kind of file it is: a presentation by what the agent did, the rest by its name. */
 const deskFileType = (file: Pick<DeskThing, 'name' | 'kind'>): CloudFileType =>

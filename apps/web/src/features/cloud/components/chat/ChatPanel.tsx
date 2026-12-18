@@ -331,7 +331,7 @@ function CopyButton({
  * A person's message in the chat: above its bubble who wrote it (`above`: their picture) and
  * the same copy button an answer has – to send it again, or elsewhere.
  */
-export function ChatMessage({
+function ChatMessage({
   text,
   attachments,
   above,
@@ -363,7 +363,7 @@ export function ChatMessage({
 }
 
 /** The AI's answer in the chat: who answers (`above`), its text, what it does while it writes. */
-export function ChatAnswer({
+function ChatAnswer({
   entry,
   above,
   renderText,

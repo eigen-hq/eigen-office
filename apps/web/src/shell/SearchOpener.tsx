@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { Kbd } from '@/components/ui/kbd';
 
-export const SEARCH_LABEL = 'Dateien, Bereiche, Chats, Personen und Mails suchen';
+const SEARCH_LABEL = 'Dateien, Bereiche, Chats, Personen und Mails suchen';
 
 /**
  * The apps' search (Cloud, Sender): no field of its own – it opens the search's page, typed into

@@ -149,7 +149,7 @@ import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
-export interface TodosArrival {
+interface TodosArrival {
   newTodo?: boolean;
 }
 

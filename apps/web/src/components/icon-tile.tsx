@@ -29,7 +29,7 @@ const TINTS = {
   hover: 'bg-hover',
 } as const;
 
-export interface IconTileProps {
+interface IconTileProps {
   size?: IconTileSize;
   tone?: keyof typeof TONES;
   tint?: keyof typeof TINTS;

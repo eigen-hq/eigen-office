@@ -114,7 +114,7 @@ export function Invitation({
  * comes back from signing in through it, lands in the workspace without a question; the
  * button stays for errors (wrong account, workspace full).
  */
-export function JoinButton({
+function JoinButton({
   token,
   email = null,
   auto = false,
@@ -183,7 +183,7 @@ export function JoinButton({
   );
 }
 
-export function SignInToJoin({ token }: { token: string }) {
+function SignInToJoin({ token }: { token: string }) {
   const providers = useAuthProviders();
   return (
     <div className="flex w-full flex-col gap-3">

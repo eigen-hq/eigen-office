@@ -16,13 +16,7 @@ import { Icon } from '@/components/icon';
 const sameColor = (a: string | null | undefined, b: string) => a?.toLowerCase() === b.toLowerCase();
 
 /** A colour as `#RRGGBB`, typed – taken as soon as six digits stand (not only on Enter). */
-export function HexField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (color: string) => void;
-}) {
+function HexField({ value, onChange }: { value: string; onChange: (color: string) => void }) {
   const take = (typed: string) => {
     const hex = typed.trim().replace(/^#/, '');
     if (/^[0-9a-f]{6}$/i.test(hex) && !sameColor(value, `#${hex}`))
@@ -44,7 +38,7 @@ export function HexField({
 }
 
 /** A fraction (0–1) in percent: an opacity, where a colour sits (`NumberField`). */
-export function PercentField({
+function PercentField({
   label,
   value,
   onChange,

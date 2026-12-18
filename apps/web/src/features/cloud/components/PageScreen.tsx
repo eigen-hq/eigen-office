@@ -38,7 +38,7 @@ const SYNC_LABEL: Record<PageSyncState, string | null> = {
   signedOut: 'Abgemeldet',
 };
 
-export interface PageScreenProps {
+interface PageScreenProps {
   /** The page; `null` for a place's Startseite no one wrote yet (`onTyped` makes it). */
   pageId: string | null;
   place: Omit<PagePlace, 'selfId'>;

@@ -43,7 +43,7 @@ const sameRule = (a: Omit<EventRepeat, 'until'> | null, b: EventRepeat | null) =
     : a.freq === b.freq && a.interval === b.interval && daysOf(a) === daysOf(b);
 
 /** „Wöchentlich“, „Alle 3 Wochen (Mo, Mi)“ – how a series repeats, in words. */
-export function repeatLabel(repeat: EventRepeat | null): string {
+function repeatLabel(repeat: EventRepeat | null): string {
   const named = CHOICES.find((choice) => sameRule(choice.repeat, repeat));
   if (named || !repeat) return named?.label ?? 'Nie';
   const base =

@@ -148,5 +148,4 @@ export {
   ColorSwatch,
   ColorSwatchPicker,
   ColorSwatchPickerItem,
-  ColorThumb,
 };

@@ -153,7 +153,7 @@ export function AvatarStack({
   );
 }
 
-export interface AvatarOverflowProps {
+interface AvatarOverflowProps {
   /** How many people are not shown. */
   count: number;
   size?: AvatarSize;
@@ -164,7 +164,7 @@ export interface AvatarOverflowProps {
 }
 
 /** The "+n" chip at the end of an avatar row: shadcn's avatar group count. */
-export function AvatarOverflow({ count, size = 24, title, className }: AvatarOverflowProps) {
+function AvatarOverflow({ count, size = 24, title, className }: AvatarOverflowProps) {
   return (
     <AvatarGroupCount
       className={cn(size <= 20 ? 'text-tiny' : size <= 28 && 'text-xs', className)}

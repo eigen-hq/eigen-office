@@ -32,7 +32,7 @@ export function WorkspaceViews({ workspaceId }: { workspaceId: string }) {
 }
 
 /** A view's name in the title, where it leads, and the name its label morphs under. */
-export interface ViewTitle {
+interface ViewTitle {
   key: string;
   label: string;
   to: string;

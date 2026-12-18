@@ -57,7 +57,7 @@ function placeFixed(
   style.opacity = style.pointerEvents = '';
 }
 
-export interface FloatingPanelProps extends Omit<ComponentProps<'div'>, 'ref'> {
+interface FloatingPanelProps extends Omit<ComponentProps<'div'>, 'ref'> {
   ref?: Ref<HTMLElement>;
   /** What it floats at – the field it belongs to. */
   anchor: RefObject<HTMLElement | null>;

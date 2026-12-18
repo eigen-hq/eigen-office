@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { PAGE_TITLE } from '../lib/title';
 
 /** A chat's views; `areas` only beside the workspace's own chat, a page of its own. */
-export type ChatView = 'chat' | 'files' | 'areas';
+type ChatView = 'chat' | 'files' | 'areas';
 
 /** The address's mark for a chat's „Dateien“ (`?ansicht=dateien`); without it, the chat. */
 const VIEW_PARAM = 'ansicht';

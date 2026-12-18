@@ -102,4 +102,4 @@ function DateSegment({ className, ...props }: DateSegmentProps) {
 
 type DateFieldGroupProps = React.ComponentProps<typeof DateFieldGroup>;
 
-export { DateField, DateFieldGroup, DateInput, DateSegment, TimeField, type DateFieldGroupProps };
+export { DateField, DateFieldGroup, DateInput, TimeField, type DateFieldGroupProps };

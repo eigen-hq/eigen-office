@@ -4,10 +4,7 @@ import { AI_ICON, Icon } from '@/components/icon';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-export interface AiButtonProps extends Omit<
-  ButtonProps,
-  'children' | 'variant' | 'size' | 'title'
-> {
+interface AiButtonProps extends Omit<ButtonProps, 'children' | 'variant' | 'size' | 'title'> {
   /** The workspace's name for its AI (`aiName`); unset: „KI“. */
   name?: string | undefined;
   /** `icon` (32px) beside a document's pill buttons; 40px otherwise. */

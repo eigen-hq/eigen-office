@@ -3,7 +3,7 @@ import { formatFileSize } from '@/lib/format';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /** One tile: big number, label and, where it helps, a line below. */
-export function UsageTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function UsageTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3 rounded-panel bg-surface-1 p-4">
       <span className="text-display leading-none font-semibold text-fg tabular-nums">{value}</span>

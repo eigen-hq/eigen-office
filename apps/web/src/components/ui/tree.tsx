@@ -32,7 +32,7 @@ import { buttonVariants } from '@/components/ui/button';
 
 export type { Key };
 
-export type TreeProps<T extends object> = Omit<NavigationTreeProps<T>, 'className'> & {
+type TreeProps<T extends object> = Omit<NavigationTreeProps<T>, 'className'> & {
   className?: string;
   ref?: Ref<HTMLDivElement>;
 };
@@ -87,9 +87,9 @@ export function Tree<T extends object>({ className, ...props }: TreeProps<T>) {
 }
 
 export type TreeItemRenderProps = NavigationTreeItemRenderProps;
-export type TreeRowRenderProps = NavigationTreeItemContentRenderProps;
+type TreeRowRenderProps = NavigationTreeItemContentRenderProps;
 
-export type TreeItemProps = Omit<NavigationTreeItemProps, 'className' | 'children'> & {
+type TreeItemProps = Omit<NavigationTreeItemProps, 'className' | 'children'> & {
   /** The row's own look, by its state (`isCurrent`, `isExpanded` …). */
   className?: string | ((state: TreeItemRenderProps) => string);
   /** What the row shows: its `TreeLink`, what stands beside it – or by its state. */
