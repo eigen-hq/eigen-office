@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -8,26 +10,27 @@ import {
   ListBox as ListBoxPrimitive,
   ListBoxSection as ListBoxSectionPrimitive,
   Popover as PopoverPrimitive,
+  SearchField,
   Select as SelectPrimitive,
-  SelectStateContext,
   SelectValue as SelectValuePrimitive,
   Separator as SeparatorPrimitive,
-  type Key,
   type ListBoxProps,
+  type SearchFieldProps,
   type ListBoxSectionProps as SelectGroupProps,
   type SelectProps,
   type SelectValueProps,
 } from 'react-aria-components';
 
 import { Icon } from '@/components/icon';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { renderNative, type NativeProps } from '@/lib/aria-native';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 
 /*
  * shadcn's select (aria). Ours: open, it counts as a menu over the page (`useOpenOverlay` – the
- * page's keys step back) and its list opens in the element shown fullscreen; the value is as wide
- * as the widest option (a pick never jumps); the trigger takes a `title`, a raw `onKeyDown`, a
- * 36px `lg` size and a `bare` variant (no look of its own: a field drawn by its place).
+ * page's keys step back) and its list opens in the element shown fullscreen; the trigger takes a
+ * `title`, a raw `onKeyDown`, a 36px `lg` size (the 40px row grid) and a `bare` variant (no look of
+ * its own: a field drawn by its place).
  */
 
 /** Ours: the element shown fullscreen as the list opened – it opens in it. */
@@ -70,30 +73,7 @@ function SelectGroup<T extends object>({ className, ...props }: SelectGroupProps
   );
 }
 
-interface OptionNode {
-  type: string;
-  key: Key;
-  textValue: string;
-}
-
-/** Ours: every option's text (in groups too). */
-function optionTexts(state: React.ContextType<typeof SelectStateContext>): string[] {
-  if (!state) return [];
-  const { collection } = state;
-  const texts: string[] = [];
-  const walk = (nodes: Iterable<OptionNode>) => {
-    for (const node of nodes) {
-      if (node.type === 'item') texts.push(node.textValue);
-      else if (node.type === 'section' && collection.getChildren)
-        walk(collection.getChildren(node.key) as Iterable<OptionNode>);
-    }
-  };
-  walk(collection as Iterable<OptionNode>);
-  return texts;
-}
-
 function SelectValue<T extends object>({ className, children, ...props }: SelectValueProps<T>) {
-  const texts = optionTexts(React.useContext(SelectStateContext));
   return (
     <SelectValuePrimitive
       data-slot="select-value"
@@ -102,27 +82,8 @@ function SelectValue<T extends object>({ className, children, ...props }: Select
     >
       {typeof children === 'function'
         ? children
-        : ({ selectedItems, selectedText, defaultChildren, isPlaceholder }) =>
-            children ?? (
-              // Ours: every option's text in one cell, unseen – as wide as the widest, so a pick
-              // never jumps; the chosen one's text cut short („…“).
-              <span className="grid min-w-0 grid-cols-[minmax(0,auto)]">
-                {texts.map((text, index) => (
-                  <span
-                    key={index}
-                    aria-hidden
-                    className="invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-nowrap"
-                  >
-                    {text}
-                  </span>
-                ))}
-                <span className="col-start-1 row-start-1 truncate">
-                  {isPlaceholder || (selectedItems.length === 1 && !selectedText)
-                    ? defaultChildren
-                    : selectedText}
-                </span>
-              </span>
-            )}
+        : ({ selectedItems, selectedText, defaultChildren }) =>
+            selectedItems.length > 1 ? selectedText : defaultChildren}
     </SelectValuePrimitive>
   );
 }
@@ -180,7 +141,7 @@ function SelectTrigger({
 function SelectContent({
   className,
   children,
-  placement = 'bottom start',
+  placement = 'bottom',
   offset = 4,
   crossOffset = 0,
   ...props
@@ -207,7 +168,6 @@ function SelectPopover({
   placement = 'bottom start',
   offset = 4,
   crossOffset = 0,
-  maxHeight = 320,
   ...props
 }: Omit<React.ComponentProps<typeof PopoverPrimitive>, 'className' | 'children'> & {
   className?: string;
@@ -223,10 +183,8 @@ function SelectPopover({
       placement={placement}
       offset={offset}
       crossOffset={crossOffset}
-      maxHeight={maxHeight}
       className={cn(
-        // Ours: as wide as its options (at least the trigger), never wider than the window.
-        'relative isolate z-50 w-auto max-w-[calc(100vw-32px)] min-w-(--trigger-width) origin-(--trigger-anchor-point) overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95 data-[placement=bottom]:slide-in-from-top-2 data-[placement=left]:slide-in-from-right-2 data-[placement=right]:slide-in-from-left-2 data-[placement=top]:slide-in-from-bottom-2 **:data-[slot$=-item]:data-focused:bg-foreground/10',
+        'relative isolate z-50 w-(--trigger-width) min-w-36 origin-(--trigger-anchor-point) overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95 data-[placement=bottom]:slide-in-from-top-2 data-[placement=left]:slide-in-from-right-2 data-[placement=right]:slide-in-from-left-2 data-[placement=top]:slide-in-from-bottom-2 **:data-[slot$=-item]:data-focused:bg-foreground/10',
         className,
       )}
       {...props}
@@ -246,6 +204,27 @@ function SelectList<T extends object>({ className, ...props }: ListBoxProps<T>) 
       )}
       {...props}
     />
+  );
+}
+
+function SelectInput({ className, ...props }: SearchFieldProps) {
+  return (
+    <SearchField
+      {...props}
+      autoFocus
+      data-slot="select-input-wrapper"
+      className={cn('p-1 pb-0', className)}
+    >
+      <InputGroup>
+        <InputGroupInput
+          data-slot="select-input"
+          className="[&::-webkit-search-cancel-button]:hidden"
+        />
+        <InputGroupAddon>
+          <Icon name="search" className="size-4 shrink-0 opacity-50" />
+        </InputGroupAddon>
+      </InputGroup>
+    </SearchField>
   );
 }
 
@@ -313,6 +292,7 @@ export {
   Select,
   SelectContent,
   SelectGroup,
+  SelectInput,
   SelectItem,
   SelectLabel,
   SelectList,
