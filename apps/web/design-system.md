@@ -168,7 +168,8 @@ on the fold button's, toolbar on „Aktuell“ (its field, choices, search and b
 page's field too). Under it every page's list keeps them: a header (`ListHeader`, 4px under it) and
 rows (`pageRowsClass`) on the next, a bigger thing two rows (68: a two-line row); tiles leave the
 header's row free (`TILES_HEAD_ROOM`, 36).
-Edges: 8px from the window at top, left and right; 16px from the side bar to the page.
+Edges: the side bar 8px on each side, the page 8px left and right (the user, 2026-12-18) – 8 to the
+window, 16 between the two.
 
 ## 5. Radius
 
