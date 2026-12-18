@@ -457,9 +457,9 @@ function CallModelSelect({
   const update = useUpdateWorkspaceAi(workspaceId);
   return (
     <div className="mt-4 flex flex-col gap-1.5">
-      <label htmlFor="call-model" id="call-model-label" className="text-sm font-medium text-fg">
+      <Label htmlFor="call-model" id="call-model-label">
         Der Agent im Anruf denkt mit
-      </label>
+      </Label>
       <Select
         aria-labelledby="call-model-label"
         className="sm:max-w-sm"

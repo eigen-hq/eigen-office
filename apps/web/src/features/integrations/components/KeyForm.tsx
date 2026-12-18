@@ -92,9 +92,7 @@ export function KeyForm({
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <span id={providerLabel} className="mb-1.5 text-sm font-medium text-fg">
-          Anbieter
-        </span>
+        <Label id={providerLabel}>Anbieter</Label>
         <RadioGroup
           aria-labelledby={providerLabel}
           value={provider}
@@ -105,8 +103,8 @@ export function KeyForm({
           className="grid grid-cols-2 gap-2 sm:grid-cols-4"
         >
           {providers.map((option) => (
-            <RadioGroupCard key={option} value={option} className="min-h-16 items-center">
-              <span className="flex flex-col items-center gap-1.5 text-center text-xs text-fg-muted group-data-selected/radio-group-card:text-fg">
+            <RadioGroupCard key={option} value={option}>
+              <span className="flex flex-col items-center gap-1.5 text-center text-xs">
                 <ProviderLogo provider={option} size={22} className="text-fg" />
                 {PROVIDER_LABELS[option]}
               </span>
@@ -154,7 +152,7 @@ export function KeyForm({
         <FieldError>{errors.apiKey}</FieldError>
       </TextField>
       {keyPage && (
-        <Link href={keyPage} target="_blank" rel="noreferrer" className="self-start text-sm">
+        <Link href={keyPage} target="_blank" rel="noreferrer" size="sm" className="self-start">
           Key bei {label} anlegen
         </Link>
       )}

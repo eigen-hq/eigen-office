@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AppMark, type AppName } from '@/features/cloud';
+import { Item, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
 
 /**
  * The AI's models: Cloud's agents and chats run on the main one (`runTurn`), Sender's mail AI and
@@ -20,12 +21,16 @@ export function AppModelsOverview() {
   return (
     <ul aria-label="Apps mit eigenen Modellen" className="grid gap-2 sm:grid-cols-2">
       {APPS.map(({ app, name, models }) => (
-        <li key={app} className="flex min-w-0 flex-col gap-1 rounded-panel bg-surface-1 p-3">
-          <span className="flex items-center gap-2 text-sm font-medium text-fg">
-            <AppMark app={app} width={18} />
-            {name}
-          </span>
-          <span className="text-xs text-fg-subtle">{models}</span>
+        <li key={app} className="min-w-0">
+          <Item variant="muted" className="h-full">
+            <ItemContent>
+              <ItemTitle>
+                <AppMark app={app} width={18} />
+                {name}
+              </ItemTitle>
+              <ItemDescription>{models}</ItemDescription>
+            </ItemContent>
+          </Item>
         </li>
       ))}
     </ul>
@@ -35,11 +40,7 @@ export function AppModelsOverview() {
 /** The models on a key: a line per thing the apps ask of the AI. */
 export function AppModels({ children }: { children: ReactNode }) {
   return (
-    <div
-      role="group"
-      aria-label="Modelle"
-      className="flex flex-col gap-3 rounded-panel bg-surface-1 p-3"
-    >
+    <div role="group" aria-label="Modelle" className="flex flex-col gap-3">
       <span className="text-sm font-medium text-fg">Modelle</span>
       {children}
     </div>

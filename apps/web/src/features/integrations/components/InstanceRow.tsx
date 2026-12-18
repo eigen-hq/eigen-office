@@ -135,7 +135,7 @@ export function InstanceRow({
                   </SelectContent>
                 </Select>
                 {models.isFetching && !models.data && (
-                  <Spinner aria-label="Modelle werden geladen" className="size-3.5" />
+                  <Spinner aria-label="Modelle werden geladen" />
                 )}
               </>
             ) : (

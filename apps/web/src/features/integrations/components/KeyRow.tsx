@@ -147,9 +147,7 @@ export function KeyRow({
                 </SelectGroup>
               </SelectContent>
             </Select>
-            {models.isFetching && !models.data && (
-              <Spinner aria-label="Modelle werden geladen" className="size-3.5" />
-            )}
+            {models.isFetching && !models.data && <Spinner aria-label="Modelle werden geladen" />}
           </ModelLine>
         )}
         {isAi && (

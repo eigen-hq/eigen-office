@@ -9,8 +9,9 @@ import {
 } from '@slider/shared';
 import { useInstanceWorkspaces, useIntegrationModels, useSetIntegrationPolicy } from '@/lib/api';
 import { SegmentedControl } from '@/components/segmented-control';
-import { CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import { Item, ItemContent, ItemHeader, ItemTitle } from '@/components/ui/item';
+import { Separator } from '@/components/ui/separator';
 import {
   Select,
   SelectContent,
@@ -65,106 +66,105 @@ export function WorkspaceRules({
     [area.rule, ...exceptions.map((exception) => exception.rule)].some((rule) => !rule.ownKeys);
 
   return (
-    <Collapsible
-      isExpanded={open}
-      onExpandedChange={setOpen}
-      className="flex flex-col gap-3 border-t border-hairline pt-4"
-    >
-      <CardHeader className="px-0">
-        <CardTitle role="heading" aria-level={3} className="flex items-center gap-2 text-sm">
-          <CollapsibleTrigger className="-ml-1 flex items-center gap-1 rounded-md pr-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-            <Icon
-              name={open ? 'expandMore' : 'chevronRight'}
-              size={18}
-              className="shrink-0 text-muted-foreground"
-            />
-            Was Workspaces nutzen dürfen
-          </CollapsibleTrigger>
-        </CardTitle>
-        <CardDescription>
-          Gilt für alle Workspaces – einzelne lassen sich darunter abweichend einstellen.
-        </CardDescription>
-      </CardHeader>
-      <CollapsibleContent className="flex flex-col gap-3">
-        {open && (
-          <>
-            <Entry name="Alle Workspaces" icon>
-              <RuleGrid
-                kind={kind}
-                rule={area.rule}
-                disabled={policy.isPending}
-                onChange={(rule) => save(null, rule)}
-                model={activeKey && area.rule.inherit === 'all' && <KeyModel apiKey={activeKey} />}
-              />
-            </Entry>
-            {missing && (
-              <p className="flex items-start gap-1.5 text-sm text-fg-muted">
-                <Icon name="info" size={16} className="mt-0.5 shrink-0 text-fg-subtle" />
-                Die {PLATFORM_NAME} hat noch keinen Key aktiv – Workspaces ohne eigene Keys haben
-                das bis dahin nicht.
-              </p>
-            )}
-
-            <div className="flex flex-col gap-2 pt-2">
-              <h4 className="text-sm font-semibold text-fg">Abweichend pro Workspace</h4>
-              {exceptions.length === 0 && !adding && (
-                <p className="text-sm text-fg-subtle">
-                  Noch keiner – etwa damit ein Workspace sein Modell selbst wählt oder eigene Keys
-                  ergänzen darf.
+    <>
+      <Separator />
+      <Collapsible isExpanded={open} onExpandedChange={setOpen} className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h3>
+            <Button slot="trigger" variant="ghost" size="sm">
+              <Icon name={open ? 'expandMore' : 'chevronRight'} data-icon="inline-start" />
+              Was Workspaces nutzen dürfen
+            </Button>
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Gilt für alle Workspaces – einzelne lassen sich darunter abweichend einstellen.
+          </p>
+        </div>
+        <CollapsibleContent className="flex flex-col gap-3">
+          {open && (
+            <>
+              <Entry name="Alle Workspaces" icon>
+                <RuleGrid
+                  kind={kind}
+                  rule={area.rule}
+                  disabled={policy.isPending}
+                  onChange={(rule) => save(null, rule)}
+                  model={
+                    activeKey && area.rule.inherit === 'all' && <KeyModel apiKey={activeKey} />
+                  }
+                />
+              </Entry>
+              {missing && (
+                <p className="flex items-start gap-1.5 text-sm text-fg-muted">
+                  <Icon name="info" size={16} className="mt-0.5 shrink-0 text-fg-subtle" />
+                  Die {PLATFORM_NAME} hat noch keinen Key aktiv – Workspaces ohne eigene Keys haben
+                  das bis dahin nicht.
                 </p>
               )}
-              {exceptions.map((exception) => (
-                <Entry
-                  key={exception.workspaceId}
-                  name={exception.name}
-                  onReset={() => save(exception.workspaceId, null)}
-                  disabled={policy.isPending}
-                >
-                  <RuleGrid
-                    kind={kind}
-                    rule={exception.rule}
+
+              <div className="flex flex-col gap-2 pt-2">
+                <h4 className="text-sm font-semibold text-fg">Abweichend pro Workspace</h4>
+                {exceptions.length === 0 && !adding && (
+                  <p className="text-sm text-fg-subtle">
+                    Noch keiner – etwa damit ein Workspace sein Modell selbst wählt oder eigene Keys
+                    ergänzen darf.
+                  </p>
+                )}
+                {exceptions.map((exception) => (
+                  <Entry
+                    key={exception.workspaceId}
+                    name={exception.name}
+                    onReset={() => save(exception.workspaceId, null)}
                     disabled={policy.isPending}
-                    onChange={(rule) => save(exception.workspaceId, rule)}
-                    model={
-                      activeKey && (
-                        <ModelPick
-                          name={exception.name}
-                          apiKey={activeKey}
-                          model={exception.model}
-                          createModel={exception.createModel}
-                          quickModel={exception.quickModel}
-                          free={exception.rule.inherit === 'key'}
-                          disabled={policy.isPending}
-                          onChange={(models) => save(exception.workspaceId, exception.rule, models)}
-                        />
-                      )
-                    }
+                  >
+                    <RuleGrid
+                      kind={kind}
+                      rule={exception.rule}
+                      disabled={policy.isPending}
+                      onChange={(rule) => save(exception.workspaceId, rule)}
+                      model={
+                        activeKey && (
+                          <ModelPick
+                            name={exception.name}
+                            apiKey={activeKey}
+                            model={exception.model}
+                            createModel={exception.createModel}
+                            quickModel={exception.quickModel}
+                            free={exception.rule.inherit === 'key'}
+                            disabled={policy.isPending}
+                            onChange={(models) =>
+                              save(exception.workspaceId, exception.rule, models)
+                            }
+                          />
+                        )
+                      }
+                    />
+                  </Entry>
+                ))}
+                {adding ? (
+                  <PickWorkspace
+                    skip={exceptions.map((exception) => exception.workspaceId)}
+                    onPick={(workspace) => {
+                      setAdding(false);
+                      // Starts as the rule for all; its rows change it.
+                      save(workspace.id, area.rule);
+                    }}
+                    onCancel={() => setAdding(false)}
                   />
-                </Entry>
-              ))}
-              {adding ? (
-                <PickWorkspace
-                  skip={exceptions.map((exception) => exception.workspaceId)}
-                  onPick={(workspace) => {
-                    setAdding(false);
-                    // Starts as the rule for all; its rows change it.
-                    save(workspace.id, area.rule);
-                  }}
-                  onCancel={() => setAdding(false)}
-                />
-              ) : (
-                <div>
-                  <Button variant="ghost" onPress={() => setAdding(true)}>
-                    <Icon name="add" data-icon="inline-start" />
-                    Workspace hinzufügen
-                  </Button>
-                </div>
-              )}
-            </div>
-          </>
-        )}
-      </CollapsibleContent>
-    </Collapsible>
+                ) : (
+                  <div>
+                    <Button variant="ghost" onPress={() => setAdding(true)}>
+                      <Icon name="add" data-icon="inline-start" />
+                      Workspace hinzufügen
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
+    </>
   );
 }
 
@@ -183,10 +183,12 @@ function Entry({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-control bg-surface-1 p-3">
-      <div className="flex min-h-7 items-center gap-2">
-        {icon && <Icon name="person" size={16} className="shrink-0 text-fg-subtle" />}
-        <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">{name}</span>
+    <Item variant="muted">
+      <ItemHeader>
+        {icon && <Icon name="person" size={16} className="shrink-0" />}
+        <ItemTitle className="min-w-0 flex-1">
+          <span className="truncate">{name}</span>
+        </ItemTitle>
         {onReset && (
           <Button
             aria-label={`${name} wieder wie alle Workspaces`}
@@ -199,9 +201,9 @@ function Entry({
             <Icon name="close" />
           </Button>
         )}
-      </div>
-      {children}
-    </div>
+      </ItemHeader>
+      <ItemContent>{children}</ItemContent>
+    </Item>
   );
 }
 
@@ -496,7 +498,7 @@ function PickWorkspace({
           className="flex flex-col"
         >
           {(workspace) => (
-            <ListBoxItem id={workspace.id} textValue={workspace.name} className="px-3 py-2">
+            <ListBoxItem id={workspace.id} textValue={workspace.name}>
               <span className="min-w-0 truncate text-body text-fg">{workspace.name}</span>
               {workspace.joinDomain && (
                 <span className="text-sm text-fg-subtle">{workspace.joinDomain}</span>
