@@ -13,11 +13,7 @@ import {
 } from 'react-aria-components';
 import { isTextTarget } from '@/lib/dom';
 import { Icon } from '@/components/icon';
-import {
-  SidebarMenuAction,
-  SidebarMenuBadge,
-  sidebarMenuButtonVariants,
-} from '@/components/ui/sidebar';
+import { SidebarMenuAction, SidebarMenuBadge } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 
 /*
@@ -97,14 +93,14 @@ type TreeItemProps = Omit<NavigationTreeItemProps, 'className' | 'children'> & {
   children?: ReactNode;
 };
 
-/** One row (shadcn's sidebar menu button), the rows under it after it. */
+/** One row (its look from `className`: the side bar's is shadcn's button), the rows under it after it. */
 export function TreeItem({ className, row, children, ...props }: TreeItemProps) {
   return (
     <NavigationTreeItem
       {...props}
       className={(state) =>
         cn(
-          sidebarMenuButtonVariants(),
+          // Its look is its row's (the side bar's: shadcn's button, `sideBarRow`).
           // shadcn's focus ring (`focus-visible:ring-2`), on React Aria's state – inside the row:
           // the bar's list scrolls and would cut one drawn around it.
           'relative ring-inset data-focus-visible:ring-2',

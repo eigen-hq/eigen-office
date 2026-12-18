@@ -202,8 +202,8 @@ function BarRow({
       {...drop?.handlers}
       title={folded ? title : undefined}
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[inherit] pl-2',
-        roomAtEnd ? 'pr-8' : 'pr-2',
+        'flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-[inherit] pl-[7px]',
+        roomAtEnd ? 'pr-8' : 'pr-[7px]',
         // Folded its icon stays where it stood open (`sideBarFoldedRow`): nothing centred.
         folded && 'bar:pr-0',
         drop?.over && overClass,
@@ -580,7 +580,7 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
   return (
     <div
       ref={rowRef}
-      className="relative flex min-w-0 flex-1 items-center gap-2 self-stretch pr-8 pl-2"
+      className="relative flex min-w-0 flex-1 items-center gap-2 self-stretch pr-8 pl-[7px]"
       style={depth > 0 ? { paddingLeft: 9 + depth * 16 } : undefined}
       onBlur={(event) => {
         // Away from the row and its colours: what is typed is kept.

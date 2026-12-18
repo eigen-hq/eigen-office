@@ -1,6 +1,6 @@
 import { createContext, use, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 
 /*
@@ -42,22 +42,25 @@ export const sideBarNav = (folded: boolean) =>
  * groups, the foot. What stands in a row is 32px high (as a page's fields, buttons and rows of choices), 4px between – no other gaps. A row
  * holds a heading (28px) or two small lines (13 and 11px).
  *
- * A row's look – a place, an area, a chat, „Aktuell“: picked, on the ink (black, white in the
- * dark – `on-ink`); unread, bold.
+ * A row's look – a place, an area, a chat, „Aktuell“, the app: shadcn's button as it ships, every
+ * row alike under the pointer, pressed and focused (the user, 2026-12-18: „ganz normale
+ * buttons“) – `ghost`, picked `default` (on the ink: black, white in the dark – `on-ink`);
+ * unread, bold.
  */
 export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) =>
   cn(
-    // The focus ring inside the row, as a menu's item has it: the areas' list scrolls and
-    // would cut one drawn around it.
-    // Its icon at shadcn's 16 (its sidebar menu button's `[&>svg]:size-4`), as every glyph of the bar.
-    'flex h-8 shrink-0 items-center gap-2 rounded-control pr-2 pl-2 text-sm focus-visible:-outline-offset-2 [&>svg]:size-4',
-    // Picked it stays on the ink under the pointer and while pressed – the tree's own hover
-    // (shadcn's `hover:bg-accent`) would turn it grey, as if not picked.
+    buttonVariants({ variant: isActive ? 'default' : 'ghost' }),
+    // The bar's width, its words after the icon; the icon 8px in (7 and the button's 1px
+    // border). The focus ring inside: the bar's list scrolls and would cut one drawn around it.
+    'h-8 w-full min-w-0 justify-start gap-2 px-[7px] ring-inset',
     isActive
-      ? 'on-ink bg-primary font-medium text-on-primary hover:bg-primary hover:text-on-primary active:bg-primary active:text-on-primary'
-      : unread
-        ? 'font-semibold text-fg'
-        : 'text-fg-muted',
+      ? 'on-ink'
+      : cn(
+          unread ? 'font-semibold text-fg' : 'font-normal text-fg-muted',
+          // An area open under it is `aria-expanded`: not the open menu's look ghost gives it.
+          'aria-expanded:not-hover:bg-transparent',
+          unread ? 'aria-expanded:not-hover:text-fg' : 'aria-expanded:not-hover:text-fg-muted',
+        ),
   );
 
 /**

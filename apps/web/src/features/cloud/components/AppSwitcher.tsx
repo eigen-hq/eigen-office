@@ -143,11 +143,13 @@ export function AppSwitcher({
               ? '-ml-1.5'
               : 'flex shrink-0 items-center gap-0.5'
       }
+      // In the side bar shadcn's ghost button, as every row of it (`sideBarRow`).
+      triggerSize={row ? 'default' : compact ? 'icon' : undefined}
       triggerClassName={
         row
-          ? 'flex h-8 w-full items-center gap-0.5 rounded-chip pr-[5px] pl-[7px] text-fg aria-expanded:bg-hover'
+          ? 'w-full justify-start gap-0.5 pr-[5px] pl-[7px] text-fg'
           : compact
-            ? 'flex h-8 w-8 items-center rounded-chip pl-[7px] aria-expanded:bg-hover'
+            ? 'justify-start pl-[7px]'
             : logo
               ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg aria-expanded:bg-hover'
               : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle aria-expanded:bg-hover aria-expanded:text-fg'
@@ -159,7 +161,7 @@ export function AppSwitcher({
       {...(row
         ? { panelTone: 'bare' as const, panelClassName: 'w-(--trigger-width)' }
         : compact
-          ? { panelTone: 'bare' as const, panelClassName: 'w-9 items-center' }
+          ? { panelTone: 'bare' as const, panelClassName: 'w-8 items-center' }
           : { panelClassName: 'w-[min(280px,calc(100vw-32px))]' })}
       trigger={() =>
         row ? (
