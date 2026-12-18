@@ -230,9 +230,11 @@ export function AppSwitcher({
                   <span
                     className={cn(
                       'flex shrink-0 items-center justify-center',
-                      row && '-mx-[3px] size-6',
+                      // The mark at its own 20px: the button shrinks an svg without a size to 16.
+                      row && '-mx-[3px] size-6 [&_svg]:size-5!',
                     )}
                   >
+                    {/* Alpha: greyed, still a click away – one sees it is early before going there. */}
                     {each.stage === 'Alpha' ? (
                       <span className="opacity-60 grayscale">{each.mark}</span>
                     ) : (

@@ -232,6 +232,7 @@ export function MailFolderPicker({ view }: { view: MailViewState }) {
     // As Cloud's filter (`ViewToolbar`): the segments in a glass pill, „Weitere“ one of them.
     // `data-mail-folders`: stays as it is through a mailbox switch (`watchEntering`).
     <Card
+      // As every pill of choices (`SegmentedControl`): 12px round, its segments 8px within.
       className="flex w-fit max-w-full shrink-0 flex-row items-center gap-1 overflow-visible rounded-control! p-1"
       data-mail-folders
     >

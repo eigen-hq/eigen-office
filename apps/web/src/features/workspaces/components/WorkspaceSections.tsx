@@ -368,6 +368,7 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
           Workspace verlassen
         </CardTitle>
         <CardDescription>
+          {/* The id ties the reason to the disabled button. */}
           <span id={descriptionId}>
             {noSuccessor
               ? 'Du bist allein in diesem Workspace. Lade jemanden ein und übergib ihn, oder lösche ihn.'

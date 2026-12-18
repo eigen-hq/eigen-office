@@ -2377,6 +2377,7 @@ function ProjectTabs({
       {!renaming && (
         // The segments and „+“ in one pill, as Post's folders and „Weitere“.
         <Card
+          // As every pill of choices (`SegmentedControl`): 12px round, its segments 8px within.
           className="flex w-fit max-w-full min-w-0 flex-row items-center gap-1 overflow-visible rounded-control! p-1"
           onContextMenu={onProject(menu.props.onContextMenu)}
           onKeyDown={(event) => {

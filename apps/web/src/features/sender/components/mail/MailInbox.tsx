@@ -587,6 +587,10 @@ export function MailInbox({
                 )}
               >
                 <ItemMedia>
+                  {/* 24px as every row's mark (an area's, an agent's, a person's – `SIDEBAR_MARK`), its
+                     corners a quarter of it (`markRadius`) – in the middle of the first row, however
+                     many a mail takes; a group's sign in the same 24px, so names stand in one line.
+                     Read: the picture faded (the user, 2026-12-17) – only the unread ones stand out. */}
                   <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
                     {group ? (
                       <Icon name="groups" size={20} className="text-fg-muted" />
@@ -604,6 +608,7 @@ export function MailInbox({
                     className={cn('max-w-full min-w-0', !unread && 'text-muted-foreground')}
                   >
                     <span className="truncate">
+                      {/* In one line sender, subject and words each in their column (`ONE_LINE`). */}
                       <span className={cn(look.lines === 1 && 'flex min-w-0')}>
                         <span
                           className={cn(

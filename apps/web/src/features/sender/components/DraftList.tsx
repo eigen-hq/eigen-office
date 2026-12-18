@@ -214,6 +214,7 @@ export function DraftList({
                   isPicked(key) && (alone(key) ? highlightedRowClass : selectedRowClass),
                 )}
               >
+                {/* Inset as every page's row (`PAGE_ROW_INSET`): the mark 6px in, the menu 4px. */}
                 <Item size="sm" className="flex-nowrap pr-1! pl-1.5!">
                   <ItemMedia>
                     <span className="flex w-6 shrink-0 items-center justify-center">
