@@ -19,7 +19,6 @@ import {
   sidebarMenuButtonVariants,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
 
 /*
  * A side bar's links, nested (areas under areas): React Aria's NavigationTree in shadcn's sidebar
@@ -106,7 +105,8 @@ export function TreeItem({ className, row, children, ...props }: TreeItemProps) 
       className={(state) =>
         cn(
           sidebarMenuButtonVariants(),
-          'relative outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus',
+          // shadcn's focus ring (`focus-visible:ring-2`), on React Aria's state.
+          'relative data-focus-visible:ring-2',
           typeof className === 'function' ? className(state) : className,
         )
       }
@@ -133,7 +133,7 @@ export function TreeLink({
 
 /**
  * Opens and closes the rows under a row (React Aria's `slot="chevron"`), at the row's end –
- * shadcn's sidebar menu action.
+ * shadcn's sidebar menu action, as it ships (`top-2`: centred in the bar's 36px row).
  */
 export function TreeExpandButton({
   isExpanded,
@@ -146,15 +146,7 @@ export function TreeExpandButton({
   className?: string;
 }) {
   return (
-    <SidebarMenuAction
-      slot="chevron"
-      aria-label={label}
-      className={cn(
-        buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
-        'w-6 text-muted-foreground',
-        className,
-      )}
-    >
+    <SidebarMenuAction slot="chevron" aria-label={label} className={cn('top-2', className)}>
       <Icon name={isExpanded ? 'expandMore' : 'chevronRight'} size={16} />
     </SidebarMenuAction>
   );
@@ -163,9 +155,5 @@ export function TreeExpandButton({
 /** A row's count at its end (what is open, unread) – shadcn's sidebar menu badge. */
 export function TreeCount({ count, className }: { count: number; className?: string }) {
   if (!count) return null;
-  return (
-    <SidebarMenuBadge className={cn('px-0 font-normal text-fg-subtle', className)}>
-      {count}
-    </SidebarMenuBadge>
-  );
+  return <SidebarMenuBadge className={className}>{count}</SidebarMenuBadge>;
 }
