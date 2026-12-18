@@ -20,7 +20,10 @@ export const SIDEBAR_MARK = 24;
 /** What a folded bar leaves out: names, counts, headings. */
 export const sideBarHide = 'bar:hidden';
 /** A row of a folded bar: its icon alone, in the middle. */
-export const sideBarFoldedRow = 'bar:w-9 bar:justify-center bar:px-0';
+// Folded a row keeps its icon where it stood open (9px in: the middle of 36 for an 18px icon) –
+// nothing centred, or the icon slid along as the row's width glided (the user, 2026-12-18); only
+// its words go.
+export const sideBarFoldedRow = 'bar:w-9 bar:pr-0';
 /**
  * The bar itself: its width, open and folded – folding and unfolding glides, the page slides along
  * at its new width (`side-bar-folded`, index.css).
