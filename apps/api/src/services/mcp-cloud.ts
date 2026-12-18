@@ -1032,7 +1032,7 @@ async function runPageTool(
   if (name === 'write_page') {
     const input = INPUTS.write_page.parse(raw);
     const { node, text } = await pageText(call, input.page, 'edit');
-    // Its cover (front matter) stays: the AI writes the page's words.
+    // Its front matter stays: the AI writes the page's words.
     await writePageText(call, node, keepFrontMatter(text, input.content));
     return `Written: „${pageTitle(node.name)}“ (page id ${node.id}): ${pageLink(deps, node.workspaceId, node.id)}`;
   }

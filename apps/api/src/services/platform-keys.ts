@@ -60,12 +60,6 @@ function platformKeys(config: Config): PlatformKey[] {
       }
     }
   }
-  const photos = config.unsplash?.accessKey
-    ? { provider: 'unsplash' as const, apiKey: config.unsplash.accessKey }
-    : config.pexelsApiKey
-      ? { provider: 'pexels' as const, apiKey: config.pexelsApiKey }
-      : null;
-  if (photos) keys.push({ kind: 'photos', ...photos, baseUrl: null, model: '', quickModel: null });
   if (config.bflApiKey) {
     keys.push({
       kind: 'images',

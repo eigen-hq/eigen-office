@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { linkHasCredentials, parseShareLink, withoutCredentials } from '../src/link';
-import { stockLink } from '../src/editing';
 
 describe('parseShareLink (BER-92 link types)', () => {
   const recognised: [string, string][] = [
@@ -38,11 +37,6 @@ describe('parseShareLink (BER-92 link types)', () => {
   });
 
   it('refuses links with a user name or password – they would be stored and shown', () => {
-    // A photo credit from someone's edit step links nowhere but https.
-    expect(stockLink('javascript:alert(1)', 'pexels')).toBe('https://www.pexels.com/');
-    expect(stockLink('https://unsplash.com/@a')).toBe(
-      'https://unsplash.com/@a?utm_source=Slider&utm_medium=referral',
-    );
     for (const url of [
       'https://user:secret@example.com/deck.odp',
       'https://user@example.com/deck.odp',

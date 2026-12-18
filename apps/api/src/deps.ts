@@ -8,7 +8,6 @@ import type { Logger } from './logger';
 import type { Mailer } from './mail/mailer';
 import type { WorkspacePresence } from './realtime/workspace-presence';
 import type { DocumentLive } from './services/documents';
-import type { StockPhotoSource } from './services/stock-photos';
 import type { BlobStorage } from './storage/blob-storage';
 import type { DkimDns } from './mail/dkim';
 import type { MailServers } from './mail/servers';
@@ -52,13 +51,11 @@ export interface AppDeps {
   anthropic?: (apiKey: string) => Anthropic;
   /**
    * How the integrations' services are reached – the OpenAI-compatible AI services
-   * (`ai-providers`) and the photo services of stored keys; `fetch` when absent.
+   * (`ai-providers`); `fetch` when absent.
    */
   aiFetch?: (input: string, init?: RequestInit) => Promise<Response>;
   /** How the desktop app reaches its Slider server (BER-201); `fetch` when absent. */
   cloudFetch?: (input: string, init?: RequestInit) => Promise<Response>;
-  /** Unsplash; absent → the real one with `config.unsplash` (tests inject a fake). */
-  stockPhotos?: StockPhotoSource;
   /** IMAP/SMTP of the mailboxes; absent → the real servers (tests inject a fake). */
   mailServers?: MailServers;
   /** DNS TXT for the mails' DKIM keys; absent → the real DNS (tests inject their records). */

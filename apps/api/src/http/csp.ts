@@ -25,17 +25,8 @@ const DIRECTIVES: [string, ...string[]][] = [
   ['script-src', "'self'", "'wasm-unsafe-eval'"],
   ['style-src', "'self'"],
   ['font-src', "'self'"],
-  // `data:`: generated avatars (DiceBear); `blob:`: images and recordings before upload;
-  // Unsplash, Pexels: stock photos are shown from the service itself (its terms), until one is
-  // picked.
-  [
-    'img-src',
-    "'self'",
-    'data:',
-    'blob:',
-    'https://images.unsplash.com',
-    'https://images.pexels.com',
-  ],
+  // `data:`: generated avatars (DiceBear); `blob:`: images and recordings before upload.
+  ['img-src', "'self'", 'data:', 'blob:'],
   ['media-src', "'self'", 'blob:'],
   // Mistral's realtime stream: the words shown live while speaking to the AI (`live` key) – the
   // browser connects itself, with a token the server got for it. LiveKit's address joins it where

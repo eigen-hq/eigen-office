@@ -3,11 +3,9 @@ import { createMiddleware } from 'hono/factory';
 import { streamSSE } from 'hono/streaming';
 import {
   createWriterAiProposalInputSchema,
-  stockOrientationSchema,
   type WriterAiAsk,
   type WriterAiProposal,
   type WriterOpened,
-  type WriterTools,
 } from '@slider/shared';
 import {
   MAX_PAGE_UPDATE_CHARS,
@@ -16,8 +14,6 @@ import {
   pageSyncRequestSchema,
   pageTabSchema,
   pageUpdateInputSchema,
-  setPageCoverInputSchema,
-  type PageCover,
   type PageSyncAnswer,
 } from '@slider/shared/page';
 import { requireOwner } from '../auth/access';
@@ -34,17 +30,8 @@ import {
   startDocumentAi,
   stopDocumentAi,
 } from '../services/document-ai';
-import { setPageCover } from '../services/page-cover';
 import { PageLive } from '../services/page-live';
-import { stockPageOf } from '../services/stock-photos';
-import {
-  documentTools,
-  searchDocumentPhotos,
-  documentOf,
-  documentPicture,
-  DocumentLive,
-  openDocument,
-} from '../services/documents';
+import { documentOf, documentPicture, DocumentLive, openDocument } from '../services/documents';
 
 /** What a document's stream sends its events as. */
 const DOCUMENT_EVENT = 'document';
@@ -66,29 +53,6 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
     requireOwner(c.var.viewer);
     return c.var.viewer.author.id;
   };
-
-  // Every edit writes the file, a picture is stored, a photo picked is fetched with the
-  // workspace's key – as for a slide's (`edits.ts`), a window of its own. The editor sends what
-  // was typed 600 ms after the last key, one request after the other, and sends again on a 429.
-  const editWindow = fixedWindow({ limit: 120, windowMs: 60_000, clock: deps.clock });
-  const edits = createMiddleware<ViewerEnv>(async (c, next) => {
-    assertWithinLimit(
-      c,
-      editWindow.hit(c.var.viewer.author.id),
-      'Zu viele Änderungen auf einmal. Bitte warte einen Moment.',
-    );
-    await next();
-  });
-  // Every photo search costs the server's photo allowance – as for a slide's (`edits.ts`).
-  const stockWindow = fixedWindow({ limit: 30, windowMs: 60_000, clock: deps.clock });
-  const stockRequests = createMiddleware<ViewerEnv>(async (c, next) => {
-    assertWithinLimit(
-      c,
-      stockWindow.hit(c.var.viewer.author.id),
-      'Zu viele Fotosuchen auf einmal. Bitte warte einen Moment.',
-    );
-    await next();
-  });
 
   // Pages open live (`services/page-live.ts`): what is typed goes out some 30 ms after the key,
   // merged – a window of its own, wide enough for typing on and on.
@@ -124,31 +88,6 @@ export function documentsRoutes(deps: AppDeps, live = new DocumentLive()) {
         // A picture's part never changes: a new picture is a new part.
         c.header('Cache-Control', 'private, max-age=31536000, immutable');
         return c.body(picture.bytes as Uint8Array<ArrayBuffer>);
-      })
-      .get('/documents/:documentId/tools', viewer, async (c) =>
-        c.json<WriterTools>(await documentTools(deps, user(c), c.req.param('documentId'))),
-      )
-      // A photo of the workspace's photo service, as on a slide (`/decks/:id/stock/photos`).
-      .get('/documents/:documentId/stock/photos', viewer, stockRequests, async (c) => {
-        const orientation = stockOrientationSchema
-          .optional()
-          .safeParse(c.req.query('orientation') || undefined);
-        const photos = await searchDocumentPhotos(
-          deps,
-          user(c),
-          c.req.param('documentId'),
-          (c.req.query('q') ?? '').slice(0, 200),
-          orientation.data,
-          stockPageOf(c.req.query('page')),
-        );
-        return c.json({ photos });
-      })
-      // A page's „Hintergrundbild“: a photo picked, a file taken, how its video plays, or none.
-      .put('/documents/:documentId/cover', viewer, edits, async (c) => {
-        const input = await readJson(c, setPageCoverInputSchema);
-        return c.json<{ cover: PageCover | null }>({
-          cover: await setPageCover(deps, live, user(c), c.req.param('documentId'), input),
-        });
       })
       .get('/workspaces/:workspaceId/document-ai-proposals', viewer, async (c) =>
         c.json<WriterAiAsk[]>(await listOwnDocumentAi(deps, user(c), c.req.param('workspaceId'))),

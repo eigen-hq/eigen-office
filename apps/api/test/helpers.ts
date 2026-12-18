@@ -42,7 +42,6 @@ import { blobKeys } from '../src/storage/blob-storage';
 import { EncryptedBlobStorage } from '../src/storage/encrypted-blob-storage';
 import { TEST_DATA_KEY } from './setup-data-key';
 import { FsBlobStorage } from '../src/storage/fs-blob-storage';
-import type { StockPhotoSource } from '../src/services/stock-photos';
 
 export class TestClock implements Clock {
   private offsetMs = 0;
@@ -166,8 +165,6 @@ export async function createTestContext(
     aiFetch?: (input: string, init?: RequestInit) => Promise<Response>;
     /** The desktop app's Slider server (BER-201): answers instead of the network. */
     cloudFetch?: (input: string, init?: RequestInit) => Promise<Response>;
-    /** A fake Unsplash: stock photos without network. */
-    stockPhotos?: StockPhotoSource;
     /** Fake IMAP/SMTP: mailboxes without servers. */
     mailServers?: MailServers;
     /** Fake calendars of mail accounts (CalDAV). */
@@ -207,7 +204,6 @@ export async function createTestContext(
     anthropic: options.anthropic,
     aiFetch: options.aiFetch,
     cloudFetch: options.cloudFetch,
-    stockPhotos: options.stockPhotos,
     mailServers: options.mailServers,
     mailCalendars: options.mailCalendars,
     // Firms' logos beside mails: never the real DNS or web (a test swaps the fakes in place).

@@ -260,7 +260,6 @@ export async function inheritedRow(
   workspaceId: string,
   instance: IntegrationKeyRow,
 ): Promise<IntegrationKeyRow> {
-  if (instance.kind === 'photos') return instance;
   const base = assignedRow(policy, workspaceId, instance);
   if (ruleFor(policy, instance.kind, workspaceId).inherit !== 'key') return base;
   const [found] = await deps.db
@@ -436,8 +435,8 @@ function connectionOf(
       model: row.model,
       ...(row.kind === 'ai' && { quickModel: row.quickModel }),
       instance: row.workspaceId === null,
-      // The platform's model gateway: AI and speech to text (photos and pictures are services'
-      // keys the platform hands on).
+      // The platform's model gateway: AI and speech to text (pictures are a service's key the
+      // platform hands on).
       ...((row.kind === 'ai' || isSpeechKind(row.kind)) &&
         row.id.startsWith(PLATFORM_KEY_PREFIX) && { gateway: true }),
       ...(usage && {
@@ -646,15 +645,6 @@ const ENV_KEYS: {
   value: (deps: AppDeps) => EnvKey | null;
 }[] = [
   {
-    setting: 'INTEGRATION_ENV_UNSPLASH',
-    kind: 'photos',
-    provider: 'unsplash',
-    value: (deps) => {
-      const apiKey = deps.config.unsplash?.accessKey;
-      return apiKey ? { apiKey, baseUrl: null, model: '' } : null;
-    },
-  },
-  {
     setting: 'INTEGRATION_ENV_ANTHROPIC',
     kind: 'ai',
     provider: 'anthropic',
@@ -699,8 +689,8 @@ const ENV_KEYS: {
 const ENV_KEY_NAME = 'Umgebung des Servers (.env)';
 
 /**
- * The keys of the server's environment (`UNSPLASH_ACCESS_KEY`, `ANTHROPIC_API_KEY`,
- * `MISTRAL_API_KEY`, `BFL_API_KEY`, `SPEECH_URL`) become keys of the instance – active unless another of their kind is – and from
+ * The keys of the server's environment (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `BFL_API_KEY`,
+ * `SPEECH_URL`) become keys of the instance – active unless another of their kind is – and from
  * then on are keys like any other: shown, replaced, removed. Each value is taken over once: a key
  * removed stays removed until the environment names another. Another value replaces the key the
  * environment named before (active where that one was), and the `live` key taken over from it

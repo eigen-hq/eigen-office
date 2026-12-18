@@ -114,19 +114,12 @@ export interface Config {
    * is cut off, plus a second per page. A PDF that takes longer fails its import.
    */
   pdfTimeoutMs?: number;
-  /**
-   * Stock photos from Unsplash; `null` (or absent) until UNSPLASH_ACCESS_KEY is set. Taken over
-   * as one of the instance's photo keys (`integration-keys`).
-   */
-  unsplash?: UnsplashConfig | null;
   /** `ANTHROPIC_API_KEY`: taken over as one of the instance's AI keys (`integration-keys`). */
   anthropicApiKey?: string | null;
   /** `MISTRAL_API_KEY`: taken over for speech to text and voice (live words follow from it). */
   mistralApiKey?: string | null;
   /** `BFL_API_KEY`: taken over for generating pictures (Black Forest Labs). */
   bflApiKey?: string | null;
-  /** `PEXELS_API_KEY`: stock photos from Pexels – on a platform, where Unsplash's is not set. */
-  pexelsApiKey?: string | null;
   /**
    * The platform's model gateway (`AI_GATEWAY_OPENAI_URL`, `AI_GATEWAY_KEY`, `AI_GATEWAY_MODEL`,
    * `AI_GATEWAY_CREATE_MODEL`, `AI_GATEWAY_QUICK_MODEL`, `AI_GATEWAY_SPEECH_MODEL`):
@@ -201,11 +194,6 @@ export interface AiGatewayConfig {
    * for recordings and speaking to the AI – `null` where the cell gives none.
    */
   speechModel: string | null;
-}
-
-export interface UnsplashConfig {
-  /** The application's Access Key – only ever used by the server, which searches for everyone. */
-  accessKey: string;
 }
 
 export interface SpeechServerConfig {
@@ -389,11 +377,9 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   MAX_MEDIA_BYTES: z.coerce.number().int().positive().default(MAX_MEDIA_BYTES),
   PDF_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(PDF_TIMEOUT_MS),
-  UNSPLASH_ACCESS_KEY: z.string().min(10).optional(),
   ANTHROPIC_API_KEY: z.string().startsWith('sk-ant-').optional(),
   MISTRAL_API_KEY: z.string().min(10).optional(),
   BFL_API_KEY: z.string().min(10).optional(),
-  PEXELS_API_KEY: z.string().min(10).optional(),
   EIGEN_PLATFORM: booleanEnv.optional(),
   MCP_TOKEN_CLIENT: z.string().trim().min(1).optional(),
   APP_TOOLS_URL: z.url().optional(),
@@ -610,11 +596,9 @@ export function loadConfig(
     bucket: bucketFrom(parsed),
     hosting: loadHostingConfig(env, parsed.NODE_ENV),
     pdfTimeoutMs: parsed.PDF_TIMEOUT_MS,
-    unsplash: parsed.UNSPLASH_ACCESS_KEY ? { accessKey: parsed.UNSPLASH_ACCESS_KEY } : null,
     anthropicApiKey: parsed.ANTHROPIC_API_KEY ?? null,
     mistralApiKey: parsed.MISTRAL_API_KEY ?? null,
     bflApiKey: parsed.BFL_API_KEY ?? null,
-    pexelsApiKey: parsed.PEXELS_API_KEY ?? null,
     aiGateway: aiGatewayFrom(parsed),
     platform: parsed.EIGEN_PLATFORM ?? false,
     mcpTokenClient: parsed.MCP_TOKEN_CLIENT ?? null,

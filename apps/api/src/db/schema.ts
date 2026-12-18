@@ -68,7 +68,6 @@ import type {
   SlideOperation,
   SlideRenderer,
   SlideTransition,
-  StockPhoto,
   Stroke,
   SyncErrorCode,
   SyncSummary,
@@ -102,7 +101,6 @@ import type {
   TodoStatus,
   CompanionMode,
 } from '@slider/shared';
-import type { PageCover } from '@slider/shared/page';
 import { encryptedJson, encryptedJsonList, encryptedText } from './encrypted-columns';
 import type { PdfMaker } from '../import/pdf-maker';
 
@@ -755,7 +753,7 @@ export const workspaceMasters = pgTable(
 export type WorkspaceMasterRow = typeof workspaceMasters.$inferSelect;
 
 /**
- * The API keys of the integrations – the AI's models, speech to text, photos: per kind, the
+ * The API keys of the integrations – the AI's models, speech to text, pictures: per kind, the
  * instance (`workspaceId` null) and each workspace store several and set one active. A workspace
  * without an active key of a kind uses the instance's, as far as the instance's rule for it lets
  * it (`integration-keys`). Keys are sealed and never sent to a browser.
@@ -774,7 +772,7 @@ export const integrationKeys = pgTable(
     apiKey: encryptedText('workspace_ai_keys', 'api_key').notNull(),
     /** `sk-…AbCd` – what the settings show of the key. */
     hint: text('hint').notNull(),
-    /** The model it runs on; empty for photos. */
+    /** The model it runs on (empty in the rows of photo services there once were). */
     model: text('model').notNull(),
     /** AI only: the model a deck is created on („Präsentation erstellen“); `null`: `model`. */
     createModel: text('create_model'),
@@ -1274,8 +1272,6 @@ export interface AiSlideChange {
    * or stock photos (`imageId`, an edit picture of the deck) – put into the file on applying.
    */
   pictures?: ({ path: string; mediaId: string } | { path: string; imageId: string })[];
-  /** The stock photo the AI put on this slide, and its other choices. */
-  stock?: AiStockPhotos;
   /**
    * Layouts the AI took in from the workspace's templates (all of them, on every change) – taken
    * into the file on applying, before the slides that name them.
@@ -1290,26 +1286,6 @@ export interface AiTakenLayout {
   master: string;
   /** The master page's name in the AI's copy – the slides name it so. */
   as: string;
-}
-
-/** A stock photo as stored: with the address that reports it as used to Unsplash. */
-export interface StockPhotoRecord extends StockPhoto {
-  downloadLocation: string;
-}
-
-/** The AI's stock photo on a slide (see `services/stock-photos`). */
-export interface AiStockPhotos {
-  /** Its path in the file now, and its edit picture (to put it in again). */
-  path: string;
-  imageId: string;
-  /** The frame's id, if the editor knows it, and its width / height (every choice is cut to it). */
-  elementId: string | null;
-  aspect: number | null;
-  chosenId: string;
-  /** The AI's choice first. */
-  candidates: StockPhotoRecord[];
-  /** Photos already reported to Unsplash as used. */
-  reported: string[];
 }
 
 /**
@@ -3340,9 +3316,8 @@ export const calendarFeeds = pgTable(
 );
 
 /**
- * The „Hintergrundbild“ of a Cloud page without a file of its own, by its head (migration 0208;
- * `HeadKey`, `services/head-covers.ts`): the workspace's pages one for everyone (`userId` null),
- * one's own pages and mailboxes one's own.
+ * Unused since the „Hintergrundbild“ went (2026-12-18): a Cloud page's picture by its head
+ * (migration 0208), the workspace's (`userId` null) or one's own. Left for a later migration.
  */
 export const headCovers = pgTable(
   'head_covers',
@@ -3352,9 +3327,8 @@ export const headCovers = pgTable(
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
     head: text('head').notNull(),
-    cover: jsonb('cover').$type<PageCover>().notNull(),
+    cover: jsonb('cover').notNull(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
   (t) => [unique('head_covers_key').on(t.workspaceId, t.userId, t.head).nullsNotDistinct()],
 );
-export type HeadCoverRow = typeof headCovers.$inferSelect;

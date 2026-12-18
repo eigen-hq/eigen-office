@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { authorSchema } from './model';
 import { imageCreditSchema } from './editing';
-import { photoProviderSchema } from './integrations';
 
 /*
  * Writer: a document is a real text file (.odt) in the workspace's Cloud – its id is the file's.
@@ -264,17 +263,6 @@ export const WRITER_FORMATS = [
 ] as const;
 export type WriterFormat = (typeof WRITER_FORMATS)[number];
 
-/** What of a format's look is set by hand – the fields of `WriterLook`, each on its own. */
-export const WRITER_FORMAT_LOOK_KEYS = [
-  'font',
-  'size',
-  'color',
-  'bold',
-  'italic',
-  'lineHeight',
-  'spaceBefore',
-  'spaceAfter',
-] as const;
 export const writerFormatLookSchema = z
   .object({
     font: z.string().min(1).max(200),
@@ -288,10 +276,6 @@ export const writerFormatLookSchema = z
   })
   .partial();
 export type WriterFormatLook = z.infer<typeof writerFormatLookSchema>;
-export const writerFormatOf = (paragraph: { kind: WriterKind; level?: number | undefined }) =>
-  (paragraph.kind === 'heading'
-    ? `heading${Math.min(6, Math.max(1, paragraph.level ?? 1))}`
-    : paragraph.kind) as WriterFormat;
 
 export const writerContentSchema = z.object({
   /** The step the file stands at. */
@@ -568,16 +552,6 @@ export const writerOpenedSchema = z.object({
   content: writerContentSchema,
 });
 export type WriterOpened = z.infer<typeof writerOpenedSchema>;
-
-/** The workspace's services the picture panel offers (`GET /documents/:id/tools`), as on a slide. */
-export const writerToolsSchema = z.object({
-  stockPhotos: z.boolean(),
-  photoSource: photoProviderSchema.nullable(),
-  imageGeneration: z.boolean(),
-  /** Its image model takes pictures to go after (`references`). */
-  imageReferences: z.boolean().default(false),
-});
-export type WriterTools = z.infer<typeof writerToolsSchema>;
 
 export const WRITER_TEMPLATES = ['plain', 'letter', 'report', 'minutes'] as const;
 export const writerTemplateSchema = z.enum(WRITER_TEMPLATES);

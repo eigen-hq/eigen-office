@@ -53,7 +53,7 @@ async function imageThumbnail(bytes: Uint8Array): Promise<Uint8Array | null> {
   }
 }
 
-/** A page's front matter (a cover, an icon): kept beside the page, no word of it – as `splitUnits`. */
+/** A page's front matter (an icon): kept beside the page, no word of it – as `splitUnits`. */
 const FRONT_MATTER = /^---\r?\n(?:.*\r?\n){0,58}?---(?:\r?\n|$)/;
 
 /**

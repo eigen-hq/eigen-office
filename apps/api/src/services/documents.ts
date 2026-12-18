@@ -19,11 +19,8 @@ import {
   type WriterEditResult,
   type WriterOpened,
   type WriterPresence,
-  type WriterTools,
   type WriterParagraphBlock,
   type WriterStep,
-  type StockOrientation,
-  type StockPhoto,
 } from '@slider/shared';
 import { advisoryXactLock } from '../db/client';
 import {
@@ -50,9 +47,6 @@ import {
   type CloudDeps,
   type LoadedNode,
 } from './cloud';
-import { takesImageReferences } from './ai-providers';
-import { workspaceImageConnection } from './integration-keys';
-import { photosForGrid, photoSource } from './stock-photos';
 import { atLeast } from './workspaces/roles';
 
 /*
@@ -659,44 +653,4 @@ export async function documentPicture(
   const picture = file instanceof OdtDocument ? await file.picture(path) : null;
   if (!picture) throw notFound('Dieses Bild gibt es nicht.');
   return { ...picture, versionId: version.id };
-}
-
-/**
- * `GET /documents/:id/stock/photos` – the workspace's photo service searched (Unsplash, Pexels), as
- * for a slide's picture; without a query, photos at random. For who may edit the document.
- */
-export async function searchDocumentPhotos(
-  deps: AppDeps,
-  userId: string,
-  documentId: string,
-  query: string,
-  orientation: StockOrientation | undefined,
-  page = 1,
-): Promise<StockPhoto[]> {
-  const { node } = await loadDocument(deps, userId, documentId, 'edit');
-  // Nothing typed in a workspace without a photo source: nothing to show, no error.
-  if (!query.trim() && !(await photoSource(deps, node.workspaceId))) return [];
-  return photosForGrid(deps, node.workspaceId, query, orientation, page);
-}
-
-/**
- * `GET /documents/:id/tools`: which of the workspace's services the picture panel offers, as a
- * slide's edit state says (`stockPhotos`, `imageGeneration`) – for who may edit.
- */
-export async function documentTools(
-  deps: AppDeps,
-  userId: string,
-  documentId: string,
-): Promise<WriterTools> {
-  const { node } = await loadDocument(deps, userId, documentId, 'edit');
-  const [photos, images] = await Promise.all([
-    photoSource(deps, node.workspaceId),
-    workspaceImageConnection(deps, node.workspaceId),
-  ]);
-  return {
-    stockPhotos: photos !== null,
-    photoSource: photos?.provider ?? null,
-    imageGeneration: images.connection !== null,
-    imageReferences: !!images.connection && takesImageReferences(images.connection),
-  };
 }

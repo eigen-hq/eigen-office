@@ -12,10 +12,9 @@ import {
   type InheritedIntegration,
   type IntegrationArea,
   type IntegrationKind,
+  type IntegrationProvider,
   type IntegrationRule,
-  type ModelProvider,
   type Integrations,
-  type PhotoProvider,
   type SetInheritedModelInput,
   type UpdateIntegrationKeyInput,
   type UpdateWorkspaceAiInput,
@@ -52,11 +51,10 @@ import {
   ruleFor,
   savePolicy,
 } from './integration-keys';
-import { checkPhotoKey } from './stock-photos';
 import { requireRole } from './workspaces';
 
 /*
- * The integrations' keys (BER-183): the AI's models, speech to text, photos, pictures generated. The instance admin
+ * The integrations' keys (BER-183): the AI's models, speech to text, pictures generated. The instance admin
  * stores keys for every workspace and sets per kind a rule – for all workspaces, and for single
  * ones apart: whether they may store their own, and whether they take over the instance's key
  * with its model, on a model of their choosing, or not at all. A workspace's admins store theirs
@@ -82,6 +80,8 @@ function notOnPlatform(deps: AppDeps): void {
 
 const ofPlace = (place: Place) =>
   place !== null ? eq(integrationKeys.workspaceId, place) : isNull(integrationKeys.workspaceId);
+/** Keys of a kind there is no more (`photos`, until 2026-12-18) stay in the table, unseen. */
+const ofKnownKind = inArray(integrationKeys.kind, [...INTEGRATION_KINDS]);
 
 /** A workspace's admin – and, to change a kind, one the instance lets the workspace store keys of. */
 async function allowed(
@@ -103,7 +103,7 @@ async function allowed(
  */
 async function checkedModels(
   deps: AppDeps,
-  kind: Exclude<IntegrationKind, 'photos'>,
+  kind: IntegrationKind,
   connection: Omit<AiConnection, 'model'>,
 ): Promise<AiModel[]> {
   try {
@@ -135,22 +135,18 @@ async function checkedModels(
 const connectionOf = (
   row: Pick<IntegrationKeyRow, 'workspaceId' | 'provider' | 'apiKey' | 'baseUrl'>,
 ) => ({
-  provider: row.provider as ModelProvider,
+  provider: row.provider as IntegrationProvider,
   apiKey: row.apiKey,
   baseUrl: row.baseUrl,
   instance: row.workspaceId === null,
 });
 
-/** Checks a key with its service; the model it starts on (empty for photos). */
+/** Checks a key with its service; the model it starts on. */
 async function checkKey(
   deps: AppDeps,
   kind: IntegrationKind,
   row: Pick<IntegrationKeyRow, 'workspaceId' | 'provider' | 'apiKey' | 'baseUrl'>,
 ): Promise<string> {
-  if (kind === 'photos') {
-    await checkPhotoKey(deps, row.provider as PhotoProvider, row.apiKey);
-    return '';
-  }
   const connection = connectionOf(row);
   const models = await checkedModels(deps, kind, connection);
   const model = recommendedModel(connection.provider, models, kind);
@@ -168,7 +164,7 @@ async function keyRow(deps: AppDeps, place: Place, keyId: string) {
   const [row] = await deps.db
     .select()
     .from(integrationKeys)
-    .where(and(ofPlace(place), eq(integrationKeys.id, keyId)));
+    .where(and(ofPlace(place), eq(integrationKeys.id, keyId), ofKnownKind));
   if (!row) throw keyGone();
   return row;
 }
@@ -247,14 +243,13 @@ async function toDto(deps: AppDeps, place: Place): Promise<Integrations> {
       inherited,
     };
   };
-  const [ai, speech, voice, live, photos, images] = await Promise.all(INTEGRATION_KINDS.map(area));
+  const [ai, speech, voice, live, images] = await Promise.all(INTEGRATION_KINDS.map(area));
   return {
     areas: {
       ai: ai!,
       speech: speech!,
       voice: voice!,
       live: live!,
-      photos: photos!,
       images: images!,
     },
     aiName: place ? aiNameOf(workspace?.aiName) : null,
@@ -311,11 +306,7 @@ export async function updateWorkspaceAi(
 }
 
 /** Throws unless the key offers `model` – asking its service. */
-async function requireOffered(
-  deps: AppDeps,
-  row: IntegrationKeyRow & { kind: Exclude<IntegrationKind, 'photos'> },
-  model: string,
-): Promise<void> {
+async function requireOffered(deps: AppDeps, row: IntegrationKeyRow, model: string): Promise<void> {
   const models = await checkedModels(deps, row.kind, connectionOf(row));
   if (!models.some((offered) => offered.id === model)) {
     throw badRequest(`Dieses Modell bietet ${providerName(connectionOf(row))} nicht an.`);
@@ -324,10 +315,9 @@ async function requireOffered(
 
 /** The instance's active key of a kind – one with a model. */
 async function activeInstanceKey(deps: AppDeps, kind: IntegrationKind) {
-  if (kind === 'photos') throw badRequest('Fotodienste haben kein Modell.');
   const [row] = await keyRows(deps, null, kind).then((rows) => rows.filter((each) => each.active));
   if (!row) throw notFound(`Die ${PLATFORM_NAME} hat dafür gerade keinen Key aktiv.`);
-  return row as IntegrationKeyRow & { kind: Exclude<IntegrationKind, 'photos'> };
+  return row;
 }
 
 /** Models asked for, per field: a name, `null` none of its own, left out as it is. */
@@ -361,7 +351,7 @@ const picked = (
  */
 async function pickModels(
   deps: AppDeps,
-  row: IntegrationKeyRow & { kind: Exclude<IntegrationKind, 'photos'> },
+  row: IntegrationKeyRow,
   input: ModelInput,
   kept: Omit<AssignedModel, 'keyId'> | undefined,
   fallback: Pick<IntegrationKeyRow, ModelField>,
@@ -400,13 +390,8 @@ export async function setIntegrationPolicy(
       .where(eq(workspaces.id, workspaceId));
     if (!found) throw notFound('Diesen Workspace gibt es nicht mehr.');
   }
-  // Photos have no model to pick.
-  const stored =
-    rule && kind === 'photos' && rule.inherit === 'key'
-      ? { ...rule, inherit: 'all' as const }
-      : rule;
   let assigned: AssignedModel | null | undefined;
-  if (MODEL_FIELDS.some((field) => input[field] !== undefined) && workspaceId && stored) {
+  if (MODEL_FIELDS.some((field) => input[field] !== undefined) && workspaceId && rule) {
     const row = await activeInstanceKey(deps, kind);
     const before = (await readPolicy(deps))[kind].models[workspaceId];
     // Without a pick: the key's own.
@@ -418,7 +403,7 @@ export async function setIntegrationPolicy(
       row,
     );
   }
-  await savePolicy(deps, kind, workspaceId, stored, assigned);
+  await savePolicy(deps, kind, workspaceId, rule, assigned);
   return toDto(deps, null);
 }
 
@@ -428,11 +413,11 @@ async function pickableKey(
   viewer: Viewer,
   workspaceId: string,
   kind: IntegrationKind,
-): Promise<IntegrationKeyRow & { kind: Exclude<IntegrationKind, 'photos'> }> {
+): Promise<IntegrationKeyRow> {
   notOnPlatform(deps);
   await allowed(deps, viewer, workspaceId);
   const rule = ruleFor(await readPolicy(deps), kind, workspaceId);
-  if (kind === 'photos' || rule.inherit !== 'key') throw forbidden(NO_PICK);
+  if (rule.inherit !== 'key') throw forbidden(NO_PICK);
   return activeInstanceKey(deps, kind);
 }
 
@@ -562,9 +547,6 @@ export async function updateIntegrationKey(
   await allowed(deps, viewer, place);
   const row = await keyRow(deps, place, keyId);
   await allowed(deps, viewer, place, row.kind);
-  if (input.model !== undefined && row.kind === 'photos') {
-    throw badRequest('Fotodienste haben kein Modell.');
-  }
   onlyAiModels(row.kind, input);
   // The models changed – `null` (AI) none of its own: decks are created on `model`, quick
   // requests run on the provider's fast model. (`model` is never `null`: the input has none.)
@@ -578,16 +560,12 @@ export async function updateIntegrationKey(
     Object.keys(changed).length > 0 ||
     (row.error && (input.recheck || input.active || input.model !== undefined))
   ) {
-    if (row.kind === 'photos') {
-      await checkPhotoKey(deps, row.provider as PhotoProvider, row.apiKey);
-    } else {
-      const models = await checkedModels(deps, row.kind, connectionOf(row));
-      for (const name of Object.values(changed)) {
-        if (name && !models.some((offered) => offered.id === name)) {
-          throw badRequest(
-            `Dieses Modell bietet ${providerName(connectionOf(row))} mit dem Key nicht an.`,
-          );
-        }
+    const models = await checkedModels(deps, row.kind, connectionOf(row));
+    for (const name of Object.values(changed)) {
+      if (name && !models.some((offered) => offered.id === name)) {
+        throw badRequest(
+          `Dieses Modell bietet ${providerName(connectionOf(row))} mit dem Key nicht an.`,
+        );
       }
     }
     // It answered: the key works again – unless it was removed while the service was asked.
@@ -648,7 +626,6 @@ export async function integrationKeyModels(
   await allowed(deps, viewer, place);
   const row = await keyRow(deps, place, keyId);
   await allowed(deps, viewer, place, row.kind);
-  if (row.kind === 'photos') return { models: [] };
   // The gateway answers every name with the office's model: that one is all there is.
   if (deps.config.platform) return { models: [{ id: row.model, name: row.model }] };
   return { models: await checkedModels(deps, row.kind, connectionOf(row)) };

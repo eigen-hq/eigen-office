@@ -10,7 +10,7 @@ import {
   SERVER_PROVIDER,
   type AiFeature,
   type CallVoice,
-  type ModelProvider,
+  type IntegrationProvider,
 } from '@slider/shared';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
@@ -35,7 +35,7 @@ import {
 
 /** The key the AI runs on: who, where, which model. */
 export interface AiConnection {
-  provider: ModelProvider;
+  provider: IntegrationProvider;
   apiKey: string;
   /** The service's own address, up to `/v1` or the like: for `custom`, or one changed. */
   baseUrl: string | null;
@@ -76,7 +76,7 @@ export type AiMeter = (report: AiUsageReport) => void;
 export const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-5-5';
 
 /** Where the OpenAI-compatible services answer – unless a key names an address of its own. */
-const OPENAI_BASE: Partial<Record<ModelProvider, string>> = {
+const OPENAI_BASE: Partial<Record<IntegrationProvider, string>> = {
   openai: 'https://api.openai.com/v1',
   gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
   mistral: 'https://api.mistral.ai/v1',
@@ -1120,7 +1120,7 @@ async function offeredModels(
 }
 
 /** Which of the models a new key starts on: a capable one of the kind the AI was tried with. */
-const PREFERRED: Partial<Record<ModelProvider, RegExp[]>> = {
+const PREFERRED: Partial<Record<IntegrationProvider, RegExp[]>> = {
   anthropic: [new RegExp(`^${DEFAULT_ANTHROPIC_MODEL}$`), /sonnet/, /opus/],
   openai: [/^gpt-5(\.\d+)?$/, /^gpt-5/, /^gpt-4\.1$/, /^gpt-4o$/],
   gemini: [/^gemini-[\d.]+-pro$/, /pro/, /flash/],
@@ -1131,7 +1131,7 @@ const PREFERRED: Partial<Record<ModelProvider, RegExp[]>> = {
 };
 
 /** Which speech model a new key starts on. */
-const PREFERRED_SPEECH: Partial<Record<ModelProvider, RegExp[]>> = {
+const PREFERRED_SPEECH: Partial<Record<IntegrationProvider, RegExp[]>> = {
   openai: [
     /^gpt-transcribe$/,
     /^gpt-transcribe/,
@@ -1153,7 +1153,7 @@ const PREFERRED_SPEECH: Partial<Record<ModelProvider, RegExp[]>> = {
 };
 
 /** Which realtime model a new `live` key starts on. */
-const PREFERRED_LIVE: Partial<Record<ModelProvider, RegExp[]>> = {
+const PREFERRED_LIVE: Partial<Record<IntegrationProvider, RegExp[]>> = {
   // Voxtral 3 first, as for the pieces.
   mistral: [
     /^voxtral-mini-transcribe-realtime-3$/,
@@ -1165,7 +1165,7 @@ const PREFERRED_LIVE: Partial<Record<ModelProvider, RegExp[]>> = {
 };
 
 /** Which picture model a new key starts on. */
-const PREFERRED_IMAGE: Partial<Record<ModelProvider, RegExp[]>> = {
+const PREFERRED_IMAGE: Partial<Record<IntegrationProvider, RegExp[]>> = {
   'black-forest-labs': [/^flux-3-image$/, /^flux-2-pro$/],
   openai: [/^gpt-image-[\d.]+(-\w+)?$/, /gpt-image/, /dall-e-3/],
   gemini: [/flash-image/, /-image/, /imagen/],
@@ -1181,7 +1181,7 @@ const PREFERRED_BY_KIND = {
 
 /** Which of the models a new key of the kind starts on: a capable one. */
 export function recommendedModel(
-  provider: ModelProvider,
+  provider: IntegrationProvider,
   models: readonly AiModel[],
   kind: keyof typeof PREFERRED_BY_KIND = 'ai',
 ): string | null {

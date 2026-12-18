@@ -52,7 +52,7 @@ const MAX_TABLE = 1_000_000;
  * Which block of the file each node stands for (its index into `units`, or -1): the longest run
  * of both in the same order that say the same (a block put in between changes no other).
  */
-export function alignBlocks(units: readonly Unit[], nodes: readonly PMNode[]): number[] {
+function alignBlocks(units: readonly Unit[], nodes: readonly PMNode[]): number[] {
   const a = units.map((unit) => keyOf(parseUnit(unit)));
   const b = nodes.map(keyOf);
   const match = new Array<number>(b.length).fill(-1);
@@ -207,7 +207,8 @@ function writeColumns(was: Unit, node: PMNode): Line[] {
   const out: Line[] = [parts.open];
   const blankLine = () => out.push({ id: newLineId(), text: '' });
   node.forEach((column, _offset, index) => {
-    if (index > 0) out.push(parts.splits[index - 1] ?? { id: newLineId(), text: COLUMN_MARKS.split });
+    if (index > 0)
+      out.push(parts.splits[index - 1] ?? { id: newLineId(), text: COLUMN_MARKS.split });
     const base = parts.columns[index] ?? [];
     const inner = writePage(base, column.type.schema.nodes.doc!.create(null, column.content));
     const said = inner.some((line) => line.text.trim() !== '');
@@ -387,3 +388,19 @@ export function lineSteps(before: readonly Line[], after: readonly Line[]): Writ
 export const sameLines = (a: readonly Line[], b: readonly Line[]) =>
   a.length === b.length &&
   a.every((line, index) => line.id === b[index]!.id && line.text === b[index]!.text);
+
+/**
+ * A page written anew as a whole (the AI's `write_page`): the front matter it had stays, unless
+ * the new text brings its own.
+ */
+export function keepFrontMatter(before: string, after: string): string {
+  const lines = before.split('\n');
+  const texts = lines.map((line) => line.replace(/\r$/, ''));
+  // As `splitUnits` finds it.
+  const close =
+    texts[0] === '---'
+      ? texts.findIndex((text, index) => index > 0 && index < 60 && text === '---')
+      : -1;
+  if (close <= 0 || after.startsWith('---')) return after;
+  return [...lines.slice(0, close + 1), '', after.replace(/^\n+/, '')].join('\n');
+}

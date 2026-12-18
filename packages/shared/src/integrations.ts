@@ -6,7 +6,7 @@ import { PLATFORM_NAME } from './brand';
 
 /*
  * The services Slider works with, each with an API key of the customer's: the AI's models,
- * speech to text, the photos to search and pictures generated. The instance admin sets them once for every
+ * speech to text and pictures generated. The instance admin sets them once for every
  * workspace and says, per kind – for all workspaces, and for single ones apart –, whether a
  * workspace may store its own and what of the instance's it takes over. Keys are checked with
  * their service, kept sealed and never sent to a browser.
@@ -18,7 +18,7 @@ import { PLATFORM_NAME } from './brand';
  * `live`: the words shown as they are spoken, streamed to a realtime model (Mistral's) – only
  * shown, what is said still goes through `voice`.
  */
-export const INTEGRATION_KINDS = ['ai', 'speech', 'voice', 'live', 'photos', 'images'] as const;
+export const INTEGRATION_KINDS = ['ai', 'speech', 'voice', 'live', 'images'] as const;
 export const integrationKindSchema = z.enum(INTEGRATION_KINDS);
 export type IntegrationKind = z.infer<typeof integrationKindSchema>;
 
@@ -31,7 +31,6 @@ export const INTEGRATION_KIND_LABELS: Record<IntegrationKind, string> = {
   speech: 'Sprache zu Text',
   voice: 'Sprechen mit der KI',
   live: 'Live-Mitschrift',
-  photos: 'Bildquellen',
   images: 'Bildgenerierung',
 };
 
@@ -83,31 +82,18 @@ export const LIVE_PROVIDERS = ['mistral'] as const;
 export const IMAGE_PROVIDERS = ['black-forest-labs', 'openai', 'gemini', 'custom'] as const;
 export type ImageProvider = (typeof IMAGE_PROVIDERS)[number];
 
-/** Where the editor and the AI find photos. */
-export const PHOTO_PROVIDERS = ['unsplash', 'pexels'] as const;
-export const photoProviderSchema = z.enum(PHOTO_PROVIDERS);
-export type PhotoProvider = z.infer<typeof photoProviderSchema>;
-
 export const INTEGRATION_PROVIDERS = {
   ai: AI_PROVIDERS,
   speech: SPEECH_PROVIDERS,
   voice: SPEECH_PROVIDERS,
   live: LIVE_PROVIDERS,
-  photos: PHOTO_PROVIDERS,
   images: IMAGE_PROVIDERS,
 } as const satisfies Record<IntegrationKind, readonly string[]>;
 
-export type IntegrationProvider = AiProvider | SpeechProvider | PhotoProvider | ImageProvider;
+export type IntegrationProvider = AiProvider | SpeechProvider | ImageProvider;
 export const integrationProviderSchema = z.enum([
-  ...new Set<IntegrationProvider>([
-    ...AI_PROVIDERS,
-    ...SPEECH_PROVIDERS,
-    ...PHOTO_PROVIDERS,
-    ...IMAGE_PROVIDERS,
-  ]),
+  ...new Set<IntegrationProvider>([...AI_PROVIDERS, ...SPEECH_PROVIDERS, ...IMAGE_PROVIDERS]),
 ] as [IntegrationProvider, ...IntegrationProvider[]]);
-/** The services asked with a model – all but the photo search. */
-export type ModelProvider = Exclude<IntegrationProvider, PhotoProvider>;
 
 export const PROVIDER_LABELS: Record<IntegrationProvider, string> = {
   anthropic: 'Anthropic',
@@ -120,8 +106,6 @@ export const PROVIDER_LABELS: Record<IntegrationProvider, string> = {
   'black-forest-labs': 'Black Forest Labs',
   custom: 'OpenAI-kompatibel',
   'self-hosted': 'Selbst gehostet',
-  unsplash: 'Unsplash',
-  pexels: 'Pexels',
 };
 /**
  * Services at an address that may differ per customer: Aleph Alpha runs on premises too
@@ -159,7 +143,7 @@ export const integrationKeySchema = z.object({
   baseUrl: z.string().nullable(),
   /** `sk-…AbCd` – all that is shown of the key; empty where there is none (self-hosted). */
   hint: z.string(),
-  /** The model it runs on (AI, speech, pictures); empty for photos. */
+  /** The model it runs on (AI, speech, pictures). */
   model: z.string(),
   /** AI: the model a deck is created on („Präsentation erstellen“); `null`: `model`. */
   createModel: z.string().nullable(),
@@ -175,7 +159,7 @@ export type IntegrationKey = z.infer<typeof integrationKeySchema>;
 
 /**
  * What a workspace takes over of the instance's active key: the key with its model, the key on a
- * model of its own choosing (`key`), or nothing. Photos have no model: `key` is `all` there.
+ * model of its own choosing (`key`), or nothing.
  */
 export const INTEGRATION_INHERITS = ['all', 'key', 'none'] as const;
 export const integrationInheritSchema = z.enum(INTEGRATION_INHERITS);
@@ -252,7 +236,6 @@ export const integrationsSchema = z.object({
     speech: integrationAreaSchema,
     voice: integrationAreaSchema,
     live: integrationAreaSchema,
-    photos: integrationAreaSchema,
     images: integrationAreaSchema,
   }),
   /** The workspace's AI by name (`KI` until named); `null` for the instance. */

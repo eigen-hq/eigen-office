@@ -37,7 +37,7 @@ export function keyCheckLimit(deps: AppDeps) {
 
 /**
  * A workspace's integrations (BER-183): the AI's name and the keys of the AI, speech to text and
- * photos – several per kind, one active; admins only, and only the kinds the instance lets them
+ * pictures – several per kind, one active; admins only, and only the kinds the instance lets them
  * store keys of – and the model the instance's key runs on, where the instance lets them pick it.
  * The instance's own: `instanceAdminRoutes`.
  */

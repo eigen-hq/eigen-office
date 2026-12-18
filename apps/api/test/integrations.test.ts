@@ -25,7 +25,6 @@ import {
   workspaceVoiceConnection,
 } from '../src/services/integration-keys';
 import { syncPlatformKeys } from '../src/services/platform-keys';
-import { photoSource, searchPhotos } from '../src/services/stock-photos';
 import { createTestContext, type TestContext } from './helpers';
 
 let ctx: TestContext | undefined;
@@ -417,7 +416,6 @@ describe('a workspace’s AI keys', () => {
         .values({ key: 'INTEGRATION_POLICY', value: '{"ai":false}', updatedAt: new Date() });
       const { areas } = integrationsSchema.parse((await instance('')).body);
       expect(areas.ai.rule).toEqual({ ownKeys: false, inherit: 'all' });
-      expect(areas.photos.rule).toEqual({ ownKeys: true, inherit: 'all' });
     }
     {
       await ctx?.cleanup();
@@ -426,7 +424,6 @@ describe('a workspace’s AI keys', () => {
         aiFetch,
         instanceAdmin: true,
         config: {
-          unsplash: { accessKey: 'unsplash-env-12345678' },
           anthropicApiKey: 'sk-ant-api03-env-AbCdWxYz',
           mistralApiKey: 'mistral-env-old-0000OldK',
         },
@@ -441,7 +438,7 @@ describe('a workspace’s AI keys', () => {
       const live = await effectiveKey(context.deps, context.workspaceId, 'live');
       expect(live.row).toMatchObject({ provider: 'mistral', apiKey: 'mistral-env-old-0000OldK' });
 
-      const { ai, photos } = await areas();
+      const { ai } = await areas();
       expect(ai.keys).toMatchObject([
         {
           provider: 'anthropic',
@@ -451,7 +448,6 @@ describe('a workspace’s AI keys', () => {
           setByName: 'Umgebung des Servers (.env)',
         },
       ]);
-      expect(photos.keys).toMatchObject([{ provider: 'unsplash', active: true, model: '' }]);
       // Every workspace without its own runs on it.
       expect(
         (await workspaceAiConnection(context.deps, context.workspaceId)).connection?.apiKey,
@@ -579,7 +575,6 @@ describe('a workspace’s AI keys', () => {
               quickModel: 'office/fast',
               speechModel: 'speech-to-text',
             },
-            pexelsApiKey: 'pexels-cell-12345678',
             anthropicApiKey: 'sk-ant-api03-env-AbCdWxYz',
           },
         });
@@ -644,9 +639,6 @@ describe('a workspace’s AI keys', () => {
           .from(integrationKeys)
           .where(eq(integrationKeys.id, 'own-ai'));
         expect(own).toEqual([{ active: false }]);
-        expect((await effectiveKey(context.deps, context.workspaceId, 'photos')).row).toMatchObject(
-          { provider: 'pexels', apiKey: 'pexels-cell-12345678' },
-        );
         // Speech to text from the cell too – recordings and speaking to the AI on its model.
         const speech = await workspaceSpeechConnection(context.deps, context.workspaceId);
         const voice = await workspaceVoiceConnection(context.deps, context.workspaceId);
@@ -1065,7 +1057,7 @@ describe('the instance’s integrations', () => {
     }
   });
 
-  it('check speech, picture and photo keys on their services', async () => {
+  it('check speech and picture keys on their services', async () => {
     {
       const { call, integrations } = await setup();
       answer = () =>
@@ -1140,55 +1132,6 @@ describe('the instance’s integrations', () => {
         'gpt-image-2.5-flare',
         'flux-3-image',
       ]);
-    }
-    {
-      const { ctx: context, call, integrations } = await setup();
-      const asked: string[] = [];
-      answer = (url) => {
-        asked.push(url);
-        // The key goes in a header: Unsplash here stands for a service that refuses it.
-        if (url.startsWith('https://api.unsplash.com/')) return new Response('', { status: 401 });
-        return Response.json({
-          photos: [
-            {
-              id: 42,
-              width: 4000,
-              height: 3000,
-              url: 'https://www.pexels.com/photo/leuchtturm-42/',
-              photographer: 'Jo',
-              photographer_url: 'https://www.pexels.com/@jo',
-              avg_color: '#336699',
-              alt: 'Ein Leuchtturm',
-              src: {
-                original: 'https://images.pexels.com/photos/42/pexels-photo-42.jpeg',
-                medium: 'https://images.pexels.com/photos/42/pexels-photo-42.jpeg?h=350',
-              },
-            },
-          ],
-        });
-      };
-      // Without a key of its own – and none on the instance: no photos.
-      expect(await photoSource(context.deps, context.workspaceId)).toBeNull();
-
-      await call('/keys', {
-        method: 'POST',
-        json: { kind: 'photos', provider: 'pexels', apiKey: 'pexels-good-12345678' },
-      });
-      expect((await integrations()).areas.photos.keys).toMatchObject([
-        { provider: 'pexels', model: '', active: true },
-      ]);
-      const photos = await searchPhotos(context.deps, context.workspaceId, 'Leuchtturm');
-      expect(photos).toMatchObject([
-        { id: '42', description: 'Ein Leuchtturm', credit: { name: 'Jo', source: 'pexels' } },
-      ]);
-      expect(asked.at(-1)).toContain('https://api.pexels.com/v1/search?query=Leuchtturm');
-
-      const refused = await call('/keys', {
-        method: 'POST',
-        json: { kind: 'photos', provider: 'unsplash', apiKey: 'unsplash-key-12345678' },
-      });
-      expect(refused.status).toBe(400);
-      expect(JSON.stringify(refused.body)).toContain('Unsplash hat den API-Key abgelehnt');
     }
   });
 

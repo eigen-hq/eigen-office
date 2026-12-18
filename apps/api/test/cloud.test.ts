@@ -1,5 +1,4 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import type { HeadCovers, PageCover } from '@slider/shared/page';
 import { blankOdt } from '@slider/odt';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -62,7 +61,6 @@ import { sealText } from '../src/crypto/content-crypto';
 import { moveAgentChats } from '../src/db/move-agent-chats';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
 import { backfillPageNodes } from '../src/services/cloud/pages-backfill';
-import { createNote } from '../src/services/notes';
 import { sweepCloud } from '../src/services/cloud';
 import { nextRun } from '../src/services/cloud-agent-repeat';
 import { askText, mustAsk, NEEDS_OK } from '../src/services/cloud-agent-asks';
@@ -577,8 +575,7 @@ describe('Cloud – the workspace’s files', () => {
     expect([...held.nodes.keys()]).not.toContain(sketch.id);
     expect(await (await content(home.node.id)).text()).toBe('# Meine Seite');
     // A note from the field over „Notizen“: its first line the title, the rest its words – listed
-    // with the start of them (no drawing, no `.md`), the diagram beside it without. Its first
-    // Hintergrundbild: the photo service's first hit for the title, in its front matter.
+    // with the start of them (no drawing, no `.md`), the diagram beside it without.
     const noted = await post(`/workspaces/${ctx.workspaceId}/cloud/notes`, {
       text: 'Einkauf\nMilch und **Brot**',
       attachments: [],
@@ -587,7 +584,7 @@ describe('Cloud – the workspace’s files', () => {
     expect(noted.status).toBe(201);
     const note = (await noted.json()) as CloudNode;
     expect([note.name, note.app, note.parentId]).toEqual(['Einkauf.md', 'pages', notes]);
-    // No photo service here: no picture, the words as typed.
+    // The words as typed.
     expect(await (await content(note.id)).text()).toBe('Milch und **Brot**');
     // On an area's tab: at the area's top as its page, never in one's own „Notizen“.
     const lager = await area('Notizlager');
@@ -604,47 +601,7 @@ describe('Cloud – the workspace’s files', () => {
       lager.id,
       null,
     ]);
-    const lookedFor: string[] = [];
-    const pictured = await createNote(
-      {
-        ...ctx.deps,
-        stockPhotos: {
-          search: async (query) => {
-            lookedFor.push(query);
-            return [
-              {
-                id: 'korb',
-                description: null,
-                width: 4000,
-                height: 3000,
-                color: '#888888',
-                thumbUrl: 'https://images.unsplash.com/korb?w=400',
-                rawUrl: 'https://images.unsplash.com/korb',
-                credit: {
-                  name: 'Jo',
-                  profileUrl: 'https://unsplash.com/@jo',
-                  photoUrl: 'https://unsplash.com/photos/korb',
-                },
-                downloadLocation: 'https://api.unsplash.com/photos/korb/download',
-              },
-            ];
-          },
-          random: async () => [],
-          photo: async () => null,
-          picture: async () => new Uint8Array(),
-          track: async () => {},
-        },
-      },
-      ctx.ownerId,
-      ctx.workspaceId,
-      { text: 'Obstkorb\nÄpfel', attachments: [], write: false, parentId: notes },
-    );
-    expect(lookedFor).toEqual(['Obstkorb']);
-    const pictureMd = await (await content(pictured.id)).text();
-    expect(pictureMd).toMatch(
-      /^---\ncover: \{"url":"https:\/\/images\.unsplash\.com\/korb[^\n]*\n---\n\nÄpfel$/,
-    );
-    // A page's front matter (its „Hintergrundbild“) is no word of it.
+    // A page's front matter (a `cover:` from its old „Hintergrundbild“ too) is no word of it.
     await uploaded('Baum.md', '---\ncover: {"fileId":"f1"}\n---\n\n# Baum\n\nAst', {
       parentId: notes,
       app: 'pages',
@@ -657,46 +614,6 @@ describe('Cloud – the workspace’s files', () => {
       'Baum.md': 'Baum Ast',
     });
     expect(excerpts['Skizze.diagram']).toBeUndefined();
-    // The pages without a file have a picture by their head: the workspace's for everyone (set
-    // by who may edit), one's own one's own, a mailbox only its owner's.
-    const heads = `/api/workspaces/${ctx.workspaceId}/heads`;
-    const setHead = (head: string, json: unknown, cookie?: string) =>
-      ctx.request(`${heads}/${head}`, { method: 'PUT', json, cookie });
-    const seen = async (cookie?: string) =>
-      (await (await ctx.request(heads, { cookie })).json()) as HeadCovers;
-    expect(await seen()).toEqual({ covers: {}, photoSource: null, canEditShared: true });
-    expect((await setHead('notes', { y: 30 })).status).toBe(400);
-    expect((await setHead('nirgends', { remove: true })).status).toBe(404);
-    expect((await setHead('mail:fremd', { remove: true })).status).toBe(404);
-    const wall = await uploaded('Wand.png', 'png', { app: 'pages' });
-    expect(await (await setHead('todos', { fileId: wall.node.id })).json()).toEqual({
-      cover: { fileId: wall.node.id, of: 'head:todos' },
-    });
-    expect(
-      ((await (await setHead('todos', { y: 30 })).json()) as { cover: PageCover }).cover.y,
-    ).toBe(30);
-    expect((await setHead('notes', { fileId: wall.node.id })).status).toBe(200);
-    const vera = await member('Vera', 'viewer');
-    expect(await seen(vera.cookie)).toEqual({
-      covers: { todos: { fileId: wall.node.id, of: 'head:todos', y: 30 } },
-      photoSource: null,
-      canEditShared: false,
-    });
-    expect((await setHead('todos', { remove: true }, vera.cookie)).status).toBe(400);
-    expect((await setHead('notes', { remove: true }, vera.cookie)).status).toBe(200);
-    expect(Object.keys((await seen()).covers).sort()).toEqual(['notes', 'todos']);
-    // A conversation's picture is each one's own – only for a conversation one sees.
-    const chat = (await (
-      await post(`/workspaces/${ctx.workspaceId}/sender/direct`, { userId: vera.user.id })
-    ).json()) as { id: string };
-    expect((await setHead(`chat:${chat.id}`, { fileId: wall.node.id })).status).toBe(200);
-    expect((await seen(vera.cookie)).covers[`chat:${chat.id}`]).toBeUndefined();
-    const ben = await member('Ben', 'member');
-    expect((await setHead(`chat:${chat.id}`, { remove: true }, ben.cookie)).status).toBe(404);
-    expect((await setHead(`chat:${chat.id}`, { remove: true })).status).toBe(200);
-    // The file put up for it goes into the trash when none takes its place.
-    expect(await (await setHead('todos', { remove: true })).json()).toEqual({ cover: null });
-    expect(names(await list({ scope: 'trash' }))).toContain('Wand.png');
   });
 
   it('opens an area to its people by their role, keeps one’s own files one’s own, and shares add to that', async () => {

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { photoProviderSchema, type PhotoProvider } from './integrations';
 import { layoutGridSchema, slideTransitionSchema } from './model';
 import { connectorSchema } from './connector-route';
 import { shapeOutlineSchema } from './shape-outline';
@@ -279,9 +278,13 @@ export type ElementTilt = z.infer<typeof elementTiltSchema>;
 export const elementFlipSchema = z.object({ x: z.boolean(), y: z.boolean() });
 export type ElementFlip = z.infer<typeof elementFlipSchema>;
 
+/** The photo services a picture's credit in a file names (`@slider/odp` › `credit.ts`). */
+const PHOTO_PROVIDERS = ['unsplash', 'pexels'] as const;
+export type PhotoProvider = (typeof PHOTO_PROVIDERS)[number];
+
 /**
  * Who took a stock photo (Unsplash, Pexels), kept with the picture in the file (its description)
- * so the credit travels with it. Links without tracking parameters – see {@link stockLink}.
+ * so the credit travels with it – files that have one keep it.
  */
 export const imageCreditSchema = z.object({
   name: z.string(),
@@ -290,7 +293,7 @@ export const imageCreditSchema = z.object({
   /** The photo's own page. */
   photoUrl: z.string(),
   /** Where it was found; absent: Unsplash (credits from before there were others). */
-  source: photoProviderSchema.optional(),
+  source: z.enum(PHOTO_PROVIDERS).optional(),
 });
 export type ImageCredit = z.infer<typeof imageCreditSchema>;
 
@@ -543,21 +546,6 @@ export const paintedElementSchema = liveElementSchema.extend({
   stretch: z.literal(true).optional(),
 });
 export type PaintedElement = z.infer<typeof paintedElementSchema>;
-
-/** Unsplash wants every link back to it tagged with the app it comes from; others don't. */
-export const stockLink = (url: string, source: PhotoProvider = 'unsplash'): string =>
-  // A credit can come from a collaborator's edit step: anything but https links to the service.
-  !url.startsWith('https://')
-    ? STOCK_HOMES[source]
-    : source === 'unsplash'
-      ? `${url}${url.includes('?') ? '&' : '?'}utm_source=Slider&utm_medium=referral`
-      : url;
-
-/** The photo services themselves, linked from every credit. */
-export const STOCK_HOMES: Record<PhotoProvider, string> = {
-  unsplash: 'https://unsplash.com/',
-  pexels: 'https://www.pexels.com/',
-};
 
 /** One element of a slide as the editor and the AI see it. */
 /** A file's own line end (`ElementPaint.markers`). */
@@ -2144,60 +2132,6 @@ export function picturesInFile(elements: readonly EditableElement[]): boolean {
       (!element.children || picturesInFile(element.children)),
   );
 }
-
-// ── Stock photos (Unsplash, Pexels) ──────────────────────────────────────
-
-/**
- * A photo found on Unsplash or Pexels. Its pictures are always loaded from the service itself
- * (hotlinked); only when one goes into a slide does the server fetch it into the file.
- */
-export const stockPhotoSchema = z.object({
-  id: z.string(),
-  description: z.string().nullable(),
-  width: z.number().int().positive(),
-  height: z.number().int().positive(),
-  /** Its average colour, shown while it loads. */
-  color: z.string().nullable(),
-  /** A small picture (~400 px wide) for lists. */
-  thumbUrl: z.string(),
-  /** The picture's base address; `w`, `h` and `fit=crop` give any size (see `stockPhotoUrl`). */
-  rawUrl: z.string(),
-  credit: imageCreditSchema,
-});
-export type StockPhoto = z.infer<typeof stockPhotoSchema>;
-
-/** The photo cut to `aspect` (width / height), about `width` px wide – as it goes into the file. */
-export function stockPhotoUrl(
-  photo: Pick<StockPhoto, 'rawUrl'>,
-  width: number,
-  aspect?: number | null,
-) {
-  const url = new URL(photo.rawUrl);
-  url.searchParams.set('w', String(Math.round(width)));
-  if (aspect) {
-    url.searchParams.set('h', String(Math.round(width / aspect)));
-    url.searchParams.set('fit', 'crop');
-    url.searchParams.set('crop', 'entropy');
-  }
-  url.searchParams.set('fm', 'jpg');
-  url.searchParams.set('q', '80');
-  return url.toString();
-}
-
-export const stockOrientationSchema = z.enum(['landscape', 'portrait', 'squarish']);
-export type StockOrientation = z.infer<typeof stockOrientationSchema>;
-
-/**
- * Photos a search answers at once: one page, the next asked for (`?page=2` …) as the grid scrolls
- * to its end. 24 fill rows of 2, 3, 4 and 6; Unsplash gives at most 30 a call.
- */
-export const STOCK_PAGE_SIZE = 24;
-/** How far a search goes: Unsplash counts every page against the workspace's hourly allowance. */
-export const STOCK_PAGES = 20;
-
-/** `GET /decks/:id/stock/photos?q=…&orientation=…&page=…` */
-export const stockSearchSchema = z.object({ photos: z.array(stockPhotoSchema) });
-export type StockSearch = z.infer<typeof stockSearchSchema>;
 
 // ── AI proposals ─────────────────────────────────────────────────────────
 

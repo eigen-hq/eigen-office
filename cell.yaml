@@ -177,16 +177,8 @@ spec:
     turn: true
     optional: [mail, turn]
     # Keys of other services, entered by an admin in the console; each arrives as the env variable
-    # of its name. Unsplash wins over Pexels when both are set.
+    # of its name.
     credentials:
-      - name: UNSPLASH_ACCESS_KEY
-        description: Access key of an Unsplash app, for stock photos in Slider and Writer.
-        optional: true
-        without: No stock photos
-      - name: PEXELS_API_KEY
-        description: Pexels API key, for stock photos when no Unsplash key is set.
-        optional: true
-        without: No stock photos
       - name: BFL_API_KEY
         description: Black Forest Labs API key, for generating pictures with the AI.
         optional: true

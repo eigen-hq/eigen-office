@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { serializeBlock } from './markdown';
 import { pageSchema } from './schema';
 import type { Line } from './units';
-import { keepFrontMatter, readCover, writeCover } from './cover';
-import { lineSteps, mergeFile, readPage, writePage } from './write';
+import { keepFrontMatter, lineSteps, mergeFile, readPage, writePage } from './write';
 
 const ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
@@ -490,45 +489,12 @@ describe('page file and nodes', () => {
     const droppedHere = children(mergeFile(sent, untouched, unsent));
     expect(droppedHere.map((node) => node.textContent)).not.toContain('Ende');
     expect(droppedHere.map((node) => node.textContent)).toContain('Von der KI');
-    // Its „Hintergrundbild“ in the front matter: added beside what stands there, changed in its
-    // line, gone with the front matter it alone made; the page itself untouched.
-    const cover = { fileId: 'f1', video: true, motion: 'bounce' as const };
-    const covered = writeCover(base, cover);
-    expect(covered.slice(0, 4).map((line) => line.text)).toEqual([
-      '---',
-      'icon: notes',
-      `cover: ${JSON.stringify(cover)}`,
-      '---',
-    ]);
-    expect(readCover(covered.map((line) => line.text))).toEqual(cover);
+    // A front matter with a `cover:` line (once its „Hintergrundbild“): the page opens without
+    // it, and is written back with it as it stood.
+    const covered = lines([...FILE.slice(0, 2), 'cover: {"fileId":"f1"}', ...FILE.slice(2)]);
     expect(readPage(covered).toJSON()).toEqual(page.toJSON());
-    const photo = {
-      url: 'https://images.unsplash.com/photo-1?w=2400',
-      credit: { name: 'A', profileUrl: 'https://u/a', photoUrl: 'https://u/p' },
-      // Which part of it shows, from its top.
-      y: 30,
-    };
-    expect(readCover(writeCover(covered, photo).map((line) => line.text))).toEqual(photo);
-    expect(writeCover(covered, null).map((line) => line.text)).toEqual(FILE);
-    const bare = lines(['# Titel']);
-    const own = writeCover(bare, { fileId: 'f2' });
-    expect(own.map((line) => line.text)).toEqual([
-      '---',
-      'cover: {"fileId":"f2"}',
-      '---',
-      '',
-      '# Titel',
-    ]);
-    expect(writeCover(own, null)).toEqual(bare);
-    expect(readCover(['---', 'cover: {kaputt', '---'])).toBeNull();
-    // Only the photo services' own hosts are fetched; a page written anew whole keeps its cover.
-    expect(
-      readCover([
-        '---',
-        'cover: {"url":"https://evil.example/x.jpg","credit":{"name":"A","profileUrl":"p","photoUrl":"q"}}',
-        '---',
-      ]),
-    ).toBeNull();
+    expect(writePage(covered, page)).toEqual(covered);
+    // A page written anew whole keeps its front matter.
     expect(keepFrontMatter('---\ncover: {"fileId":"f2"}\n---\n\n# A', '# B')).toBe(
       '---\ncover: {"fileId":"f2"}\n---\n\n# B',
     );
