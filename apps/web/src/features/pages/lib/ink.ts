@@ -1,5 +1,5 @@
 import { ACCENT_COLORS, type AccentColor } from '@slider/shared';
-import { INK_OPEN as OPEN, isInkFence, isOverInk } from '@slider/shared/page';
+import { INK_OPEN as OPEN, isInkFence } from '@slider/shared/page';
 import { getStroke, type StrokeOptions } from 'perfect-freehand';
 
 /*
@@ -33,7 +33,7 @@ export const INK_WIDTH = 1000;
 export const INK_HEIGHT = 360;
 /** Drawn near its foot, the block grows by this much (no fixed sheet to write off). */
 export const INK_GROW = 240;
-export const INK_MAX_HEIGHT = 20_000;
+const INK_MAX_HEIGHT = 20_000;
 /** A line of the file holds 20 000 characters: a longer stroke goes on in a `more` line. */
 const MAX_LINE = 18_000;
 
@@ -67,7 +67,7 @@ export interface Ink {
   transcript: { line: number; mark: string; text: string } | null;
 }
 
-export { isInkFence, isOverInk };
+export { isInkFence };
 
 const COLORS = new Set<string>(['text', ...ACCENT_COLORS]);
 
@@ -348,7 +348,7 @@ export const moveStroke = (stroke: InkStroke, dx: number, dy: number): InkStroke
 });
 
 /** Whether the point lies inside the closed loop (the lasso). */
-export function inside([x, y]: InkPoint, loop: readonly InkPoint[]): boolean {
+function inside([x, y]: InkPoint, loop: readonly InkPoint[]): boolean {
   let within = false;
   for (let at = 0, before = loop.length - 1; at < loop.length; before = at, at += 1) {
     const [ax, ay] = loop[at]!;

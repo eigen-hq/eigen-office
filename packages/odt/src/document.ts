@@ -72,7 +72,7 @@ const cm = (pt: number) => `${Number(((pt * 2.54) / 72).toFixed(3))}cm`;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** The step of a list level: the marker hangs in it. The browser draws with the same. */
-export const LIST_STEP_PT = WRITER_LIST_STEP_PT;
+const LIST_STEP_PT = WRITER_LIST_STEP_PT;
 const BULLETS = ['•', '◦', '▪'];
 const LIST_STYLES = { bullet: 'WL_Bullet', number: 'WL_Number' } as const;
 

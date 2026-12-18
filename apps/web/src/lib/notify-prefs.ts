@@ -2,9 +2,9 @@ import { useSyncExternalStore } from 'react';
 import { createStoredStore } from './storage';
 
 /** Whether this browser shows notifications, and whether it was allowed. */
-export type NotifyState = 'on' | 'ask' | 'off' | 'none';
+type NotifyState = 'on' | 'ask' | 'off' | 'none';
 
-export function notifyState(): NotifyState {
+function notifyState(): NotifyState {
   if (typeof Notification === 'undefined') return 'none';
   if (Notification.permission === 'granted') return 'on';
   if (Notification.permission === 'denied') return 'off';

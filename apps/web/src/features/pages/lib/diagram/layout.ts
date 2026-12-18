@@ -7,7 +7,7 @@ import type { Diagram, DiagramEdge, DiagramGroup, DiagramNode, Shape } from './p
  * edge to edge of its boxes. Measured in the page's own face, so the drawing fits its words.
  */
 
-export interface Point {
+interface Point {
   x: number;
   y: number;
 }
@@ -51,7 +51,7 @@ export interface Placed {
 }
 
 /** How wide a text is in the drawing's face, in px. */
-export type Measure = (text: string, size: number, weight: number) => number;
+type Measure = (text: string, size: number, weight: number) => number;
 
 export const NODE_TEXT = 14;
 export const LABEL_TEXT = 12.5;
@@ -65,7 +65,7 @@ const MIN_WIDTH = 56;
 let canvas: CanvasRenderingContext2D | null | undefined;
 
 /** The browser's measure, in the page's face; a guess by letters where there is no canvas (tests). */
-export const measureText: Measure = (text, size, weight) => {
+const measureText: Measure = (text, size, weight) => {
   if (canvas === undefined) {
     canvas =
       typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
@@ -77,7 +77,7 @@ export const measureText: Measure = (text, size, weight) => {
 };
 
 /** Words wrapped so no line is wider than `max`; a word longer than that stands alone. */
-export function wrap(text: string, max: number, measure: (text: string) => number): string[] {
+function wrap(text: string, max: number, measure: (text: string) => number): string[] {
   const out: string[] = [];
   for (const paragraph of text.split('\n')) {
     const words = paragraph.split(' ').filter(Boolean);

@@ -1,14 +1,7 @@
-import {
-  API_PREFIX,
-  type WriterAiAsk,
-  type WriterOpened,
-  type WriterTools,
-  type StockSearch,
-} from '@slider/shared';
+import { API_PREFIX, type WriterOpened, type WriterTools, type StockSearch } from '@slider/shared';
 import type { HeadCovers, HeadKey, PageCover, SetPageCoverInput } from '@slider/shared/page';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { photoParams, usePhotoPages } from './photo-pages';
-import { useEffect } from 'react';
 import { api } from '../api-client';
 
 /**
@@ -16,7 +9,7 @@ import { api } from '../api-client';
  * read here; renaming, deleting and restoring it are Cloud's own calls with its id.
  */
 
-export type DocumentScope = 'all' | 'trash';
+type DocumentScope = 'all' | 'trash';
 
 export const writerKeys = {
   all: (workspaceId: string) => ['writer', workspaceId] as const,
@@ -104,32 +97,3 @@ export const pageCoverFileUrl = (fileId: string) =>
 /** What happens in it while it is open (an event stream): steps, comments, who else is there. */
 export const documentLiveUrl = (documentId: string) =>
   `${API_PREFIX}${documentPath(documentId)}/live`;
-/** Who lists one's asks (`useOwnAiAsks`): told when one is made, from whichever bar or comment. */
-const asksMade = new Set<() => void>();
-
-/**
- * One's own asks of a document AI in the workspace – at work, or done within the day. No live
- * stream reaches the side bar: asked again every 2 s while one works, else now and then.
- */
-export function useOwnAiAsks(workspaceId: string) {
-  const queryClient = useQueryClient();
-  // One made anywhere is listed at once, not on the next look.
-  useEffect(() => {
-    const tell = () =>
-      void queryClient.invalidateQueries({ queryKey: writerKeys.asks(workspaceId) });
-    asksMade.add(tell);
-    return () => {
-      asksMade.delete(tell);
-    };
-  }, [queryClient, workspaceId]);
-  return useQuery({
-    queryKey: writerKeys.asks(workspaceId),
-    queryFn: () =>
-      api.get<WriterAiAsk[]>(
-        `/workspaces/${encodeURIComponent(workspaceId)}/document-ai-proposals`,
-      ),
-    enabled: !!workspaceId,
-    refetchInterval: (query) =>
-      query.state.data?.some((ask) => ask.status === 'running') ? 2_000 : 30_000,
-  });
-}

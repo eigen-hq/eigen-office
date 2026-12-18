@@ -251,7 +251,7 @@ function pushAll(workspaceId: string): void {
  * server took it after the list was asked. An older draft of this browser for one of the
  * workspace's conversations (`conversations`) is given its place and goes up.
  */
-export function mergeDrafts(
+function mergeDrafts(
   workspaceId: string,
   list: readonly SenderDraft[],
   asked: number,

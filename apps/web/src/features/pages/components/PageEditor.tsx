@@ -55,7 +55,7 @@ import { overlayOpen } from '@/lib/overlays';
 
 type LiveEvent = { type: 'step'; step: WriterStep } | { type: 'restored' } | { type: string };
 
-export interface PageEditorProps {
+interface PageEditorProps {
   /**
    * The page; `null` for a place's Startseite no one wrote yet – typable all the same, its file
    * made as it is first typed in (`onTyped`). Given its file then, the editor goes on as it is:

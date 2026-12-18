@@ -22,7 +22,7 @@ export interface Segment<T extends string> {
 }
 
 /** Kept for the call sites; both sizes are shadcn's one size for now. */
-export type SegmentSize = 'sm' | 'md';
+type SegmentSize = 'sm' | 'md';
 
 interface SegmentedControlProps<T extends string> {
   segments: readonly Segment<T>[];

@@ -7,7 +7,7 @@ import { type MenuAction } from '@/components/action-menu';
  * address does not say it.
  */
 
-export interface PageCommands {
+interface PageCommands {
   /** The heading they stand under in the panel: „Neu“ … */
   group: string;
   actions: readonly MenuAction[];
@@ -37,26 +37,6 @@ export const pageCommands = (): PageCommands[] =>
   [...registered.values()].reverse().map((get) => get());
 
 const claims: { current: () => void }[] = [];
-
-/**
- * ⌘K means something else here for now: `run` takes the key instead of the panel (`null`: not
- * now).
- */
-export function useCommandKeyClaim(run: (() => void) | null) {
-  const latest = useRef(run);
-  useLayoutEffect(() => {
-    latest.current = run;
-  });
-  const active = run !== null;
-  useEffect(() => {
-    if (!active) return;
-    const claim = { current: () => latest.current?.() };
-    claims.push(claim);
-    return () => {
-      claims.splice(claims.indexOf(claim), 1);
-    };
-  }, [active]);
-}
 
 /** Who takes ⌘K instead of the panel, the latest claim first. */
 export const commandKeyClaim = (): (() => void) | null => claims.at(-1)?.current ?? null;

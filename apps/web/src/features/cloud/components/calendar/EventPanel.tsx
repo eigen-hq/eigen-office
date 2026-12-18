@@ -172,7 +172,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
 const hhmm = (minutes: number) => `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
 
 /** „9“, „930“, „9:30“, „9.30“ → „09:30“; anything else `null`. */
-export function parseTime(text: string): string | null {
+function parseTime(text: string): string | null {
   const digits = text.trim().replace(/\s*(uhr|h)$/i, '');
   const match = /^(\d{1,2})(?:[:.]?(\d{2}))?$/.exec(digits);
   if (!match) return null;

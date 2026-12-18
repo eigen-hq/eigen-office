@@ -9,7 +9,7 @@ import { OdtError } from './errors';
  */
 
 export const ODT_MIME = 'application/vnd.oasis.opendocument.text';
-export const OTT_MIME = 'application/vnd.oasis.opendocument.text-template';
+const OTT_MIME = 'application/vnd.oasis.opendocument.text-template';
 
 const MAX_XML_PART = 40 * 1024 ** 2;
 const MAX_XML_TOTAL = 80 * 1024 ** 2;

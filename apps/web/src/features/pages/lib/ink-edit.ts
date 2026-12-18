@@ -186,7 +186,7 @@ export function columnOf(root: HTMLElement) {
 
 // ── What a stroke being wiped or moved looks like meanwhile ──────────────
 
-export interface InkPreview {
+interface InkPreview {
   /** Strokes being wiped: by drawing, by stroke index, what is left of each. */
   wiped: ReadonlyMap<InkKey, ReadonlyMap<number, readonly InkStroke[]>>;
   /** What the lasso holds being moved, this far (units). */

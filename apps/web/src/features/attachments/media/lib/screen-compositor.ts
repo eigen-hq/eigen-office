@@ -1,18 +1,18 @@
 import { CANVAS, FLOAT_SHADOW_ALPHA, HAIRLINE_STRONG_ALPHA } from '@/lib/palette';
 import { SCREEN_FRAME_RATE, SCREEN_MAX_SIZE } from './recording';
 
-export interface Size {
+interface Size {
   width: number;
   height: number;
 }
 
-export interface Rect extends Size {
+interface Rect extends Size {
   x: number;
   y: number;
 }
 
 /** `source` scaled down (never up) to fit into `max`, in even pixels – encoders want those. */
-export function fitWithin(source: Size, max: Size = SCREEN_MAX_SIZE): Size {
+function fitWithin(source: Size, max: Size = SCREEN_MAX_SIZE): Size {
   if (source.width <= 0 || source.height <= 0) return max;
   const scale = Math.min(1, max.width / source.width, max.height / source.height);
   const even = (value: number) => Math.max(2, Math.round((value * scale) / 2) * 2);
@@ -20,7 +20,7 @@ export function fitWithin(source: Size, max: Size = SCREEN_MAX_SIZE): Size {
 }
 
 /** Where `source` goes in `frame` without cropping, centred (letterbox). */
-export function containRect(source: Size, frame: Size): Rect {
+function containRect(source: Size, frame: Size): Rect {
   if (source.width <= 0 || source.height <= 0) return { x: 0, y: 0, ...frame };
   const scale = Math.min(frame.width / source.width, frame.height / source.height);
   const width = source.width * scale;
@@ -29,11 +29,11 @@ export function containRect(source: Size, frame: Size): Rect {
 }
 
 /** The camera bubble's shape: landscape 4:3, its corners rounded by this share of its height. */
-export const BUBBLE_ASPECT = 4 / 3;
-export const BUBBLE_CORNER = 0.14;
+const BUBBLE_ASPECT = 4 / 3;
+const BUBBLE_CORNER = 0.14;
 
 /** The camera bubble: a 4:3 rectangle in the bottom right corner, a quarter of the frame's height. */
-export function bubbleRect(frame: Size): Rect {
+function bubbleRect(frame: Size): Rect {
   const height = Math.round(Math.min(frame.width, frame.height) * 0.26);
   const width = Math.round(height * BUBBLE_ASPECT);
   const margin = Math.round(Math.min(frame.width, frame.height) * 0.04);
@@ -46,14 +46,14 @@ export function bubbleRect(frame: Size): Rect {
 }
 
 /** The part of a `source` picture that fills `target` without distortion, centred (cover). */
-export function coverCrop(source: Size, target: Size): Rect {
+function coverCrop(source: Size, target: Size): Rect {
   const scale = Math.max(target.width / source.width, target.height / source.height);
   const width = target.width / scale;
   const height = target.height / scale;
   return { x: (source.width - width) / 2, y: (source.height - height) / 2, width, height };
 }
 
-export function playingVideo(stream: MediaStream): HTMLVideoElement {
+function playingVideo(stream: MediaStream): HTMLVideoElement {
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
@@ -66,7 +66,7 @@ export function playingVideo(stream: MediaStream): HTMLVideoElement {
  * The camera as a rounded rectangle lifted off what is under it (a soft shadow, a hairline edge),
  * its middle filling `bubble` – over the screen recording.
  */
-export function drawCameraBubble(
+function drawCameraBubble(
   context: CanvasRenderingContext2D,
   cameraVideo: HTMLVideoElement,
   bubble: Rect,

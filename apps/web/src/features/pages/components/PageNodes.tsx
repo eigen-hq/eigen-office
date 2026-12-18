@@ -8,7 +8,7 @@ import {
   type PageLinkKind,
   type RawKind,
 } from '@slider/shared/page';
-import { Extension, InputRule, type AnyExtension, type Editor } from '@tiptap/core';
+import { Extension, InputRule, type AnyExtension } from '@tiptap/core';
 import Collaboration from '@tiptap/extension-collaboration';
 import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import { Gapcursor, Placeholder } from '@tiptap/extensions';
@@ -215,7 +215,7 @@ const PageKeys = Extension.create({
   },
 });
 
-export interface PageEditorSetup {
+interface PageEditorSetup {
   doc: Y.Doc;
   awareness: Awareness;
   user: PageUser | null;
@@ -261,4 +261,3 @@ export function pageEditorExtensions(setup: PageEditorSetup): AnyExtension[] {
   ];
 }
 
-export type { Editor };

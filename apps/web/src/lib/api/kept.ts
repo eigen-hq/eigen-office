@@ -6,7 +6,7 @@ import { readJson, readString, writeJson, writeString } from '../storage';
 import { useOtherAccounts } from './auth';
 import { useMe } from './me';
 
-export const keptKeys = { one: (userId: string, key: string) => ['kept', userId, key] as const };
+const keptKeys = { one: (userId: string, key: string) => ['kept', userId, key] as const };
 
 const keptPath = (key: string) => `/me/kept/${encodeURIComponent(key)}`;
 

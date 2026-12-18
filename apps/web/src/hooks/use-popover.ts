@@ -9,14 +9,14 @@ import {
 } from 'react';
 import type { PopoverControl } from '@/components/ui/popover';
 
-export interface UsePopoverOptions {
+interface UsePopoverOptions {
   /** `aria-haspopup` of the trigger; omitted by default (a plain disclosure). */
   hasPopup?: 'menu' | 'dialog' | 'listbox' | true;
   /** Called with the open state after every change (and once on mount). */
   onOpenChange?: (open: boolean) => void;
 }
 
-export interface UsePopover {
+interface UsePopover {
   open: boolean;
   close: () => void;
   /** Around the trigger: the panel opens at it (else at the trigger), a press in it doesn't close. */

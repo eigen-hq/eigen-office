@@ -7,7 +7,7 @@ import type { CloudAccount } from '@slider/shared';
  * computer's pages and, online, on the server's (the tabs show those, live).
  */
 
-export interface DesktopState {
+interface DesktopState {
   platform: string;
   account: CloudAccount | null;
   server: string | null;
@@ -15,7 +15,7 @@ export interface DesktopState {
   live: boolean;
 }
 
-export interface DesktopBridge {
+interface DesktopBridge {
   state(): Promise<DesktopState | null>;
   signOut(): Promise<boolean>;
   /**

@@ -36,18 +36,18 @@ const NEUTRAL = [
  * Where Cloud starts – the one web app, installed or not (`cloud.webmanifest`): on to the files of
  * the workspace last open.
  */
-export const CLOUD_START = '/cloud';
+const CLOUD_START = '/cloud';
 /** Its address before it was called Cloud – still leads there (`router.tsx`). */
 const OLD_START = '/office';
 
 /** Where Sender starts (its desktop app, a link): on to the messages of the workspace last open. */
-export const SENDER_START = '/sender';
+const SENDER_START = '/sender';
 
 // What an older version kept (`slider`, `writer`, `reader`) is none: Cloud then (`lastApp`).
 const isApp = (value: string | null): value is AppId => value === 'cloud' || value === 'sender';
 
 /** The app a page is part of; `null` on the pages between the apps. */
-export function appOfPath(pathname: string): AppId | null {
+function appOfPath(pathname: string): AppId | null {
   if (matchPath(SENDER_START, pathname) || matchPath('/w/:workspaceId/nachrichten/*', pathname))
     return 'sender';
   if (

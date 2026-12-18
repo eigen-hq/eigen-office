@@ -4,7 +4,7 @@ import { createStoredStore } from './storage';
 /** The account menu's choice: a fixed theme, or the system's. */
 export type ThemePreference = 'light' | 'system' | 'dark';
 /** What is shown: light or dark. */
-export type ThemeMode = 'light' | 'dark';
+type ThemeMode = 'light' | 'dark';
 
 const STORAGE_KEY = 'slider.theme';
 const PREFERENCES: readonly ThemePreference[] = ['light', 'system', 'dark'];

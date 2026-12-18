@@ -104,7 +104,7 @@ export interface Diagram {
   headerLine: number;
 }
 
-export type Parsed = { diagram: Diagram } | { error: string; line: number | null };
+type Parsed = { diagram: Diagram } | { error: string; line: number | null };
 
 const DIRECTIONS: Record<string, Direction> = {
   TB: 'TB',
@@ -191,7 +191,7 @@ const ENTITIES: Record<string, string> = {
 };
 
 /** A box's or arrow's words as they are shown: entities read, `<br>` a new line, other tags out. */
-export function shownText(raw: string): string {
+function shownText(raw: string): string {
   let text = raw.trim();
   // A Markdown string ("`…`"): its marks go, its text stays.
   if (text.startsWith('`') && text.endsWith('`') && text.length >= 2) {

@@ -40,7 +40,7 @@ export function AppLogo({ app, className }: { app: AppId; className?: string }) 
   return <Logo word={APP_NAMES[app]} className={className} />;
 }
 
-export interface AppEntry {
+interface AppEntry {
   id: AppId;
   name: string;
   note: string;

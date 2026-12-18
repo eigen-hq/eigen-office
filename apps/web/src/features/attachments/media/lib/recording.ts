@@ -12,7 +12,7 @@ import { MAX_MEDIA_PEAKS, type MediaKind } from '@slider/shared';
  * WebM nowadays but cannot play it back, and a recording must play for every viewer, not only
  * in the browser that made it. WebM is the fallback for browsers without MP4 recording (Firefox).
  */
-export const RECORDER_FORMATS: Record<MediaKind, readonly string[]> = {
+const RECORDER_FORMATS: Record<MediaKind, readonly string[]> = {
   audio: [
     'audio/webm;codecs=opus',
     'audio/ogg;codecs=opus',

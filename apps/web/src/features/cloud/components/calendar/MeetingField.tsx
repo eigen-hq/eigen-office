@@ -62,7 +62,7 @@ export function meetingLinkIn(text: string): { url: string; rest: string } | nul
 }
 
 /** „zoom.us“, „meet.google.com“ – a link's host, the whole link if it has none. */
-export function hostOf(url: string): string {
+function hostOf(url: string): string {
   try {
     return new URL(url).host.replace(/^www\./, '');
   } catch {

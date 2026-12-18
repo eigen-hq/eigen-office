@@ -16,7 +16,7 @@ const MAX_OVER_COVER = 4;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** The zoom at which the picture just fills the frame (its short side across it). */
-export const coverZoom = (width: number, height: number) =>
+const coverZoom = (width: number, height: number) =>
   Math.max(width, height) / Math.min(width, height);
 
 /** The zooms a picture may have: from the whole picture (or filling, `cover`) to 4× filling. */

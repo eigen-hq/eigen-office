@@ -23,13 +23,13 @@ const GAP = 72;
 /** The golden angle: clouds on the same spot move apart in different directions. */
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
-export interface GraphAreaInput {
+interface GraphAreaInput {
   id: string;
   parentId: string | null;
   members: readonly { id: string }[];
 }
 
-export interface GraphArea {
+interface GraphArea {
   id: string;
   x: number;
   y: number;
@@ -39,7 +39,7 @@ export interface GraphArea {
   parentId: string | null;
 }
 
-export interface GraphPerson {
+interface GraphPerson {
   /** One per dot: a person has a dot in each of their areas. */
   key: string;
   id: string;
@@ -49,7 +49,7 @@ export interface GraphPerson {
   areaIds: string[];
 }
 
-export interface PeopleGraph {
+interface PeopleGraph {
   areas: GraphArea[];
   /** Also those in no area: round the workspace, `areaIds` empty. */
   people: GraphPerson[];
@@ -65,7 +65,7 @@ export interface PeopleGraph {
  * one in the middle and the rest round it; more: on as few rings as hold them, each its share by
  * its length.
  */
-export function cloudOf(count: number): { x: number; y: number }[] {
+function cloudOf(count: number): { x: number; y: number }[] {
   if (count <= 0) return [];
   if (count === 1) return [{ x: 0, y: 0 }];
   const rings: number[] = [];

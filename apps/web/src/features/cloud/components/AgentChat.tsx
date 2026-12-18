@@ -308,7 +308,6 @@ export function AgentChat({
                 renderText={(run) => (
                   <WithNamed text={run} workspaceId={ui.workspaceId} onOpen={ui.openNamed} />
                 )}
-                rollAway={false}
               />
             );
           }}

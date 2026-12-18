@@ -169,7 +169,7 @@ import {
  * How an element is drawn alone for the layers view (`toLayerBytes`): a point p (0–1 of the page)
  * where it lies is drawn at `scale · p + shift`.
  */
-export interface LayerPlacement {
+interface LayerPlacement {
   scale: { x: number; y: number };
   shift: { x: number; y: number };
 }
@@ -186,7 +186,7 @@ export const placedBox = (
 });
 
 /** Where a picture goes in the package: named by its content, so the same picture is there once. */
-export function picturePath(bytes: Uint8Array, mediaType: string): string {
+function picturePath(bytes: Uint8Array, mediaType: string): string {
   const extension = IMAGE_EXTENSIONS[mediaType];
   if (!extension)
     throw new OdpError('operation', 'Dieses Bildformat geht nicht (PNG, JPEG, GIF, WebP).');
@@ -208,7 +208,7 @@ export interface OdpImage {
 }
 
 /** A picture in the package, see {@link OdpDocument.pictures}. */
-export interface OdpPicture {
+interface OdpPicture {
   path: string;
   bytes: number;
   mediaType: string | null;
@@ -219,7 +219,7 @@ export interface OdpPicture {
   usedBy: string[];
 }
 
-export interface OdpSlide extends EditableSlide {
+interface OdpSlide extends EditableSlide {
   /** Text of the title placeholder, else the slide's name. */
   title: string;
   /** Changes whenever anything on the slide changes (see {@link OdpDocument.fingerprints}). */
@@ -365,7 +365,7 @@ export interface OdpDesign {
  * copied – to copy back in (`copyElement`): that file, with the pictures the element and the
  * styles it names show read ahead ({@link OdpDocument.elementSource}).
  */
-export interface OdpElementSource {
+interface OdpElementSource {
   readonly document: OdpDocument;
   readonly pictures: ReadonlyMap<string, { bytes: Uint8Array; mediaType: string }>;
 }
@@ -392,7 +392,7 @@ const STYLES_ORDER = [
 ];
 
 /** One element of {@link OdpDocument.census}. */
-export type OdpCensusEntry = {
+type OdpCensusEntry = {
   /** `Folie 3`, `Master Titel` … */
   page: string;
   master: boolean;
@@ -453,7 +453,7 @@ export interface OdpMasterPage {
  * text frame, which a title master's subtitle stands for; a layout designed in Slider has just
  * the placeholders laid out on it, each of them.
  */
-export function slidePlaceholders(master: OdpMasterPage): OdpMasterPage['placeholders'] {
+function slidePlaceholders(master: OdpMasterPage): OdpMasterPage['placeholders'] {
   const designed = master.placeholders.some((frame) => frame.prompt !== null);
   const subtitled = master.placeholders.some((frame) => frame.kind === 'subtitle');
   return master.placeholders.filter(
@@ -462,10 +462,10 @@ export function slidePlaceholders(master: OdpMasterPage): OdpMasterPage['placeho
 }
 
 /** What a placeholder of a layout designed in Slider holds. */
-export type OdpPlaceholderKind = 'title' | 'subtitle' | 'outline' | 'picture';
+type OdpPlaceholderKind = 'title' | 'subtitle' | 'outline' | 'picture';
 
 /** A slide of a presentation to become a layout of a template ({@link OdpDocument.toTemplate}). */
-export interface OdpTemplateLayout {
+interface OdpTemplateLayout {
   pageId: string;
   /** What the layout is shown as. */
   name: string;
@@ -478,13 +478,13 @@ export interface OdpTemplateLayout {
 }
 
 /** A guide line across the page, `position` a fraction of its width or height. */
-export interface OdpGuide {
+interface OdpGuide {
   orientation: 'horizontal' | 'vertical';
   position: number;
 }
 
 /** A face of a font to embed for drawing (`embedFonts`). */
-export interface EmbeddedFont {
+interface EmbeddedFont {
   family: string;
   weight: 400 | 700;
   italic: boolean;
@@ -493,7 +493,7 @@ export interface EmbeddedFont {
 }
 
 /** A font file the document brings along (ODF's embedded fonts), under the family it is declared as. */
-export interface OdpFontFile {
+interface OdpFontFile {
   family: string;
   path: string;
 }
@@ -886,7 +886,7 @@ const withoutElement = (children: XmlNode[], node: XmlNode): XmlNode[] =>
 const MARK_ATTR = 'slider:fills';
 
 /** An element whose fill is to be baked anew for its backdrop blur ({@link OdpDocument.backdropWork}). */
-export interface BackdropWork {
+interface BackdropWork {
   elementId: string;
   pageIndex: number;
   /** Points; 0: none any more – its picture of the layers alone. */

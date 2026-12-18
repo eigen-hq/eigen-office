@@ -44,7 +44,7 @@ const kept = new Map<string, FieldAttachment[]>();
  * Finder or Explorer. Copied text that comes with pictures (a spreadsheet's cells, a Word
  * passage) stays a normal paste of text.
  */
-export function filesFromClipboard(data: DataTransfer | null): File[] {
+function filesFromClipboard(data: DataTransfer | null): File[] {
   if (!data || data.files.length === 0) return [];
   if (data.types.includes('text/html') || data.types.includes('text/rtf')) return [];
   return [...data.files];

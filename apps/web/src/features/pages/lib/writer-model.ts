@@ -23,12 +23,12 @@ import {
  * list, and typing is sent as the paragraphs it left behind.
  */
 
-export type Blocks = readonly WriterBlock[];
-export type Formats = Record<WriterFormat, WriterLook>;
-export type Marks = Omit<WriterRun, 'text'>;
+type Blocks = readonly WriterBlock[];
+type Formats = Record<WriterFormat, WriterLook>;
+type Marks = Omit<WriterRun, 'text'>;
 
 /** An id the file takes (`xml:id`): made here, so a paragraph is the same one on both sides. */
-export function newId(): string {
+function newId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
   return `p${Array.from(bytes, (byte) => byte.toString(36).padStart(2, '0')).join('')}`.slice(
     0,
@@ -39,7 +39,7 @@ export function newId(): string {
 // ── Reading order ───────────────────────────────────────────────────────────
 
 /** Where a paragraph stands: in the text itself, or in a table's cell. */
-export interface Entry {
+interface Entry {
   block: WriterParagraphBlock;
   /** Index of its block (or its table) in the text. */
   top: number;
@@ -47,7 +47,7 @@ export interface Entry {
 }
 
 /** Every paragraph in reading order, the cells' among them. */
-export function entries(blocks: Blocks): Entry[] {
+function entries(blocks: Blocks): Entry[] {
   const list: Entry[] = [];
   blocks.forEach((block, top) => {
     if (block.type === 'paragraph') list.push({ block, top });
@@ -63,7 +63,7 @@ export function entries(blocks: Blocks): Entry[] {
   return list;
 }
 
-export const find = (blocks: Blocks, id: string): Entry | undefined =>
+const find = (blocks: Blocks, id: string): Entry | undefined =>
   entries(blocks).find((entry) => entry.block.id === id);
 
 // ── Runs ────────────────────────────────────────────────────────────────────
@@ -81,7 +81,7 @@ const MARK_KEYS = [
   'style',
 ] as const satisfies readonly (keyof Marks)[];
 
-export const marksOf = ({ text: _text, ...marks }: WriterRun): Marks => marks;
+const marksOf = ({ text: _text, ...marks }: WriterRun): Marks => marks;
 
 const samePicture = (a: WriterPicture | undefined, b: WriterPicture | undefined) =>
   a === b ||
@@ -91,7 +91,7 @@ const samePicture = (a: WriterPicture | undefined, b: WriterPicture | undefined)
     a.width === b.width &&
     a.height === b.height);
 
-export function sameMarks(a: Marks, b: Marks): boolean {
+function sameMarks(a: Marks, b: Marks): boolean {
   return (
     MARK_KEYS.every((key) => (a[key] || undefined) === (b[key] || undefined)) &&
     samePicture(a.picture, b.picture)
@@ -107,7 +107,7 @@ function tidy(marks: Marks): Marks {
 }
 
 /** Neighbours of one look become one stretch; nothing of no text stays. A picture stays one of its own. */
-export function normalize(runs: readonly WriterRun[]): WriterRun[] {
+function normalize(runs: readonly WriterRun[]): WriterRun[] {
   const out: WriterRun[] = [];
   for (const run of runs) {
     if (run.text === '') continue;
@@ -121,7 +121,7 @@ export function normalize(runs: readonly WriterRun[]): WriterRun[] {
 // ── Changing blocks ─────────────────────────────────────────────────────────
 
 /** A paragraph swapped for what `change` makes of it, wherever it stands. */
-export function withParagraph(
+function withParagraph(
   blocks: Blocks,
   id: string,
   change: (block: WriterParagraphBlock) => WriterParagraphBlock,
@@ -169,7 +169,7 @@ function withContainer(
   );
 }
 
-export const emptyParagraph = (formats: Formats, id = newId()): WriterParagraphBlock => ({
+const emptyParagraph = (formats: Formats, id = newId()): WriterParagraphBlock => ({
   type: 'paragraph',
   id,
   kind: 'text',
@@ -200,7 +200,7 @@ function newIn(look: WriterLook, change: WriterFormatLook): WriterFormatLook {
  * it). Text that was bold or slanted as the format was is so as the format is now; a font, a
  * size, a colour set by hand that the format now says itself is no word of the text's own.
  */
-export function setFormatLook(
+function setFormatLook(
   blocks: Blocks,
   formats: Formats,
   format: WriterFormat,
@@ -274,7 +274,7 @@ const spanned = (cell: WriterTableCell, colSpan: number, rowSpan: number): Write
  * A row gone – the table with it when it was the last. A cell reaching through the row loses
  * it; one that starts in it goes on in the row below, with what it holds.
  */
-export function removeRow(blocks: Blocks, tableId: string, row: number): Blocks {
+function removeRow(blocks: Blocks, tableId: string, row: number): Blocks {
   return withTable(blocks, tableId, (table) => {
     if (!table.rows[row]) return table;
     const grid = writerTableGrid(table.rows);
@@ -359,7 +359,7 @@ function shapeCells(
  * Answers the blocks and the paragraph the picture stands in now.
  */
 /** A block of the text locked or unlocked, as a slide's element („Ebenen“, ⇧⌘L). */
-export function protectBlock(blocks: Blocks, id: string, protect: boolean): Blocks {
+function protectBlock(blocks: Blocks, id: string, protect: boolean): Blocks {
   if (!blocks.some((block) => block.id === id && Boolean(block.protect) !== protect)) return blocks;
   return blocks.map((block) => {
     if (block.id !== id) return block;

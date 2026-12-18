@@ -39,7 +39,7 @@ function withProfile(search: string, profile: string | null): string {
 }
 
 /** The profile beside the page, and what opens (the open one's closes again) and closes it. */
-export function useShownProfile() {
+function useShownProfile() {
   const [params, setParams] = useSearchParams();
   const value = params.get(CLOUD_PROFILE_PARAM);
   const [kind, id] = value?.split(':') ?? [];

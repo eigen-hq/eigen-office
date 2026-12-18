@@ -35,7 +35,7 @@ export const unreachableError = () => new ApiError(0, 'internal', 'Keine Verbind
  * HTML error page). Its status still says what happened: nginx answers an upload above its
  * `client_max_body_size` (1 MB by default) with 413 before Slider sees the request.
  */
-export function proxyError(status: number): ApiError {
+function proxyError(status: number): ApiError {
   if (status === 413) {
     return new ApiError(
       status,
@@ -102,7 +102,7 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
 export const STORED_ANSWER_HEADER = 'X-Slider-Offline';
 
 /** An answer and whether it came from the service worker's store (`STORED_ANSWER_HEADER`). */
-export interface ApiAnswer<T> {
+interface ApiAnswer<T> {
   data: T;
   fromStore: boolean;
 }
@@ -194,7 +194,7 @@ const asksWho = (path: string, method: string | undefined) =>
   path === '/me' && (method === undefined || method === 'GET');
 
 /** `apiRequest`, telling an answer the service worker gave from its store from the server's. */
-export async function apiRequestAnswer<T>(
+async function apiRequestAnswer<T>(
   path: string,
   { body, headers, ...init }: RequestOptions = {},
 ): Promise<ApiAnswer<T>> {

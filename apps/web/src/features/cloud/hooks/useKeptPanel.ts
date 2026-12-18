@@ -23,7 +23,7 @@ const PANELS = [
  * another, the panel stays until ✕ or Esc closes it. Untouched (`null`): a way within the same
  * page (the panel's own close is one), out of Cloud, relative, or one that names a panel itself.
  */
-export function keptPanel(from: Pick<Path, 'pathname' | 'search'>, to: To, base: string) {
+function keptPanel(from: Pick<Path, 'pathname' | 'search'>, to: To, base: string) {
   const target = typeof to === 'string' ? parsePath(to) : to;
   if (!target.pathname?.startsWith('/')) return null;
   const inside = (pathname: string) => pathname === base || pathname.startsWith(`${base}/`);

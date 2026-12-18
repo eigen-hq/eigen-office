@@ -7,7 +7,7 @@ export const longDay = new Intl.DateTimeFormat('de-DE', {
 });
 
 /** „12. März“ – a birthday without its year: the others see the day, not the age. */
-export const birthDay = new Intl.DateTimeFormat('de-DE', {
+const birthDay = new Intl.DateTimeFormat('de-DE', {
   day: 'numeric',
   month: 'long',
   timeZone: 'UTC',

@@ -6,20 +6,20 @@ import type { CallVoice } from '@slider/shared';
  */
 
 /** One voice of a speaker: its id and its mood in words (`null`: the speaker plain, „Standard“). */
-export interface VoiceMood {
+interface VoiceMood {
   id: string;
   mood: string | null;
 }
 
 /** A speaker in one language – its voices, the one taken first (neutral) leading. */
-export interface VoiceSpeaker {
+interface VoiceSpeaker {
   key: string;
   name: string;
   gender: CallVoice['gender'];
   moods: VoiceMood[];
 }
 
-export interface VoiceLanguage {
+interface VoiceLanguage {
   key: string;
   label: string;
   speakers: VoiceSpeaker[];
@@ -51,14 +51,14 @@ const OTHER = 'other';
 const byGerman = new Intl.Collator('de').compare;
 
 /** `de`, `de_DE` → `de`; `en_GB`, `en-gb` → `en_gb`; none → other. */
-export function languageKey(language: string | null): string {
+function languageKey(language: string | null): string {
   const [code = '', region] = (language ?? '').toLowerCase().split(/[_-]/);
   if (!code) return OTHER;
   return region && region !== code ? `${code}_${region}` : code;
 }
 
 /** `de` → „Deutsch“, `en_us` → „Englisch (US)“ – as the service names it, where unknown. */
-export function languageLabel(key: string): string {
+function languageLabel(key: string): string {
   if (key === OTHER) return 'Weitere';
   const [code = '', region] = key.split('_');
   let name = key;

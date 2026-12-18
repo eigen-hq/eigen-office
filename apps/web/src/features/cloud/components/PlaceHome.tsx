@@ -33,7 +33,7 @@ interface PlaceChrome {
   crumbs: Crumb[];
 }
 
-export function PlaceHome({
+function PlaceHome({
   nodes,
   onTaken,
   place,

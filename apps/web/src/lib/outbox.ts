@@ -4,10 +4,10 @@
  * it just now (`retry`: tried again quietly); or the session ended – kept until the same account
  * is signed in again.
  */
-export type SendOutcome = 'done' | 'refused' | 'unreachable' | 'retry' | 'signedOut';
+type SendOutcome = 'done' | 'refused' | 'unreachable' | 'retry' | 'signedOut';
 
 /** The HTTP status of a failed request; 0 for none (no connection, a network error). */
-export const statusOf = (error: unknown): number =>
+const statusOf = (error: unknown): number =>
   error && typeof error === 'object' && 'status' in error && typeof error.status === 'number'
     ? error.status
     : 0;
@@ -16,7 +16,7 @@ export const statusOf = (error: unknown): number =>
  * An internal server error (500) may pass – a restart, a hiccup – or come every time (an edit the
  * server cannot apply): tried this often in all, then taken for its answer for good.
  */
-export const SERVER_ERROR_TRIES = 5;
+const SERVER_ERROR_TRIES = 5;
 
 /**
  * The server there but unable just now (503). Mostly gone a moment later – but a request the
@@ -24,7 +24,7 @@ export const SERVER_ERROR_TRIES = 5;
  * minute and a half), then taken for its answer for good – refused with why, nothing kept of it
  * on the server.
  */
-export const BUSY_TRIES = 8;
+const BUSY_TRIES = 8;
 
 /**
  * No connection (status 0, or a timeout: 408), or a proxy in between without its server (502,

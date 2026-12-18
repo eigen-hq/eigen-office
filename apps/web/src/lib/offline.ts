@@ -14,7 +14,7 @@ export function installOffline(): void {
  * Who signed out: their drafts go with what the browser kept. `null` – nobody did (a switch, a
  * session that ended, another account signed in): each account's drafts are its own and wait.
  */
-export type SignedOut = null | 'everyone' | { userId: string };
+type SignedOut = null | 'everyone' | { userId: string };
 
 /** Drafts kept in `localStorage` per account (`accountKey`, `<key>:<userId>`); a bare key is older. */
 const isDraftKey = (key: string) =>

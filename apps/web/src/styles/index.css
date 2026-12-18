@@ -355,54 +355,6 @@
   box-shadow: inset 0 0 0 1px var(--color-hairline);
 }
 
-/* A block of a chat leaving its list at the top: it shrinks to half towards its own side (the
-   AI's left, a person's right – `--roll-from`), blurs lightly and fades out, the last 120px of its
-   way out (scroll-driven, so nothing runs where the browser can't – there it just scrolls out).
-   One lower than that (a mail row) starts once its top reaches the edge – never at rest – and
-   shrinks less (`--roll-scale` on its list), so it leaves as slowly. Fills forwards only: at rest
-   no transform and no filter lie on the text. */
-@keyframes roll-away {
-  to {
-    opacity: 0;
-    filter: blur(2px);
-    transform: scale(var(--roll-scale, 0.5));
-  }
-}
-@utility roll-away {
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      transform-origin: var(--roll-from, 0 0);
-      animation: roll-away linear forwards;
-      animation-timeline: view();
-      animation-range: exit max(0%, calc(100% - 120px)) exit 100%;
-    }
-  }
-}
-
-/* The list those blocks scroll in: once scrolled, its top 120px fade out too – a block too tall
-   to shrink (a long message of one's own, one bubble) would otherwise just be cut off there. At
-   the top of the list nothing fades: the band grows with the first 120px scrolled. */
-@property --roll-fade {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-@keyframes roll-fade {
-  to {
-    --roll-fade: 120px;
-  }
-}
-@utility roll-away-list {
-  @supports (animation-timeline: scroll()) {
-    @media (prefers-reduced-motion: no-preference) {
-      mask-image: linear-gradient(to bottom, transparent 0, #000 var(--roll-fade));
-      animation: roll-fade linear both;
-      animation-timeline: scroll(self);
-      animation-range: 0 120px;
-    }
-  }
-}
-
 /* `glass-panel` lifted off the stage: hairline edge and float shadow (`SidePanel`, positioned).
    Its glass lies on a layer behind its content, always: the panel itself is no backdrop root, so
    a menu open in it blurs the page too – and the panel keeps its blur meanwhile (it lost it while

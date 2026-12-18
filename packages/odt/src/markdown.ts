@@ -210,7 +210,7 @@ const heading = (size: number, spaceBefore: number): WriterLook => ({
 });
 
 /** How Markdown is drawn rendered: one quiet face, headings by size, as Notion does. */
-export const MARKDOWN_FORMATS: Record<WriterFormat, WriterLook> = {
+const MARKDOWN_FORMATS: Record<WriterFormat, WriterLook> = {
   ...(Object.fromEntries(WRITER_FORMATS.map((format) => [format, TEXT_LOOK])) as Record<
     WriterFormat,
     WriterLook
@@ -230,7 +230,7 @@ export const MARKDOWN_FORMATS: Record<WriterFormat, WriterLook> = {
 };
 
 /** A column as wide as Notion's text (708 px), no margins: the editor draws no sheet. */
-export const MARKDOWN_PAGE: WriterPage = {
+const MARKDOWN_PAGE: WriterPage = {
   width: 531,
   height: 4000,
   marginTop: 0,

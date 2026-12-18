@@ -14,6 +14,3 @@ const reducedMotionList = (): MediaQueryList | null =>
 
 /** Whether the user asked for reduced motion right now (`false` without a DOM). */
 export const prefersReducedMotion = (): boolean => reducedMotionList()?.matches ?? false;
-
-/** `ms`, or 0 under reduced motion – for timers that wait for an animation to finish. */
-export const motionMs = (ms: number): number => (prefersReducedMotion() ? 0 : ms);

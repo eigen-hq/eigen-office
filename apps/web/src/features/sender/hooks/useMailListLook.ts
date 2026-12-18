@@ -25,7 +25,7 @@ export type MailPictures = (typeof MAIL_PICTURES)[number];
 export const MAIL_DELAYS = [0, 10, 30, 60, 300] as const;
 export type MailDelay = (typeof MAIL_DELAYS)[number];
 
-export interface MailListLook {
+interface MailListLook {
   lines: MailLines;
   pictures: MailPictures;
   delay: MailDelay;

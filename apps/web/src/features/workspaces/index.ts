@@ -3,8 +3,6 @@ export { AccountMenu } from './components/AccountMenu';
 export { WorkspaceMenu } from './components/WorkspaceMenu';
 export { InstallationArrival } from './components/InstallationArrival';
 export { OnlineMembers } from './components/OnlineMembers';
-export { OtherAccounts } from './components/OtherAccounts';
-export { CloudUsage } from './components/CloudUsage';
 export { WorkspaceMark } from './components/WorkspaceMark';
 export { HeaderPopover } from './components/HeaderPopover';
 export { ViewToolbar } from './components/ViewToolbar';
@@ -19,8 +17,5 @@ export {
 export { useActiveWorkspace, useStartWorkspace, useWorkspace } from './hooks/useWorkspace';
 export { useAgentAvatars, useWorkspaceAgentAvatars } from './hooks/useAgentAvatars';
 export { useSignOut } from './hooks/useSignOut';
-export { pickWorkspace, readLastWorkspaceId, rememberWorkspace } from './lib/last-workspace';
 export { canCreateDecks, ROLE_LABELS } from './lib/roles';
-export { Stars } from './components/Stars';
-export { stars } from './lib/stars';
 export { atLeast } from './lib/roles';

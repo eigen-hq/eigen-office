@@ -24,7 +24,7 @@ export const isPageName = (name: string) => /\.(md|markdown)$/i.test(name);
 export const pageTitle = (name: string) => name.replace(/\.(md|markdown)$/i, '');
 
 /** The file an area's Startseite is. */
-export const HOME_PAGE_NAME = 'Startseite.md';
+const HOME_PAGE_NAME = 'Startseite.md';
 /** A place's Startseite: it belongs to the place – emptied, never deleted. */
 export const isHomePage = (name: string) => name.toLowerCase() === HOME_PAGE_NAME.toLowerCase();
 /** The folder in „Meine Dateien“ one's own pages – the notes – lie in. */
@@ -49,7 +49,7 @@ export interface NewPage {
   onlyNew?: boolean;
 }
 
-export async function createPage(workspaceId: string, input: NewPage): Promise<CloudNode> {
+async function createPage(workspaceId: string, input: NewPage): Promise<CloudNode> {
   const params = new URLSearchParams({ name: `${input.title.trim() || 'Neue Seite'}.md` });
   // A page, not a file among the files (and „Notizen“ made on the way with it).
   params.set('app', 'pages');

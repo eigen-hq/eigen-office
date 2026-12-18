@@ -12,20 +12,20 @@ import { boundsOf, type InkEntry } from './ink';
 /** Set on the change that writes what was read: no step back of its own (`InkReader`). */
 export const INK_READ_TAG = 'ink-read';
 
-export interface HandwritingPoint {
+interface HandwritingPoint {
   x: number;
   y: number;
   /** Milliseconds into the stroke – not kept in the file, so left out. */
   t?: number;
 }
 /** One line of writing: its strokes as drawn, each its points (1000-wide frame). */
-export type InkLine = HandwritingPoint[][];
+type InkLine = HandwritingPoint[][];
 
 /**
  * What an installed app (iPad, Android) puts on `window.sliderInk`: its own handwriting
  * recognition, on the device – the text of each line, in order.
  */
-export interface InkBridge {
+interface InkBridge {
   recognize(lines: readonly InkLine[], languages: readonly string[]): Promise<string[]>;
   /**
    * Whether the Pencil draws on what is shown (a page, `PenCatcher`): the app keeps the iPad's
@@ -144,7 +144,7 @@ export function inkLines(strokes: readonly InkEntry[]): InkLine[] {
 }
 
 /** A page's reader: some of its strokes (a lasso's) read at once. */
-export interface InkReading {
+interface InkReading {
   strokes: (strokes: readonly InkEntry[]) => Promise<string | null>;
 }
 

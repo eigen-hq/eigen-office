@@ -50,7 +50,7 @@ export const dropAttachment = (id: string) =>
 export const attachmentUrl = (id: string, download = false) =>
   `${API_PREFIX}${attachmentPath(id, download)}`;
 
-export const chatFileKeys = {
+const chatFileKeys = {
   all: ['chat-files'] as const,
   of: (channelId: string) => ['chat-files', 'channel', channelId] as const,
   filing: (folderId: string) => ['chat-files', 'filing', folderId] as const,

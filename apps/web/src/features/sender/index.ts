@@ -8,7 +8,7 @@ export { quoteOf } from './lib/quote';
 export { agentFiles, ChatFiles } from './components/ChatFiles';
 export { chatViewPath, ChatViews, useChatView } from './components/ChatTitle';
 export { DraftList } from './components/DraftList';
-export { DRAFT_KINDS, draftsOf, type DraftKind, type DraftView } from './lib/draft-kinds';
+export { DRAFT_KINDS, draftsOf, type DraftKind } from './lib/draft-kinds';
 export { MenuButton, SenderMenuContext } from './components/MenuButton';
 export { useWorkspaceDrafts } from './hooks/useWorkspaceDrafts';
 export { NewConversation } from './components/NewConversation';
@@ -20,8 +20,8 @@ export { chatsOf } from './lib/direct';
 export { HIT, PAGE_HIT, PAGE_HITS, toSearchField } from './components/ConversationSearch';
 export { useMailHits } from './components/mail/MailHits';
 export { searchConversations } from './lib/search';
-export { SenderProvider, useSenderOrNull, type ChannelPlace } from './hooks/useSender';
-export { isNewKind, type NewKind } from './lib/new';
+export { SenderProvider, useSenderOrNull } from './hooks/useSender';
+export { isNewKind } from './lib/new';
 export { MailAccounts, NewMailbox, NewMailboxButton } from './components/mail/MailAccounts';
 export {
   FetchMailButton,
@@ -44,6 +44,5 @@ export { usePeopleDirectory } from './components/PeopleDirectory';
 export { usePinAction } from './hooks/usePinAction';
 export { ROW_MENU_CLASS, useRowMenu } from './hooks/useRowMenu';
 export { MutedMark, PinnedMark } from './components/PinnedMark';
-export { ProfileButton, ProfilePanel, useShownProfile } from './components/ProfilePanel';
-export { MailAside } from './components/mail/MailAside';
+export { ProfileButton, ProfilePanel } from './components/ProfilePanel';
 export { markupPlain } from './lib/markup';

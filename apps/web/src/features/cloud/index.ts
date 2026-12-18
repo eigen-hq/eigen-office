@@ -1,20 +1,10 @@
 /** Public API of Cloud (the workspace's files). Route pages stay out: each keeps its own chunk. */
-export {
-  AppLogo,
-  AppSwitcher,
-  SuiteLogo,
-  suiteApps,
-  useOpenApp,
-  type AppEntry,
-} from './components/AppSwitcher';
-export { CloudChatButton, FileChat, FileChatButton, WorkspaceChat } from './components/CloudChat';
-export { AiSessions } from './components/AiSessions';
+export { AppLogo, AppSwitcher, SuiteLogo, suiteApps, useOpenApp } from './components/AppSwitcher';
 export { DateButton } from './components/calendar/DateButton';
-export { lastCalendarKey, plainEventCalendar } from './lib/event-calendar';
+export { plainEventCalendar } from './lib/event-calendar';
 export { AppMark, type AppName } from './components/AppMark';
 export { FilesPreferences } from './components/FilesPreferences';
 export { DestinationDialog, type Destination } from './components/DestinationDialog';
-export { keptText } from './lib/kept';
 export { appFor, whereOf } from './lib/kinds';
 export { pageTitle } from './lib/pages';
 export { FileIcon } from './components/FileIcon';
@@ -27,17 +17,15 @@ export {
 } from './lib/computer';
 /** Parts Sender's agent conversations share with Cloud's agent page. */
 export { AgentAvatar } from './components/AgentAvatar';
-export { AgentFace } from './components/AgentFace';
-export { useDeleteAgentAction } from './components/AgentActions';
 export { AgentChat } from './components/AgentChat';
-export { CallEntry, CallMeta, CallRecordView } from './components/CallRecord';
+export { CallEntry } from './components/CallRecord';
 export { AgentComposer } from './components/AgentComposer';
 export { AsideAgent, AsideBullets, AsidePart } from './components/AsidePart';
 export { AgentDesk } from './components/AgentDesk';
 export { AgentAuto } from './components/AgentAuto';
 export { AgentWays } from './components/AgentWays';
 export { useAgentAside, useKeptWidth } from './components/AgentAside';
-export { GIVE_WAY_TO_PANEL, PAGE_GIVES_WAY } from './lib/panel';
+export { GIVE_WAY_TO_PANEL } from './lib/panel';
 export { AgentList, AgentListSkeleton, GRID as AGENT_GRID } from './components/AgentList';
 export { TILE_CARD_HEIGHT, TILE_GRID, TILES_HEAD_ROOM } from './components/FileBrowser';
 export { CloudProvider } from './hooks/useCloud';
@@ -47,22 +35,6 @@ export { namedHref, type Named } from './lib/named';
 export { AgentAsks } from './components/AgentAsks';
 export { AreaAvatar, AreaDot } from './components/AreaDot';
 /** What Sender's side bar shares with Cloud's: the areas as a tree, their marks. */
-export { AreaMarkOf } from './components/AreaMark';
-export { areasShown } from './lib/areas';
-export { useClosedAreas } from './hooks/useClosedAreas';
-export { PeopleGraph } from './components/PeopleGraph';
-export { peopleFound } from './lib/people-graph';
-export { VersionList } from './components/VersionList';
-export { ActivityFeed } from './components/ActivityFeed';
-export { hasPagePreview, PagePreview } from './components/PagePreview';
-export { CalendarAside } from './components/calendar/CalendarAside';
-export { useHiddenCalendars } from './components/calendar/CalendarList';
-export { at, clock, dayFormat, todayNoon } from './components/calendar/days';
-export { useCalendarSource } from './components/calendar/sources';
-export { useBusyDays } from './components/calendar/useBusyDays';
-export { EventPanel } from './components/calendar/EventPanel';
-export { TodoPanel } from './components/todos/TodoList';
-export { CoverHead, FIELD_AT_FOOT, usePagePicks, type CloudPicks } from './components/CloudPage';
+export { CoverHead, FIELD_AT_FOOT, usePagePicks } from './components/CloudPage';
 export { useHeadCover } from './hooks/usePageCover';
 export { useStoredChoice } from './hooks/useStoredChoice';
-export { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';

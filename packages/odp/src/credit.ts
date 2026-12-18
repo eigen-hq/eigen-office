@@ -1,13 +1,10 @@
 import type { ImageCredit, ImageSymbol, PhotoProvider } from '@slider/shared';
 import {
   attr,
-  buildPart,
   childrenOf,
   descendants,
   element,
-  parsePart,
   removeChild,
-  setAttr,
   tagOf,
   textNode,
   textOf,
@@ -40,7 +37,7 @@ const SYMBOL = /^Symbol „(.+)“ \(([\w.-]+\/[\w.-]+), (#[0-9a-fA-F]{6})\)$/;
 const isOwn = (text: string) =>
   SYMBOL.test(text) || CREDITS.some(({ pattern }) => pattern.test(text));
 
-export const creditText = (credit: ImageCredit): string =>
+const creditText = (credit: ImageCredit): string =>
   `Foto von ${credit.name} (${credit.profileUrl}) auf ${SOURCES[credit.source ?? 'unsplash'].name} (${credit.photoUrl})`;
 
 const symbolText = (symbol: ImageSymbol): string =>
@@ -109,35 +106,4 @@ export function framesShowing(root: XmlNode, path: string): XmlNode[] {
         (child) => tagOf(child) === 'draw:image' && attr(child, 'xlink:href') === path,
       ),
   );
-}
-
-/**
- * A slide's XML with the picture `from` swapped for `to` – with its credit – in every frame that
- * shows it. The frames keep their size: the new picture is cut to it beforehand.
- */
-export function swapPicture(
-  pageXml: string,
-  from: string,
-  to: { path: string; credit: ImageCredit | null },
-): string {
-  const part = parsePart(pageXml, 'slide');
-  for (const root of part.nodes) {
-    for (const frame of framesShowing(root, from)) {
-      for (const image of childrenOf(frame).filter((child) => tagOf(child) === 'draw:image')) {
-        if (attr(image, 'xlink:href') === from) setAttr(image, 'xlink:href', to.path);
-      }
-      writeCredit(frame, to.credit);
-    }
-  }
-  return buildPart(part);
-}
-
-/** The id of the first frame in a slide's XML that shows `path` (`xml:id`, else `draw:id`). */
-export function frameIdShowing(pageXml: string, path: string): string | null {
-  const part = parsePart(pageXml, 'slide');
-  for (const root of part.nodes) {
-    const [frame] = framesShowing(root, path);
-    if (frame) return attr(frame, 'xml:id') ?? attr(frame, 'draw:id') ?? null;
-  }
-  return null;
 }

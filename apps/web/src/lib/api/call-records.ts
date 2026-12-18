@@ -9,7 +9,7 @@ import { api } from '../api-client';
 
 const WRITING_MS = 3000;
 
-export const callRecordKeys = {
+const callRecordKeys = {
   one: (callId: string) => ['call-records', callId] as const,
 };
 

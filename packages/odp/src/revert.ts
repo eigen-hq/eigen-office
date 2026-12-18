@@ -8,7 +8,7 @@ import { mergeSlide, sameSlide } from './merge';
  */
 
 /** What taking a change back did. */
-export interface RevertOutcome {
+interface RevertOutcome {
   /** Something went back: the document changed. */
   changed: boolean;
   /** Slides left as they are – someone changed the same things since. */

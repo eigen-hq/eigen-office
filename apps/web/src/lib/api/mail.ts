@@ -465,7 +465,7 @@ export type MailRecipients = {
 };
 
 /** A reply as written: to whom (`all`, or the addresses as set) and how long it waits. */
-export type MailReplyInput = Partial<MailRecipients> & {
+type MailReplyInput = Partial<MailRecipients> & {
   text: string;
   all: boolean;
   delay: number;
@@ -560,7 +560,7 @@ export const useSendMail = (workspaceId: string) =>
   );
 
 /** What a mail taken back out of the outbox said – for its field again. */
-export interface MailTakenBack extends MailRecipients {
+interface MailTakenBack extends MailRecipients {
   text: string;
   /** Its files, back on the mail being written. */
   uploads: MailUpload[];

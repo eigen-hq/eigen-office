@@ -72,7 +72,7 @@ if (typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined') {
 /** Who wants to know when this window's lines change (the phone beside the computer). */
 const changes = new Set<() => void>();
 
-export function setCallHere(key: string, lines: string | null): void {
+function setCallHere(key: string, lines: string | null): void {
   if (lines) parts.set(key, lines);
   else parts.delete(key);
   toldFocus();

@@ -372,9 +372,6 @@ export function usePanelForCalls(enabled = true): void {
   useLayoutEffect(() => (enabled && panelPlace ? panelPlace() : undefined), [enabled, panelPlace]);
 }
 
-/** The call one is in goes on in the closed side panel – ✨ turns into its sign. */
-export const useCallInBackground = (): boolean => use(Context)?.inBackground ?? false;
-
 /** The calls of the provider around (inside it only). */
 export function useCalls(): CallsUi {
   const ui = use(Context);

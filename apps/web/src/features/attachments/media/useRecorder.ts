@@ -26,7 +26,7 @@ export interface Recording {
   peaks: number[];
 }
 
-export type RecorderState =
+type RecorderState =
   | { status: 'idle' }
   | { status: 'requesting' }
   /** Video: the camera preview runs, recording has not started. */

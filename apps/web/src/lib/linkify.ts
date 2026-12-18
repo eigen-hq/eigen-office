@@ -2,7 +2,7 @@ import { find } from 'linkifyjs';
 import { findNumbers } from 'libphonenumber-js/min';
 
 /** A piece of written text: plain words, or something to open – a web address, a mail, a phone. */
-export type LinkPart =
+type LinkPart =
   { kind: 'text'; text: string } | { kind: 'url' | 'email' | 'phone'; text: string; href: string };
 
 /** Only these open from text – never `javascript:`, `data:` or any other scheme. */

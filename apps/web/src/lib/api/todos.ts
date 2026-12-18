@@ -18,7 +18,7 @@ import { api } from '../api-client';
 import { cloudAgentKeys } from './cloud-agents';
 
 /** To-dos (`services/todos.ts`): the overview (one's own and the areas' one sees), an area's. */
-export const todoKeys = {
+const todoKeys = {
   all: (workspaceId: string) => ['todos', workspaceId] as const,
   list: (workspaceId: string, areaId: string | null) =>
     ['todos', workspaceId, areaId ?? 'all'] as const,
@@ -183,7 +183,7 @@ export function todosChanged(queryClient: QueryClient, workspaceId: string) {
  * Milestones (`services/todos.ts`): one's own and the areas' one sees, or one area's – apart from
  * the to-dos' lists, which `updateLists` changes as to-dos.
  */
-export const milestoneKeys = {
+const milestoneKeys = {
   all: (workspaceId: string) => ['todo-milestones', workspaceId] as const,
   list: (workspaceId: string, areaId: string | null) =>
     ['todo-milestones', workspaceId, areaId ?? 'all'] as const,
@@ -281,7 +281,7 @@ export function useDeleteMilestone(workspaceId: string) {
  * Projects (`services/todos.ts`): an area's plans beside its „Standard“ – one area's, or every
  * area's one sees (the overview).
  */
-export const projectKeys = {
+const projectKeys = {
   all: (workspaceId: string) => ['todo-projects', workspaceId] as const,
   list: (workspaceId: string, areaId: string | null) =>
     ['todo-projects', workspaceId, areaId ?? 'all'] as const,

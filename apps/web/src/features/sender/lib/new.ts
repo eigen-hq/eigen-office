@@ -5,7 +5,7 @@
  * bar's search: a click there starts the conversation.
  */
 export type NewKind = 'agent' | 'kanal' | 'gruppe' | 'direkt';
-export const NEW_KINDS: readonly NewKind[] = ['agent', 'kanal', 'gruppe', 'direkt'];
+const NEW_KINDS: readonly NewKind[] = ['agent', 'kanal', 'gruppe', 'direkt'];
 
 /** `base`: the page the form opens over – Cloud's or Sender's (`routes.cloud`, by the page one is on). */
 export const newPath = (base: string, kind: NewKind, areaId?: string) =>

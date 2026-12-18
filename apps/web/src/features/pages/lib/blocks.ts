@@ -12,8 +12,7 @@ import {
  */
 
 /** What holds a page's blocks one under the other: the page, a column of a row side by side. */
-export const isBlockHolder = (node: PMNode) =>
-  node.type.name === 'doc' || node.type.name === 'column';
+const isBlockHolder = (node: PMNode) => node.type.name === 'doc' || node.type.name === 'column';
 
 /**
  * The depth of the page-level block around `$pos` – one on the page itself or in a column (a row
@@ -26,7 +25,7 @@ export function blockDepth($pos: ResolvedPos): number {
 }
 
 /** The page-level block around `pos` (on the page or in a column): where it starts and ends. */
-export function topBlockAt(doc: PMNode, pos: number) {
+function topBlockAt(doc: PMNode, pos: number) {
   const $pos = doc.resolve(Math.min(pos, doc.content.size));
   const depth = blockDepth($pos);
   if (depth === 0 || $pos.node(depth).type.name === 'columns') {

@@ -7,7 +7,7 @@ import { readString, writeString } from '../storage';
  * beside the side bar; or `left` on the title's edge with the room left over at the right. The
  * sheet is never drawn larger than its own size either way – only narrower windows shrink it.
  */
-export const PAGE_ALIGN_KEY = 'slider.page.align';
+const PAGE_ALIGN_KEY = 'slider.page.align';
 export const PAGE_ALIGNS = ['screen', 'center', 'left'] as const;
 export type PageAlign = (typeof PAGE_ALIGNS)[number];
 

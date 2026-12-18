@@ -9,7 +9,7 @@ export const NODES_DRAG = 'application/x-cloud-nodes';
 /** The app's tab bar dropped files onto this page's tab: `detail` is what the drag carried. */
 export const TAB_DROP_EVENT = 'cloud:drop';
 
-export interface DraggedAcross {
+interface DraggedAcross {
   workspaceId: string;
   ids: string[];
   /** What a chat's field shows when they are dropped on it: references to them, not copies. */

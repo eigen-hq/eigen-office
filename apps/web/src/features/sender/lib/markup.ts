@@ -7,7 +7,7 @@
  */
 
 /** One line as read: the block it belongs to and its words (without the line's mark). */
-export type MarkupLine =
+type MarkupLine =
   | { kind: 'text'; text: string }
   | { kind: 'bullet'; text: string }
   | { kind: 'number'; number: number; text: string }
@@ -103,7 +103,7 @@ export function markupRuns(text: string): MarkupRun[] {
 }
 
 /** The marks a run of text wears, in the order they are written around it (outermost last). */
-export interface MarkupFormat {
+interface MarkupFormat {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;

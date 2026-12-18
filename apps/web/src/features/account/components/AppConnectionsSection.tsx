@@ -50,7 +50,7 @@ import {
 const COPY_LABELS = { idle: 'Kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
 
 /** A read-only line to copy: the MCP address, a token, a command. */
-export function CopyField({
+function CopyField({
   label,
   value,
   icon,
@@ -181,7 +181,7 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
 /**
  * How to add the MCP address to Claude, ChatGPT and Claude Code.
  */
-export function McpSteps({ mcpUrl, oauth }: { mcpUrl: string; oauth: boolean }) {
+function McpSteps({ mcpUrl, oauth }: { mcpUrl: string; oauth: boolean }) {
   return (
     <ul className="flex list-disc flex-col gap-1 pl-5 text-xs text-fg-muted">
       {oauth ? (

@@ -117,7 +117,7 @@ export const hostOf = (url: string): string => {
  * out: the first mailbox, its Posteingang – where a mailbox opens.
  * „Ungelesen“ is no part of it: on or off, it holds for every mailbox (`useMailView`).
  */
-export interface MailView {
+interface MailView {
   accountId: string | null;
   folder: string;
 }

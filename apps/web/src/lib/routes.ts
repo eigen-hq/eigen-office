@@ -6,7 +6,7 @@ import { loginPath } from './return-to';
  * Sender, one made in Cloud in Cloud – by the page one is on. To go to the other app on purpose:
  * `cloudApp`, `messages`.
  */
-export const SENDER_PLACE = 'nachrichten';
+const SENDER_PLACE = 'nachrichten';
 /** Whether an address is one of Sender's (Cloud's pages under `/nachrichten`). */
 export const isSenderPath = (pathname: string) => /^\/w\/[^/]+\/nachrichten(\/|$)/.test(pathname);
 // The Sender desktop app is Sender on every page – those between the apps too (settings, account):

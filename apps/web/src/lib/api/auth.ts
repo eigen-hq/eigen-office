@@ -175,7 +175,7 @@ export function useSignOutOtherAccount() {
 }
 
 /** Tells the other tabs that this browser's account changed. */
-export function announceAccountChange(): void {
+function announceAccountChange(): void {
   channel()?.postMessage('changed');
 }
 

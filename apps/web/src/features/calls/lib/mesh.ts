@@ -2,7 +2,7 @@ import type { CallIceServer, CallSignal } from '@slider/shared';
 
 /** What a tab sends: its voice, its camera, its screen – each in a fixed place of the connection. */
 export type Slot = 'audio' | 'camera' | 'screen';
-export const SLOTS: readonly Slot[] = ['audio', 'camera', 'screen'];
+const SLOTS: readonly Slot[] = ['audio', 'camera', 'screen'];
 
 /** A picture shown through the server's own player (LiveKit's track): it sends only what is seen. */
 export interface VideoAttach {

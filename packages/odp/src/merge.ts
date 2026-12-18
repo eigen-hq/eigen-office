@@ -21,7 +21,7 @@ import {
  */
 
 /** Where two changes of a slide meet: the element (by id and name) and what both changed. */
-export interface SlideConflict {
+interface SlideConflict {
   elementId: string | null;
   name: string | null;
   /** The attribute, `text`, or what else both changed. */
@@ -29,7 +29,7 @@ export interface SlideConflict {
 }
 
 /** The merged slide, or – when changes meet – `null` and where they do. */
-export type SlideMerge = { xml: string; conflicts: [] } | { xml: null; conflicts: SlideConflict[] };
+type SlideMerge = { xml: string; conflicts: [] } | { xml: null; conflicts: SlideConflict[] };
 
 const ATTRIBUTES = ':@';
 

@@ -4,7 +4,7 @@
  * fall back, writes are simply not remembered. Keys are the callers' and never change here.
  */
 
-export type StorageArea = 'local' | 'session';
+type StorageArea = 'local' | 'session';
 
 const area = (kind: StorageArea): Storage => (kind === 'session' ? sessionStorage : localStorage);
 
@@ -60,7 +60,7 @@ export interface StoredStore<T> {
   set: (next: T) => void;
 }
 
-export interface StoredStoreOptions<T> {
+interface StoredStoreOptions<T> {
   key: string;
   /** Validates the parsed JSON (see {@link readJson}). */
   parse: (value: unknown) => T;

@@ -46,15 +46,6 @@ export const withCount = (label: string, count: number, selected: number) =>
   count > 0 && count < selected ? `${label} (${count})` : label;
 
 /**
- * Upload sizes: whole KB (at least 1) below 1 MB, else MB with one decimal – `300` → `1 KB`,
- * `12.4 * 1024 * 1024` → `12,4 MB`. For recordings and storage use {@link formatFileSize}.
- */
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`;
-}
-
-/**
  * Recording and storage sizes from bytes up to GB; one decimal below 10 of a unit –
  * `512` → `512 B`, `1_536_000` → `1,5 MB`. Uploads use {@link formatBytes}.
  */

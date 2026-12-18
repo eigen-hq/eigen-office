@@ -4,7 +4,7 @@
 export const iso = (day: Date) => day.toLocaleDateString('sv-SE');
 /** Noon: no clock change moves it to another day. */
 export const at = (day: string) => new Date(`${day}T12:00:00`);
-export const noon = (year: number, month: number, date = 1) => new Date(year, month, date, 12);
+const noon = (year: number, month: number, date = 1) => new Date(year, month, date, 12);
 export const plus = (day: Date, days: number) =>
   noon(day.getFullYear(), day.getMonth(), day.getDate() + days);
 export const sameMonth = (a: Date, b: Date) =>
@@ -50,6 +50,6 @@ export function weekNumber(day: Date) {
 
 /** Midnight at the start of the day, local – where its hours begin. */
 export const midnight = (day: Date) => new Date(day.getFullYear(), day.getMonth(), day.getDate());
-export const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
 /** `HH:MM` of an instant, local. */
 export const clock = (at: Date) => timeFormat.format(at);

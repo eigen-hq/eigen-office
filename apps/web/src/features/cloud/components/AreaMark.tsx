@@ -20,7 +20,7 @@ export function AreaMark(props: {
 const MARK_SIZE = { sm: 18, md: 24, head: 28, lg: 32 } as const;
 
 /** `AreaMark` with the workspace given – outside Cloud (Sender's side bar). */
-export function AreaMarkOf({
+function AreaMarkOf({
   area,
   size = 'sm',
   workspace,

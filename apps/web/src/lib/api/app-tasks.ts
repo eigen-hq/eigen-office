@@ -6,7 +6,7 @@ import { api } from '../api-client';
  * The other apps' tasks of a cell (`services/app-tasks.ts`): the person's, read live from each app
  * that speaks the task contract – asked when „Aufgaben“ opens, not kept fresh by the stream.
  */
-export const appTaskKeys = { all: ['app-tasks'] as const };
+const appTaskKeys = { all: ['app-tasks'] as const };
 
 export function useAppTasks(enabled = true) {
   return useQuery({

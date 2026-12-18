@@ -21,7 +21,7 @@ export const MODAL_ATTR = 'data-modal';
 export const keepsOpen = (element: Element) =>
   !element.closest('[data-react-aria-top-layer], [data-floating-menu], [data-popover-panel]');
 
-export interface UseModalOptions {
+interface UseModalOptions {
   isOpen?: boolean | undefined;
   onOpenChange?: ((isOpen: boolean) => void) | undefined;
   /** `true` (default): Escape is ours – see `useModal`; `false`: React Aria's own. */

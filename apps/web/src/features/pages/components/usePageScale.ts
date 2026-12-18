@@ -7,7 +7,7 @@ import { penState } from '../lib/pen';
 const MAX_FIT = 1;
 
 /** Two fingers bring the page up to this many times its fitted size (a phone: 16 px text). */
-export const MAX_ZOOM = 2.5;
+const MAX_ZOOM = 2.5;
 /** Two taps this close in time (ms) and place (px) are a double tap. */
 const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_SLACK = 24;

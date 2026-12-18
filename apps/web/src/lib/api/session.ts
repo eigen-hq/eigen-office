@@ -10,10 +10,3 @@ const sessionErrorHandlers = new WeakMap<QueryClient, (error: unknown) => void>(
 export function setSessionErrorHandler(client: QueryClient, handler: (error: unknown) => void) {
   sessionErrorHandlers.set(client, handler);
 }
-
-/**
- * For API calls that bypass the query and mutation caches (the XHR upload): an ended session goes to the login here too, instead of only an inline error.
- */
-export function reportSessionError(client: QueryClient, error: unknown) {
-  sessionErrorHandlers.get(client)?.(error);
-}

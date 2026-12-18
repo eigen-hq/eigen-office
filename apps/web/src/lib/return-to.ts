@@ -2,7 +2,7 @@
 const AUTH_PAGES = ['/login', '/registrieren'];
 
 /** Where to land when no (usable) `returnTo` was given. */
-export const DEFAULT_RETURN_TO = '/';
+const DEFAULT_RETURN_TO = '/';
 
 /**
  * Only same-origin paths are accepted as `returnTo` – never `//evil.com`, `https://…` or

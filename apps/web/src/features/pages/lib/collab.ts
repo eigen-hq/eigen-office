@@ -47,7 +47,7 @@ export const pageUser = (author: Author): PageUser => ({
   tone: author.color,
 });
 
-export interface PageCollabOptions {
+interface PageCollabOptions {
   /** May type: only then is anything sent (one's caret too). */
   canEdit: boolean;
   me: PageUser | null;
@@ -67,7 +67,7 @@ type LiveEvent =
   | { type: string };
 
 /** Updates from the server, and one's own state put in again: never sent back. */
-export const REMOTE = Symbol('page-remote');
+const REMOTE = Symbol('page-remote');
 
 const SEND_MS = 40;
 const AWARENESS_MS = 250;

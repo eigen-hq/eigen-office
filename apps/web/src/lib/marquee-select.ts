@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { isModKey } from '@/lib/keyboard';
 
-export interface MarqueeBox {
+interface MarqueeBox {
   left: number;
   top: number;
   width: number;

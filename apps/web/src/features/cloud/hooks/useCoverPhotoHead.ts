@@ -5,7 +5,7 @@ import { createContext, useContext } from 'react';
  * einfach quasi Fullscreen nur die Bilder“): the search (`PageCoverPhotos`) puts its field where
  * the toolbar stands and „Fotos von …“ beside „Hintergrundbild suchen“ in the path; `CloudPage` hides the page meanwhile.
  */
-export interface CoverPhotoHead {
+interface CoverPhotoHead {
   field: HTMLElement | null;
   credit: HTMLElement | null;
   /** The search opened; `close` is the head's ✕. */

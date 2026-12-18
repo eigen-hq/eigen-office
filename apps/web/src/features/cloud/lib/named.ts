@@ -11,7 +11,7 @@ export interface Named {
   name: string;
 }
 
-export const namedIn = (text: string): Named[] =>
+const namedIn = (text: string): Named[] =>
   [...text.matchAll(NAMED)].map((match) => ({
     kind: match[1] as NamedKind,
     id: match[2]!,

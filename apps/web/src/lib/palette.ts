@@ -7,9 +7,6 @@
 /** `--color-canvas`: page background, dot-grid base. */
 export const CANVAS = '#000000';
 
-/** `--color-glass-solid`: opaque glass (tooltips, image backdrops, pending tiles). */
-export const GLASS_SOLID = '#141414';
-
 /** White alpha of `--color-hairline-strong` (field edges, elevated edges). */
 export const HAIRLINE_STRONG_ALPHA = 0.16;
 
@@ -42,13 +39,3 @@ export const GENERATED_AVATAR_GROUNDS: readonly string[] = [
 
 /** Pale grounds behind DiceBear's „Cameo“ heads (agents' pictures), hex without `#` like above. */
 export const CAMEO_GROUNDS: readonly string[] = ['fde4ec', 'fdebd3', 'e6f4d7', 'dcf0f7', 'ebe4fb'];
-
-/**
- * The current value of a CSS custom property on `:root` (e.g. `readToken('--color-accent-red',
- * GLASS_SOLID)`), or `fallback` when it is unset or there is no DOM (tests, SSR).
- */
-export function readToken(name: `--${string}`, fallback: string): string {
-  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return fallback;
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return value || fallback;
-}

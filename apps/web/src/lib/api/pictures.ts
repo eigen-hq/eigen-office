@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { accountHeader, apiErrorFromText, apiRequest, unreachableError } from '../api-client';
 
 /** One's own picture (Konto › Profil) and the pictures of the people one sees. */
-export const pictureKeys = {
+const pictureKeys = {
   own: ['account', 'picture'] as const,
   people: ['people', 'pictures'] as const,
 };

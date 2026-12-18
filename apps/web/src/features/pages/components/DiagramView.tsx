@@ -17,7 +17,7 @@ import type { Head, Look, Shape } from '../lib/diagram/parse';
  */
 
 /** A box's outline around its centre. */
-export function shapePath(shape: Shape, w: number, h: number): string {
+function shapePath(shape: Shape, w: number, h: number): string {
   const x0 = -w / 2;
   const x1 = w / 2;
   const y0 = -h / 2;
@@ -121,7 +121,7 @@ function shapeDetail(shape: Shape, w: number, h: number): string | null {
 }
 
 /** Black or white words on a colour the text gives – none for a see-through or unknown one. */
-export function inkOn(fill: string | undefined): string | undefined {
+function inkOn(fill: string | undefined): string | undefined {
   if (!fill) return undefined;
   const hex = /^#([0-9a-f]{3,8})$/i.exec(fill.trim())?.[1];
   if (!hex) return undefined;

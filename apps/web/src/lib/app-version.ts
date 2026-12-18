@@ -77,7 +77,7 @@ const heldBack = () => {
 };
 
 /** Whether a reload now goes unnoticed and loses nothing. */
-export const quiet = (now = Date.now()): boolean =>
+const quiet = (now = Date.now()): boolean =>
   (document.hidden || !document.hasFocus()) &&
   now - lastInput >= IDLE_MS &&
   holds.size === 0 &&

@@ -8,7 +8,7 @@
  * it gave) are English, for it to correct; so are those of a file that cannot be read, which
  * the API replaces by its own.
  */
-export type OdpErrorCode = 'corrupt' | 'unsupported' | 'operation';
+type OdpErrorCode = 'corrupt' | 'unsupported' | 'operation';
 
 export class OdpError extends Error {
   override name = 'OdpError';

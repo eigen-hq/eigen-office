@@ -13,7 +13,7 @@ import { sendFile, type PickedFile, type UploadTarget } from '../lib/upload';
 /** How many files go up at once; the rest wait their turn. */
 const PARALLEL = 3;
 
-export interface UploadItem {
+interface UploadItem {
   id: string;
   name: string;
   size: number;

@@ -41,12 +41,3 @@ export function hsvToHex({ h, s, v }: Hsv): string {
   };
   return `#${f(5)}${f(3)}${f(1)}`;
 }
-
-/** A colour with its opacity as CSS. */
-export function withOpacity(hex: string, opacity: number): string {
-  if (opacity >= 1) return hex;
-  const alpha = Math.round(clamp01(opacity) * 255)
-    .toString(16)
-    .padStart(2, '0');
-  return `${hex}${alpha}`;
-}

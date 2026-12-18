@@ -8,7 +8,7 @@ import {
   type Ref,
 } from 'react';
 
-export interface StripPage {
+interface StripPage {
   /** The same page keeps its key as it moves from beside to the middle (its hours stay scrolled). */
   key: string;
   node: ReactNode;

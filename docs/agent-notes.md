@@ -657,9 +657,7 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
 ## Command panel – ⌘K (`features/commands/`, `components/command-palette.tsx`)
 
 - `CommandKey` (at the router root, signed in) takes ⌘K on the window's **capture**, before any
-  field – also those that stop every key (Sender's chat). A page where ⌘K means something else
-  claims it with `useCommandKeyClaim(run | null)` (latest wins; no page does now). Over another
-  dialog nothing opens.
+  field – also those that stop every key (Sender's chat). Over another dialog nothing opens.
 - A page lends its actions with `usePageCommands({group, actions, workspaceId})` – the same
   `MenuAction`s its menu shows (Cloud's „Neu“ `useCloudNewActions`, the lists' `makeActions`;
   `CloudCommands`) – and its workspace, so files search and the AI go there.
@@ -846,8 +844,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`cloudPublicLinks`; `home.links` tells the web, which then shows the link part of „Teilen“).
   A presentation's file from before points at Slider's key (`decks/…`, `isDeckKey`) and follows
   it only when read (`followDeckFile`).
-- The AI in Cloud: ✨ in the header (`CloudChatButton`, only under `/dateien`) opens `CloudChat`,
-  a `ChatPanel` (`features/cloud/components/chat/ChatPanel.tsx`). Server: `services/cloud-chat.ts` + `routes/cloud-chat.ts` (`POST
+- Cloud's AI chat – server only since 2026-12-15 (the web's ✨ panel is gone; ⌘K's „An die KI geben“
+  and agents instead). Server: `services/cloud-chat.ts` + `routes/cloud-chat.ts` (`POST
 /workspaces/:id/cloud/chat`, SSE, usage feature `office`). Its tools
   (`list_folder`, `search_files`, `read_file`, `rename`, `create_folder`, `move`, `delete`) call
   the same `services/cloud` functions as the buttons with the person's id – so rights are those
@@ -1065,32 +1063,6 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   What the agent does by itself (repeat, watches) is still left out while it works. The field
   (`AgentComposer`) shows „Stoppen“ beside „Senden“ (`working`); `busy` only while an order is
   being placed. The route's 10 asks a minute per person (`aiLimits.chatAnswers`) count.
-- What of one's own the AI does shows at ✨ in the header, not in the side bar (user 2026-11-28:
-  „auf der Seite sehen, wo ich bin, dass da gearbeitet wird … gucken, was er jetzt von mir will“;
-  the line under „Agenten“ before was hidden with the bar below `lg` and 26 px under the icon
-  folded). `useAiSessions` (`features/cloud/hooks/ai-sessions.ts`) reads `useCloudAgents` and
-  `useOwnAiAsks` (`GET /workspaces/:id/document-ai-proposals`, `listOwnDocumentAi`: running or
-  finished within 24 h, 5 at most, only documents one still reaches; polls 2 s while one runs,
-  else 30 s; `createDocumentAiProposal` tells it). The stars (`AiButton` `working`: `ai-rim` round
-  it; `waiting`: a `bg-logo` dot) light while one's own agent (`mine`) runs or an ask runs; the
-  dot while an agent waits for one's yes – `CloudAgentSummary.asking`, the first open
-  `cloud_agent_asks` text that is the caller's to decide (index `cloud_agent_asks_user_state_idx`).
-  The header's observer (`useCloudAgents(ws, { own: true })`) asks again every 5 s only while one
-  of one's own runs or waits, else 30 s – the summaries are heavy, and other callers keep their
-  own clock (react-query polls per observer). Fed in `CloudChatButton`
-  (handed the workspace's id; none without one), so only where ✨ stands: Cloud and Sender (the
-  chat there is `WorkspaceChat`). One workspace, one conversation (`cloud:<ws>`) everywhere. Not
-  settings. The panel (`ChatPanel`
-  `sessions`, from `CloudChat`/`WorkspaceChat`/`CompanionChat`) lists on top
-  („Agenten“, `AiSessions`): what waits, works, or finished within the hour (5 agents at most),
-  each with „Wartet auf dich | <question>“, „Arbeitet“, „Erledigt | <its last words>“,
-  „Unterbrochen“, „Hat nicht geklappt“/„Abgebrochen“ (`CloudAgentSummary.ended`: its last answer
-  failed or was stopped), or an ask's „Hat geantwortet | …“/„Hat nicht geklappt | <error>“. A pick opens
-  where it lives and closes the panel: an agent in Sender as its conversation, elsewhere its page;
-  a page's ask the page itself (pages show no agent bar since 2026-11-30). Not known: a question an agent asks
-  in plain words (only its last words show), and a document ask has no „waits“ state
-  (`answered` shows its summary). No list folds out under „Agenten“ – tried and dropped (the
-  user, 2026-11-28: a second listing beside the chats „ergibt keinen Sinn“).
 - „Agenten“ (`/w/:id/dateien/agenten[/:agentId]`, side bar row under „Zuletzt“): an order to the AI
   that runs in the server (`runInBackground`), not in a request – the page only polls (1.5 s
   while `running`, `lib/api/cloud-agents.ts`). Server: `services/cloud-agents.ts` +
@@ -1935,8 +1907,6 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Sender's page heads (`lib/title.ts`): the title as Cloud's (`text-display leading-tight`, a 36px
   row – the button's) on the line of the bar's „Neu“; no line under the title (the user's call 2026-11-19 – the
   channel's topic shows only while being changed).
-- Sender's header has Cloud's ✨ too: `WorkspaceChat` (`CloudChat.tsx`) is the same chat
-  (`cloud:<workspace>`) about the whole workspace, with starters of its own.
 - Search, not a form, starts a direct message (the user's call 2026-11-19). The search stands in
   the middle of the app's header (the user's call 2026-11-30; it was under „Neu“ in each side
   bar): `HeaderSearch` (`ConversationSearch.tsx`), portalled there by `CloudLayout` /
@@ -2800,36 +2770,10 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   `[data-cloud-panel]` is there and no `[data-page-aside]`, in `CloudLayout` and `SenderLayout`) –
   over the page, `useAsideRoom` measured a page that never got narrow and the agent's chat kept its
   call card under the panel.
-- The AI's side panel (`ChatPanel` – Cloud, Sender) shows the
-  call one is in at its top (`CurrentCallBoxes` → `CallBoxes place="panel"`); hosts are a list in
-  `CallProvider` (`host(callId, place)`), the corner's dock stands back while any shows the call,
-  and a panel over a page that shows it (`onPage`: the agent's page, the conversation) shows
-  nothing – one card, never two. Its head has „Anrufen“ (`OwnAgentCallButton`, not while in a
-  call): one's own agent of the workspace (`ownCloudAgent`, `POST /workspaces/:id/cloud/agents/own`)
-  – named as the workspace names its AI (`aiName`, else „KI“), `named`, its id from workspace and
-  person (`ownAgentId`, UUID-shaped sha256 – no column, no migration), made at the first call
-  (insert on conflict nothing), deleted the next is new; then called as any agent. The panel's
-  chat itself stays the client-held tool chat – not that agent's chat yet; agents have no tool to
-  read or ask one's other agents. Cards beside a chat (conversation, agent in Cloud and Sender)
-  need the page's room (`useAsideRoom`, measured on the page – the panel takes 400 px): without
-  it they stand back and the panel shows the call, never a card squeezed and cut off.
-- The call stays in the AI's side panel, also while it is closed (the user's call, 2026-11-25: no
-  call floating over the work while working full screen): where a page has such a panel
-  (`usePanelForCalls` – `CloudChat`) the corner's dock does not show;
-  ✨ turns into a green phone (`AiButton calling`, `useCallInBackground`) and its audio plays from
-  `CallProvider` meanwhile (the dock or card played it before – nothing shown was silence). The
-  panel's card has „Schweben lassen“ (`pictureInPicture`), the dock „In die Seitenleiste“
-  (`sidePanel`, only where a panel is): `floating`, kept per browser (`slider:call-floating`);
-  floating, the panel shows no card and the dock stands left of an open panel (`data-ai-panel`).
-  A page without a panel (a page of its own) lets it float as
-  before – never a call unseen with nothing to bring it back. A page's own card (agent, conversation)
-  is unchanged.
-- On the called agent's own page in Cloud (one's own call with it) the call is no dock but the
-  first card beside its chat, its orders the next one (`CallBoxes`, the same `CallDock` /
-  `CallOrders` with `place="box"`); the page `host`s the call so the corner's dock stands back,
-  and the cards column scrolls as a whole (the desk then as long as it is). On a phone those two
-  cards go above the chat. „Vergrößern“ still opens the window-wide dock (the card then plays no
-  audio – the dock does).
+- The AI's side panel and the agent page's call card (`CallBoxes`, „Anrufen“ in the panel's head)
+  are gone (panel 2026-12-15, the rest 2026-12-18): a call shows in the corner's dock only.
+  `CallProvider` still has their hooks (`host`, `usePanelForCalls`, `inBackground`) – no caller
+  but its test.
 - Media, two transports behind one `Transport` (`lib/mesh.ts`; `CallClient` picks by
   `CallJoined.sfu`, the UI is the same): **LiveKit** (`lib/sfu.ts`, the user's decision
   2026-11-22) when the server has one (`CALL_DOMAIN` or `LIVEKIT_URL`, `config.calls.sfu`), up to

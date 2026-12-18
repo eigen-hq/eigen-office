@@ -4,7 +4,6 @@ export * from './auth';
 export * from './cloud';
 export * from './call-records';
 export * from './cloud-agents';
-export * from './cloud-chat';
 export * from './desktop';
 export * from './instance';
 export * from './integrations';

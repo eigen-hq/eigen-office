@@ -1,5 +1,5 @@
 /** A point in pixels. */
-export interface Px {
+interface Px {
   x: number;
   y: number;
 }

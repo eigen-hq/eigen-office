@@ -19,7 +19,7 @@ export type EraserMode = 'stroke' | 'point';
 /** The tools in the palette's order – Tab steps through them (`tabStep`). */
 export const PEN_TOOLS: readonly PenTool[] = ['view', 'select', 'pen', 'marker', 'eraser', 'lasso'];
 
-export interface PenState {
+interface PenState {
   tool: PenTool;
   eraser: EraserMode;
   pen: { color: InkColor; size: number };

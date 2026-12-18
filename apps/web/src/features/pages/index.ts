@@ -1,5 +1,5 @@
 /** Pages: a Markdown file in Cloud read as a Notion page, typable for who may change it. */
-export { PageEditor, type PageEditorProps } from './components/PageEditor';
+export { PageEditor } from './components/PageEditor';
 export { PageHostProvider, type PageHost } from './components/PageHost';
-export { LIVE_KINDS, type LiveKind, type PageLinkKind } from '@slider/shared/page';
+export { type LiveKind, type PageLinkKind } from '@slider/shared/page';
 export type { PageSyncState } from './lib/collab';

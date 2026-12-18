@@ -29,7 +29,7 @@ export interface UploadTarget {
   nodeId?: string;
 }
 
-export interface UploadRequest extends UploadTarget {
+interface UploadRequest extends UploadTarget {
   workspaceId: string;
   file: File;
   /** Folders to make on the way – a dropped folder's own structure. */
@@ -249,7 +249,7 @@ export async function droppedItems(items: readonly DropItem[]): Promise<PickedFi
 }
 
 /** A folder picked in the file dialog (`webkitdirectory`): each file names its place in it. */
-export const pickedFolderFiles = (files: FileList): PickedFile[] =>
+const pickedFolderFiles = (files: FileList): PickedFile[] =>
   [...files].filter(wanted).map((file) => ({
     file,
     path: file.webkitRelativePath.split('/').slice(0, -1).join('/'),

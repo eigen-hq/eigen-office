@@ -10,7 +10,7 @@ import { loneUrl, withoutPointy, WRITTEN_URL } from './preview';
  * (`LinkChip`), a bare one (`example.de`), a mail or a phone as a plain link. `link` lets the
  * caller draw mails its own way (Sender writes to them).
  */
-export function LinkedWords({
+function LinkedWords({
   text,
   link,
 }: {

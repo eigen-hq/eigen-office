@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-export type IconTileSize = 32 | 36 | 40 | 56;
+type IconTileSize = 32 | 36 | 40 | 56;
 
 /** Concentric radii per tile size (design-system §5). */
 const SIZES: Record<IconTileSize, string> = {

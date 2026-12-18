@@ -126,7 +126,7 @@ export const prefetchCloudNode = (queryClient: QueryClient, workspaceId: string,
 
 /** The search by name, or (`within: 'text'`) in what the files say. */
 /** Where the search looks, and what narrows it: the page's „Ort“ and „Von“. */
-export interface CloudSearchFilter {
+interface CloudSearchFilter {
   in?: 'name' | 'text' | 'all';
   /** An area's id, `own` or `shared`. */
   area?: string;
