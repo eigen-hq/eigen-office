@@ -616,7 +616,7 @@ function NameField({
         maxLength={80}
         placeholder={label}
         aria-label={label}
-        className="min-w-0 flex-1 h-7 px-2"
+        className="min-w-0 flex-1"
       />
     </li>
   );

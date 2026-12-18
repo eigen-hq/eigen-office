@@ -1014,7 +1014,7 @@ function When({
               close();
               onDay(next.toString());
             }}
-            className="mx-auto bg-transparent"
+            className="mx-auto"
           />
         )}
       </Picker>
@@ -1030,7 +1030,7 @@ function When({
           inputMode="numeric"
           aria-label={`${label}: Uhrzeit`}
           // Typed as spoken („930“, „9.30“): a text field, read on leaving it.
-          className="w-16 h-7 px-2 tabular-nums"
+          className="w-16 tabular-nums"
         />
       )}
     </div>

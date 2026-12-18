@@ -51,7 +51,6 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { LoadingState } from '@/components/loading-state';
-import { Card } from '@/components/ui/card';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -273,11 +272,10 @@ export function Component() {
                 {viewTitle(view, anchor)}
               </h2>
               <div className="ml-auto flex shrink-0 items-center gap-2">
-                {/* 36px as every pill of choices: 28px segments in it, 12px round. */}
-                <Card className="flex shrink-0 flex-row items-center gap-1 overflow-visible rounded-control! p-1">
+                <div className="flex shrink-0 items-center gap-1">
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="lg"
                     isDisabled={isToday}
                     onPress={() => navigate(view, todayNoon())}
                     title="Heute (T)"
@@ -287,7 +285,7 @@ export function Component() {
                   <div role="group" aria-label="Blättern" className="flex items-center gap-1">
                     <Button
                       aria-label="Zurück (←)"
-                      size="icon-sm"
+                      size="icon-lg"
                       onPress={() => step(-1)}
                       variant="ghost"
                       title="Zurück (←)"
@@ -296,7 +294,7 @@ export function Component() {
                     </Button>
                     <Button
                       aria-label="Weiter (→)"
-                      size="icon-sm"
+                      size="icon-lg"
                       onPress={() => step(1)}
                       variant="ghost"
                       title="Weiter (→)"
@@ -304,7 +302,7 @@ export function Component() {
                       <Icon name="chevronRight" />
                     </Button>
                   </div>
-                </Card>
+                </div>
                 <AsideButton shown={shown} onToggle={toggleAside} />
               </div>
             </div>
@@ -463,18 +461,15 @@ function useCalendarAside() {
 /** The switch for the AI's column at the head's end – as „KI zur Mail“ in the folders' row. */
 function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
   return (
-    // 36px as the row's other controls: a segment's 28px in a pill 12px round.
-    <Card className="flex shrink-0 flex-row gap-0 overflow-visible rounded-control! p-1">
-      <Button
-        aria-label="KI zum Kalender"
-        title="KI zum Kalender – Überblick, Vorschläge, Kalender"
-        size="icon-sm"
-        aria-expanded={shown}
-        onPress={onToggle}
-        variant="ghost"
-      >
-        <Icon name={shown ? 'aiPanelOpen' : 'aiPanel'} />
-      </Button>
-    </Card>
+    <Button
+      aria-label="KI zum Kalender"
+      title="KI zum Kalender – Überblick, Vorschläge, Kalender"
+      size="icon-lg"
+      aria-expanded={shown}
+      onPress={onToggle}
+      variant="ghost"
+    >
+      <Icon name={shown ? 'aiPanelOpen' : 'aiPanel'} />
+    </Button>
   );
 }

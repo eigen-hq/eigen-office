@@ -233,7 +233,6 @@ export function ConnectCalendarButtons() {
           isDisabled={leaving}
           onPress={() => connect(provider)}
           size="lg"
-          className="gap-2"
         >
           <ProviderLogo provider={provider} />
           {MAIL_OAUTH_LABELS[provider]} Kalender verbinden
@@ -444,7 +443,7 @@ export function CalendarAccounts() {
   return (
     <div className="flex flex-col gap-6">
       {accounts.length === 0 && off.length === 0 ? (
-        <Empty className="py-20">
+        <Empty>
           <EmptyHeader>
             <EmptyTitle role="heading" aria-level={2}>
               Noch kein Konto
@@ -464,7 +463,6 @@ export function CalendarAccounts() {
                   isDisabled={leaving}
                   onPress={() => connect(provider)}
                   size="lg"
-                  className="gap-2"
                 >
                   <ProviderLogo provider={provider} />
                   {MAIL_OAUTH_LABELS[provider]} Kalender verbinden
@@ -495,7 +493,7 @@ export function CalendarAccounts() {
                 <ItemMedia>
                   <ProviderMark signIn={account.signIn} />
                 </ItemMedia>
-                <ItemContent className="min-w-0 gap-0">
+                <ItemContent className="min-w-0">
                   <ItemTitle className="max-w-full min-w-0">
                     <span className="truncate">
                       {renaming === account.id ? (
@@ -527,11 +525,11 @@ export function CalendarAccounts() {
             ))}
             {off.map((mailbox) => (
               <Item key={mailbox.id} role="listitem" size="sm" className="flex-nowrap">
-                <ItemMedia className="opacity-60">
+                <ItemMedia>
                   <ProviderMark signIn={mailbox.signIn} />
                 </ItemMedia>
-                <ItemContent className="min-w-0 gap-0">
-                  <ItemTitle className="max-w-full min-w-0 text-muted-foreground">
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="max-w-full min-w-0">
                     <span className="truncate">{mailbox.label || mailbox.address}</span>
                   </ItemTitle>
                   <ItemDescription className="line-clamp-none truncate">

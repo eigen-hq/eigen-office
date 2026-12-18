@@ -85,7 +85,7 @@ export function CalendarAside({
             value={dayValue(iso(anchor))}
             onChange={(day) => onPick(day.toString())}
             isDateMarked={(day) => busy.has(day.toString())}
-            className="w-full bg-transparent"
+            className="w-full"
           />
         </div>
         {data?.state !== 'off' && (

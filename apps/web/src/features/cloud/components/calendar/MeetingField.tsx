@@ -337,7 +337,7 @@ export function MeetingField({
             inputMode="url"
             placeholder="https://zoom.us/j/…"
             aria-label="Link zum Meeting"
-            className="min-w-0 flex-1 h-7 px-2"
+            className="min-w-0 flex-1"
           />
         </div>
       )}

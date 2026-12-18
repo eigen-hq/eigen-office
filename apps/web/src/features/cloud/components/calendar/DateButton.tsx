@@ -86,7 +86,7 @@ export function DateButton({
           aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
           className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-chip px-2.5 text-sm text-fg-muted tabular-nums"
         >
-          <Icon name="event" size={18} />
+          <Icon name="event" size={16} />
           {/* With the bar's width: the weekday written out, the date at the right end. */}
           <span className="truncate">{weekdayFormat.format(today)}</span>
           <span className="ml-auto shrink-0">{labelParts(today)[1]}</span>
@@ -98,8 +98,7 @@ export function DateButton({
           aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
           // On a phone the header has no room for the weekday, on the narrowest none for the date.
           size="lg"
-          // On a phone the header has no room for the weekday, on the narrowest none for the date.
-          className="font-normal tabular-nums max-sm:px-2"
+          className="tabular-nums"
         >
           <Icon name="event" size={20} className="min-[360px]:hidden" />
           <span className="whitespace-pre max-sm:hidden">{labelParts(today)[0]}</span>
@@ -110,12 +109,11 @@ export function DateButton({
         <PopoverInline
           role="dialog"
           aria-label="Kalender"
-          // In the bar: over its row, as wide as the bar, on the bar's own ground.
-          variant={row ? 'bare' : 'default'}
+          // In the bar: over its row, as wide as the bar.
           className={
             row
               ? 'absolute right-0 bottom-full left-0 mb-0.5 origin-bottom'
-              : 'absolute top-full right-0 mt-2 w-72 p-1.5'
+              : 'absolute top-full right-0 mt-2 w-72'
           }
         >
           <Calendar
@@ -123,7 +121,7 @@ export function DateButton({
             value={null}
             onChange={(day) => go(day.toString())}
             isDateMarked={marked && ((day) => marked.has(day.toString()))}
-            className={cn('bg-transparent', row ? 'w-full' : 'mx-auto')}
+            className={row ? 'w-full' : 'mx-auto'}
           />
         </PopoverInline>
       )}

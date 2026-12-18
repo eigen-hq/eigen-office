@@ -8,11 +8,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
 import { at } from './days';
-import { linkVariants } from '@/components/ui/link';
 import { Calendar } from '@/components/ui/calendar';
 import { dayValue } from '@/lib/date-values';
 import { RadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
@@ -97,15 +95,7 @@ export function RepeatField({
           onChange(choice.repeat && { ...choice.repeat, until: repeat?.until ?? null });
         }}
       >
-        <SelectTrigger
-          title={`Wiederholen: ${repeatLabel(repeat)}`}
-          variant="bare"
-          // As the pickers beside it (`Picker`): words in a small field that lights while open.
-          className={cn(
-            linkVariants(),
-            'flex h-7 items-center gap-1.5 rounded-control-sm px-1 text-sm aria-expanded:bg-hover data-disabled:cursor-default',
-          )}
-        >
+        <SelectTrigger title={`Wiederholen: ${repeatLabel(repeat)}`} size="sm" className="w-fit">
           <SelectValue className="contents">
             {() => (
               <span className={repeat ? 'text-fg' : 'text-fg-faint'}>
@@ -154,7 +144,7 @@ export function RepeatField({
                   close();
                   onChange({ ...repeat, until: day < firstDay ? firstDay : day });
                 }}
-                className="mx-auto bg-transparent"
+                className="mx-auto"
               />
             </div>
           )}

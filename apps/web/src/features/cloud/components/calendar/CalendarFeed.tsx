@@ -40,7 +40,7 @@ export function CalendarFeed() {
               <Icon name="sync" size={18} />
             </span>
           </ItemMedia>
-          <ItemContent className="min-w-0 gap-0">
+          <ItemContent className="min-w-0">
             <ItemTitle className="max-w-full min-w-0">
               <span className="truncate">Kalender abonnieren</span>
             </ItemTitle>
