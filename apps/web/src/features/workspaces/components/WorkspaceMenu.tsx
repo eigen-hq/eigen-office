@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
@@ -10,6 +9,8 @@ import { HeaderPopover } from './HeaderPopover';
 import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
+import { SidebarMenuAction, SidebarMenuButton } from '@/components/ui/sidebar';
+import { SIDEBAR_MARK } from '@/shell/SideBar';
 
 /**
  * Header: the workspace one is in, by its logo alone (its name stands in the menu, the user
@@ -141,22 +142,36 @@ export function WorkspaceMenu({
             )}
             {/* In a side bar the workspace's settings at its row's end, as an installation's
                 „Entfernen“ (the user, 2026-12-16) – no longer in the account's panel there. */}
-            <div className="group relative">
+            {row ? (
+              // A row of the bar, its action at the end (shadcn's menu item).
+              <div className="group/menu-item relative">
+                <SidebarMenuButton isActive aria-current="true" onPress={close}>
+                  <WorkspaceMark
+                    name={current.name}
+                    logoUrl={current.logoUrl}
+                    size={SIDEBAR_MARK}
+                  />
+                  <span>{current.name}</span>
+                </SidebarMenuButton>
+                <SidebarMenuAction
+                  aria-label="Workspace-Einstellungen"
+                  onPress={() => {
+                    close();
+                    void navigate(routes.workspaceSettings(current.id));
+                  }}
+                  title="Workspace-Einstellungen"
+                >
+                  <Icon name="settings" />
+                </SidebarMenuAction>
+              </div>
+            ) : (
               <Button
                 variant="secondary"
-                size={row ? 'lg' : 'default'}
                 aria-current="true"
                 onPress={close}
-                className={cn('w-full justify-start', row && 'pr-10')}
+                className="w-full justify-start"
               >
-                <span
-                  className={cn(
-                    'flex shrink-0 items-center justify-center',
-                    row && '-mx-[4px] size-6',
-                  )}
-                >
-                  <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
-                </span>
+                <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="truncate">{current.name}</span>
                   {showHost && (
@@ -164,22 +179,7 @@ export function WorkspaceMenu({
                   )}
                 </span>
               </Button>
-              {row && (
-                <Button
-                  aria-label="Workspace-Einstellungen"
-                  variant="ghost"
-                  size="icon-sm"
-                  onPress={() => {
-                    close();
-                    void navigate(routes.workspaceSettings(current.id));
-                  }}
-                  title="Workspace-Einstellungen"
-                  className="absolute inset-y-0 right-1 my-auto"
-                >
-                  <Icon name="settings" />
-                </Button>
-              )}
-            </div>
+            )}
             <InstallationRows close={close} joining={joining} bar={row === 'foot'} />
           </>
         )

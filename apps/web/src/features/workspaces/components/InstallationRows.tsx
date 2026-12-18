@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
 import { Button } from '@/components/ui/button';
+import { SidebarMenuAction, SidebarMenuButton } from '@/components/ui/sidebar';
 import { Icon } from '@/components/icon';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
@@ -20,7 +21,7 @@ export function InstallationRows({
   close: () => void;
   /** Opened for „Workspace beitreten“ (a folded side bar's „+“): its field at once. */
   joining?: boolean;
-  /** At a side bar's foot: rows as the bar's (36px, `lg`, its icons' size and tone). */
+  /** At a side bar's foot: the bar's own rows (`SidebarMenuButton`, its action at the end). */
   bar?: boolean;
 }) {
   const { others, join, remove, goTo } = useInstallations();
@@ -45,39 +46,46 @@ export function InstallationRows({
     <>
       {others.map((origin) => {
         const host = installationHost(origin);
-        return (
-          // As an account's row: its own button over the right edge – here „Entfernen“.
-          <div key={origin} className="group relative">
+        const go = () => {
+          close();
+          goTo(origin);
+        };
+        const removeProps = {
+          'aria-label': `${host} entfernen`,
+          title: `${host} entfernen`,
+          onPress: () => remove(origin),
+        };
+        return bar ? (
+          // A row of the bar with its action at the end (shadcn's menu item).
+          <div key={origin} className="group/menu-item relative">
+            <SidebarMenuButton title={`Zu ${host} wechseln`} onPress={go}>
+              <Icon name="public" />
+              <span>{host}</span>
+            </SidebarMenuButton>
+            <SidebarMenuAction {...removeProps}>
+              <Icon name="close" />
+            </SidebarMenuAction>
+          </div>
+        ) : (
+          // As an account's row: its own button at the end – here „Entfernen“.
+          <div key={origin} className="flex items-center gap-1">
             <Button
               variant="ghost"
-              size={bar ? 'lg' : 'default'}
               title={`Zu ${host} wechseln`}
-              onPress={() => {
-                close();
-                goTo(origin);
-              }}
-              className="w-full justify-start pr-10"
+              onPress={go}
+              className="min-w-0 flex-1 justify-start"
             >
               <Icon name="public" />
-              <span className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="truncate">{host}</span>
-              </span>
+              <span className="truncate">{host}</span>
             </Button>
-            <Button
-              aria-label={`${host} entfernen`}
-              variant="ghost"
-              size="icon-sm"
-              onPress={() => remove(origin)}
-              title={`${host} entfernen`}
-              className="absolute inset-y-0 right-1 my-auto"
-            >
+            <Button variant="ghost" size="icon-sm" {...removeProps}>
               <Icon name="close" />
             </Button>
           </div>
         );
       })}
       {typing ? (
-        <form onSubmit={submit} className="flex items-start gap-2 px-1 py-1">
+        <form onSubmit={submit} className="flex items-start gap-2">
           <TextField
             aria-label="Adresse"
             value={typed}
@@ -103,19 +111,19 @@ export function InstallationRows({
             />
             <FieldError>{wrong ? 'Keine gültige Adresse.' : null}</FieldError>
           </TextField>
-          <Button type="submit" isDisabled={!typed.trim()} size="lg">
+          <Button type="submit" isDisabled={!typed.trim()}>
             Beitreten
           </Button>
         </form>
-      ) : (
-        <Button
-          variant="ghost"
-          size={bar ? 'lg' : 'default'}
-          onPress={() => setTyping(true)}
-          className="w-full justify-start"
-        >
+      ) : bar ? (
+        <SidebarMenuButton onPress={() => setTyping(true)}>
           <Icon name="add" />
-          <span className="flex min-w-0 flex-1 items-center gap-2">Workspace beitreten …</span>
+          <span>Workspace beitreten …</span>
+        </SidebarMenuButton>
+      ) : (
+        <Button variant="ghost" onPress={() => setTyping(true)} className="w-full justify-start">
+          <Icon name="add" />
+          Workspace beitreten …
         </Button>
       )}
     </>
