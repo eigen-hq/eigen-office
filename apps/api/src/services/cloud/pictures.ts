@@ -227,7 +227,6 @@ export async function pagePicture(
   try {
     const picture = await runPdfTask(
       { kind: 'page', bytes: pdf, page, width: PAGE_WIDTH },
-      undefined,
       { interactive: true },
     );
     await deps.storage.put(key, picture);
@@ -260,7 +259,6 @@ export async function makeThumbnail(deps: CloudDeps, nodeId: string): Promise<bo
       if (pdf) {
         picture = await runPdfTask(
           { kind: 'page', bytes: pdf, page: 1, width: THUMBNAIL_WIDTH },
-          undefined,
           { background: true },
         );
       }

@@ -69,9 +69,12 @@ export async function attachmentPages(
     try {
       const pdf = await deps.storage.get(row.key);
       if (!pdf) return null;
-      const { pageCount, preview } = await runPdfTask({ kind: 'text', bytes: pdf }, undefined, {
-        interactive: true,
-      });
+      const { pageCount, preview } = await runPdfTask(
+        { kind: 'text', bytes: pdf },
+        {
+          interactive: true,
+        },
+      );
       const size = preview ? imageSize(preview) : null;
       if (preview && size && pageCount > 0) {
         await deps.storage.put(prefix + SMALL, preview);
@@ -127,7 +130,6 @@ export async function attachmentPage(
   try {
     const picture = await runPdfTask(
       { kind: 'page', bytes: pdf, page, width: PAGE_WIDTH },
-      undefined,
       { interactive: true },
     );
     await deps.storage.put(key, picture);

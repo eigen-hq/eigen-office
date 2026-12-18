@@ -113,7 +113,7 @@ async function textOf(name: string, bytes: Uint8Array): Promise<string> {
   const extension = extensionOf(name);
   if (TEXT.has(extension)) return new TextDecoder().decode(bytes.subarray(0, MAX_FILE_CHARS * 4));
   if (extension === 'pdf') {
-    const read = await runPdfTask({ kind: 'text', bytes }, undefined, { background: true });
+    const read = await runPdfTask({ kind: 'text', bytes }, { background: true });
     return read.pages.map((page, index) => `Seite ${index + 1}:\n${page}`).join('\n\n');
   }
   if (OPEN_DOCUMENT.has(extension)) {

@@ -339,7 +339,7 @@ function darkened(stops: GradientStop[], gradient: XmlNode): GradientStop[] {
   }));
 }
 
-/** Bands Impress's colours step by at most from one to the next where its picture shows them smooth (`deband.ts`). */
+/** Bands Impress's colours step by at most from one to the next where its picture shows them smooth. */
 const SMOOTH_STEP = 4;
 
 /** The file's colour stops (file order, 0–1) darkened by its intensities. */
@@ -373,7 +373,7 @@ const colorAt = (stops: GradientStop[], at: number) =>
 /**
  * In how many bands the layer draws a gradient of `draw:gradient-step-count` `steps` (a shape's):
  * 0 – smooth, as Impress's picture shows it when its bands step by a shade or so (smoothed
- * over, `deband.ts`) or there are none, or more than the layer's stops hold
+ * over) or there are none, or more than the layer's stops hold
  * (`MAX_GRADIENT_STOPS`: over 31 bands, each a shade or two – drawn smooth, within those shades of
  * Impress's).
  */

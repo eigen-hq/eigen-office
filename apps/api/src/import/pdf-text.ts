@@ -1,12 +1,27 @@
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
-import { DeckFileError } from './parsed';
 import { getDocument, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { MAX_PAGE_HEIGHT, MAX_PDF_IMAGE_PIXELS, STANDARD_FONTS } from './pdf-pages';
+import { PdfFileError } from './pdf-error';
 
 /*
  * The text of a PDF (a file in Cloud, an attachment) and pictures of its pages – in the PDF worker
  * like every pdf.js run (`pdf-jobs.ts`), never on the server's main thread.
  */
+
+/** Tallest page drawn, in pixels (a 1:4 page at 3840): a sliver-thin page would ask for gigabytes. */
+const MAX_PAGE_HEIGHT = 4 * 3840;
+/**
+ * Pictures inside the PDF with more pixels than this are left out of the page instead of decoded
+ * (pdf.js decodes them whole): a small, highly compressed picture of huge dimensions must not
+ * exhaust the server's memory. Covers 50 MP camera photos.
+ */
+const MAX_PDF_IMAGE_PIXELS = 64_000_000;
+// Office PDFs embed their fonts; the standard fonts only back up the rare page that does not.
+const STANDARD_FONTS = `${join(
+  dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json')),
+  'standard_fonts',
+)}/`;
 
 /** Pages read at most: a longer PDF is read as far as this. */
 const MAX_TEXT_PAGES = 2000;
@@ -34,8 +49,8 @@ const open = (bytes: Uint8Array) =>
 async function openDocument(loading: ReturnType<typeof open>) {
   return loading.promise.catch((error: unknown) => {
     throw (error as { name?: string } | null)?.name === 'PasswordException'
-      ? new DeckFileError('encrypted', 'PDF is password protected')
-      : new DeckFileError('corrupt', 'PDF could not be read');
+      ? new PdfFileError('encrypted', 'PDF is password protected')
+      : new PdfFileError('corrupt', 'PDF could not be read');
   });
 }
 

@@ -1,8 +1,6 @@
 import { Worker } from 'node:worker_threads';
-import { DeckFileError } from './parsed';
 import { ConversionAborted } from './conversion';
-import { PageCountMismatch, type PageImages, type PagePicture } from './pdf-pages';
-import type { PdfDeckData } from './pdf-render';
+import { PdfFileError } from './pdf-error';
 import type { PdfText } from './pdf-text';
 
 /*
@@ -16,21 +14,21 @@ import type { PdfText } from './pdf-text';
 /**
  * How long reading or drawing one PDF may take before it is cut off – plus
  * {@link PDF_PAGE_ALLOWANCE_MS} for each of its pages, once the worker knows how many there are:
- * drawing a long deck honestly takes a while (about 0.2 s a page at full size on a laptop).
+ * reading a long PDF honestly takes a while.
  */
 export const PDF_TIMEOUT_MS = 120_000;
 /** Time added to the deadline per page of the PDF. */
 const PDF_PAGE_ALLOWANCE_MS = 1_000;
 
 /**
- * PDFs read at once, across imports, syncs and re-renders: each is a thread busy on a CPU core
- * with a page's canvas in memory. The rest wait their turn – re-renders and syncs after imports,
- * else in order of arrival; the deadline starts with the run, not the wait.
+ * PDFs read at once: each is a thread busy on a CPU core with a page's canvas in memory. The rest
+ * wait their turn – background work last, else in order of arrival; the deadline starts with the
+ * run, not the wait.
  */
 const MAX_PARALLEL_PDF_JOBS = 2;
 /**
- * … and those someone waits for on screen (an edited slide, the picture a text is typed over):
- * a line of their own, so a long import never holds them up.
+ * … and those someone waits for on screen (a page the AI looks at): a line of their own, so a
+ * long read never holds them up.
  */
 const MAX_PARALLEL_INTERACTIVE_PDF_JOBS = 2;
 /**
@@ -49,80 +47,52 @@ class PdfTimedOut extends Error {
 
 /** What a worker is asked to do. */
 export type PdfTask =
-  | { kind: 'deck'; bytes: Uint8Array }
-  | { kind: 'pages'; bytes: Uint8Array; expectedPages?: number; picture?: PagePicture }
   /** The text of a PDF, and its first page drawn small (`pdf-text.ts`). */
   | { kind: 'text'; bytes: Uint8Array }
   /** One page drawn as a JPEG `width` px wide (`page` 1-based). */
   | { kind: 'page'; bytes: Uint8Array; page: number; width: number };
 
-type PdfResult<T extends PdfTask> = T extends { kind: 'deck' }
-  ? PdfDeckData
-  : T extends { kind: 'text' }
-    ? PdfText
-    : T extends { kind: 'page' }
-      ? Uint8Array
-      : number;
+type PdfResult<T extends PdfTask> = T extends { kind: 'text' } ? PdfText : Uint8Array;
 
 /** What a worker answers with in the end. */
-type AnyPdfResult = PdfDeckData | PdfText | Uint8Array | number;
-
-type OnPdfPage = (page: PageImages, index: number) => Promise<void>;
+type AnyPdfResult = PdfText | Uint8Array;
 
 /** An error as it crosses the thread boundary: classes do not survive structured cloning. */
 export interface WorkerError {
   name: string;
   message: string;
-  code?: DeckFileError['code'];
-  pages?: number;
-  expected?: number;
+  code?: PdfFileError['code'];
 }
 
 /** Host → worker. */
-export type ToPdfWorker =
-  | {
-      type: 'run';
-      kind: PdfTask['kind'];
-      bytes: Uint8Array;
-      expectedPages?: number;
-      picture?: PagePicture;
-      /** A page: drawn this wide (px). */
-      width?: number;
-      /** A page: which (1-based). */
-      page?: number;
-    }
-  /** The page sent last is stored: draw the next one. */
-  | { type: 'next' };
+export interface ToPdfWorker {
+  type: 'run';
+  kind: PdfTask['kind'];
+  bytes: Uint8Array;
+  /** A page: drawn this wide (px). */
+  width?: number;
+  /** A page: which (1-based). */
+  page?: number;
+}
 
 /** Worker → host. */
 export type FromPdfWorker =
   /** The PDF is open and has this many pages: the deadline grows by their allowance. */
   | { type: 'opened'; pages: number }
-  | { type: 'page'; index: number; image: Uint8Array; thumbnail: Uint8Array }
   | { type: 'done'; result: AnyPdfResult }
   | { type: 'error'; error: WorkerError };
 
 export const toWorkerError = (error: unknown): WorkerError => {
-  if (error instanceof DeckFileError)
+  if (error instanceof PdfFileError)
     return { name: error.name, message: error.message, code: error.code };
-  if (error instanceof PageCountMismatch) {
-    return {
-      name: error.name,
-      message: error.message,
-      pages: error.pages,
-      expected: error.expected,
-    };
-  }
   return error instanceof Error
     ? { name: error.name, message: error.message }
     : { name: 'Error', message: String(error) };
 };
 
 function fromWorkerError(error: WorkerError): Error {
-  if (error.name === 'DeckFileError' && error.code) return new DeckFileError(error.code, error.message);
-  if (error.name === 'PageCountMismatch' && error.pages !== undefined) {
-    return new PageCountMismatch(error.pages, error.expected ?? 0);
-  }
+  if (error.name === 'PdfFileError' && error.code)
+    return new PdfFileError(error.code, error.message);
   const revived = new Error(error.message);
   revived.name = error.name;
   return revived;
@@ -252,21 +222,20 @@ export function warmPdfWorker(): void {
 }
 
 /**
- * Reads a PDF in a worker: `deck` → its pages as slides ({@link PdfDeckData}), `pages` → every
- * page drawn, each handed to `onPage` before the next is drawn (resolves to the page count).
- * Errors of the PDF come back as what they are ({@link DeckFileError}, {@link PageCountMismatch});
+ * Reads a PDF in a worker: `text` → its pages' text and a small first page ({@link PdfText}),
+ * `page` → one page drawn as a JPEG. Errors of the PDF come back as what they are
+ * ({@link PdfFileError});
  * a PDF that takes longer than its deadline (`PDF_TIMEOUT_MS` plus its pages' allowance) ends
  * in {@link PdfTimedOut}.
  */
 export function runPdfTask<T extends PdfTask>(
   task: T,
-  onPage?: OnPdfPage,
   {
     interactive = false,
     background = false,
   }: {
     interactive?: boolean;
-    /** Nobody waits for it (a re-render, a sync): it waits for the other jobs of its line. */
+    /** Nobody waits for it (a mail's attachment read ahead): it waits for the other jobs of its line. */
     background?: boolean;
   } = {},
 ): Promise<PdfResult<T>> {
@@ -274,37 +243,27 @@ export function runPdfTask<T extends PdfTask>(
     const { inProcess, timeoutMs, workerUrl } = settings;
     if (stopping) throw new ConversionAborted();
     const result = inProcess
-      ? await runInProcess(task, onPage)
-      : await runInWorker(task, onPage, timeoutMs, workerUrl, interactive);
+      ? await runInProcess(task)
+      : await runInWorker(task, timeoutMs, workerUrl, interactive);
     return result as PdfResult<T>;
   }, background);
 }
 
-async function runInProcess(task: PdfTask, onPage?: OnPdfPage): Promise<AnyPdfResult> {
+async function runInProcess(task: PdfTask): Promise<AnyPdfResult> {
   // Loaded only here: in production pdf.js never comes onto the main thread.
-  const { drawPdfPages, readPdfDeck } = await import('./pdf-render');
+  const { drawPdfPage, readPdfText } = await import('./pdf-text');
   // pdf.js takes ownership of (detaches) the buffer it is given.
   const bytes = task.bytes.slice();
-  if (task.kind === 'deck') return readPdfDeck(bytes);
-  if (task.kind === 'text' || task.kind === 'page') {
-    const { drawPdfPage, readPdfText } = await import('./pdf-text');
-    return task.kind === 'text' ? readPdfText(bytes) : drawPdfPage(bytes, task.page, task.width);
-  }
-  return drawPdfPages(bytes, onPage ?? (async () => {}), {
-    expectedPages: task.expectedPages,
-    picture: task.picture,
-  });
+  return task.kind === 'text' ? readPdfText(bytes) : drawPdfPage(bytes, task.page, task.width);
 }
 
 /**
  * One worker per PDF: whatever pdf.js left behind goes with the thread – except interactive jobs
- * that went well, whose worker is kept for the next ({@link JOBS_PER_WARM_WORKER}). The deadline counts the
- * worker's time only – while the caller stores a page (`onPage`), its clock is paused – and
+ * that went well, whose worker is kept for the next ({@link JOBS_PER_WARM_WORKER}). The deadline
  * grows by {@link PDF_PAGE_ALLOWANCE_MS} per page once the PDF is open.
  */
 function runInWorker(
   task: PdfTask,
-  onPage: OnPdfPage | undefined,
   timeoutMs: number,
   workerUrl: URL,
   reuse = false,
@@ -347,18 +306,6 @@ function runInWorker(
         startClock();
       } else if (message.type === 'done') finish(null, message.result);
       else if (message.type === 'error') finish(fromWorkerError(message.error));
-      else if (message.type === 'page') {
-        pauseClock();
-        const store = onPage ?? (async () => {});
-        store({ image: message.image, thumbnail: message.thumbnail }, message.index).then(
-          () => {
-            if (settled) return;
-            startClock();
-            worker.postMessage({ type: 'next' } satisfies ToPdfWorker);
-          },
-          (error: unknown) => finish(error instanceof Error ? error : new Error(String(error))),
-        );
-      }
     });
     worker.on('error', (error: unknown) =>
       finish(
@@ -380,10 +327,8 @@ function runInWorker(
         type: 'run',
         kind: task.kind,
         bytes,
-        expectedPages: task.kind === 'pages' ? task.expectedPages : undefined,
         width: task.kind === 'page' ? task.width : undefined,
         page: task.kind === 'page' ? task.page : undefined,
-        picture: task.kind === 'pages' ? task.picture : undefined,
       } satisfies ToPdfWorker,
       [bytes.buffer],
     );
