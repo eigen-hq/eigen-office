@@ -70,12 +70,7 @@ export function AudioPlayer({
           setPositionMs(0);
         }}
       />
-      <Button
-        size="icon-sm"
-        aria-label={playing ? 'Pause' : 'Abspielen'}
-        onPress={toggle}
-        className="rounded-full"
-      >
+      <Button size="icon-sm" aria-label={playing ? 'Pause' : 'Abspielen'} onPress={toggle}>
         <Icon name={playing ? 'pause' : 'playArrow'} />
       </Button>
       <Waveform peaks={peaks} progress={progress} onSeek={seek} label="Position in der Aufnahme" />

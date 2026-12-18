@@ -92,7 +92,6 @@ export function VoiceMemoBar({
       size="icon-sm"
       isDisabled={disabled}
       onPress={onDiscard}
-      className="text-muted-foreground"
     >
       <Icon name="delete" />
     </Button>
@@ -111,7 +110,7 @@ export function VoiceMemoBar({
       {(!recordingNow || paused) && discard}
       {state.status === 'error' ? (
         <>
-          <FieldError className="text-xs min-w-0 flex-1">{state.message}</FieldError>
+          <FieldError className="min-w-0 flex-1">{state.message}</FieldError>
           <Button variant="ghost" onPress={reset}>
             Erneut
           </Button>
@@ -131,7 +130,6 @@ export function VoiceMemoBar({
             aria-label={paused ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
             title={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'}
             onPress={paused ? resume : pause}
-            className="text-muted-foreground"
           >
             <Icon name={paused ? 'playArrow' : 'pause'} />
           </Button>
@@ -177,7 +175,6 @@ export function VoiceMemoBar({
                   onSendNow.run(false);
                 }}
                 variant="ghost"
-                className="text-success"
               >
                 <Icon name="arrowUpward" />
               </Button>
@@ -199,7 +196,7 @@ export function VoiceMemoBar({
           role="status"
           className="flex min-w-0 flex-1 items-center gap-2 text-caption text-fg-subtle"
         >
-          <Spinner className="size-3.5" />
+          <Spinner />
           Zugriff auf Mikrofon …
         </p>
       )}

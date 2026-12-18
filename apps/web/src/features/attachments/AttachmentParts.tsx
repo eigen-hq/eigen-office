@@ -34,9 +34,9 @@ const CHIP =
   'relative inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-chip bg-surface-2 pr-1 pl-2 text-body text-fg';
 const THUMB = 'block h-9 w-16 rounded-badge bg-glass-solid object-cover ring-hairline-strong';
 /** The ✕ beside a chip; over a picture's corner it waits for hover (always on a phone). */
-const OFF_CLASS = 'size-5 shrink-0';
+const OFF_CLASS = 'shrink-0';
 const OFF_ON_PICTURE_CLASS =
-  'glass-dark absolute -top-1.5 -right-1.5 opacity-0 group-hover/thumb:opacity-100 focus-visible:opacity-100 max-sm:opacity-100';
+  'absolute -top-1.5 -right-1.5 opacity-0 group-hover/thumb:opacity-100 focus-visible:opacity-100 max-sm:opacity-100';
 
 /**
  * The clip of a field: picks files (pictures only where only they mean something) – pasting
@@ -116,11 +116,11 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
     const off = (
       <Button
         aria-label={going ? `${one.name} nicht anhängen` : `${one.name} entfernen`}
-        variant="ghost"
+        variant={src ? 'secondary' : 'ghost'}
         size="icon-xs"
         onPointerDown={(event) => event.preventDefault()}
         onPress={() => files.remove(one.key)}
-        className={cn('text-muted-foreground rounded-full', OFF_CLASS, src && OFF_ON_PICTURE_CLASS)}
+        className={cn(OFF_CLASS, src && OFF_ON_PICTURE_CLASS)}
       >
         <Icon name="close" />
       </Button>
@@ -171,7 +171,7 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
           {files.items.map(chip)}
         </ul>
       )}
-      {files.error && <FieldError className="text-xs">{files.error}</FieldError>}
+      {files.error && <FieldError>{files.error}</FieldError>}
     </div>
   );
 }
@@ -201,14 +201,10 @@ export function SentAttachments({
       <Button
         aria-label={`${one.name} löschen`}
         title="Löschen"
-        variant="ghost"
+        variant={onPicture ? 'secondary' : 'ghost'}
         size="icon-xs"
         onPress={() => onDelete(one)}
-        className={cn(
-          'text-muted-foreground rounded-full',
-          OFF_CLASS,
-          onPicture && OFF_ON_PICTURE_CLASS,
-        )}
+        className={cn(OFF_CLASS, onPicture && OFF_ON_PICTURE_CLASS)}
       >
         <Icon name="close" />
       </Button>

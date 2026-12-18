@@ -367,11 +367,11 @@ export function VideoEditor({
                 <Button
                   aria-label="Schnitt zurücknehmen"
                   title={'why' in cut && cut.why ? `${cut.why} – zurücknehmen` : 'Zurücknehmen'}
-                  variant="ghost"
+                  variant="secondary"
                   size="icon-xs"
                   onPointerDown={(event) => event.stopPropagation()}
                   onPress={() => restore(cut as Cut)}
-                  className="text-muted-foreground rounded-full absolute inset-0 m-auto size-5 glass-dark"
+                  className="absolute inset-0 m-auto"
                 >
                   <Icon name="close" />
                 </Button>
@@ -469,9 +469,9 @@ export function VideoEditor({
               title="Pausen und Versprecher markieren – jeder Schnitt lässt sich zurücknehmen"
             >
               {asking ? (
-                <Spinner aria-label="Die KI hört zu" className="size-3.5" />
+                <Spinner aria-label="Die KI hört zu" data-icon="inline-start" />
               ) : (
-                <Icon name="autoAwesome" size={16} />
+                <Icon name="autoAwesome" data-icon="inline-start" />
               )}
               KI-Schnitt
               <Badge variant="secondary">Beta</Badge>
@@ -491,7 +491,7 @@ export function VideoEditor({
         </div>
       )}
       {error ? (
-        <FieldError className="text-xs">{error}</FieldError>
+        <FieldError>{error}</FieldError>
       ) : (
         note && (
           <p role="status" className="text-xs text-fg-muted">

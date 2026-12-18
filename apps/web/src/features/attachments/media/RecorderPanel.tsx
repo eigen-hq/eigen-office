@@ -178,7 +178,6 @@ function RecorderBody({
       variant="ghost"
       size="icon-sm"
       onPress={onDiscard}
-      className="text-muted-foreground"
     >
       <Icon name="delete" />
     </Button>
@@ -191,7 +190,6 @@ function RecorderBody({
       size="icon-sm"
       onPress={reset}
       title="Neu aufnehmen"
-      className="text-muted-foreground"
     >
       <Icon name="replay" />
     </Button>
@@ -209,7 +207,7 @@ function RecorderBody({
       className="w-full"
     >
       {state.status === 'requesting' ? (
-        <Spinner className="size-4" />
+        <Spinner />
       ) : (
         <Icon
           name={kind === 'audio' ? 'mic' : IDLE_ICONS[source]}
@@ -263,8 +261,8 @@ function RecorderBody({
       {kind === 'video' && !recording && !recordingNow && state.status !== 'error' && startButton}
 
       {state.status === 'error' ? (
-        <div className="flex items-start gap-2 rounded-control-sm bg-danger/10 px-3 py-2">
-          <FieldError className="text-xs flex-1">{state.message}</FieldError>
+        <div className="flex items-start gap-2">
+          <FieldError className="flex-1">{state.message}</FieldError>
           <Button variant="ghost" onPress={reset}>
             Erneut
           </Button>
@@ -331,7 +329,6 @@ function RecorderBody({
             aria-label={paused ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
             title={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'}
             onPress={paused ? resume : pause}
-            className="text-muted-foreground"
           >
             <Icon name={paused ? 'playArrow' : 'pause'} />
           </Button>
@@ -356,7 +353,6 @@ function RecorderBody({
                   aria-label="Aufnahme beenden"
                   title="Beenden und schneiden"
                   onPress={stop}
-                  className="text-muted-foreground"
                 >
                   <Icon name="stop" />
                 </Button>

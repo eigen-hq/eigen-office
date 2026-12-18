@@ -362,7 +362,7 @@ function CommandBody({
               leading:
                 openDirect.isPending && openDirect.variables === chat.id ? (
                   <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
-                    <Spinner className="size-[18px]" />
+                    <Spinner />
                   </span>
                 ) : (
                   markSlot(<UserAvatar author={chat} size={32} />)
@@ -532,7 +532,7 @@ function CommandBody({
             group: 'KI',
             leading: order.isPending ? (
               <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
-                <Spinner className="size-[18px]" />
+                <Spinner />
               </span>
             ) : (
               <PaletteMark icon="autoAwesome" />
@@ -565,7 +565,7 @@ function CommandBody({
       hints={
         mayOrder && order.isPending ? (
           <span className="flex items-center gap-1.5 text-fg-muted">
-            <Spinner className="size-3.5" /> Die KI legt los …
+            <Spinner /> Die KI legt los …
           </span>
         ) : refused ? (
           // A chat not begun, an order the agent did not take (`ask`).
