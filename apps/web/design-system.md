@@ -176,18 +176,19 @@ window, 16 between the two.
 
 ## 5. Radius
 
-Slightly boxy, concentric: inner radius = outer radius − padding.
+On shadcn's scale (`--radius` 10px, `shadcn.css`): our own surfaces' tokens are its steps, so they
+look as its components (the user, 2026-12-18). On a shadcn component use its own radius, none of these.
 
-| Class                | px  | Use                                                             |
-| -------------------- | --- | --------------------------------------------------------------- |
-| `rounded-panel`      | 16  | Pills, docks, cards, dialogs, menus, toasts                     |
-| `rounded-control`    | 12  | Controls in a 4px-padded pill; standalone fields; md/sm buttons |
-| `rounded-control-sm` | 10  | Controls in a 6px-padded pill; sm buttons                       |
-| `rounded-chip`       | 8   | Chips, tags, 28px icon buttons                                  |
-| `rounded-badge`      | 6   | Badges, kbd, switch tracks, 24px buttons, xs buttons            |
-| `rounded-thumb`      | 4   | Thumbnails, knobs, segments inside badges                       |
-| `rounded-mark`       | 3   | Frames and marquees, skeleton bars                              |
-| `rounded-full`       | –   | Pin dots, swatches, spinners, round icon buttons                |
+| Class                | px                  | Use                                                             |
+| -------------------- | ------------------- | --------------------------------------------------------------- |
+| `rounded-panel`      | 14 (= `rounded-xl`) | Pills, docks, cards, dialogs, menus, toasts                     |
+| `rounded-control`    | 10 (= `rounded-lg`) | Controls in a 4px-padded pill; standalone fields; md/sm buttons |
+| `rounded-control-sm` | 8 (= `rounded-md`)  | Controls in a 6px-padded pill; sm buttons                       |
+| `rounded-chip`       | 8 (= `rounded-md`)  | Chips, tags, 28px icon buttons                                  |
+| `rounded-badge`      | 6 (= `rounded-sm`)  | Badges, kbd, switch tracks, 24px buttons, xs buttons            |
+| `rounded-thumb`      | 4                   | Thumbnails, knobs, segments inside badges                       |
+| `rounded-mark`       | 3                   | Frames and marquees, skeleton bars                              |
+| `rounded-full`       | –                   | Pin dots, swatches, spinners, round icon buttons                |
 
 Marks – a person's avatar, an agent's picture, an area's or a workspace's sign – are rounded
 squares, a quarter of their side (`markRadius`, the avatar's `rounded-[25%]`), never circles.

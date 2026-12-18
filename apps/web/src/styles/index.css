@@ -151,16 +151,18 @@
    * padding gets 16 − 4 = 12px. Only avatars, pin dots, colour swatches, the ⊕ gap icon and
    * spinners are round.
    */
-  /* Outer pills and panels: controls-row pills, docks, cards, dialogs, menus, toasts. */
-  --radius-panel: 16px;
-  /* Buttons, segments and fields inside a pill with 4px padding (16 − 4); standalone fields. */
-  --radius-control: 12px;
-  /* Controls inside 6px padding (16 − 6); small standalone buttons. */
-  --radius-control-sm: 10px;
-  /* Small chips and tags; buttons inside a 12px field with 4px padding (12 − 4). */
-  --radius-chip: 8px;
-  /* Badges, kbd hints, switch tracks, 24px buttons inside fields. */
-  --radius-badge: 6px;
+  /* Our own surfaces' radii on shadcn's scale (`--radius`, shadcn.css): one look with its
+     components (the user, 2026-12-18). */
+  /* = rounded-xl: outer pills and panels, docks, cards, dialogs, menus, toasts. */
+  --radius-panel: calc(var(--radius) * 1.4);
+  /* = rounded-lg: buttons, segments and fields in a pill; standalone fields. */
+  --radius-control: var(--radius);
+  /* = rounded-md: small controls. */
+  --radius-control-sm: calc(var(--radius) * 0.8);
+  /* = rounded-md: small chips and tags. */
+  --radius-chip: calc(var(--radius) * 0.8);
+  /* = rounded-sm: badges, kbd hints, switch tracks. */
+  --radius-badge: calc(var(--radius) * 0.6);
   /* Slide thumbnails and tiny marks: switch knobs, mini badges. */
   --radius-thumb: 4px;
   /* Frames and marquees on slides, skeleton bars. */
