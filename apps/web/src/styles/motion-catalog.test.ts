@@ -57,7 +57,9 @@ const OWN_MOTION: Record<string, string> = {
   'ui/Popover.tsx': 'shadcn',
   'ui/MenuItem.tsx': 'shadcn',
 };
-/** shadcn's parts (`components/ui/`), copied as they ship. */
+/** shadcn's parts (`components/ui/`), copied as they ship: their own hovers and transitions stay
+ *  (the user, 2026-12-18: „alles raus“ meant our own effects, not the defaults shadcn or other
+ *  components bring) – and are not switched off at the call site either. */
 const OWN_MOTION_DIR = 'components/ui/';
 
 /** Hover: the catalog's forms only. */

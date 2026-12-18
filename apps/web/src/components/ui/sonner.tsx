@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import { useThemePreference } from '@/lib/theme';
 import { Icon } from '@/components/icon';
+import { Spinner } from '@/components/ui/spinner';
 
 /** shadcn's `sonner.tsx`: our theme choice instead of next-themes, our icons instead of lucide. */
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -17,6 +18,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         info: <Icon name="info" className="size-4" />,
         warning: <Icon name="warning" className="size-4" />,
         error: <Icon name="error" className="size-4" />,
+        loading: <Spinner className="size-4" />,
       }}
       style={
         {

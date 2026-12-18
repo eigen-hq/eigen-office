@@ -6,12 +6,12 @@ import { cn } from '@/lib/utils';
 /*
  * shadcn's sidebar (style aria-nova) – its menu only: the row's look, the action at its end, the
  * count. The rest of it (provider, sheet, rail, collapsing) the app's own bar does (`shell/SideBar`).
- * Its `sidebar-*` colours are shadcn's base ones here (no own sidebar theme), and without hover
- * and transitions, which Cloud and Sender leave out (74a62f60).
+ * Its `sidebar-*` colours are shadcn's base ones here (no own sidebar theme); hover and
+ * transitions as shadcn ships them.
  */
 
 const sidebarMenuButtonVariants = cva(
-  'peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-ring outline-hidden focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:bg-accent data-active:font-medium data-active:text-accent-foreground [&_svg]:shrink-0 [&>span:last-child]:truncate',
+  'peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-ring outline-hidden transition-[width,height,padding] hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 active:bg-accent active:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-expanded:hover:bg-accent aria-expanded:hover:text-accent-foreground data-open:hover:bg-accent data-open:hover:text-accent-foreground data-active:bg-accent data-active:font-medium data-active:text-accent-foreground [&_svg]:shrink-0 [&>span:last-child]:truncate',
   {
     variants: {
       size: {
@@ -36,7 +36,7 @@ function SidebarMenuAction({
       data-slot="sidebar-menu-action"
       data-sidebar="menu-action"
       className={cn(
-        'absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-foreground ring-ring outline-hidden focus-visible:ring-2 [&>svg]:shrink-0',
+        'absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-foreground ring-ring outline-hidden transition-transform peer-hover/menu-button:text-accent-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 [&>svg]:shrink-0',
         className,
       )}
       {...props}
@@ -50,7 +50,7 @@ function SidebarMenuBadge({ className, ...props }: React.ComponentProps<'span'>)
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        'pointer-events-none flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums select-none',
+        'pointer-events-none flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums select-none peer-hover/menu-button:text-accent-foreground peer-data-active/menu-button:text-accent-foreground',
         className,
       )}
       {...props}

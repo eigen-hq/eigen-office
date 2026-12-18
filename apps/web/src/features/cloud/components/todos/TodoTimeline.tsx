@@ -761,7 +761,7 @@ export function TodoTimeline({
                         }}
                         size="lg"
                         className={cn(
-                          'absolute top-1/2 h-auto -translate-y-1/2 gap-2 rounded-none border-0 p-0 font-normal bg-transparent! active:not-aria-[haspopup]:translate-y-[-50%] disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100',
+                          'absolute top-1/2 h-auto -translate-y-1/2 gap-2 rounded-none border-0 p-0 font-normal bg-transparent active:not-aria-[haspopup]:translate-y-[-50%] disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100',
                           milestone.canEdit && 'cursor-ew-resize touch-none',
                         )}
                       >
@@ -833,7 +833,7 @@ export function TodoTimeline({
                           className={cn(
                             nameCell,
                             ROW_MENU_CLASS,
-                            'h-auto justify-start gap-2 rounded-none border-0 border-r border-hairline pr-3 pl-8 text-left text-sm font-normal bg-canvas! active:not-aria-[haspopup]:translate-y-0',
+                            'h-auto justify-start gap-2 rounded-none border-0 border-r border-hairline pr-3 pl-8 text-left text-sm font-normal bg-canvas active:not-aria-[haspopup]:translate-y-0',
                             // Tinted over its canvas, not instead: what scrolls under it never
                             // shows through.
                             !open && lift?.id === todo.id && 'cursor-grabbing',
@@ -928,17 +928,17 @@ export function TodoTimeline({
                               size="lg"
                               className={cn(
                                 'absolute top-1.5 bottom-1.5 h-auto justify-start gap-1.5 overflow-hidden rounded-control border-0 px-2 text-xs font-normal select-none active:not-aria-[haspopup]:translate-y-0',
-                                // Starts before what it waits on is done: red all over. (`!`: its
-                                // colour under the pointer too – not the ghost button's hover.)
+                                // Starts before what it waits on is done: red all over. Under the
+                                // pointer the ghost button's own hover shows (shadcn's default).
                                 tooEarly
-                                  ? 'bg-danger/25! text-fg! ring-2 ring-danger'
+                                  ? 'bg-danger/25 text-fg ring-2 ring-danger'
                                   : todo.status === 'done'
-                                    ? 'bg-success/20! text-fg-muted!'
+                                    ? 'bg-success/20 text-fg-muted'
                                     : todo.status === 'canceled'
-                                      ? 'bg-surface-2! text-fg-faint! line-through'
+                                      ? 'bg-surface-2 text-fg-faint line-through'
                                       : todo.status === 'in_progress'
-                                        ? 'bg-warning/25! text-fg!'
-                                        : 'bg-surface-3! text-fg!',
+                                        ? 'bg-warning/25 text-fg'
+                                        : 'bg-surface-3 text-fg',
                                 overdue && !tooEarly && 'inset-ring inset-ring-danger/60',
                                 !tooEarly && marked && 'ring-2 ring-accent-blue',
                                 !tooEarly && open && 'ring-2 ring-fg',
