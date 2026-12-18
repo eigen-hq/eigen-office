@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
-import { Button } from '@/ui';
 import { appBetween, appStart } from '@/lib/apps';
 import { CenteredMessage } from '@/shell/CenteredMessage';
+import { Button } from '@/components/ui/button';
 
 export function Component() {
   const navigate = useNavigate();
@@ -14,7 +14,9 @@ export function Component() {
       title="Seite nicht gefunden"
       message="Diese Adresse gibt es nicht (mehr)."
     >
-      <Button onClick={() => navigate(home.to)}>{home.label}</Button>
+      <Button onPress={() => navigate(home.to)} size="lg">
+        {home.label}
+      </Button>
     </CenteredMessage>
   );
 }

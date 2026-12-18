@@ -12,9 +12,12 @@ import {
   type IntegrationProvider,
 } from '@slider/shared';
 import { useAddIntegrationKey } from '@/lib/api';
-import { Button, RadioCard, RadioGroup, TextField, TextLink } from '@/ui';
+import { RadioCard, RadioGroup, TextField } from '@/ui';
 import { KEY_PAGES, KEY_PLACEHOLDERS } from '../lib/providers';
 import { ProviderLogo } from './ProviderLogo';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/components/ui/link';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * A new key: its service picked by its mark, then the key – and the address, where the service
@@ -147,21 +150,24 @@ export function KeyForm({
         }
       />
       {keyPage && (
-        <TextLink href={keyPage} target="_blank" rel="noreferrer" className="self-start text-sm">
+        <Link href={keyPage} target="_blank" rel="noreferrer" className="self-start text-sm">
           Key bei {label} anlegen
-        </TextLink>
+        </Link>
       )}
       <div className="flex gap-2">
         <Button
           type="submit"
-          size="field"
-          loading={save.isPending}
-          disabled={(!selfHosted && !apiKey.trim()) || (address === 'required' && !baseUrl.trim())}
+          size="lg"
+          isPending={save.isPending}
+          isDisabled={
+            (!selfHosted && !apiKey.trim()) || (address === 'required' && !baseUrl.trim())
+          }
         >
+          {save.isPending && <Spinner data-icon="inline-start" />}
           {save.isPending ? 'Wird geprüft …' : 'Speichern'}
         </Button>
         {onCancel && (
-          <Button size="field" variant="ghost" onClick={onCancel}>
+          <Button size="lg" variant="ghost" onPress={onCancel}>
             Abbrechen
           </Button>
         )}

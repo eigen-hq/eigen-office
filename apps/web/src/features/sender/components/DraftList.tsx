@@ -145,7 +145,7 @@ export function DraftList({
     <Menu
       label={`Aktionen für den Entwurf in „${title}“`}
       // At a row's end as small as every row's (`pageRowClass`).
-      {...(row ? { triggerSize: 'compact' as const } : {})}
+      {...(row ? { triggerSize: 'icon-sm' as const } : {})}
       actions={[
         { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting([key]) },
       ]}

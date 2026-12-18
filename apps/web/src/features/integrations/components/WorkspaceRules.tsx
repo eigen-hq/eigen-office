@@ -8,20 +8,12 @@ import {
   type IntegrationRule,
 } from '@slider/shared';
 import { useInstanceWorkspaces, useIntegrationModels, useSetIntegrationPolicy } from '@/lib/api';
-import {
-  Button,
-  ErrorText,
-  IconButton,
-  SegmentedControl,
-  Select,
-  Subsection,
-  TextField,
-  type ShowToast,
-} from '@/ui';
+import { ErrorText, SegmentedControl, Select, Subsection, TextField, type ShowToast } from '@/ui';
 import { Icon } from '@/components/icon';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { RoleModelSelect } from './RoleModelSelect';
 import { Autocomplete, ListBox, ListBoxItem } from '@/ui/ListBox';
+import { Button } from '@/components/ui/button';
 
 /**
  * The instance's rules of a kind: one for all workspaces, below it single workspaces treated
@@ -127,7 +119,8 @@ export function WorkspaceRules({
           />
         ) : (
           <div>
-            <Button size="sm" variant="ghost" icon="add" onClick={() => setAdding(true)}>
+            <Button variant="ghost" onPress={() => setAdding(true)}>
+              <Icon name="add" data-icon="inline-start" />
               Workspace hinzufügen
             </Button>
           </div>
@@ -157,13 +150,16 @@ function Entry({
         {icon && <Icon name="person" size={16} className="shrink-0 text-fg-subtle" />}
         <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">{name}</span>
         {onReset && (
-          <IconButton
-            icon="close"
-            label={`${name} wieder wie alle Workspaces`}
-            size="compact"
-            disabled={disabled}
-            onClick={onReset}
-          />
+          <Button
+            aria-label={`${name} wieder wie alle Workspaces`}
+            size="icon-sm"
+            isDisabled={disabled}
+            onPress={onReset}
+            variant="ghost"
+            title={`${name} wieder wie alle Workspaces`}
+          >
+            <Icon name="close" />
+          </Button>
         )}
       </div>
       {children}
@@ -432,7 +428,7 @@ function PickWorkspace({
             }}
             className="min-w-0 flex-1"
           />
-          <Button size="field" variant="ghost" className="mt-[22px]" onClick={onCancel}>
+          <Button size="lg" variant="ghost" onPress={onCancel} className="mt-[22px]">
             Abbrechen
           </Button>
         </div>

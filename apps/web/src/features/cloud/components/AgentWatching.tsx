@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import type { CloudAgentDetail, CloudAgentWatching } from '@slider/shared';
 import { useAutoCloudAgent, useCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { Button } from '@/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { AgentAvatar } from './AgentAvatar';
+import { Button } from '@/components/ui/button';
 
 function Line({ icon, children }: { icon: IconName; children: string }) {
   return (
@@ -85,9 +85,9 @@ export function AgentWatching({ agent }: { agent: CloudAgentDetail }) {
               <span className="min-w-0 truncate">{wait.text}</span>
               {wait.start && each.seen.length > 0 && (
                 <Button
-                  variant="secondary"
+                  variant="outline"
                   size="xs"
-                  onClick={() =>
+                  onPress={() =>
                     auto.mutate(
                       { startNow: true },
                       { onError: (error) => ui.notify(error.message, 'danger') },
@@ -117,7 +117,7 @@ export function AgentChoices({
   return (
     <div role="group" aria-label="Antworten" className="mt-2 flex flex-wrap gap-2">
       {choices.map((choice) => (
-        <Button key={choice} variant="secondary" size="sm" onClick={() => onPick(choice)}>
+        <Button key={choice} variant="outline" onPress={() => onPick(choice)}>
           {choice}
         </Button>
       ))}

@@ -2,9 +2,10 @@ import type { Editor } from '@tiptap/core';
 import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import { NodeSelection, Selection, type Transaction } from '@tiptap/pm/state';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { IconButton } from '@/ui/IconButton';
 import { isOverInkNode } from '../lib/ink-edit';
 import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /*
  * The grip beside a block while one writes („Schreiben“), as Notion's ⋮⋮: it stands left of the
@@ -456,16 +457,17 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
   return (
     <>
       {grip && (
-        <IconButton
-          icon="dragIndicator"
-          iconSize={18}
-          size="xs"
-          className="page-grip"
-          label="Block verschieben"
+        <Button
+          size="icon-xs"
+          aria-label="Block verschieben"
           title="Ziehen zum Verschieben, klicken zum Auswählen"
           style={{ top: grip.top - 12, left: grip.left - GRIP - GRIP_GAP }}
           onPointerDown={onPointerDown}
-        />
+          variant="ghost"
+          className="page-grip"
+        >
+          <Icon name="dragIndicator" />
+        </Button>
       )}
       {drop && (
         <div

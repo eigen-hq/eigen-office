@@ -23,7 +23,7 @@ import {
   VIEW_TITLE_CLASS,
   ViewSearch,
 } from '@/features/workspaces';
-import { Button, ContextMenu, GlassPanel, IconButton, MenuItem, SegmentedControl } from '@/ui';
+import { ContextMenu, GlassPanel, MenuItem, SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -36,6 +36,7 @@ import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailInbox } from './MailInbox';
 import { overlayOpen } from '@/lib/overlays';
+import { Button } from '@/components/ui/button';
 
 /**
  * Before the switch's snapshot: the list at its top (Cloud's page, or Sender's list scrolling in
@@ -346,13 +347,12 @@ export function UnreadFilter({ view }: { view: MailViewState }) {
     // Free on the page as „Postfächer“ beside it; on, it stands out as a picked choice.
     <Button
       variant="ghost"
-      size="sm"
-      icon="markEmailUnread"
       aria-pressed={view.unread}
       title={view.unread ? 'Nur Ungelesene – alle zeigen' : 'Nur Ungelesene zeigen'}
+      onPress={() => view.setUnread(!view.unread)}
       className="aria-pressed:bg-selected aria-pressed:text-fg"
-      onClick={() => view.setUnread(!view.unread)}
     >
+      <Icon name="markEmailUnread" data-icon="inline-start" />
       <span className={cn(narrow && 'sr-only')}>Ungelesen</span>
     </Button>
   );
@@ -390,16 +390,17 @@ export function FetchMailButton({ view }: { view: MailViewState }) {
   const fetching = useFetchMailboxes(view);
   if (!fetching.can) return null;
   return (
-    <IconButton
-      icon="sync"
-      label="Aktualisieren"
+    <Button
+      aria-label="Aktualisieren"
       title="Aktualisieren – Postfächer jetzt abrufen"
       variant="ghost"
-      size="sm"
+      size="icon"
       aria-busy={fetching.busy}
+      onPress={fetching.fetch}
       className={cn('shrink-0')}
-      onClick={fetching.fetch}
-    />
+    >
+      <Icon name="sync" />
+    </Button>
   );
 }
 

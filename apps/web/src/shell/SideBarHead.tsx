@@ -9,10 +9,12 @@ import {
   WorkspaceMenu,
 } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
-import { IconButton, PopoverScope, Tooltip, usePopover } from '@/ui';
+import { PopoverScope, Tooltip, usePopover } from '@/ui';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
@@ -24,7 +26,11 @@ import { SideBarFoldButton, useSideBarFolded } from './SideBar';
  */
 
 /** A folded foot's row: as the bar's folded rows – 36px, its column's width, no ground. */
-const FOOT_ICON = { variant: 'subtle', size: 'lg', iconSize: 18 } as const;
+const FOOT_ICON = {
+  variant: 'ghost',
+  size: 'icon-lg',
+  className: 'text-muted-foreground',
+} as const;
 
 /**
  * Where the side bar is a panel over the page and the header stays (`CloudLayout`): a phone or a
@@ -101,15 +107,15 @@ export function SideBarFoot({
   useEffect(close, [pathname, close]);
   if (!workspace) return null;
   const more = (
-    <IconButton
-      icon={open ? 'expandMore' : 'expandLess'}
-      label={open ? 'Weniger zeigen' : 'Mehr zeigen'}
-      title={false}
-      variant="subtle"
-      size="lg"
+    <Button
+      aria-label={open ? 'Weniger zeigen' : 'Mehr zeigen'}
+      variant="ghost"
+      size="icon-lg"
       {...triggerProps}
-      className={cn(!folded && 'w-auto min-w-0 flex-1')}
-    />
+      className={cn('text-muted-foreground', !folded && 'w-auto min-w-0 flex-1')}
+    >
+      <Icon name={open ? 'expandMore' : 'expandLess'} />
+    </Button>
   );
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-4">
@@ -141,28 +147,28 @@ export function SideBarFoot({
                 className="absolute bottom-full left-0 z-(--z-popover) mb-0.5 flex w-9 origin-bottom flex-col items-center gap-0.5 rounded-control backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
               >
                 <Tooltip label="Suchen" align="start">
-                  <IconButton
-                    icon="search"
-                    label="Suchen"
-                    title={false}
+                  <Button
+                    aria-label="Suchen"
                     {...FOOT_ICON}
-                    onClick={() => {
+                    onPress={() => {
                       close();
                       onSearch();
                     }}
-                  />
+                  >
+                    <Icon name="search" />
+                  </Button>
                 </Tooltip>
                 <Tooltip label="Kalender öffnen" align="start">
-                  <IconButton
-                    icon="event"
-                    label="Kalender öffnen"
-                    title={false}
+                  <Button
+                    aria-label="Kalender öffnen"
                     {...FOOT_ICON}
-                    onClick={() => {
+                    onPress={() => {
                       close();
                       void navigate(routes.cloudCalendar(workspace.id));
                     }}
-                  />
+                  >
+                    <Icon name="event" />
+                  </Button>
                 </Tooltip>
                 {children}
                 <AccountMenu row="folded" />

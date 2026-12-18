@@ -35,13 +35,10 @@ import { isApplePlatform } from '@/lib/platform';
 import {
   AutosizeTextarea,
   Avatar,
-  Button,
   ContextMenu,
   DatePicker,
   Divider,
-  FileTrigger,
   FloatingPanel,
-  IconButton,
   Menu,
   Spinner,
   TimeField,
@@ -59,6 +56,8 @@ import { AutocompleteEditor } from '@/ui/AutocompleteEditor';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichField } from './LazyRichField';
 import type { RichFieldHandle } from './RichField';
+import { Button } from '@/components/ui/button';
+import { FileTrigger } from '@/components/ui/file-trigger';
 const SUGGESTIONS = 8;
 
 /**
@@ -670,23 +669,25 @@ export function Composer({
             className="w-20"
           />
           <Button
-            size="sm"
-            disabled={!pickedLate || !canSend}
+            isDisabled={!pickedLate || !canSend}
             title={pickedAt && !pickedLate ? 'Dieser Zeitpunkt ist schon vorbei.' : undefined}
-            onClick={() => pickedAt && later(pickedAt)}
+            onPress={() => pickedAt && later(pickedAt)}
           >
             Planen
           </Button>
-          <IconButton
-            icon="close"
-            label="Nicht planen"
-            size="xs"
-            variant="subtle"
-            onClick={() => {
+          <Button
+            aria-label="Nicht planen"
+            size="icon-xs"
+            variant="ghost"
+            onPress={() => {
               setPicking(null);
               focusField();
             }}
-          />
+            title="Nicht planen"
+            className="text-muted-foreground"
+          >
+            <Icon name="close" />
+          </Button>
         </div>
       )}
       <form
@@ -939,48 +940,57 @@ export function Composer({
               />
             )}
             {/* A flex box: its button's own height, no line's under it (the field stays 36). */}
-            <Menu label="Mehr" actions={tools} triggerSize="compact" className="flex" />
+            <Menu label="Mehr" actions={tools} triggerSize="icon-sm" className="flex" />
           </>
         )}
         {attach && !voice && !crowded && <AttachButton files={attach} />}
         {attach?.enabled && canFilm && !voice && !crowded && (
-          <IconButton
-            icon="videocam"
-            label={filming ? 'Aufnahme schließen' : 'Video aufnehmen'}
+          <Button
+            aria-label={filming ? 'Aufnahme schließen' : 'Video aufnehmen'}
             title={
               filming ? 'Aufnahme schließen' : 'Video aufnehmen – Bildschirm, Kamera oder beides'
             }
             aria-pressed={filming}
-            size="compact"
+            size="icon-sm"
             onPointerDown={(event) => event.preventDefault()}
-            onClick={() => setFilming((now) => !now)}
-          />
+            onPress={() => setFilming((now) => !now)}
+            variant="ghost"
+          >
+            <Icon name="videocam" />
+          </Button>
         )}
         {attach?.enabled && canFilm && !filming && !crowded && (
-          <IconButton
-            icon="mic"
-            label={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
-            size="compact"
-            active={voice}
+          <Button
+            aria-label={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
+            size="icon-sm"
             onPointerDown={(event) => event.preventDefault()}
-            onClick={() => {
+            onPress={() => {
               if (voice) {
                 closeVoice();
                 focusField();
               } else setVoice(true);
             }}
-          />
+            variant="ghost"
+            title={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
+            aria-pressed={voice}
+            className="aria-pressed:bg-muted aria-pressed:text-foreground"
+          >
+            <Icon name="mic" />
+          </Button>
         )}
         {onFiles && !voice && (
           // Crowded: its button is in „Mehr“, which opens it through `pickerRef`.
           <FileTrigger ref={pickerRef} multiple onFiles={onFiles}>
             {!crowded && (
-              <IconButton
-                icon="attachFile"
-                label="Datei anhängen"
-                size="compact"
+              <Button
+                aria-label="Datei anhängen"
+                size="icon-sm"
                 onPointerDown={(event) => event.preventDefault()}
-              />
+                variant="ghost"
+                title="Datei anhängen"
+              >
+                <Icon name="attachFile" />
+              </Button>
             )}
           </FileTrigger>
         )}
@@ -992,54 +1002,75 @@ export function Composer({
               <Spinner size={16} label="Die KI schreibt" />
             </span>
           ) : (
-            <IconButton
-              icon="autoAwesome"
-              label={body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'}
-              size="compact"
+            <Button
+              aria-label={
+                body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
+              }
+              size="icon-sm"
               onPointerDown={(event) => event.preventDefault()}
-              onClick={() => void write()}
-            />
+              onPress={() => void write()}
+              variant="ghost"
+              title={body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'}
+            >
+              <Icon name="autoAwesome" />
+            </Button>
           ))}
         {rich && !voice && !crowded && (
-          <IconButton
-            icon="textFormat"
-            label="Formatieren"
-            size="compact"
+          <Button
+            aria-label="Formatieren"
+            size="icon-sm"
             aria-pressed={formatting}
-            className={cn(formatting && 'bg-selected text-fg')}
             onPointerDown={(event) => event.preventDefault()}
-            onClick={() => {
+            onPress={() => {
               setFormatting((on) => !on);
               focusField();
             }}
-          />
+            variant="ghost"
+            title="Formatieren"
+            className={cn(formatting && 'bg-selected text-fg')}
+          >
+            <Icon name="textFormat" />
+          </Button>
         )}
         {/* Only where someone can be named (a mail's reply has no one). */}
         {(agents.length > 0 || people.length > 0) && !voice && !crowded && (
-          <IconButton
-            icon="at"
-            label="Jemanden erwähnen"
-            size="compact"
+          <Button
+            aria-label="Jemanden erwähnen"
+            size="icon-sm"
             onPointerDown={(event) => event.preventDefault()}
-            onClick={atSign}
-          />
+            onPress={atSign}
+            variant="ghost"
+            title="Jemanden erwähnen"
+          >
+            <Icon name="at" />
+          </Button>
         )}
         {working && onStop && (
-          <IconButton icon="stop" label="Stoppen" size="compact" onClick={onStop} />
+          <Button
+            aria-label="Stoppen"
+            size="icon-sm"
+            onPress={onStop}
+            variant="ghost"
+            title="Stoppen"
+          >
+            <Icon name="stop" />
+          </Button>
         )}
         {onAsk && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
-          <IconButton
-            icon="autoAwesome"
-            label={askLabel ?? 'Senden und die KI fragen'}
+          <Button
+            aria-label={askLabel ?? 'Senden und die KI fragen'}
             title={`${askLabel ?? 'Senden und die KI fragen'} (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
-            size="compact"
-            disabled={!canSend}
+            size="icon-sm"
+            isDisabled={!canSend}
             onPointerDown={(event) => event.preventDefault()}
-            onClick={() => {
+            onPress={() => {
               deliver(onAsk);
               focusField();
             }}
-          />
+            variant="ghost"
+          >
+            <Icon name="autoAwesome" />
+          </Button>
         )}
         {/* While the memo records, its bar has its own. */}
         {!(voice && memoRunning) && (
@@ -1051,20 +1082,22 @@ export function Composer({
                 ? laterMenu.props
                 : { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
           >
-            <IconButton
+            <Button
               type="submit"
-              icon="arrowUpward"
-              label="Senden"
+              aria-label="Senden"
               title={
                 (sendKey === 'mod-enter'
                   ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
                   : 'Senden (Enter)') +
                 (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
               }
-              size="compact"
-              iconTone={canSend ? 'success' : undefined}
-              disabled={!canSend}
-            />
+              size="icon-sm"
+              isDisabled={!canSend}
+              variant="ghost"
+              className={cn(canSend && 'text-success')}
+            >
+              <Icon name="arrowUpward" />
+            </Button>
           </span>
         )}
         {laterMenu.at && (

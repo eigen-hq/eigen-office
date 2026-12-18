@@ -22,7 +22,7 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/features/sender';
-import { Avatar, Button, ConfirmDialog, IconButton, Menu, TextField, TextLink } from '@/ui';
+import { Avatar, ConfirmDialog, Menu, TextField } from '@/ui';
 import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -41,6 +41,8 @@ import {
   startingTooEarly,
   type BarBox,
 } from './timeline';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /** One day's width, one line's height (px). */
 const DAY = 28;
@@ -394,7 +396,7 @@ export function TodoTimeline({
       endLift();
     },
     onPointerCancel: cancel,
-    onClick: () => {
+    onPress: () => {
       if (!lifted.current) onToggle(todo.id);
       lifted.current = false;
     },
@@ -607,7 +609,7 @@ export function TodoTimeline({
               <Button
                 variant="ghost"
                 size="xs"
-                onClick={() =>
+                onPress={() =>
                   scroller.current?.scrollTo({
                     left: Math.max(0, todayX - 3 * DAY),
                   })
@@ -743,11 +745,7 @@ export function TodoTimeline({
                         variant="ghost"
                         aria-label={`${milestone.name}: ${dayLabel.format(at(span[1]))}`}
                         title={`${milestone.name} | ${dayLabel.format(at(span[1]))}${milestone.canEdit ? ' – ziehen, um es zu verschieben' : ''}`}
-                        disabled={!milestone.canEdit}
-                        className={cn(
-                          'absolute top-1/2 h-auto -translate-y-1/2 gap-2 rounded-none border-0 p-0 font-normal bg-transparent! active:not-aria-[haspopup]:translate-y-[-50%] disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100',
-                          milestone.canEdit && 'cursor-ew-resize touch-none',
-                        )}
+                        isDisabled={!milestone.canEdit}
                         style={{ left: xOf(span[1]) + DAY / 2 - 7 }}
                         onPointerDown={
                           milestone.canEdit ? grab(milestone.id, 'move', span) : undefined
@@ -761,6 +759,11 @@ export function TodoTimeline({
                           const day = iso(plus(at(span[1]), event.key === 'ArrowLeft' ? -1 : 1));
                           dateMilestone(milestone, day);
                         }}
+                        size="lg"
+                        className={cn(
+                          'absolute top-1/2 h-auto -translate-y-1/2 gap-2 rounded-none border-0 p-0 font-normal bg-transparent! active:not-aria-[haspopup]:translate-y-[-50%] disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100',
+                          milestone.canEdit && 'cursor-ew-resize touch-none',
+                        )}
                       >
                         <span
                           className={cn(
@@ -825,6 +828,8 @@ export function TodoTimeline({
                               ? 'Ziehen, um sie zu verschieben – auch in einen anderen Meilenstein'
                               : undefined
                           }
+                          style={{ width: names }}
+                          size="lg"
                           className={cn(
                             nameCell,
                             ROW_MENU_CLASS,
@@ -833,7 +838,6 @@ export function TodoTimeline({
                             // shows through.
                             !open && lift?.id === todo.id && 'cursor-grabbing',
                           )}
-                          style={{ width: names }}
                         >
                           {/* Picked: over its canvas, so the line scrolled under it never shows through. */}
                           {open && (
@@ -905,6 +909,23 @@ export function TodoTimeline({
                               variant="ghost"
                               aria-label={`${todo.title}: ${dayLabel.format(at(span[0]))} bis ${dayLabel.format(at(span[1]))}`}
                               title={`${todo.title} | ${span[0] === span[1] ? dayLabel.format(at(span[1])) : `${dayLabel.format(at(span[0]))} – ${dayLabel.format(at(span[1]))}`}${waitWords}`}
+                              style={{
+                                left: xOf(span[0]) + 2,
+                                width: (between(at(span[0]), at(span[1])) + 1) * DAY - 4,
+                              }}
+                              onPointerDown={todo.canEdit ? grab(todo.id, 'move', span) : undefined}
+                              onPointerUp={(event) =>
+                                drop(event, own, keep, () => onToggle(todo.id))
+                              }
+                              // Not to be moved: a plain click (to be moved, `drop` tells it).
+                              onPress={todo.canEdit ? undefined : () => onToggle(todo.id)}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Enter' || event.key === ' ') {
+                                  event.preventDefault();
+                                  onToggle(todo.id);
+                                } else nudge(todo, own)(event);
+                              }}
+                              size="lg"
                               className={cn(
                                 'absolute top-1.5 bottom-1.5 h-auto justify-start gap-1.5 overflow-hidden rounded-control border-0 px-2 text-xs font-normal select-none active:not-aria-[haspopup]:translate-y-0',
                                 // Starts before what it waits on is done: red all over. (`!`: its
@@ -926,22 +947,6 @@ export function TodoTimeline({
                                   : 'cursor-pointer',
                                 drag?.key === todo.id && 'shadow-lg',
                               )}
-                              style={{
-                                left: xOf(span[0]) + 2,
-                                width: (between(at(span[0]), at(span[1])) + 1) * DAY - 4,
-                              }}
-                              onPointerDown={todo.canEdit ? grab(todo.id, 'move', span) : undefined}
-                              onPointerUp={(event) =>
-                                drop(event, own, keep, () => onToggle(todo.id))
-                              }
-                              // Not to be moved: a plain click (to be moved, `drop` tells it).
-                              onClick={todo.canEdit ? undefined : () => onToggle(todo.id)}
-                              onKeyDown={(event) => {
-                                if (event.key === 'Enter' || event.key === ' ') {
-                                  event.preventDefault();
-                                  onToggle(todo.id);
-                                } else nudge(todo, own)(event);
-                              }}
                             >
                               {todo.assignee && (
                                 <Avatar author={todo.assignee} size={16} nativeTitle={false} />
@@ -1043,14 +1048,16 @@ function MilestoneLine({
         className="sticky left-0 z-(--z-raised) flex shrink-0 items-center gap-1.5 border-r border-hairline bg-canvas pr-1.5 pl-2"
         style={{ width: names }}
       >
-        <IconButton
-          icon="chevronRight"
-          label={folded ? 'Aufklappen' : 'Zuklappen'}
-          size="xs"
-          iconSize={14}
-          onClick={onFold}
+        <Button
+          aria-label={folded ? 'Aufklappen' : 'Zuklappen'}
+          size="icon-xs"
+          onPress={onFold}
+          variant="ghost"
+          title={folded ? 'Aufklappen' : 'Zuklappen'}
           className={cn('', !folded && 'rotate-90')}
-        />
+        >
+          <Icon name="chevronRight" />
+        </Button>
         {lead}
         <Icon
           name="flag"
@@ -1106,30 +1113,32 @@ function MilestoneLine({
             inputClassName="h-7 px-2"
           />
         ) : (
-          <TextLink
+          <InlineButton
             onDoubleClick={milestone?.canEdit ? startNaming : undefined}
-            onClick={onFold}
+            onPress={onFold}
             title={milestone?.canEdit ? 'Doppelklick: umbenennen' : undefined}
             className="relative min-w-0 flex-1 truncate text-left text-sm font-medium text-fg"
           >
             {milestone?.name ?? 'Ohne Meilenstein'}
-          </TextLink>
+          </InlineButton>
         )}
         <span className="text-xs text-fg-faint tabular-nums">{count}</span>
         {onAdd && !adding && (
-          <IconButton
-            icon="add"
-            label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
-            size="xs"
-            iconSize={16}
-            onClick={startAdding}
+          <Button
+            aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
+            size="icon-xs"
+            onPress={startAdding}
+            variant="ghost"
+            title={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
             className="shrink-0 text-fg-subtle"
-          />
+          >
+            <Icon name="add" />
+          </Button>
         )}
         {milestone?.canEdit && (
           <Menu
             label="Mehr zum Meilenstein"
-            triggerSize="xs"
+            triggerSize="icon-xs"
             triggerClassName="opacity-0 group-hover/milestone:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
             actions={[
               { label: 'Umbenennen', icon: 'driveFileRename', onSelect: startNaming },

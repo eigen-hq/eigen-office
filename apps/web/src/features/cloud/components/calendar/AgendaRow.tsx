@@ -1,9 +1,9 @@
 import { isOpenTodo } from '@slider/shared';
 import { cn } from '@/lib/utils';
-import { TextLink } from '@/ui';
 import { StatusMark } from '../todos/TodoMarks';
 import { clock, iso } from './days';
 import { entryDays, type Entry } from './entries';
+import { InlineButton } from '@/components/ui/link';
 
 /** An entry as a row of a list of days (the agenda, a day beside): when, its mark, what, where. */
 export function AgendaRow({
@@ -28,9 +28,9 @@ export function AgendaRow({
       : 'Ganztägig'
     : `${iso(entry.start) === day ? clock(entry.start) : '00:00'} – ${iso(new Date(entry.end.getTime() - 1)) === day ? clock(entry.end) : '24:00'}`;
   return (
-    <TextLink
+    <InlineButton
       aria-pressed={pressed}
-      onClick={onClick}
+      onPress={onClick}
       className={cn(
         'flex h-9 w-full min-w-0 items-center gap-3 rounded-control px-3 text-left text-sm',
         pressed && 'bg-selected',
@@ -60,6 +60,6 @@ export function AgendaRow({
         <span className="truncate text-fg-subtle">{entry.location}</span>
       )}
       <span className="ml-auto shrink-0 truncate text-xs text-fg-faint">{entry.place}</span>
-    </TextLink>
+    </InlineButton>
   );
 }

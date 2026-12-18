@@ -35,13 +35,14 @@ import {
   plainEventCalendar,
   type Named,
 } from '@/features/cloud';
-import { Badge, Button, ButtonLink, GlassPanel, IconButton } from '@/ui';
+import { Badge, GlassPanel } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useMailAside } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
 import { hostOf } from '../../lib/mail';
 import { MailAvatar } from './MailAvatar';
+import { Button, LinkButton } from '@/components/ui/button';
 
 /** What lies beside opens in a tab of its own: the mail stays where it is (as an agent's desk). */
 const BESIDE = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -95,21 +96,22 @@ export function MailAsideButton({
   const [open, setOpen] = useMailAside();
   const shown = open && !disabled;
   const button = (
-    <IconButton
-      icon={shown ? 'aiPanelOpen' : 'aiPanel'}
-      label="KI zur Mail"
+    <Button
+      aria-label="KI zur Mail"
       title={
         disabled
           ? 'KI zur Mail – öffne dafür eine Mail'
           : 'KI zur Mail – Zusammenfassung, Beteiligte, passende Dateien'
       }
       // In its glass a segment's 28px, the glass 36px as the row's other controls; bare 32px.
-      size={bare ? 'sm' : 'compact'}
-      active={shown}
+      size={bare ? 'icon' : 'icon-sm'}
       aria-expanded={shown}
-      disabled={disabled}
-      onClick={() => setOpen(!open)}
-    />
+      isDisabled={disabled}
+      onPress={() => setOpen(!open)}
+      variant="ghost"
+    >
+      <Icon name={shown ? 'aiPanelOpen' : 'aiPanel'} />
+    </Button>
   );
   if (bare) return button;
   return (
@@ -148,14 +150,17 @@ function DocumentRow({
           <span className="truncate text-xs text-fg-muted">{document.place}</span>
         </span>
         {document.why && (
-          <IconButton
-            icon={open ? 'expandLess' : 'expandMore'}
-            label={open ? 'Begründung ausblenden' : 'Warum passt das?'}
-            size="sm"
+          <Button
+            aria-label={open ? 'Begründung ausblenden' : 'Warum passt das?'}
+            size="icon"
             aria-expanded={open}
-            onClick={() => setOpen(!open)}
+            onPress={() => setOpen(!open)}
+            variant="ghost"
+            title={open ? 'Begründung ausblenden' : 'Warum passt das?'}
             className="relative z-10 shrink-0 aria-expanded:bg-transparent"
-          />
+          >
+            <Icon name={open ? 'expandLess' : 'expandMore'} />
+          </Button>
         )}
       </div>
       {open && <p className="mb-1 ml-12 text-caption text-fg-muted select-text">{document.why}</p>}
@@ -331,13 +336,13 @@ export function MailAside({
   const summaryAfter =
     summarizable || unassessed ? (
       <Button
-        variant="soft"
+        variant="secondary"
         size="xs"
-        className="self-start"
-        onClick={() => {
+        onPress={() => {
           if (summarizable) summarize.mutate(undefined, { onError: fail });
           if (unassessed) assess.mutate(undefined, { onError: fail });
         }}
+        className="self-start"
       >
         {unassessed ? 'Von der KI einschätzen lassen' : 'Zusammenfassen'}
       </Button>
@@ -387,23 +392,21 @@ export function MailAside({
             )}
             <div className="flex flex-wrap gap-2">
               {!context?.todo ? null : kept ? (
-                <ButtonLink
-                  to={routes.cloudTodos(workspaceId)}
+                <LinkButton
+                  href={routes.cloudTodos(workspaceId)}
                   variant="ghost"
                   size="xs"
-                  icon="checklist"
                   className="self-start"
                 >
+                  <Icon name="checklist" data-icon="inline-start" />
                   {`Aufgabe #${kept.number}`}
-                </ButtonLink>
+                </LinkButton>
               ) : (
                 <Button
-                  variant="soft"
+                  variant="secondary"
                   size="xs"
-                  icon="add"
-                  className="self-start"
-                  disabled={!todos || makeTodo.isPending}
-                  onClick={() =>
+                  isDisabled={!todos || makeTodo.isPending}
+                  onPress={() =>
                     makeTodo.mutate(
                       {
                         title: context!.todo!.slice(0, MAX_TODO_TITLE),
@@ -421,27 +424,29 @@ export function MailAside({
                       { onError: fail },
                     )
                   }
+                  className="self-start"
                 >
+                  <Icon name="add" data-icon="inline-start" />
                   Als Aufgabe anlegen
                 </Button>
               )}
               {!event ? null : event.eventId ? (
-                <ButtonLink
-                  to={`${routes.cloudCalendar(workspaceId, eventDay(event))}&${CLOUD_EVENT_PARAM}=${encodeURIComponent(event.eventId)}`}
+                <LinkButton
+                  href={`${routes.cloudCalendar(workspaceId, eventDay(event))}&${CLOUD_EVENT_PARAM}=${encodeURIComponent(event.eventId)}`}
                   variant="ghost"
                   size="xs"
-                  icon="event"
                 >
+                  <Icon name="event" data-icon="inline-start" />
                   Im Kalender
-                </ButtonLink>
+                </LinkButton>
               ) : (
                 <Button
-                  variant="soft"
+                  variant="secondary"
                   size="xs"
-                  icon="add"
-                  disabled={!calendarId || event.eventId === '' || addEvent.isPending}
-                  onClick={() => addEvent.mutate(calendarId, { onError: fail })}
+                  isDisabled={!calendarId || event.eventId === '' || addEvent.isPending}
+                  onPress={() => addEvent.mutate(calendarId, { onError: fail })}
                 >
+                  <Icon name="add" data-icon="inline-start" />
                   {event.eventId === '' ? 'Termin angelegt' : 'Termin anlegen'}
                 </Button>
               )}
@@ -474,7 +479,7 @@ export function MailAside({
             {bullets.length === 0 && summarize.isError && (
               <p className="flex items-center gap-2 text-caption text-fg-muted">
                 <span className="min-w-0 flex-1">{summarize.error.message}</span>
-                <Button variant="ghost" size="xs" onClick={() => summarize.mutate()}>
+                <Button variant="ghost" size="xs" onPress={() => summarize.mutate()}>
                   Erneut versuchen
                 </Button>
               </p>
@@ -558,9 +563,9 @@ export function MailAside({
                       <Badge tone="success">Abgelegt</Badge>
                     ) : (
                       <Button
-                        variant="soft"
+                        variant="secondary"
                         size="xs"
-                        onClick={() =>
+                        onPress={() =>
                           file.mutate(
                             {
                               attachmentId: one.attachmentId,

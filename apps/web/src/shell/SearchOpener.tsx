@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router';
 import { isSearchKey } from '@/lib/keyboard';
 import { searchKeyLabel } from '@/lib/platform';
 import { routes } from '@/lib/routes';
-import { Button, IconButton, Kbd } from '@/ui';
+import { Kbd } from '@/ui';
 import { cn } from '@/lib/utils';
 import { overlayOpen } from '@/lib/overlays';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 export const SEARCH_LABEL = 'Dateien, Bereiche, Chats, Personen und Mails suchen';
 
@@ -27,27 +29,29 @@ export function SearchOpener({
 }) {
   if (!inBar)
     return (
-      <IconButton
-        icon="search"
-        label={SEARCH_LABEL}
+      <Button
+        aria-label={SEARCH_LABEL}
         title={`Suchen (${searchKeyLabel('main')})`}
-        variant="glass"
-        size="lg"
-        onClick={onOpen}
-      />
+        variant="outline"
+        size="icon-lg"
+        onPress={onOpen}
+      >
+        <Icon name="search" />
+      </Button>
     );
   return (
     <Button
       variant="ghost"
       aria-label={SEARCH_LABEL}
       aria-pressed={active}
-      onClick={onOpen}
-      trailingIcon="search"
-      iconSize={20}
+      onPress={onOpen}
+      // At the row's end, the shortcut before the magnifier – no word (the user, 2026-12-16).
+      size="lg"
       // At the row's end, the shortcut before the magnifier – no word (the user, 2026-12-16).
       className={cn('ml-auto gap-2 px-2 text-fg-subtle', active && 'text-fg')}
     >
       <Kbd>{searchKeyLabel('main')}</Kbd>
+      <Icon name="search" data-icon="inline-end" />
     </Button>
   );
 }

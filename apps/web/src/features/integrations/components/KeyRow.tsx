@@ -2,23 +2,16 @@ import { Fragment, useState } from 'react';
 import { SERVER_PROVIDER, defaultQuickModel, type IntegrationKey } from '@slider/shared';
 import { useIntegrationModels, useRemoveIntegrationKey, useUpdateIntegrationKey } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import {
-  Badge,
-  Button,
-  ConfirmDialog,
-  ErrorText,
-  IconButton,
-  Notice,
-  Select,
-  Spinner,
-  type ShowToast,
-} from '@/ui';
+import { Badge, ConfirmDialog, ErrorText, Notice, Select, type ShowToast } from '@/ui';
 import { serviceName } from '../lib/providers';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { AppModels } from './AppModels';
 import { ModelLine } from './ModelLine';
 import { ProviderLogo } from './ProviderLogo';
 import { RoleModelSelect } from './RoleModelSelect';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * One stored key: its service, model and state – set active (or no longer use it), another
@@ -60,19 +53,21 @@ export function KeyRow({
       <Button
         size="xs"
         variant="ghost"
-        loading={pending('active')}
-        onClick={() => update.mutate({ keyId: key.id, active: false })}
+        isPending={pending('active')}
+        onPress={() => update.mutate({ keyId: key.id, active: false })}
       >
+        {pending('active') && <Spinner data-icon="inline-start" />}
         Nicht mehr nutzen
       </Button>
     )
   ) : (
     <Button
       size="xs"
-      variant="soft"
-      loading={pending('active')}
-      onClick={() => update.mutate({ keyId: key.id, active: true })}
+      variant="secondary"
+      isPending={pending('active')}
+      onPress={() => update.mutate({ keyId: key.id, active: true })}
     >
+      {pending('active') && <Spinner data-icon="inline-start" />}
       Aktiv setzen
     </Button>
   );
@@ -102,12 +97,15 @@ export function KeyRow({
         <span className="ml-auto flex items-center gap-1">
           {/* Without a model there is no second line to hold it. */}
           {(!hasModel || isAi) && toggle}
-          <IconButton
-            icon="delete"
-            label="Key entfernen"
-            size="sm"
-            onClick={() => setRemoving(true)}
-          />
+          <Button
+            aria-label="Key entfernen"
+            size="icon"
+            onPress={() => setRemoving(true)}
+            variant="ghost"
+            title="Key entfernen"
+          >
+            <Icon name="delete" />
+          </Button>
         </span>
       </div>
       <ModelsBox>
@@ -127,7 +125,7 @@ export function KeyRow({
               onChange={(model) => update.mutate({ keyId: key.id, model })}
             />
             {models.isFetching && !models.data && (
-              <Spinner size="sm" label="Modelle werden geladen" />
+              <Spinner aria-label="Modelle werden geladen" className="size-3.5" />
             )}
           </ModelLine>
         )}
@@ -174,9 +172,9 @@ export function KeyRow({
           <div className="mt-2">
             <Button
               size="xs"
-              variant="soft"
-              loading={pending('recheck')}
-              onClick={() =>
+              variant="secondary"
+              isPending={pending('recheck')}
+              onPress={() =>
                 update.mutate(
                   { keyId: key.id, recheck: true },
                   {
@@ -188,6 +186,7 @@ export function KeyRow({
                 )
               }
             >
+              {pending('recheck') && <Spinner data-icon="inline-start" />}
               Erneut prüfen
             </Button>
           </div>

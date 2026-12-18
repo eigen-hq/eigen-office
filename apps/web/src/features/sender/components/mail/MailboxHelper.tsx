@@ -3,9 +3,9 @@ import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { mailKeys, useCloudAgent, useOrderCloudAgent } from '@/lib/api';
 import { AgentAvatar, AgentChat, AgentComposer, LoadFailed } from '@/features/cloud';
-import { ButtonLink, IconButton } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useSender } from '../../hooks/useSender';
+import { Button, LinkButton } from '@/components/ui/button';
 
 /** The order the helping agent starts with – the person's words, in the chat as theirs. */
 const helpOrder = (said: string) =>
@@ -110,10 +110,18 @@ function Helper({ agentId, onClose }: { agentId: string; onClose: () => void }) 
           </p>
           <p className="truncate text-xs text-fg-muted">Passwort nur ins Formular</p>
         </div>
-        <ButtonLink to={ui.agentPath(agentId)} variant="ghost" size="sm" className="max-sm:hidden">
+        <LinkButton href={ui.agentPath(agentId)} variant="ghost" className="max-sm:hidden">
           Als Agent öffnen
-        </ButtonLink>
-        <IconButton icon="close" label="Schließen" size="sm" onClick={onClose} />
+        </LinkButton>
+        <Button
+          aria-label="Schließen"
+          size="icon"
+          onPress={onClose}
+          variant="ghost"
+          title="Schließen"
+        >
+          <Icon name="close" />
+        </Button>
       </div>
       <div className="flex h-[440px] min-h-0 flex-col">
         {found.isPending ? (

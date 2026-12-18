@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { CenteredMessage } from '@/shell/CenteredMessage';
-import { Button } from '@/ui';
 import { isModuleLoadError, reloadForNewBuild } from './chunk-reload';
+import { Button } from '@/components/ui/button';
 
 export function RouteError() {
   const error = useRouteError();
@@ -19,7 +19,9 @@ export function RouteError() {
 
   return (
     <CenteredMessage title="Das hat nicht geklappt" message={message}>
-      <Button onClick={() => window.location.reload()}>Neu laden</Button>
+      <Button onPress={() => window.location.reload()} size="lg">
+        Neu laden
+      </Button>
     </CenteredMessage>
   );
 }

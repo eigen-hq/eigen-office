@@ -1,9 +1,10 @@
 import type { CloudEvent } from '@slider/shared';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
-import { Avatar, TextLink } from '@/ui';
+import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
+import { InlineButton } from '@/components/ui/link';
 
 /** What an event says after the person's name; `name` is the file or folder, set in bold. */
 function sentence(event: CloudEvent): { before: string; after: string } {
@@ -115,18 +116,17 @@ export function ActivityFeed({
                   <span className="font-medium text-fg">{you ? 'Du' : event.actor.name}</span>{' '}
                   {you ? before.replace(/^hat /, 'hast ') : before}
                   {opens ? (
-                    <TextLink
-                      weight="medium"
-                      className="text-fg"
-                      onClick={() =>
+                    <InlineButton
+                      onPress={() =>
                         event.nodeId &&
                         (event.nodeKind === 'folder'
                           ? ui.open({ id: event.nodeId, kind: 'folder' } as never)
                           : ui.openFile(event.nodeId))
                       }
+                      className="font-medium text-fg"
                     >
                       {shown(event.name)}
-                    </TextLink>
+                    </InlineButton>
                   ) : (
                     <span className="font-medium text-fg">{shown(event.name)}</span>
                   )}

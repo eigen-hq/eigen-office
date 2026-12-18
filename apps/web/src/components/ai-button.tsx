@@ -1,12 +1,19 @@
 import { aiInSentence, aiNameOf } from '@slider/shared';
 import { useId } from 'react';
-import { AI_ICON } from './ai-icon';
+import { AI_ICON, Icon } from '@/components/icon';
+import { Button, type ButtonProps } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { IconButton, type IconButtonProps } from './IconButton';
 
-export interface AiButtonProps extends Omit<IconButtonProps, 'icon' | 'label'> {
+export interface AiButtonProps extends Omit<
+  ButtonProps,
+  'children' | 'variant' | 'size' | 'title'
+> {
   /** The workspace's name for its AI (`aiName`); unset: „KI“. */
   name?: string | undefined;
+  /** `icon` (32px) beside a document's pill buttons; 40px otherwise. */
+  size?: 'icon' | 'icon-xl' | undefined;
+  /** Its tooltip, when it should say more than „KI fragen“; `false` for none. */
+  title?: string | false | undefined;
   /** A call goes on in its side panel while it is closed: the button shows that instead of ✨. */
   calling?: boolean;
   /** Something of one's own is at work (an agent, an ask): a light runs round it (`ai-rim`). */
@@ -18,10 +25,12 @@ export interface AiButtonProps extends Omit<IconButtonProps, 'icon' | 'label'> {
 /** The button that reaches the AI – the same look and words wherever it stands. */
 export function AiButton({
   name,
+  size = 'icon-xl',
   calling = false,
   working = false,
   waiting = false,
   title,
+  className,
   'aria-describedby': describedBy,
   ...props
 }: AiButtonProps) {
@@ -32,19 +41,24 @@ export function AiButton({
   // Always in its frame: the button stays the same node (and keeps the focus) as these come and go.
   return (
     <span className="relative flex shrink-0 rounded-control">
-      <IconButton
-        icon={calling ? 'call' : AI_ICON}
-        iconTone={calling ? 'success' : undefined}
-        label={aiNameOf(name)}
+      <Button
+        variant="ghost"
+        size={size}
+        aria-label={aiNameOf(name)}
         // In a call, its tooltip says so – over a place's own words, not over none (`false`).
         title={
           calling && title !== false
             ? 'Im Anruf – zeigt ihn in der Seitenleiste'
-            : (title ?? `${aiInSentence(name, true)} fragen`)
+            : title === false
+              ? undefined
+              : (title ?? `${aiInSentence(name, true)} fragen`)
         }
         aria-describedby={[describedBy, state && stateId].filter(Boolean).join(' ') || undefined}
+        className={cn(calling && 'text-success', className)}
         {...props}
-      />
+      >
+        <Icon name={calling ? 'call' : AI_ICON} />
+      </Button>
       {working && (
         <span
           aria-hidden
@@ -57,7 +71,7 @@ export function AiButton({
           className={cn(
             'pointer-events-none absolute size-2 rounded-full bg-logo',
             // As far out from the stars at every size: by the button's padding.
-            props.size === 'sm' ? 'top-1 right-1' : 'top-1.5 right-1.5',
+            size === 'icon' ? 'top-1 right-1' : 'top-1.5 right-1.5',
           )}
         />
       )}

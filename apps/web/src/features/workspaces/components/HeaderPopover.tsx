@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
-import { Button, PopoverPanel, usePopover } from '@/ui';
+import { PopoverPanel, usePopover } from '@/ui';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 /** Undoes the button's own size and centring: the trigger's content sets them. */
 const TRIGGER_RESET =
@@ -62,7 +63,6 @@ export function HeaderPopover({
       {before}
       <Button
         variant="ghost"
-        size="sm"
         id={triggerId}
         aria-label={label}
         {...triggerProps}

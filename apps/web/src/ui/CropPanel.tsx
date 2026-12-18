@@ -19,12 +19,11 @@ import {
   type Crop,
 } from '@/lib/image-crop';
 import { GUIDE_COLORS } from '@/lib/palette';
-import { Button } from './Button';
 import { Slider } from './Slider';
 import { Icon } from '@/components/icon';
-import { IconButton } from './IconButton';
 import { PopoverScope } from './Popover';
 import { SidePanel, SidePanelHeader } from './SidePanel';
+import { Button } from '@/components/ui/button';
 
 /** The picture as `crop` shows it, filling its (clipping) frame – the stage's and every preview's. */
 function CropView({ image, crop }: { image: HTMLImageElement; crop: Crop }) {
@@ -175,7 +174,15 @@ export function CropPanel({
             <h2 id={titleId} className="min-w-0 flex-1 truncate text-base font-semibold text-fg">
               {title}
             </h2>
-            <IconButton icon="close" label="Schließen (Esc)" size="sm" onClick={close} />
+            <Button
+              aria-label="Schließen (Esc)"
+              size="icon"
+              onPress={close}
+              variant="ghost"
+              title="Schließen (Esc)"
+            >
+              <Icon name="close" />
+            </Button>
           </div>
           <p className="text-xs leading-4 text-fg-subtle">
             Bild ziehen, mit dem Mausrad oder dem Regler zoomen.
@@ -225,11 +232,10 @@ export function CropPanel({
               />
             </div>
             <Button
-              variant="secondary"
-              size="sm"
-              disabled={filled}
+              variant="outline"
+              isDisabled={filled}
               title="Füllt den Rahmen, mittig"
-              onClick={() => setCrop(filling)}
+              onPress={() => setCrop(filling)}
             >
               Füllen
             </Button>
@@ -241,16 +247,17 @@ export function CropPanel({
             </div>
           </section>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={close}>
+            <Button variant="ghost" onPress={close} size="lg">
               Abbrechen
             </Button>
             <Button
-              icon="check"
-              onClick={() => {
+              onPress={() => {
                 returnFocusTo.current?.focus();
                 onApply(crop);
               }}
+              size="lg"
             >
+              <Icon name="check" data-icon="inline-start" />
               Übernehmen
             </Button>
           </div>

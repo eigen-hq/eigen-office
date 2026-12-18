@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 import { useIsNarrow } from '@/hooks/use-media-query';
-import { IconButton } from './IconButton';
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -24,6 +23,8 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 export interface DialogProps {
   open: boolean;
@@ -177,13 +178,16 @@ export function Dialog({
             <DialogTitle>{title}</DialogTitle>
             {description && <DialogDescription id={descriptionId}>{description}</DialogDescription>}
           </div>
-          <IconButton
-            icon="close"
-            label="Schließen"
-            size="sm"
-            onClick={onClose}
+          <Button
+            aria-label="Schließen"
+            size="icon"
+            onPress={onClose}
+            variant="ghost"
+            title="Schließen"
             className="-mt-2 -mr-2"
-          />
+          >
+            <Icon name="close" />
+          </Button>
         </DialogHeader>
         {children}
         {footer && <DialogFooter className="flex-wrap">{footer}</DialogFooter>}

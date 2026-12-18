@@ -1,7 +1,7 @@
 import type { Author } from '@slider/shared';
 import type { ReactNode } from 'react';
 import { ringColor } from '@/lib/accent';
-import { AI_ICON } from './ai-icon';
+import { AI_ICON, Icon } from '@/components/icon';
 import { generatedAvatar } from '@/lib/generated-avatar';
 import { usePersonPicture } from '@/lib/people-pictures';
 import {
@@ -12,7 +12,6 @@ import {
   AvatarImage,
 } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { Tooltip } from './Tooltip';
 
 export type AvatarSize = 16 | 18 | 20 | 24 | 28 | 32 | 36 | 64;

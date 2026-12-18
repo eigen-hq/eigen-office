@@ -3,11 +3,12 @@ import { meetingUrlSchema } from '@slider/shared';
 import { useState } from 'react';
 import { useOpenSenderDirect, useSenderHome } from '@/lib/api';
 import { useCallsOrNull } from '@/features/calls';
-import { Avatar, Button, ListBoxSeparator, TextField } from '@/ui';
+import { Avatar, ListBoxSeparator, TextField } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
+import { Button } from '@/components/ui/button';
 
 /** Where a meeting is held, as one says it: Sender's conversation by name, a link by its host. */
 export function meetingPlace(meeting: EventMeeting, channel: SenderChannel | undefined): string {
@@ -118,22 +119,18 @@ function PlaceMark({ channel }: { channel: SenderChannel }) {
  */
 export function JoinMeeting({
   meeting,
-  size = 'sm',
-  variant = 'primary',
+  size = 'default',
+  variant = 'default',
 }: {
   meeting: EventMeeting;
-  size?: 'xs' | 'sm';
-  variant?: 'primary' | 'soft';
+  size?: 'xs' | 'default';
+  variant?: 'default' | 'secondary';
 }) {
   const calls = useCallsOrNull();
   if (meeting.kind === 'link') {
     return (
-      <Button
-        size={size}
-        variant={variant}
-        icon="videocam"
-        onClick={() => openMeetingLink(meeting.url)}
-      >
+      <Button size={size} variant={variant} onPress={() => openMeetingLink(meeting.url)}>
+        <Icon name="videocam" data-icon="inline-start" />
         Beitreten
       </Button>
     );
@@ -142,7 +139,8 @@ export function JoinMeeting({
   const { snap, client, setExpanded } = calls;
   if (snap.active?.channelId === meeting.channelId) {
     return (
-      <Button size={size} variant="soft" icon="call" onClick={() => setExpanded(true)}>
+      <Button size={size} variant="secondary" onPress={() => setExpanded(true)}>
+        <Icon name="call" data-icon="inline-start" />
         Im Anruf
       </Button>
     );
@@ -151,10 +149,10 @@ export function JoinMeeting({
     <Button
       size={size}
       variant={variant}
-      icon="videocam"
-      disabled={snap.joining !== null}
-      onClick={() => void client.join(meeting.channelId, { video: true })}
+      isDisabled={snap.joining !== null}
+      onPress={() => void client.join(meeting.channelId, { video: true })}
     >
+      <Icon name="videocam" data-icon="inline-start" />
       Beitreten
     </Button>
   );

@@ -2,9 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { useCreateDataRequest } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Button, ErrorText, SegmentedControl, TextField, TextLink } from '@/ui';
+import { ErrorText, SegmentedControl, TextField } from '@/ui';
 import { Icon } from '@/components/icon';
 import { PRODUCT_NAME } from '@slider/shared';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/components/ui/link';
+import { Spinner } from '@/components/ui/spinner';
 
 type Purpose = 'export' | 'delete';
 
@@ -36,7 +39,7 @@ export function Component() {
           title="Schau in dein Postfach"
           message={`Falls ${PRODUCT_NAME} Daten zu ${email.trim()} speichert, ist gerade eine Mail mit einem Link dorthin unterwegs. Der Link gilt ${purpose === 'delete' ? '24 Stunden' : '48 Stunden'}. Keine Mail bekommen? Dann sind zu dieser Adresse keine Daten gespeichert – oder schau im Spam-Ordner nach.`}
         >
-          <TextLink to={routes.login()}>Zur Anmeldung</TextLink>
+          <Link href={routes.login()}>Zur Anmeldung</Link>
         </CenteredCard>
       ) : (
         <CenteredCard
@@ -58,7 +61,8 @@ export function Component() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
-            <Button type="submit" size="lg" loading={create.isPending} disabled={!email.trim()}>
+            <Button type="submit" size="xl" isPending={create.isPending} isDisabled={!email.trim()}>
+              {create.isPending && <Spinner data-icon="inline-start" />}
               Link anfordern
             </Button>
             {create.error && <ErrorText>{create.error.message}</ErrorText>}

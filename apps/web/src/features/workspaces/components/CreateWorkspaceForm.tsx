@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import type { Workspace } from '@slider/shared';
 import { useCreateWorkspace } from '@/lib/api';
-import { Button, TextField } from '@/ui';
+import { TextField } from '@/ui';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 const MAX_NAME = 80;
 
@@ -50,7 +52,8 @@ export function CreateWorkspaceForm({
       />
       <div className="flex justify-end gap-2">
         {secondaryAction}
-        <Button type="submit" size="lg" loading={create.isPending}>
+        <Button type="submit" size="xl" isPending={create.isPending}>
+          {create.isPending && <Spinner data-icon="inline-start" />}
           Workspace erstellen
         </Button>
       </div>

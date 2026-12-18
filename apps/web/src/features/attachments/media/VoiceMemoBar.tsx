@@ -1,12 +1,14 @@
 import { MAX_MEDIA_DURATION_MS } from '@slider/shared';
 import { useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
-import { Button, ErrorText, IconButton, Spinner } from '@/ui';
+import { ErrorText, Spinner } from '@/ui';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/format';
 import { isModKey } from '@/lib/keyboard';
 import { AudioPlayer } from './MediaPlayer';
 import { LiveLevels } from './RecorderPanel';
 import { useRecorder, type Recording } from './useRecorder';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /**
  * A voice memo right in a reply field, like a messenger's: recording starts at once, pause on the
@@ -82,15 +84,17 @@ export function VoiceMemoBar({
 
   const remaining = MAX_MEDIA_DURATION_MS - elapsedMs;
   const discard = (
-    <IconButton
-      icon="delete"
-      label="Sprachmemo löschen"
+    <Button
+      aria-label="Sprachmemo löschen"
       title="Löschen"
-      variant="subtle"
-      size="compact"
-      disabled={disabled}
-      onClick={onDiscard}
-    />
+      variant="ghost"
+      size="icon-sm"
+      isDisabled={disabled}
+      onPress={onDiscard}
+      className="text-muted-foreground"
+    >
+      <Icon name="delete" />
+    </Button>
   );
 
   return (
@@ -109,7 +113,7 @@ export function VoiceMemoBar({
           <ErrorText role="alert" size="xs" className="min-w-0 flex-1">
             {state.message}
           </ErrorText>
-          <Button variant="ghost" size="sm" onClick={reset}>
+          <Button variant="ghost" onPress={reset}>
             Erneut
           </Button>
         </>
@@ -122,14 +126,16 @@ export function VoiceMemoBar({
         />
       ) : recordingNow ? (
         <>
-          <IconButton
-            size="compact"
-            variant="subtle"
-            icon={paused ? 'playArrow' : 'pause'}
-            label={paused ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={paused ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
             title={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'}
-            onClick={paused ? resume : pause}
-          />
+            onPress={paused ? resume : pause}
+            className="text-muted-foreground"
+          >
+            <Icon name={paused ? 'playArrow' : 'pause'} />
+          </Button>
           <span
             aria-hidden
             className={cn('size-2 shrink-0 rounded-full bg-danger', !paused && 'animate-pulse')}
@@ -148,40 +154,45 @@ export function VoiceMemoBar({
             // As the reply field's own: ✨ sends and asks the AI, the arrow only sends.
             <span className="flex shrink-0 items-center gap-0.5">
               {onSendNow.ai && (
-                <IconButton
-                  size="compact"
-                  icon="autoAwesome"
-                  label="Senden und an die KI geben"
+                <Button
+                  size="icon-sm"
+                  aria-label="Senden und an die KI geben"
                   title="Senden und an die KI geben"
-                  disabled={disabled}
-                  onClick={() => {
+                  isDisabled={disabled}
+                  onPress={() => {
                     stop();
                     onSendNow.run(true);
                   }}
-                />
+                  variant="ghost"
+                >
+                  <Icon name="autoAwesome" />
+                </Button>
               )}
-              <IconButton
-                size="compact"
-                icon="arrowUpward"
-                iconTone="success"
-                label="Antwort senden"
+              <Button
+                size="icon-sm"
+                aria-label="Antwort senden"
                 title="Senden"
-                disabled={disabled}
-                onClick={() => {
+                isDisabled={disabled}
+                onPress={() => {
                   stop();
                   onSendNow.run(false);
                 }}
-              />
+                variant="ghost"
+                className="text-success"
+              >
+                <Icon name="arrowUpward" />
+              </Button>
             </span>
           ) : (
-            <IconButton
-              size="compact"
-              variant="danger"
-              icon="stop"
-              label="Aufnahme beenden"
+            <Button
+              size="icon-sm"
+              variant="destructive"
+              aria-label="Aufnahme beenden"
               title="Aufnahme beenden (↵)"
-              onClick={stop}
-            />
+              onPress={stop}
+            >
+              <Icon name="stop" />
+            </Button>
           )}
         </>
       ) : (

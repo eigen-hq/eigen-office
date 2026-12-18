@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Button, TextField } from '@/ui';
+import { TextField } from '@/ui';
 import { parseInviteToken } from '../lib/invites';
+import { Button } from '@/components/ui/button';
 
 /** Paste an invite link or code → the `/join/:token` page with its preview and "Beitreten". */
 export function JoinByCodeForm({ onJoin }: { onJoin: (token: string) => void }) {
@@ -33,7 +34,7 @@ export function JoinByCodeForm({ onJoin }: { onJoin: (token: string) => void }) 
         onChange={(event) => setValue(event.target.value)}
         className="min-w-0 flex-1"
       />
-      <Button type="submit" size="lg" variant="secondary" disabled={value.trim() === ''}>
+      <Button type="submit" size="xl" variant="outline" isDisabled={value.trim() === ''}>
         Beitreten
       </Button>
     </form>

@@ -28,7 +28,6 @@ import {
   GridListItem,
   gridSelectionProps,
   itemControlProps,
-  IconButton,
   ListHeader,
   Menu,
   SELECT_ID,
@@ -63,6 +62,7 @@ import { Fetching } from './Fetching';
 import { FileIcon } from './FileIcon';
 import { FileName } from './FileName';
 import { NodeNameInput } from './NodeNameInput';
+import { Button } from '@/components/ui/button';
 
 /** What the columns beside the name say: in a folder, in a list across folders, in „Papierkorb“. */
 export type BrowserMode = 'folder' | 'across' | 'trash';
@@ -675,20 +675,21 @@ function ItemControls({
       className={cn('z-(--z-raised) flex items-center justify-end', className ?? 'relative')}
     >
       {node.deleted && (
-        <IconButton
-          icon="history"
-          label={`„${node.name}“ wiederherstellen`}
+        <Button
+          aria-label={`„${node.name}“ wiederherstellen`}
           title="Wiederherstellen"
-          size="sm"
-          iconSize={18}
-          onClick={() => ui.restore([node])}
+          size="icon"
+          onPress={() => ui.restore([node])}
+          variant="ghost"
           className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-        />
+        >
+          <Icon name="history" />
+        </Button>
       )}
       <Menu
         label={`Aktionen für „${node.name}“`}
         actions={ui.actionsFor([node])}
-        {...(row ? { triggerSize: 'compact' as const } : {})}
+        {...(row ? { triggerSize: 'icon-sm' as const } : {})}
       />
     </span>
   );

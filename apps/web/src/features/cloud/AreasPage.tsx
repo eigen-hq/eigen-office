@@ -9,7 +9,6 @@ import { ViewSearch } from '@/features/workspaces';
 import {
   Avatar,
   Badge,
-  Button,
   Menu,
   PopoverPanel,
   SegmentedControl,
@@ -30,6 +29,7 @@ import { usePlaceCover } from './hooks/usePageCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
 import { peopleFound } from './lib/people-graph';
+import { Button } from '@/components/ui/button';
 
 /** How many of an area's people its card names before „+ n weitere“. */
 const SHOWN_PEOPLE = 5;
@@ -273,16 +273,14 @@ function NewAreaField() {
         <div ref={wrapperRef} className="relative flex shrink-0">
           <Button
             variant="ghost"
-            size="sm"
             {...triggerProps}
             aria-label={`Farbe des neuen Bereichs: ${colorName}`}
             title="Farbe"
-            trailingIcon="expandMore"
-            iconSize={16}
             className="px-1.5"
           >
             <AreaDot color={color} size="md" />
             <span className="text-fg-muted">{colorName}</span>
+            <Icon name="expandMore" data-icon="inline-end" />
           </Button>
           {open && (
             <PopoverPanel
@@ -415,7 +413,8 @@ export function Component() {
               message="Ein Bereich ist der Ort eines Teams: mit Farbe, Leuten und allem, woran es arbeitet."
               action={
                 ui.home.canCreateAreas && (
-                  <Button variant="primary" icon="add" onClick={() => ui.newArea()}>
+                  <Button onPress={() => ui.newArea()} size="lg">
+                    <Icon name="add" data-icon="inline-start" />
                     Neuer Bereich
                   </Button>
                 )

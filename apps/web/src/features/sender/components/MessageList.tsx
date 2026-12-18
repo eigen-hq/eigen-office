@@ -15,7 +15,7 @@ import { isPending } from '@/lib/api';
 import { isModEnter } from '@/lib/keyboard';
 import { chatMatches, useMarkedMatches, useShowHit } from '@/lib/chat-search';
 import { AgentAvatar, CallEntry } from '@/features/cloud';
-import { Avatar, Badge, Button, IconButton, TextLink } from '@/ui';
+import { Avatar, Badge } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
@@ -27,6 +27,8 @@ import type { RichFieldHandle } from './RichField';
 import { ReplyQuote } from './ReplyQuote';
 import { ReactionChipsOf } from './reactions/Reactions';
 import { reactionMenuActions, reactionState, type ReactionState } from './reactions/reaction-state';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /** Messages of one author this close together stand as one block, under one name. */
 const BLOCK_MS = 5 * 60_000;
@@ -105,12 +107,10 @@ function Editor({
         />
       </div>
       <div className="flex items-center gap-2 text-xs text-fg-subtle">
-        <Button size="sm" variant="ghost" onClick={onCancel}>
+        <Button variant="ghost" onPress={onCancel}>
           Abbrechen
         </Button>
-        <Button size="sm" variant="primary" onClick={save}>
-          Speichern
-        </Button>
+        <Button onPress={save}>Speichern</Button>
         <span className="max-sm:hidden">Esc bricht ab, Enter speichert</span>
       </div>
     </div>
@@ -173,53 +173,61 @@ function Tools({
           <Button
             key={action.label}
             variant="ghost"
-            size="2xs"
+            size="xs"
             aria-label={action.label}
             title={action.label}
+            onPress={action.onSelect}
             // The glyph its own size (shadcn's button would make its svg 12px).
             className="grid size-6 place-items-center rounded-control p-0 [&_svg:not([class*='size-'])]:size-full"
-            onClick={action.onSelect}
           >
             {action.icon}
           </Button>
         ))}
       {onReply && (
-        <IconButton
-          icon="reply"
-          label="Antworten"
-          size="xs"
-          iconSize={16}
-          variant="subtle"
-          onClick={onReply}
-        />
+        <Button
+          aria-label="Antworten"
+          size="icon-xs"
+          variant="ghost"
+          onPress={onReply}
+          title="Antworten"
+          className="text-muted-foreground"
+        >
+          <Icon name="reply" />
+        </Button>
       )}
-      <IconButton
-        icon={copied ? 'check' : 'contentCopy'}
-        label={copied ? 'Kopiert' : 'Kopieren'}
-        size="xs"
-        iconSize={16}
-        variant="subtle"
-        onClick={() => void copy(copyText)}
-      />
+      <Button
+        aria-label={copied ? 'Kopiert' : 'Kopieren'}
+        size="icon-xs"
+        variant="ghost"
+        onPress={() => void copy(copyText)}
+        title={copied ? 'Kopiert' : 'Kopieren'}
+        className="text-muted-foreground"
+      >
+        <Icon name={copied ? 'check' : 'contentCopy'} />
+      </Button>
       {mine && (
-        <IconButton
-          icon="edit"
-          label="Bearbeiten"
-          size="xs"
-          iconSize={16}
-          variant="subtle"
-          onClick={onEdit}
-        />
+        <Button
+          aria-label="Bearbeiten"
+          size="icon-xs"
+          variant="ghost"
+          onPress={onEdit}
+          title="Bearbeiten"
+          className="text-muted-foreground"
+        >
+          <Icon name="edit" />
+        </Button>
       )}
       {deletable && (
-        <IconButton
-          icon="delete"
-          label="Löschen"
-          size="xs"
-          iconSize={16}
-          variant="subtle"
-          onClick={onDelete}
-        />
+        <Button
+          aria-label="Löschen"
+          size="icon-xs"
+          variant="ghost"
+          onPress={onDelete}
+          title="Löschen"
+          className="text-muted-foreground"
+        >
+          <Icon name="delete" />
+        </Button>
       )}
     </div>
   );
@@ -569,15 +577,15 @@ export function MessageList({
             <p role="alert" className="flex flex-wrap items-center gap-x-2 text-xs text-danger">
               <Icon name="error" size={14} className="shrink-0" />
               <span>{notSent ? `Nicht gesendet: ${notSent}` : 'Nicht gesendet'}</span>
-              <TextLink weight="medium" className="text-fg" onClick={() => onRetry?.(message)}>
+              <InlineButton onPress={() => onRetry?.(message)} className="font-medium text-fg">
                 Erneut senden
-              </TextLink>
+              </InlineButton>
               <span aria-hidden className="text-fg-subtle">
                 |
               </span>
-              <TextLink weight="medium" className="text-fg" onClick={() => onDiscard?.(message)}>
+              <InlineButton onPress={() => onDiscard?.(message)} className="font-medium text-fg">
                 Löschen
-              </TextLink>
+              </InlineButton>
             </p>
           )}
           {!head && tools(false)}
@@ -614,15 +622,14 @@ export function MessageList({
       </div>
       {away && !inline && (
         <Button
-          size="sm"
-          variant="secondary"
-          icon="keyboardArrowDown"
-          onClick={() => {
+          variant="outline"
+          onPress={() => {
             const list = listRef.current;
             if (list) list.scrollTo({ top: list.scrollHeight });
           }}
           className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-lg"
         >
+          <Icon name="keyboardArrowDown" data-icon="inline-start" />
           Zu den neuesten
         </Button>
       )}

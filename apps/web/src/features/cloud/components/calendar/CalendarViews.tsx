@@ -8,7 +8,6 @@ import {
   type MouseEvent,
 } from 'react';
 import { cn } from '@/lib/utils';
-import { TextLink } from '@/ui';
 import { StatusMark } from '../todos/TodoMarks';
 import { useShownTodo } from '../todos/TodoList';
 import {
@@ -26,6 +25,7 @@ import {
 import { AgendaRow } from './AgendaRow';
 import { byDay, type CalendarView, type Entry } from './entries';
 import { useShownEvent, type NewEvent } from './EventPanel';
+import { InlineButton } from '@/components/ui/link';
 
 /** What every view is given: its days, what lies in them, and where a click goes. */
 export interface ViewProps {
@@ -84,12 +84,11 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
   const done = entry.todo && !isOpenTodo(entry.todo.status);
   const picked = isOpen(entry);
   return (
-    <TextLink
+    <InlineButton
       aria-pressed={picked}
-      onClick={(event) => {
-        event.stopPropagation();
-        open(entry);
-      }}
+      onPress={() => open(entry)}
+      // Not the click of the day around it.
+      onClick={(event) => event.stopPropagation()}
       title={entry.allDay ? entry.title : `${clock(entry.start)} ${entry.title}`}
       style={{ '--entry': entry.color } as CSSProperties}
       className={cn(
@@ -113,7 +112,7 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
         </span>
       )}
       <span className="truncate">{entry.title}</span>
-    </TextLink>
+    </InlineButton>
   );
 }
 
@@ -129,11 +128,10 @@ function DayNumber({
 }) {
   const isToday = iso(day) === iso(todayNoon());
   return (
-    <TextLink
-      onClick={(event) => {
-        event.stopPropagation();
-        onOpen('tag', iso(day));
-      }}
+    <InlineButton
+      onPress={() => onOpen('tag', iso(day))}
+      // Not the click of the day around it.
+      onClick={(event) => event.stopPropagation()}
       aria-label={dayFormat.format(day)}
       className={cn(
         'flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums',
@@ -142,7 +140,7 @@ function DayNumber({
       )}
     >
       {day.getDate()}
-    </TextLink>
+    </InlineButton>
   );
 }
 
@@ -228,17 +226,16 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
               <EntryChip key={entry.key} entry={entry} />
             ))}
             {shown.length < here.length && (
-              <TextLink
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpen('tag', key);
-                }}
+              <InlineButton
+                onPress={() => onOpen('tag', key)}
+                // Not the click of the day around it.
+                onClick={(event) => event.stopPropagation()}
                 className="h-5.5 shrink-0 rounded-control-sm px-1.5 text-left text-xs text-fg-subtle"
               >
                 {/* A phone's narrow day: only the count. */}
                 <span className="@max-[4.5rem]:hidden">{here.length - shown.length} weitere</span>
                 <span className="@min-[4.5rem]:hidden">+{here.length - shown.length}</span>
-              </TextLink>
+              </InlineButton>
             )}
           </div>,
         ];
@@ -430,30 +427,29 @@ function TimedEntry({ entry, style }: { entry: Entry; style: CSSProperties }) {
   const picked = isOpen(entry);
   const short = Number(style.height) < 40;
   return (
-    <TextLink
+    <InlineButton
       aria-pressed={picked}
-      onClick={(event) => {
-        event.stopPropagation();
-        open(entry);
-      }}
+      onPress={() => open(entry)}
+      // Not the click of the day around it.
+      onClick={(event) => event.stopPropagation()}
       title={`${clock(entry.start)}–${clock(entry.end)} ${entry.title}`}
-      className={cn(
-        'absolute flex min-w-0 flex-col overflow-hidden rounded-control-sm border-l-[3px] px-1.5 py-0.5 text-left text-xs text-fg',
-        short && 'flex-row items-center gap-1.5',
-        picked && 'z-10 shadow-elevated',
-      )}
       style={{
         ...style,
         borderColor: entry.color,
         backgroundColor: tint(entry.color, picked ? 40 : 22),
       }}
+      className={cn(
+        'absolute flex min-w-0 flex-col overflow-hidden rounded-control-sm border-l-[3px] px-1.5 py-0.5 text-left text-xs text-fg',
+        short && 'flex-row items-center gap-1.5',
+        picked && 'z-10 shadow-elevated',
+      )}
     >
       <span className="min-w-0 truncate font-medium">{entry.title}</span>
       <span className="min-w-0 truncate text-fg-muted tabular-nums">
         {clock(entry.start)}
         {!short && entry.location ? ` | ${entry.location}` : ''}
       </span>
-    </TextLink>
+    </InlineButton>
   );
 }
 
@@ -482,15 +478,15 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
         const days = monthDays(month);
         return (
           <section key={index} data-month={iso(month).slice(0, 7)} className="flex flex-col gap-1">
-            <TextLink
-              onClick={() => onOpen('monat', iso(month))}
+            <InlineButton
+              onPress={() => onOpen('monat', iso(month))}
               className={cn(
                 'self-start rounded-control-sm px-1 text-sm font-semibold',
                 sameMonth(month, todayNoon()) ? 'text-danger' : 'text-fg',
               )}
             >
               {new Intl.DateTimeFormat('de-DE', { month: 'long' }).format(month)}
-            </TextLink>
+            </InlineButton>
             <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] text-center text-[11px]">
               <span aria-hidden className="text-fg-faint">
                 KW
@@ -517,9 +513,9 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                   outside ? (
                     <span key={key} aria-hidden />
                   ) : (
-                    <TextLink
+                    <InlineButton
                       key={key}
-                      onClick={() => onOpen('tag', key)}
+                      onPress={() => onOpen('tag', key)}
                       aria-label={`${dayFormat.format(date)}${busy ? `, ${daysOf.get(key)!.length} Einträge` : ''}`}
                       data-day={key}
                       className={cn(
@@ -537,7 +533,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                           )}
                         />
                       )}
-                    </TextLink>
+                    </InlineButton>
                   ),
                 ];
               })}
@@ -570,8 +566,8 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
         const key = iso(day);
         return (
           <section key={key} className="grid grid-cols-[11rem_minmax(0,1fr)] gap-x-4">
-            <TextLink
-              onClick={() => onOpen('tag', key)}
+            <InlineButton
+              onPress={() => onOpen('tag', key)}
               className={cn(
                 'flex h-9 items-center gap-2 self-start rounded-control px-3 text-left text-sm whitespace-nowrap',
                 key === today ? 'font-semibold text-danger' : 'text-fg',
@@ -581,7 +577,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
               <span className="text-xs font-normal text-fg-faint tabular-nums">
                 KW {weekNumber(day)}
               </span>
-            </TextLink>
+            </InlineButton>
             <ul className="flex flex-col">
               {daysOf.get(key)!.map((entry) => (
                 <li key={entry.key}>

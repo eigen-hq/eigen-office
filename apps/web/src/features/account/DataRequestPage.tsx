@@ -10,12 +10,15 @@ import {
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Button, buttonClasses, ErrorText, TextLink, LoadingState } from '@/ui';
+import { ErrorText, LoadingState } from '@/ui';
 import { Icon } from '@/components/icon';
 import { SuccessorPicker } from './components/SuccessorPicker';
 import { successorsComplete } from './successors';
 import { DELETION_RULES } from './deletion-rules';
 import { PRODUCT_NAME } from '@slider/shared';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { InlineButton, Link } from '@/components/ui/link';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * `/daten/:token` – the link of a data request mail (BER-146) or of a reminder for an unused
@@ -47,7 +50,7 @@ export function Component() {
             title="Dein Konto bleibt"
             message="Danke! Die Frist beginnt neu – du bekommst keine weiteren Erinnerungen, solange du dein Konto ab und zu nutzt."
           >
-            <TextLink to={routes.login()}>Zur Anmeldung</TextLink>
+            <Link href={routes.login()}>Zur Anmeldung</Link>
           </CenteredCard>
         ) : (
           <CenteredCard
@@ -66,7 +69,7 @@ export function Component() {
           title="Link nicht gültig"
           message={request.error.message}
         >
-          <TextLink to={routes.dataRequestForm()}>Neuen Link anfordern</TextLink>
+          <Link href={routes.dataRequestForm()}>Neuen Link anfordern</Link>
         </CenteredCard>
       ) : request.data.purpose === 'export' ? (
         <CenteredCard
@@ -79,7 +82,7 @@ export function Component() {
               : 'Zu dieser Adresse gibt es kein Konto – gespeichert sind nur Einladungen. Du bekommst sie als ZIP.'
           } Der Link gilt bis ${formatDateTime(request.data.expiresAt)} und lädt die Daten höchstens dreimal herunter.`}
         >
-          <a href={dataRequestExportUrl(token)} download className={buttonClasses({ size: 'lg' })}>
+          <a href={dataRequestExportUrl(token)} download className={buttonVariants({ size: 'xl' })}>
             Daten herunterladen
           </a>
         </CenteredCard>
@@ -91,10 +94,11 @@ export function Component() {
           message="Dein Konto wurde länger nicht genutzt und soll deshalb gelöscht werden. Willst du es behalten, bestätige hier – die Frist beginnt dann neu."
         >
           <Button
-            size="lg"
-            loading={confirm.isPending}
-            onClick={() => confirm.mutate({ token, action: 'keep' })}
+            size="xl"
+            isPending={confirm.isPending}
+            onPress={() => confirm.mutate({ token, action: 'keep' })}
           >
+            {confirm.isPending && <Spinner data-icon="inline-start" />}
             Konto behalten
           </Button>
           {confirm.error && <ErrorText>{confirm.error.message}</ErrorText>}
@@ -116,17 +120,17 @@ export function Component() {
           {choices.isError && (
             <ErrorText>
               {choices.error.message}{' '}
-              <TextLink variant="inline" onClick={() => void choices.refetch()}>
+              <InlineButton variant="inline" onPress={() => void choices.refetch()}>
                 Erneut versuchen
-              </TextLink>
+              </InlineButton>
             </ErrorText>
           )}
           <Button
-            variant="danger"
-            size="lg"
-            loading={confirm.isPending}
-            disabled={!deletionReady}
-            onClick={() =>
+            variant="destructive"
+            size="xl"
+            isPending={confirm.isPending}
+            isDisabled={!deletionReady}
+            onPress={() =>
               confirm.mutate(
                 { token, action: 'delete', successors },
                 {
@@ -140,6 +144,7 @@ export function Component() {
               )
             }
           >
+            {confirm.isPending && <Spinner data-icon="inline-start" />}
             Endgültig löschen
           </Button>
           {confirm.error && <ErrorText>{confirm.error.message}</ErrorText>}

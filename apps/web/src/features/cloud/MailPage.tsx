@@ -9,9 +9,10 @@ import {
   useMailView,
 } from '@/features/sender';
 import { routes } from '@/lib/routes';
-import { ButtonLink } from '@/ui';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
+import { LinkButton } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /**
  * Cloud's „Post“, as in Sender: the mailboxes as the title, the open one's folders, its mail
@@ -33,14 +34,10 @@ export function Component() {
         <div className="flex items-center gap-2">
           <UnreadFilter view={view} />
           <FetchMailButton view={view} />
-          <ButtonLink
-            to={routes.cloudMailAccounts(ui.workspace.id)}
-            variant="ghost"
-            icon="settings"
-            size="sm"
-          >
+          <LinkButton href={routes.cloudMailAccounts(ui.workspace.id)} variant="ghost">
+            <Icon name="settings" data-icon="inline-start" />
             Postfächer
-          </ButtonLink>
+          </LinkButton>
         </div>
       }
       toolbar={view.account || view.all ? <MailToolbar view={view} /> : undefined}

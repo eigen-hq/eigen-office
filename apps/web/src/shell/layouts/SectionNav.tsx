@@ -1,8 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Button } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { useActiveSection } from './useActiveSection';
+import { Button } from '@/components/ui/button';
 
 /** Height of one entry – the highlight moves by it. */
 const ITEM_PX = 32;
@@ -65,8 +65,9 @@ export function SectionNav({
                 <Button
                   variant="ghost"
                   aria-current={current ? 'location' : undefined}
-                  onClick={() => go(section.id)}
+                  onPress={() => go(section.id)}
                   style={{ height: ITEM_PX }}
+                  size="lg"
                   className={cn(
                     'relative w-full justify-start gap-2 px-2.5 text-left text-body',
                     current ? 'font-semibold text-fg' : 'font-normal text-fg-subtle',

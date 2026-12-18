@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { answerAppRequest, useAppRequest, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Button, ErrorText } from '@/ui';
+import { ErrorText } from '@/ui';
 import { Icon } from '@/components/icon';
 import { PRODUCT_NAME } from '@slider/shared';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * The connection is to all the apps (the MCP server „Eigen Office“): the page says Eigen Office, its head
@@ -98,22 +100,24 @@ export function Component() {
       >
         <div className="flex w-full flex-col gap-3">
           <Button
-            size="lg"
-            glow
-            loading={busy === 'approve'}
-            disabled={busy !== null}
-            className="w-full"
-            onClick={() => void answer('approve')}
+            size="xl"
+            isPending={busy === 'approve'}
+            isDisabled={busy !== null}
+            onPress={() => void answer('approve')}
+            className="shadow-glow w-full"
           >
+            {busy === 'approve' && <Spinner data-icon="inline-start" />}
             Zulassen
           </Button>
           <Button
             variant="ghost"
-            loading={busy === 'deny'}
-            disabled={busy !== null}
+            isPending={busy === 'deny'}
+            isDisabled={busy !== null}
+            onPress={() => void answer('deny')}
+            size="lg"
             className="w-full"
-            onClick={() => void answer('deny')}
           >
+            {busy === 'deny' && <Spinner data-icon="inline-start" />}
             Ablehnen
           </Button>
           <p className="text-xs text-fg-subtle">

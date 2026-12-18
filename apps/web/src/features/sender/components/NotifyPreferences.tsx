@@ -1,5 +1,6 @@
 import { askToNotify, NOTIFY_ABOUT as ABOUT, useNotifyPrefs } from '@/lib/notify-prefs';
-import { Button, Section, Toggle } from '@/ui';
+import { Section, Toggle } from '@/ui';
+import { Button } from '@/components/ui/button';
 
 /**
  * Sender's notifications in `/einstellungen`: allow them (browsers ask only at a click), silence
@@ -34,9 +35,7 @@ export function NotifyPreferences() {
                   Noch nicht erlaubt – der Browser fragt nach einem Klick
                 </span>
               </span>
-              <Button size="sm" variant="primary" onClick={() => void askToNotify()}>
-                Einschalten
-              </Button>
+              <Button onPress={() => void askToNotify()}>Einschalten</Button>
             </div>
             <Toggle
               className="pt-3"

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { MailOutbox } from '@slider/shared';
 import { Icon } from '@/components/icon';
-import { TextLink } from '@/ui';
 import { whenItGoes } from '../../lib/mail-address';
+import { InlineButton } from '@/components/ui/link';
 
 /** Now, anew each second while `on` – for a countdown. */
 function useNow(on: boolean) {
@@ -40,12 +40,12 @@ export function MailOutboxLine({
       >
         <Icon name="error" size={16} className="shrink-0" />
         <span className="min-w-0">Nicht gesendet{outbox.error ? `: ${outbox.error}` : ''}</span>
-        <TextLink className={LINK} onClick={onSendAgain}>
+        <InlineButton onPress={onSendAgain} className={LINK}>
           Erneut senden
-        </TextLink>
-        <TextLink className={LINK} onClick={onTakeBack}>
+        </InlineButton>
+        <InlineButton onPress={onTakeBack} className={LINK}>
           Bearbeiten
-        </TextLink>
+        </InlineButton>
       </p>
     );
   }
@@ -59,9 +59,9 @@ export function MailOutboxLine({
           <span className="tabular-nums">
             Im Postausgang, geht {whenItGoes(outbox.at, now)} raus
           </span>
-          <TextLink className={LINK} onClick={onTakeBack}>
+          <InlineButton onPress={onTakeBack} className={LINK}>
             Rückgängig
-          </TextLink>
+          </InlineButton>
         </>
       )}
     </p>

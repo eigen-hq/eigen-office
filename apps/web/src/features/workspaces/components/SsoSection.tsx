@@ -8,17 +8,19 @@ import {
 } from '@/lib/api';
 import {
   Badge,
-  Button,
   ConfirmDialog,
   ErrorText,
   LoadingState,
   Section,
   TextField,
-  TextLink,
   Toggle,
   type ShowToast,
 } from '@/ui';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
+import { Icon } from '@/components/icon';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * Company login (BER-162): admins connect their own OpenID Connect provider for the addresses at
@@ -142,9 +144,11 @@ function SsoSettings({
         <div>
           <Button
             type="submit"
-            disabled={!ready}
-            loading={save.isPending && save.variables !== 'verify'}
+            isDisabled={!ready}
+            isPending={save.isPending && save.variables !== 'verify'}
+            size="lg"
           >
+            {save.isPending && save.variables !== 'verify' && <Spinner data-icon="inline-start" />}
             {sso.configured ? 'Speichern' : 'Verbinden'}
           </Button>
         </div>
@@ -160,19 +164,25 @@ function SsoSettings({
           <CopyField label="Wert" value={sso.dnsRecord.value} />
           <div className="flex flex-wrap gap-2">
             <Button
-              variant={sso.verified ? 'secondary' : 'primary'}
-              icon="check"
-              loading={save.isPending && save.variables === 'verify'}
-              onClick={() =>
+              variant={sso.verified ? 'outline' : 'default'}
+              isPending={save.isPending && save.variables === 'verify'}
+              onPress={() =>
                 save.mutate('verify', {
                   onSuccess: () => onNotify('Domain bestätigt'),
                   onError: (error) => onNotify(error.message, 'danger'),
                 })
               }
+              size="lg"
             >
+              {save.isPending && save.variables === 'verify' ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Icon name="check" data-icon="inline-start" />
+              )}
               {sso.verified ? 'Erneut prüfen' : 'Prüfen'}
             </Button>
-            <Button variant="ghost" icon="delete" onClick={() => setDeleting(true)}>
+            <Button variant="ghost" onPress={() => setDeleting(true)} size="lg">
+              <Icon name="delete" data-icon="inline-start" />
               Firmen-Login entfernen
             </Button>
           </div>
@@ -234,13 +244,10 @@ function CopyField({ label, value }: { label: string; value: string }) {
       readOnly
       onFocus={(event) => event.currentTarget.select()}
       trailing={
-        <TextLink
-          size="xs"
-          icon={state === 'copied' ? 'check' : 'contentCopy'}
-          onClick={() => void copy(value)}
-        >
+        <InlineButton size="xs" onPress={() => void copy(value)}>
+          <Icon name={state === 'copied' ? 'check' : 'contentCopy'} data-icon="inline-start" />
           {state === 'copied' ? 'Kopiert' : 'Kopieren'}
-        </TextLink>
+        </InlineButton>
       }
     />
   );

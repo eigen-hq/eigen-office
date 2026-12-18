@@ -17,7 +17,6 @@ import {
 } from '@slider/shared';
 import { useIntegrations, useUpdateWorkspaceAi } from '@/lib/api';
 import {
-  Button,
   ErrorText,
   LoadingState,
   Notice,
@@ -42,6 +41,8 @@ import {
   KINDS,
   type IntegrationGroup,
 } from './lib/providers';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 /** Kinds that work without a key of their own – the form does not open by itself for them. */
 const OPTIONAL: ReadonlySet<IntegrationKind> = new Set(['voice', 'live']);
@@ -232,7 +233,8 @@ function AreaSection({
             />
           ) : (
             <div>
-              <Button size="field" variant="secondary" icon="add" onClick={() => setAdding(true)}>
+              <Button size="lg" variant="outline" onPress={() => setAdding(true)}>
+                <Icon name="add" data-icon="inline-start" />
                 {instance || keys.length > 0 || !inherited
                   ? 'Key hinzufügen'
                   : 'Eigenen Key hinzufügen'}
@@ -442,11 +444,12 @@ function NameForm({
       />
       <Button
         type="submit"
-        size="field"
+        size="lg"
+        isDisabled={!changed}
+        isPending={update.isPending}
         className="sm:mt-[22px]"
-        disabled={!changed}
-        loading={update.isPending}
       >
+        {update.isPending && <Spinner data-icon="inline-start" />}
         Speichern
       </Button>
     </form>

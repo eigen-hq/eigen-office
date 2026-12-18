@@ -1,10 +1,10 @@
 import { useId, type ReactNode } from 'react';
 import type { MailPerson } from '@slider/shared';
 import type { MailRecipients } from '@/lib/api';
-import { Button } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AddressField } from './AddressField';
+import { Button } from '@/components/ui/button';
 
 const named = (addresses: string[], names: ReadonlyMap<string, string>) =>
   addresses.map((one) => names.get(one.toLowerCase()) || one).join(', ');
@@ -41,12 +41,10 @@ export function ReplyRecipients({
       <div className="flex min-w-0 items-center gap-3 px-1">
         <Button
           variant="ghost"
-          size="sm"
-          weight="normal"
           aria-expanded={false}
           title="Empfänger bearbeiten"
-          onClick={() => onOpenChange(true)}
-          className="group h-9 min-w-0 flex-1 justify-start gap-1.5 px-0 text-left text-xs text-fg-muted"
+          onPress={() => onOpenChange(true)}
+          className="font-normal group h-9 min-w-0 flex-1 justify-start gap-1.5 px-0 text-left text-xs text-fg-muted"
         >
           <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
           <span className="min-w-0 truncate">
@@ -106,11 +104,9 @@ export function ReplyRecipients({
       <div className="flex min-w-0 items-center gap-3 px-1">
         <Button
           variant="ghost"
-          size="sm"
-          weight="normal"
           aria-expanded
-          onClick={() => onOpenChange(false)}
-          className="h-9 min-w-0 flex-1 justify-start gap-1.5 px-0 text-left text-xs text-fg-muted"
+          onPress={() => onOpenChange(false)}
+          className="font-normal h-9 min-w-0 flex-1 justify-start gap-1.5 px-0 text-left text-xs text-fg-muted"
         >
           <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
           Empfänger

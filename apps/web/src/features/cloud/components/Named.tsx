@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { cloudFileType } from '@slider/shared';
 import { Icon, type IconName } from '@/components/icon';
-import { TextLink } from '@/ui';
 import { NAMED, namedHref, type Named, type NamedKind } from '../lib/named';
 import { FileIcon } from './FileIcon';
+import { InlineButton, Link } from '@/components/ui/link';
+import { cn } from '@/lib/utils';
 
 const NAMED_ICONS: Record<Exclude<NamedKind, 'file'>, IconName> = {
   folder: 'folder',
@@ -43,25 +44,23 @@ export function WithNamed({
     const named: Named = { kind: match[1] as NamedKind, id: match[2]!, name: match[3]!.trim() };
     parts.push(
       onOpen ? (
-        <TextLink
+        <InlineButton
           key={match.index}
           variant="inline"
-          weight="medium"
-          onClick={() => onOpen(named)}
-          className={LINK}
+          onPress={() => onOpen(named)}
+          className={cn('font-medium', LINK)}
         >
           {named.name}
-        </TextLink>
+        </InlineButton>
       ) : (
-        <TextLink
+        <Link
           key={match.index}
           variant="inline"
-          weight="medium"
-          to={namedHref(workspaceId, named)}
-          className={LINK}
+          href={namedHref(workspaceId, named)}
+          className={cn('font-medium', LINK)}
         >
           {named.name}
-        </TextLink>
+        </Link>
       ),
     );
   }

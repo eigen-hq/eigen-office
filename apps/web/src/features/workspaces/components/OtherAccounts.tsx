@@ -1,6 +1,7 @@
 import { useMe, useOtherAccounts } from '@/lib/api';
-import { Avatar, Button, ErrorText } from '@/ui';
+import { Avatar, ErrorText } from '@/ui';
 import { useAccountSwitch } from '../hooks/useAccountSwitch';
+import { Button } from '@/components/ui/button';
 
 /**
  * Where the account in use gets no further (no access, an invitation for someone else): the other
@@ -28,11 +29,11 @@ export function OtherAccounts({
       {shown.map((other) => (
         <Button
           key={other.user.id}
-          variant="secondary"
-          size="lg"
+          variant="outline"
+          size="xl"
+          isDisabled={accounts.busy}
+          onPress={() => accounts.switchTo(other.user.id, to)}
           className="w-full"
-          disabled={accounts.busy}
-          onClick={() => accounts.switchTo(other.user.id, to)}
         >
           <Avatar author={{ ...other.user, type: 'owner' }} size={20} nativeTitle={false} />
           <span className="min-w-0 truncate">{label(other.user.email)}</span>

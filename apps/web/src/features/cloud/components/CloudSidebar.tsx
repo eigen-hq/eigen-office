@@ -59,9 +59,7 @@ import {
   useWorkspaceDrafts,
 } from '@/features/sender';
 import {
-  Button,
   ContextMenu,
-  IconButton,
   itemControlProps,
   itemFieldProps,
   MenuPopover,
@@ -93,6 +91,7 @@ import { useDeleteAgentAction } from './AgentActions';
 import { AreaMark } from './AreaMark';
 import { StorageBar, StorageLegend, StorageMeter, StorageRing, usedText } from './StorageMeter';
 import { isMine } from './todos/order';
+import { Button } from '@/components/ui/button';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
 const FOOT_BOX = 'h-[46px] px-2.5 py-1.5';
@@ -487,15 +486,17 @@ function AreaRow({
       </BarRow>
       {adds && (
         <span className="absolute top-1.5 right-1 flex">
-          <IconButton
-            icon="add"
-            label="Neuer Bereich"
-            size="xs"
-            iconSize={16}
-            variant="subtle"
-            onClick={() => ui.newArea()}
+          <Button
+            aria-label="Neuer Bereich"
+            size="icon-xs"
+            variant="ghost"
+            onPress={() => ui.newArea()}
             {...itemControlProps}
-          />
+            title="Neuer Bereich"
+            className="text-muted-foreground"
+          >
+            <Icon name="add" />
+          </Button>
         </span>
       )}
       {toggles && (
@@ -629,16 +630,18 @@ function NewAreaRow({ parentId, depth }: { parentId: string | null; depth: numbe
         }}
       />
       <span className="absolute top-1.5 right-1 flex">
-        <IconButton
-          icon="check"
-          label="Anlegen (Enter)"
-          size="xs"
-          iconSize={16}
-          variant="subtle"
-          disabled={!name.trim() || create.isPending}
-          onClick={save}
+        <Button
+          aria-label="Anlegen (Enter)"
+          size="icon-xs"
+          variant="ghost"
+          isDisabled={!name.trim() || create.isPending}
+          onPress={save}
           {...itemControlProps}
-        />
+          title="Anlegen (Enter)"
+          className="text-muted-foreground"
+        >
+          <Icon name="check" />
+        </Button>
       </span>
       {open && (
         <PopoverPanel

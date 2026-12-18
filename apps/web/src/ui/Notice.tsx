@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
-import { IconButton } from './IconButton';
+import { Button } from '@/components/ui/button';
 
 export type NoticeTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 export type NoticeVariant = 'glass' | 'tinted' | 'plain' | 'inline';
@@ -82,7 +82,15 @@ export function Notice({
       {footer && <div className="col-span-full mt-2">{footer}</div>}
       {onDismiss && (
         <AlertAction>
-          <IconButton icon="close" size="sm" label={dismissLabel} onClick={onDismiss} />
+          <Button
+            size="icon"
+            aria-label={dismissLabel}
+            onPress={onDismiss}
+            variant="ghost"
+            title={dismissLabel}
+          >
+            <Icon name="close" />
+          </Button>
         </AlertAction>
       )}
     </Alert>

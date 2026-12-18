@@ -43,15 +43,7 @@ import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaDot, CoverHead, useHeadCover } from '@/features/cloud';
 import { chatHead } from '@slider/shared/page';
 import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
-import {
-  AvatarStack,
-  ConfirmDialog,
-  EmptyState,
-  IconButton,
-  Menu,
-  TextField,
-  type MenuAction,
-} from '@/ui';
+import { AvatarStack, ConfirmDialog, EmptyState, Menu, TextField, type MenuAction } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AddPeople } from './components/AddPeople';
@@ -71,6 +63,7 @@ import { useMuteAction } from './hooks/useMuteAction';
 import { useUnreadAction } from './hooks/useUnreadAction';
 import { useSender } from './hooks/useSender';
 import { PAGE_HEADER } from './lib/title';
+import { Button } from '@/components/ui/button';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
 function InlineField({
@@ -570,7 +563,11 @@ export function Conversation({
               <AvatarStack authors={channel.members} max={4} size={24} interactive />
             )}
             {actions.length > 0 && (
-              <Menu label={`Aktionen für ${shownName}`} actions={actions} triggerVariant="subtle" />
+              <Menu
+                label={`Aktionen für ${shownName}`}
+                actions={actions}
+                triggerClassName="text-muted-foreground"
+              />
             )}
           </header>
         </CoverHead>
@@ -653,13 +650,16 @@ export function Conversation({
                     <div className="flex items-center gap-2 px-1">
                       <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
                       <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
-                      <IconButton
-                        icon="close"
-                        label="Nicht antworten"
-                        size="xs"
-                        variant="subtle"
-                        onClick={() => setReplyingTo(null)}
-                      />
+                      <Button
+                        aria-label="Nicht antworten"
+                        size="icon-xs"
+                        variant="ghost"
+                        onPress={() => setReplyingTo(null)}
+                        title="Nicht antworten"
+                        className="text-muted-foreground"
+                      >
+                        <Icon name="close" />
+                      </Button>
                     </div>
                   )}
                   <Composer

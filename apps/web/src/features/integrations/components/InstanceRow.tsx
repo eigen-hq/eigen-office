@@ -8,12 +8,14 @@ import {
   type IntegrationKind,
 } from '@slider/shared';
 import { useInheritedModels, useSetInheritedModel, useUpdateIntegrationKey } from '@/lib/api';
-import { Badge, Button, ErrorText, Select, Spinner } from '@/ui';
+import { Badge, ErrorText, Select } from '@/ui';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { AppModels } from './AppModels';
 import { ModelLine } from './ModelLine';
 import { ProviderLogo } from './ProviderLogo';
 import { RoleModelSelect } from './RoleModelSelect';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * The instance's default as a row beside the workspace's own keys, laid out like one of them and
@@ -85,11 +87,12 @@ export function InstanceRow({
         {activeKeyId && (
           <Button
             size="xs"
-            variant="soft"
+            variant="secondary"
+            isPending={update.isPending}
+            onPress={() => update.mutate({ keyId: activeKeyId, active: false })}
             className="ml-auto"
-            loading={update.isPending}
-            onClick={() => update.mutate({ keyId: activeKeyId, active: false })}
           >
+            {update.isPending && <Spinner data-icon="inline-start" />}
             Aktiv setzen
           </Button>
         )}
@@ -112,7 +115,7 @@ export function InstanceRow({
                   onChange={(model) => setModel.mutate({ kind, model: model || null })}
                 />
                 {models.isFetching && !models.data && (
-                  <Spinner size="sm" label="Modelle werden geladen" />
+                  <Spinner aria-label="Modelle werden geladen" className="size-3.5" />
                 )}
               </>
             ) : (

@@ -197,7 +197,7 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
           agent={agent}
           {...contextMenu}
           onRename={() => setRenaming(true)}
-          triggerSize="compact"
+          triggerSize="icon-sm"
         />
       </span>
     </GridListItem>

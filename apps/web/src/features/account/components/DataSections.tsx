@@ -5,8 +5,9 @@ import { ApiError } from '@/lib/api-client';
 import { DELETION_RULES } from '../deletion-rules';
 import { successorsComplete } from '../successors';
 import { SuccessorPicker } from './SuccessorPicker';
-import { Button, buttonClasses, ConfirmDialog, Section, TextField } from '@/ui';
+import { ConfirmDialog, Section, TextField } from '@/ui';
 import { PRODUCT_NAME } from '@slider/shared';
+import { Button, buttonVariants } from '@/components/ui/button';
 
 /**
  * Data rights (BER-145, DSGVO Art. 15/17/20): a copy of everything stored about you, and deleting
@@ -16,7 +17,7 @@ import { PRODUCT_NAME } from '@slider/shared';
 /** A link that looks like a button: the browser downloads the ZIP itself. */
 function DownloadLink({ href, label }: { href: string; label: string }) {
   return (
-    <a href={href} download className={buttonClasses({ variant: 'secondary', size: 'sm' })}>
+    <a href={href} download className={buttonVariants({ variant: 'outline' })}>
       {label}
     </a>
   );
@@ -40,7 +41,7 @@ export function DeleteAccountSection({ email }: { email: string }) {
       tone="danger"
       description={`Löscht dein Konto endgültig. ${DELETION_RULES}`}
       aside={
-        <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
+        <Button variant="destructive" onPress={() => setConfirming(true)}>
           Konto löschen
         </Button>
       }
@@ -99,11 +100,10 @@ function DeleteOwnAccountDialog({ email, onClose }: { email: string; onClose: ()
         {reauth && (
           <Button
             type="button"
-            variant="secondary"
-            size="sm"
-            className="self-start"
+            variant="outline"
             // Signing in again gives a fresh session; the other accounts here stay.
-            onClick={() => window.location.assign(routes.addAccount(routes.account()))}
+            onPress={() => window.location.assign(routes.addAccount(routes.account()))}
+            className="self-start"
           >
             Neu anmelden
           </Button>

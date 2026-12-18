@@ -1,10 +1,9 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Button } from './Button';
 import { cn } from '@/lib/utils';
-import type { IconName } from '@/components/icon';
-import { IconButton } from './IconButton';
+import { type IconName, Icon } from '@/components/icon';
 import { Menu, type MenuAction } from './Menu';
 import { Toolbar, type ToolbarProps } from './Toolbar';
+import { Button } from '@/components/ui/button';
 
 interface SelectionBarProps extends Omit<ToolbarProps, 'label' | 'role' | 'children'> {
   count: number;
@@ -109,15 +108,17 @@ export function SelectionBar({
 
   const button = (action: MenuAction) => (
     <Button
-      variant={action.tone === 'danger' ? 'danger' : 'ghost'}
-      size="segment"
-      // Selection actions use icon names; a node icon (brand mark) only appears in menus.
-      icon={typeof action.icon === 'string' ? (action.icon as IconName) : undefined}
-      disabled={action.disabled}
+      variant={action.tone === 'danger' ? 'destructive' : 'ghost'}
+      size="sm"
+      isDisabled={action.disabled}
       title={action.title ?? action.label}
       aria-label={action.label}
-      onClick={action.onSelect}
+      onPress={action.onSelect}
     >
+      {/* Selection actions use icon names; a node icon (brand mark) only appears in menus. */}
+      {typeof action.icon === 'string' && (
+        <Icon name={action.icon as IconName} data-icon="inline-start" />
+      )}
       <span className={labelClassName}>{action.label}</span>
     </Button>
   );
@@ -133,13 +134,16 @@ export function SelectionBar({
       {...props}
     >
       {backdrop}
-      <IconButton
+      <Button
         ref={closeRef}
-        icon="close"
-        label="Auswahl aufheben (Esc)"
-        size="compact"
-        onClick={onClear}
-      />
+        aria-label="Auswahl aufheben (Esc)"
+        size="icon-sm"
+        onPress={onClear}
+        variant="ghost"
+        title="Auswahl aufheben (Esc)"
+      >
+        <Icon name="close" />
+      </Button>
       <span
         ref={countRef}
         className="px-2 text-body font-medium whitespace-nowrap text-fg tabular-nums"
@@ -152,7 +156,7 @@ export function SelectionBar({
         {actions.slice(0, shown).map((action) => (
           <Fragment key={action.key ?? action.label}>{button(action)}</Fragment>
         ))}
-        {rest.length > 0 && <Menu label="Weitere Aktionen" actions={rest} triggerSize="compact" />}
+        {rest.length > 0 && <Menu label="Weitere Aktionen" actions={rest} triggerSize="icon-sm" />}
         {/* The invisible copies the row is measured by – out of reach for focus and readers. */}
         <div
           ref={measureRef}
@@ -170,7 +174,14 @@ export function SelectionBar({
             </div>
           ))}
           <div className="flex shrink-0" data-measure="more">
-            <IconButton icon="moreVert" label="Weitere Aktionen" size="compact" />
+            <Button
+              aria-label="Weitere Aktionen"
+              size="icon-sm"
+              variant="ghost"
+              title="Weitere Aktionen"
+            >
+              <Icon name="moreVert" />
+            </Button>
           </div>
         </div>
       </div>

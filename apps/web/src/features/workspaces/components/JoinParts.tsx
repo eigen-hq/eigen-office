@@ -6,13 +6,16 @@ import { routes } from '@/lib/routes';
 import { ApiError } from '@/lib/api-client';
 import { useAuthProviders, useJoinWorkspace, useMe, useOtherAccounts } from '@/lib/api';
 import { CenteredCard } from '@/shell/layouts/CenteredLayout';
-import { Badge, Button, Notice, Spinner, TextLink } from '@/ui';
+import { Badge, Notice } from '@/ui';
 import { Icon } from '@/components/icon';
 import { LoginOptions } from '@/features/auth';
 import { useAccountSwitch } from '../hooks/useAccountSwitch';
 import { ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { OtherAccounts } from './OtherAccounts';
 import { WorkspaceMark } from './WorkspaceMark';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/components/ui/link';
+import { Spinner } from '@/components/ui/spinner';
 
 /** Id of the join card's heading (`CenteredCard`), kept stable. */
 const JOIN_TITLE_ID = 'join-title';
@@ -154,7 +157,8 @@ export function JoinButton({
         </Notice>
       )}
       {!wrongAccount && (
-        <Button size="lg" className="w-full" loading={join.isPending} onClick={joinNow}>
+        <Button size="xl" isPending={join.isPending} onPress={joinNow} className="w-full">
+          {join.isPending && <Spinner data-icon="inline-start" />}
           {asks && user ? `Als ${user.email} beitreten` : 'Beitreten'}
         </Button>
       )}
@@ -164,11 +168,11 @@ export function JoinButton({
       )}
       {wrongAccount && (
         <Button
-          size="lg"
-          variant="secondary"
+          size="xl"
+          variant="outline"
+          isDisabled={accounts.busy}
+          onPress={() => accounts.addAccount(here)}
           className="w-full"
-          disabled={accounts.busy}
-          onClick={() => accounts.addAccount(here)}
         >
           Mit anderem Konto anmelden
         </Button>
@@ -183,7 +187,7 @@ export function SignInToJoin({ token }: { token: string }) {
     <div className="flex w-full flex-col gap-3">
       <p className="text-body text-fg-subtle">Melde dich an, um beizutreten.</p>
       {providers.isPending ? (
-        <Spinner size={24} className="mx-auto text-fg-subtle" />
+        <Spinner className="mx-auto size-6 text-fg-subtle" />
       ) : providers.isError ? (
         <p className="text-sm text-danger">{providers.error.message}</p>
       ) : (
@@ -197,8 +201,8 @@ export function SignInToJoin({ token }: { token: string }) {
 export function StartLink() {
   const start = appStart(useBackApp());
   return (
-    <TextLink to={start.to} variant="underline" size="sm">
+    <Link href={start.to} variant="underline" size="sm">
       {start.label}
-    </TextLink>
+    </Link>
   );
 }

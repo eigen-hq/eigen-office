@@ -3,8 +3,8 @@ import { useOtherAccounts } from '@/lib/api';
 import { appStart, useBackApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { CenteredMessage } from '@/shell/CenteredMessage';
-import { TextLink } from '@/ui';
 import { OtherAccounts } from './OtherAccounts';
+import { Link } from '@/components/ui/link';
 
 /**
  * A workspace the account in use does not belong to: one of another account signed in on this
@@ -29,9 +29,9 @@ export function ForeignWorkspace({ workspaceId }: { workspaceId: string }) {
         only={owner.user.email}
         label={(email) => `Zu ${email} wechseln`}
       />
-      <TextLink to={start.to} variant="underline" size="sm">
+      <Link href={start.to} variant="underline" size="sm">
         {start.label}
-      </TextLink>
+      </Link>
     </CenteredMessage>
   );
 }

@@ -264,7 +264,7 @@ export function AgentActions({
 }: {
   agent: CloudAgentSummary;
   /** In a list's row: as small as a mail's (28px), its dots near the row's edge. */
-  triggerSize?: 'compact' | undefined;
+  triggerSize?: 'icon-sm' | undefined;
   contextAt: { x: number; y: number } | null;
   onContextClose: () => void;
   /** „Umbenennen“: the tile or row turns its title into a field. */

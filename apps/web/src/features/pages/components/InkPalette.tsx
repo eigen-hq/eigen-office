@@ -4,9 +4,9 @@ import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
-import { Button, ColorSwatches, IconButton, SegmentedControl, Toolbar, ToolbarDivider } from '@/ui';
+import { ColorSwatches, SegmentedControl, Toolbar, ToolbarDivider } from '@/ui';
 import { cn } from '@/lib/utils';
-import type { IconName } from '@/components/icon';
+import { type IconName, Icon } from '@/components/icon';
 import { parseInk, strokeKey, type InkColor, type InkStroke } from '../lib/ink';
 import { deleteHeld, heldStrokes, INK_EDIT, inkOf, rewriteInk } from '../lib/ink-edit';
 import { readStrokesNow, useInkRecognizer } from '../lib/ink-read';
@@ -21,6 +21,7 @@ import {
   type PenTool,
 } from '../lib/pen';
 import { usePageHost } from './PageHost';
+import { Button } from '@/components/ui/button';
 
 /*
  * The tools of a page, always there for who may change it – first in the row under its title (as
@@ -187,30 +188,35 @@ export function InkPalette({ editor }: { editor: Editor }) {
         onChange={(next) => setPen({ tool: next })}
       />
       <ToolbarDivider />
-      <IconButton
-        icon="undo"
-        label="Rückgängig"
-        size="compact"
-        disabled={!canUndo || !editable}
-        onClick={() => editor.commands.undo()}
-      />
-      <IconButton
-        icon="redo"
-        label="Wiederholen"
-        size="compact"
-        disabled={!canRedo || !editable}
-        onClick={() => editor.commands.redo()}
-      />
+      <Button
+        aria-label="Rückgängig"
+        size="icon-sm"
+        isDisabled={!canUndo || !editable}
+        onPress={() => editor.commands.undo()}
+        variant="ghost"
+        title="Rückgängig"
+      >
+        <Icon name="undo" />
+      </Button>
+      <Button
+        aria-label="Wiederholen"
+        size="icon-sm"
+        isDisabled={!canRedo || !editable}
+        onPress={() => editor.commands.redo()}
+        variant="ghost"
+        title="Wiederholen"
+      >
+        <Icon name="redo" />
+      </Button>
       {colorShown && (
         <>
           <ToolbarDivider />
           <Button
             variant="ghost"
-            size="sm"
             aria-label="Farbe Text"
             title="Farbe Text"
             aria-pressed={color === 'text'}
-            onClick={() => pickColor('text')}
+            onPress={() => pickColor('text')}
             className="size-7 rounded-full px-0"
           >
             <span
@@ -272,30 +278,39 @@ export function InkPalette({ editor }: { editor: Editor }) {
       {tool === 'lasso' && (
         <>
           <ToolbarDivider />
-          <IconButton
-            size="compact"
-            icon="delete"
-            label="Löschen"
-            disabled={!holding}
-            onClick={() => deleteHeld(editor)}
-          />
+          <Button
+            size="icon-sm"
+            aria-label="Löschen"
+            isDisabled={!holding}
+            onPress={() => deleteHeld(editor)}
+            variant="ghost"
+            title="Löschen"
+          >
+            <Icon name="delete" />
+          </Button>
           {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
           {readable && (
             <>
-              <IconButton
-                size="compact"
-                icon="contentCopy"
-                label="Als Text kopieren"
-                disabled={!holding || reading}
-                onClick={copyText}
-              />
-              <IconButton
-                size="compact"
-                icon="textSnippet"
-                label="In Text umwandeln"
-                disabled={!holding || reading}
-                onClick={() => void toText()}
-              />
+              <Button
+                size="icon-sm"
+                aria-label="Als Text kopieren"
+                isDisabled={!holding || reading}
+                onPress={copyText}
+                variant="ghost"
+                title="Als Text kopieren"
+              >
+                <Icon name="contentCopy" />
+              </Button>
+              <Button
+                size="icon-sm"
+                aria-label="In Text umwandeln"
+                isDisabled={!holding || reading}
+                onPress={() => void toText()}
+                variant="ghost"
+                title="In Text umwandeln"
+              >
+                <Icon name="textSnippet" />
+              </Button>
             </>
           )}
         </>

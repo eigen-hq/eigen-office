@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import type { AccountAuthor, SenderChannel } from '@slider/shared';
 import { useAddToSenderGroup, useRemoveFromSenderGroup } from '@/lib/api';
-import { Avatar, Button, IconButton } from '@/ui';
+import { Avatar } from '@/ui';
 import { useSender } from '../hooks/useSender';
 import { PeoplePicker } from './PeoplePicker';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * A group's „Personen …“: under its header, in the page – who is in it (who manages it takes
@@ -36,19 +39,21 @@ export function AddPeople({ channel, onDone }: { channel: SenderChannel; onDone:
               {person.id === ui.me.id ? 'Du' : person.name}
             </span>
             {channel.canManage && person.id !== ui.me.id && (
-              <IconButton
-                icon="close"
-                label={`${person.name} entfernen`}
-                size="xs"
-                iconSize={14}
-                variant="subtle"
-                disabled={remove.isPending}
-                onClick={() =>
+              <Button
+                aria-label={`${person.name} entfernen`}
+                size="icon-xs"
+                variant="ghost"
+                isDisabled={remove.isPending}
+                onPress={() =>
                   remove.mutate(person.id, {
                     onError: (error) => ui.notify(error.message, 'danger'),
                   })
                 }
-              />
+                title={`${person.name} entfernen`}
+                className="text-muted-foreground"
+              >
+                <Icon name="close" />
+              </Button>
             )}
           </li>
         ))}
@@ -65,13 +70,13 @@ export function AddPeople({ channel, onDone }: { channel: SenderChannel; onDone:
         onEscape={onDone}
       />
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={onDone}>
+        <Button variant="ghost" onPress={onDone} size="lg">
           Abbrechen
         </Button>
         <Button
-          disabled={picked.length === 0}
-          loading={add.isPending}
-          onClick={() =>
+          isDisabled={picked.length === 0}
+          isPending={add.isPending}
+          onPress={() =>
             add.mutate(
               picked.map((person) => person.id),
               {
@@ -87,7 +92,9 @@ export function AddPeople({ channel, onDone }: { channel: SenderChannel; onDone:
               },
             )
           }
+          size="lg"
         >
+          {add.isPending && <Spinner data-icon="inline-start" />}
           Hinzufügen
         </Button>
       </div>

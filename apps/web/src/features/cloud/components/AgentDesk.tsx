@@ -9,13 +9,15 @@ import {
 } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import { Badge, Button, Dialog, IconButton, SegmentedControl, TextLink } from '@/ui';
+import { Badge, Dialog, SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { fileHref, namedBy, namedHref, type Named } from '../lib/named';
 import { DeskIcon, DeskPicture } from './DeskPicture';
 import { NamedIcon } from './Named';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /** Where the desk stands: Cloud's agent page or Sender's chat with the agent. */
 type DeskNotify = (text: string, tone?: 'danger') => void;
@@ -77,7 +79,7 @@ function DeskFileDialog({
       description={deskLine(file)}
       className="w-[min(92vw,760px)]"
       footer={
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="ghost" onPress={onClose} size="lg">
           Schließen
         </Button>
       }
@@ -136,9 +138,9 @@ function DeskItem({
   const nodeId = file.nodeId;
   const name =
     waits && (file.kind === 'new' || file.kind === 'change') ? (
-      <TextLink onClick={onShow} className={cn(cover, 'text-body')}>
+      <InlineButton onPress={onShow} className={cn(cover, 'text-body')}>
         {file.name}
-      </TextLink>
+      </InlineButton>
     ) : nodeId && !gone && !waits ? (
       <Link
         to={
@@ -159,14 +161,12 @@ function DeskItem({
     <span className="relative z-(--z-raised) flex shrink-0 items-center gap-0.5">
       {waits ? (
         <>
-          <IconButton
-            icon="check"
-            label={`„${file.name}“ übernehmen`}
+          <Button
+            aria-label={`„${file.name}“ übernehmen`}
             title="Übernehmen"
-            size="sm"
-            iconSize={18}
-            disabled={take.isPending}
-            onClick={() =>
+            size="icon"
+            isDisabled={take.isPending}
+            onPress={() =>
               take.mutate(file.id, {
                 onSuccess: () =>
                   host.notify(
@@ -175,31 +175,36 @@ function DeskItem({
                 onError: refused,
               })
             }
-          />
-          <IconButton
-            icon="close"
-            label={`„${file.name}“ verwerfen`}
+            variant="ghost"
+          >
+            <Icon name="check" />
+          </Button>
+          <Button
+            aria-label={`„${file.name}“ verwerfen`}
             title="Verwerfen"
-            size="sm"
-            iconSize={18}
-            onClick={() => aside.mutate({ file, aside: true }, { onError: refused })}
-          />
+            size="icon"
+            onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
+            variant="ghost"
+          >
+            <Icon name="close" />
+          </Button>
         </>
       ) : (
-        <IconButton
-          icon="undo"
-          label={`„${file.name}“ zurücknehmen`}
+        <Button
+          aria-label={`„${file.name}“ zurücknehmen`}
           title="Zurücknehmen"
-          size="sm"
-          iconSize={18}
-          disabled={aside.isPending}
-          onClick={() =>
+          size="icon"
+          isDisabled={aside.isPending}
+          onPress={() =>
             aside.mutate(
               { file, aside: true },
               { onSuccess: () => host.notify(`${file.name} zurückgenommen`), onError: refused },
             )
           }
-        />
+          variant="ghost"
+        >
+          <Icon name="undo" />
+        </Button>
       )}
     </span>
   );
@@ -360,7 +365,7 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
         <Icon name="desk" size={18} className="text-fg-muted" />
         <h2 className="flex-1 text-base font-semibold text-fg">Schreibtisch</h2>
         {agent.mine && open.length > 1 && (
-          <Button variant="soft" size="xs" onClick={takeAll} disabled={take.isPending}>
+          <Button variant="secondary" size="xs" onPress={takeAll} isDisabled={take.isPending}>
             Alle übernehmen
           </Button>
         )}

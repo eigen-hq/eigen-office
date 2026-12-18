@@ -20,7 +20,6 @@ import {
   type GridListItemProps as RacGridListItemProps,
   type GridListItemRenderProps,
   type GridListProps as RacGridListProps,
-  type KeyboardEvent,
   type Selection,
 } from 'react-aria-components';
 import { isTextTarget } from '@/lib/dom';
@@ -210,8 +209,8 @@ export function GridListItem<T extends object>({
 
 /**
  * The handle a row is dragged by (React Aria's drag button: Enter on it starts dragging with the
- * keys too) – shadcn's ghost icon button. `onKeyDown`: React Aria's key event (`continuePropagation`
- * for the keys it leaves).
+ * keys too) – shadcn's ghost icon button. `onKeyDown`: the key as it comes – `preventDefault` keeps
+ * React Aria's own handling off, `stopPropagation` the list's.
  */
 export function GridListDragHandle({
   label,
@@ -220,7 +219,7 @@ export function GridListDragHandle({
 }: {
   label: string;
   className?: string;
-  onKeyDown?: (event: KeyboardEvent) => void;
+  onKeyDown?: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <ShadcnButton

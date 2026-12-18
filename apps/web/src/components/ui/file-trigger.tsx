@@ -12,7 +12,7 @@ export interface FileTriggerProps {
   /** Opens no picker – for a trigger that stays focusable (`aria-disabled`). */
   disabled?: boolean;
   /**
-   * The kit button that opens it (`Button`, `IconButton`). None: opened through `ref` – a menu's
+   * The button that opens it (`Button`). None: opened through `ref` – a menu's
    * item or a shortcut, which are gone or not pressable when the files come.
    */
   children?: ReactNode;
@@ -27,7 +27,7 @@ function NoButton() {
 }
 
 /**
- * UI kit "FileTrigger": React Aria's FileTrigger – a press of the kit button inside it opens the
+ * React Aria's FileTrigger in shadcn's place – a press of the button inside it opens the
  * system's file picker (its own hidden `<input type="file">`), `onFiles` gets what was picked.
  */
 export function FileTrigger({

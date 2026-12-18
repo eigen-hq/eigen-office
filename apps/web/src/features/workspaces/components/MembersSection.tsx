@@ -8,7 +8,6 @@ import {
   Badge,
   ConfirmDialog,
   ErrorText,
-  IconButton,
   ListRow,
   LoadingState,
   RowList,
@@ -28,6 +27,8 @@ import {
 } from '../lib/roles';
 import { INVITE_SECTION_ID } from '../lib/invites';
 import { InviteForm, InviteList } from './Invites';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /** Members with their roles; admins invite (first row), change roles and remove people. */
 export function MembersSection({
@@ -216,13 +217,15 @@ function MemberRow({
           !self &&
           !company &&
           canRemoveMember(workspace.role) && (
-            <IconButton
-              icon="close"
-              size="sm"
-              iconSize={18}
-              label={`${member.name} entfernen`}
-              onClick={onRemove}
-            />
+            <Button
+              size="icon"
+              aria-label={`${member.name} entfernen`}
+              onPress={onRemove}
+              variant="ghost"
+              title={`${member.name} entfernen`}
+            >
+              <Icon name="close" />
+            </Button>
           )
         }
       />

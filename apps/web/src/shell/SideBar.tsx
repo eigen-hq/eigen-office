@@ -1,6 +1,7 @@
 import { createContext, use, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { IconButton } from '@/ui';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /*
  * What Cloud's side bar is made of, so it looks and folds alike everywhere: the rows, the marks in
@@ -76,14 +77,16 @@ export function SideBarFoldButton({
   onFold: (folded: boolean) => void;
 }) {
   return (
-    <IconButton
-      icon={folded ? 'sidePanel' : 'sidePanelOpen'}
-      label={folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
-      size="sm"
-      variant="subtle"
+    <Button
+      aria-label={folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+      size="icon"
+      variant="ghost"
       aria-expanded={!folded}
-      onClick={() => onFold(!folded)}
-      className="h-9! w-9! shrink-0 rounded-control! no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle"
-    />
+      onPress={() => onFold(!folded)}
+      title={folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+      className="text-muted-foreground h-9! w-9! shrink-0 rounded-control! no-bar:hidden aria-expanded:bg-transparent aria-expanded:text-fg-subtle"
+    >
+      <Icon name={folded ? 'sidePanel' : 'sidePanelOpen'} />
+    </Button>
   );
 }

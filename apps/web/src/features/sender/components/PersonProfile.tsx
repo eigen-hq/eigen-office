@@ -7,11 +7,12 @@ import { usePersonPicture } from '@/lib/people-pictures';
 import { routes } from '@/lib/routes';
 import { AreaDot, AsidePart } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Badge, TextLink } from '@/ui';
+import { Badge } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { useSender } from '../hooks/useSender';
 import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
+import { Link as TextLink } from '@/components/ui/link';
 
 /**
  * The other person of a direct chat, at the top of the column beside it (the user, 2026-12-01 –
@@ -117,7 +118,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
           {own && (!profile.phone || !profile.birthday) && (
             <p className="mt-3 text-caption text-fg-muted">
               Telefon und Geburtstag trägst du unter{' '}
-              <TextLink to={routes.account()} size="sm">
+              <TextLink href={routes.account()} size="sm">
                 Konto & Anmeldung
               </TextLink>{' '}
               ein.

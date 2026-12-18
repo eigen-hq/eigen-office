@@ -7,7 +7,7 @@ import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { ViewSearch } from '@/features/workspaces';
-import { Button, Menu, type MenuAction } from '@/ui';
+import { Menu, type MenuAction } from '@/ui';
 import { Icon } from '@/components/icon';
 import { AreaViews } from './components/AreaViews';
 import { AreaMark } from './components/AreaMark';
@@ -35,6 +35,7 @@ import {
   type TypeFilter,
 } from './lib/kinds';
 import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
+import { Button } from '@/components/ui/button';
 
 /**
  * A place and what lies in it: one's own files, an area, or a folder in either – as rows, as
@@ -351,7 +352,8 @@ function Place({
       actions={
         <>
           {folder && editable && ui.home?.sharing && (
-            <Button variant="secondary" icon="personAdd" onClick={() => ui.share(folder)}>
+            <Button variant="outline" onPress={() => ui.share(folder)} size="lg">
+              <Icon name="personAdd" data-icon="inline-start" />
               Teilen
             </Button>
           )}
@@ -399,14 +401,12 @@ function Place({
               action={
                 target && (
                   <div className="flex gap-2">
-                    <Button
-                      variant="primary"
-                      icon="upload"
-                      onClick={() => ui.pickAndUpload(target)}
-                    >
+                    <Button onPress={() => ui.pickAndUpload(target)} size="lg">
+                      <Icon name="upload" data-icon="inline-start" />
                       Dateien hochladen
                     </Button>
-                    <Button variant="soft" icon="folder" onClick={() => ui.newFolder(target)}>
+                    <Button variant="secondary" onPress={() => ui.newFolder(target)} size="lg">
+                      <Icon name="folder" data-icon="inline-start" />
                       Neuer Ordner
                     </Button>
                   </div>

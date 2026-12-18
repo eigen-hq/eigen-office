@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { CloudAgentAsk } from '@slider/shared';
 import { useDecideCloudAgentAsk } from '@/lib/api/cloud-agents';
-import { Button } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
+import { Button } from '@/components/ui/button';
 
 /** The button's icon for what it does. */
 const VERB_ICONS: Record<string, IconName> = {
@@ -85,15 +85,14 @@ export function AgentAsks({
               </span>
             ) : ask.mine ? (
               <span className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={() => choose(ask, false)}>
+                <Button variant="ghost" onPress={() => choose(ask, false)}>
                   Abbrechen
                 </Button>
                 <Button
-                  variant={ask.verb === 'Löschen' ? 'danger' : 'primary'}
-                  size="sm"
-                  icon={VERB_ICONS[ask.verb] ?? 'check'}
-                  onClick={() => choose(ask, true)}
+                  variant={ask.verb === 'Löschen' ? 'destructive' : 'default'}
+                  onPress={() => choose(ask, true)}
                 >
+                  <Icon name={VERB_ICONS[ask.verb] ?? 'check'} data-icon="inline-start" />
                   {ask.verb}
                 </Button>
               </span>

@@ -2,11 +2,14 @@ import { useState, type ReactNode } from 'react';
 import type { CloudNode } from '@slider/shared';
 import { cloudAccessAtLeast } from '@slider/shared';
 import { useCloudHome, useCloudList, type CloudPlace } from '@/lib/api';
-import { Button, Dialog, TextLink } from '@/ui';
+import { Dialog } from '@/ui';
 import { Icon } from '@/components/icon';
 import { ListBox, ListBoxItem } from '@/ui/ListBox';
 import { areaTree } from '../lib/areas';
 import { AreaDot } from './AreaDot';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
+import { Spinner } from '@/components/ui/spinner';
 
 /** A folder, an area's top, or one's own files' top. */
 export interface Destination {
@@ -145,16 +148,17 @@ export function DestinationDialog({
       title={title}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onPress={onClose} size="lg">
             Abbrechen
           </Button>
           <Button
-            variant="primary"
-            loading={pending}
-            disabled={!here || !mayPut || same}
+            isPending={pending}
+            isDisabled={!here || !mayPut || same}
             title={same ? 'Liegt schon hier' : undefined}
-            onClick={() => here && onPick(here)}
+            onPress={() => here && onPick(here)}
+            size="lg"
           >
+            {pending && <Spinner data-icon="inline-start" />}
             {verb === 'verschieben'
               ? 'Hierher verschieben'
               : verb === 'kopieren'
@@ -170,9 +174,10 @@ export function DestinationDialog({
             <span>Wohin?</span>
           ) : (
             <>
-              <TextLink size="body" icon="arrowBack" onClick={up}>
+              <InlineButton size="body" onPress={up}>
+                <Icon name="arrowBack" data-icon="inline-start" />
                 Zurück
-              </TextLink>
+              </InlineButton>
               <Icon name="chevronRight" size={16} className="shrink-0" />
               <span className="truncate font-medium text-fg">{here?.name}</span>
             </>
@@ -189,7 +194,7 @@ export function DestinationDialog({
         ) : step.at !== 'top' && listing.isError ? (
           <div className="flex h-72 flex-col items-center justify-center gap-2 text-body text-fg-subtle">
             Die Ordner ließen sich nicht laden.
-            <Button variant="ghost" size="sm" onClick={() => void listing.refetch()}>
+            <Button variant="ghost" onPress={() => void listing.refetch()}>
               Erneut versuchen
             </Button>
           </div>

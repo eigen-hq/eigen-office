@@ -11,21 +11,20 @@ import {
 import { formatDay } from '@/lib/format';
 import {
   Avatar,
-  Button,
   Dialog,
-  IconButton,
   MenuItem,
   PopoverPanel,
   PopoverScope,
   Select,
   TextField,
-  TextLink,
   usePopover,
 } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { FILE_KINDS } from '../lib/kinds';
 import { AreaAvatar } from './AreaDot';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -160,7 +159,7 @@ export function ShareDialog({
       description={subtitle}
       className="w-[min(540px,calc(100vw-32px))]"
       footer={
-        <Button variant="soft" onClick={onClose}>
+        <Button variant="secondary" onPress={onClose} size="lg">
           Fertig
         </Button>
       }
@@ -275,14 +274,14 @@ export function ShareDialog({
             ) : detail.isLoadingError ? (
               <p className="flex min-h-8 items-center justify-between gap-3 text-body text-fg-muted">
                 <span className="min-w-0">{detail.error.message}</span>
-                <TextLink
+                <InlineButton
                   variant="inline"
                   size="body"
+                  onPress={() => void detail.refetch()}
                   className="shrink-0"
-                  onClick={() => void detail.refetch()}
                 >
                   Erneut versuchen
-                </TextLink>
+                </InlineButton>
               </p>
             ) : (
               <div className="flex items-center gap-3">
@@ -302,22 +301,13 @@ export function ShareDialog({
                   </span>
                 </div>
                 {link?.url ? (
-                  <Button
-                    variant="soft"
-                    size="sm"
-                    icon="link"
-                    onClick={() => link.url && copy(link.url)}
-                  >
+                  <Button variant="secondary" onPress={() => link.url && copy(link.url)}>
+                    <Icon name="link" data-icon="inline-start" />
                     {clipboard.state === 'copied' ? 'Kopiert' : 'Link kopieren'}
                   </Button>
                 ) : (
-                  <Button
-                    variant="soft"
-                    size="sm"
-                    icon="link"
-                    disabled={create.isPending}
-                    onClick={openLink}
-                  >
+                  <Button variant="secondary" isDisabled={create.isPending} onPress={openLink}>
+                    <Icon name="link" data-icon="inline-start" />
                     Link erstellen
                   </Button>
                 )}
@@ -356,15 +346,14 @@ export function ShareDialog({
                 />
                 <Button
                   variant="ghost"
-                  size="sm"
-                  icon="linkOff"
-                  onClick={() =>
+                  onPress={() =>
                     remove.mutate(link.id, {
                       onSuccess: () => notify('Link entfernt'),
                       onError: failed,
                     })
                   }
                 >
+                  <Icon name="linkOff" data-icon="inline-start" />
                   Link entfernen
                 </Button>
               </div>
@@ -423,12 +412,15 @@ function PersonShare({
             onChange={onRole}
             options={ROLES}
           />
-          <IconButton
-            icon="close"
-            label={`Freigabe für ${share.user.name} entfernen`}
-            size="compact"
-            onClick={onRemove}
-          />
+          <Button
+            aria-label={`Freigabe für ${share.user.name} entfernen`}
+            size="icon-sm"
+            onPress={onRemove}
+            variant="ghost"
+            title={`Freigabe für ${share.user.name} entfernen`}
+          >
+            <Icon name="close" />
+          </Button>
         </span>
       }
     />

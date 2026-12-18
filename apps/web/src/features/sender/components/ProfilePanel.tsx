@@ -12,10 +12,13 @@ import {
 } from '@/lib/routes';
 import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
 import { cn } from '@/lib/utils';
-import { EmptyState, IconButton, SidePanel, TextLink } from '@/ui';
+import { EmptyState, SidePanel } from '@/ui';
 import { useSender } from '../hooks/useSender';
 import { PersonProfile } from './PersonProfile';
 import { overlayOpen } from '@/lib/overlays';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
+import { Icon } from '@/components/icon';
 
 export type ProfileKind = 'person' | 'agent';
 
@@ -73,17 +76,17 @@ export function ProfileButton({
   const { shown, toggle } = useShownProfile();
   return (
     // React Aria's button without shadcn's box: the picture is what one presses.
-    <TextLink
+    <InlineButton
       aria-label={`Profil von ${name}`}
       aria-pressed={shown?.kind === kind && shown.id === id}
-      onClick={() => toggle(kind, id)}
+      onPress={() => toggle(kind, id)}
       className={cn(
         'flex shrink-0 rounded-control hover:opacity-80 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
         className,
       )}
     >
       {children}
-    </TextLink>
+    </InlineButton>
   );
 }
 
@@ -92,7 +95,15 @@ function Head({ name, onClose }: { name: string; onClose: () => void }) {
   return (
     <header className="flex shrink-0 items-center gap-2 border-b border-hairline py-2.5 pr-2.5 pl-5">
       <h2 className="min-w-0 flex-1 truncate text-body font-semibold text-fg">{name}</h2>
-      <IconButton icon="close" label="Profil schließen (Esc)" size="sm" onClick={onClose} />
+      <Button
+        aria-label="Profil schließen (Esc)"
+        size="icon"
+        onPress={onClose}
+        variant="ghost"
+        title="Profil schließen (Esc)"
+      >
+        <Icon name="close" />
+      </Button>
     </header>
   );
 }

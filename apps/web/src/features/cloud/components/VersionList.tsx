@@ -9,10 +9,11 @@ import {
 } from '@slider/shared';
 import { useDeleteCloudVersion, useLabelCloudVersion, useRestoreCloudVersion } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
-import { Avatar, Badge, ConfirmDialog, Menu, TextLink, type MenuAction } from '@/ui';
+import { Avatar, Badge, ConfirmDialog, Menu, type MenuAction } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { NameDialog } from './NameDialog';
+import { InlineButton } from '@/components/ui/link';
 
 /**
  * A file's versions („Fassungen“): who saved each and when, named ones starred – downloaded,
@@ -118,10 +119,10 @@ export function VersionList({
                 ) : (
                   <Avatar author={version.createdBy} size={28} nativeTitle={false} />
                 )}
-                <TextLink
-                  className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
+                <InlineButton
                   title="Diese Fassung herunterladen"
-                  onClick={() => (onDownload ?? download)(version)}
+                  onPress={() => (onDownload ?? download)(version)}
+                  className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
                 >
                   <span className="flex items-center gap-2 text-body font-medium text-fg">
                     <span className="truncate">
@@ -144,11 +145,11 @@ export function VersionList({
                       Wiederhergestellt aus Fassung {version.restoredFrom}
                     </span>
                   )}
-                </TextLink>
+                </InlineButton>
                 <Menu
                   label={`Aktionen für Fassung ${version.number}`}
                   actions={actions}
-                  triggerSize="compact"
+                  triggerSize="icon-sm"
                 />
               </div>
             </li>

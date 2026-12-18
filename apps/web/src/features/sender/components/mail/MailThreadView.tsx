@@ -41,13 +41,10 @@ import { formatDateTime, formatFileSize } from '@/lib/format';
 import {
   Avatar,
   AvatarStack,
-  buttonClasses,
   ConfirmDialog,
   ContextMenu,
   EmptyState,
-  IconButton,
   Menu,
-  TextLink,
   Toggle,
   type MenuAction,
 } from '@/ui';
@@ -86,6 +83,8 @@ import { MailUploads } from './MailUploads';
 import { ReplyRecipients } from './ReplyRecipients';
 import { SpamMark } from './SpamMark';
 import { overlayOpen } from '@/lib/overlays';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 /** The AI's column beside the mail; from this width of the mail's body both stand side by side. */
@@ -148,7 +147,7 @@ function Attachments({
             rel="noopener noreferrer"
             title={attachment.name}
             // A button as „Neue Mail“ is (the user, 2026-12-17): the row's height, its look.
-            className={cn(buttonClasses({ variant: 'secondary', size: 'toolbar' }), 'max-w-64')}
+            className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'max-w-64')}
           >
             <Icon name="attachFile" size={18} className="shrink-0 text-fg-muted" />
             <MiddleName name={attachment.name} />
@@ -174,15 +173,14 @@ function MailText({ text }: { text: string }) {
       </p>
       {fresh && quoted && (
         <>
-          <TextLink
+          <InlineButton
             aria-expanded={open}
-            onClick={() => setOpen(!open)}
-            tone="muted"
+            onPress={() => setOpen(!open)}
             size="xs"
-            className="rounded-chip px-1"
+            className="text-fg-muted rounded-chip px-1"
           >
             {open ? 'Zitat ausblenden' : 'Zitat zeigen'}
-          </TextLink>
+          </InlineButton>
           {open && (
             <p className="w-full border-l-2 border-hairline-strong pl-3 text-caption whitespace-pre-wrap text-fg-muted select-text [overflow-wrap:anywhere]">
               <LinkedText text={quoted} />
@@ -1016,24 +1014,34 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         )}
         {/* Where the mail is the page: the AI's switch here (beside the list: in the folders' row). */}
         {!pane && <MailAsideButton bare />}
-        <Menu label={`Aktionen für „${title}“`} actions={actions} triggerVariant="subtle" />
+        <Menu
+          label={`Aktionen für „${title}“`}
+          actions={actions}
+          triggerClassName="text-muted-foreground"
+        />
         {/* Beside the list: the whole width for the mail, or back beside the list. */}
         {pane && (
-          <IconButton
-            icon={pane.expanded ? 'closeFullscreen' : 'openInFull'}
-            label={pane.expanded ? 'Verkleinern' : 'Vergrößern'}
-            size="sm"
-            active={pane.expanded}
-            onClick={() => pane.setExpanded(!pane.expanded)}
-          />
+          <Button
+            aria-label={pane.expanded ? 'Verkleinern' : 'Vergrößern'}
+            size="icon"
+            onPress={() => pane.setExpanded(!pane.expanded)}
+            variant="ghost"
+            title={pane.expanded ? 'Verkleinern' : 'Vergrößern'}
+            aria-pressed={pane.expanded}
+            className="aria-pressed:bg-muted aria-pressed:text-foreground"
+          >
+            <Icon name={pane.expanded ? 'closeFullscreen' : 'openInFull'} />
+          </Button>
         )}
-        <IconButton
-          icon="close"
-          label="Schließen"
+        <Button
+          aria-label="Schließen"
           title="Schließen (Esc)"
-          size="sm"
-          onClick={() => void navigate(closeHref)}
-        />
+          size="icon"
+          onPress={() => void navigate(closeHref)}
+          variant="ghost"
+        >
+          <Icon name="close" />
+        </Button>
       </header>
       <div ref={bodyRef} className={cn('relative flex min-h-0 flex-1', !aside.handle && 'gap-5')}>
         <div

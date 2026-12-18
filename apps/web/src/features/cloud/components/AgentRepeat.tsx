@@ -4,8 +4,6 @@ import { useRepeatCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import {
   AutosizeTextarea,
-  Button,
-  IconButton,
   PopoverPanel,
   SegmentedControl,
   Select,
@@ -16,6 +14,8 @@ import {
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { repeatWords, WEEKDAYS } from '../lib/kinds';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 const RHYTHMS = [
   { value: 'day', label: 'Täglich' },
@@ -62,16 +62,15 @@ export function AgentRepeat({
   return (
     <div ref={wrapperRef} className={cn('relative shrink-0', open && 'z-(--z-raised)')}>
       <Tooltip label={label} decorative disabled={open}>
-        <IconButton
-          icon={edit ? 'edit' : set ? 'replay' : 'schedule'}
-          label={label}
-          title={false}
-          variant="subtle"
-          size={edit ? 'compact' : undefined}
-          iconSize={edit ? 16 : undefined}
+        <Button
+          aria-label={label}
+          variant="ghost"
+          size={edit ? 'icon-sm' : 'icon-xl'}
           {...triggerProps}
-          className={cn(set && !edit && 'text-fg')}
-        />
+          className={cn('text-muted-foreground', set && !edit && 'text-fg')}
+        >
+          <Icon name={edit ? 'edit' : set ? 'replay' : 'schedule'} />
+        </Button>
       </Tooltip>
       {open && (
         <PopoverPanel
@@ -142,18 +141,15 @@ export function AgentRepeat({
             {set && (
               <Button
                 variant="ghost"
-                size="sm"
-                disabled={save.isPending}
-                onClick={() => save.mutate(null, { onSuccess: close, onError: refused })}
+                isDisabled={save.isPending}
+                onPress={() => save.mutate(null, { onSuccess: close, onError: refused })}
               >
                 Nicht mehr wiederholen
               </Button>
             )}
             <Button
-              variant="primary"
-              size="sm"
-              disabled={save.isPending || !text.trim() || !/^\d\d:\d\d$/.test(at)}
-              onClick={() =>
+              isDisabled={save.isPending || !text.trim() || !/^\d\d:\d\d$/.test(at)}
+              onPress={() =>
                 save.mutate(
                   {
                     every,

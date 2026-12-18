@@ -6,7 +6,6 @@ import { routes } from '@/lib/routes';
 import { AppHeader } from '@/shell/AppHeader';
 import {
   Badge,
-  Button,
   Divider,
   IconTile,
   PageHeader,
@@ -27,6 +26,8 @@ import { JoinByCodeForm } from './JoinByCodeForm';
 import { JoinCard } from './JoinCard';
 import { SpaceBackdrop } from './SpaceBackdrop';
 import { WorkspaceMark } from './WorkspaceMark';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * Without a workspace (BER-130): join the company workspace of one's domain (BER-148), or join
@@ -130,7 +131,8 @@ function CompanyCard({ workspace, onError }: { workspace: DomainWorkspace; onErr
       title={workspace.name}
       subtitle={`@${workspace.domain} | ${memberCountLabel(workspace.memberCount)} an Bord`}
       action={
-        <Button size="lg" glow className="min-w-48" loading={pending} onClick={join}>
+        <Button size="xl" isPending={pending} onPress={join} className="shadow-glow min-w-48">
+          {pending && <Spinner data-icon="inline-start" />}
           Einsteigen
         </Button>
       }
@@ -152,7 +154,8 @@ function InviteCard({ invite, onError }: { invite: PendingInvite; onError: ShowT
       badge={<Badge>{ROLE_LABELS[invite.role]}</Badge>}
       subtitle={inviteDetails(invite)}
       action={
-        <Button size="md" loading={pending} onClick={join}>
+        <Button size="lg" isPending={pending} onPress={join}>
+          {pending && <Spinner data-icon="inline-start" />}
           Beitreten
         </Button>
       }

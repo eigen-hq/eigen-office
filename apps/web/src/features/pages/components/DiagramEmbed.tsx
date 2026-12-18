@@ -74,7 +74,7 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
       <Menu
         label={`Aktionen für „${title}“`}
         actions={actions}
-        triggerSize="compact"
+        triggerSize="icon-sm"
         triggerClassName="page-diagram-embed-more"
       />
     </span>

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { EventRepeat, EventScope } from '@slider/shared';
-import { Calendar, ConfirmDialog, RadioCard, RadioGroup, Select, textLinkClasses } from '@/ui';
+import { Calendar, ConfirmDialog, RadioCard, RadioGroup, Select } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
 import { at } from './days';
+import { linkVariants } from '@/components/ui/link';
 
 /** What „Wiederholen“ offers – a series made elsewhere (every 3 weeks) is named as it is. */
 const CHOICES: { label: string; repeat: Omit<EventRepeat, 'until'> | null }[] = [
@@ -93,7 +94,7 @@ export function RepeatField({
         }
         // As the pickers beside it (`Picker`): words in a small field that lights while open.
         triggerClassName={cn(
-          textLinkClasses(),
+          linkVariants(),
           'flex h-7 items-center gap-1.5 rounded-control-sm px-1 text-sm aria-expanded:bg-hover data-disabled:cursor-default',
         )}
       />

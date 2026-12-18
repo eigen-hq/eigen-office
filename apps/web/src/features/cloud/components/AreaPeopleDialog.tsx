@@ -2,8 +2,10 @@ import { useId, useMemo, useState } from 'react';
 import type { CloudArea } from '@slider/shared';
 import { useCloudPeople, useSetCloudAreaMembers } from '@/lib/api';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Avatar, Button, Checkbox, Dialog, TextField } from '@/ui';
+import { Avatar, Checkbox, Dialog, TextField } from '@/ui';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung
@@ -57,13 +59,12 @@ export function AreaPeopleDialog({
       className="w-[min(540px,calc(100vw-32px))]"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onPress={onClose} size="lg">
             Abbrechen
           </Button>
           <Button
-            variant="primary"
-            loading={save.isPending}
-            onClick={() =>
+            isPending={save.isPending}
+            onPress={() =>
               save.mutate(
                 {
                   id: area.id,
@@ -75,7 +76,9 @@ export function AreaPeopleDialog({
                 { onSuccess: onSaved },
               )
             }
+            size="lg"
           >
+            {save.isPending && <Spinner data-icon="inline-start" />}
             Sichern
           </Button>
         </>

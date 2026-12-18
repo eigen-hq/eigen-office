@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { EmptyState, TextLink } from '@/ui';
+import { EmptyState } from '@/ui';
 import type { IconName } from '@/components/icon';
 import { EmptyScene } from './EmptyScene';
+import { InlineButton } from '@/components/ui/link';
 
 /** Marks a page's frame (`CloudPage`): an `Empty` in it stands at the same height on every page. */
 const EMPTY_FRAME = 'data-empty-frame';
@@ -98,9 +99,9 @@ export function LoadFailed({ message, onRetry }: { message: string; onRetry: () 
       title="Das konnte nicht geladen werden"
       message={message}
       action={
-        <TextLink variant="inline" size="body" onClick={onRetry}>
+        <InlineButton variant="inline" size="body" onPress={onRetry}>
           Erneut versuchen
-        </TextLink>
+        </InlineButton>
       }
     />
   );

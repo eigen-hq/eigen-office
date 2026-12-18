@@ -13,8 +13,9 @@ import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format
 import { routes } from '@/lib/routes';
 import { referenceRoute } from '@/features/attachments';
 import { DestinationDialog, type Destination } from '@/features/cloud';
-import { Button, EmptyState, Menu, type MenuAction, type ShowToast } from '@/ui';
+import { EmptyState, Menu, type MenuAction, type ShowToast } from '@/ui';
 import { Icon } from '@/components/icon';
+import { Button } from '@/components/ui/button';
 
 /** A file in the list: a conversation's, or one put on an agent's chat (no time, not in Cloud). */
 export type ChatFile = Omit<SenderFile, 'createdAt'> & { createdAt: string | null };
@@ -228,10 +229,10 @@ export function ChatFiles({
                     nach {one.filing.place}
                   </span>
                   <Button
-                    variant="soft"
+                    variant="secondary"
                     size="xs"
-                    disabled={place.isPending}
-                    onClick={() => put(one)}
+                    isDisabled={place.isPending}
+                    onPress={() => put(one)}
                   >
                     {one.node ? 'Verschieben' : 'Ablegen'}
                   </Button>
@@ -239,7 +240,7 @@ export function ChatFiles({
               )}
               <Menu
                 label={`Aktionen für ${one.attachment.name}`}
-                triggerSize="compact"
+                triggerSize="icon-sm"
                 actions={actions}
               />
             </li>

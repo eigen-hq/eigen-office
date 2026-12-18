@@ -14,9 +14,7 @@ import {
   BareSlider,
   BareSliderThumb,
   BareSliderTrack,
-  Button,
   ErrorText,
-  IconButton,
   ProgressBar,
   Spinner,
 } from '@/ui';
@@ -30,6 +28,7 @@ import {
   partsLength,
   type TimeRange,
 } from './lib/cut-video';
+import { Button } from '@/components/ui/button';
 
 /** A part the AI would cut, and why („Pause“, „Versprecher“). */
 export interface SuggestedCut extends TimeRange {
@@ -369,18 +368,17 @@ export function VideoEditor({
               style={{ left: percent(cut.start), width: percent(cut.end - cut.start) }}
             >
               {cuts.includes(cut as Cut) && cut.end - cut.start > duration * 0.03 && (
-                <IconButton
-                  icon="close"
-                  iconSize={12}
-                  label="Schnitt zurücknehmen"
+                <Button
+                  aria-label="Schnitt zurücknehmen"
                   title={'why' in cut && cut.why ? `${cut.why} – zurücknehmen` : 'Zurücknehmen'}
-                  variant="subtle"
-                  size="xs"
-                  shape="round"
+                  variant="ghost"
+                  size="icon-xs"
                   onPointerDown={(event) => event.stopPropagation()}
-                  onClick={() => restore(cut as Cut)}
-                  className="absolute top-1/2 left-1/2 size-5 -translate-1/2 glass-dark"
-                />
+                  onPress={() => restore(cut as Cut)}
+                  className="text-muted-foreground rounded-full absolute top-1/2 left-1/2 size-5 -translate-1/2 glass-dark"
+                >
+                  <Icon name="close" />
+                </Button>
               )}
             </div>
           ))}
@@ -451,22 +449,22 @@ export function VideoEditor({
           <span className="shrink-0 text-xs text-fg-muted tabular-nums">
             {Math.round(progress * 100)} %
           </span>
-          <Button variant="ghost" size="sm" onClick={() => work.current?.abort()}>
+          <Button variant="ghost" onPress={() => work.current?.abort()}>
             Abbrechen
           </Button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           {cuttable && selection ? (
-            <Button size="sm" variant="secondary" icon="contentCut" onClick={cutSelection}>
+            <Button variant="outline" onPress={cutSelection}>
+              <Icon name="contentCut" data-icon="inline-start" />
               Herausschneiden
             </Button>
           ) : cuttable && autoCut ? (
             <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => void askAi()}
-              disabled={asking}
+              variant="outline"
+              onPress={() => void askAi()}
+              isDisabled={asking}
               title="Pausen und Versprecher markieren – jeder Schnitt lässt sich zurücknehmen"
             >
               {asking ? (
@@ -485,7 +483,7 @@ export function VideoEditor({
           </span>
           {actions}
           {(!onlyWhenCut || !untouched) && (
-            <Button size="sm" variant="primary" onClick={() => void done()} disabled={asking}>
+            <Button onPress={() => void done()} isDisabled={asking}>
               {doneLabel}
             </Button>
           )}

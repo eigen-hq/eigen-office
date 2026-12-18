@@ -9,13 +9,15 @@ import { Link, useNavigate } from 'react-router';
 import type { CloudArea, CloudAreaMember, Workspace } from '@slider/shared';
 import { useOpenSenderDirect } from '@/lib/api';
 import { pluralize } from '@/lib/format';
-import { Avatar, Badge, Button, IconButton, Menu, TextLink, type MenuAction } from '@/ui';
+import { Avatar, Badge, Menu, type MenuAction } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useSenderOrNull } from '@/features/sender';
 import { WorkspaceMark } from '@/features/workspaces';
 import { DOT, HUB_NAME, layoutPeopleGraph } from '../lib/people-graph';
 import { AreaAvatar, AreaDot, areaColor } from './AreaDot';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /** Where the graph stands in its frame: moved by `x`, `y` (px), `k` times as large. */
 interface Camera {
@@ -322,18 +324,18 @@ export function PeopleGraph({
                       </span>
                     </span>
                   ) : (
-                    <TextLink
-                      onClick={() => chatWith(member.id)}
+                    <InlineButton
+                      onPress={() => chatWith(member.id)}
                       aria-label={
                         member.id === userId
                           ? 'Chat mit dir selbst'
                           : `Chat mit ${member.name}${member.title ? `, ${member.title}` : ''}`
                       }
-                      className="flex cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
                       style={{ height: DOT, width: DOT }}
+                      className="flex cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
                       <Avatar author={member} size={32} nativeTitle={false} />
-                    </TextLink>
+                    </InlineButton>
                   )}
                 </li>
               );
@@ -350,9 +352,9 @@ export function PeopleGraph({
                   className="absolute top-0 left-0"
                   style={{ transform: `translate(${spot.x}px, ${spot.y - spot.radius}px)` }}
                 >
-                  <TextLink
+                  <InlineButton
                     aria-pressed={picked === area.id}
-                    onClick={() => setPicked(picked === area.id ? null : area.id)}
+                    onPress={() => setPicked(picked === area.id ? null : area.id)}
                     onPointerEnter={() => setOverArea(area.id)}
                     onPointerLeave={() => setOverArea(null)}
                     style={{ transform: `translate(-50%, -100%) scale(${label})` }}
@@ -367,7 +369,7 @@ export function PeopleGraph({
                     <span className="text-xs text-fg-subtle tabular-nums">
                       {area.members.length}
                     </span>
-                  </TextLink>
+                  </InlineButton>
                 </li>
               );
             })}
@@ -438,26 +440,32 @@ export function PeopleGraph({
       )}
 
       <div className="glass absolute right-0 bottom-0 flex items-center gap-0.5 rounded-control p-1">
-        <IconButton
-          icon="remove"
-          label="Verkleinern"
-          size="sm"
-          variant="subtle"
-          disabled={camera.k <= MIN_ZOOM}
-          onClick={() => zoomBy(1 / 1.3)}
-        />
+        <Button
+          aria-label="Verkleinern"
+          size="icon"
+          variant="ghost"
+          isDisabled={camera.k <= MIN_ZOOM}
+          onPress={() => zoomBy(1 / 1.3)}
+          title="Verkleinern"
+          className="text-muted-foreground"
+        >
+          <Icon name="remove" />
+        </Button>
         <span className="w-10 text-center text-xs text-fg-muted tabular-nums">
           {Math.round(camera.k * 100)} %
         </span>
-        <IconButton
-          icon="add"
-          label="Vergrößern"
-          size="sm"
-          variant="subtle"
-          disabled={camera.k >= MAX_ZOOM}
-          onClick={() => zoomBy(1.3)}
-        />
-        <Button variant="ghost" size="sm" disabled={moved === null} onClick={() => setMoved(null)}>
+        <Button
+          aria-label="Vergrößern"
+          size="icon"
+          variant="ghost"
+          isDisabled={camera.k >= MAX_ZOOM}
+          onPress={() => zoomBy(1.3)}
+          title="Vergrößern"
+          className="text-muted-foreground"
+        >
+          <Icon name="add" />
+        </Button>
+        <Button variant="ghost" isDisabled={moved === null} onPress={() => setMoved(null)}>
           Alles zeigen
         </Button>
       </div>

@@ -4,10 +4,10 @@ import { useAutoCloudAgent, useRepeatCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
-import { IconButton } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { repeatWords, watchWords } from '../lib/kinds';
 import { AgentRepeat } from './AgentRepeat';
+import { Button } from '@/components/ui/button';
 
 /** One thing the agent does by itself: when, what then, and its owner's ways to change it. */
 function Row({
@@ -67,12 +67,15 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
           {agent.paused && any ? 'Pausiert' : 'Arbeitet von selbst'}
         </h2>
         {any && agent.mine && (
-          <IconButton
-            icon={agent.paused ? 'playArrow' : 'pause'}
-            label={agent.paused ? 'Weiterarbeiten lassen' : 'Pausieren'}
-            size="compact"
-            onClick={() => auto.mutate({ paused: !agent.paused }, { onError: refused })}
-          />
+          <Button
+            aria-label={agent.paused ? 'Weiterarbeiten lassen' : 'Pausieren'}
+            size="icon-sm"
+            onPress={() => auto.mutate({ paused: !agent.paused }, { onError: refused })}
+            variant="ghost"
+            title={agent.paused ? 'Weiterarbeiten lassen' : 'Pausieren'}
+          >
+            <Icon name={agent.paused ? 'playArrow' : 'pause'} />
+          </Button>
         )}
       </div>
       {any ? (
@@ -90,13 +93,15 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
               {agent.mine && (
                 <>
                   <AgentRepeat agent={agent} edit />
-                  <IconButton
-                    icon="close"
-                    label="Nicht mehr wiederholen"
-                    size="compact"
-                    iconSize={16}
-                    onClick={() => repeat.mutate(null, { onError: refused })}
-                  />
+                  <Button
+                    aria-label="Nicht mehr wiederholen"
+                    size="icon-sm"
+                    onPress={() => repeat.mutate(null, { onError: refused })}
+                    variant="ghost"
+                    title="Nicht mehr wiederholen"
+                  >
+                    <Icon name="close" />
+                  </Button>
                 </>
               )}
             </Row>
@@ -111,13 +116,15 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
               off={agent.paused}
             >
               {agent.mine && (
-                <IconButton
-                  icon="close"
-                  label="Nicht mehr im Blick behalten"
-                  size="compact"
-                  iconSize={16}
-                  onClick={() => auto.mutate({ removeWatch: watch.id }, { onError: refused })}
-                />
+                <Button
+                  aria-label="Nicht mehr im Blick behalten"
+                  size="icon-sm"
+                  onPress={() => auto.mutate({ removeWatch: watch.id }, { onError: refused })}
+                  variant="ghost"
+                  title="Nicht mehr im Blick behalten"
+                >
+                  <Icon name="close" />
+                </Button>
               )}
             </Row>
           ))}

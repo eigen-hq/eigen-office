@@ -2,9 +2,10 @@ import type { PageCover } from '@slider/shared/page';
 import { lazy, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { pageCoverFileUrl } from '@/lib/api';
 import { prefersReducedMotion } from '@/lib/motion';
-import { Button, GlassPanel } from '@/ui';
+import { GlassPanel } from '@/ui';
 import { cn } from '@/lib/utils';
 import { PhotoCredit } from './photos/PhotoCredit';
+import { Button } from '@/components/ui/button';
 
 /*
  * A page's „Hintergrundbild“ behind its path, title and tools (`CloudPage` › `cover`): a photo of
@@ -266,9 +267,7 @@ export function PageCoverMover({
     >
       <GlassPanel className="flex items-center gap-3 py-1.5 pr-1.5 pl-3 text-body text-fg">
         Zum Verschieben ziehen
-        <Button size="sm" onClick={onDone}>
-          Fertig
-        </Button>
+        <Button onPress={onDone}>Fertig</Button>
       </GlassPanel>
     </div>
   );

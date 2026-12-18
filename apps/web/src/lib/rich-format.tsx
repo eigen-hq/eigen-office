@@ -24,8 +24,9 @@ import {
 } from 'lexical';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { IconButton, TextField, Toolbar, ToolbarDivider } from '@/ui';
-import type { IconName } from '@/components/icon';
+import { TextField, Toolbar, ToolbarDivider } from '@/ui';
+import { type IconName, Icon } from '@/components/icon';
+import { Button } from '@/components/ui/button';
 
 /*
  * The buttons that format rich text being typed in Lexical – a page (`FormatBar`) and a Sender
@@ -116,17 +117,20 @@ export function RichFormatToolbar({
           undefined,
         );
   const button = (icon: IconName, label: string, on: boolean, run: () => void) => (
-    <IconButton
+    <Button
       key={label}
-      icon={icon}
-      label={label}
-      size="compact"
+      aria-label={label}
+      size="icon-sm"
       aria-pressed={on}
-      className={cn(on && 'bg-selected text-fg')}
       // Keeps the caret in the text.
       onMouseDown={(event) => event.preventDefault()}
-      onClick={run}
-    />
+      onPress={run}
+      variant="ghost"
+      title={label}
+      className={cn(on && 'bg-selected text-fg')}
+    >
+      <Icon name={icon} />
+    </Button>
   );
   if (linking !== null)
     return (
@@ -165,7 +169,15 @@ export function RichFormatToolbar({
             }
           }}
         />
-        <IconButton type="submit" icon="check" label="Link setzen" size="compact" />
+        <Button
+          type="submit"
+          aria-label="Link setzen"
+          size="icon-sm"
+          variant="ghost"
+          title="Link setzen"
+        >
+          <Icon name="check" />
+        </Button>
       </form>
     );
   const Bar = bare ? BareBar : Toolbar;

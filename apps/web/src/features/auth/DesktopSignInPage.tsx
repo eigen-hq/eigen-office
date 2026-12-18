@@ -4,9 +4,12 @@ import { handCodeToDesktop, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { routes } from '@/lib/routes';
 import { APP_NAMES } from '@/lib/apps';
-import { Button, ErrorText, TextLink } from '@/ui';
+import { ErrorText } from '@/ui';
 import { Icon } from '@/components/icon';
 import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
+import { Button } from '@/components/ui/button';
+import { linkVariants } from '@/components/ui/link';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * Any app may claim the app's scheme and open this page with its own challenge: the page says to go
@@ -82,9 +85,10 @@ export function Component() {
           }
         >
           <Button
-            variant="secondary"
+            variant="outline"
+            onPress={() => window.location.assign(link)}
+            size="lg"
             className="w-full"
-            onClick={() => window.location.assign(link)}
           >
             {name}-App öffnen
           </Button>
@@ -107,18 +111,23 @@ export function Component() {
         } ${ONLY_FROM_THE_APP}`}
       >
         <div className="flex w-full flex-col gap-3">
-          <Button size="lg" glow loading={busy} className="w-full" onClick={() => void confirm()}>
+          <Button
+            size="xl"
+            isPending={busy}
+            onPress={() => void confirm()}
+            className="shadow-glow w-full"
+          >
+            {busy && <Spinner data-icon="inline-start" />}
             {add ? 'Dieses Konto hinzufügen' : 'In der App anmelden'}
           </Button>
-          {/* Another account than the browser is on: signed in here first, then back. */}
-          <TextLink
-            to={routes.addAccount(`${window.location.pathname}${window.location.search}`)}
-            reloadDocument
-            variant="inline"
-            className="self-center text-sm"
+          {/* Another account than the browser is on: signed in here first, then back – a full
+          page load (a plain `<a>`, not the router's way). */}
+          <a
+            href={routes.addAccount(`${window.location.pathname}${window.location.search}`)}
+            className={linkVariants({ variant: 'inline', className: 'self-center text-sm' })}
           >
             Anderes Konto verwenden
-          </TextLink>
+          </a>
           {error && (
             <ErrorText role="alert" size="xs">
               {error}

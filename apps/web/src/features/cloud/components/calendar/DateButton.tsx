@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { Button, Calendar, PopoverPanel, TextLink } from '@/ui';
+import { Calendar, PopoverPanel } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { dayFormat, iso, todayNoon } from './days';
 import { useBusyDays } from './useBusyDays';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 const labelFormat = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short',
@@ -78,8 +80,8 @@ export function DateButton({
       onPointerLeave={(event) => event.pointerType === 'mouse' && later(false)}
     >
       {row ? (
-        <TextLink
-          onClick={() => go()}
+        <InlineButton
+          onPress={() => go()}
           aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
           className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-chip px-2.5 text-sm text-fg-muted tabular-nums"
         >
@@ -87,15 +89,16 @@ export function DateButton({
           {/* With the bar's width: the weekday written out, the date at the right end. */}
           <span className="truncate">{weekdayFormat.format(today)}</span>
           <span className="ml-auto shrink-0">{labelParts(today)[1]}</span>
-        </TextLink>
+        </InlineButton>
       ) : (
         <Button
           variant="ghost"
-          weight="normal"
-          onClick={() => go()}
+          onPress={() => go()}
           aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
           // On a phone the header has no room for the weekday, on the narrowest none for the date.
-          className="tabular-nums max-sm:px-2"
+          size="lg"
+          // On a phone the header has no room for the weekday, on the narrowest none for the date.
+          className="font-normal tabular-nums max-sm:px-2"
         >
           <Icon name="event" size={20} className="min-[360px]:hidden" />
           <span className="whitespace-pre max-sm:hidden">{labelParts(today)[0]}</span>

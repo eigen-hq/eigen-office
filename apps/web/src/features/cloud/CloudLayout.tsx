@@ -15,7 +15,7 @@ import { useWorkspace } from '@/features/workspaces';
 import { HeaderCenter } from '@/shell/HeaderCenter';
 import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { SearchOpener, useSearchKey } from '@/shell/SearchOpener';
-import { IconButton, SidePanel, SidePanelHeader } from '@/ui';
+import { SidePanel, SidePanelHeader } from '@/ui';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
@@ -32,6 +32,8 @@ import { PAGE_GIVES_WAY } from './lib/panel';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
 import { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /**
  * Cloud – the workspace's files, below the app's header: the side bar with the places, the
@@ -110,12 +112,15 @@ export function Component() {
                       >
                         Orte
                       </h2>
-                      <IconButton
-                        icon="close"
-                        label="Schließen (Esc)"
-                        size="sm"
-                        onClick={() => setMenu(null)}
-                      />
+                      <Button
+                        aria-label="Schließen (Esc)"
+                        size="icon"
+                        onPress={() => setMenu(null)}
+                        variant="ghost"
+                        title="Schließen (Esc)"
+                      >
+                        <Icon name="close" />
+                      </Button>
                     </div>
                   </SidePanelHeader>
                   <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">

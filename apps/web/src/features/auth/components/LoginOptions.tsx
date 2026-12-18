@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AuthProviders, LoginProvider } from '@slider/shared';
-import { Button, Divider, ErrorText, Notice } from '@/ui';
+import { Divider, ErrorText, Notice } from '@/ui';
 import { cn } from '@/lib/utils';
 import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
@@ -18,6 +18,8 @@ import { loadPage } from '../lib/load-page';
 import { providerLoginUrl } from '../lib/return-to';
 import { EmailSignIn } from './EmailSignIn';
 import { PRODUCT_COMPOUND } from '@slider/shared';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 const PROVIDER_ORDER: LoginProvider['id'][] = ['microsoft', 'google', 'oidc'];
 
@@ -94,21 +96,21 @@ function ProviderButton({
   useOnPageRestore(() => setLeaving(false));
   return (
     <Button
-      size="lg"
-      variant={primary ? 'primary' : 'secondary'}
-      glow={primary}
-      loading={leaving}
-      // The only way in glows softly, like the button in Slider's mails. Next to others it
-      // names just the provider; the full label stays for screen readers.
+      size="xl"
+      variant={primary ? 'default' : 'outline'}
+      isPending={leaving}
+      // Next to others it names just the provider; the full label stays for screen readers.
       aria-label={primary ? undefined : provider.label}
-      className={cn('gap-2.5', primary ? 'w-full' : BESIDE)}
-      onClick={() => {
+      onPress={() => {
         setLeaving(true);
         // A login, also while signed in (one more account): never linking it to the one in use.
         const login = `${provider.loginUrl}${provider.loginUrl.includes('?') ? '&' : '?'}intent=login`;
         window.location.assign(providerLoginUrl(login, returnTo));
       }}
+      // The only way in glows softly, like the button in Slider's mails.
+      className={cn('gap-2.5', primary ? 'w-full shadow-glow' : BESIDE)}
     >
+      {leaving && <Spinner data-icon="inline-start" />}
       {!leaving &&
         (provider.id === 'microsoft' ? (
           <MicrosoftMark size={16} />
@@ -128,11 +130,10 @@ function PasskeyButton({ returnTo }: { returnTo: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <Button
-        size="lg"
-        variant="secondary"
-        loading={busy}
-        className="w-full gap-2.5"
-        onClick={async () => {
+        size="xl"
+        variant="outline"
+        isPending={busy}
+        onPress={async () => {
           setBusy(true);
           setError(null);
           try {
@@ -142,7 +143,9 @@ function PasskeyButton({ returnTo }: { returnTo: string }) {
             setBusy(false);
           }
         }}
+        className="w-full gap-2.5"
       >
+        {busy && <Spinner data-icon="inline-start" />}
         {!busy && <PasskeyMark size={18} />}
         Mit Passkey anmelden
       </Button>

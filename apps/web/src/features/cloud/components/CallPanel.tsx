@@ -10,11 +10,12 @@ import {
   CLOUD_TODO_PARAM,
   routes,
 } from '@/lib/routes';
-import { EmptyState, IconButton, SidePanel } from '@/ui';
+import { EmptyState, SidePanel } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { CallMeta, CallRecordStack } from './CallRecord';
 import { overlayOpen } from '@/lib/overlays';
+import { Button } from '@/components/ui/button';
 
 /** `?anruf=` beside the page – one panel at a time: a file's, a to-do's or an event's makes way. */
 function withCall(search: string, callId: string | null): string {
@@ -74,7 +75,15 @@ export function CallPanel() {
         <div className="flex items-center gap-2">
           <Icon name="call" size={18} className="shrink-0 text-fg-muted" />
           <h2 className="min-w-0 flex-1 truncate text-body font-semibold text-fg">Anruf</h2>
-          <IconButton icon="close" label="Anruf schließen (Esc)" size="sm" onClick={shown.close} />
+          <Button
+            aria-label="Anruf schließen (Esc)"
+            size="icon"
+            onPress={shown.close}
+            variant="ghost"
+            title="Anruf schließen (Esc)"
+          >
+            <Icon name="close" />
+          </Button>
         </div>
         {call && <CallMeta record={call} />}
       </header>

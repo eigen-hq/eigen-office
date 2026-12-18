@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Spinner, TextLink } from '@/ui';
+import { Spinner } from '@/ui';
 import { appOfTarget, useCurrentApp, type AppId } from '@/lib/apps';
 import { LoginErrorBanner, SignupHint } from './components/LoginBits';
 import { LoginHero } from './components/LoginHero';
 import { LoginOptions } from './components/LoginOptions';
 import { isLoginError, providerLoginUrl, safeReturnTo } from './lib/return-to';
+import { Link } from '@/components/ui/link';
 
 /**
  * The title over the login: the slogan of the app it leads to (the website's line for it);
@@ -99,9 +100,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           )}
         </section>
         {adding ? (
-          <TextLink to={returnTo} variant="inline" className="self-center text-sm">
+          <Link href={returnTo} variant="inline" className="self-center text-sm">
             Abbrechen
-          </TextLink>
+          </Link>
         ) : (
           providers.data &&
           !providers.data.managed && (

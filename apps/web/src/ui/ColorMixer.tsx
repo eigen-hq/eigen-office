@@ -2,8 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { parseColor, type Color } from 'react-aria-components';
 import { hexToHsv, hsvToHex, type Hsv } from '@/lib/hsv';
 import { ColorArea, ColorField as ColorFieldPrimitive, ColorSlider } from '@/components/ui/color';
-import { IconButton } from './IconButton';
 import { NumberField } from './NumberField';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /*
  * The colour mixer of every app: a field to pick from (saturation × brightness), the hue under
@@ -166,16 +167,19 @@ export function ColorMixer({
       />
       <div className="flex items-center gap-2">
         {eyeDropper() && (
-          <IconButton
-            icon="colorize"
-            label="Farbe vom Bildschirm nehmen"
-            size="compact"
-            onClick={() =>
+          <Button
+            aria-label="Farbe vom Bildschirm nehmen"
+            size="icon-sm"
+            onPress={() =>
               void pickFromScreen().then((color) => {
                 if (color) onChange(color);
               })
             }
-          />
+            variant="ghost"
+            title="Farbe vom Bildschirm nehmen"
+          >
+            <Icon name="colorize" />
+          </Button>
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-2.5 px-1.5">
           <ColorSlider

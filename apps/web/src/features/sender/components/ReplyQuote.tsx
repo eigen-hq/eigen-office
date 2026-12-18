@@ -1,8 +1,8 @@
 import type { SenderReplyQuote } from '@slider/shared';
 import { DELETED_ACCOUNT_NAME } from '@slider/shared';
 import { cn } from '@/lib/utils';
-import { TextLink } from '@/ui';
 import { markupPlain } from '../lib/markup';
+import { InlineButton } from '@/components/ui/link';
 
 /**
  * „Antworten“: the message one answers, quoted – above the answer in the list (a click shows it,
@@ -32,16 +32,15 @@ export function ReplyQuote({
     className,
   );
   return onShow ? (
-    <TextLink
-      className={look}
+    <InlineButton
       title="Nachricht zeigen"
-      onClick={(event) => {
-        event.stopPropagation();
-        onShow();
-      }}
+      onPress={onShow}
+      // Not the click of the message around it.
+      onClick={(event) => event.stopPropagation()}
+      className={look}
     >
       {body}
-    </TextLink>
+    </InlineButton>
   ) : (
     <div className={look}>{body}</div>
   );

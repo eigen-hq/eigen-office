@@ -8,7 +8,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { Button, ErrorText, IconButton, Kbd, SegmentedControl, Spinner, type Segment } from '@/ui';
+import { ErrorText, Kbd, SegmentedControl, Spinner, type Segment } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AudioPlayer, VideoPlayer } from './MediaPlayer';
@@ -17,6 +17,7 @@ import { canShareScreen, type VideoSource } from './lib/recording';
 import { useRecorder, type Recording } from './useRecorder';
 import { VideoEditor, type SuggestedCut } from './VideoEditor';
 import { isModKey } from '@/lib/keyboard';
+import { Button } from '@/components/ui/button';
 
 interface RecorderPanelProps {
   kind: MediaKind;
@@ -168,34 +169,40 @@ function RecorderBody({
 
   const remaining = MAX_MEDIA_DURATION_MS - elapsedMs;
   const discard = onDiscard && (
-    <IconButton
-      icon="delete"
-      label="Aufnahme löschen"
+    <Button
+      aria-label="Aufnahme löschen"
       title="Löschen"
-      variant="subtle"
-      size="compact"
-      onClick={onDiscard}
-    />
+      variant="ghost"
+      size="icon-sm"
+      onPress={onDiscard}
+      className="text-muted-foreground"
+    >
+      <Icon name="delete" />
+    </Button>
   );
   // Recording again keeps the place: the take goes, the start comes back.
   const again = (
-    <IconButton
-      icon="replay"
-      label="Neu aufnehmen"
-      variant="subtle"
-      size="compact"
-      onClick={reset}
-    />
+    <Button
+      aria-label="Neu aufnehmen"
+      variant="ghost"
+      size="icon-sm"
+      onPress={reset}
+      title="Neu aufnehmen"
+      className="text-muted-foreground"
+    >
+      <Icon name="replay" />
+    </Button>
   );
 
   // A bar of its own, as wide as the panel – under the preview for video, as the panels' buttons.
   const startButton = (
     <Button
       ref={recordButtonRef}
-      variant="secondary"
-      onClick={() => void start()}
-      disabled={state.status === 'requesting'}
+      variant="outline"
+      onPress={() => void start()}
+      isDisabled={state.status === 'requesting'}
       title="Aufnahme starten (Leertaste)"
+      size="lg"
       className="w-full"
     >
       {state.status === 'requesting' ? (
@@ -257,7 +264,7 @@ function RecorderBody({
           <ErrorText role="alert" size="xs" className="flex-1">
             {state.message}
           </ErrorText>
-          <Button variant="ghost" size="sm" onClick={reset}>
+          <Button variant="ghost" onPress={reset}>
             Erneut
           </Button>
           {discard}
@@ -316,15 +323,17 @@ function RecorderBody({
         // Pause on the left, send (or stop) on the right – nothing to throw the take away while it
         // runs: Abbrechen does that.
         <div className="flex items-center gap-3 rounded-control bg-well-dark py-1.5 pr-1.5 pl-1.5">
-          <IconButton
+          <Button
             ref={recordButtonRef}
-            size="sm"
-            variant="subtle"
-            icon={paused ? 'playArrow' : 'pause'}
-            label={paused ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
+            size="icon"
+            variant="ghost"
+            aria-label={paused ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
             title={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'}
-            onClick={paused ? resume : pause}
-          />
+            onPress={paused ? resume : pause}
+            className="text-muted-foreground"
+          >
+            <Icon name={paused ? 'playArrow' : 'pause'} />
+          </Button>
           <LiveLevels levels={levels} paused={paused} />
           <span
             className={cn(
@@ -340,48 +349,53 @@ function RecorderBody({
             // editor, the take can end first, to be cut before it goes.
             <span className="flex shrink-0 items-center gap-1">
               {editor && (
-                <IconButton
-                  size="sm"
-                  variant="subtle"
-                  icon="stop"
-                  label="Aufnahme beenden"
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Aufnahme beenden"
                   title="Beenden und schneiden"
-                  onClick={stop}
-                />
+                  onPress={stop}
+                  className="text-muted-foreground"
+                >
+                  <Icon name="stop" />
+                </Button>
               )}
               {onSend.ai && (
-                <IconButton
-                  size="sm"
-                  icon="autoAwesome"
-                  label="Senden und an die KI geben"
+                <Button
+                  size="icon"
+                  aria-label="Senden und an die KI geben"
                   title="Senden und an die KI geben"
-                  onClick={() => {
+                  onPress={() => {
                     stop();
                     onSend.run(true);
                   }}
-                />
+                  variant="ghost"
+                >
+                  <Icon name="autoAwesome" />
+                </Button>
               )}
-              <IconButton
-                size="sm"
-                variant="primary"
-                icon="send"
-                label="Senden"
+              <Button
+                size="icon"
+                aria-label="Senden"
                 title="Senden"
-                onClick={() => {
+                onPress={() => {
                   stop();
                   onSend.run(false);
                 }}
-              />
+              >
+                <Icon name="send" />
+              </Button>
             </span>
           ) : (
-            <IconButton
-              variant="danger"
-              size="sm"
-              icon="stop"
-              label="Aufnahme beenden"
+            <Button
+              variant="destructive"
+              size="icon"
+              aria-label="Aufnahme beenden"
               title="Aufnahme beenden (↵)"
-              onClick={stop}
-            />
+              onPress={stop}
+            >
+              <Icon name="stop" />
+            </Button>
           )}
         </div>
       ) : (

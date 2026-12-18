@@ -16,9 +16,7 @@ import {
 import { type ThemePreference, useThemePreference } from '@/lib/theme';
 import {
   Avatar,
-  Button,
   ErrorText,
-  IconButton,
   MenuDivider,
   MenuItem,
   PopoverScope,
@@ -37,6 +35,7 @@ import { MAX_OTHER_ACCOUNTS } from '../hooks/useAccountSwitch';
 import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { atLeast } from '../lib/roles';
+import { Button } from '@/components/ui/button';
 
 const THEMES: readonly Segment<ThemePreference>[] = [
   { value: 'light', label: 'Hell', icon: 'lightMode' },
@@ -141,7 +140,6 @@ export function AccountMenu({
     <div ref={wrapperRef} className="flex">
       <Button
         variant="ghost"
-        size="sm"
         aria-label={`Konto: ${user.name}`}
         {...triggerProps}
         className={row ? 'size-9 rounded-chip px-0' : 'h-auto rounded-[8px] p-0'}
@@ -177,7 +175,15 @@ export function AccountMenu({
                           : 'Nicht angemeldet'}
                     </span>
                   </div>
-                  <IconButton icon="close" label="Schließen (Esc)" size="sm" onClick={close} />
+                  <Button
+                    aria-label="Schließen (Esc)"
+                    size="icon"
+                    onPress={close}
+                    variant="ghost"
+                    title="Schließen (Esc)"
+                  >
+                    <Icon name="close" />
+                  </Button>
                 </div>
               </SidePanelHeader>
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
@@ -238,15 +244,17 @@ export function AccountMenu({
                         {/* Not the desktop app's own account: that goes with its copies („Von allen
                         Konten abmelden“). */}
                         {other.user.email !== desktopState?.account?.email && (
-                          <IconButton
-                            icon="logout"
-                            label={`${other.user.email} abmelden`}
-                            variant="subtle"
-                            size="compact"
-                            className="absolute top-1/2 right-1 -translate-y-1/2"
-                            disabled={signOutOther.isPending}
-                            onClick={() => signOutOther.mutate(other.user.id)}
-                          />
+                          <Button
+                            aria-label={`${other.user.email} abmelden`}
+                            variant="ghost"
+                            size="icon-sm"
+                            isDisabled={signOutOther.isPending}
+                            onPress={() => signOutOther.mutate(other.user.id)}
+                            title={`${other.user.email} abmelden`}
+                            className="text-muted-foreground absolute top-1/2 right-1 -translate-y-1/2"
+                          >
+                            <Icon name="logout" />
+                          </Button>
                         )}
                       </div>
                     ))}
@@ -452,28 +460,30 @@ function AccountHint({
       {mark}
       <Button
         variant="ghost"
-        size="sm"
+        onPress={onPick}
         className="h-auto min-w-0 flex-1 flex-col items-start gap-0 px-0 text-left font-normal whitespace-normal"
-        onClick={onPick}
       >
         <span className="text-body font-medium text-fg">{title}</span>
         <span className="text-xs text-fg-subtle">{detail}</span>
       </Button>
-      <IconButton
-        icon="close"
-        label="Hinweis ausblenden"
-        size="sm"
-        onClick={(event) => {
+      <Button
+        aria-label="Hinweis ausblenden"
+        size="icon"
+        onPress={(event) => {
           // The focused button goes away with the hint: the focus moves on to the next item
           // instead of dropping to <body>.
-          const hint = event.currentTarget.closest('[data-account-hint]');
+          const hint = event.target.closest('[data-account-hint]');
           const next = [
             ...(hint?.parentElement?.querySelectorAll<HTMLElement>('a[href], button') ?? []),
           ].find((element) => !hint?.contains(element));
           next?.focus();
           onDismiss();
         }}
-      />
+        variant="ghost"
+        title="Hinweis ausblenden"
+      >
+        <Icon name="close" />
+      </Button>
     </div>
   );
 }

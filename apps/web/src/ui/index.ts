@@ -1,5 +1,4 @@
-export { AI_ICON } from './ai-icon';
-export { AiButton, type AiButtonProps } from './AiButton';
+export { AiButton, type AiButtonProps } from '@/components/ai-button';
 export { AutosizeTextarea } from './AutosizeTextarea';
 export {
   Avatar,
@@ -13,16 +12,6 @@ export { Checkbox } from './Checkbox';
 export { GoogleMark } from '@/components/brand/google-mark';
 export { MicrosoftMark } from '@/components/brand/microsoft-mark';
 export { PasskeyMark } from '@/components/brand/passkey-mark';
-export { Button, type ButtonProps } from './Button';
-export {
-  buttonClasses,
-  type ButtonSize,
-  type ButtonStyle,
-  type ButtonTone,
-  type ButtonVariant,
-  type ButtonWeight,
-} from './button-classes';
-export { ButtonLink, type ButtonLinkProps } from './ButtonLink';
 export { Calendar } from './Calendar';
 export { cn } from '@/lib/utils';
 export { ColorSwatches, type SwatchRingOffset } from './ColorSwatches';
@@ -34,18 +23,11 @@ export { Dialog, type DialogProps } from './Dialog';
 export { Divider, type DividerProps } from './Divider';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorText, type ErrorTextProps } from './ErrorText';
-export { FileTrigger, type FileTriggerProps } from './FileTrigger';
+export { FileTrigger, type FileTriggerProps } from '@/components/ui/file-trigger';
 export { ColorMixer, HexField, PercentField } from './ColorMixer';
 export { GlassPanel, type GlassPanelTone } from './GlassPanel';
-export { Icon, type IconName } from '@/components/icon';
-export {
-  iconButtonClasses,
-  type IconButtonSize,
-  type IconButtonStyle,
-  type IconButtonVariant,
-} from './icon-button-classes';
+export { AI_ICON, Icon, type IconName } from '@/components/icon';
 export { ICON_SIZE, iconPx, type IconSize, type IconSizeName } from '@/components/icon';
-export { IconButton, type IconButtonProps } from './IconButton';
 export { IconTile, type IconTileProps, type IconTileSize } from './IconTile';
 export { Kbd, ReturnKey } from './Kbd';
 export {
@@ -104,16 +86,12 @@ export {
 export { Select, type SelectOption } from './Select';
 export { BareSlider, BareSliderThumb, BareSliderTrack, Slider } from './Slider';
 export { Spinner } from './Spinner';
-export {
-  textLinkClasses,
-  type TextLinkSize,
-  type TextLinkStyle,
-  type TextLinkVariant,
-} from './text-link-classes';
 export { NumberField, ScrubHandle } from './NumberField';
 export { steppedValue, useScrub, type NumberRange, type StepKeys } from './scrub';
 export { TextField, type TextFieldProps } from './TextField';
 export { TimeField } from './TimeField';
+// Only for `features/auth/components/LoginBits.tsx` (someone else's change in progress) – the
+// app's links are `@/components/ui/link`; goes with the barrel (batch 8).
 export { BackLink, TextLink, type TextLinkProps } from './TextLink';
 export { Toast, Toaster } from './Toast';
 export { Toggle, type SwitchSize } from './Toggle';

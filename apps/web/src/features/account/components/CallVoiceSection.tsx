@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { callVoiceSample, useCallVoice, usePickCallVoice } from '@/lib/api';
-import { Button, ErrorText, Section, Select, type ShowToast } from '@/ui';
+import { ErrorText, Section, Select, type ShowToast } from '@/ui';
 import { Icon } from '@/components/icon';
 import {
   genderLabel,
@@ -10,6 +10,8 @@ import {
   voiceChoices,
   voiceName,
 } from '../call-voice-choices';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * „Anrufe“ in `/einstellungen`: the voice agents speak with where you call them or bring them into
@@ -110,16 +112,21 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
               }}
             />
             <Button
-              className="w-28 shrink-0"
-              variant="secondary"
-              icon={sample.playing ? 'stop' : 'playArrow'}
-              loading={sample.loading}
-              disabled={!current}
-              onClick={() => {
+              variant="outline"
+              isPending={sample.loading}
+              isDisabled={!current}
+              onPress={() => {
                 if (sample.playing) sample.stop();
                 else if (current) sample.play(current);
               }}
+              size="lg"
+              className="w-28 shrink-0"
             >
+              {sample.loading ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Icon name={sample.playing ? 'stop' : 'playArrow'} data-icon="inline-start" />
+              )}
               {sample.playing ? 'Stopp' : 'Anhören'}
             </Button>
           </div>

@@ -5,6 +5,12 @@ import { symbolPaths } from '@/components/icon-symbols';
 
 export type { IconName };
 
+/**
+ * The AI's sign, one for every app: its button (`AiButton` – ✨ top right in Cloud and Sender) and
+ * its avatar beside the comments. Changed here, it changes everywhere.
+ */
+export const AI_ICON: IconName = 'autoAwesome';
+
 /** The icon size scale (apps/web/design-system.md §8), in px. */
 export const ICON_SIZE = { xs: 12, sm: 14, md: 16, lg: 18, xl: 20, '2xl': 24 } as const;
 

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_PREFIX, type MailMessage } from '@slider/shared';
-import { Button } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useMailListLook } from '../../hooks/useMailListLook';
+import { Button } from '@/components/ui/button';
 
 /** The mails whose pictures from outside were asked for – in this tab, until it is closed. */
 const withPictures = new Set<string>();
@@ -102,8 +102,8 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
           <span>Bilder von außen werden nicht geladen</span>
           <Button
             size="xs"
-            variant="soft"
-            onClick={() => {
+            variant="secondary"
+            onPress={() => {
               withPictures.add(message.id);
               setAsked(true);
             }}

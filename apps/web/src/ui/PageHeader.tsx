@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import type { To } from 'react-router';
 import { cn } from '@/lib/utils';
-import { BackLink } from './TextLink';
+import { Icon } from '@/components/icon';
+import { Link } from '@/components/ui/link';
 
 export interface PageHeaderProps {
   /** The page's `<h1>` (28px, `text-display`). */
@@ -11,7 +11,7 @@ export interface PageHeaderProps {
   /** `sm` 14px (setup, onboarding) or `body` 13px (reviews, new review). */
   subtitleSize?: 'sm' | 'body';
   /** "← Zurück zu den Projekten" above the title. */
-  back?: { to: To; label?: string };
+  back?: { to: string; label?: string };
   /** Left of the title: avatar, workspace mark, icon. */
   leading?: ReactNode;
   /** Right end of the title row. */
@@ -91,7 +91,10 @@ export function PageHeader({
   if (!back) return block;
   return (
     <div className={cn('flex flex-col gap-3', centered && 'items-center', className)}>
-      <BackLink to={back.to} label={back.label} />
+      <Link href={back.to} size="body" className="w-fit">
+        <Icon name="arrowBack" data-icon="inline-start" />
+        {back.label ?? 'Zurück'}
+      </Link>
       {block}
     </div>
   );

@@ -1,10 +1,10 @@
 import { COMMENT_REACTIONS, type CommentReactionKind } from '@slider/shared';
-import { useState, type CSSProperties, type MouseEvent } from 'react';
-import { Button } from '@/ui';
+import { useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import type { ReactionState } from './reaction-state';
 import { REACTION_COLORS, REACTION_LABELS } from './reaction-labels';
 import { ReactionGlyph } from './ReactionGlyph';
+import { Button } from '@/components/ui/button';
 
 /**
  * Toggles one's own reaction; picking it (not taking it back) bumps `burst`, which plays the
@@ -15,9 +15,7 @@ function useBurstToggle(
   mine: CommentReactionKind | null,
 ) {
   const [burst, setBurst] = useState<{ kind: CommentReactionKind; count: number } | null>(null);
-  const pick = (event: MouseEvent, kind: CommentReactionKind) => {
-    // Cards open their thread on a click anywhere else.
-    event.stopPropagation();
+  const pick = (kind: CommentReactionKind) => {
     if (mine !== kind) setBurst((last) => ({ kind, count: (last?.count ?? 0) + 1 }));
     toggle(kind);
   };
@@ -50,12 +48,13 @@ export function ReactionChipsOf({
           <Button
             key={kind}
             variant="ghost"
-            size="sm"
             aria-pressed={picked}
             aria-label={`${label}${authors.length > 0 ? ` (${authors.length})` : ''}`}
             title={names ? `${label}: ${names}` : label}
-            disabled={!canReact}
-            onClick={(event) => pick(event, kind)}
+            isDisabled={!canReact}
+            onPress={() => pick(kind)}
+            // Cards open their thread on a click anywhere else.
+            onClick={(event) => event.stopPropagation()}
             style={{ '--reaction': REACTION_COLORS[kind] } as CSSProperties}
             className={cn(
               'group/reaction relative z-(--z-raised) inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-[background-color,color,box-shadow,transform] duration-150 enabled:active:scale-95',

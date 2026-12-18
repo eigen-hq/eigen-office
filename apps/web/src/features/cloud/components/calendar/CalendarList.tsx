@@ -19,7 +19,6 @@ import {
   Checkbox,
   ConfirmDialog,
   ContextMenu,
-  IconButton,
   Menu,
   TextField,
   Tooltip,
@@ -32,6 +31,7 @@ import { AreaColorPicker } from '../AreaColorPicker';
 import { useCalendarAccounts, type CalendarAccount } from './CalendarAccounts';
 import { colorOf, TODOS } from './entries';
 import { WORKSPACE_SOURCE } from './sources';
+import { Button } from '@/components/ui/button';
 
 const hiddenKey = (workspaceId: string) => `slider.calendar.hidden:${workspaceId}`;
 const NONE_HIDDEN: readonly string[] = [];
@@ -195,12 +195,15 @@ function MineGroup({
       title="Meine Kalender"
       action={
         own?.canEdit && (
-          <IconButton
-            icon="add"
-            label="Neuer Kalender in Meine Kalender"
-            size="xs"
-            onClick={() => setAdding(true)}
-          />
+          <Button
+            aria-label="Neuer Kalender in Meine Kalender"
+            size="icon-xs"
+            onPress={() => setAdding(true)}
+            variant="ghost"
+            title="Neuer Kalender in Meine Kalender"
+          >
+            <Icon name="add" />
+          </Button>
         )
       }
     >
@@ -266,12 +269,15 @@ function AccountGroup({
       }
       action={
         canAdd && (
-          <IconButton
-            icon="add"
-            label={`Neuer Kalender in ${account.name}`}
-            size="xs"
-            onClick={() => setAdding(true)}
-          />
+          <Button
+            aria-label={`Neuer Kalender in ${account.name}`}
+            size="icon-xs"
+            onPress={() => setAdding(true)}
+            variant="ghost"
+            title={`Neuer Kalender in ${account.name}`}
+          >
+            <Icon name="add" />
+          </Button>
         )
       }
     >
@@ -467,15 +473,22 @@ function Row({
             (canAdd || actions.length > 0) && (
               <span className="flex items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
                 {canAdd && (
-                  <IconButton
-                    icon="add"
-                    label={`Neuer Kalender in ${calendar.name}`}
-                    size="xs"
-                    onClick={() => setAdding(true)}
-                  />
+                  <Button
+                    aria-label={`Neuer Kalender in ${calendar.name}`}
+                    size="icon-xs"
+                    onPress={() => setAdding(true)}
+                    variant="ghost"
+                    title={`Neuer Kalender in ${calendar.name}`}
+                  >
+                    <Icon name="add" />
+                  </Button>
                 )}
                 {actions.length > 0 && (
-                  <Menu label={`Mehr zu ${calendar.name}`} triggerSize="xs" actions={actions} />
+                  <Menu
+                    label={`Mehr zu ${calendar.name}`}
+                    triggerSize="icon-xs"
+                    actions={actions}
+                  />
                 )}
               </span>
             )

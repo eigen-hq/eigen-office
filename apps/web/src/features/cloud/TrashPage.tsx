@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { CLOUD_TRASH_DAYS } from '@slider/shared';
 import { useCloudList } from '@/lib/api';
 import { ViewSearch } from '@/features/workspaces';
-import { Button } from '@/ui';
 import { AcrossPage } from './components/AcrossPage';
 import { useCloud } from './hooks/useCloud';
 import type { TypeFilter } from './lib/kinds';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /**
  * „Papierkorb“: what was deleted, with where it lay and how long it stays; the kinds as over a
@@ -31,7 +32,8 @@ export function Component() {
       count={files?.length}
       actions={(nodes) =>
         nodes.length > 0 && (
-          <Button variant="ghost" icon="deleteForever" onClick={ui.emptyTrash}>
+          <Button variant="ghost" onPress={ui.emptyTrash} size="lg">
+            <Icon name="deleteForever" data-icon="inline-start" />
             Alles endgültig löschen
           </Button>
         )

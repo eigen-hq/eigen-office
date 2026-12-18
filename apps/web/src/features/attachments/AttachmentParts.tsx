@@ -18,10 +18,12 @@ import { AudioPlayer } from './media/MediaPlayer';
 import { useActiveWorkspace } from '@/features/workspaces';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { ErrorText, FileTrigger, IconButton, PageStrip } from '@/ui';
+import { ErrorText, PageStrip } from '@/ui';
 import { Icon } from '@/components/icon';
 import type { Attachments, FieldAttachment } from './useAttachments';
 import { referenceRoute } from './useFileDrop';
+import { Button } from '@/components/ui/button';
+import { FileTrigger } from '@/components/ui/file-trigger';
 
 /** A file's chip symbol: a Cloud folder or file pointed to, else the clip. */
 const chipIcon = (one: Pick<Attachment, 'type' | 'nodeId'>) =>
@@ -41,11 +43,11 @@ const OFF_ON_PICTURE_CLASS =
  */
 export function AttachButton({
   files,
-  size = 'compact',
+  size = 'icon-sm',
   disabled = false,
 }: {
   files: Attachments;
-  size?: 'sm' | 'compact';
+  size?: 'icon' | 'icon-sm';
   disabled?: boolean;
 }) {
   if (!files.enabled) return null;
@@ -58,16 +60,18 @@ export function AttachButton({
       disabled={off}
       onFiles={files.add}
     >
-      <IconButton
-        icon="attachFile"
-        label={pictures ? 'Bilder anhängen' : 'Datei anhängen'}
+      <Button
+        aria-label={pictures ? 'Bilder anhängen' : 'Datei anhängen'}
         title={`${pictures ? 'Bilder' : 'Dateien'} anhängen – oder direkt ins Textfeld einfügen`}
         size={size}
         // `aria-disabled`, not `disabled`: a disabled button would drop the focus.
         aria-disabled={off || undefined}
         onPointerDown={(event) => event.preventDefault()}
+        variant="ghost"
         className={cn(off && 'cursor-default opacity-40')}
-      />
+      >
+        <Icon name="attachFile" />
+      </Button>
     </FileTrigger>
   );
 }
@@ -109,18 +113,16 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
         : null);
     const percent = going ? `${Math.round((one.progress ?? 0) * 100)} %` : null;
     const off = (
-      <IconButton
-        icon="close"
-        iconSize={14}
-        label={going ? `${one.name} nicht anhängen` : `${one.name} entfernen`}
-        title={false}
-        variant="subtle"
-        size="xs"
-        shape="round"
+      <Button
+        aria-label={going ? `${one.name} nicht anhängen` : `${one.name} entfernen`}
+        variant="ghost"
+        size="icon-xs"
         onPointerDown={(event) => event.preventDefault()}
-        onClick={() => files.remove(one.key)}
-        className={cn(OFF_CLASS, src && OFF_ON_PICTURE_CLASS)}
-      />
+        onPress={() => files.remove(one.key)}
+        className={cn('text-muted-foreground rounded-full', OFF_CLASS, src && OFF_ON_PICTURE_CLASS)}
+      >
+        <Icon name="close" />
+      </Button>
     );
     if (src) {
       return (
@@ -199,17 +201,20 @@ export function SentAttachments({
   if (!attachments?.length) return null;
   const off = (one: Attachment, onPicture: boolean) =>
     onDelete && (
-      <IconButton
-        icon="close"
-        iconSize={14}
-        label={`${one.name} löschen`}
+      <Button
+        aria-label={`${one.name} löschen`}
         title="Löschen"
-        variant="subtle"
-        size="xs"
-        shape="round"
-        onClick={() => onDelete(one)}
-        className={cn(OFF_CLASS, onPicture && OFF_ON_PICTURE_CLASS)}
-      />
+        variant="ghost"
+        size="icon-xs"
+        onPress={() => onDelete(one)}
+        className={cn(
+          'text-muted-foreground rounded-full',
+          OFF_CLASS,
+          onPicture && OFF_ON_PICTURE_CLASS,
+        )}
+      >
+        <Icon name="close" />
+      </Button>
     );
   const pictures = attachments.filter(
     (one) => isPictureAttachment(one.type) && !isCloudReference(one),

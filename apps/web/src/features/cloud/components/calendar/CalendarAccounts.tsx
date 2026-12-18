@@ -28,8 +28,6 @@ import { useOnPageRestore } from '@/lib/page-restore';
 import { routes } from '@/lib/routes';
 import {
   Badge,
-  Button,
-  ButtonLink,
   ConfirmDialog,
   ContextMenu,
   EmptyState,
@@ -37,7 +35,6 @@ import {
   Menu,
   RowList,
   TextField,
-  TextLink,
   type MenuAction,
 } from '@/ui';
 import { GoogleMark } from '@/components/brand/google-mark';
@@ -45,6 +42,9 @@ import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { useCloud } from '../../hooks/useCloud';
 import { CalendarFeed } from './CalendarFeed';
+import { Button, LinkButton } from '@/components/ui/button';
+import { Link } from '@/components/ui/link';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
@@ -220,10 +220,11 @@ export function ConnectCalendarButtons() {
       {providers.map((provider) => (
         <Button
           key={provider}
-          variant="secondary"
-          disabled={leaving}
+          variant="outline"
+          isDisabled={leaving}
+          onPress={() => connect(provider)}
+          size="lg"
           className="gap-2"
-          onClick={() => connect(provider)}
         >
           <ProviderLogo provider={provider} />
           {MAIL_OAUTH_LABELS[provider]} Kalender verbinden
@@ -429,7 +430,7 @@ export function CalendarAccounts() {
   const addMailboxNote = (
     <>
       Kalender von iCloud und anderen kommen mit ihrem Postfach –{' '}
-      <TextLink to={routes.cloudNewMailbox(ui.workspace.id)}>Postfach hinzufügen</TextLink>
+      <Link href={routes.cloudNewMailbox(ui.workspace.id)}>Postfach hinzufügen</Link>
     </>
   );
   return (
@@ -447,18 +448,20 @@ export function CalendarAccounts() {
               {providers.map((provider) => (
                 <Button
                   key={provider}
-                  variant="secondary"
+                  variant="outline"
+                  isDisabled={leaving}
+                  onPress={() => connect(provider)}
+                  size="lg"
                   className="gap-2"
-                  disabled={leaving}
-                  onClick={() => connect(provider)}
                 >
                   <ProviderLogo provider={provider} />
                   {MAIL_OAUTH_LABELS[provider]} Kalender verbinden
                 </Button>
               ))}
-              <ButtonLink to={routes.cloudNewMailbox(ui.workspace.id)} variant="ghost" icon="add">
+              <LinkButton href={routes.cloudNewMailbox(ui.workspace.id)} variant="ghost" size="lg">
+                <Icon name="add" data-icon="inline-start" />
                 Postfach hinzufügen
-              </ButtonLink>
+              </LinkButton>
             </div>
           }
         />
@@ -514,12 +517,14 @@ export function CalendarAccounts() {
                   .join(' | ')}
                 trailing={
                   <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={addCalendars.isPending && addCalendars.variables === mailbox.id}
-                    disabled={leaving}
-                    onClick={() => turnOn(mailbox)}
+                    variant="outline"
+                    isPending={addCalendars.isPending && addCalendars.variables === mailbox.id}
+                    isDisabled={leaving}
+                    onPress={() => turnOn(mailbox)}
                   >
+                    {addCalendars.isPending && addCalendars.variables === mailbox.id && (
+                      <Spinner data-icon="inline-start" />
+                    )}
                     Verbinden
                   </Button>
                 }

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { emailDomain, isCompanyDomain, workspaceNameSchema, type Workspace } from '@slider/shared';
 import { useRenameWorkspace, useSetWorkspaceDomain } from '@/lib/api';
-import { Button, Dialog, TextField } from '@/ui';
+import { Dialog, TextField } from '@/ui';
 import { Icon, type IconName } from '@/components/icon';
+import { Button } from '@/components/ui/button';
 
 /**
  * Right after sign-up (BER-148): the workspace Slider founded for a company address – is it
@@ -63,7 +64,7 @@ export function AudienceDialog({ workspace, email }: { workspace: Workspace; ema
           </p>
         )}
         <div className="flex justify-end">
-          <Button variant="ghost" onClick={() => setDismissed(true)}>
+          <Button variant="ghost" onPress={() => setDismissed(true)} size="lg">
             Später
           </Button>
         </div>
@@ -87,10 +88,10 @@ function Choice({
 }) {
   return (
     <Button
-      variant="soft"
-      size="lg"
-      disabled={disabled}
-      onClick={onClick}
+      variant="secondary"
+      size="xl"
+      isDisabled={disabled}
+      onPress={onClick}
       className="h-auto items-start justify-start gap-3 px-4 py-3 text-left font-normal whitespace-normal"
     >
       <Icon name={icon} size={20} className="mt-0.5 shrink-0 text-fg-muted" />

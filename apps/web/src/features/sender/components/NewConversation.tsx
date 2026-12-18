@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { MAX_SENDER_NAME, type AccountAuthor } from '@slider/shared';
 import { useCreateSenderGroup, useOpenSenderDirect } from '@/lib/api';
 import { canCreateDecks } from '@/features/workspaces';
-import { Avatar, Button, SegmentedControl, TextField } from '@/ui';
+import { Avatar, SegmentedControl, TextField } from '@/ui';
 import { cn } from '@/lib/utils';
 import type { IconName } from '@/components/icon';
 import { useSender, type ChannelPlace } from '../hooks/useSender';
@@ -12,6 +12,8 @@ import { PAGE_HEADER, PAGE_TITLE } from '../lib/title';
 import { MenuButton } from './MenuButton';
 import { NewAgent } from './NewAgent';
 import { PeoplePicker } from './PeoplePicker';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 /** A form under the page's choice: what it is says the choice above, nothing more. */
 function Frame({ label, children }: { label: string; children: ReactNode }) {
@@ -68,9 +70,9 @@ function NewDirect() {
             {picked.map((person) => (
               <li key={person.id}>
                 <Button
-                  variant="soft"
+                  variant="secondary"
                   size="xs"
-                  onClick={() => toggle(person)}
+                  onPress={() => toggle(person)}
                   aria-label={`${person.name} herausnehmen`}
                   className="h-7 gap-1.5 rounded-full pr-2.5 pl-1"
                 >
@@ -98,14 +100,16 @@ function NewDirect() {
           />
         )}
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => void navigate(-1)}>
+          <Button variant="ghost" onPress={() => void navigate(-1)} size="lg">
             Abbrechen
           </Button>
           <Button
             type="submit"
-            disabled={picked.length === 0}
-            loading={create.isPending || open.isPending}
+            isDisabled={picked.length === 0}
+            isPending={create.isPending || open.isPending}
+            size="lg"
           >
+            {create.isPending || (open.isPending && <Spinner data-icon="inline-start" />)}
             Schreiben
           </Button>
         </div>

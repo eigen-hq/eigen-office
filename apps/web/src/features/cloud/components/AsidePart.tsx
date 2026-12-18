@@ -2,12 +2,12 @@ import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import type { Attachment, CloudAgentDetail } from '@slider/shared';
 import { useCloudAgent, useMessageCloudAgent, type AgentInput } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
-import { ButtonLink, IconButton } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { AgentChat } from './AgentChat';
 import { AgentComposer } from './AgentComposer';
 import { LoadFailed } from './Empty';
+import { Button, LinkButton } from '@/components/ui/button';
 
 /*
  * The AI's column beside a thing – „KI zur Mail“ beside a mail, the calendar's beside its days:
@@ -270,17 +270,25 @@ function AsideAgentThread({
       working={!!agent?.running}
       actions={
         <>
-          <ButtonLink
-            to={agentPath(agentId)}
+          <LinkButton
+            href={agentPath(agentId)}
             variant="ghost"
             size="xs"
-            icon="openInNew"
             title="Als Agent öffnen"
             className="shrink-0"
           >
+            <Icon name="openInNew" data-icon="inline-start" />
             <span className="sr-only">Als Agent öffnen</span>
-          </ButtonLink>
-          <IconButton icon="add" label="Neue Frage" size="xs" onClick={onNew} />
+          </LinkButton>
+          <Button
+            aria-label="Neue Frage"
+            size="icon-xs"
+            onPress={onNew}
+            variant="ghost"
+            title="Neue Frage"
+          >
+            <Icon name="add" />
+          </Button>
         </>
       }
     >

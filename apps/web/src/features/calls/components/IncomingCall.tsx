@@ -1,8 +1,10 @@
 import type { CallState } from '@slider/shared';
-import { Avatar, Button, IconButton } from '@/ui';
+import { Avatar } from '@/ui';
 import { useCalls } from '../CallProvider';
 import { callTitle } from '../lib/names';
 import { NotesBadge } from './NotesBadge';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /** A call that rings here: who calls, from where – „Ablehnen“ or „Annehmen“ (a video call with the camera on, or with sound only). */
 export function IncomingCall({ call }: { call: CallState }) {
@@ -33,33 +35,32 @@ export function IncomingCall({ call }: { call: CallState }) {
       )}
       <div className="mt-3 flex items-center gap-2">
         <Button
-          variant="danger"
-          size="sm"
-          icon="callEnd"
+          variant="destructive"
+          isDisabled={joining}
+          onPress={() => client.decline(call.id)}
           className="flex-1"
-          disabled={joining}
-          onClick={() => client.decline(call.id)}
         >
+          <Icon name="callEnd" data-icon="inline-start" />
           Ablehnen
         </Button>
         {call.video && (
-          <IconButton
-            variant="glass"
-            size="sm"
-            icon="call"
-            label="Nur mit Ton annehmen"
-            disabled={joining}
-            onClick={() => void client.answer(call, { video: false })}
-          />
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Nur mit Ton annehmen"
+            isDisabled={joining}
+            onPress={() => void client.answer(call, { video: false })}
+            title="Nur mit Ton annehmen"
+          >
+            <Icon name="call" />
+          </Button>
         )}
         <Button
-          variant="primary"
-          size="sm"
-          icon={call.video ? 'videocam' : 'call'}
+          isDisabled={joining}
+          onPress={() => void client.answer(call, { video: call.video })}
           className="flex-1"
-          disabled={joining}
-          onClick={() => void client.answer(call, { video: call.video })}
         >
+          <Icon name={call.video ? 'videocam' : 'call'} data-icon="inline-start" />
           Annehmen
         </Button>
       </div>

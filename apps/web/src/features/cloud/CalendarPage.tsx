@@ -12,7 +12,7 @@ import {
   CLOUD_VIEW_PARAM,
   routes,
 } from '@/lib/routes';
-import { Button, ButtonLink, GlassPanel, IconButton, LoadingState, SegmentedControl } from '@/ui';
+import { GlassPanel, LoadingState, SegmentedControl } from '@/ui';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { CloudPage } from './components/CloudPage';
@@ -48,6 +48,8 @@ import { hiddenIn, useCalendarSource } from './components/calendar/sources';
 import { useCloud } from './hooks/useCloud';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { overlayOpen } from '@/lib/overlays';
+import { Button, LinkButton } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -232,14 +234,10 @@ export function Component() {
       crumbs={[{ label: 'Kalender' }]}
       // As „Postfächer“ beside Post: the accounts whose calendars stand here.
       actions={
-        <ButtonLink
-          to={routes.cloudCalendarAccounts(workspaceId)}
-          variant="ghost"
-          icon="settings"
-          size="sm"
-        >
+        <LinkButton href={routes.cloudCalendarAccounts(workspaceId)} variant="ghost">
+          <Icon name="settings" data-icon="inline-start" />
           Konten
-        </ButtonLink>
+        </LinkButton>
       }
       nodes={[]}
       headRow
@@ -279,26 +277,32 @@ export function Component() {
                 <GlassPanel className="flex shrink-0 items-center gap-1 rounded-control! p-1">
                   <Button
                     variant="ghost"
-                    size="segment"
-                    disabled={isToday}
-                    onClick={() => navigate(view, todayNoon())}
+                    size="sm"
+                    isDisabled={isToday}
+                    onPress={() => navigate(view, todayNoon())}
                     title="Heute (T)"
                   >
                     Heute
                   </Button>
                   <div role="group" aria-label="Blättern" className="flex items-center gap-1">
-                    <IconButton
-                      icon="chevronLeft"
-                      label="Zurück (←)"
-                      size="compact"
-                      onClick={() => step(-1)}
-                    />
-                    <IconButton
-                      icon="chevronRight"
-                      label="Weiter (→)"
-                      size="compact"
-                      onClick={() => step(1)}
-                    />
+                    <Button
+                      aria-label="Zurück (←)"
+                      size="icon-sm"
+                      onPress={() => step(-1)}
+                      variant="ghost"
+                      title="Zurück (←)"
+                    >
+                      <Icon name="chevronLeft" />
+                    </Button>
+                    <Button
+                      aria-label="Weiter (→)"
+                      size="icon-sm"
+                      onPress={() => step(1)}
+                      variant="ghost"
+                      title="Weiter (→)"
+                    >
+                      <Icon name="chevronRight" />
+                    </Button>
                   </div>
                 </GlassPanel>
                 <AsideButton shown={shown} onToggle={toggleAside} />
@@ -461,15 +465,16 @@ function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void
   return (
     // 36px as the row's other controls: a segment's 28px in a pill 12px round.
     <GlassPanel className="flex shrink-0 rounded-control! p-1">
-      <IconButton
-        icon={shown ? 'aiPanelOpen' : 'aiPanel'}
-        label="KI zum Kalender"
+      <Button
+        aria-label="KI zum Kalender"
         title="KI zum Kalender – Überblick, Vorschläge, Kalender"
-        size="compact"
-        active={shown}
+        size="icon-sm"
         aria-expanded={shown}
-        onClick={onToggle}
-      />
+        onPress={onToggle}
+        variant="ghost"
+      >
+        <Icon name={shown ? 'aiPanelOpen' : 'aiPanel'} />
+      </Button>
     </GlassPanel>
   );
 }

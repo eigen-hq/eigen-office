@@ -3,11 +3,13 @@ import { createPortal } from 'react-dom';
 import { confirmEmailCode, discoverSso, startEmailLogin } from '@/lib/api';
 import { ApiError, signedInAnew } from '@/lib/api-client';
 import { useOnPageRestore } from '@/lib/page-restore';
-import { Button, ErrorText, Notice, TextField } from '@/ui';
+import { ErrorText, Notice, TextField } from '@/ui';
 import { Icon } from '@/components/icon';
 import { loadPage } from '../lib/load-page';
 import { providerLoginUrl } from '../lib/return-to';
 import { EmailWelcome } from './EmailWelcome';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * The address field of the login page. With login links (`links`, BER-168) it is always there –
@@ -110,18 +112,20 @@ export function EmailSignIn({
           />
           <Button
             type="submit"
-            size="lg"
-            loading={checking}
-            disabled={code.replace(/\s/g, '').length !== 6}
+            size="xl"
+            isPending={checking}
+            isDisabled={code.replace(/\s/g, '').length !== 6}
           >
+            {checking && <Spinner data-icon="inline-start" />}
             Anmelden
           </Button>
         </form>
         <div className="flex items-center justify-center gap-2">
-          <Button variant="ghost" size="sm" loading={busy} onClick={() => void send(sent, false)}>
+          <Button variant="ghost" isPending={busy} onPress={() => void send(sent, false)}>
+            {busy && <Spinner data-icon="inline-start" />}
             Nicht angekommen? Erneut senden
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setSent(null)}>
+          <Button variant="ghost" onPress={() => setSent(null)}>
             Andere Adresse
           </Button>
         </div>
@@ -136,7 +140,7 @@ export function EmailSignIn({
 
   if (!open) {
     return (
-      <Button variant="ghost" size="sm" className="mx-auto" onClick={() => setOpen(true)}>
+      <Button variant="ghost" onPress={() => setOpen(true)} className="mx-auto">
         <Icon name="key" size={16} />
         Mit Firmen-Login anmelden
       </Button>
@@ -168,12 +172,13 @@ export function EmailSignIn({
         {field}
         <Button
           type="submit"
-          size="lg"
-          variant="secondary"
+          size="xl"
+          variant="outline"
+          isPending={busy}
+          isDisabled={!email.includes('@')}
           className="w-full"
-          loading={busy}
-          disabled={!email.includes('@')}
         >
+          {busy && <Spinner data-icon="inline-start" />}
           Mit E-Mail fortfahren
         </Button>
       </form>
@@ -186,15 +191,23 @@ export function EmailSignIn({
     >
       {field}
       <div className="flex items-center gap-2">
-        <Button type="submit" className="flex-1" loading={busy} disabled={!email.includes('@')}>
+        <Button
+          type="submit"
+          isPending={busy}
+          isDisabled={!email.includes('@')}
+          size="lg"
+          className="flex-1"
+        >
+          {busy && <Spinner data-icon="inline-start" />}
           Weiter
         </Button>
         <Button
           variant="ghost"
-          onClick={() => {
+          onPress={() => {
             setOpen(false);
             setError(null);
           }}
+          size="lg"
         >
           Abbrechen
         </Button>

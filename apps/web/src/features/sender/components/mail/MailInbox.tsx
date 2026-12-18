@@ -19,7 +19,6 @@ import {
 import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
 import { formatRelativeTime } from '@/lib/format';
 import {
-  ButtonLink,
   ColumnLabel,
   ConfirmDialog,
   ContextMenu,
@@ -31,7 +30,6 @@ import {
   ListRow,
   Menu,
   SELECT_ID,
-  TextLink,
   type MenuAction,
 } from '@/ui';
 import { cn } from '@/lib/utils';
@@ -53,6 +51,8 @@ import { Unread } from '../Unread';
 import { MailAvatar } from './MailAvatar';
 import { SpamMark } from './SpamMark';
 import type { MailViewState } from '../../hooks/useMailView';
+import { LinkButton } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /**
  * „Ansicht“ (`MailLinesPicker`): a mail's height in the page's rows – 36px each, 2px between
@@ -237,9 +237,9 @@ function ListEnd({
       {failed && (
         <p className="py-3 text-center text-xs text-fg-subtle">
           Ältere Mails ließen sich nicht laden.{' '}
-          <TextLink weight="medium" tone="muted" onClick={() => setFailed(false)}>
+          <InlineButton onPress={() => setFailed(false)} className="font-medium text-fg-muted">
             Erneut versuchen
-          </TextLink>
+          </InlineButton>
         </p>
       )}
     </div>
@@ -411,9 +411,10 @@ export function MailInbox({
           title="Noch kein Postfach"
           message={noMailbox}
           action={
-            <ButtonLink to={ui.newMailboxPath} icon="add">
+            <LinkButton href={ui.newMailboxPath} size="lg">
+              <Icon name="add" data-icon="inline-start" />
               Postfach hinzufügen
-            </ButtonLink>
+            </LinkButton>
           }
         />
       </div>
@@ -706,7 +707,7 @@ export function MailInbox({
                     <Menu
                       label={`Aktionen für „${name}“`}
                       actions={actions}
-                      triggerSize="compact"
+                      triggerSize="icon-sm"
                     />
                   </span>
                 }

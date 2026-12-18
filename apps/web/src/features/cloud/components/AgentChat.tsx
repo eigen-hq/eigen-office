@@ -26,7 +26,7 @@ import { FileDropHint, useFileDrop, useHandedToChat } from '@/features/attachmen
 import { AnswerBody } from './chat/ChatPanel';
 import { MessageList, quoteOf, ReplyQuote, TypingLine, useSenderOrNull } from '@/features/sender';
 import { cn } from '@/lib/utils';
-import { ConfirmDialog, IconButton, TextLink } from '@/ui';
+import { ConfirmDialog } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloudOrNull, type CloudUi } from '../hooks/useCloud';
 import { choicesIn, withoutChoices } from '../lib/choices';
@@ -37,6 +37,8 @@ import { AgentAsks } from './AgentAsks';
 import { AgentChoices, AgentWatching } from './AgentWatching';
 import { useShownCall } from './CallPanel';
 import { WithNamed } from './Named';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /** Opens what an answer named in Cloud: a file shows its details beside, the rest is gone to. */
 function useOpenNamed(cloud: CloudUi | null) {
@@ -340,13 +342,16 @@ export function AgentChat({
             <div className="flex items-center gap-2 px-1">
               <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
               <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
-              <IconButton
-                icon="close"
-                label="Nicht antworten"
-                size="xs"
-                variant="subtle"
-                onClick={() => setReplying(null)}
-              />
+              <Button
+                aria-label="Nicht antworten"
+                size="icon-xs"
+                variant="ghost"
+                onPress={() => setReplying(null)}
+                title="Nicht antworten"
+                className="text-muted-foreground"
+              >
+                <Icon name="close" />
+              </Button>
             </div>
           )}
           <AgentComposer
@@ -413,15 +418,15 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
   const failed = steps.filter((step) => step.failed).length;
   return (
     <div className="mt-1 flex flex-col gap-1 pl-1">
-      <TextLink
+      <InlineButton
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        icon={open ? 'expandLess' : 'expandMore'}
+        onPress={() => setOpen(!open)}
         className="w-fit rounded-control text-caption"
       >
+        <Icon name={open ? 'expandLess' : 'expandMore'} data-icon="inline-start" />
         {pluralize(steps.length, 'Schritt', 'Schritte')}
         {failed > 0 && ` | ${failed} nicht möglich`}
-      </TextLink>
+      </InlineButton>
       {open && (
         <ol className="flex flex-col gap-0.5 pl-5">
           {steps.map((step, index) => (

@@ -21,7 +21,7 @@ import {
 } from '@/features/sender';
 import { isModKey } from '@/lib/keyboard';
 import { useSearchKey } from '@/shell/SearchOpener';
-import { Avatar, Button, ButtonLink, SELECT_ID, Select, TextField } from '@/ui';
+import { Avatar, SELECT_ID, Select, TextField } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useDebounced } from '@/hooks/use-debounced';
@@ -31,6 +31,7 @@ import { CloudPage } from './components/CloudPage';
 import { FileBrowser, FileBrowserSkeleton } from './components/FileBrowser';
 import { useBarSearch, type SearchPlace } from './hooks/useBarSearch';
 import { useCloud } from './hooks/useCloud';
+import { Button, LinkButton } from '@/components/ui/button';
 
 /** A hit: shadcn's ghost button (or link) as a row of the page. */
 const rowClass = 'h-14 w-full justify-start gap-3 px-3 text-left font-normal';
@@ -315,18 +316,19 @@ export function SearchResults() {
             <Section title="Bereiche" count={areas.length}>
               <div className="flex flex-col">
                 {areas.map((area) => (
-                  <ButtonLink
+                  <LinkButton
                     key={area.id}
                     variant="ghost"
                     {...{ [HIT]: '' }}
-                    to={routes.cloudArea(ui.workspace.id, area.id)}
+                    href={routes.cloudArea(ui.workspace.id, area.id)}
+                    size="lg"
                     className={rowClass}
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center">
                       <AreaMark area={area} size="lg" />
                     </span>
                     <Lines title={area.name} note={area.description || undefined} />
-                  </ButtonLink>
+                  </LinkButton>
                 ))}
               </div>
             </Section>
@@ -341,7 +343,8 @@ export function SearchResults() {
                       key={thread.id}
                       variant="ghost"
                       {...{ [HIT]: '' }}
-                      onClick={() => go(routes.cloudMailThread(ui.workspace.id, thread.id))}
+                      onPress={() => go(routes.cloudMailThread(ui.workspace.id, thread.id))}
+                      size="lg"
                       className={rowClass}
                     >
                       <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
@@ -366,9 +369,10 @@ export function SearchResults() {
                     variant="ghost"
                     {...{ [HIT]: '' }}
                     // The conversation opens with the words searched there.
-                    onClick={() =>
+                    onPress={() =>
                       void navigate(sender.pathOf(channel), { state: { find: settled.trim() } })
                     }
+                    size="lg"
                     className={rowClass}
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
@@ -393,7 +397,8 @@ export function SearchResults() {
                       variant="ghost"
                       {...{ [HIT]: '' }}
                       aria-busy={starting === chat.id}
-                      onClick={() => start(chat)}
+                      onPress={() => start(chat)}
+                      size="lg"
                       className={cn(rowClass, starting === chat.id && 'bg-muted')}
                     >
                       <Avatar author={chat} size={32} />
@@ -404,9 +409,10 @@ export function SearchResults() {
                       key={chat.id}
                       variant="ghost"
                       {...{ [HIT]: '' }}
-                      onClick={() =>
+                      onPress={() =>
                         go('title' in chat ? sender.agentPath(chat.id) : sender.pathOf(chat))
                       }
+                      size="lg"
                       className={rowClass}
                     >
                       <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">

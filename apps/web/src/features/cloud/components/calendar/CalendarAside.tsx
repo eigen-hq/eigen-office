@@ -3,13 +3,15 @@ import type { Calendar } from '@slider/shared';
 import { useCalendarOverview, useOrderCloudAgent } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { createStoredStore } from '@/lib/storage';
-import { Button, Calendar as MonthPicker, TextLink } from '@/ui';
+import { Calendar as MonthPicker } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../../hooks/useCloud';
 import { AsideAgent, AsideBullets, AsidePart } from '../AsidePart';
 import { CalendarList } from './CalendarList';
 import { iso } from './days';
 import { hiddenIn } from './sources';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /** The agent asked beside the calendar, per workspace – opened again, its chat is back. */
 const agentsStore = createStoredStore<Record<string, string>>({
@@ -94,7 +96,7 @@ export function CalendarAside({
             ) : overview.isError ? (
               <p className="flex items-center gap-2 text-caption text-fg-muted">
                 <span className="min-w-0 flex-1">{overview.error.message}</span>
-                <Button variant="ghost" size="xs" onClick={() => void overview.refetch()}>
+                <Button variant="ghost" size="xs" onPress={() => void overview.refetch()}>
                   Erneut versuchen
                 </Button>
               </p>
@@ -108,15 +110,15 @@ export function CalendarAside({
             <ul className="flex flex-col gap-1">
               {ready.suggestions.map((text, index) => (
                 <li key={index}>
-                  <TextLink
-                    disabled={order.isPending}
+                  <InlineButton
+                    isDisabled={order.isPending}
                     title="Einem Agenten auftragen"
-                    onClick={() => propose(text)}
+                    onPress={() => propose(text)}
                     className="-mx-1 flex w-[calc(100%+0.5rem)] items-start gap-2 rounded-chip px-1 py-1 text-left text-body text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-50"
                   >
                     <Icon name="send" size={16} className="mt-0.5 shrink-0 text-fg-muted" />
                     <span className="min-w-0 flex-1">{text}</span>
-                  </TextLink>
+                  </InlineButton>
                 </li>
               ))}
             </ul>

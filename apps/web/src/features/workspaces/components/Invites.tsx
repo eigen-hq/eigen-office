@@ -9,10 +9,8 @@ import { formatDateTime, isEmailAddress } from '@/lib/format';
 import { useCreateWorkspaceInvite, useRevokeWorkspaceInvite, useWorkspaceInvites } from '@/lib/api';
 import {
   Badge,
-  Button,
   ConfirmDialog,
   ErrorText,
-  IconButton,
   IconTile,
   ListRow,
   LoadingState,
@@ -31,6 +29,8 @@ import {
   ROLE_LABELS,
   sortInvites,
 } from '../lib/roles';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 const ROLE_OPTIONS = INVITE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
@@ -108,24 +108,27 @@ export function InviteForm({ workspace, onNotify }: { workspace: Workspace; onNo
           options={ROLE_OPTIONS}
           className="h-10 w-[120px] [&>select]:h-10"
         />
-        <Button
-          type="submit"
-          size="field"
-          icon="send"
-          disabled={busy}
-          loading={pendingKind === 'email'}
-        >
+        <Button type="submit" size="lg" isDisabled={busy} isPending={pendingKind === 'email'}>
+          {pendingKind === 'email' ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <Icon name="send" data-icon="inline-start" />
+          )}
           Einladen
         </Button>
         <Button
-          variant="secondary"
-          size="field"
-          icon="link"
+          variant="outline"
+          size="lg"
           title="Einladungslink für alle, die ihn bekommen (7 Tage gültig)"
-          disabled={busy}
-          loading={pendingKind === 'link'}
-          onClick={createLink}
+          isDisabled={busy}
+          isPending={pendingKind === 'link'}
+          onPress={createLink}
         >
+          {pendingKind === 'link' ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <Icon name="link" data-icon="inline-start" />
+          )}
           Link
         </Button>
       </form>
@@ -200,12 +203,12 @@ function CreatedInvite({
               className="min-w-0 flex-1"
             />
             <Button
-              size="field"
-              icon="contentCopy"
+              size="lg"
               // The label is hidden on phones; the button keeps its name.
               aria-label={COPY_LABELS[state]}
-              onClick={() => void copy(created.url)}
+              onPress={() => void copy(created.url)}
             >
+              <Icon name="contentCopy" data-icon="inline-start" />
               <span className="max-sm:hidden">{COPY_LABELS[state]}</span>
             </Button>
           </div>
@@ -287,13 +290,15 @@ function InviteRow({
       actionSlot={
         open && (
           <>
-            <IconButton
-              icon="delete"
-              size="sm"
-              iconSize={18}
-              label={revokeLabel}
-              onClick={() => setConfirming(true)}
-            />
+            <Button
+              size="icon"
+              aria-label={revokeLabel}
+              onPress={() => setConfirming(true)}
+              variant="ghost"
+              title={revokeLabel}
+            >
+              <Icon name="delete" />
+            </Button>
             {confirming && (
               <ConfirmDialog
                 onClose={closeConfirm}

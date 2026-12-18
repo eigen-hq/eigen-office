@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
-import { IconButton, type IconButtonProps } from '@/ui';
+import { Icon, type IconName } from '@/components/icon';
 import { sideBarFoldedRow, sideBarHide, sideBarRow } from './SideBar';
+import { Button, type ButtonProps } from '@/components/ui/button';
 
 /**
  * A side bar's start – „Aktuell“: a row as every other (`sideBarRow`), on the ink only where one is
@@ -69,15 +69,25 @@ export function BarStartLink({
  * The start's action at its right end („Neu“'s plus): there on hover, on focus, while what it
  * opens is open – and always where nothing hovers (touch).
  */
-export function BarStartAction(props: Omit<IconButtonProps, 'size' | 'variant' | 'className'>) {
+export function BarStartAction({
+  icon,
+  label,
+  ...props
+}: Omit<ButtonProps, 'size' | 'variant' | 'className' | 'children'> & {
+  icon: IconName;
+  label: string;
+}) {
   return (
-    <IconButton
-      size="xs"
-      iconSize={18}
+    <Button
+      size="icon-xs"
       variant="ghost"
+      aria-label={label}
+      title={label}
       {...props}
       // In the row's colours – on the ink where one is (`on-ink`): its text and a veil of it.
       className="text-fg-subtle! opacity-0 group-hover/start:opacity-100 focus-visible:opacity-100 aria-expanded:bg-fg/10! aria-expanded:opacity-100 pointer-coarse:opacity-100"
-    />
+    >
+      <Icon name={icon} />
+    </Button>
   );
 }

@@ -1,8 +1,9 @@
-import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { PressEvent } from 'react-aria-components';
 
 /**
- * A menu button's state and the props for its trigger (`ref`, `expanded`, `aria-haspopup`, click
- * and ↓): Enter/Space/↓ open it with the first item focused, a click with the menu itself (so ↑/↓
+ * A menu button's state and the props for its trigger (`ref`, `aria-expanded`, `aria-haspopup`,
+ * press and ↓): Enter/Space/↓ open it with the first item focused, a click with the menu itself (so ↑/↓
  * still work). For a trigger of one's own – `Menu` brings its "…" or text button.
  */
 export function useMenuButton() {
@@ -21,16 +22,16 @@ export function useMenuButton() {
   const triggerProps = {
     ref: triggerRef,
     // aria-expanded and the open look; a menu button is never `aria-pressed`.
-    expanded: open,
+    'aria-expanded': open,
     'aria-haspopup': 'menu' as const,
     'aria-controls': open ? menuId : undefined,
-    onClick: (event: MouseEvent<HTMLButtonElement>) => {
-      // `detail` is 0 for Enter/Space, the click count for a pointer.
+    onPress: (event: PressEvent) => {
+      // A screen reader's press (`virtual`) focuses the first item, as a key does.
       if (open) close();
-      else show(event.detail === 0);
+      else show(event.pointerType === 'keyboard' || event.pointerType === 'virtual');
     },
-    // On the key, not its click: React Aria takes a click without pointer for a screen reader's
-    // and would leave the first item unfocused.
+    // On the key, not its press (the raw key down, `components/ui/button.tsx`): React Aria takes
+    // a click without pointer for a screen reader's and would leave the first item unfocused.
     onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
       if (!['ArrowDown', 'Enter', ' '].includes(event.key) || open) return;
       event.preventDefault();

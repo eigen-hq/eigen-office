@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import type { AccountAuthor, CallAgent } from '@slider/shared';
 import { useWorkspaceAgentAvatars } from '@/features/workspaces';
-import { Avatar, IconButton } from '@/ui';
+import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import type { VideoAttach } from '../lib/mesh';
+import { Button } from '@/components/ui/button';
 
 /**
  * A stream shown in a `<video>` – silent: voices play in their own `<audio>` (`CallAudio`).
@@ -176,14 +177,16 @@ export function AgentTile({
         <span className="truncate">{state}</span>
       </span>
       {onSendAway && (
-        <IconButton
-          size="xs"
-          variant="glass"
-          icon="close"
-          label="Aus dem Anruf entfernen"
-          onClick={onSendAway}
+        <Button
+          size="icon-xs"
+          variant="outline"
+          aria-label="Aus dem Anruf entfernen"
+          onPress={onSendAway}
+          title="Aus dem Anruf entfernen"
           className="absolute top-1 right-1"
-        />
+        >
+          <Icon name="close" />
+        </Button>
       )}
     </div>
   );

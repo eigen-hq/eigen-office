@@ -2,16 +2,11 @@ import type { Author } from '@slider/shared';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { makeProfessionalPicture, useDeletePicture, useMePicture, useSetPicture } from '@/lib/api';
 import { drawCrop, loadPicture } from '@/lib/image-crop';
-import {
-  Avatar,
-  Button,
-  ConfirmDialog,
-  CropPanel,
-  FileTrigger,
-  Spinner,
-  TextField,
-  type ShowToast,
-} from '@/ui';
+import { Avatar, ConfirmDialog, CropPanel, TextField, type ShowToast } from '@/ui';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
+import { Spinner } from '@/components/ui/spinner';
+import { FileTrigger } from '@/components/ui/file-trigger';
 
 /** Width and height a photo is sent at – the server draws the kept picture smaller still. */
 const PHOTO_SIDE = 1024;
@@ -149,34 +144,27 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
           >
             <Button
               ref={uploadButton}
-              variant="secondary"
-              size="sm"
-              icon="upload"
-              loading={setPicture.isPending && step === null}
-              disabled={busy}
+              variant="outline"
+              isPending={setPicture.isPending && step === null}
+              isDisabled={busy}
             >
+              {setPicture.isPending && step === null ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Icon name="upload" data-icon="inline-start" />
+              )}
               Bild hochladen
             </Button>
           </FileTrigger>
           {own.data?.ai && step === null && (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon="autoAwesome"
-              disabled={busy}
-              onClick={() => setStep({ kind: 'camera' })}
-            >
+            <Button variant="outline" isDisabled={busy} onPress={() => setStep({ kind: 'camera' })}>
+              <Icon name="autoAwesome" data-icon="inline-start" />
               Profibild mit KI
             </Button>
           )}
           {url && (
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="delete"
-              disabled={busy}
-              onClick={() => setDeleting(true)}
-            >
+            <Button variant="ghost" isDisabled={busy} onPress={() => setDeleting(true)}>
+              <Icon name="delete" data-icon="inline-start" />
               Löschen
             </Button>
           )}
@@ -230,7 +218,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
             <Square blob={step.photo} label="Dein Foto" />
             {step.kind === 'making' && (
               <div className="flex size-48 flex-col items-center justify-center gap-2 rounded-card bg-surface-2 text-body text-fg-subtle">
-                <Spinner size={20} />
+                <Spinner className="size-5" />
                 Die KI macht dein Bild …
               </div>
             )}
@@ -250,23 +238,23 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
               disabled={step.kind === 'making'}
               onChange={(event) => setWish(event.target.value)}
             />
-            <Button type="submit" size="field" icon="autoAwesome" disabled={step.kind === 'making'}>
+            <Button type="submit" size="lg" isDisabled={step.kind === 'making'}>
+              <Icon name="autoAwesome" data-icon="inline-start" />
               Profibild machen
             </Button>
           </form>
           <div className="flex gap-2">
             <Button
               variant="ghost"
-              size="sm"
-              icon="photoCamera"
-              onClick={() => {
+              onPress={() => {
                 making.current?.abort();
                 setStep({ kind: 'camera' });
               }}
             >
+              <Icon name="photoCamera" data-icon="inline-start" />
               Neues Foto
             </Button>
-            <Button variant="ghost" size="sm" onClick={cancel}>
+            <Button variant="ghost" onPress={cancel}>
               Abbrechen
             </Button>
           </div>
@@ -281,24 +269,26 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
-              size="sm"
-              icon="check"
-              loading={setPicture.isPending}
-              disabled={setPicture.isPending}
-              onClick={() => keep(step.made, () => setStep(null))}
+              isPending={setPicture.isPending}
+              isDisabled={setPicture.isPending}
+              onPress={() => keep(step.made, () => setStep(null))}
             >
+              {setPicture.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Icon name="check" data-icon="inline-start" />
+              )}
               Übernehmen
             </Button>
             <Button
-              variant="secondary"
-              size="sm"
-              icon="refresh"
-              disabled={setPicture.isPending}
-              onClick={() => make(step.photo)}
+              variant="outline"
+              isDisabled={setPicture.isPending}
+              onPress={() => make(step.photo)}
             >
+              <Icon name="refresh" data-icon="inline-start" />
               Nochmal
             </Button>
-            <Button variant="ghost" size="sm" disabled={setPicture.isPending} onClick={cancel}>
+            <Button variant="ghost" isDisabled={setPicture.isPending} onPress={cancel}>
               Abbrechen
             </Button>
           </div>
@@ -406,15 +396,17 @@ function CameraShot({
         />
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" icon="photoCamera" disabled={!ready} onClick={() => void shoot()}>
+        <Button isDisabled={!ready} onPress={() => void shoot()}>
+          <Icon name="photoCamera" data-icon="inline-start" />
           Foto machen
         </Button>
         <FileTrigger accept={['image/*']} onFiles={([file]) => file && onPickFile(file)}>
-          <Button variant="ghost" size="sm" icon="upload">
+          <Button variant="ghost">
+            <Icon name="upload" data-icon="inline-start" />
             Foto auswählen
           </Button>
         </FileTrigger>
-        <Button variant="ghost" size="sm" onClick={onCancel}>
+        <Button variant="ghost" onPress={onCancel}>
           Abbrechen
         </Button>
       </div>

@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Button } from '@/ui';
 import { cn } from '@/lib/utils';
 import { scrollerOf, usePageChanges } from '../lib/page-watch';
+import { Button } from '@/components/ui/button';
 
 /*
  * A page's outline at its side (`PageScreen`): its headings – „#“, „##“, „###“ – in order, each
@@ -198,10 +198,9 @@ export function PageOutline({ root }: { root: HTMLElement | null }) {
                 <li key={index}>
                   <Button
                     variant="ghost"
-                    size="sm"
                     title={head.label}
                     aria-current={current ? 'location' : undefined}
-                    onClick={() => outline.go(index)}
+                    onPress={() => outline.go(index)}
                     style={{ paddingLeft: 10 + head.depth * INDENT }}
                     className={cn(
                       'w-full justify-start pr-2.5 text-left text-body',

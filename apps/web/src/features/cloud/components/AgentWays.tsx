@@ -7,9 +7,11 @@ import {
 } from '@slider/shared';
 import { useInstructCloudAgent, useRememberCloudAgent } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { AutosizeTextarea, ConfirmDialog, IconButton, ProgressBar, TextLink } from '@/ui';
+import { AutosizeTextarea, ConfirmDialog, ProgressBar } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 const tokens = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -180,9 +182,9 @@ function MemoryFile({
   return (
     <li className="flex flex-col gap-1.5">
       <div className="group flex items-center gap-2">
-        <TextLink
+        <InlineButton
           aria-expanded={open}
-          onClick={onToggle}
+          onPress={onToggle}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-control text-left"
         >
           <Icon name="description" size={16} className="shrink-0 text-fg-muted" />
@@ -193,15 +195,17 @@ function MemoryFile({
               {formatRelativeTime(file.updatedAt)}
             </span>
           </span>
-        </TextLink>
+        </InlineButton>
         {canWrite && (
-          <IconButton
-            icon="delete"
-            label={`„${fileName(file.path)}“ löschen`}
-            size="compact"
-            iconSize={16}
-            onClick={onDelete}
-          />
+          <Button
+            aria-label={`„${fileName(file.path)}“ löschen`}
+            size="icon-sm"
+            onPress={onDelete}
+            variant="ghost"
+            title={`„${fileName(file.path)}“ löschen`}
+          >
+            <Icon name="delete" />
+          </Button>
         )}
       </div>
       {open &&

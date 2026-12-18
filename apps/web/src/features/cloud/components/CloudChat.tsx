@@ -3,11 +3,11 @@ import { useEffect, useEffectEvent, useState, type ComponentProps } from 'react'
 import { useCallInBackground, usePanelForCalls } from '@/features/calls';
 import { ChatPanel } from './chat/ChatPanel';
 import { useMe } from '@/lib/api';
-import { AiButton } from '@/ui';
 import { useCloudChat, type ChatPlace } from '../hooks/cloud-chat';
 import { OPEN_CHAT_EVENT } from '../lib/chat-open';
 import { useAiSessions } from '../hooks/ai-sessions';
 import { AiSessions } from './AiSessions';
+import { AiButton } from '@/components/ai-button';
 
 /*
  * The workspace's AI: ✨ in Writer's and Reader's lists opens a chat in a side panel over the whole
@@ -31,19 +31,19 @@ const WORKSPACE_STARTERS = [
 
 /**
  * ✨ in the app's header, in Writer's and Reader's lists – and beside a document
- * or PDF that is open (`size` `sm`, as its pill's buttons) – lit while something of one's own works.
- * On Slider's start it opens that page's own chat (`onClick`, `HomeChatButton`).
+ * or PDF that is open (`size` `icon`, as its pill's buttons) – lit while something of one's own
+ * works. On Slider's start it opens that page's own chat (`onPress`, `HomeChatButton`).
  */
 export function CloudChatButton({
   workspaceId,
   name,
   size,
-  onClick = () => window.dispatchEvent(new Event(OPEN_CHAT_EVENT)),
+  onPress = () => window.dispatchEvent(new Event(OPEN_CHAT_EVENT)),
 }: {
   workspaceId: string;
   name?: string | undefined;
-  size?: 'sm' | undefined;
-  onClick?: () => void;
+  size?: 'icon' | undefined;
+  onPress?: () => void;
 }) {
   const sessions = useAiSessions(workspaceId);
   return (
@@ -53,7 +53,7 @@ export function CloudChatButton({
       calling={useCallInBackground()}
       working={sessions.working}
       waiting={sessions.waiting}
-      onClick={onClick}
+      onPress={onPress}
     />
   );
 }
@@ -69,7 +69,7 @@ const useMemberWorkspace = (workspaceId: string) =>
 export function FileChatButton({ workspaceId }: { workspaceId: string }) {
   const workspace = useMemberWorkspace(workspaceId);
   if (!workspace) return null;
-  return <CloudChatButton workspaceId={workspace.id} name={workspace.aiName} size="sm" />;
+  return <CloudChatButton workspaceId={workspace.id} name={workspace.aiName} size="icon" />;
 }
 
 /** The same chat beside a document or PDF that is open: about that file (`fileId`). */

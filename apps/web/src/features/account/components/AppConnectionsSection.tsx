@@ -10,7 +10,6 @@ import { useAppConnections, useCreateAppToken, useRemoveAppConnection } from '@/
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import {
   Badge,
-  Button,
   ConfirmDialog,
   ErrorText,
   IconTile,
@@ -25,6 +24,7 @@ import {
 } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { Button } from '@/components/ui/button';
 
 /*
  * „KI-Apps“ on `/konto`: Claude, ChatGPT, Claude Code … reach Office over MCP with the person's
@@ -56,12 +56,12 @@ export function CopyField({
         className="min-w-0 flex-1 font-mono"
       />
       <Button
-        size="field"
-        variant="secondary"
-        icon="contentCopy"
+        size="lg"
+        variant="outline"
         aria-label={`${label}: ${COPY_LABELS[state]}`}
-        onClick={() => void copy(value)}
+        onPress={() => void copy(value)}
       >
+        <Icon name="contentCopy" data-icon="inline-start" />
         <span className="max-sm:hidden">{COPY_LABELS[state]}</span>
       </Button>
     </div>
@@ -81,7 +81,8 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
       title="KI-Apps"
       description="Claude, ChatGPT und andere KI-Apps handeln mit deinen Rechten: Sie lesen, ändern und löschen Dateien und Dokumente, teilen sie und ändern, wer sie sehen darf. Sie verbinden sich über MCP."
       aside={
-        <Button variant="secondary" size="sm" icon="key" onClick={() => setCreating(true)}>
+        <Button variant="outline" onPress={() => setCreating(true)}>
+          <Icon name="key" data-icon="inline-start" />
           Token erstellen
         </Button>
       }

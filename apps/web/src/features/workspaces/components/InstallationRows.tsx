@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Button, IconButton, MenuItem, TextField } from '@/ui';
+import { MenuItem, TextField } from '@/ui';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /**
  * The workspace menu's other workspaces (`WorkspaceMenu`): each another Eigen Office, by its
@@ -56,14 +58,16 @@ export function InstallationRows({
             >
               <span className="truncate">{host}</span>
             </MenuItem>
-            <IconButton
-              icon="close"
-              label={`${host} entfernen`}
-              variant="subtle"
-              size="compact"
-              className="absolute top-1/2 right-1 -translate-y-1/2"
-              onClick={() => remove(origin)}
-            />
+            <Button
+              aria-label={`${host} entfernen`}
+              variant="ghost"
+              size="icon-sm"
+              onPress={() => remove(origin)}
+              title={`${host} entfernen`}
+              className="text-muted-foreground absolute top-1/2 right-1 -translate-y-1/2"
+            >
+              <Icon name="close" />
+            </Button>
           </div>
         );
       })}
@@ -90,7 +94,7 @@ export function InstallationRows({
             }}
             error={wrong ? 'Keine gültige Adresse.' : null}
           />
-          <Button type="submit" disabled={!typed.trim()}>
+          <Button type="submit" isDisabled={!typed.trim()} size="lg">
             Beitreten
           </Button>
         </form>

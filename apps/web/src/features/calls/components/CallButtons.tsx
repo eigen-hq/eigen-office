@@ -1,7 +1,9 @@
 import type { SenderChannel } from '@slider/shared';
-import { AvatarStack, Button, IconButton } from '@/ui';
+import { AvatarStack } from '@/ui';
 import { useCallsOrNull } from '../CallProvider';
 import { NotesBadge } from './NotesBadge';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /**
  * In a conversation's header: „Anrufen“ and „Videoanruf“ – a direct conversation or a group rings
@@ -17,7 +19,8 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
 
   if (snap.active?.channelId === channel.id) {
     return (
-      <Button variant="soft" size="sm" icon="call" onClick={() => setExpanded(true)}>
+      <Button variant="secondary" onPress={() => setExpanded(true)}>
+        <Icon name="call" data-icon="inline-start" />
         Im Anruf
       </Button>
     );
@@ -27,13 +30,8 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
       <div className="flex items-center gap-2">
         <NotesBadge call={running} />
         <AvatarStack authors={running.peers.map((peer) => peer.author)} max={3} size={24} />
-        <Button
-          variant="primary"
-          size="sm"
-          icon="call"
-          disabled={busy}
-          onClick={() => void client.join(channel.id, { video: false })}
-        >
+        <Button isDisabled={busy} onPress={() => void client.join(channel.id, { video: false })}>
+          <Icon name="call" data-icon="inline-start" />
           Beitreten
         </Button>
       </div>
@@ -42,22 +40,28 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
   if (!channel.canWrite) return null;
   return (
     <div className="flex items-center">
-      <IconButton
-        variant="subtle"
-        size="sm"
-        icon="call"
-        label="Anrufen"
-        disabled={busy}
-        onClick={() => void client.join(channel.id, { video: false })}
-      />
-      <IconButton
-        variant="subtle"
-        size="sm"
-        icon="videocam"
-        label="Videoanruf"
-        disabled={busy}
-        onClick={() => void client.join(channel.id, { video: true })}
-      />
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Anrufen"
+        isDisabled={busy}
+        onPress={() => void client.join(channel.id, { video: false })}
+        title="Anrufen"
+        className="text-muted-foreground"
+      >
+        <Icon name="call" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Videoanruf"
+        isDisabled={busy}
+        onPress={() => void client.join(channel.id, { video: true })}
+        title="Videoanruf"
+        className="text-muted-foreground"
+      >
+        <Icon name="videocam" />
+      </Button>
     </div>
   );
 }
@@ -71,14 +75,17 @@ export function OwnAgentCallButton({ workspaceId }: { workspaceId: string }) {
   if (!calls?.snap.me || calls.snap.active) return null;
   const { snap, client } = calls;
   return (
-    <IconButton
-      variant="subtle"
-      size="sm"
-      icon="call"
-      label="Anrufen"
-      disabled={snap.joining !== null}
-      onClick={() => void client.callOwnAgent(workspaceId)}
-    />
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Anrufen"
+      isDisabled={snap.joining !== null}
+      onPress={() => void client.callOwnAgent(workspaceId)}
+      title="Anrufen"
+      className="text-muted-foreground"
+    >
+      <Icon name="call" />
+    </Button>
   );
 }
 
@@ -92,19 +99,23 @@ export function AgentCallButton({ agent }: { agent: { id: string; canWrite: bool
   const { snap, client, setExpanded } = calls;
   if (snap.active?.agentId === agent.id) {
     return (
-      <Button variant="soft" size="sm" icon="call" onClick={() => setExpanded(true)}>
+      <Button variant="secondary" onPress={() => setExpanded(true)}>
+        <Icon name="call" data-icon="inline-start" />
         Im Anruf
       </Button>
     );
   }
   return (
-    <IconButton
-      variant="subtle"
-      size="sm"
-      icon="call"
-      label="Anrufen"
-      disabled={snap.joining !== null}
-      onClick={() => void client.callAgent(agent.id)}
-    />
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Anrufen"
+      isDisabled={snap.joining !== null}
+      onPress={() => void client.callAgent(agent.id)}
+      title="Anrufen"
+      className="text-muted-foreground"
+    >
+      <Icon name="call" />
+    </Button>
   );
 }

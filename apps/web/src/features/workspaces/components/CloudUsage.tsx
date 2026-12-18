@@ -1,7 +1,9 @@
 import { formatFileSize, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useCloudOverview } from '@/lib/api';
-import { ButtonLink, ErrorText, LoadingState, Section } from '@/ui';
+import { ErrorText, LoadingState, Section } from '@/ui';
+import { LinkButton } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -45,12 +47,13 @@ export function CloudUsage({
 function Links({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <ButtonLink to={routes.cloud(workspaceId)} variant="secondary" size="sm" icon="folder">
+      <LinkButton href={routes.cloud(workspaceId)} variant="outline">
+        <Icon name="folder" data-icon="inline-start" />
         Zu den Dateien
-      </ButtonLink>
-      <ButtonLink to={routes.cloudAreas(workspaceId)} variant="secondary" size="sm">
+      </LinkButton>
+      <LinkButton href={routes.cloudAreas(workspaceId)} variant="outline">
         Bereiche
-      </ButtonLink>
+      </LinkButton>
     </div>
   );
 }

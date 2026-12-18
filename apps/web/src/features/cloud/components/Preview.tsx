@@ -5,7 +5,7 @@ import { useCloudNode } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
 import { isTextTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
-import { Avatar, Button, IconButton, Menu, SegmentedControl, SidePanel } from '@/ui';
+import { Avatar, Menu, SegmentedControl, SidePanel } from '@/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { useOnThisComputer } from '../lib/computer';
@@ -18,6 +18,8 @@ import { VersionList } from './VersionList';
 import { NodeNameInput } from './NodeNameInput';
 import { hasPagePreview, PagePreview, usePreviewShape } from './PagePreview';
 import { overlayOpen } from '@/lib/overlays';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 const TABS = [
   { value: 'details', label: 'Details' },
@@ -234,52 +236,55 @@ export function Preview() {
           {node && (
             <Menu
               label={`Aktionen für „${node.name}“`}
-              triggerSize="compact"
+              triggerSize="icon-sm"
               actions={actions.filter((action) => !AT_HAND.includes(action.label))}
             />
           )}
-          <IconButton
-            icon="close"
-            label="Details schließen (Esc)"
-            size="compact"
-            onClick={() => close()}
-          />
+          <Button
+            aria-label="Details schließen (Esc)"
+            size="icon-sm"
+            onPress={() => close()}
+            variant="ghost"
+            title="Details schließen (Esc)"
+          >
+            <Icon name="close" />
+          </Button>
         </div>
         {node && (
           <div className="mt-0.5 flex h-9 items-center gap-1">
             {/* „Öffnen“ always first; beside it the way to the computer – the download in the
                 browser, the Finder in Cloud's app. Where nothing here opens it, that one leads. */}
             <Button
-              variant={why ? 'secondary' : 'primary'}
-              size="sm"
-              className="flex-1"
-              icon={node.kind === 'folder' ? 'folderOpen' : 'openInNew'}
-              loading={ui.fetching.get(node.id) === 'loading'}
-              disabled={!!why}
+              variant={why ? 'outline' : 'default'}
+              isPending={ui.fetching.get(node.id) === 'loading'}
+              isDisabled={!!why}
               title={why ?? undefined}
-              onClick={() => ui.open(node)}
+              onPress={() => ui.open(node)}
+              className="flex-1"
             >
+              {ui.fetching.get(node.id) === 'loading' ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <Icon
+                  name={node.kind === 'folder' ? 'folderOpen' : 'openInNew'}
+                  data-icon="inline-start"
+                />
+              )}
               Öffnen
             </Button>
             {way && (
               <Button
-                variant={why ? 'primary' : 'secondary'}
-                size="sm"
+                variant={why ? 'default' : 'outline'}
+                onPress={way.onSelect}
                 className="flex-1"
-                icon={way.icon}
-                onClick={way.onSelect}
               >
+                <Icon name={way.icon} data-icon="inline-start" />
                 {way.label}
               </Button>
             )}
             {editable && ui.home?.sharing && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="flex-1"
-                icon="personAdd"
-                onClick={() => ui.share(node)}
-              >
+              <Button variant="outline" onPress={() => ui.share(node)} className="flex-1">
+                <Icon name="personAdd" data-icon="inline-start" />
                 Teilen
               </Button>
             )}
@@ -329,13 +334,16 @@ export function Preview() {
           {actions
             .filter((action) => AT_HAND.includes(action.label))
             .map((action) => (
-              <IconButton
+              <Button
                 key={action.label}
-                icon={action.icon as IconName}
-                label={action.label.replace(' …', '')}
-                size="sm"
-                onClick={action.onSelect}
-              />
+                aria-label={action.label.replace(' …', '')}
+                size="icon"
+                onPress={action.onSelect}
+                variant="ghost"
+                title={action.label.replace(' …', '')}
+              >
+                <Icon name={action.icon as IconName} />
+              </Button>
             ))}
         </footer>
       )}

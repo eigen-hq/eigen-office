@@ -1,7 +1,8 @@
 import type { CallOrder } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
-import { IconButton, TextLink } from '@/ui';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /**
  * What the agent in the call noted for agents of their own and what was sent: a noted one waits,
@@ -45,14 +46,13 @@ export function CallOrders({
             <Mark state={order.state} />
             <div className="min-w-0 flex-1" title={order.text}>
               {order.agentId ? (
-                <TextLink
+                <InlineButton
                   size="body"
-                  weight="medium"
-                  className="block max-w-full truncate text-left text-fg"
-                  onClick={() => onOpen(order.agentId!)}
+                  onPress={() => onOpen(order.agentId!)}
+                  className="font-medium block max-w-full truncate text-left text-fg"
                 >
                   {order.title}
-                </TextLink>
+                </InlineButton>
               ) : (
                 <p className="truncate text-body font-medium text-fg">{order.title}</p>
               )}
@@ -74,19 +74,23 @@ export function CallOrders({
             </div>
             {order.state === 'proposed' && (
               <>
-                <IconButton
-                  size="xs"
-                  variant="primary"
-                  icon="check"
-                  label="Losschicken"
-                  onClick={() => onAnswer(order.id, true)}
-                />
-                <IconButton
-                  size="xs"
-                  icon="close"
-                  label="Verwerfen"
-                  onClick={() => onAnswer(order.id, false)}
-                />
+                <Button
+                  size="icon-xs"
+                  aria-label="Losschicken"
+                  onPress={() => onAnswer(order.id, true)}
+                  title="Losschicken"
+                >
+                  <Icon name="check" />
+                </Button>
+                <Button
+                  size="icon-xs"
+                  aria-label="Verwerfen"
+                  onPress={() => onAnswer(order.id, false)}
+                  variant="ghost"
+                  title="Verwerfen"
+                >
+                  <Icon name="close" />
+                </Button>
               </>
             )}
           </li>

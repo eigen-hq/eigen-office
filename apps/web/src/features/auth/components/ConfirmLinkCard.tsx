@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Button, ErrorText, TextLink } from '@/ui';
+import { ErrorText } from '@/ui';
+import { Button } from '@/components/ui/button';
+import { Link } from '@/components/ui/link';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * The page a mailed link opens (login link): what happens, and a button that
@@ -42,15 +45,21 @@ export function ConfirmLinkCard({
     <CenteredLayout docTitle={docTitle}>
       <CenteredCard icon={icon} title={title} message={message}>
         <div className="flex w-full flex-col gap-3">
-          <Button size="lg" glow loading={busy} className="w-full" onClick={() => void run()}>
+          <Button
+            size="xl"
+            isPending={busy}
+            onPress={() => void run()}
+            className="shadow-glow w-full"
+          >
+            {busy && <Spinner data-icon="inline-start" />}
             {label}
           </Button>
           {error && (
             <ErrorText role="alert" size="xs">
               {error}{' '}
-              <TextLink to={routes.login()} tone="muted">
+              <Link href={routes.login()} className="text-fg-muted">
                 Zur Anmeldung
-              </TextLink>
+              </Link>
             </ErrorText>
           )}
         </div>

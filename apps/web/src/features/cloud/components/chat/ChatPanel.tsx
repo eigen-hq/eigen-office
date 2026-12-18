@@ -4,14 +4,15 @@ import { SentAttachments, useAttachments, FileDropHint, useFileDrop } from '@/fe
 import { Composer } from '@/features/sender';
 import { useMe } from '@/lib/api';
 import { CurrentCallBoxes, OwnAgentCallButton } from '@/features/calls';
-import { AI_ICON, Avatar, Button, IconButton } from '@/ui';
+import { Avatar } from '@/ui';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
+import { AI_ICON, Icon } from '@/components/icon';
 import { LogoMark } from '@/components/logo';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
 import { SidePanel, SidePanelHeader } from '@/ui';
 import { useRestoreFocus } from './useRestoreFocus';
 import { RichText } from './rich-text';
+import { Button } from '@/components/ui/button';
 
 /*
  * A chat with the AI in a side panel, as with Claude or ChatGPT: the talk, what the AI does
@@ -160,15 +161,18 @@ export function ChatPanel({
             {title}
           </h2>
           {!empty && (
-            <IconButton
-              icon="add"
-              label="Neuer Chat"
-              size="sm"
-              onClick={() => {
+            <Button
+              aria-label="Neuer Chat"
+              size="icon"
+              onPress={() => {
                 chat.clear();
                 toField();
               }}
-            />
+              variant="ghost"
+              title="Neuer Chat"
+            >
+              <Icon name="add" />
+            </Button>
           )}
           {workspaceId && (
             // Disabled while it calls, gone once in the call: the focus goes to the field.
@@ -176,7 +180,15 @@ export function ChatPanel({
               <OwnAgentCallButton workspaceId={workspaceId} />
             </span>
           )}
-          <IconButton icon="close" label={`${title} schließen (Esc)`} size="sm" onClick={onClose} />
+          <Button
+            aria-label={`${title} schließen (Esc)`}
+            size="icon"
+            onPress={onClose}
+            variant="ghost"
+            title={`${title} schließen (Esc)`}
+          >
+            <Icon name="close" />
+          </Button>
         </div>
       </SidePanelHeader>
       {/* A call one is in goes on here, over the chat – in every app. Its card taken away by a
@@ -203,12 +215,11 @@ export function ChatPanel({
             {starters.map((starter) => (
               <Button
                 key={starter}
-                variant="soft"
+                variant="secondary"
                 size="xs"
-                weight="normal"
-                onClick={() => start(starter)}
+                onPress={() => start(starter)}
                 // A starter may run over two lines in the narrow panel.
-                className="h-auto min-h-6 justify-start py-1 text-left whitespace-normal"
+                className="font-normal h-auto min-h-6 justify-start py-1 text-left whitespace-normal"
               >
                 {starter}
               </Button>
@@ -298,19 +309,21 @@ function CopyButton({
   onCopied: (ok: boolean) => void;
 }) {
   return (
-    <IconButton
-      icon="contentCopy"
-      label={label}
-      size="xs"
-      iconSize={14}
-      className="opacity-0 transition-opacity group-hover/message:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
-      onClick={() => {
+    <Button
+      aria-label={label}
+      size="icon-xs"
+      onPress={() => {
         navigator.clipboard
           .writeText(text())
           .then(() => onCopied(true))
           .catch(() => onCopied(false));
       }}
-    />
+      variant="ghost"
+      title={label}
+      className="opacity-0 transition-opacity group-hover/message:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+    >
+      <Icon name="contentCopy" />
+    </Button>
   );
 }
 

@@ -4,7 +4,7 @@ import { bringsIntoCall, type CallState } from '@slider/shared';
 import { useWorkspaceAgentAvatars } from '@/features/workspaces';
 import { AgentAsks } from '@/features/cloud';
 import { cloudAgentKeys, useCloudAgent, useCloudAgents, useMembers } from '@/lib/api';
-import { Avatar, Button, IconButton, Menu, type MenuAction, TextLink } from '@/ui';
+import { Avatar, Menu, type MenuAction } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useCalls } from '../CallProvider';
@@ -12,6 +12,8 @@ import { callTitle, duration } from '../lib/names';
 import { CallOrders } from './CallOrders';
 import { AgentTile, CallAudio, CallTile, StreamVideo } from './CallTile';
 import { NotesBadge } from './NotesBadge';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /** Ticks once a second while shown – the call's clock. */
 function useNow(): number {
@@ -236,13 +238,16 @@ export function CallDock({
   const count = (className: string) => (
     <Button
       variant="ghost"
-      size="2xs"
-      icon="groups"
-      iconSize={12}
-      onClick={() => setExpanded(true)}
+      size="xs"
+      onPress={() => setExpanded(true)}
       title="Alle zeigen"
-      className={cn('glass-dark gap-1 rounded-badge text-caption font-normal text-fg', className)}
+      className={cn(
+        'h-5 px-1.5',
+        'glass-dark gap-1 rounded-badge text-caption font-normal text-fg',
+        className,
+      )}
     >
+      <Icon name="groups" data-icon="inline-start" />
       {entries.length} im Anruf
     </Button>
   );
@@ -271,52 +276,61 @@ export function CallDock({
             {duration(now - since)}
           </span>
           {inPanel && (
-            <IconButton
-              size="compact"
-              icon="pictureInPicture"
-              label="Schweben lassen"
+            <Button
+              size="icon-sm"
+              aria-label="Schweben lassen"
               title="Schweben lassen – sichtbar auch bei geschlossener Seitenleiste"
-              onClick={() => setFloating(true)}
-            />
+              onPress={() => setFloating(true)}
+              variant="ghost"
+            >
+              <Icon name="pictureInPicture" />
+            </Button>
           )}
-          <IconButton
-            size="compact"
-            icon="openInFull"
-            label="Vergrößern"
-            onClick={() => setExpanded(true)}
-          />
+          <Button
+            size="icon-sm"
+            aria-label="Vergrößern"
+            onPress={() => setExpanded(true)}
+            variant="ghost"
+            title="Vergrößern"
+          >
+            <Icon name="openInFull" />
+          </Button>
         </div>
       ) : (
         <header className="flex items-center gap-2 px-1">
           <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
-          <TextLink
-            onClick={() => open(call)}
-            weight="medium"
+          <InlineButton
+            onPress={() => open(call)}
             size="body"
-            className="min-w-0 flex-1 truncate text-left text-fg"
             title={call.channelId ? 'Zur Unterhaltung' : 'Zum Chat'}
+            className="font-medium min-w-0 flex-1 truncate text-left text-fg"
           >
             {title}
-          </TextLink>
+          </InlineButton>
           <NotesBadge call={call} />
           <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
             {duration(now - since)}
           </span>
           {panelHere && !expanded && (
-            <IconButton
-              size="xs"
-              icon="sidePanel"
-              label="In die Seitenleiste"
+            <Button
+              size="icon-xs"
+              aria-label="In die Seitenleiste"
               title="In die Seitenleiste – der Anruf läuft dort weiter, auch wenn sie zu ist"
-              onClick={() => setFloating(false)}
-            />
+              onPress={() => setFloating(false)}
+              variant="ghost"
+            >
+              <Icon name="sidePanel" />
+            </Button>
           )}
-          <IconButton
-            size="xs"
-            icon={expanded ? 'closeFullscreen' : 'openInFull'}
-            label={expanded ? 'Verkleinern' : 'Vergrößern'}
-            onClick={() => setExpanded(!expanded)}
-          />
+          <Button
+            size="icon-xs"
+            aria-label={expanded ? 'Verkleinern' : 'Vergrößern'}
+            onPress={() => setExpanded(!expanded)}
+            variant="ghost"
+            title={expanded ? 'Verkleinern' : 'Vergrößern'}
+          >
+            <Icon name={expanded ? 'closeFullscreen' : 'openInFull'} />
+          </Button>
         </header>
       )}
 
@@ -378,23 +392,29 @@ export function CallDock({
 
       {pages.length > 1 && (
         <div className="flex items-center justify-center gap-1">
-          <IconButton
-            size="sm"
-            icon="chevronLeft"
-            label="Vorherige Seite"
-            disabled={at === 0}
-            onClick={() => turnTo(at - 1)}
-          />
+          <Button
+            size="icon"
+            aria-label="Vorherige Seite"
+            isDisabled={at === 0}
+            onPress={() => turnTo(at - 1)}
+            variant="ghost"
+            title="Vorherige Seite"
+          >
+            <Icon name="chevronLeft" />
+          </Button>
           <span role="status" className="px-1 text-xs text-fg-subtle tabular-nums">
             {at + 1} / {pages.length}
           </span>
-          <IconButton
-            size="sm"
-            icon="chevronRight"
-            label="Nächste Seite"
-            disabled={at === pages.length - 1}
-            onClick={() => turnTo(at + 1)}
-          />
+          <Button
+            size="icon"
+            aria-label="Nächste Seite"
+            isDisabled={at === pages.length - 1}
+            onPress={() => turnTo(at + 1)}
+            variant="ghost"
+            title="Nächste Seite"
+          >
+            <Icon name="chevronRight" />
+          </Button>
         </div>
       )}
 
@@ -409,38 +429,44 @@ export function CallDock({
       )}
 
       <div className="flex items-center justify-center gap-2 pt-0.5">
-        <IconButton
-          shape="round"
-          size={expanded ? 'md' : 'lg'}
-          variant={snap.local.mic ? 'glass' : 'danger'}
-          icon={snap.local.mic ? 'mic' : 'micOff'}
-          label={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
-          onClick={() => client.toggleMic()}
-        />
-        <IconButton
-          shape="round"
-          size={expanded ? 'md' : 'lg'}
-          variant={snap.local.camera ? 'glass' : 'danger'}
-          icon={snap.local.camera ? 'videocam' : 'videocamOff'}
-          label={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
-          onClick={() => void client.toggleCamera()}
-        />
-        <IconButton
-          shape="round"
-          size={expanded ? 'md' : 'lg'}
-          variant={snap.local.screen ? 'primary' : 'glass'}
-          icon={snap.local.screen ? 'stopScreenShare' : 'screenShare'}
-          label={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
-          onClick={() => void client.toggleScreen()}
-        />
-        <AddToCall call={call} me={snap.me} size={expanded ? 'md' : 'lg'} />
         <Button
-          variant="danger"
-          size={expanded ? 'field' : 'md'}
-          icon="callEnd"
+          size={expanded ? 'icon-xl' : 'icon-lg'}
+          variant={snap.local.mic ? 'outline' : 'destructive'}
+          aria-label={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
+          onPress={() => client.toggleMic()}
+          title={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
           className="rounded-full"
-          onClick={() => void client.leave()}
         >
+          <Icon name={snap.local.mic ? 'mic' : 'micOff'} />
+        </Button>
+        <Button
+          size={expanded ? 'icon-xl' : 'icon-lg'}
+          variant={snap.local.camera ? 'outline' : 'destructive'}
+          aria-label={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
+          onPress={() => void client.toggleCamera()}
+          title={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
+          className="rounded-full"
+        >
+          <Icon name={snap.local.camera ? 'videocam' : 'videocamOff'} />
+        </Button>
+        <Button
+          size={expanded ? 'icon-xl' : 'icon-lg'}
+          variant={snap.local.screen ? 'default' : 'outline'}
+          aria-label={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
+          onPress={() => void client.toggleScreen()}
+          title={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
+          className="rounded-full"
+        >
+          <Icon name={snap.local.screen ? 'stopScreenShare' : 'screenShare'} />
+        </Button>
+        <AddToCall call={call} me={snap.me} size={expanded ? 'icon-xl' : 'icon-lg'} />
+        <Button
+          variant="destructive"
+          size="lg"
+          onPress={() => void client.leave()}
+          className="rounded-full"
+        >
+          <Icon name="callEnd" data-icon="inline-start" />
           Auflegen
         </Button>
       </div>
@@ -453,7 +479,15 @@ export function CallDock({
  * private agents and the area's ones one may write to (`bringsIntoCall`), newest first – while no
  * agent is in the call – and below them the workspace's other members, who are rung into it.
  */
-function AddToCall({ call, me, size }: { call: CallState; me: string | null; size: 'md' | 'lg' }) {
+function AddToCall({
+  call,
+  me,
+  size,
+}: {
+  call: CallState;
+  me: string | null;
+  size: 'icon-xl' | 'icon-lg';
+}) {
   const { client } = useCalls();
   const queryClient = useQueryClient();
   const agents = useCloudAgents(call.workspaceId);
@@ -513,9 +547,9 @@ function AddToCall({ call, me, size }: { call: CallState; me: string | null; siz
     <Menu
       label={call.agent ? 'Person dazuholen' : 'Hinzufügen'}
       triggerIcon="personAdd"
-      triggerShape="round"
-      triggerVariant="glass"
+      triggerVariant="outline"
       triggerSize={size}
+      triggerClassName="rounded-full"
       pickFirst={!call.agent}
       actions={actions}
     />

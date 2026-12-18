@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Button } from './Button';
 import { Dialog } from './Dialog';
-import type { IconName } from '@/components/icon';
+import { type IconName, Icon } from '@/components/icon';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 export interface ConfirmDialogProps {
   /** Defaults to `true` for dialogs that are mounted only while they show. */
@@ -74,18 +75,23 @@ export function ConfirmDialog({
       role="alertdialog"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onPress={onClose} size="lg">
             {cancelLabel}
           </Button>
           {extraActions}
           <Button
             {...(form !== undefined && { type: 'submit' as const, form })}
-            variant={tone}
-            icon={confirmIcon}
-            loading={pending}
-            disabled={confirmDisabled}
-            onClick={onConfirm}
+            variant={tone === 'danger' ? 'destructive' : 'default'}
+            isPending={pending}
+            isDisabled={confirmDisabled}
+            onPress={onConfirm}
+            size="lg"
           >
+            {pending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              confirmIcon && <Icon name={confirmIcon} data-icon="inline-start" />
+            )}
             {confirmLabel}
           </Button>
         </>

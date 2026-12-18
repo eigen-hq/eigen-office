@@ -13,13 +13,13 @@ import {
 } from 'react-aria-components';
 import { isTextTarget } from '@/lib/dom';
 import { Icon } from '@/components/icon';
-import { iconButtonClasses } from './icon-button-classes';
 import {
   SidebarMenuAction,
   SidebarMenuBadge,
   sidebarMenuButtonVariants,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 /*
  * A side bar's links, nested (areas under areas): React Aria's NavigationTree in shadcn's sidebar
@@ -149,7 +149,11 @@ export function TreeExpandButton({
     <SidebarMenuAction
       slot="chevron"
       aria-label={label}
-      className={cn(iconButtonClasses({ variant: 'subtle', size: 'xs' }), 'w-6', className)}
+      className={cn(
+        buttonVariants({ variant: 'ghost', size: 'icon-xs' }),
+        'w-6 text-muted-foreground',
+        className,
+      )}
     >
       <Icon name={isExpanded ? 'expandMore' : 'chevronRight'} size={16} />
     </SidebarMenuAction>

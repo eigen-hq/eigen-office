@@ -3,9 +3,11 @@ import { cloudFileType } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
-import { IconButton, ProgressBar, TextLink } from '@/ui';
+import { ProgressBar } from '@/ui';
 import type { Uploads } from '../hooks/useUploads';
 import { FileIcon } from './FileIcon';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /**
  * The uploads under way, bottom right: one line saying how far they are, the files below it –
@@ -73,18 +75,24 @@ export function UploadTray({
             </span>
           )}
         </p>
-        <IconButton
-          icon={folded ? 'expandLess' : 'expandMore'}
-          label={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
-          size="compact"
-          onClick={() => setFolded(!folded)}
-        />
-        <IconButton
-          icon="close"
-          label={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
-          size="compact"
-          onClick={uploads.clear}
-        />
+        <Button
+          aria-label={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
+          size="icon-sm"
+          onPress={() => setFolded(!folded)}
+          variant="ghost"
+          title={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
+        >
+          <Icon name={folded ? 'expandLess' : 'expandMore'} />
+        </Button>
+        <Button
+          aria-label={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
+          size="icon-sm"
+          onPress={uploads.clear}
+          variant="ghost"
+          title={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
+        >
+          <Icon name="close" />
+        </Button>
       </header>
       {uploads.busy && total > 0 && <ProgressBar value={sent / total} label="Uploads" />}
       {!folded && (
@@ -97,13 +105,13 @@ export function UploadTray({
               <FileIcon kind="file" type={cloudFileType(item.name)} size={32} />
               <div className="flex min-w-0 flex-1 flex-col">
                 {item.node ? (
-                  <TextLink
+                  <InlineButton
                     size="body"
+                    onPress={() => item.node && onOpen(item.node.id)}
                     className="truncate text-left text-fg"
-                    onClick={() => item.node && onOpen(item.node.id)}
                   >
                     {item.node.name}
-                  </TextLink>
+                  </InlineButton>
                 ) : (
                   <span className="truncate text-body text-fg">{item.name}</span>
                 )}
@@ -127,22 +135,28 @@ export function UploadTray({
                 </span>
               </div>
               {item.status === 'failed' && !item.made && (
-                <IconButton
-                  icon="refresh"
-                  label={`${item.name} noch einmal hochladen`}
-                  size="compact"
-                  onClick={() => uploads.retry(item.id)}
-                />
+                <Button
+                  aria-label={`${item.name} noch einmal hochladen`}
+                  size="icon-sm"
+                  onPress={() => uploads.retry(item.id)}
+                  variant="ghost"
+                  title={`${item.name} noch einmal hochladen`}
+                >
+                  <Icon name="refresh" />
+                </Button>
               )}
               {item.status === 'done' ? (
                 <Icon name="check" size={16} className="mr-1.5 shrink-0 text-success" />
               ) : item.made ? null : (
-                <IconButton
-                  icon="close"
-                  label={`Upload von ${item.name} abbrechen`}
-                  size="compact"
-                  onClick={() => uploads.cancel(item.id)}
-                />
+                <Button
+                  aria-label={`Upload von ${item.name} abbrechen`}
+                  size="icon-sm"
+                  onPress={() => uploads.cancel(item.id)}
+                  variant="ghost"
+                  title={`Upload von ${item.name} abbrechen`}
+                >
+                  <Icon name="close" />
+                </Button>
               )}
             </li>
           ))}

@@ -33,13 +33,13 @@ export interface UsePopover {
   triggerRef: RefObject<HTMLButtonElement | null>;
   panelRef: RefObject<HTMLElement | null>;
   panelId: string;
-  /** Spread onto the trigger `<button>`: ref, aria-expanded/-controls/-haspopup, onClick. */
+  /** Spread onto the trigger `Button`: ref, aria-expanded/-controls/-haspopup, onPress. */
   triggerProps: {
     ref: RefObject<HTMLButtonElement | null>;
     'aria-expanded': boolean;
     'aria-controls': string | undefined;
     'aria-haspopup'?: 'menu' | 'dialog' | 'listbox' | true;
-    onClick: () => void;
+    onPress: () => void;
   };
   /** For `PopoverScope` (a panel of one's own) or `PopoverPanel`'s `popover`. */
   popover: PopoverControl;
@@ -105,7 +105,7 @@ export function usePopover({
       'aria-expanded': open,
       'aria-controls': open ? panelId : undefined,
       ...(hasPopup !== undefined && { 'aria-haspopup': hasPopup }),
-      onClick: toggle,
+      onPress: toggle,
     },
     popover,
     popoverProps: { id: panelId, ref: panelRef, popover },

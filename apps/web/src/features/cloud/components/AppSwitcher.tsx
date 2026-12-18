@@ -4,11 +4,12 @@ import { HeaderPopover } from '@/features/workspaces';
 import { BRAND_NAME } from '@slider/shared';
 import { APP_NAMES, desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
 import { routes } from '@/lib/routes';
-import { Badge, Button, MenuHeading, MenuItem } from '@/ui';
+import { Badge, MenuHeading, MenuItem } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { Logo, LogoMark } from '@/components/logo';
 import { AppMark } from './AppMark';
+import { Button } from '@/components/ui/button';
 
 /**
  * A side bar's first row, as the console's (the user, 2026-12-16): Eigen's mark, „Eigen“, a stroke
@@ -190,11 +191,12 @@ export function AppSwitcher({
               aria-label={each.name}
               aria-current={each.id === app ? 'page' : undefined}
               title={each.stage ? `${each.name} | ${each.stage}` : each.name}
-              className={cn('w-9 px-0', each.id === app && 'bg-muted')}
-              onClick={() => {
+              onPress={() => {
                 close();
                 openApp(each);
               }}
+              size="lg"
+              className={cn('w-9 px-0', each.id === app && 'bg-muted')}
             >
               {each.stage === 'Alpha' ? (
                 <span className="opacity-60 grayscale">{each.mark}</span>

@@ -20,10 +20,8 @@ import {
 } from '@/lib/api';
 import {
   Badge,
-  Button,
   ConfirmDialog,
   CropPanel,
-  FileTrigger,
   Section,
   Select,
   TextField,
@@ -32,6 +30,10 @@ import {
 } from '@/ui';
 import { canRenameWorkspace, isLastAdmin, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { WorkspaceMark } from './WorkspaceMark';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
+import { Spinner } from '@/components/ui/spinner';
+import { FileTrigger } from '@/components/ui/file-trigger';
 
 export function GeneralSection({
   workspace,
@@ -77,11 +79,12 @@ export function GeneralSection({
         {editable && (
           <Button
             type="submit"
-            size="field"
+            size="lg"
+            isDisabled={!changed}
+            isPending={rename.isPending}
             className="sm:mt-[22px]"
-            disabled={!changed}
-            loading={rename.isPending}
           >
+            {rename.isPending && <Spinner data-icon="inline-start" />}
             Speichern
           </Button>
         )}
@@ -209,19 +212,23 @@ function LogoRow({
             >
               <Button
                 ref={uploadRef}
-                variant="secondary"
-                icon="upload"
-                loading={logo.isPending && logo.variables !== null}
+                variant="outline"
+                isPending={logo.isPending && logo.variables !== null}
+                size="lg"
               >
+                {logo.isPending && logo.variables !== null ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <Icon name="upload" data-icon="inline-start" />
+                )}
                 {workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
               </Button>
             </FileTrigger>
             {workspace.logoUrl && (
               <Button
                 variant="ghost"
-                icon="crop"
-                disabled={logo.isPending}
-                onClick={() => {
+                isDisabled={logo.isPending}
+                onPress={() => {
                   const url = workspace.logoUrl;
                   if (!url) return;
                   fetch(url)
@@ -231,16 +238,20 @@ function LogoRow({
                     })
                     .then(cut, fail);
                 }}
+                size="lg"
               >
+                <Icon name="crop" data-icon="inline-start" />
                 Zuschneiden
               </Button>
             )}
             {workspace.logoUrl && (
               <Button
                 variant="ghost"
-                loading={logo.isPending && logo.variables === null}
-                onClick={() => save(null)}
+                isPending={logo.isPending && logo.variables === null}
+                onPress={() => save(null)}
+                size="lg"
               >
+                {logo.isPending && logo.variables === null && <Spinner data-icon="inline-start" />}
                 Entfernen
               </Button>
             )}
@@ -320,12 +331,13 @@ export function LeaveSection({ workspace, userId }: { workspace: Workspace; user
       }
       aside={
         <Button
-          variant="secondary"
-          icon="logout"
-          disabled={noSuccessor || (mustHandOver && !members.isSuccess)}
+          variant="outline"
+          isDisabled={noSuccessor || (mustHandOver && !members.isSuccess)}
           aria-describedby={noSuccessor ? descriptionId : undefined}
-          onClick={() => setConfirming(true)}
+          onPress={() => setConfirming(true)}
+          size="lg"
         >
+          <Icon name="logout" data-icon="inline-start" />
           Verlassen
         </Button>
       }
@@ -389,7 +401,8 @@ export function DeleteSection({ workspace }: { workspace: Workspace }) {
       title="Workspace löschen"
       description="Löscht den Workspace mit allen Dateien, Bereichen, Chats, Aufnahmen und Einladungen. Das lässt sich nicht rückgängig machen."
       aside={
-        <Button variant="danger" icon="delete" onClick={() => setConfirming(true)}>
+        <Button variant="destructive" onPress={() => setConfirming(true)} size="lg">
+          <Icon name="delete" data-icon="inline-start" />
           Löschen
         </Button>
       }

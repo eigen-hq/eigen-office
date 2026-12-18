@@ -3,8 +3,9 @@ import { useEffect, useRef } from 'react';
 import { PhotoGrid } from './photos/PhotoGrid';
 import { usePhotoTerm } from './photos/photo-term';
 import { useCoverPhotos, type CoverPhotosAt } from '@/lib/api';
-import { IconButton } from '@/ui';
 import { useCoverPhotoHead } from '../hooks/useCoverPhotoHead';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /**
  * „Foto suchen“ for a page's „Hintergrundbild“: the workspace's photo service, as for a slide's
@@ -62,7 +63,15 @@ export function PageCoverPhotos({
       {!slots && (
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-body font-medium text-fg">Hintergrundbild suchen</h2>
-          <IconButton icon="close" label="Schließen" size="compact" onClick={onClose} />
+          <Button
+            aria-label="Schließen"
+            size="icon-sm"
+            onPress={onClose}
+            variant="ghost"
+            title="Schließen"
+          >
+            <Icon name="close" />
+          </Button>
         </div>
       )}
       <PhotoGrid

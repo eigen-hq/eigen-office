@@ -3,10 +3,12 @@ import { USER_NAME_MAX } from '@slider/shared';
 import { useRegisterPasskey, useUpdateMe } from '@/lib/api';
 import { isPasskeyCancel, passkeyErrorMessage, passkeysSupported } from '@/lib/passkeys';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Button, ErrorText, TextField } from '@/ui';
+import { ErrorText, TextField } from '@/ui';
 import { Icon } from '@/components/icon';
 import { PasskeyMark } from '@/components/brand/passkey-mark';
 import { loadPage } from '../lib/load-page';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 /** A new account by mail: how others see you, and a passkey so the next login needs no mail. */
 export function EmailWelcome({ redirectTo }: { redirectTo: string }) {
@@ -50,13 +52,14 @@ export function EmailWelcome({ redirectTo }: { redirectTo: string }) {
           />
           {supported && (
             <Button
-              variant="secondary"
-              size="lg"
+              variant="outline"
+              size="xl"
+              isPending={passkey.isPending}
+              isDisabled={passkey.isSuccess}
+              onPress={() => passkey.mutate()}
               className="w-full gap-2.5"
-              loading={passkey.isPending}
-              disabled={passkey.isSuccess}
-              onClick={() => passkey.mutate()}
             >
+              {passkey.isPending && <Spinner data-icon="inline-start" />}
               {!passkey.isPending &&
                 (passkey.isSuccess ? <Icon name="check" size={18} /> : <PasskeyMark size={18} />)}
               {passkey.isSuccess ? 'Passkey angelegt' : 'Passkey anlegen'}
@@ -64,18 +67,14 @@ export function EmailWelcome({ redirectTo }: { redirectTo: string }) {
           )}
           <Button
             type="submit"
-            size="lg"
+            size="xl"
+            isPending={updateMe.isPending || updateMe.isSuccess}
             className="w-full"
-            loading={updateMe.isPending || updateMe.isSuccess}
           >
+            {updateMe.isPending || (updateMe.isSuccess && <Spinner data-icon="inline-start" />)}
             Weiter
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mx-auto"
-            onClick={() => loadPage(redirectTo)}
-          >
+          <Button variant="ghost" onPress={() => loadPage(redirectTo)} className="mx-auto">
             Später
           </Button>
           {error && (

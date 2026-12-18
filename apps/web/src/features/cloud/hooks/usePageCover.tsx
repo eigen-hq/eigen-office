@@ -27,7 +27,7 @@ import {
   type CoverPhotosAt,
 } from '@/lib/api';
 import { accountHeader, api } from '@/lib/api-client';
-import { ConfirmDialog, FileTrigger, type MenuAction } from '@/ui';
+import { ConfirmDialog, type MenuAction } from '@/ui';
 import {
   PageCoverCredit,
   PageCoverMedia,
@@ -37,6 +37,7 @@ import {
 import { isHomePage } from '../lib/pages';
 import { sendFile, type UploadTarget } from '../lib/upload';
 import { useCloud } from './useCloud';
+import { FileTrigger } from '@/components/ui/file-trigger';
 
 /*
  * A „Hintergrundbild“ behind a page's head: a photo of the workspace's photo service, a picture or

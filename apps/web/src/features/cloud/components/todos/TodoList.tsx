@@ -89,15 +89,12 @@ import {
   Autocomplete,
   AutosizeTextarea,
   Avatar,
-  Button,
-  buttonClasses,
   ConfirmDialog,
   ContextMenu,
   GlassPanel,
   GridList,
   GridListItem,
   gridSelectionProps,
-  IconButton,
   itemControlProps,
   LoadingState,
   ListBox,
@@ -113,7 +110,6 @@ import {
   Spinner,
   usePopover,
   TextField,
-  TextLink,
 } from '@/ui';
 import {
   highlightedCardClass,
@@ -149,6 +145,8 @@ import { TILE_CARD_HEIGHT, TILES_HEAD_ROOM, type CloudItems } from '../FileBrows
 import { heldUpBy } from './timeline';
 import { WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
 export interface TodosArrival {
@@ -600,13 +598,12 @@ export function AssignedFilter() {
   return (
     <Button
       variant="ghost"
-      size="sm"
-      icon="person"
       aria-pressed={on}
       title={on ? 'Nur mir zugeteilte – alle zeigen' : 'Nur mir zugeteilte zeigen'}
+      onPress={() => set(!on)}
       className="aria-pressed:bg-selected aria-pressed:text-fg"
-      onClick={() => set(!on)}
     >
+      <Icon name="person" data-icon="inline-start" />
       <span className={cn(narrow && 'sr-only')}>Mir zugeteilt</span>
     </Button>
   );
@@ -644,7 +641,7 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
       label={name ? `Meilenstein: ${name}` : 'Nach Meilenstein filtern'}
       align="right"
       triggerClassName={cn(
-        buttonClasses({ variant: 'ghost', size: 'sm' }),
+        buttonVariants({ variant: 'ghost' }),
         'max-w-56 min-w-0',
         name && 'bg-selected text-fg',
       )}
@@ -999,9 +996,9 @@ function Group({
             className={cn('text-fg-faint', !shut && 'rotate-90')}
           />
         </span>
-        <TextLink
+        <InlineButton
           aria-expanded={!shut}
-          onClick={() => setShut(!shut)}
+          onPress={() => setShut(!shut)}
           className={cn(
             'relative flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 text-left text-sm',
             nested ? 'text-fg-muted' : 'font-medium text-fg',
@@ -1011,15 +1008,18 @@ function Group({
           {lead && <span className="flex shrink-0">{lead}</span>}
           <span className="truncate">{title}</span>
           <span className="text-fg-faint tabular-nums">{count}</span>
-        </TextLink>
+        </InlineButton>
         {add && (
-          <IconButton
-            icon="add"
-            label={`Neue Aufgabe in „${title}“`}
-            size="sm"
-            onClick={startTyping}
+          <Button
+            aria-label={`Neue Aufgabe in „${title}“`}
+            size="icon"
+            onPress={startTyping}
+            variant="ghost"
+            title={`Neue Aufgabe in „${title}“`}
             className="shrink-0 text-fg-subtle"
-          />
+          >
+            <Icon name="add" />
+          </Button>
         )}
       </div>
       {!shut && typing && add && (
@@ -1486,9 +1486,9 @@ export function Picker({
       ref={wrapperRef}
       className={cn('relative flex', across ? 'w-full' : fluid ? 'min-w-0' : 'shrink-0')}
     >
-      <TextLink
+      <InlineButton
         {...triggerProps}
-        disabled={disabled}
+        isDisabled={disabled}
         aria-label={label}
         title={label}
         className={cn(
@@ -1505,7 +1505,7 @@ export function Picker({
         )}
       >
         {trigger}
-      </TextLink>
+      </InlineButton>
       {open && (
         <PopoverPanel
           {...popoverProps}
@@ -1804,13 +1804,15 @@ function SendAgentButton({ todo }: { todo: Todo }) {
   const send = useSendAgent(todo);
   if (!sendable) return null;
   return (
-    <IconButton
-      icon="send"
-      label={`${todo.assigneeAgent?.title ?? 'Agent'} losschicken`}
-      size="compact"
-      iconSize={16}
-      onClick={send}
-    />
+    <Button
+      aria-label={`${todo.assigneeAgent?.title ?? 'Agent'} losschicken`}
+      size="icon-sm"
+      onPress={send}
+      variant="ghost"
+      title={`${todo.assigneeAgent?.title ?? 'Agent'} losschicken`}
+    >
+      <Icon name="send" />
+    </Button>
   );
 }
 
@@ -2492,14 +2494,18 @@ function NewProject({
   };
   if (!typing)
     return (
-      <IconButton
-        icon="add"
-        label="Neues Projekt"
-        size="compact"
-        onClick={() => setTyping(true)}
+      <Button
+        aria-label="Neues Projekt"
+        size="icon-sm"
+        onPress={() => setTyping(true)}
+        // As the segments beside it: 28px, 12 round in the 36px pill.
+        variant="ghost"
+        title="Neues Projekt"
         // As the segments beside it: 28px, 12 round in the 36px pill.
         className="shrink-0 rounded-control"
-      />
+      >
+        <Icon name="add" />
+      </Button>
     );
   return (
     <TextField
@@ -2720,21 +2726,23 @@ function TodoJumps({ todo }: { todo: Todo }) {
   return (
     <>
       {!todosPaths.includes(pathname) && (
-        <IconButton
-          icon="checklist"
-          label="Zu den Aufgaben"
-          size="sm"
-          onClick={() => go(routes.cloudTodos(ui.workspace.id))}
-        />
+        <Button
+          aria-label="Zu den Aufgaben"
+          size="icon"
+          onPress={() => go(routes.cloudTodos(ui.workspace.id))}
+          variant="ghost"
+          title="Zu den Aufgaben"
+        >
+          <Icon name="checklist" />
+        </Button>
       )}
       {agent && agentPath && !pathname.startsWith(agentPath) && (
         <Button
           variant="ghost"
-          size="sm"
-          className={FACE}
           aria-label={`Chat mit ${agent.title}`}
           title={`Chat mit ${agent.title}`}
-          onClick={() => go(agentPath)}
+          onPress={() => go(agentPath)}
+          className={FACE}
         >
           <AgentAvatar id={agent.id} size={20} />
         </Button>
@@ -2742,11 +2750,10 @@ function TodoJumps({ todo }: { todo: Todo }) {
       {person && pathname !== directPath && (
         <Button
           variant="ghost"
-          size="sm"
-          className={FACE}
           aria-label={`Chat mit ${person.name}`}
           title={`Chat mit ${person.name}`}
-          onClick={chatWithPerson}
+          onPress={chatWithPerson}
+          className={FACE}
         >
           <Avatar author={person} size={20} nativeTitle={false} />
         </Button>
@@ -2817,7 +2824,15 @@ function TodoDetail({
         <span className="flex-1 text-sm text-fg-muted tabular-nums">#{todo.number}</span>
         <TodoJumps todo={todo} />
         <TodoActions todo={todo} button />
-        <IconButton icon="close" label="Aufgabe schließen (Esc)" size="sm" onClick={onClose} />
+        <Button
+          aria-label="Aufgabe schließen (Esc)"
+          size="icon"
+          onPress={onClose}
+          variant="ghost"
+          title="Aufgabe schließen (Esc)"
+        >
+          <Icon name="close" />
+        </Button>
       </header>
       {/* Scrolls as a whole: nothing in it shrinks (a field would, to nothing, once it is long). */}
       <div
@@ -2923,7 +2938,8 @@ function TodoDetail({
                 <WhoPicker todo={todo} onChange={onChange} part="agent" />
               </PickerLook>
               {canSend && (
-                <Button icon="send" onClick={send} className="w-full">
+                <Button onPress={send} size="lg" className="w-full">
+                  <Icon name="send" data-icon="inline-start" />
                   Losschicken
                 </Button>
               )}

@@ -3,7 +3,7 @@ import { useAccount } from '@/features/auth';
 import { canPlaceApps, FilesPreferences } from '@/features/cloud';
 import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
-import { Button, Section, useToast } from '@/ui';
+import { Section, useToast } from '@/ui';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemeChoice } from './components/AppearanceChoices';
 import { CallVoiceSection } from './components/CallVoiceSection';
@@ -14,6 +14,7 @@ import {
   PageAlignChoice,
   ViewDefaultChoice,
 } from './components/PreferenceSections';
+import { Button } from '@/components/ui/button';
 
 /** The page's sections, in order, for the nav at the side. */
 const NAV = [
@@ -79,7 +80,8 @@ export function Component() {
             {newer && <span className="text-fg-muted"> | Version {newer} ist da</span>}
           </p>
           {newer && (
-            <Button size="sm" icon="refresh" onClick={() => window.location.reload()}>
+            <Button onPress={() => window.location.reload()}>
+              <Icon name="refresh" data-icon="inline-start" />
               Neu laden
             </Button>
           )}

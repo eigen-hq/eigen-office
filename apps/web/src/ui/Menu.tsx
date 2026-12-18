@@ -9,9 +9,7 @@ import {
 import { createPortal } from 'react-dom';
 import type { Placement } from 'react-aria-components';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
-import { Button, type ButtonSize } from './Button';
 import { Icon, type IconName } from '@/components/icon';
-import { IconButton, type IconButtonSize, type IconButtonVariant } from './IconButton';
 import {
   ContextMenu as ContextMenuContent,
   ContextMenuGroup,
@@ -28,6 +26,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useMenuButton } from './hooks/useMenuButton';
+import { Button, type ButtonProps } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 export interface MenuAction {
   label: string;
@@ -67,10 +67,10 @@ interface MenuProps {
   label: string;
   actions: readonly MenuAction[];
   className?: string;
-  /** Size of the `IconButton` trigger: `sm` 32px (default), `compact` 28px, … */
-  triggerSize?: IconButtonSize;
-  /** Look of the trigger: **ghost**, or `glass` over images (a card thumbnail). */
-  triggerVariant?: IconButtonVariant;
+  /** Size of the icon trigger: `icon` 32px (default), `icon-sm` 28px, … */
+  triggerSize?: 'icon-xs' | 'icon-sm' | 'icon' | 'icon-lg' | 'icon-xl';
+  /** Look of the trigger: **ghost**, or `outline` over images (a card thumbnail). */
+  triggerVariant?: ButtonProps['variant'];
   triggerClassName?: string;
   /**
    * A text button instead of the "…" icon, e.g. "Konto verbinden" with a chevron. `label` then
@@ -79,10 +79,6 @@ interface MenuProps {
   triggerText?: ReactNode;
   /** The text trigger's leading icon, e.g. `add` for "Hinzufügen" – the icon trigger's in place of "…". */
   triggerIcon?: IconName;
-  /** The icon trigger's shape – `round` among a call's buttons. */
-  triggerShape?: 'square' | 'round';
-  /** The text trigger's size: `sm` (default), `toolbar` next to a filter. */
-  triggerTextSize?: ButtonSize;
   /** The text trigger shows a spinner and can't be opened, e.g. while an upload runs. */
   triggerLoading?: boolean;
   /** The first item is marked on open by a click too – the one meant most often (↵ picks it). */
@@ -97,13 +93,11 @@ export function Menu({
   label,
   actions,
   className,
-  triggerSize = 'sm',
-  triggerVariant,
+  triggerSize = 'icon',
+  triggerVariant = 'ghost',
   triggerClassName,
   triggerText,
   triggerIcon,
-  triggerShape,
-  triggerTextSize = 'sm',
   triggerLoading,
   pickFirst = false,
 }: MenuProps) {
@@ -114,26 +108,30 @@ export function Menu({
     <div className={cn(!isPositioned(className) && 'relative', className)}>
       {triggerText ? (
         <Button
-          variant="secondary"
-          size={triggerTextSize}
-          icon={triggerIcon}
-          trailingIcon="expandMore"
-          loading={triggerLoading}
-          className={triggerClassName}
+          variant="outline"
+          isPending={triggerLoading}
           {...triggerProps}
+          className={triggerClassName}
         >
+          {triggerLoading ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            triggerIcon && <Icon name={triggerIcon} data-icon="inline-start" />
+          )}
           {triggerText}
+          <Icon name="expandMore" data-icon="inline-end" />
         </Button>
       ) : (
-        <IconButton
-          icon={triggerIcon ?? 'moreVert'}
-          label={label}
-          shape={triggerShape}
+        <Button
+          aria-label={label}
           size={triggerSize}
           variant={triggerVariant}
-          className={triggerClassName}
           {...triggerProps}
-        />
+          title={label}
+          className={triggerClassName}
+        >
+          <Icon name={triggerIcon ?? 'moreVert'} />
+        </Button>
       )}
       <MenuPopover
         id={menuId}

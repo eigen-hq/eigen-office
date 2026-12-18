@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { To } from 'react-router';
 import { cn } from '@/lib/utils';
 import { PageHeader, Toast, type ToastMessage } from '@/ui';
 import type { IconName } from '@/components/icon';
@@ -20,7 +19,7 @@ export interface SettingsLayoutProps {
   leading?: ReactNode;
   /** "← Zurück zu den Projekten" above the title. */
   /** `app`: back to the app one came from – its start in the workspace at hand. */
-  back?: 'app' | { to: To; label?: string };
+  back?: 'app' | { to: string; label?: string };
   /** Right end of the title row, e.g. a link to related settings. */
   actions?: ReactNode;
   /** `wide`: a 1280px column with the reviews page's gutters (dashboards); else 720px. */

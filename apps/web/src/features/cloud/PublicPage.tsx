@@ -4,12 +4,13 @@ import { API_PREFIX, cloudPaths, cloudPreviewKind, type CloudPublic } from '@sli
 import { useCloudPublic } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { formatDay, formatFileSize, formatRelativeTime } from '@/lib/format';
-import { Button, TextLink } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { AppLogo } from './components/AppSwitcher';
 import { FileIcon } from './components/FileIcon';
+import { Button } from '@/components/ui/button';
+import { InlineButton } from '@/components/ui/link';
 
 type PublicNode = CloudPublic['node'];
 const FOLDER_PARAM = 'ordner';
@@ -48,12 +49,8 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
           {formatFileSize(node.sizeBytes)} | geändert {formatRelativeTime(node.updatedAt)}
         </p>
       </div>
-      <Button
-        variant="primary"
-        size="lg"
-        icon="download"
-        onClick={() => save(cloudPaths.publicContent(token, node.id, true))}
-      >
+      <Button size="xl" onPress={() => save(cloudPaths.publicContent(token, node.id, true))}>
+        <Icon name="download" data-icon="inline-start" />
         Herunterladen
       </Button>
     </div>
@@ -90,13 +87,13 @@ function Row({
           <FileIcon kind={node.kind} type={node.fileType} size={20} />
         )}
       </span>
-      <TextLink
-        onClick={() => onOpen(node)}
+      <InlineButton
+        onPress={() => onOpen(node)}
         size="sm"
         className="block min-w-0 flex-1 truncate text-left text-fg outline-none after:absolute after:inset-0"
       >
         {node.name}
-      </TextLink>
+      </InlineButton>
       <span className="text-body text-fg-subtle max-sm:hidden">
         {formatRelativeTime(node.updatedAt)}
       </span>
@@ -171,12 +168,12 @@ export function Component() {
                   <nav aria-label="Pfad" className="flex items-center gap-1 text-body">
                     {data.path.map((each) => (
                       <span key={each.id} className="flex items-center gap-1">
-                        <TextLink
+                        <InlineButton
                           size="body"
-                          onClick={() => openFolder(each.id === data.root.id ? null : each.id)}
+                          onPress={() => openFolder(each.id === data.root.id ? null : each.id)}
                         >
                           {each.name}
-                        </TextLink>
+                        </InlineButton>
                         <Icon name="chevronRight" size={14} className="text-fg-faint" />
                       </span>
                     ))}
@@ -189,10 +186,11 @@ export function Component() {
               </div>
               {data.children.length > 0 && (
                 <Button
-                  variant="secondary"
-                  icon="download"
-                  onClick={() => save(cloudPaths.publicArchive(token, data.node.id))}
+                  variant="outline"
+                  onPress={() => save(cloudPaths.publicArchive(token, data.node.id))}
+                  size="lg"
                 >
+                  <Icon name="download" data-icon="inline-start" />
                   Alles herunterladen
                 </Button>
               )}

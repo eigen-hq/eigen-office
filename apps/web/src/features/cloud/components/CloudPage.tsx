@@ -28,14 +28,7 @@ import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
 import type { HeadKey } from '@slider/shared/page';
 import { cn } from '@/lib/utils';
-import {
-  ContextMenu,
-  IconButton,
-  Menu,
-  SelectionBar,
-  useGridSelection,
-  type MenuAction,
-} from '@/ui';
+import { ContextMenu, Menu, SelectionBar, useGridSelection, type MenuAction } from '@/ui';
 import { Icon } from '@/components/icon';
 import { CoverPhotoHeadContext } from '../hooks/useCoverPhotoHead';
 import { useHeadCover } from '../hooks/usePageCover';
@@ -47,6 +40,7 @@ import { COVER_UNDER_PANEL, GIVE_WAY_TO_PANEL, PAGE_KEEPS_WIDTH } from '../lib/p
 import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
+import { Button } from '@/components/ui/button';
 
 export interface Crumb {
   label: string;
@@ -741,7 +735,15 @@ export function CloudPage({
           {searchingPhotos ? (
             <div className="flex min-w-0 items-center gap-2">
               <div ref={setPhotoField} className="min-w-0 flex-1" />
-              <IconButton icon="close" label="Schließen" onClick={() => photoSearch?.close()} />
+              <Button
+                aria-label="Schließen"
+                onPress={() => photoSearch?.close()}
+                variant="ghost"
+                size="icon-xl"
+                title="Schließen"
+              >
+                <Icon name="close" />
+              </Button>
             </div>
           ) : headRow ? (
             toolbar

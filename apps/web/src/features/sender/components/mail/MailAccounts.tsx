@@ -42,8 +42,6 @@ import { canCreateDecks } from '@/features/workspaces';
 import {
   AutosizeTextarea,
   Badge,
-  Button,
-  ButtonLink,
   ConfirmDialog,
   Divider,
   EmptyState,
@@ -67,6 +65,8 @@ import { ADD_MAILBOX_HASH } from '../../hooks/useMailView';
 import { MailboxHelper } from './MailboxHelper';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
+import { Button, LinkButton } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 interface FormError {
   text: string;
@@ -240,7 +240,7 @@ function GoogleMailPending() {
       maxWidth={64}
       label={`Kommt bald: Für Gmail mit Google-Anmeldung muss Google ${PRODUCT_NAME} erst prüfen – daran arbeiten wir. Bis dahin verbindest du Gmail unten mit Adresse und App-Passwort. Deinen Google Kalender verbindest du schon jetzt im Kalender.`}
     >
-      <Button size="lg" variant="secondary" disabled className="gap-2.5 max-sm:flex-1">
+      <Button size="xl" variant="outline" isDisabled className="gap-2.5 max-sm:flex-1">
         <GoogleMark size={16} />
         Mit Google anmelden
       </Button>
@@ -284,19 +284,20 @@ function OAuthButton({
   useOnPageRestore(() => setLeaving(false));
   return (
     <Button
-      size={inline ? undefined : 'lg'}
-      variant={primary ? 'primary' : 'secondary'}
+      size={inline ? 'lg' : 'xl'}
+      variant={primary ? 'default' : 'outline'}
       data-sign-in={primary || undefined}
-      loading={leaving}
-      className={cn('gap-2', !inline && 'gap-2.5 max-sm:flex-1')}
-      onClick={() => {
+      isPending={leaving}
+      onPress={() => {
         setLeaving(true);
         start(input).catch((error: Error) => {
           setLeaving(false);
           onError({ text: error.message });
         });
       }}
+      className={cn('gap-2', !inline && 'gap-2.5 max-sm:flex-1')}
     >
+      {leaving && <Spinner data-icon="inline-start" />}
       {!leaving &&
         (input.provider === 'microsoft' ? <MicrosoftMark size={16} /> : <GoogleMark size={16} />)}
       {label ?? `Mit ${MAIL_OAUTH_LABELS[input.provider]} anmelden`}
@@ -651,7 +652,7 @@ function AccountForm({
       )}
       <div className="flex justify-end gap-2">
         {canCancel && (
-          <Button variant="ghost" onClick={() => onDone()}>
+          <Button variant="ghost" onPress={() => onDone()} size="lg">
             Abbrechen
           </Button>
         )}
@@ -663,7 +664,8 @@ function AccountForm({
             onError={setError}
           />
         ) : (
-          <Button type="submit" loading={pending}>
+          <Button type="submit" isPending={pending} size="lg">
+            {pending && <Spinner data-icon="inline-start" />}
             {account ? 'Speichern' : 'Hinzufügen'}
           </Button>
         )}
@@ -836,7 +838,7 @@ function SignedInForm({
         </Notice>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" onClick={onDone}>
+        <Button variant="ghost" onPress={onDone} size="lg">
           Abbrechen
         </Button>
         {via && (
@@ -853,7 +855,8 @@ function SignedInForm({
             onError={setError}
           />
         )}
-        <Button type="submit" loading={update.isPending}>
+        <Button type="submit" isPending={update.isPending} size="lg">
+          {update.isPending && <Spinner data-icon="inline-start" />}
           Speichern
         </Button>
       </div>
@@ -868,10 +871,11 @@ function SignedInForm({
 export function NewMailboxButton() {
   const ui = useSender();
   return (
-    <ButtonLink to={ui.newMailboxPath} variant="secondary" icon="add">
+    <LinkButton href={ui.newMailboxPath} variant="outline" size="lg">
+      <Icon name="add" data-icon="inline-start" />
       {/* On a phone the plus alone, as „Neue Mail“ – the page's title keeps its room. */}
       <span className="max-sm:sr-only">Neues Postfach</span>
-    </ButtonLink>
+    </LinkButton>
   );
 }
 
@@ -1123,9 +1127,10 @@ export function MailAccounts() {
           title="Noch kein Postfach"
           message={noMailbox}
           action={
-            <ButtonLink to={ui.newMailboxPath} icon="add">
+            <LinkButton href={ui.newMailboxPath} size="lg">
+              <Icon name="add" data-icon="inline-start" />
               Postfach hinzufügen
-            </ButtonLink>
+            </LinkButton>
           }
         />
       ) : (
@@ -1219,11 +1224,13 @@ export function MailAccounts() {
                 .join(' | ')}
               trailing={
                 <Button
-                  variant="secondary"
-                  size="sm"
-                  loading={addMailbox.isPending && addMailbox.variables === connection.accountId}
-                  onClick={() => addMailboxOf(connection)}
+                  variant="outline"
+                  isPending={addMailbox.isPending && addMailbox.variables === connection.accountId}
+                  onPress={() => addMailboxOf(connection)}
                 >
+                  {addMailbox.isPending && addMailbox.variables === connection.accountId && (
+                    <Spinner data-icon="inline-start" />
+                  )}
                   Verbinden
                 </Button>
               }

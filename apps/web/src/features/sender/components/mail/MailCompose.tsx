@@ -19,18 +19,7 @@ import {
 } from '@/lib/drafts';
 import { isModEnter } from '@/lib/keyboard';
 import { isApplePlatform } from '@/lib/platform';
-import {
-  AutosizeTextarea,
-  ButtonLink,
-  Button,
-  EmptyState,
-  FileTrigger,
-  IconButton,
-  Kbd,
-  ReturnKey,
-  Select,
-  TextField,
-} from '@/ui';
+import { AutosizeTextarea, EmptyState, Kbd, ReturnKey, Select, TextField } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useMailListLook } from '../../hooks/useMailListLook';
@@ -45,6 +34,8 @@ import { MenuButton } from '../MenuButton';
 import { AddressField } from './AddressField';
 import { MailUploads } from './MailUploads';
 import { overlayOpen } from '@/lib/overlays';
+import { Button, LinkButton } from '@/components/ui/button';
+import { FileTrigger } from '@/components/ui/file-trigger';
 
 interface Addresses {
   to: string[];
@@ -73,16 +64,16 @@ export function NewMailButton({ className }: { className?: string }) {
   const ui = useSender();
   const { search } = useLocation();
   return (
-    <ButtonLink
-      to={`${ui.mailThreadPath(NEW_MAIL)}${search}`}
-      variant="secondary"
-      icon="add"
+    <LinkButton
+      href={`${ui.mailThreadPath(NEW_MAIL)}${search}`}
+      variant="outline"
       // As high and round as the glass pills beside it (folders, „Ungelesen“).
-      size="toolbar"
+      size="lg"
       className={className}
     >
+      <Icon name="add" data-icon="inline-start" />
       <span className="max-sm:sr-only">Neue Mail</span>
-    </ButtonLink>
+    </LinkButton>
   );
 }
 
@@ -380,21 +371,27 @@ export function MailCompose() {
         <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
       </div>
       {pane && (
-        <IconButton
-          icon={pane.expanded ? 'closeFullscreen' : 'openInFull'}
-          label={pane.expanded ? 'Verkleinern' : 'Vergrößern'}
-          size="sm"
-          active={pane.expanded}
-          onClick={() => pane.setExpanded(!pane.expanded)}
-        />
+        <Button
+          aria-label={pane.expanded ? 'Verkleinern' : 'Vergrößern'}
+          size="icon"
+          onPress={() => pane.setExpanded(!pane.expanded)}
+          variant="ghost"
+          title={pane.expanded ? 'Verkleinern' : 'Vergrößern'}
+          aria-pressed={pane.expanded}
+          className="aria-pressed:bg-muted aria-pressed:text-foreground"
+        >
+          <Icon name={pane.expanded ? 'closeFullscreen' : 'openInFull'} />
+        </Button>
       )}
-      <IconButton
-        icon="close"
-        label="Schließen"
+      <Button
+        aria-label="Schließen"
         title="Schließen (Esc)"
-        size="sm"
-        onClick={() => void navigate(closeHref)}
-      />
+        size="icon"
+        onPress={() => void navigate(closeHref)}
+        variant="ghost"
+      >
+        <Icon name="close" />
+      </Button>
     </header>
   );
 
@@ -408,9 +405,10 @@ export function MailCompose() {
             title="Kein Postfach"
             message="Verbinde ein Postfach, dann schreibst du hier Mails – von deiner Adresse aus."
             action={
-              <ButtonLink to={ui.newMailboxPath} variant="secondary" icon="add">
+              <LinkButton href={ui.newMailboxPath} variant="outline" size="lg">
+                <Icon name="add" data-icon="inline-start" />
                 Neues Postfach
-              </ButtonLink>
+              </LinkButton>
             }
           />
         </div>
@@ -495,11 +493,8 @@ export function MailCompose() {
           {!copies && (
             <Button
               variant="ghost"
-              size="sm"
-              tone="subtle"
-              weight="normal"
-              onClick={() => setCopies(true)}
-              className="mt-2 shrink-0 self-start px-1.5 text-body"
+              onPress={() => setCopies(true)}
+              className="text-muted-foreground font-normal mt-2 shrink-0 self-start px-1.5 text-body"
             >
               Cc/Bcc
             </Button>
@@ -560,15 +555,18 @@ export function MailCompose() {
                       <span className="truncate">{attachment.name}</span>
                     </span>
                   ))}
-                  <IconButton
-                    icon="close"
-                    label="Ohne weitergeleitete Anhänge senden"
-                    size="xs"
-                    onClick={() => {
+                  <Button
+                    aria-label="Ohne weitergeleitete Anhänge senden"
+                    size="icon-xs"
+                    onPress={() => {
                       setForward(null);
                       keep({}, null);
                     }}
-                  />
+                    variant="ghost"
+                    title="Ohne weitergeleitete Anhänge senden"
+                  >
+                    <Icon name="close" />
+                  </Button>
                 </span>
               )}
               <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
@@ -615,7 +613,15 @@ export function MailCompose() {
         </div>
         <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-hairline px-4 py-2.5">
           <FileTrigger multiple onFiles={files.add}>
-            <IconButton icon="attachFile" label="Datei anhängen" size="sm" className="mr-auto" />
+            <Button
+              aria-label="Datei anhängen"
+              size="icon"
+              variant="ghost"
+              title="Datei anhängen"
+              className="mr-auto"
+            >
+              <Icon name="attachFile" />
+            </Button>
           </FileTrigger>
           {refusal && (
             <p id={ids.error} role="alert" className="min-w-0 text-caption text-danger">
@@ -624,11 +630,10 @@ export function MailCompose() {
           )}
           <Button
             type="submit"
-            size="sm"
-            icon="send"
             title={`Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
             className={cn('group')}
           >
+            <Icon name="send" data-icon="inline-start" />
             Senden
             <Kbd className="-mr-1 hidden text-on-primary/55 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-primary)_15%,transparent)] group-hover:inline-flex max-sm:hidden max-sm:group-hover:hidden">
               {isApplePlatform() ? '⌘' : 'Strg'}

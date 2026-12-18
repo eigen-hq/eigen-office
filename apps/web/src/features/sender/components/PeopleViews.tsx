@@ -2,12 +2,12 @@ import type { WorkspacePerson } from '@slider/shared';
 import { AreaDot } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
-import { TextLink } from '@/ui';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table';
 import { authorOf, BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';
 import { PersonFace } from './PersonFace';
 import { Portrait } from './PersonProfile';
+import { InlineButton, Link } from '@/components/ui/link';
 
 /** „Kontakte“'s tiles and list (`usePeopleDirectory`). */
 
@@ -33,8 +33,8 @@ function OpenName({
   );
   if (!opens) return <span className={cn('truncate', className)}>{label}</span>;
   return (
-    <TextLink
-      onClick={onOpen}
+    <InlineButton
+      onPress={onOpen}
       title={me ? 'Dein Konto' : `Chat mit ${person.name}`}
       className={cn(
         'truncate text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-focus',
@@ -42,7 +42,7 @@ function OpenName({
       )}
     >
       {label}
-    </TextLink>
+    </InlineButton>
   );
 }
 
@@ -154,9 +154,9 @@ export function PeopleList({
                         {person.email.includes('…') ? (
                           <span className="text-fg-muted">{person.email}</span>
                         ) : (
-                          <TextLink variant="quiet" size="sm" href={`mailto:${person.email}`}>
+                          <Link size="sm" href={`mailto:${person.email}`}>
                             {person.email}
-                          </TextLink>
+                          </Link>
                         )}
                       </span>
                     </span>
@@ -178,9 +178,9 @@ export function PeopleList({
                 </TableCell>
                 <TableCell className={cn(COLUMN.phone, 'relative z-10 truncate')}>
                   {person.phone && (
-                    <TextLink variant="inline" href={telHref(person.phone)}>
+                    <Link variant="inline" href={telHref(person.phone)}>
                       {person.phone}
-                    </TextLink>
+                    </Link>
                   )}
                 </TableCell>
                 <TableCell className={cn(COLUMN.birthday, 'truncate')}>

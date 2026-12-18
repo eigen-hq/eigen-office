@@ -31,7 +31,6 @@ import {
 } from '@/lib/api';
 import {
   Badge,
-  Button,
   ConfirmDialog,
   ErrorText,
   IconTile,
@@ -39,7 +38,6 @@ import {
   Menu,
   Notice,
   RowList,
-  Spinner,
   Subsection,
   TextField,
   type ShowToast,
@@ -48,6 +46,8 @@ import { GoogleMark } from '@/components/brand/google-mark';
 import { Icon } from '@/components/icon';
 import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { PasskeyMark } from '@/components/brand/passkey-mark';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 /** Groups of `/konto`'s "Anmeldung" card: connected logins and passkeys. */
 
@@ -108,7 +108,7 @@ export function NameField({ name }: { name: string }) {
         error={!trimmed ? 'Der Name darf nicht leer sein.' : (error?.message ?? null)}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={save}
-        trailing={isPending ? <Spinner size={16} className="text-fg-subtle" /> : undefined}
+        trailing={isPending ? <Spinner className="text-fg-subtle" /> : undefined}
       />
     </form>
   );
@@ -142,7 +142,7 @@ export function CloudLoginSection() {
   return (
     <Subsection title="Anmelden mit">
       {cloud.isPending ? (
-        <Spinner size={20} className="text-fg-subtle" />
+        <Spinner className="size-5 text-fg-subtle" />
       ) : cloud.isError ? (
         <p className="text-sm text-danger">{cloud.error.message}</p>
       ) : (
@@ -166,11 +166,11 @@ export function CloudLoginSection() {
               !account &&
               !choosing && (
                 <Button
-                  variant="secondary"
-                  size="sm"
-                  loading={startCloud.isPending}
-                  onClick={() => startCloud.mutate(undefined)}
+                  variant="outline"
+                  isPending={startCloud.isPending}
+                  onPress={() => startCloud.mutate(undefined)}
                 >
+                  {startCloud.isPending && <Spinner data-icon="inline-start" />}
                   Anmelden
                 </Button>
               )
@@ -204,18 +204,21 @@ export function CloudLoginSection() {
                   <div className="flex items-center gap-2">
                     <Button
                       type="submit"
+                      isPending={startOther.isPending}
+                      isDisabled={!typed.trim()}
+                      size="lg"
                       className="flex-1"
-                      loading={startOther.isPending}
-                      disabled={!typed.trim()}
                     >
+                      {startOther.isPending && <Spinner data-icon="inline-start" />}
                       Anmelden
                     </Button>
                     <Button
                       variant="ghost"
-                      onClick={() => {
+                      onPress={() => {
                         setChoosing(false);
                         startOther.reset();
                       }}
+                      size="lg"
                     >
                       Abbrechen
                     </Button>
@@ -226,8 +229,7 @@ export function CloudLoginSection() {
               <li>
                 <Button
                   variant="ghost"
-                  size="sm"
-                  onClick={() => {
+                  onPress={() => {
                     startCloud.reset();
                     setChoosing(true);
                   }}
@@ -256,7 +258,7 @@ export function LoginsSection() {
   return (
     <Subsection title="Anmelden mit">
       {identities.isPending ? (
-        <Spinner size={20} className="text-fg-subtle" />
+        <Spinner className="size-5 text-fg-subtle" />
       ) : identities.isError ? (
         <p className="text-sm text-danger">{identities.error.message}</p>
       ) : (
@@ -300,9 +302,8 @@ export function LoginsSection() {
               subtitle="Nicht verbunden"
               trailing={
                 <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
+                  variant="outline"
+                  onPress={() =>
                     window.location.assign(
                       providerLoginUrl(`${provider.loginUrl}?intent=connect`, '/konto'),
                     )
@@ -368,12 +369,12 @@ export function PasskeysSection({ onNotify }: { onNotify: ShowToast }) {
       aside={
         supported ? (
           <Button
-            variant="secondary"
-            size="sm"
-            onClick={add}
-            loading={register.isPending}
+            variant="outline"
+            onPress={add}
+            isPending={register.isPending}
             className="max-sm:hidden"
           >
+            {register.isPending && <Spinner data-icon="inline-start" />}
             Passkey hinzufügen
           </Button>
         ) : undefined
@@ -385,7 +386,7 @@ export function PasskeysSection({ onNotify }: { onNotify: ShowToast }) {
         </Notice>
       )}
       {passkeys.isPending ? (
-        <Spinner size={20} className="text-fg-subtle" />
+        <Spinner className="size-5 text-fg-subtle" />
       ) : passkeys.isError ? (
         <p className="text-sm text-danger">{passkeys.error.message}</p>
       ) : passkeys.data.length === 0 ? (
@@ -444,11 +445,13 @@ export function PasskeysSection({ onNotify }: { onNotify: ShowToast }) {
       )}
       {supported && (
         <Button
-          variant="secondary"
-          onClick={add}
-          loading={register.isPending}
+          variant="outline"
+          onPress={add}
+          isPending={register.isPending}
+          size="lg"
           className="w-full sm:hidden"
         >
+          {register.isPending && <Spinner data-icon="inline-start" />}
           {!register.isPending && <PasskeyMark size={18} />}
           Passkey hinzufügen
         </Button>

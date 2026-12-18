@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { IconButton } from '@/ui';
 import { formatDuration } from '@/lib/format';
 import { Waveform } from './Waveform';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 /**
  * Voice note with play/pause, waveform scrubber and time. Uses the stored duration – a stream's
@@ -69,15 +70,14 @@ export function AudioPlayer({
           setPositionMs(0);
         }}
       />
-      <IconButton
-        variant="primary"
-        size="compact"
-        shape="round"
-        icon={playing ? 'pause' : 'playArrow'}
-        label={playing ? 'Pause' : 'Abspielen'}
-        title={false}
-        onClick={toggle}
-      />
+      <Button
+        size="icon-sm"
+        aria-label={playing ? 'Pause' : 'Abspielen'}
+        onPress={toggle}
+        className="rounded-full"
+      >
+        <Icon name={playing ? 'pause' : 'playArrow'} />
+      </Button>
       <Waveform peaks={peaks} progress={progress} onSeek={seek} label="Position in der Aufnahme" />
       <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
         {playing || positionMs > 0 ? formatDuration(positionMs) : formatDuration(durationMs)}

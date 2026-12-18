@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { SenderScheduled } from '@slider/shared';
-import { ConfirmDialog, TextLink } from '@/ui';
+import { ConfirmDialog } from '@/ui';
 import { Icon } from '@/components/icon';
 import { whenPlanned } from '../lib/later';
 import { markupPlain } from '../lib/markup';
+import { InlineButton } from '@/components/ui/link';
 
 const LINK = 'shrink-0 rounded-chip px-1.5 py-0.5 font-semibold text-primary';
 
@@ -88,17 +89,17 @@ export function ScheduledLines({
               </span>
               {one.state !== 'sending' && (
                 <span className="flex shrink-0 items-center">
-                  <TextLink className={LINK} onClick={() => onSendNow(one)}>
+                  <InlineButton onPress={() => onSendNow(one)} className={LINK}>
                     {failed ? 'Erneut senden' : 'Jetzt senden'}
-                  </TextLink>
+                  </InlineButton>
                   {own && (
-                    <TextLink className={LINK} onClick={() => onEdit(one)}>
+                    <InlineButton onPress={() => onEdit(one)} className={LINK}>
                       Bearbeiten
-                    </TextLink>
+                    </InlineButton>
                   )}
-                  <TextLink className={LINK} onClick={() => setDeleting(one)}>
+                  <InlineButton onPress={() => setDeleting(one)} className={LINK}>
                     Löschen
-                  </TextLink>
+                  </InlineButton>
                 </span>
               )}
             </li>

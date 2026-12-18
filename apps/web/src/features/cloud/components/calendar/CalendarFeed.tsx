@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useCalendarFeed, useRenewCalendarFeed } from '@/lib/api';
-import { Button, ConfirmDialog, ListRow, Menu, RowList } from '@/ui';
+import { ConfirmDialog, ListRow, Menu, RowList } from '@/ui';
 import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useCloud } from '../../hooks/useCloud';
+import { Button } from '@/components/ui/button';
 
 const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
 
@@ -37,10 +38,9 @@ export function CalendarFeed() {
           trailing={
             <div className="flex items-center gap-1.5">
               <Button
-                variant="secondary"
-                size="sm"
-                disabled={!feed}
-                onClick={() => {
+                variant="outline"
+                isDisabled={!feed}
+                onPress={() => {
                   if (feed) window.location.href = feed.url.replace(/^https?:/, 'webcal:');
                 }}
               >
@@ -48,12 +48,14 @@ export function CalendarFeed() {
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
+                isDisabled={!feed}
+                onPress={() => feed && void copy(feed.url)}
                 // On a phone the icon alone – a tick once copied – so the name keeps its room.
-                icon={state === 'copied' ? 'check' : 'contentCopy'}
-                disabled={!feed}
-                onClick={() => feed && void copy(feed.url)}
               >
+                <Icon
+                  name={state === 'copied' ? 'check' : 'contentCopy'}
+                  data-icon="inline-start"
+                />
                 <span className="max-sm:sr-only">{COPY_LABELS[state]}</span>
               </Button>
               <Menu

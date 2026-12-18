@@ -2,8 +2,8 @@ import type { MailAttachment } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
-import { IconButton } from '@/ui';
 import type { PendingUpload } from '../../hooks/useMailUploads';
+import { Button } from '@/components/ui/button';
 
 const CHIP =
   'relative inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-chip bg-surface-2 pr-1 pl-2 text-body text-fg';
@@ -38,15 +38,16 @@ export function MailUploads({
       <span className="relative shrink-0 text-xs text-fg-subtle">
         {progress !== undefined ? `${Math.round(progress * 100)} %` : formatFileSize(size)}
       </span>
-      <IconButton
-        icon="close"
-        iconSize={14}
-        size="xs"
-        shape="round"
-        label={progress !== undefined ? `${name} nicht anhängen` : `${name} entfernen`}
-        onClick={() => onRemove(id)}
-        className="relative size-5 text-fg-subtle"
-      />
+      <Button
+        size="icon-xs"
+        aria-label={progress !== undefined ? `${name} nicht anhängen` : `${name} entfernen`}
+        onPress={() => onRemove(id)}
+        variant="ghost"
+        title={progress !== undefined ? `${name} nicht anhängen` : `${name} entfernen`}
+        className="rounded-full relative size-5 text-fg-subtle"
+      >
+        <Icon name="close" />
+      </Button>
     </li>
   );
   return (

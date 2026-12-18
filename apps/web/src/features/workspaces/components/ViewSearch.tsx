@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { IconButton, Kbd, Spinner, TextField } from '@/ui';
+import { Kbd, Spinner, TextField } from '@/ui';
 import { searchKeyLabel } from '@/lib/platform';
 import { useSearchShortcut } from '../hooks/useSearchShortcut';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/icon';
 
 interface ViewSearchProps {
   /** "Präsentationen durchsuchen" – the field's name, and its placeholder (with "…"). */
@@ -118,17 +120,20 @@ export function ViewSearch({
               <Kbd className="max-sm:hidden">{searchKeyLabel('page')}</Kbd>
             )}
             {contentLabel && onContentChange && (
-              <IconButton
-                icon="textFields"
-                label={contentLabel}
-                size="xs"
-                active={content}
+              <Button
+                aria-label={contentLabel}
+                size="icon-xs"
                 aria-pressed={content}
-                onClick={() => {
+                onPress={() => {
                   onContentChange(!content);
                   inputRef.current?.focus();
                 }}
-              />
+                variant="ghost"
+                title={contentLabel}
+                className="aria-pressed:bg-muted aria-pressed:text-foreground"
+              >
+                <Icon name="textFields" />
+              </Button>
             )}
           </span>
         }

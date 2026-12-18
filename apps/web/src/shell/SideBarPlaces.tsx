@@ -6,10 +6,10 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { Button, ContextMenu, Toggle, Tree } from '@/ui';
+import { ContextMenu, Toggle, Tree } from '@/ui';
 import { cn } from '@/lib/utils';
 import { useRowMenu } from '@/hooks/use-row-menu';
-import type { IconName } from '@/components/icon';
+import { type IconName, Icon } from '@/components/icon';
 import {
   GridList,
   GridListDragHandle,
@@ -18,6 +18,7 @@ import {
   useDragAndDrop,
 } from '@/ui/GridList';
 import { useSideBarFolded } from './SideBar';
+import { Button } from '@/components/ui/button';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
 export interface SideBarPlace {
@@ -169,13 +170,12 @@ export function SideBarPlaces({
             >
               <GridListDragHandle
                 label={`${place.label} verschieben`}
-                // ↑ ↓ on the handle move it a step at once; every other key goes on.
+                // ↑ ↓ on the handle move it a step at once (not the list's focus); every other
+                // key goes on.
                 onKeyDown={(event) => {
-                  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
-                    event.continuePropagation();
-                    return;
-                  }
+                  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
                   event.preventDefault();
+                  event.stopPropagation();
                   move(place.id, event.key === 'ArrowUp' ? -1 : 1);
                 }}
               />
@@ -194,12 +194,12 @@ export function SideBarPlaces({
           <Button
             variant="ghost"
             size="xs"
-            onClick={() => keep(() => [])}
-            disabled={kept.length === 0}
+            onPress={() => keep(() => [])}
+            isDisabled={kept.length === 0}
           >
             Zurücksetzen
           </Button>
-          <Button variant="soft" size="xs" onClick={() => setEditing(false)}>
+          <Button variant="secondary" size="xs" onPress={() => setEditing(false)}>
             Fertig
           </Button>
         </div>
@@ -224,13 +224,8 @@ export function SideBarPlaces({
         )}
         {/* All switched off: something stays to bring them back. */}
         {shown.length === 0 && !folded && (
-          <Button
-            variant="ghost"
-            size="xs"
-            icon="tune"
-            onClick={() => setEditing(true)}
-            className="self-start"
-          >
+          <Button variant="ghost" size="xs" onPress={() => setEditing(true)} className="self-start">
+            <Icon name="tune" data-icon="inline-start" />
             Orte anpassen
           </Button>
         )}

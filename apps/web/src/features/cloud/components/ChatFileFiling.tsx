@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { CHAT_FILES_FOLDER, type CloudNode } from '@slider/shared';
 import { useFolderFilings, usePlaceChatFile } from '@/lib/api';
-import { Button } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
+import { Button } from '@/components/ui/button';
 
 /**
  * In an area's „Chat-Dateien“: under each file sent in its chat, where the AI would rather put
@@ -30,12 +30,12 @@ export function useChatFileFiling(
           nach {filing.place}
         </span>
         <Button
-          variant="soft"
+          variant="secondary"
           size="xs"
-          disabled={place.isPending}
+          isDisabled={place.isPending}
           // The row's click picks the file; this one does not.
-          onClick={(event) => {
-            event.stopPropagation();
+          onClick={(event) => event.stopPropagation()}
+          onPress={() => {
             place.mutate(
               { attachmentId: filing.attachmentId },
               // Moved, it leaves the list – the page shows it.

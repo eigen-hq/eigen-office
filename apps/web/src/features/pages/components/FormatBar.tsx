@@ -4,8 +4,9 @@ import { useEditorState } from '@tiptap/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { IconButton, TextField, Toolbar, ToolbarDivider } from '@/ui';
-import type { IconName } from '@/components/icon';
+import { TextField, Toolbar, ToolbarDivider } from '@/ui';
+import { type IconName, Icon } from '@/components/icon';
+import { Button } from '@/components/ui/button';
 
 /** How far above the selected words the bar floats. */
 const GAP = 10;
@@ -134,17 +135,20 @@ function PageFormatToolbar({
   };
   const chain = () => editor.chain().focus();
   const button = (icon: IconName, label: string, on: boolean, run: () => void) => (
-    <IconButton
+    <Button
       key={label}
-      icon={icon}
-      label={label}
-      size="compact"
+      aria-label={label}
+      size="icon-sm"
       aria-pressed={on}
-      className={cn(on && 'bg-selected text-fg')}
       // Keeps the caret in the text.
       onMouseDown={(event) => event.preventDefault()}
-      onClick={run}
-    />
+      onPress={run}
+      variant="ghost"
+      title={label}
+      className={cn(on && 'bg-selected text-fg')}
+    >
+      <Icon name={icon} />
+    </Button>
   );
   if (linking !== null)
     return (
@@ -183,7 +187,15 @@ function PageFormatToolbar({
             }
           }}
         />
-        <IconButton type="submit" icon="check" label="Link setzen" size="compact" />
+        <Button
+          type="submit"
+          aria-label="Link setzen"
+          size="icon-sm"
+          variant="ghost"
+          title="Link setzen"
+        >
+          <Icon name="check" />
+        </Button>
       </form>
     );
   const list = (kind: 'ul' | 'ol') =>

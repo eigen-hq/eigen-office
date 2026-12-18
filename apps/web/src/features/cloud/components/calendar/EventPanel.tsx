@@ -36,10 +36,8 @@ import {
 import { readString, writeString } from '@/lib/storage';
 import {
   AutosizeTextarea,
-  Button,
   Calendar as MonthPicker,
   ConfirmDialog,
-  IconButton,
   Menu,
   SidePanel,
   TextField,
@@ -66,6 +64,7 @@ import { MeetingField, meetingLinkIn, useCallPlaces } from './MeetingField';
 import { RepeatField, ScopeDialog } from './RepeatField';
 import { WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
+import { Button } from '@/components/ui/button';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -289,13 +288,8 @@ function DayAgenda({
   return (
     <Shell title={fullDay.format(at(day))} closeLabel="Tag schließen (Esc)" onClose={onClose}>
       {calendars.some((each) => each.canEdit) && (
-        <Button
-          variant="secondary"
-          size="sm"
-          icon="add"
-          className="self-start"
-          onClick={() => shown.create({ day })}
-        >
+        <Button variant="outline" onPress={() => shown.create({ day })} className="self-start">
+          <Icon name="add" data-icon="inline-start" />
           Neuer Termin
         </Button>
       )}
@@ -521,7 +515,8 @@ function NewEventForm({
           )
         }
       />
-      <Button icon="add" onClick={put} className="self-start">
+      <Button onPress={put} size="lg" className="self-start">
+        <Icon name="add" data-icon="inline-start" />
         {draft.meeting ? 'Meeting anlegen' : 'Termin anlegen'}
       </Button>
     </Shell>
@@ -758,7 +753,15 @@ function Shell({
         )}
         <span className="min-w-0 flex-1 truncate text-sm text-fg-muted">{title}</span>
         {menu}
-        <IconButton icon="close" label={closeLabel} size="sm" onClick={onClose} />
+        <Button
+          aria-label={closeLabel}
+          size="icon"
+          onPress={onClose}
+          variant="ghost"
+          title={closeLabel}
+        >
+          <Icon name="close" />
+        </Button>
       </header>
       <div
         className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5"

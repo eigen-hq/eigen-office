@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { Button, IconButton, MenuHeading, MenuItem } from '@/ui';
+import { MenuHeading, MenuItem } from '@/ui';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
@@ -10,6 +10,7 @@ import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { HeaderPopover } from './HeaderPopover';
 import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
+import { Button } from '@/components/ui/button';
 
 /**
  * Header: the workspace one is in, by its logo alone (its name stands in the menu, the user
@@ -91,45 +92,50 @@ export function WorkspaceMenu({
           <>
             <Button
               variant="ghost"
-              size="sm"
               aria-label={current.name}
               aria-current="true"
               title={current.name}
+              onPress={close}
               className="size-9 rounded-chip bg-muted px-0"
-              onClick={close}
             >
               <WorkspaceMark name={current.name} logoUrl={current.logoUrl} size={24} />
             </Button>
-            <IconButton
-              icon="settings"
-              label="Workspace-Einstellungen"
+            <Button
+              aria-label="Workspace-Einstellungen"
               variant="ghost"
-              size="lg"
-              onClick={() => {
+              size="icon-lg"
+              onPress={() => {
                 close();
                 void navigate(routes.workspaceSettings(current.id));
               }}
-            />
+              title="Workspace-Einstellungen"
+            >
+              <Icon name="settings" />
+            </Button>
             {others.map((origin) => (
-              <IconButton
+              <Button
                 key={origin}
-                icon="public"
-                label={`Zu ${installationHost(origin)} wechseln`}
+                aria-label={`Zu ${installationHost(origin)} wechseln`}
                 variant="ghost"
-                size="lg"
-                onClick={() => {
+                size="icon-lg"
+                onPress={() => {
                   close();
                   goTo(origin);
                 }}
-              />
+                title={`Zu ${installationHost(origin)} wechseln`}
+              >
+                <Icon name="public" />
+              </Button>
             ))}
-            <IconButton
-              icon="add"
-              label="Workspace beitreten …"
+            <Button
+              aria-label="Workspace beitreten …"
               variant="ghost"
-              size="lg"
-              onClick={() => setJoining(true)}
-            />
+              size="icon-lg"
+              onPress={() => setJoining(true)}
+              title="Workspace beitreten …"
+            >
+              <Icon name="add" />
+            </Button>
           </>
         ) : (
           <>
@@ -151,17 +157,19 @@ export function WorkspaceMenu({
                 )}
               </MenuItem>
               {row && (
-                <IconButton
-                  icon="settings"
-                  label="Workspace-Einstellungen"
-                  variant="subtle"
-                  size="compact"
-                  className="absolute top-1/2 right-1 -translate-y-1/2"
-                  onClick={() => {
+                <Button
+                  aria-label="Workspace-Einstellungen"
+                  variant="ghost"
+                  size="icon-sm"
+                  onPress={() => {
                     close();
                     void navigate(routes.workspaceSettings(current.id));
                   }}
-                />
+                  title="Workspace-Einstellungen"
+                  className="text-muted-foreground absolute top-1/2 right-1 -translate-y-1/2"
+                >
+                  <Icon name="settings" />
+                </Button>
               )}
             </div>
             <InstallationRows close={close} joining={joining} bar={row === 'foot'} />
