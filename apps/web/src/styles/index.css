@@ -322,19 +322,6 @@
    Each glass and ring utility sets `box-shadow`: never stack two on one element, use the
    combined utility instead. */
 
-/* On the ink (`bg-primary`, black – white in the dark): the side bar's picked row. Its words and
-   what stands in it in the ink's opposite, a count or a lock fainter as on the bar; set on the row
-   and on the box its buttons share with it (`data-side-row`). */
-@utility on-ink {
-  --color-fg: var(--color-on-primary);
-  --color-fg-muted: var(--color-on-primary);
-  --color-fg-subtle: color-mix(in srgb, var(--color-on-primary) 70%, transparent);
-  --color-fg-faint: color-mix(in srgb, var(--color-on-primary) 50%, transparent);
-}
-[data-side-row]:has(> .on-ink) {
-  @apply on-ink;
-}
-
 /* Frosted glass surface (Figma "GLASS" effect: #4D4D4D @ 30 %, background blur). */
 @utility glass {
   background-color: var(--color-glass);
