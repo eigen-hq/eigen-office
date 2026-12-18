@@ -3,14 +3,11 @@ import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import type { PendingUpload } from '../../hooks/useMailUploads';
-import { Button } from '@/components/ui/button';
-
-const CHIP =
-  'relative inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-chip bg-surface-2 pr-1 pl-2 text-body text-fg';
+import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
 
 /**
- * The files on a mail being written, as chips that wrap: each with its size and ✕; one on its way
- * up fills as it goes (✕ stops it).
+ * The files on a mail being written, as shadcn's chips that wrap (`Tag`, its ✕ removes): each with
+ * its size; one on its way up fills as it goes (✕ stops it).
  */
 export function MailUploads({
   uploads,
@@ -24,36 +21,44 @@ export function MailUploads({
   className?: string;
 }) {
   if (uploads.length + pending.length === 0) return null;
-  const chip = (id: string, name: string, size: number, progress?: number) => (
-    <li key={id} className={CHIP} aria-busy={progress !== undefined || undefined}>
-      {progress !== undefined && (
-        <span
-          aria-hidden
-          style={{ width: `${Math.round(progress * 100)}%` }}
-          className="absolute inset-y-0 left-0 bg-selected"
-        />
-      )}
-      <Icon name="attachFile" size={14} className="relative shrink-0 text-fg-subtle" />
-      <span className="relative truncate">{name}</span>
-      <span className="relative shrink-0 text-xs text-fg-subtle">
-        {progress !== undefined ? `${Math.round(progress * 100)} %` : formatFileSize(size)}
-      </span>
-      <Button
-        size="icon-xs"
-        aria-label={progress !== undefined ? `${name} nicht anhängen` : `${name} entfernen`}
-        onPress={() => onRemove(id)}
-        variant="ghost"
-        title={progress !== undefined ? `${name} nicht anhängen` : `${name} entfernen`}
-        className="rounded-full relative size-5 text-fg-subtle"
-      >
-        <Icon name="close" />
-      </Button>
-    </li>
-  );
+  const chips = [
+    ...uploads.map((one) => ({ id: one.id, name: one.name, size: one.size, progress: undefined })),
+    ...pending.map((one) => ({
+      id: one.key,
+      name: one.name,
+      size: one.size,
+      progress: one.progress,
+    })),
+  ];
   return (
-    <ul aria-label="Anhänge" className={cn('flex min-w-0 flex-wrap items-center gap-1', className)}>
-      {uploads.map((one) => chip(one.id, one.name, one.size))}
-      {pending.map((one) => chip(one.key, one.name, one.size, one.progress))}
-    </ul>
+    <TagGroup
+      aria-label="Anhänge"
+      onRemove={(keys) => keys.forEach((key) => onRemove(String(key)))}
+    >
+      <TagList items={chips} className={cn('flex min-w-0 flex-wrap items-center gap-1', className)}>
+        {({ id, name, size, progress }) => (
+          <Tag
+            id={id}
+            textValue={name}
+            aria-busy={progress !== undefined || undefined}
+            className="relative max-w-full min-w-0 overflow-hidden"
+          >
+            {progress !== undefined && (
+              // How far up it is.
+              <span
+                aria-hidden
+                style={{ width: `${Math.round(progress * 100)}%` }}
+                className="absolute inset-y-0 left-0 bg-foreground/10"
+              />
+            )}
+            <Icon name="attachFile" size={12} className="relative shrink-0" />
+            <span className="relative truncate">{name}</span>
+            <span className="relative shrink-0 text-muted-foreground">
+              {progress !== undefined ? `${Math.round(progress * 100)} %` : formatFileSize(size)}
+            </span>
+          </Tag>
+        )}
+      </TagList>
+    </TagGroup>
   );
 }

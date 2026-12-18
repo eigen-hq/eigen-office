@@ -43,7 +43,6 @@ import { hostOf } from '../../lib/mail';
 import { MailAvatar } from './MailAvatar';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
 
 /** What lies beside opens in a tab of its own: the mail stays where it is (as an agent's desk). */
 const BESIDE = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -82,8 +81,8 @@ const named = (document: MailContextDocument): Named => ({
 });
 
 /**
- * The switch for the AI beside the open mail, as the board's „KI“: in the folders' row (in its
- * glass), or bare in the mail's head where the mail is the page. Without a mail open: off.
+ * The switch for the AI beside the open mail, as the board's „KI“: in the folders' row, or in the
+ * mail's head where the mail is the page. Without a mail open: off.
  */
 export function MailAsideButton({
   disabled = false,
@@ -104,27 +103,18 @@ export function MailAsideButton({
           ? 'KI zur Mail – öffne dafür eine Mail'
           : 'KI zur Mail – Zusammenfassung, Beteiligte, passende Dateien'
       }
-      // In its glass a segment's 28px, the glass 36px as the row's other controls; bare 32px.
-      size={bare ? 'icon' : 'icon-sm'}
+      // In the folders' row 36px as the row's other controls; in the mail's head 32px.
+      size={bare ? 'icon' : 'icon-lg'}
       aria-expanded={shown}
       isDisabled={disabled}
       onPress={() => setOpen(!open)}
       variant="ghost"
+      className={cn('shrink-0', className)}
     >
       <Icon name={shown ? 'aiPanelOpen' : 'aiPanel'} />
     </Button>
   );
-  if (bare) return button;
-  return (
-    <Card
-      className={cn(
-        'flex shrink-0 flex-row gap-0 overflow-visible rounded-control! p-1',
-        className,
-      )}
-    >
-      {button}
-    </Card>
-  );
+  return button;
 }
 
 /**
@@ -163,7 +153,7 @@ function DocumentRow({
             onPress={() => setOpen(!open)}
             variant="ghost"
             title={open ? 'Begründung ausblenden' : 'Warum passt das?'}
-            className="relative z-10 shrink-0 aria-expanded:bg-transparent"
+            className="relative z-10 shrink-0"
           >
             <Icon name={open ? 'expandLess' : 'expandMore'} />
           </Button>

@@ -236,9 +236,7 @@ function ListEnd({
       {failed && (
         <p className="py-3 text-center text-xs text-fg-subtle">
           Ältere Mails ließen sich nicht laden.{' '}
-          <InlineButton onPress={() => setFailed(false)} className="font-medium text-fg-muted">
-            Erneut versuchen
-          </InlineButton>
+          <InlineButton onPress={() => setFailed(false)}>Erneut versuchen</InlineButton>
         </p>
       )}
     </div>
@@ -564,10 +562,10 @@ export function MailInbox({
               several={picked && (selection?.selected.size ?? 0) > 1}
               onSelectionMenu={selection?.onSelectionMenu}
               onFetch={() => prefetchMailThread(queryClient, ui.workspace.id, thread.id)}
-              // The open one: a list's picked row (`surface-2`); picked alone, lit as a file.
+              // The open one: shadcn's muted ground; picked alone, lit as a file.
               className={cn(
-                'relative flex rounded-control data-focus-visible:ring-2 data-focus-visible:ring-focus data-focus-visible:ring-inset',
-                isOpen && 'bg-surface-2',
+                'relative flex data-focus-visible:ring-inset',
+                isOpen && 'bg-muted',
                 picked &&
                   ((selection?.selected.size ?? 0) === 1 ? highlightedRowClass : selectedRowClass),
               )}

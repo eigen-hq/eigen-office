@@ -248,7 +248,7 @@ function useGoogleMailPending(): boolean {
 function GoogleMailPending() {
   return (
     <TooltipTrigger>
-      <Button size="lg" variant="outline" isDisabled className="gap-2.5 max-sm:flex-1">
+      <Button size="lg" variant="outline" isDisabled className="max-sm:flex-1">
         <GoogleMark size={16} />
         Mit Google anmelden
       </Button>
@@ -307,7 +307,7 @@ function OAuthButton({
           onError({ text: error.message });
         });
       }}
-      className={cn('gap-2', !inline && 'gap-2.5 max-sm:flex-1')}
+      className={cn(!inline && 'max-sm:flex-1')}
     >
       {leaving && <Spinner data-icon="inline-start" />}
       {!leaving &&
@@ -739,23 +739,17 @@ function SignatureField({ value, onChange }: { value: string; onChange: (text: s
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs text-fg-subtle">
-        Signatur
-      </label>
-      <div className="glass focus-field rounded-control px-3 py-2.5">
-        <Textarea
-          autoResize
-          variant="bare"
-          id={id}
-          rows={2}
-          maxHeight={240}
-          maxLength={MAX_MAIL_SIGNATURE}
-          placeholder={'Viele Grüße\nName, Firma, Telefon'}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className="text-sm text-fg"
-        />
-      </div>
+      <Label htmlFor={id}>Signatur</Label>
+      <Textarea
+        autoResize
+        id={id}
+        rows={2}
+        maxHeight={240}
+        maxLength={MAX_MAIL_SIGNATURE}
+        placeholder={'Viele Grüße\nName, Firma, Telefon'}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
     </div>
   );
 }
@@ -1154,7 +1148,7 @@ export function MailAccounts() {
   return (
     <div className="flex flex-col gap-6">
       {list.length === 0 && mailboxless.length === 0 ? (
-        <Empty className="py-20">
+        <Empty>
           <EmptyHeader>
             <EmptyTitle role="heading" aria-level={2}>
               Noch kein Postfach
@@ -1195,10 +1189,8 @@ export function MailAccounts() {
                 }}
                 className="flex-nowrap"
               >
-                <ItemMedia>
-                  <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
-                    <Icon name="mail" size={18} />
-                  </span>
+                <ItemMedia variant="icon">
+                  <Icon name="mail" />
                 </ItemMedia>
                 <ItemContent className="min-w-0 gap-0">
                   <ItemTitle className="max-w-full min-w-0">
@@ -1249,10 +1241,8 @@ export function MailAccounts() {
           )}
           {mailboxless.map((connection) => (
             <Item key={connection.accountId} role="listitem" size="sm" className="flex-nowrap">
-              <ItemMedia className="opacity-60">
-                <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
-                  <Icon name="mail" size={18} />
-                </span>
+              <ItemMedia variant="icon">
+                <Icon name="mail" />
               </ItemMedia>
               <ItemContent className="min-w-0 gap-0">
                 <ItemTitle className="max-w-full min-w-0 text-muted-foreground">

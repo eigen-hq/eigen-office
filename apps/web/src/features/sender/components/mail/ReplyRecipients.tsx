@@ -1,10 +1,10 @@
 import { useId, type ReactNode } from 'react';
 import type { MailPerson } from '@slider/shared';
 import type { MailRecipients } from '@/lib/api';
-import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { AddressField } from './AddressField';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 
 const named = (addresses: string[], names: ReadonlyMap<string, string>) =>
   addresses.map((one) => names.get(one.toLowerCase()) || one).join(', ');
@@ -44,9 +44,10 @@ export function ReplyRecipients({
           aria-expanded={false}
           title="Empfänger bearbeiten"
           onPress={() => onOpenChange(true)}
-          className="font-normal group h-9 min-w-0 flex-1 justify-start gap-1.5 px-0 text-left text-xs text-fg-muted"
+          size="lg"
+          className="group min-w-0 flex-1 justify-start"
         >
-          <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
+          <Icon name="reply" data-icon="inline-start" />
           <span className="min-w-0 truncate">
             {to.length > 0 ? (
               <>
@@ -71,21 +72,19 @@ export function ReplyRecipients({
           </span>
           <Icon
             name="expandMore"
-            size={16}
-            className="shrink-0 text-fg-subtle opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+            data-icon="inline-end"
+            className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
           />
         </Button>
         {aside}
       </div>
     );
   }
-  const row = (key: keyof MailRecipients, label: string, last = false) => (
-    <div
-      className={cn('flex min-h-10 items-start gap-3 px-3', !last && 'border-b border-hairline')}
-    >
-      <label htmlFor={ids[key]} className="w-8 shrink-0 pt-2.5 text-body text-fg-subtle">
+  const row = (key: keyof MailRecipients, label: string) => (
+    <div className="flex items-start gap-3">
+      <Label htmlFor={ids[key]} className="h-8 w-8 shrink-0">
         {label}
-      </label>
+      </Label>
       <AddressField
         id={ids[key]}
         label={label}
@@ -106,18 +105,20 @@ export function ReplyRecipients({
           variant="ghost"
           aria-expanded
           onPress={() => onOpenChange(false)}
-          className="font-normal h-9 min-w-0 flex-1 justify-start gap-1.5 px-0 text-left text-xs text-fg-muted"
+          size="lg"
+          className="min-w-0 flex-1 justify-start"
         >
-          <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
+          <Icon name="reply" data-icon="inline-start" />
           Empfänger
-          <Icon name="expandLess" size={16} className="shrink-0 text-fg-subtle" />
+          <Icon name="expandLess" data-icon="inline-end" />
         </Button>
         {aside}
       </div>
-      <div className="glass relative rounded-panel shadow-none! after:pointer-events-none after:absolute after:inset-0 after:rounded-panel after:ring-hairline">
+      {/* The three as shadcn's fields, one under the other. */}
+      <div className="flex flex-col gap-2">
         {row('to', 'An')}
         {row('cc', 'Cc')}
-        {row('bcc', 'Bcc', true)}
+        {row('bcc', 'Bcc')}
       </div>
     </div>
   );

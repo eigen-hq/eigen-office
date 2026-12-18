@@ -170,12 +170,7 @@ function MailText({ text }: { text: string }) {
       </p>
       {fresh && quoted && (
         <>
-          <InlineButton
-            aria-expanded={open}
-            onPress={() => setOpen(!open)}
-            size="xs"
-            className="text-fg-muted rounded-chip px-1"
-          >
+          <InlineButton aria-expanded={open} onPress={() => setOpen(!open)} size="xs">
             {open ? 'Zitat ausblenden' : 'Zitat zeigen'}
           </InlineButton>
           {open && (
@@ -689,7 +684,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <div className="flex min-h-0 flex-1 flex-col">
         <MenuButton />
         <div className="m-auto">
-          <Empty className="py-20">
+          <Empty>
             <EmptyHeader>
               <EmptyTitle role="heading" aria-level={2}>
                 Mail nicht gefunden

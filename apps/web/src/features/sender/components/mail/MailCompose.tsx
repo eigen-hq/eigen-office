@@ -27,7 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
@@ -44,6 +43,8 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Kbd, ReturnKey } from '@/components/ui/kbd';
 import {
@@ -84,7 +85,6 @@ export function NewMailButton({ className }: { className?: string }) {
     <LinkButton
       href={`${ui.mailThreadPath(NEW_MAIL)}${search}`}
       variant="outline"
-      // As high and round as the glass pills beside it (folders, „Ungelesen“).
       size="lg"
       className={className}
     >
@@ -105,18 +105,14 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-11 items-start gap-3 border-b border-hairline px-4">
-      <label htmlFor={htmlFor} className="w-14 shrink-0 pt-3 text-body text-fg-subtle">
+    <div className="flex items-start gap-3">
+      <Label htmlFor={htmlFor} className="h-8 w-14 shrink-0">
         {label}
-      </label>
-      <div className="flex min-h-11 min-w-0 flex-1 items-center">{children}</div>
+      </Label>
+      <div className="flex min-w-0 flex-1 items-start gap-2">{children}</div>
     </div>
   );
 }
-
-/** shadcn's input bare: the row draws the line, its word labels it. */
-const FIELD =
-  'h-11 w-full min-w-0 rounded-none border-0 bg-transparent px-0 text-body text-fg shadow-none outline-none placeholder:text-fg-subtle focus-visible:ring-0 md:text-body dark:bg-transparent';
 
 /**
  * A new mail, written in the page where an opened one stands (beside the list, or as the page):
@@ -418,7 +414,7 @@ export function MailCompose() {
       <section aria-label="Neue Mail" className="flex min-h-0 flex-1 flex-col gap-3">
         {header}
         <div className="m-auto">
-          <Empty className="py-20">
+          <Empty>
             <EmptyHeader>
               <EmptyTitle role="heading" aria-level={2}>
                 Kein Postfach
@@ -475,7 +471,8 @@ export function MailCompose() {
           event.preventDefault();
           submit();
         }}
-        className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel"
+        // Its fields as shadcn ships them, one under the other.
+        className="flex min-h-0 flex-1 flex-col gap-3"
       >
         <Row label="Von" htmlFor={ids.from}>
           {accounts.length > 1 ? (
@@ -522,11 +519,7 @@ export function MailCompose() {
             onKeyDown={onFieldKey}
           />
           {!copies && (
-            <Button
-              variant="ghost"
-              onPress={() => setCopies(true)}
-              className="text-muted-foreground font-normal mt-2 shrink-0 self-start px-1.5 text-body"
-            >
+            <Button variant="ghost" onPress={() => setCopies(true)} className="shrink-0">
               Cc/Bcc
             </Button>
           )}
@@ -566,24 +559,21 @@ export function MailCompose() {
               keep({ subject: event.target.value });
             }}
             onKeyDown={onFieldKey}
-            className={cn('w-full min-w-0', FIELD)}
+            className="w-full min-w-0"
           />
         </Row>
         {((forward && forwarded && forwarded.attachments.length > 0) ||
           uploads.length + files.pending.length > 0) && (
-          <div className="flex min-h-11 items-center gap-3 border-b border-hairline px-4 py-1.5">
-            <span className="w-14 shrink-0 text-body text-fg-subtle">Anhänge</span>
+          <div className="flex items-center gap-3">
+            <span className="w-14 shrink-0 text-sm text-muted-foreground">Anhänge</span>
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
               {forward && forwarded && forwarded.attachments.length > 0 && (
                 <span className="inline-flex max-w-full min-w-0 items-center gap-1">
                   {forwarded.attachments.map((attachment) => (
-                    <span
-                      key={attachment.id}
-                      className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-chip bg-surface-2 px-2 text-body text-fg"
-                    >
-                      <Icon name="forward" size={14} className="shrink-0 text-fg-subtle" />
+                    <Badge key={attachment.id} variant="secondary" className="max-w-full min-w-0">
+                      <Icon name="forward" data-icon="inline-start" />
                       <span className="truncate">{attachment.name}</span>
-                    </span>
+                    </Badge>
                   ))}
                   <Button
                     aria-label="Ohne weitergeleitete Anhänge senden"
@@ -604,16 +594,14 @@ export function MailCompose() {
           </div>
         )}
         <div
-          className="flex min-h-0 flex-1 cursor-text flex-col overflow-y-auto px-4 py-3"
+          className="flex min-h-0 flex-1 cursor-text flex-col overflow-y-auto"
           // The words' field ends where they do (the signature under them): below, it takes the caret.
           onClick={(event) => {
             if (event.target === event.currentTarget) textRef.current?.focus();
           }}
         >
           <Textarea
-            autoResize
-            variant="bare"
-            rows={1}
+            rows={8}
             ref={textRef}
             aria-label="Text"
             aria-invalid={refusal?.field === 'text' || undefined}
@@ -632,7 +620,6 @@ export function MailCompose() {
               event.preventDefault();
               files.add(pasted);
             }}
-            className="min-h-40 w-full resize-none bg-transparent text-body leading-[1.5] text-fg outline-none placeholder:text-fg-subtle"
           />
           {from?.signature && (
             // Added on sending (`withSignature`) – shown where it will stand, not typed into.
@@ -644,7 +631,7 @@ export function MailCompose() {
             </p>
           )}
         </div>
-        <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-hairline px-4 py-2.5">
+        <footer className="flex shrink-0 items-center justify-end gap-3">
           <FileTrigger multiple onFiles={files.add}>
             <Button
               aria-label="Datei anhängen"
@@ -661,13 +648,10 @@ export function MailCompose() {
               {refusal.text}
             </p>
           )}
-          <Button
-            type="submit"
-            title={`Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
-          >
+          <Button type="submit" title={`Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}>
             <Icon name="send" data-icon="inline-start" />
             Senden
-            <Kbd className="-mr-1 text-on-primary/55 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-on-primary)_15%,transparent)] max-sm:hidden max-sm:in-data-hovered:hidden">
+            <Kbd className="-mr-1 max-sm:hidden max-sm:in-data-hovered:hidden">
               {isApplePlatform() ? '⌘' : 'Strg'}
               <ReturnKey />
             </Kbd>

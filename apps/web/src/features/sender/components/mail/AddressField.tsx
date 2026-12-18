@@ -6,7 +6,8 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
 import { addressesFitting, addressesIn, MAIL_ADDRESS } from '../../lib/mail-address';
 import { TextField } from '@/components/ui/text-field';
-import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
+import { PopoverInline } from '@/components/ui/popover';
 
 /** Without twice the same address (as typed, case aside). */
 const withoutTwice = (addresses: string[]) => {
@@ -136,9 +137,9 @@ export function AddressField({
   };
   const chips = value.map((address, index) => ({ id: `${index}:${address}`, address }));
   return (
-    <div
-      className={cn('relative flex min-w-0 flex-1 flex-wrap items-center gap-1 py-1.5', className)}
-    >
+    // shadcn's input group, its chips and the field in a row that wraps (as shadcn's combobox
+    // chips) – hence the spacing inside.
+    <InputGroup className={cn('relative h-auto min-w-0 flex-1 flex-wrap gap-1 p-1', className)}>
       <TagGroup
         aria-label={`${label}: Adressen`}
         onRemove={(keys) => onChange(value.filter((_, at) => !keys.has(chips[at]!.id)))}
@@ -151,10 +152,8 @@ export function AddressField({
               <Tag
                 id={key}
                 textValue={name || address}
-                className={cn(
-                  'h-7 max-w-full min-w-0 gap-1 rounded-chip pr-1 pl-2 text-body font-normal',
-                  wrong ? 'bg-danger/12 text-danger' : 'bg-surface-2 text-fg',
-                )}
+                // Not an address: said in the danger colour (a state shadcn's tag has no look for).
+                className={cn('max-w-full min-w-0', wrong && 'bg-destructive/10 text-destructive')}
               >
                 <span title={name ? `${name} <${address}>` : address} className="truncate">
                   {name || address}
@@ -171,9 +170,9 @@ export function AddressField({
           setDismissed(false);
         }}
       >
-        {/* In the row of chips as the words of a line (shadcn's input bare). */}
+        {/* In the row of chips: the group's control. */}
         <TextField id={id} aria-label={label} aria-describedby={describedBy} className="contents">
-          <Input
+          <InputGroupInput
             ref={inputRef}
             type="text"
             inputMode="email"
@@ -189,43 +188,45 @@ export function AddressField({
             onBlur={(event) => {
               if (event.currentTarget.ownerDocument.activeElement !== event.currentTarget) close();
             }}
-            className="h-7 w-auto min-w-24 flex-1 rounded-none border-0 bg-transparent px-0 py-0 text-body text-fg shadow-none outline-none placeholder:text-fg-subtle focus-visible:ring-0 aria-invalid:ring-0 md:text-body dark:bg-transparent"
+            className="w-auto min-w-24"
           />
         </TextField>
         {fitting.length > 0 && (
-          <ListBox
-            ref={listRef}
-            aria-label="Adressen"
-            items={fitting}
-            shouldFocusOnHover
-            onAction={(key) => {
-              const person = fitting.find((one) => one.address === key);
-              if (person) take(person);
-            }}
-            data-popover-panel=""
+          <PopoverInline
             className={cn(
-              'glass-elevated absolute left-0 z-(--z-raised) flex w-[min(360px,100%)] flex-col gap-0.5 rounded-control p-1.5',
+              'absolute left-0 z-(--z-raised) w-[min(360px,100%)]',
               listAbove ? 'bottom-full mb-1' : 'top-full mt-1',
             )}
           >
-            {(person) => (
-              <ListBoxItem
-                id={person.address}
-                textValue={person.name || person.address}
-                data-address={person.address}
-                className="h-8 min-w-0 gap-2 px-2"
-              >
-                <span className="min-w-0 truncate">{person.name || person.address}</span>
-                {person.name && (
-                  <span className="min-w-0 shrink truncate text-xs text-fg-subtle">
-                    {person.address}
-                  </span>
-                )}
-              </ListBoxItem>
-            )}
-          </ListBox>
+            <ListBox
+              ref={listRef}
+              aria-label="Adressen"
+              items={fitting}
+              shouldFocusOnHover
+              onAction={(key) => {
+                const person = fitting.find((one) => one.address === key);
+                if (person) take(person);
+              }}
+            >
+              {(person) => (
+                <ListBoxItem
+                  id={person.address}
+                  textValue={person.name || person.address}
+                  data-address={person.address}
+                  className="min-w-0"
+                >
+                  <span className="min-w-0 truncate">{person.name || person.address}</span>
+                  {person.name && (
+                    <span className="min-w-0 shrink truncate text-xs text-fg-subtle">
+                      {person.address}
+                    </span>
+                  )}
+                </ListBoxItem>
+              )}
+            </ListBox>
+          </PopoverInline>
         )}
       </Autocomplete>
-    </div>
+    </InputGroup>
   );
 }

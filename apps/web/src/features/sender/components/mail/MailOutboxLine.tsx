@@ -15,7 +15,7 @@ function useNow(on: boolean) {
   return now;
 }
 
-const LINK = 'rounded-chip px-1.5 py-0.5 font-semibold text-primary';
+const LINK = 'mx-1';
 
 /**
  * A mail written here that is not out yet, under its sender: waiting („Im Postausgang, geht in

@@ -126,10 +126,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
               account={account}
               shown={label}
               onDone={() => setRenaming(null)}
-              className={cn(
-                'w-auto shrink-0 field-sizing-content',
-                account.id !== current && VIEW_LINK_CLASS,
-              )}
+              className="w-auto shrink-0 field-sizing-content"
             />
           );
         return account.id === current ? (
@@ -337,7 +334,7 @@ export function UnreadFilter({ view }: { view: MailViewState }) {
       aria-pressed={view.unread}
       title={view.unread ? 'Nur Ungelesene – alle zeigen' : 'Nur Ungelesene zeigen'}
       onPress={() => view.setUnread(!view.unread)}
-      className="aria-pressed:bg-selected aria-pressed:text-fg"
+      className="aria-pressed:bg-muted aria-pressed:text-foreground"
     >
       <Icon name="markEmailUnread" data-icon="inline-start" />
       <span className={cn(narrow && 'sr-only')}>Ungelesen</span>
