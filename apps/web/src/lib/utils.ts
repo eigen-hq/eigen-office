@@ -10,17 +10,7 @@ const merge = extendTailwindMerge({
     theme: {
       text: ['body', 'caption', 'display', 'micro', 'tiny'],
       radius: ['badge', 'chip', 'control', 'control-sm', 'mark', 'panel', 'thumb'],
-      shadow: [
-        'card-glow',
-        'card-rest',
-        'float',
-        'glow',
-        'glow-hover',
-        'lift',
-        'mark',
-        'pin',
-        'soft',
-      ],
+      shadow: ['card-glow', 'card-rest', 'float', 'glow', 'mark', 'soft'],
       ease: ['emphasized', 'exit', 'hop', 'overshoot', 'settle', 'sheet', 'symmetric'],
     },
   },

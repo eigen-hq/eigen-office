@@ -492,10 +492,6 @@
   color: var(--color-fg-subtle);
   font-size: 14px;
 }
-/* Nothing there yet (pages, files): no words, in „Ansehen“ or typable. */
-.page-live-quiet {
-  display: none;
-}
 /* Typable: an empty block keeps a line's height, to be picked (and deleted); in „Ansehen“ none. */
 .page-frame[data-editing] .page-live:empty {
   min-height: 28px;
@@ -729,28 +725,6 @@
   pointer-events: stroke;
 }
 
-/* Under a picked diagram: „In Diagramm umwandeln“. */
-.page-diagram-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-}
-.page-diagram-tool {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 6px;
-  color: var(--color-fg-muted);
-  font-size: 13px;
-  white-space: nowrap;
-}
-.page-diagram-tool:hover {
-  background: var(--color-hover);
-  color: var(--color-fg);
-}
 .page-diagram-problem {
   display: flex;
   align-items: center;

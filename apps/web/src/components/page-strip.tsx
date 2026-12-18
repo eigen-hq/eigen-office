@@ -11,8 +11,8 @@ import {
 
 /**
  * A file's pages one at a time – shadcn's carousel (Embla): dragged or swiped, stepped with the
- * arrows over it or ← → once in it, „Seite 2 von 6“ under it. The first page is its small picture (`small`), the
- * sharp one drawn over it; the box takes the pages' shape (`ratio`), so nothing jumps. Cloud's
+ * arrows over it or ← → once in it, „Seite 2 von 6“ under it. The first page is its small
+ * picture (`small`), the sharp one drawn over it; the box takes the pages' shape (`ratio`), so nothing jumps. Cloud's
  * preview of a file and a document sent in Sender are this one strip; they say where the pages
  * come from.
  */
@@ -75,7 +75,7 @@ export function PageStrip({
       >
         <CarouselContent className="ml-0">
           {Array.from({ length: count }, (_, index) => (
-            <CarouselItem key={index} className="pl-0">
+            <CarouselItem key={index} aria-roledescription="Seite" className="pl-0">
               <Page
                 src={pageSrc(index)}
                 under={index === 0 ? small : null}
@@ -117,8 +117,8 @@ export function PageStrip({
 }
 
 /**
- * The arrows over the page, on its scrim as everything over a slide (light in either theme), in
- * from the edges. Out of the Tab order: ← → step once the strip has the focus.
+ * The arrows over the page, on its scrim (`glass-dark`, light in either theme), in from the
+ * edges. Out of the Tab order: ← → step once the strip has the focus.
  */
 const STEP =
   'glass-dark text-fg opacity-0 group-hover:opacity-100 disabled:invisible pointer-coarse:hidden';

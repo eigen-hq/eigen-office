@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 
 /*
- * The colour mixer of every app: a field to pick from (saturation × brightness), the hue under
- * it, the colour as hex, a pipette where the browser has one. Cloud puts its swatches above.
+ * Cloud's colour mixer (an area's „Eigene“ colour): a field to pick from (saturation ×
+ * brightness), the hue under it, the colour as hex, a pipette where the browser has one. Cloud
+ * puts its swatches above.
  */
 
 const sameColor = (a: string | null | undefined, b: string) => a?.toLowerCase() === b.toLowerCase();
@@ -141,7 +142,7 @@ export function ColorMixer({
             <Icon name="colorize" />
           </Button>
         )}
-        <div className="flex min-w-0 flex-1 flex-col gap-2.5 px-1.5">
+        <div className="min-w-0 flex-1 px-1.5">
           <ColorSlider
             aria-label="Farbton"
             channel="hue"

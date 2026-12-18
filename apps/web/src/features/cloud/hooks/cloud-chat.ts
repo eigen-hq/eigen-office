@@ -45,8 +45,6 @@ export function useCloudChat(
     {
       changed: () => {
         void queryClient.invalidateQueries({ queryKey: cloudKeys.all(workspaceId) });
-        // It works in Slider too: a presentation made or changed shows there at once.
-        void queryClient.invalidateQueries({ queryKey: ['decks'] });
       },
       refused,
     },
