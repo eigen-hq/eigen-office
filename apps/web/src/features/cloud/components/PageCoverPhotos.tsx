@@ -12,7 +12,7 @@ import { Icon } from '@/components/icon';
  * in the page under its head, its field typed into at once; Esc or ✕ closes it, a photo taken
  * does too. Loaded only when wanted: it brings the viewer's grid along.
  * On a Cloud page (`useCoverPhotoHead`) its field stands in the head's toolbar, its credit at the
- * path beside „Hintergrundbild suchen“, only the photos in the page.
+ * path beside „Hintergrund suchen“, only the photos in the page.
  */
 export function PageCoverPhotos({
   at,
@@ -52,7 +52,7 @@ export function PageCoverPhotos({
   return (
     <section
       ref={panel}
-      aria-label="Hintergrundbild suchen"
+      aria-label="Hintergrund suchen"
       className="relative flex flex-col gap-3"
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
@@ -62,7 +62,7 @@ export function PageCoverPhotos({
     >
       {!slots && (
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-body font-medium text-fg">Hintergrundbild suchen</h2>
+          <h2 className="text-body font-medium text-fg">Hintergrund suchen</h2>
           <Button
             aria-label="Schließen"
             size="icon-sm"

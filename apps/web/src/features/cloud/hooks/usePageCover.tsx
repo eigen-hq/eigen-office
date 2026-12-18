@@ -189,7 +189,7 @@ function useCoverControls(store: CoverStore) {
     await set({ url: stockPhotoUrl(photo, 2400), credit: photo.credit }, { photoId: photo.id });
   };
 
-  // „Hintergrundbild suchen“: the photo service known, or asked once it is ready (a page made).
+  // „Hintergrund suchen“: the photo service known, or asked once it is ready (a page made).
   const search = async () => {
     if (store.photoSource !== undefined) {
       setSearching(true);
@@ -269,7 +269,7 @@ function useCoverControls(store: CoverStore) {
   const actions: MenuAction[] = canEdit
     ? [
         {
-          label: cover ? 'Anderes Hintergrundbild …' : 'Hintergrundbild hochladen …',
+          label: cover ? 'Anderer Hintergrund …' : 'Hintergrund hochladen …',
           icon: 'image',
           divider: true,
           onSelect: () => input.current?.click(),
@@ -278,7 +278,7 @@ function useCoverControls(store: CoverStore) {
         ...(store.photoSource !== null
           ? [
               {
-                label: 'Hintergrundbild suchen',
+                label: 'Hintergrund suchen',
                 icon: 'search' as const,
                 onSelect: () => void search(),
               },
@@ -311,7 +311,7 @@ function useCoverControls(store: CoverStore) {
         ...(cover
           ? [
               {
-                label: 'Hintergrundbild löschen',
+                label: 'Hintergrund löschen',
                 icon: 'delete' as const,
                 tone: 'danger' as const,
                 onSelect: () => setDeleting(true),
@@ -325,7 +325,7 @@ function useCoverControls(store: CoverStore) {
 
   const extra: ReactNode = (
     <>
-      {/* Opened from the menu's „Hintergrundbild hochladen …“ (`input`). */}
+      {/* Opened from the menu's „Hintergrund hochladen …“ (`input`). */}
       <FileTrigger
         ref={input}
         accept={['image/*', 'video/*']}
@@ -334,7 +334,7 @@ function useCoverControls(store: CoverStore) {
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(false)}
-          title="Hintergrundbild löschen?"
+          title="Hintergrund löschen?"
           description={store.deleting}
           confirmLabel="Löschen"
           confirmIcon="delete"

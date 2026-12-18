@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react';
 
 /**
- * A Cloud page's head while „Hintergrundbild suchen“ is open (the user, 2026-12-16: „unten drunter
+ * A Cloud page's head while „Hintergrund suchen“ is open (the user, 2026-12-16: „unten drunter
  * einfach quasi Fullscreen nur die Bilder“): the search (`PageCoverPhotos`) puts its field where
- * the toolbar stands and „Fotos von …“ beside „Hintergrundbild suchen“ in the path; `CloudPage` hides the page meanwhile.
+ * the toolbar stands and „Fotos von …“ beside „Hintergrund suchen“ in the path; `CloudPage` hides the page meanwhile.
  */
 interface CoverPhotoHead {
   field: HTMLElement | null;

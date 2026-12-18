@@ -166,7 +166,7 @@ interface CloudPageProps {
    * ⋯ beside its actions – where it brings no `cover` of its own.
    */
   head?: HeadKey | null;
-  /** Its own cover's „Hintergrundbild suchen“ (`usePageCover`): over the page, which it hides. */
+  /** Its own cover's „Hintergrund suchen“ (`usePageCover`): over the page, which it hides. */
   coverPanel?: ReactNode;
   children: (selection: CloudSelection) => ReactNode;
 }
@@ -392,7 +392,7 @@ export function CloudPage({
   children,
 }: CloudPageProps) {
   const ui = useCloud();
-  // „Hintergrundbild suchen“ takes the head (the user, 2026-12-16): its field where the toolbar
+  // „Hintergrund suchen“ takes the head (the user, 2026-12-16): its field where the toolbar
   // stands, „Fotos von …“ beside it in the path, only the photos under it – the page waits hidden.
   const [photoField, setPhotoField] = useState<HTMLElement | null>(null);
   const [photoCredit, setPhotoCredit] = useState<HTMLElement | null>(null);
@@ -717,7 +717,7 @@ export function CloudPage({
             {crumbs?.length ? (
               <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />
             ) : null}
-            <span className="truncate text-fg">Hintergrundbild suchen</span>
+            <span className="truncate text-fg">Hintergrund suchen</span>
           </span>
           <span ref={setPhotoCredit} className="ml-2 shrink-0" />
         </>
