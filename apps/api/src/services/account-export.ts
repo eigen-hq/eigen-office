@@ -57,6 +57,7 @@ import {
   userIdentities,
   userWords,
   users,
+  workspaceInvites,
   workspaceMembers,
   workspaceWords,
   workspaces,
@@ -66,7 +67,6 @@ import { ApiError, notFound } from '../http/errors';
 import { callsOf } from './call-records';
 import { allKept } from './kept';
 import { normalizeEmail } from './accounts';
-import { inviteEntries, invitesTo } from './data-requests';
 import { cloudContext, type CloudCtx } from './cloud/context';
 import { agentMessagesWhere, type AgentMessageRow } from './agent-chats';
 
@@ -1273,3 +1273,27 @@ dokumente.json        Deine Kommentare in Textdokumenten und PDFs, deine Reaktio
 
 Zugangsdaten (Tokens, Passkey-Schlüssel) sind aus Sicherheitsgründen nicht enthalten.
 `;
+
+/** Invitations to an address (from before the platform ran the accounts): kept, so exported. */
+async function invitesTo(deps: AppDeps, address: string) {
+  return deps.db
+    .select({ invite: workspaceInvites, workspace: workspaces.name, invitedBy: users.name })
+    .from(workspaceInvites)
+    .innerJoin(workspaces, eq(workspaces.id, workspaceInvites.workspaceId))
+    .leftJoin(users, eq(users.id, workspaceInvites.createdBy))
+    .where(sql`lower(${workspaceInvites.email}) = ${address}`)
+    .orderBy(asc(workspaceInvites.createdAt));
+}
+
+/** Invitations to an address, as they appear in a copy of the data. */
+const inviteEntries = (rows: Awaited<ReturnType<typeof invitesTo>>) =>
+  rows.map(({ invite, workspace, invitedBy }) => ({
+    email: invite.email,
+    workspace,
+    role: invite.role,
+    invitedBy,
+    createdAt: invite.createdAt.toISOString(),
+    expiresAt: invite.expiresAt.toISOString(),
+    acceptedAt: invite.acceptedAt?.toISOString() ?? null,
+    revokedAt: invite.revokedAt?.toISOString() ?? null,
+  }));

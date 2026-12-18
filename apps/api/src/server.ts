@@ -3,7 +3,6 @@ import { PRODUCT_NAME } from '@slider/shared';
 import { eq } from 'drizzle-orm';
 import { createApp } from './app';
 import { BackgroundWork } from './background-work';
-import { MicrosoftLogin } from './auth/microsoft';
 import { OidcClient } from './auth/oidc';
 import { systemClock } from './clock';
 import { dataPaths, loadBootConfig, loadConfig } from './config';
@@ -93,15 +92,9 @@ async function main(): Promise<void> {
     log.info(`No login configured – every visitor acts as ${owner.email} (AUTH_DEV_LOGIN).`);
   }
   const oidc = config.auth.oidc ? new OidcClient(config.auth.oidc, clock) : null;
-  const google = config.auth.google ? new OidcClient(config.auth.google, clock) : null;
   const mailer = createMailer(config.smtp, log, config.env);
   if (!config.smtp && config.env === 'development') {
     log.info('No SMTP configured – invitation mails are logged here instead of sent.');
-  }
-
-  const microsoft = new MicrosoftLogin({ config: config.microsoft, clock, log });
-  if (!config.microsoft) {
-    log.info('Microsoft login is not configured (MS_CLIENT_ID/MS_CLIENT_SECRET).');
   }
 
   // PDFs are read in worker threads, cut off after this long (plus a second per page).
@@ -135,11 +128,9 @@ async function main(): Promise<void> {
     db,
     storage,
     media,
-    microsoft,
     clock,
     log,
     oidc,
-    google,
     mailer,
     documentLive: new DocumentLive(),
     background,

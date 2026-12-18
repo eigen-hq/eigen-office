@@ -2,24 +2,19 @@ import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
-  deleteAccountInputSchema,
-  domainJoinAllowed,
   keptSchema,
   updateCallVoiceInputSchema,
   updateMeInputSchema,
   type KeptResponse,
   type MeResponse,
-  type SuccessorChoice,
   type Viewer,
 } from '@slider/shared';
 import type { Context } from 'hono';
-import { endSession, signedInAt } from '../auth/session';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import { users } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
-import { deleteAccount, successorChoices } from '../services/account-deletion';
 import { callVoiceSample, callVoices, pickCallVoice } from '../services/call-voices';
 import { exportAccount } from '../services/account-export';
 import { keep, readKept } from '../services/kept';
@@ -31,28 +26,19 @@ import {
   updateViewerName,
 } from '../services/users';
 import { requireOwner } from '../auth/access';
-import { ApiError, badRequest, notFound } from '../http/errors';
+import { notFound } from '../http/errors';
 import { assertOwnName, companyWorkspaceOf } from '../services/managed-accounts';
-import { canCreateWorkspace } from '../services/workspaces/founding';
-import { domainWorkspaceFor, listWorkspaces, pendingInvitesFor } from '../services/workspaces';
+import { listWorkspaces } from '../services/workspaces';
 
-/** How fresh a sign-in has to be to delete the account. */
-const REAUTH_WINDOW_MS = 10 * 60_000;
-
-/** The signed-in account with its workspaces and invitations. */
-async function meResponse(deps: AppDeps, c: Context, viewer: Viewer): Promise<MeResponse> {
+/** The signed-in account with its workspaces. */
+async function meResponse(deps: AppDeps, viewer: Viewer): Promise<MeResponse> {
   const version = deps.config.version ?? null;
   const [user] = await deps.db.select().from(users).where(eq(users.id, viewer.author.id));
   if (!user) return { viewer, version };
-  const managed = deps.config.auth.managed != null;
-  const [workspaces, pendingInvites, domainWorkspace, mayFound, companyWorkspace] =
-    await Promise.all([
-      listWorkspaces(deps, user.id),
-      pendingInvitesFor(deps.db, user, deps.clock.now()),
-      domainWorkspaceFor(deps, user),
-      canCreateWorkspace(deps.db, deps.config),
-      managed ? companyWorkspaceOf(deps.db) : null,
-    ]);
+  const [workspaces, companyWorkspace] = await Promise.all([
+    listWorkspaces(deps, user.id),
+    companyWorkspaceOf(deps.db),
+  ]);
   return {
     viewer,
     user: {
@@ -67,13 +53,8 @@ async function meResponse(deps: AppDeps, c: Context, viewer: Viewer): Promise<Me
       birthday: user.birthday,
     },
     workspaces,
-    pendingInvites,
-    domainWorkspace,
     limits: {
-      canCreateWorkspace: mayFound,
-      // The provider decides who belongs where: no workspace opens to a domain.
-      domainJoin: !managed && domainJoinAllowed(deps.config.auth.signup),
-      ...(managed ? { companyWorkspace } : {}),
+      companyWorkspace,
       ...(deps.config.platform ? { platform: true } : {}),
     },
     version,
@@ -97,7 +78,7 @@ export function meRoutes(deps: AppDeps) {
   return (
     new Hono<ViewerEnv>()
       .get('/me', viewerMiddleware(deps), async (c) =>
-        c.json<MeResponse>(await meResponse(deps, c, c.var.viewer)),
+        c.json<MeResponse>(await meResponse(deps, c.var.viewer)),
       )
       .patch('/me', viewerMiddleware(deps), async (c) => {
         const { color, name, showExtensions, companion, phone, birthday } = await readJson(
@@ -115,7 +96,7 @@ export function meRoutes(deps: AppDeps) {
         if (name && name !== viewer.author.name) {
           viewer = (await updateViewerName(deps.db, viewer, name)).viewer;
         }
-        return c.json<MeResponse>(await meResponse(deps, c, viewer));
+        return c.json<MeResponse>(await meResponse(deps, viewer));
       })
       /** What the account keeps of how it left things – the same on each of its devices. */
       .get('/me/kept/:key', viewerMiddleware(deps), async (c) => {
@@ -164,39 +145,6 @@ export function meRoutes(deps: AppDeps) {
       .get('/me/export', viewerMiddleware(deps), async (c) => {
         requireOwner(c.var.viewer);
         return zipResponse(c, await exportAccount(deps, c.var.viewer.author.id));
-      })
-      /** Before deleting: workspaces that need a new admin, and who could take over. */
-      .get('/me/deletion', viewerMiddleware(deps), async (c) => {
-        requireOwner(c.var.viewer);
-        return c.json<SuccessorChoice[]>(await successorChoices(deps.db, c.var.viewer.author.id));
-      })
-      /**
-       * Deletes the viewer's account (BER-145); they confirm with their e-mail address and choose
-       * a new admin where they are the only one.
-       */
-      .delete('/me', viewerMiddleware(deps), async (c) => {
-        requireOwner(c.var.viewer);
-        const { confirmEmail, successors } = await readJson(c, deleteAccountInputSchema);
-        const [user] = await deps.db
-          .select()
-          .from(users)
-          .where(eq(users.id, c.var.viewer.author.id));
-        if (!user) throw notFound('Dieses Konto gibt es nicht.');
-        if (confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
-          throw badRequest('Die E-Mail-Adresse stimmt nicht mit deinem Konto überein.');
-        }
-        // A session left open somewhere (or taken) can't delete the account: only a fresh login.
-        const since = await signedInAt(c, deps);
-        if (since && deps.clock.now().getTime() - since.getTime() > REAUTH_WINDOW_MS) {
-          throw new ApiError(
-            403,
-            'reauth_required',
-            'Melde dich zur Sicherheit noch einmal an – danach kannst du dein Konto löschen.',
-          );
-        }
-        await deleteAccount(deps, user.id, successors);
-        await endSession(c, deps);
-        return c.body(null, 204);
       })
   );
 }

@@ -12,7 +12,6 @@ import {
   type InstanceHistory,
   type InstanceOverview,
   type InstanceTimeline,
-  type InstanceUser,
   type InstanceUserList,
   type InstanceWorkspace,
   type InstanceWorkspaceList,
@@ -29,7 +28,6 @@ import {
   listInstanceUsers,
   listInstanceWorkspaces,
   requireInstanceAdmin,
-  setUserBlocked,
   setWorkspaceBlocked,
 } from '../services/instance-admin';
 import {
@@ -71,12 +69,6 @@ export function instanceAdminRoutes(deps: AppDeps) {
         await listInstanceUsers(deps, instanceListQuerySchema.parse(c.req.query())),
       ),
     )
-    .put('/instance/users/:userId/blocked', async (c) => {
-      const { blocked } = await readJson(c, setBlockedInputSchema);
-      return c.json<InstanceUser>(
-        await setUserBlocked(deps, c.var.viewer.author.id, c.req.param('userId'), blocked),
-      );
-    })
     .get('/instance/workspaces', async (c) =>
       c.json<InstanceWorkspaceList>(
         await listInstanceWorkspaces(deps, instanceListQuerySchema.parse(c.req.query())),

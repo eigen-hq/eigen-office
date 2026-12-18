@@ -9,7 +9,7 @@ import {
   type MailOAuthStart,
 } from '@slider/shared';
 import { readSignedCookie, removeCookie, writeSignedCookie } from '../auth/cookies';
-import { createPkce } from '../auth/microsoft';
+import { createPkce } from '../auth/pkce';
 import type { OptionalViewerEnv } from '../auth/viewer';
 import { mailAccounts, type MailAccountRow } from '../db/schema';
 import type { AppDeps } from '../deps';

@@ -1,16 +1,12 @@
 /**
- * Workspaces, members and invitations (BER-129). In the UI too it is a "Workspace"
- * (BER-130).
+ * Workspaces and members (BER-129). In the UI too it is a "Workspace" (BER-130). An installation
+ * has one, the company's (`../managed-accounts`).
  *
  * - `./roles`: roles, deck permissions, membership lookups (no further service imports)
- * - `./founding`: whether the installation's one workspace may be founded
  * - `./usage`: members, decks and storage of a workspace (plain numbers)
- * - `./workspaces`: founding, listing, renaming, logo, deleting
+ * - `./workspaces`: listing, renaming, logo, deleting
  * - `./members`: member list, role changes, leaving and removing
  * - `./departure`: what happens to the old decks of someone who goes (BER-165)
- * - `./invites`: e-mail invites and links, previews, joining
- * - `./domains`: company workspaces found and joined by e-mail domain (BER-148)
- * - `./sso`: a workspace's own company login (BER-162)
  */
 
 export { getRole, requireRole } from './roles';
@@ -19,7 +15,6 @@ export {
   createWorkspace,
   deleteWorkspace,
   ensurePersonalWorkspace,
-  foundWorkspace,
   getWorkspace,
   listWorkspaces,
   PERSONAL_WORKSPACE_NAME,
@@ -36,33 +31,3 @@ export {
   workspacePeople,
 } from './members';
 export { deleteDeckFiles } from './departure';
-export {
-  acceptInviteById,
-  createInvite,
-  effectiveState,
-  findInviteByToken,
-  hasPendingEmailInvite,
-  joinByToken,
-  listInvites,
-  pendingInvitesFor,
-  previewInvite,
-  revokeInvite,
-} from './invites';
-export {
-  domainWorkspaceFor,
-  findDomainWorkspace,
-  foundAtSignUp,
-  joinByDomain,
-  setWorkspaceDomain,
-} from './domains';
-export {
-  anyWorkspaceSso,
-  companyLoginRequired,
-  deleteWorkspaceSso,
-  findSsoForEmail,
-  findSsoForWorkspace,
-  getWorkspaceSso,
-  saveWorkspaceSso,
-  setWorkspaceSsoRequired,
-  verifyWorkspaceSso,
-} from './sso';

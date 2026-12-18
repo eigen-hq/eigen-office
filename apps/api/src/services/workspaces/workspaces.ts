@@ -6,7 +6,7 @@ import {
   type Workspace,
   type WorkspaceRole,
 } from '@slider/shared';
-import { advisoryXactLock, type Executor } from '../../db/client';
+import type { Executor } from '../../db/client';
 import {
   cloudConnections,
   decks,
@@ -21,7 +21,6 @@ import { blobKeys, fileUrl } from '../../storage/blob-storage';
 import { deleteBlobs, mailBlobs, storageBlobs } from '../blob-deletions';
 import { revokeCloudConnection } from '../cloud-connections';
 import { deleteDeck } from '../decks';
-import { canCreateWorkspace, ONE_WORKSPACE_MESSAGE } from './founding';
 import { requireRole, workspaceNotFound } from './roles';
 import { workspaceUsages } from './usage';
 
@@ -83,27 +82,7 @@ async function insertWithFreeSlug(
   }
 }
 
-/**
- * Founds the installation's workspace for `userId` – only while it has none
- * ({@link canCreateWorkspace}). Joining it goes by invitation or the company's domain.
- */
-export async function foundWorkspace(
-  deps: Pick<AppDeps, 'db' | 'clock' | 'config'>,
-  userId: string,
-  name: string,
-): Promise<WorkspaceRow> {
-  return deps.db.transaction(async (tx) => {
-    // Two requests at once must not both found one.
-    await advisoryXactLock(tx, ONE_WORKSPACE_LOCK);
-    if (!(await canCreateWorkspace(tx, deps.config))) throw forbidden(ONE_WORKSPACE_MESSAGE);
-    return createWorkspace(tx, userId, name, deps.clock.now());
-  });
-}
-
-/** Held while the installation's one workspace is founded (by hand or at sign-up). */
-export const ONE_WORKSPACE_LOCK = 'one_workspace';
-
-/** Creates a workspace with `userId` as its creator and admin – no limits; see {@link foundWorkspace}. */
+/** Creates a workspace with `userId` as its creator and admin. */
 export async function createWorkspace(
   db: Executor,
   userId: string,
@@ -124,8 +103,8 @@ export async function createWorkspace(
 
 /**
  * The user's first workspace; creates "Mein Workspace" when they have none. Only for the dev
- * owner (and the seed) – everyone else founds or joins a workspace in the onboarding
- * (BER-130).
+ * owner (`managed-accounts` `devOwnerCompany`), the desktop app's copies and the seed – everyone
+ * else is in the company workspace (`managed-accounts`).
  */
 export async function ensurePersonalWorkspace(
   db: Executor,

@@ -24,13 +24,11 @@ import { scimRoutes } from './routes/scim';
 import { desktopCloudRoutes } from './routes/desktop-cloud';
 import { desktopLoginRoutes } from './routes/desktop-login';
 import { filesRoutes } from './routes/files';
-import { dataRequestsRoutes } from './routes/data-requests';
 import { contactRoutes } from './routes/contact';
 import { cspReportRoutes } from './routes/csp-report';
 import { instanceAdminRoutes } from './routes/instance-admin';
 import { meRoutes } from './routes/me';
 import { userPicturesRoutes } from './routes/user-pictures';
-import { passkeysRoutes } from './routes/passkeys';
 import { integrationsRoutes } from './routes/integrations';
 import { workspacesRoutes } from './routes/workspaces';
 import { foldersRoutes } from './routes/folders';
@@ -135,7 +133,6 @@ export function createApp(appDeps: AppDeps) {
   const api = new Hono()
     .route('/', meRoutes(deps))
     .route('/', userPicturesRoutes(deps))
-    .route('/', dataRequestsRoutes(deps))
     .route('/', contactRoutes(deps))
     .route('/', instanceAdminRoutes(deps))
     .route('/', scimRoutes(deps))
@@ -158,8 +155,7 @@ export function createApp(appDeps: AppDeps) {
     .route('/', cloudConnectionRoutes(deps))
     .route('/', authRoutes(deps))
     .route('/', desktopLoginRoutes(deps))
-    .route('/', desktopCloudRoutes(deps))
-    .route('/', passkeysRoutes(deps));
+    .route('/', desktopCloudRoutes(deps));
 
   // Self-hosting: health check for Docker and uptime monitors, before any auth middleware.
   app.get(`${API_PREFIX}/health`, healthCheck(deps));

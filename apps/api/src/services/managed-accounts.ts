@@ -1,4 +1,4 @@
-import { and, eq, ne } from 'drizzle-orm';
+import { and, asc, eq, ne } from 'drizzle-orm';
 import { advisoryXactLock, type Executor, type Transaction } from '../db/client';
 import {
   appConnections,
@@ -13,7 +13,7 @@ import type { UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, isUniqueViolation } from '../http/errors';
 import { emailDomain } from '@slider/shared';
-import { isCompanyMailDomain, nameFromDomain } from './workspaces/domains';
+import { isCompanyMailDomain, nameFromDomain } from './mail-domains';
 import { createWorkspace, ensurePersonalWorkspace } from './workspaces/workspaces';
 
 /**
@@ -221,9 +221,10 @@ export function assertOwnName(deps: Pick<AppDeps, 'config'>): void {
 
 /**
  * The dev login's owner (`AUTH_DEV_LOGIN`, no provider) lands in the company workspace like
- * everyone the provider signs in: their oldest workspace becomes it where none is noted (a
- * checkout from before keeps its one), else „Mein Workspace“ is made. They are its admin – no
- * admin group says otherwise. A note pointing at a workspace that is gone counts as none.
+ * everyone the provider signs in. Where none is noted yet (a checkout from before), the owner's
+ * oldest workspace becomes it, else the installation's oldest (one installation, one workspace),
+ * and only an installation without any gets „Mein Workspace“. The owner is admin there unless
+ * they were a member already. A note pointing at a workspace that is gone counts as none.
  */
 export async function devOwnerCompany(
   deps: Pick<AppDeps, 'db' | 'clock' | 'log'>,
@@ -231,32 +232,40 @@ export async function devOwnerCompany(
 ): Promise<string> {
   return deps.db.transaction(async (tx) => {
     await advisoryXactLock(tx, COMPANY_WORKSPACE_KEY);
+    const now = deps.clock.now();
     const noted = await companyWorkspaceOf(tx);
     const [exists] = noted
       ? await tx.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.id, noted))
       : [];
-    if (exists) {
+    let workspaceId = exists?.id;
+    if (!workspaceId) {
+      const [own] = await tx
+        .select({ id: workspaceMembers.workspaceId })
+        .from(workspaceMembers)
+        .where(eq(workspaceMembers.userId, ownerId))
+        .orderBy(asc(workspaceMembers.createdAt))
+        .limit(1);
+      const [oldest] = own
+        ? [own]
+        : await tx
+            .select({ id: workspaces.id })
+            .from(workspaces)
+            .orderBy(asc(workspaces.createdAt))
+            .limit(1);
+      workspaceId = oldest?.id ?? (await ensurePersonalWorkspace(tx, ownerId, now));
       await tx
-        .insert(workspaceMembers)
-        .values({
-          workspaceId: exists.id,
-          userId: ownerId,
-          role: 'admin',
-          createdAt: deps.clock.now(),
-        })
-        .onConflictDoNothing();
-      return exists.id;
+        .insert(instanceSettings)
+        .values({ key: COMPANY_WORKSPACE_KEY, value: workspaceId, updatedAt: now })
+        .onConflictDoUpdate({
+          target: instanceSettings.key,
+          set: { value: workspaceId, updatedAt: now },
+        });
+      deps.log.info(`Dev login: workspace ${workspaceId} is the company workspace`);
     }
-    const now = deps.clock.now();
-    const workspaceId = await ensurePersonalWorkspace(tx, ownerId, now);
     await tx
-      .insert(instanceSettings)
-      .values({ key: COMPANY_WORKSPACE_KEY, value: workspaceId, updatedAt: now })
-      .onConflictDoUpdate({
-        target: instanceSettings.key,
-        set: { value: workspaceId, updatedAt: now },
-      });
-    deps.log.info(`Dev login: workspace ${workspaceId} is the company workspace`);
+      .insert(workspaceMembers)
+      .values({ workspaceId, userId: ownerId, role: 'admin', createdAt: now })
+      .onConflictDoNothing();
     return workspaceId;
   });
 }

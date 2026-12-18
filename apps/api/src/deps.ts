@@ -1,9 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { BackgroundWork } from './background-work';
-import type { MicrosoftLogin } from './auth/microsoft';
 import type { OidcClient } from './auth/oidc';
-import type { WebAuthn } from './auth/passkeys';
-import type { SsoNetwork } from './auth/workspace-sso';
 import type { Clock } from './clock';
 import type { Config } from './config';
 import type { Database } from './db/client';
@@ -18,6 +15,13 @@ import type { MailServers } from './mail/servers';
 import type { SenderLogoNetwork } from './services/mail-logos';
 import type { MailAccountRow } from './db/schema';
 import type { CalendarSource } from './services/calendar/remote';
+import type { FetchLike, LookupAll } from './sources/safe-fetch';
+
+/** How requests to other servers (AI apps' and file connections' providers) reach the network. */
+export interface SsoNetwork {
+  fetch?: FetchLike;
+  lookup?: LookupAll;
+}
 
 /** Everything the HTTP layer depends on; injected so tests can build an app in memory. */
 export interface AppDeps {
@@ -26,8 +30,6 @@ export interface AppDeps {
   storage: BlobStorage;
   /** Voice and video recordings (BER-116), a store of their own (`MEDIA_DIR`, later R2). */
   media: BlobStorage;
-  /** "Weiter mit Microsoft" (BER-129). */
-  microsoft: MicrosoftLogin;
   clock: Clock;
   log: Logger;
   /** Who has a page open; `createApp` makes one when absent. */
@@ -40,14 +42,9 @@ export interface AppDeps {
    * files. Absent → it runs untracked.
    */
   background?: BackgroundWork;
-  /** Generic OpenID Connect login (BER-129); `null` when OIDC_ISSUER is not set. */
+  /** The platform's OpenID Connect provider (`OIDC_MANAGED`); `null` under the dev login. */
   oidc: OidcClient | null;
-  /** "Weiter mit Google" – the OIDC client against accounts.google.com; `null` without GOOGLE_*. */
-  google: OidcClient | null;
-  /**
-   * How workspaces' company logins (BER-162) reach their providers and DNS; real network
-   * when absent (tests inject fakes).
-   */
+  /** How requests to providers reach the network; the real one when absent (tests inject fakes). */
   ssoNetwork?: SsoNetwork;
   /**
    * How mailboxes' sign-ins (`mail/oauth.ts`: Microsoft, Google) reach the providers' token
@@ -56,8 +53,6 @@ export interface AppDeps {
   mailOAuthFetch?: (input: string, init?: RequestInit) => Promise<Response>;
   /** How a mail account's calendars are read (`calendar/mail-calendars.ts`); tests inject one. */
   mailCalendars?: (account: MailAccountRow) => CalendarSource | null;
-  /** Passkey ceremonies; defaults to `@simplewebauthn/server` (tests inject fakes). */
-  webauthn?: WebAuthn;
   /** Makes the Anthropic client for a workspace's key (BER-183); tests inject a fake. */
   anthropic?: (apiKey: string) => Anthropic;
   /**

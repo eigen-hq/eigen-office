@@ -9,9 +9,7 @@ import {
   MAX_MEDIA_BYTES,
   MAX_UPLOAD_BYTES,
   PRODUCT_NAME,
-  SIGNUP_MODES,
   type CallIceServer,
-  type SignupMode,
 } from '@slider/shared';
 import { PDF_TIMEOUT_MS } from './import/pdf-jobs';
 import type { S3Config } from './storage/s3-client';
@@ -88,11 +86,10 @@ export interface Config {
   smtp: SmtpConfig | null;
   /** Where the website's contact form is mailed (`CONTACT_EMAIL`); `null`: the form is off. */
   contactEmail: string | null;
-  /** Deletion deadlines (BER-143). */
-  retention: RetentionConfig;
-  /** Requests per minute and IP on `/api/invites/*`. */
-  inviteRateLimit: number;
-  /** Entra app for „Weiter mit Microsoft“ (BER-129); `null` until MS_CLIENT_ID and MS_CLIENT_SECRET are set. */
+  /**
+   * Entra app for „Mit Microsoft anmelden“ of mailboxes and calendars (`mail/oauth.ts`); `null`
+   * until MS_CLIENT_ID and MS_CLIENT_SECRET are set.
+   */
   microsoft: MicrosoftConfig | null;
   /** Voice and video comments (BER-116). */
   media: MediaConfig;
@@ -223,14 +220,6 @@ export interface SpeechServerConfig {
   model: string;
 }
 
-export interface RetentionConfig {
-  /**
-   * `DELETE_UNUSED`: accounts and decks nobody used for 18 months are deleted, with reminder mails
-   * before if mail is set up. On by default; the instance admin can switch it off (setup page).
-   */
-  deleteUnused: boolean;
-}
-
 export interface MediaConfig {
   /**
    * Folder for recordings, separate from the deck blobs so it can live anywhere – a synced or
@@ -243,20 +232,17 @@ export interface MediaConfig {
 
 export interface AuthConfig {
   /**
-   * Cookie-less requests act as the dev owner – no login at all. Default: on in development and
-   * tests when no login provider is configured; never in production.
+   * Cookie-less requests from this machine act as the dev owner – no login at all. Default: on in
+   * development and tests when no OIDC provider is configured; never in production (but the
+   * desktop app's own server).
    */
   devLogin: boolean;
-  /**
-   * Who may create an account. Invited people always may, and so may whoever holds the setup
-   * token while there is no instance admin yet. Nobody becomes admin by signing up.
-   */
-  signup: SignupMode;
-  /** For `signup: 'domains'`: verified e-mail domains that may sign up, lower-case. */
-  signupDomains: string[];
-  /** Generic OpenID Connect provider (Authentik, Keycloak, Zitadel, …). */
+  /** The platform's OpenID Connect provider (Keycloak); `null` only under the dev login. */
   oidc: OidcConfig | null;
-  /** "Weiter mit Google": the OIDC client with Google's issuer; `null` without GOOGLE_*. */
+  /**
+   * Google's OAuth client for mailboxes and calendars (`mail/oauth.ts`), with Google's issuer;
+   * `null` without GOOGLE_*.
+   */
   google: OidcConfig | null;
   /**
    * `GOOGLE_MAILBOXES`: „Mit Google anmelden“ for mailboxes and their calendars, with the same
@@ -267,11 +253,10 @@ export interface AuthConfig {
   /** Session lifetime; renewed on use (at most once a day). */
   sessionTtlDays: number;
   /**
-   * `OIDC_MANAGED`: the OIDC provider runs the accounts – a platform that hosts Eigen Office sets
-   * it in the app's manifest, nobody by hand. Then it is the only way in (no setup token, no
-   * other logins, no sign-up rules), its `groups` claim says who is admin, its sessions bound
-   * ours (`auth/managed-session`), and it creates, changes and retires people over SCIM
-   * (`routes/scim`). `null`: Eigen Office runs its own accounts.
+   * `OIDC_MANAGED`: the OIDC provider runs the accounts – eigen-platform sets it in the app's
+   * manifest (`cell.yaml`). It is the only way in, its `groups` claim says who is admin, its
+   * sessions bound ours (`auth/managed-session`), and it creates, changes and retires people over
+   * SCIM (`routes/scim`). Required but under the dev login, where it is `null`.
    */
   managed?: ManagedAccountsConfig | null;
 }
@@ -369,8 +354,12 @@ const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const MICROSOFT_CALLBACK_PATH = '/api/auth/microsoft/callback';
 const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
 const GOOGLE_CALLBACK_PATH = '/api/auth/google/callback';
-/** Company login of a workspace (BER-162): one redirect URI for all of them. */
-export const SSO_CALLBACK_PATH = '/api/auth/sso/callback';
+/**
+ * Eigen Office runs behind eigen-platform only: its OIDC provider runs the accounts. The names are
+ * those `cell.yaml` sets.
+ */
+const MANAGED_NEEDED =
+  'Eigen Office runs on eigen-platform: set OIDC_MANAGED=true, OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and OIDC_ADMIN_GROUP (or AUTH_DEV_LOGIN=true outside production).';
 const booleanEnv = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
 
 const envSchema = z.object({
@@ -394,14 +383,10 @@ const envSchema = z.object({
   CLOUD_SHARING: z.enum(['true', 'false']).optional(),
   DEV_OWNER_NAME: z.string().min(1).default('Robert Hofmann'),
   DEV_OWNER_EMAIL: z.email().default('robert@example.org'),
-  INVITE_RATE_LIMIT: z.coerce.number().int().positive().default(30),
   MS_CLIENT_ID: z.string().optional(),
   MS_CLIENT_SECRET: z.string().optional(),
   MS_TENANT: z.string().optional(),
   AUTH_DEV_LOGIN: booleanEnv.optional(),
-  SIGNUP: z.enum(SIGNUP_MODES).default('open'),
-  SIGNUP_DOMAINS: z.string().optional(),
-  DELETE_UNUSED: booleanEnv.optional(),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   OIDC_ISSUER: z.url().optional(),
   OIDC_CLIENT_ID: z.string().optional(),
@@ -581,11 +566,10 @@ export function loadConfig(
   if (parsed.OIDC_ISSUER && !oidc) {
     throw new Error('OIDC_ISSUER needs OIDC_CLIENT_ID and OIDC_CLIENT_SECRET.');
   }
-  if (parsed.OIDC_MANAGED && (!oidc || !parsed.OIDC_ADMIN_GROUP)) {
-    // No setup token there: without the group nobody could ever become admin.
-    throw new Error(
-      'OIDC_MANAGED needs OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and OIDC_ADMIN_GROUP.',
-    );
+  // The provider runs the accounts or there is none: no login of Eigen Office's own any more.
+  if ((oidc || parsed.OIDC_MANAGED) && !(oidc && parsed.OIDC_MANAGED && parsed.OIDC_ADMIN_GROUP)) {
+    // Without the group nobody could ever become admin.
+    throw new Error(MANAGED_NEEDED);
   }
   const managed: ManagedAccountsConfig | null =
     parsed.OIDC_MANAGED && parsed.OIDC_ADMIN_GROUP
@@ -638,27 +622,19 @@ export function loadConfig(
           from: parsed.MAIL_FROM,
         }
       : null;
-  const hasLoginProvider = Boolean(microsoft || oidc || google);
-  // Production without any login starts anyway: on eigen-platform the cell gives the login.
   const desktop = parsed.OFFICE_DESKTOP ?? false;
   if (parsed.NODE_ENV === 'production' && parsed.AUTH_DEV_LOGIN && !desktop) {
     throw new Error('AUTH_DEV_LOGIN cannot be enabled in production.');
   }
   // The desktop app is one person on their own machine: no login, like development.
   const devLogin =
-    (parsed.NODE_ENV !== 'production' || desktop) && (parsed.AUTH_DEV_LOGIN ?? !hasLoginProvider);
+    (parsed.NODE_ENV !== 'production' || desktop) && (parsed.AUTH_DEV_LOGIN ?? !oidc);
+  if (!devLogin && !managed) throw new Error(MANAGED_NEEDED);
   const host = parsed.HOST ?? (desktop ? '127.0.0.1' : null);
   if (desktop && devLogin && host !== '127.0.0.1' && host !== '::1' && host !== 'localhost') {
     throw new Error(
       'OFFICE_DESKTOP without a login listens on this machine only (HOST=127.0.0.1).',
     );
-  }
-  const signupDomains = (parsed.SIGNUP_DOMAINS ?? '')
-    .split(',')
-    .map((domain) => domain.trim().toLowerCase().replace(/^@/, ''))
-    .filter(Boolean);
-  if (parsed.SIGNUP === 'domains' && signupDomains.length === 0) {
-    throw new Error('SIGNUP=domains needs SIGNUP_DOMAINS, e.g. SIGNUP_DOMAINS=firma.de,firma.com');
   }
   return {
     env: parsed.NODE_ENV,
@@ -679,8 +655,6 @@ export function loadConfig(
     devOwner: { name: parsed.DEV_OWNER_NAME, email: parsed.DEV_OWNER_EMAIL },
     auth: {
       devLogin,
-      signup: parsed.SIGNUP,
-      signupDomains,
       oidc,
       google,
       googleMailboxes: parsed.GOOGLE_MAILBOXES ?? false,
@@ -689,9 +663,6 @@ export function loadConfig(
     },
     smtp,
     contactEmail: parsed.CONTACT_EMAIL ?? null,
-    // On the desktop, the decks are the person's own files: nothing goes for being unused.
-    retention: { deleteUnused: parsed.DELETE_UNUSED ?? !desktop },
-    inviteRateLimit: parsed.INVITE_RATE_LIMIT,
     microsoft,
     media: {
       dir: parsed.MEDIA_DIR
@@ -778,10 +749,6 @@ function stripEmpty(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   }
   return set;
 }
-
-/** Whether anyone can sign in at all: Microsoft, Google or OIDC. */
-export const hasLogin = (config: Pick<Config, 'microsoft' | 'auth'>): boolean =>
-  Boolean(config.microsoft || config.auth.google || config.auth.oidc);
 
 const SECRET_FILE = 'secret';
 

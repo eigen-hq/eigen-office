@@ -14,7 +14,7 @@ import {
 } from '../sources/safe-fetch';
 import { orgDomain } from './mail-insights';
 import { DAY_MS } from './retention-rules';
-import { isCompanyMailDomain } from './workspaces/domains';
+import { isCompanyMailDomain } from './mail-domains';
 import { requireRole } from './workspaces/roles';
 
 /**

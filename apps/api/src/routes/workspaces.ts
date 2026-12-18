@@ -2,95 +2,49 @@ import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import {
-  createWorkspaceInputSchema,
-  createWorkspaceInviteInputSchema,
   updateAgentAvatarsInputSchema,
   updateMemberInputSchema,
-  updateWorkspaceDomainInputSchema,
   updateWorkspaceInputSchema,
-  setWorkspaceSsoRequiredInputSchema,
-  updateWorkspaceSsoInputSchema,
   WORKSPACE_LOGO_MAX_BYTES,
   type Author,
-  type JoinResult,
   type Viewer,
 } from '@slider/shared';
 import { requireOwner } from '../auth/access';
 import { runInBackground } from '../background-work';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
-import { users, type UserRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import type { WorkspacePresence } from '../realtime/workspace-presence';
-import { ApiError, badRequest, fileTooLarge } from '../http/errors';
-import { clientAddress, fixedWindow, rateLimit } from '../http/rate-limit';
+import { badRequest, fileTooLarge } from '../http/errors';
 import { readJson } from '../http/validate';
 import { deleteAttachments } from '../services/attachments';
 import { deleteBlobs, mailBlobs } from '../services/blob-deletions';
 import { revokeCloudConnection } from '../services/cloud-connections';
 import { assertCompanyRename, assertCompanyRoleChange } from '../services/managed-accounts';
 import {
-  acceptInviteById,
-  createInvite,
   deleteDeckFiles,
   deleteWorkspace,
-  deleteWorkspaceSso,
-  foundWorkspace,
   getUsageDetails,
   getWorkspace,
-  getWorkspaceSso,
-  joinByDomain,
-  joinByToken,
-  listInvites,
   listMembers,
   listWorkspaces,
   personProfile,
   workspacePeople,
-  previewInvite,
   removeMember,
   removeWorkspaceLogo,
   renameWorkspace,
   requireRole,
-  revokeInvite,
-  saveWorkspaceSso,
-  setWorkspaceSsoRequired,
   setAgentAvatars,
-  setWorkspaceDomain,
   setWorkspaceLogo,
   updateMemberRole,
-  verifyWorkspaceSso,
 } from '../services/workspaces';
 
-/** The signed-in account behind the viewer. */
-async function requireUser(deps: AppDeps, viewer: Viewer): Promise<UserRow> {
-  requireOwner(viewer);
-  const [user] = await deps.db.select().from(users).where(eq(users.id, viewer.author.id));
-  if (!user) throw new Error(`User ${viewer.author.id} vanished`);
-  return user;
-}
-
 /**
- * Invite mails per hour, per account and per client address. Every one goes out from the
- * instance's sender with text the inviter chose (name, workspace), so they are capped; links
- * (no mail) are not counted.
+ * Workspaces and members. An installation has one workspace, the company's: who belongs to it
+ * the platform's login decides (`services/managed-accounts`) – nothing here founds, invites or
+ * joins. Older installations' further workspaces stay readable (and deletable).
  */
-export const INVITE_MAILS_PER_HOUR = 200;
-
-/** Workspaces, members and invitations (BER-129). */
 export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
   const viewer = viewerMiddleware(deps);
-  // A design uploaded or made is read and drawn like an import: same budget.
-  const limited = rateLimit({
-    limit: deps.config.inviteRateLimit,
-    windowMs: 60_000,
-    clock: deps.clock,
-  });
-  const mailLimit = {
-    limit: INVITE_MAILS_PER_HOUR,
-    windowMs: 60 * 60_000,
-    clock: deps.clock,
-  };
-  const mailsPerUser = fixedWindow(mailLimit);
-  const mailsPerClient = fixedWindow(mailLimit);
   const userId = (v: Viewer) => {
     requireOwner(v);
     return v.author.id;
@@ -101,12 +55,6 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
       .get('/workspaces', viewer, async (c) =>
         c.json(await listWorkspaces(deps, userId(c.var.viewer))),
       )
-      .post('/workspaces', viewer, async (c) => {
-        const id = userId(c.var.viewer);
-        const { name } = await readJson(c, createWorkspaceInputSchema);
-        const row = await foundWorkspace(deps, id, name);
-        return c.json(await getWorkspace(deps, id, row.id), 201);
-      })
       .get('/workspaces/:id', viewer, async (c) =>
         c.json(await getWorkspace(deps, userId(c.var.viewer), c.req.param('id'))),
       )
@@ -149,38 +97,6 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
       .delete('/workspaces/:id/logo', viewer, async (c) =>
         c.json(await removeWorkspaceLogo(deps, userId(c.var.viewer), c.req.param('id'))),
       )
-      /** Company workspace (BER-148): open it to the admin's domain, or make it private. */
-      .put('/workspaces/:id/domain', viewer, async (c) => {
-        const user = await requireUser(deps, c.var.viewer);
-        const { enabled } = await readJson(c, updateWorkspaceDomainInputSchema);
-        return c.json(await setWorkspaceDomain(deps, user, c.req.param('id'), enabled));
-      })
-      /** Joins the company workspace of the viewer's own domain, without an invitation. */
-      .post('/workspaces/:id/domain-join', viewer, async (c) => {
-        const user = await requireUser(deps, c.var.viewer);
-        return c.json<JoinResult>(await joinByDomain(deps, user, c.req.param('id')));
-      })
-      /** Company login (BER-162), admins only. */
-      .get('/workspaces/:id/sso', viewer, async (c) =>
-        c.json(await getWorkspaceSso(deps, userId(c.var.viewer), c.req.param('id'))),
-      )
-      .put('/workspaces/:id/sso', viewer, async (c) => {
-        const input = await readJson(c, updateWorkspaceSsoInputSchema);
-        return c.json(await saveWorkspaceSso(deps, userId(c.var.viewer), c.req.param('id'), input));
-      })
-      .put('/workspaces/:id/sso/required', viewer, async (c) => {
-        const { required } = await readJson(c, setWorkspaceSsoRequiredInputSchema);
-        return c.json(
-          await setWorkspaceSsoRequired(deps, userId(c.var.viewer), c.req.param('id'), required),
-        );
-      })
-      .post('/workspaces/:id/sso/verify', viewer, async (c) =>
-        c.json(await verifyWorkspaceSso(deps, userId(c.var.viewer), c.req.param('id'))),
-      )
-      .delete('/workspaces/:id/sso', viewer, async (c) => {
-        await deleteWorkspaceSso(deps, userId(c.var.viewer), c.req.param('id'));
-        return c.body(null, 204);
-      })
       .delete('/workspaces/:id', viewer, async (c) => {
         await deleteWorkspace(deps, userId(c.var.viewer), c.req.param('id'));
         return c.body(null, 204);
@@ -247,47 +163,6 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
           for (const row of removal.deletedConnections) await revokeCloudConnection(deps, row);
         });
         return c.body(null, 204);
-      })
-
-      .get('/workspaces/:id/invites', viewer, async (c) =>
-        c.json(await listInvites(deps, userId(c.var.viewer), c.req.param('id'))),
-      )
-      .post('/workspaces/:id/invites', viewer, async (c) => {
-        const user = await requireUser(deps, c.var.viewer);
-        const input = await readJson(c, createWorkspaceInviteInputSchema);
-        if (input.email) {
-          const byUser = mailsPerUser.hit(user.id);
-          const byClient = mailsPerClient.hit(clientAddress(c));
-          if (!byUser.allowed || !byClient.allowed) {
-            const retryAfterS = Math.max(
-              byUser.allowed ? 0 : byUser.retryAfterS,
-              byClient.allowed ? 0 : byClient.retryAfterS,
-            );
-            c.header('Retry-After', String(retryAfterS));
-            throw new ApiError(
-              429,
-              'rate_limited',
-              `Du hast gerade sehr viele Einladungen verschickt. Bitte versuch es in ${Math.ceil(retryAfterS / 60)} Minuten noch einmal oder lade per Link ein.`,
-            );
-          }
-        }
-        return c.json(await createInvite(deps, user, c.req.param('id'), input), 201);
-      })
-      .delete('/workspace-invites/:inviteId', viewer, async (c) => {
-        await revokeInvite(deps, userId(c.var.viewer), c.req.param('inviteId'));
-        return c.body(null, 204);
-      })
-      .post('/workspace-invites/:inviteId/accept', viewer, async (c) => {
-        const user = await requireUser(deps, c.var.viewer);
-        return c.json<JoinResult>(await acceptInviteById(deps, user, c.req.param('inviteId')));
-      })
-
-      /** Public preview of an invite link; joining needs an account (log in first). */
-      .use('/join/*', limited)
-      .get('/join/:token', async (c) => c.json(await previewInvite(deps, c.req.param('token'))))
-      .post('/join/:token', viewer, async (c) => {
-        const user = await requireUser(deps, c.var.viewer);
-        return c.json<JoinResult>(await joinByToken(deps, user, c.req.param('token')));
       })
   );
 }

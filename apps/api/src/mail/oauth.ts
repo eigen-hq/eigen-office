@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { MAIL_OAUTH_LABELS, type MailOAuthProvider } from '@slider/shared';
 import { validateIdToken, type IdTokenClaims } from '../auth/id-token';
-import type { Pkce } from '../auth/microsoft';
+import type { Pkce } from '../auth/pkce';
 import type { Config } from '../config';
 import { mailAccounts, type MailAccountRow } from '../db/schema';
 import type { AppDeps } from '../deps';

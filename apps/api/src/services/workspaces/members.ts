@@ -30,9 +30,14 @@ import { audienceShrank } from '../call-audience';
 import { cloudContext } from '../cloud/context';
 import { attachmentsOf, unsentPlanFiles } from '../purge-attachments';
 import { departDecks } from './departure';
-import { maskEmail } from './invites';
-import { recordRemoval } from './domains';
 import { atLeast, getRole, lockWorkspaceRow, RANK, requireRole, VIEWER_LAST_RESORT } from './roles';
+
+/** `robert@firma.de` → `r…t@firma.de`: enough to recognise, not enough to harvest. */
+export function maskEmail(email: string): string {
+  const [local = '', domain = ''] = email.split('@');
+  const masked = local.length <= 2 ? `${local[0] ?? ''}…` : `${local[0]}…${local.at(-1)}`;
+  return `${masked}@${domain}`;
+}
 
 // ── Members ─────────────────────────────────────────────────────────────────
 
@@ -486,15 +491,6 @@ export async function removeMember(
         files.push(...(await attachmentsOf(tx, { channelIds: ids })));
         await tx.delete(senderChannels).where(inArray(senderChannels.id, ids));
       }
-    }
-    // Removed by an admin: back only with an invitation, not by domain. Leaving blocks nothing.
-    // Also by their address, which outlasts the account (`workspace_removals`).
-    if (actorId !== targetId) {
-      const [removed] = await tx
-        .select({ id: users.id, email: users.email })
-        .from(users)
-        .where(eq(users.id, targetId));
-      if (removed) await recordRemoval(tx, workspaceId, removed, now);
     }
     // Their uploads go to the longest-standing admin left.
     const { deleted } = await departDecks(tx, { workspaceId, leaverId: targetId });

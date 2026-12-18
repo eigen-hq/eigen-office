@@ -32,7 +32,7 @@ import { ATTACHMENTS_ARE_DATA, attachmentsText } from './mail-attachment-text';
 import { freshPart, ownThread, threadMessages } from './mail';
 import { folderNamed, searchWords, unsubscribeLink } from './mail-context';
 import { DAY_MS } from './retention-rules';
-import { isCompanyMailDomain } from './workspaces/domains';
+import { isCompanyMailDomain } from './mail-domains';
 import { orgDomain } from '@slider/shared';
 
 /*

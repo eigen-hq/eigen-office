@@ -287,43 +287,6 @@ export async function listInstanceUsers(
   return { users: rows.map(toInstanceUser), total: total?.total ?? 0 };
 }
 
-/**
- * Blocks or unblocks an account. Blocked, it signs in nowhere and its sessions end at once (open
- * live views notice within half a minute); data and memberships stay. Not the instance admin.
- */
-export async function setUserBlocked(
-  deps: AdminDeps,
-  adminId: string,
-  userId: string,
-  blocked: boolean,
-): Promise<InstanceUser> {
-  if (userId === adminId) throw badRequest('Dein eigenes Konto kannst du nicht sperren.');
-  const updated = await deps.db.transaction(async (tx) => {
-    const [user] = await tx.select().from(users).where(eq(users.id, userId)).for('update');
-    if (!user) throw notFound('Dieses Konto gibt es nicht (mehr).');
-    if (user.isInstanceAdmin) throw badRequest('Den Instanz-Admin kann man nicht sperren.');
-    if (blocked === (user.blockedAt !== null)) return;
-    await tx
-      .update(users)
-      .set({ blockedAt: blocked ? deps.clock.now() : null })
-      .where(eq(users.id, userId));
-    if (blocked) {
-      await tx.delete(sessions).where(eq(sessions.userId, userId));
-      // Its calendar links end too: unblocked, it makes new ones.
-      await tx.delete(calendarFeeds).where(eq(calendarFeeds.userId, userId));
-    }
-    return true;
-  });
-  if (updated)
-    deps.log.info(`Instance admin ${blocked ? 'blocked' : 'unblocked'} account ${userId}`);
-  const [row] = await deps.db
-    .select({ user: users, workspaceCount })
-    .from(users)
-    .where(eq(users.id, userId));
-  if (!row) throw notFound('Dieses Konto gibt es nicht (mehr).');
-  return toInstanceUser(row);
-}
-
 // ── Workspaces ──────────────────────────────────────────────────────────────
 
 async function toInstanceWorkspaces(
