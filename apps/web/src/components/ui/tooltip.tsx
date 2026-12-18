@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -219,9 +221,8 @@ function Tooltip({
       }}
       className={cn(
         'z-50 inline-flex w-fit max-w-xs origin-(--trigger-anchor-point) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95 data-[placement=bottom]:slide-in-from-top-2 data-[placement=left]:slide-in-from-right-2 data-[placement=right]:slide-in-from-left-2 data-[placement=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm',
-        // Ours: never in the way of a click, also while it fades out; lines (`<span>`s) stack; 12rem
-        // wide unless the caller widens it (`max-w-64`, `max-w-none whitespace-nowrap`).
-        'pointer-events-none max-w-48 flex-col items-start gap-0',
+        // Ours: never in the way of a click, also while it fades out.
+        'pointer-events-none',
         className,
       )}
       {...props}
