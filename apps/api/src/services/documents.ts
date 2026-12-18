@@ -32,7 +32,6 @@ import {
   type CloudNodeRow,
   type CloudVersionRow,
 } from '../db/schema';
-import type { AppDeps } from '../deps';
 import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
 import { blobKeys } from '../storage/blob-storage';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
