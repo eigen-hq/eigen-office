@@ -2,15 +2,12 @@ import { useState, type ReactNode } from 'react';
 import { parseColor, type Color } from 'react-aria-components';
 import { hexToHsv, hsvToHex, type Hsv } from '@/lib/hsv';
 import { ColorArea, ColorField as ColorFieldPrimitive, ColorSlider } from '@/components/ui/color';
-import { NumberField } from '@/components/ui/number-field';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 
 /*
  * The colour mixer of every app: a field to pick from (saturation × brightness), the hue under
- * it, how opaque (where the colour has an opacity), the colour as hex and in percent, a pipette
- * where the browser has one. Slider's editor adds the deck's colours under it (`ColorPalette`),
- * Cloud its swatches above.
+ * it, the colour as hex, a pipette where the browser has one. Cloud puts its swatches above.
  */
 
 const sameColor = (a: string | null | undefined, b: string) => a?.toLowerCase() === b.toLowerCase();
@@ -33,29 +30,6 @@ function HexField({ value, onChange }: { value: string; onChange: (color: string
           if (event.key === 'Enter') event.currentTarget.blur();
         },
       }}
-    />
-  );
-}
-
-/** A fraction (0–1) in percent: an opacity, where a colour sits (`NumberField`). */
-function PercentField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <NumberField
-      label={label}
-      unit="%"
-      value={Math.round(value * 100)}
-      onChange={(percent) => onChange(percent / 100)}
-      min={0}
-      max={100}
-      step={1}
     />
   );
 }
@@ -124,21 +98,14 @@ function useHsv(value: string | null): [Hsv, (hsv: Hsv) => void] {
   return [hsv, (next) => setState({ hsv: next, for: hsvToHex(next) })];
 }
 
-/**
- * The mixer itself. `onChange` gets every step while one drags; `opacity` and `onOpacity`: the
- * colour has an opacity, picked under the hue and typed in percent.
- */
+/** The mixer itself. `onChange` gets every step while one drags. */
 export function ColorMixer({
   value,
   onChange,
-  opacity,
-  onOpacity,
   trailing,
 }: {
   value: string | null;
   onChange: (color: string) => void;
-  opacity?: number;
-  onOpacity?: (opacity: number) => void;
   /** At the end of the hex's row – a check that takes the colour, where a pick closes a panel. */
   trailing?: ReactNode;
 }) {
@@ -148,7 +115,6 @@ export function ColorMixer({
     setHsv(next);
     onChange(hsvToHex(next));
   };
-  const withAlpha = opacity !== undefined && onOpacity !== undefined;
   return (
     <div className="flex flex-col gap-2.5">
       <ColorArea
@@ -183,25 +149,10 @@ export function ColorMixer({
             value={hsbColor(hsv)}
             onChange={(color) => pick({ ...hsv, h: hsvOf(color).h })}
           />
-          {withAlpha && (
-            <ColorSlider
-              aria-label="Deckkraft"
-              channel="alpha"
-              value={(hexToHsv(shown) ? parseColor(shown) : hsbColor(hsv)).withChannelValue(
-                'alpha',
-                opacity,
-              )}
-              onChange={(color) =>
-                onOpacity(Math.round(color.getChannelValue('alpha') * 100) / 100)
-              }
-              className="checkerboard rounded-full"
-            />
-          )}
         </div>
       </div>
       <div className="flex items-center gap-1.5">
         <HexField value={shown} onChange={onChange} />
-        {withAlpha && <PercentField label="Deckkraft (%)" value={opacity} onChange={onOpacity} />}
         {trailing}
       </div>
     </div>
