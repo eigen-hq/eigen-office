@@ -83,7 +83,7 @@ export function Component() {
               : 'Zu dieser Adresse gibt es kein Konto – gespeichert sind nur Einladungen. Du bekommst sie als ZIP.'
           } Der Link gilt bis ${formatDateTime(request.data.expiresAt)} und lädt die Daten höchstens dreimal herunter.`}
         >
-          <a href={dataRequestExportUrl(token)} download className={buttonVariants({ size: 'xl' })}>
+          <a href={dataRequestExportUrl(token)} download className={buttonVariants({ size: 'lg' })}>
             Daten herunterladen
           </a>
         </CenteredCard>
@@ -95,7 +95,7 @@ export function Component() {
           message="Dein Konto wurde länger nicht genutzt und soll deshalb gelöscht werden. Willst du es behalten, bestätige hier – die Frist beginnt dann neu."
         >
           <Button
-            size="xl"
+            size="lg"
             isPending={confirm.isPending}
             onPress={() => confirm.mutate({ token, action: 'keep' })}
           >
@@ -128,7 +128,7 @@ export function Component() {
           )}
           <Button
             variant="destructive"
-            size="xl"
+            size="lg"
             isPending={confirm.isPending}
             isDisabled={!deletionReady}
             onPress={() =>

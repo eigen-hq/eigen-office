@@ -46,7 +46,7 @@ export function ConfirmLinkCard({
       <CenteredCard icon={icon} title={title} message={message}>
         <div className="flex w-full flex-col gap-3">
           <Button
-            size="xl"
+            size="lg"
             isPending={busy}
             onPress={() => void run()}
             className="shadow-glow w-full"

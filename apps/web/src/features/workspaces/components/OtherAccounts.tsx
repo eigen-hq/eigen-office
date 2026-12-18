@@ -31,7 +31,7 @@ export function OtherAccounts({
         <Button
           key={other.user.id}
           variant="outline"
-          size="xl"
+          size="lg"
           isDisabled={accounts.busy}
           onPress={() => accounts.switchTo(other.user.id, to)}
           className="w-full"

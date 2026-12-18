@@ -55,7 +55,7 @@ export function EmailWelcome({ redirectTo }: { redirectTo: string }) {
           {supported && (
             <Button
               variant="outline"
-              size="xl"
+              size="lg"
               isPending={passkey.isPending}
               isDisabled={passkey.isSuccess}
               onPress={() => passkey.mutate()}
@@ -69,7 +69,7 @@ export function EmailWelcome({ redirectTo }: { redirectTo: string }) {
           )}
           <Button
             type="submit"
-            size="xl"
+            size="lg"
             isPending={updateMe.isPending || updateMe.isSuccess}
             className="w-full"
           >

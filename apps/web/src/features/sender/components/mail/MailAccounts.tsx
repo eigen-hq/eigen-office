@@ -248,7 +248,7 @@ function useGoogleMailPending(): boolean {
 function GoogleMailPending() {
   return (
     <TooltipTrigger>
-      <Button size="xl" variant="outline" isDisabled className="gap-2.5 max-sm:flex-1">
+      <Button size="lg" variant="outline" isDisabled className="gap-2.5 max-sm:flex-1">
         <GoogleMark size={16} />
         Mit Google anmelden
       </Button>
@@ -296,7 +296,7 @@ function OAuthButton({
   useOnPageRestore(() => setLeaving(false));
   return (
     <Button
-      size={inline ? 'lg' : 'xl'}
+      size="lg"
       variant={primary ? 'default' : 'outline'}
       data-sign-in={primary || undefined}
       isPending={leaving}

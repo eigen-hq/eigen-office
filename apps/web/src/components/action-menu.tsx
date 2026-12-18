@@ -46,7 +46,7 @@ interface MenuProps {
   actions: readonly MenuAction[];
   className?: string;
   /** Size of the icon trigger: `icon` 32px (default), `icon-sm` 28px, … */
-  triggerSize?: 'icon-xs' | 'icon-sm' | 'icon' | 'icon-lg' | 'icon-xl';
+  triggerSize?: 'icon-xs' | 'icon-sm' | 'icon' | 'icon-lg';
   /** Look of the trigger: **ghost**, or `outline` over images (a card thumbnail). */
   triggerVariant?: ButtonProps['variant'];
   triggerClassName?: string;

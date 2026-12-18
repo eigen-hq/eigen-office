@@ -61,7 +61,7 @@ export function CreateWorkspaceForm({
       </TextField>
       <div className="flex justify-end gap-2">
         {secondaryAction}
-        <Button type="submit" size="xl" isPending={create.isPending}>
+        <Button type="submit" size="lg" isPending={create.isPending}>
           {create.isPending && <Spinner data-icon="inline-start" />}
           Workspace erstellen
         </Button>

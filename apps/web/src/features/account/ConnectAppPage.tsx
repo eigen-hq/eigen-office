@@ -100,7 +100,7 @@ export function Component() {
       >
         <div className="flex w-full flex-col gap-3">
           <Button
-            size="xl"
+            size="lg"
             isPending={busy === 'approve'}
             isDisabled={busy !== null}
             onPress={() => void answer('approve')}

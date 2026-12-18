@@ -124,7 +124,7 @@ export function EmailSignIn({
           </TextField>
           <Button
             type="submit"
-            size="xl"
+            size="lg"
             isPending={checking}
             isDisabled={code.replace(/\s/g, '').length !== 6}
           >
@@ -179,7 +179,7 @@ export function EmailSignIn({
         {field}
         <Button
           type="submit"
-          size="xl"
+          size="lg"
           variant="outline"
           isPending={busy}
           isDisabled={!email.includes('@')}

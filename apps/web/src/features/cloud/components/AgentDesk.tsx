@@ -85,7 +85,7 @@ function DeskFileDialog({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      size="xl"
+      size="lg"
     >
       <DialogHeader className="pr-8">
         <DialogTitle>{file.name}</DialogTitle>

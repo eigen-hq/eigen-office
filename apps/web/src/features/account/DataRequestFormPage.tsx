@@ -63,7 +63,7 @@ export function Component() {
               <Input type="email" autoComplete="email" />
               <FieldError />
             </TextField>
-            <Button type="submit" size="xl" isPending={create.isPending} isDisabled={!email.trim()}>
+            <Button type="submit" size="lg" isPending={create.isPending} isDisabled={!email.trim()}>
               {create.isPending && <Spinner data-icon="inline-start" />}
               Link anfordern
             </Button>

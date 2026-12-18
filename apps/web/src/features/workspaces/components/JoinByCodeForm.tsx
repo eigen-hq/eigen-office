@@ -41,7 +41,7 @@ export function JoinByCodeForm({ onJoin }: { onJoin: (token: string) => void }) 
         </InputGroup>
         <FieldError>{error}</FieldError>
       </TextField>
-      <Button type="submit" size="xl" variant="outline" isDisabled={value.trim() === ''}>
+      <Button type="submit" size="lg" variant="outline" isDisabled={value.trim() === ''}>
         Beitreten
       </Button>
     </form>

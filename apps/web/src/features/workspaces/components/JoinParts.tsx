@@ -159,7 +159,7 @@ function JoinButton({
         </Alert>
       )}
       {!wrongAccount && (
-        <Button size="xl" isPending={join.isPending} onPress={joinNow} className="w-full">
+        <Button size="lg" isPending={join.isPending} onPress={joinNow} className="w-full">
           {join.isPending && <Spinner data-icon="inline-start" />}
           {asks && user ? `Als ${user.email} beitreten` : 'Beitreten'}
         </Button>
@@ -170,7 +170,7 @@ function JoinButton({
       )}
       {wrongAccount && (
         <Button
-          size="xl"
+          size="lg"
           variant="outline"
           isDisabled={accounts.busy}
           onPress={() => accounts.addAccount(here)}

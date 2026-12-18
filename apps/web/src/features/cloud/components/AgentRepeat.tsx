@@ -71,7 +71,7 @@ export function AgentRepeat({
         <Button
           aria-label={label}
           variant="ghost"
-          size={edit ? 'icon-sm' : 'icon-xl'}
+          size={edit ? 'icon-sm' : 'icon-lg'}
           {...triggerProps}
           className={cn('text-muted-foreground', set && !edit && 'text-fg')}
         >

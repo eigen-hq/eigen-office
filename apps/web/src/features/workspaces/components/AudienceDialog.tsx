@@ -104,7 +104,7 @@ function Choice({
   return (
     <Button
       variant="secondary"
-      size="xl"
+      size="lg"
       isDisabled={disabled}
       onPress={onClick}
       className="h-auto items-start justify-start gap-3 px-4 py-3 text-left font-normal whitespace-normal"

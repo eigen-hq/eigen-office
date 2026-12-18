@@ -149,7 +149,7 @@ function CompanyCard({ workspace, onError }: { workspace: DomainWorkspace; onErr
       title={workspace.name}
       subtitle={`@${workspace.domain} | ${memberCountLabel(workspace.memberCount)} an Bord`}
       action={
-        <Button size="xl" isPending={pending} onPress={join} className="shadow-glow min-w-48">
+        <Button size="lg" isPending={pending} onPress={join} className="shadow-glow min-w-48">
           {pending && <Spinner data-icon="inline-start" />}
           Einsteigen
         </Button>

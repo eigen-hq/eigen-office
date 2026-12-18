@@ -112,7 +112,7 @@ export function Component() {
       >
         <div className="flex w-full flex-col gap-3">
           <Button
-            size="xl"
+            size="lg"
             isPending={busy}
             onPress={() => void confirm()}
             className="shadow-glow w-full"

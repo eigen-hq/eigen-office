@@ -49,7 +49,7 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
           {formatFileSize(node.sizeBytes)} | geändert {formatRelativeTime(node.updatedAt)}
         </p>
       </div>
-      <Button size="xl" onPress={() => save(cloudPaths.publicContent(token, node.id, true))}>
+      <Button size="lg" onPress={() => save(cloudPaths.publicContent(token, node.id, true))}>
         <Icon name="download" data-icon="inline-start" />
         Herunterladen
       </Button>

@@ -112,7 +112,7 @@ function ProviderButton({
   useOnPageRestore(() => setLeaving(false));
   return (
     <Button
-      size="xl"
+      size="lg"
       variant={primary ? 'default' : 'outline'}
       isPending={leaving}
       // Next to others it names just the provider; the full label stays for screen readers.
@@ -146,7 +146,7 @@ function PasskeyButton({ returnTo }: { returnTo: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <Button
-        size="xl"
+        size="lg"
         variant="outline"
         isPending={busy}
         onPress={async () => {

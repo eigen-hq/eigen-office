@@ -741,7 +741,7 @@ export function CloudPage({
                 aria-label="Schließen"
                 onPress={() => photoSearch?.close()}
                 variant="ghost"
-                size="icon-xl"
+                size="icon-lg"
                 title="Schließen"
               >
                 <Icon name="close" />

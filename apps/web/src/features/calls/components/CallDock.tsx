@@ -360,7 +360,7 @@ export function CallDock({ call }: { call: CallState }) {
 
       <div className="flex items-center justify-center gap-2 pt-0.5">
         <Button
-          size={expanded ? 'icon-xl' : 'icon-lg'}
+          size="icon-lg"
           variant={snap.local.mic ? 'outline' : 'destructive'}
           aria-label={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
           onPress={() => client.toggleMic()}
@@ -370,7 +370,7 @@ export function CallDock({ call }: { call: CallState }) {
           <Icon name={snap.local.mic ? 'mic' : 'micOff'} />
         </Button>
         <Button
-          size={expanded ? 'icon-xl' : 'icon-lg'}
+          size="icon-lg"
           variant={snap.local.camera ? 'outline' : 'destructive'}
           aria-label={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
           onPress={() => void client.toggleCamera()}
@@ -380,7 +380,7 @@ export function CallDock({ call }: { call: CallState }) {
           <Icon name={snap.local.camera ? 'videocam' : 'videocamOff'} />
         </Button>
         <Button
-          size={expanded ? 'icon-xl' : 'icon-lg'}
+          size="icon-lg"
           variant={snap.local.screen ? 'default' : 'outline'}
           aria-label={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
           onPress={() => void client.toggleScreen()}
@@ -389,7 +389,7 @@ export function CallDock({ call }: { call: CallState }) {
         >
           <Icon name={snap.local.screen ? 'stopScreenShare' : 'screenShare'} />
         </Button>
-        <AddToCall call={call} me={snap.me} size={expanded ? 'icon-xl' : 'icon-lg'} />
+        <AddToCall call={call} me={snap.me} />
         <Button
           variant="destructive"
           size="lg"
@@ -409,15 +409,7 @@ export function CallDock({ call }: { call: CallState }) {
  * private agents and the area's ones one may write to (`bringsIntoCall`), newest first – while no
  * agent is in the call – and below them the workspace's other members, who are rung into it.
  */
-function AddToCall({
-  call,
-  me,
-  size,
-}: {
-  call: CallState;
-  me: string | null;
-  size: 'icon-xl' | 'icon-lg';
-}) {
+function AddToCall({ call, me }: { call: CallState; me: string | null }) {
   const { client } = useCalls();
   const queryClient = useQueryClient();
   const agents = useCloudAgents(call.workspaceId);
@@ -481,7 +473,7 @@ function AddToCall({
       label={call.agent ? 'Person dazuholen' : 'Hinzufügen'}
       triggerIcon="personAdd"
       triggerVariant="outline"
-      triggerSize={size}
+      triggerSize="icon-lg"
       triggerClassName="rounded-full"
       pickFirst={!call.agent}
       actions={actions}
