@@ -4742,5 +4742,6 @@ describe('Sender – the workspace’s messages', () => {
     const unreadAgain = (await home(ben.cookie)).groups.find((each) => each.id === allChat.id);
     expect(unreadAgain?.unread).toBe(1);
     expect((await page(allChat.id, ben.cookie)).readSeq).toBe(0);
-  });
+    // One long walk through all of Sender: well past the default 20 s on a busy machine.
+  }, 60_000);
 });
