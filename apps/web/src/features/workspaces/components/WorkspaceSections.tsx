@@ -51,7 +51,6 @@ export function GeneralSection({
         <LogoRow workspace={workspace} editable={editable} onNotify={onNotify} />
         <form
           noValidate
-          className="flex flex-col gap-2 sm:flex-row sm:items-start"
           onSubmit={(event) => {
             event.preventDefault();
             if (!changed) return;
@@ -63,24 +62,20 @@ export function GeneralSection({
             isReadOnly={!editable}
             onChange={setName}
             isInvalid={!parsed.success}
-            className="min-w-0 flex-1"
           >
             <Label>Name</Label>
-            <Input maxLength={80} />
+            {/* The field and its button in one row (shadcn's input with a button). */}
+            <div className="flex items-center gap-2">
+              <Input maxLength={80} />
+              {editable && (
+                <Button type="submit" isDisabled={!changed} isPending={rename.isPending}>
+                  {rename.isPending && <Spinner data-icon="inline-start" />}
+                  Speichern
+                </Button>
+              )}
+            </div>
             <FieldError>{parsed.success ? null : 'Der Name darf nicht leer sein.'}</FieldError>
           </TextField>
-          {editable && (
-            <Button
-              type="submit"
-              size="lg"
-              isDisabled={!changed}
-              isPending={rename.isPending}
-              className="sm:mt-[22px]"
-            >
-              {rename.isPending && <Spinner data-icon="inline-start" />}
-              Speichern
-            </Button>
-          )}
         </form>
         <p className="flex items-center gap-2 text-xs text-fg-subtle">
           <Badge variant="secondary">{ROLE_LABELS[workspace.role]}</Badge>

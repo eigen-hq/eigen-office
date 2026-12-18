@@ -14,14 +14,17 @@ import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { atLeast } from '../lib/roles';
 import { Button } from '@/components/ui/button';
-import { DropdownMenuInline, DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import {
+  DropdownMenuInline,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import { FieldError } from '@/components/ui/field';
 import { showToast } from '@/components/ui/sonner';
 import { PopoverScope } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
-import { Separator } from '@/components/ui/separator';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { InlineButton } from '@/components/ui/link';
 
@@ -100,12 +103,7 @@ export function AccountMenu({
 
   return (
     <div ref={wrapperRef} className="flex">
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={`Konto: ${user.name}`}
-        {...triggerProps}
-      >
+      <Button variant="ghost" size="icon" aria-label={`Konto: ${user.name}`} {...triggerProps}>
         <UserAvatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />
       </Button>
       {/* On <body>: the header's glass would hold a `fixed` panel inside it. */}
@@ -161,7 +159,7 @@ export function AccountMenu({
                   />
                 )}
                 {/* A line only between groups – none under the header with nothing above it. */}
-                {notifyHint && <Separator className="-mx-1 my-1" />}
+                {notifyHint && <DropdownMenuSeparator />}
                 {/* Where to go from here: a menu in place (↑ ↓ move, ↵ goes). */}
                 <DropdownMenuInline
                   aria-label="Konto"
@@ -200,7 +198,7 @@ export function AccountMenu({
                   </div>
                   {desktop && (
                     <>
-                      <Separator className="-mx-1 my-1" />
+                      <DropdownMenuSeparator />
                       {cloudAccount ? (
                         <>
                           {syncTrouble(cloud.data?.sync ?? null) && (
@@ -245,7 +243,7 @@ export function AccountMenu({
                   )}
                   {!desktop && (
                     <>
-                      <Separator className="-mx-1 my-1" />
+                      <DropdownMenuSeparator />
                       <DropdownMenuInline aria-label="Abmelden" onAction={() => signOutAll(close)}>
                         <DropdownMenuItem id="out" textValue="Abmelden">
                           {signingOut ? <Spinner /> : <Icon name="logout" />}
@@ -300,7 +298,7 @@ function AccountHint({
   onDismiss: () => void;
 }) {
   return (
-    <Alert data-account-hint title={about} className="mb-1">
+    <Alert data-account-hint title={about}>
       {mark}
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>

@@ -78,14 +78,14 @@ export function ViewSearch({
       }}
       className={cn(
         'block w-full max-w-full motion-morph',
-        open ? 'sm:w-[var(--view-search-width,22rem)]' : 'shrink-0 sm:w-9',
+        open ? 'sm:w-[var(--view-search-width,22rem)]' : 'shrink-0 sm:w-8',
         className,
       )}
     >
       <InputGroup
         // Folded, the input lies over the whole field: a click anywhere on it opens it.
-        // shadcn's 32px, as the toolbar's choices beside it (a row of the side bar's).
-        className={cn('relative overflow-hidden', !open && 'sm:cursor-pointer sm:px-2')}
+        // shadcn's 32px square, as the toolbar's choices beside it (a row of the side bar's).
+        className={cn('relative overflow-hidden', !open && 'sm:cursor-pointer')}
       >
         <InputGroupAddon>
           <Icon name="search" size={16} />

@@ -56,7 +56,7 @@ export function AgentAvatarsSection({
           value={picked}
           onChange={(style) => pick(style as typeof picked)}
           isReadOnly={!editable}
-          className="grid gap-2 sm:grid-cols-2"
+          className="sm:grid-cols-2"
         >
           {AGENT_AVATAR_STYLES.map((style) => (
             <RadioGroupCard key={style} value={style}>

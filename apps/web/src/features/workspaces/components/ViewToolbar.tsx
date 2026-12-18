@@ -39,7 +39,7 @@ const GAP = 8;
 const SEARCH = 352;
 const SEARCH_MIN = 200;
 /** Folded to its magnifier (`ViewSearch`). */
-const SEARCH_FOLDED = 36;
+const SEARCH_FOLDED = 32;
 
 interface Fit {
   labels: Labels;

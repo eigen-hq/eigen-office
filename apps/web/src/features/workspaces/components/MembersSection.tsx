@@ -135,7 +135,7 @@ function MemberRow({
           <Select
             aria-label={`Rolle von ${member.name}`}
             // Phones: as wide as the longest role, so the name keeps the room.
-            className="shrink-0 sm:w-[120px]"
+            className="shrink-0 sm:w-32"
             isDisabled={updateRole.isPending}
             value={member.role}
             onChange={(key) => pickRole(key as WorkspaceRole)}
@@ -154,7 +154,7 @@ function MemberRow({
             </SelectContent>
           </Select>
         ) : (
-          <span className="flex shrink-0 justify-end sm:w-[120px]">
+          <span className="flex shrink-0 justify-end sm:w-32">
             <Badge variant="secondary">{ROLE_LABELS[member.role]}</Badge>
           </span>
         )}
