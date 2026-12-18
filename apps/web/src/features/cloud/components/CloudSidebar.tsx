@@ -71,6 +71,7 @@ import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';
 import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from '../lib/areas';
 import { useBarSearch } from '../hooks/useBarSearch';
 import { useClosedAreas } from '../hooks/useClosedAreas';
+import { useCloudNewActions } from '../hooks/useNewActions';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { AreaColorPicker, freeAreaColor } from './AreaColorPicker';
 import { areaColor, AreaAvatar } from './AreaDot';
@@ -83,7 +84,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
-import { ActionContextMenu, type MenuAction } from '@/components/action-menu';
+import { ActionContextMenu, ActionMenuPopover, type MenuAction } from '@/components/action-menu';
+import { useMenuButton } from '@/hooks/use-menu-button';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
@@ -812,6 +814,42 @@ function ChatRow({
 }
 
 /**
+ * „Neu“: what can be made or brought here – into the open folder or area. A plus beside the
+ * search (the user, 2026-12-18), shadcn's ghost button as the bar's others; in ⌘K too.
+ */
+function NewButton() {
+  const ui = useCloud();
+  const actions = useCloudNewActions();
+  const { open, close, triggerRef, triggerProps, menuId, focusFirst } = useMenuButton();
+  // Where the first group lands, over it – before the line to what is made.
+  const placeEnds = actions.findIndex((action) => action.divider);
+  const shown =
+    placeEnds > 0
+      ? actions.map((action, index) =>
+          index === 0 ? { ...action, heading: `Nach „${ui.place.name}“` } : action,
+        )
+      : actions;
+  return (
+    <>
+      <Button variant="ghost" size="icon" aria-label="Neu" title="Neu" {...triggerProps}>
+        <Icon name="add" />
+      </Button>
+      <ActionMenuPopover
+        id={menuId}
+        label="Neu"
+        actions={shown}
+        open={open}
+        onClose={close}
+        triggerRef={triggerRef}
+        focusFirst={focusFirst}
+        placement="bottom end"
+        className="w-57"
+      />
+    </>
+  );
+}
+
+/**
  * Cloud's side bar: the lists across folders, the areas with their
  * colours, and at its foot how full the workspace is.
  */
@@ -975,7 +1013,12 @@ export function CloudSidebar({
         {search && (
           <>
             <SideBarHead />
-            <SideBarSearchRow search={search} onFold={onFold} />
+            <SideBarSearchRow
+              search={search}
+              onFold={onFold}
+              // Who only looks (by their role in the workspace) makes nothing: no „Neu“.
+              after={home?.ownFiles !== false ? <NewButton /> : undefined}
+            />
           </>
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row

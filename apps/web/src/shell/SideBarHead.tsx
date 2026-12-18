@@ -73,16 +73,20 @@ export function SideBarHead() {
 export function SideBarSearchRow({
   search,
   onFold,
+  after,
 }: {
   search: ReactNode;
   onFold?: ((folded: boolean) => void) | undefined;
+  /** Beside the search at the row's end, open only: Cloud's „Neu“. */
+  after?: ReactNode;
 }) {
   const folded = useSideBarFolded();
-  // A row of the bar's 36px: „Aktuell“ under it at 80, as the page's toolbar.
+  // A row of the bar's 36px: the first place under it at 80, as the page's toolbar.
   return (
     <div className="flex h-8 shrink-0 items-center gap-1">
       {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
       {!folded && <div className="flex min-w-0 flex-1">{search}</div>}
+      {!folded && after}
     </div>
   );
 }

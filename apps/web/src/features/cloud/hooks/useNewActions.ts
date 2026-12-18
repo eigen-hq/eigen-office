@@ -51,7 +51,7 @@ export function useCloudNewActions(): MenuAction[] {
       ? [
           {
             label: 'Neuer Agent',
-            icon: 'autoAwesome',
+            icon: 'agent',
             onSelect: () =>
               void navigate(
                 area && !isWorkspaceOwn(area)
