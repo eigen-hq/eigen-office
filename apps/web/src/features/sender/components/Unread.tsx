@@ -1,4 +1,4 @@
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { accentColor, onAccentClass } from '@/lib/accent';
 import { useOwnColor } from '@/lib/api';
 

@@ -1,6 +1,7 @@
 import { COMMENT_REACTIONS, type CommentReactionKind } from '@slider/shared';
 import { useState, type CSSProperties, type MouseEvent } from 'react';
-import { Button, cn } from '@/ui';
+import { Button } from '@/ui';
+import { cn } from '@/lib/utils';
 import type { ReactionState } from './reaction-state';
 import { REACTION_COLORS, REACTION_LABELS } from './reaction-labels';
 import { ReactionGlyph } from './ReactionGlyph';

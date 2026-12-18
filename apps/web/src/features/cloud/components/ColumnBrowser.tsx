@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { readString, writeString } from '@/lib/storage';
 import { BarHandle } from '@/shell/BarHandle';
 import type { CloudNode } from '@slider/shared';
-import { cn, GridList, GridListItem, highlightedRowClass, Icon, selectedRowClass } from '@/ui';
+import { cn } from '@/lib/utils';
+import { GridList, GridListItem } from '@/ui';
+import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { Icon } from '@/components/icon';
 import type { CloudTarget } from '../hooks/useCloud';
 import {
   Marks,

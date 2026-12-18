@@ -15,8 +15,8 @@ import {
   ComboboxLabel,
   ComboboxList,
   ComboboxSeparator,
-} from './shadcn/combobox';
-import { cn } from './shadcn/utils';
+} from '@/components/ui/combobox';
+import { cn } from '@/lib/utils';
 
 /*
  * Pick lists – people pickers, address suggestions: shadcn's combobox list and items (React Aria's

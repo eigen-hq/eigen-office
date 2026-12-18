@@ -1,4 +1,4 @@
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import type { LiveKind } from '@slider/shared/page';
 import { usePageHost } from './PageHost';
 import { useBlockPick } from './useBlockPick';

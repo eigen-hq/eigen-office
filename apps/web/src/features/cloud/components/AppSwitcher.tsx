@@ -4,7 +4,10 @@ import { HeaderPopover } from '@/features/workspaces';
 import { BRAND_NAME } from '@slider/shared';
 import { APP_NAMES, desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
 import { routes } from '@/lib/routes';
-import { Badge, Button, cn, Icon, Logo, LogoMark, MenuHeading, MenuItem } from '@/ui';
+import { Badge, Button, MenuHeading, MenuItem } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { Logo, LogoMark } from '@/components/logo';
 import { AppMark } from './AppMark';
 
 /**

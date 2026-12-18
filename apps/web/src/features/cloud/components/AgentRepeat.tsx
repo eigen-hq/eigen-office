@@ -5,7 +5,6 @@ import { formatDateTime } from '@/lib/format';
 import {
   AutosizeTextarea,
   Button,
-  cn,
   IconButton,
   PopoverPanel,
   SegmentedControl,
@@ -14,6 +13,7 @@ import {
   Tooltip,
   usePopover,
 } from '@/ui';
+import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { repeatWords, WEEKDAYS } from '../lib/kinds';
 

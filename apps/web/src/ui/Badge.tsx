@@ -1,12 +1,12 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import { Badge as ShadcnBadge } from './shadcn/badge';
-import { cn } from './shadcn/utils';
+import { Badge as ShadcnBadge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 export type BadgeTone =
   'success' | 'warning' | 'info' | 'danger' | 'powerpoint' | 'neutral' | 'overlay';
 
 /**
- * shadcn's badge (`ui/shadcn/badge.tsx`): `neutral` its `secondary`, `danger` its `destructive`;
+ * shadcn's badge (`components/ui/badge.tsx`): `neutral` its `secondary`, `danger` its `destructive`;
  * the other tones tint as `destructive` does (10 % fill, coloured text).
  */
 const TONES: Record<BadgeTone, { variant: 'secondary' | 'destructive'; className?: string }> = {

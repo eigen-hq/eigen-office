@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { LinkCard, LinkChip } from '@/lib/links';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { useBlockPick } from './useBlockPick';
 
 /** A plain click – not one that asks for a new tab or a copy of the link. */

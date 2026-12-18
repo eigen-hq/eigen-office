@@ -4,7 +4,11 @@ import { SentAttachments, useAttachments, FileDropHint, useFileDrop } from '@/fe
 import { Composer } from '@/features/sender';
 import { useMe } from '@/lib/api';
 import { CurrentCallBoxes, OwnAgentCallButton } from '@/features/calls';
-import { AI_ICON, Avatar, Button, cn, Icon, IconButton, LogoMark, useFocusLoop } from '@/ui';
+import { AI_ICON, Avatar, Button, IconButton } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { LogoMark } from '@/components/logo';
+import { useFocusLoop } from '@/hooks/use-focus-loop';
 import { SidePanel, SidePanelHeader } from '@/ui';
 import { useRestoreFocus } from './useRestoreFocus';
 import { RichText } from './rich-text';

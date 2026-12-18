@@ -3,7 +3,9 @@ import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { cn, IconButton, TextField, Toolbar, ToolbarDivider, type IconName } from '@/ui';
+import { cn } from '@/lib/utils';
+import { IconButton, TextField, Toolbar, ToolbarDivider } from '@/ui';
+import type { IconName } from '@/components/icon';
 
 /** How far above the selected words the bar floats. */
 const GAP = 10;

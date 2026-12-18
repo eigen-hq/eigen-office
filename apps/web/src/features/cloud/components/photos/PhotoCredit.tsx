@@ -1,5 +1,5 @@
 import { PROVIDER_LABELS, STOCK_HOMES, stockLink, type ImageCredit } from '@slider/shared';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 
 const linkClasses = 'underline decoration-fg-subtle/50 underline-offset-2 hover:text-fg';
 

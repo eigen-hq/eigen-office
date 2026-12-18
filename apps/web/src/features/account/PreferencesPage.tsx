@@ -3,7 +3,8 @@ import { useAccount } from '@/features/auth';
 import { canPlaceApps, FilesPreferences } from '@/features/cloud';
 import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
-import { Button, Icon, Section, useToast, type IconName } from '@/ui';
+import { Button, Section, useToast } from '@/ui';
+import { Icon, type IconName } from '@/components/icon';
 import { ThemeChoice } from './components/AppearanceChoices';
 import { CallVoiceSection } from './components/CallVoiceSection';
 import {

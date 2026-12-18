@@ -1,5 +1,6 @@
 import { createContext, use, type ReactNode } from 'react';
-import { cn, IconButton } from '@/ui';
+import { cn } from '@/lib/utils';
+import { IconButton } from '@/ui';
 
 /*
  * What Cloud's side bar is made of, so it looks and folds alike everywhere: the rows, the marks in

@@ -1,6 +1,7 @@
 import type { CloudEvent } from '@slider/shared';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
-import { Avatar, cn, TextLink } from '@/ui';
+import { Avatar, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
 

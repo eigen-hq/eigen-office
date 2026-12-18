@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
-import { Button, cn, PopoverPanel, usePopover } from '@/ui';
+import { Button, PopoverPanel, usePopover } from '@/ui';
+import { cn } from '@/lib/utils';
 
 /** Undoes the button's own size and centring: the trigger's content sets them. */
 const TRIGGER_RESET =

@@ -3,9 +3,9 @@ import { Link, useHref, type LinkProps } from 'react-router';
 import { BUBBLE_PRESS, renderNative } from './aria-native';
 import { ButtonContent } from './Button';
 import { buttonLook, type ButtonStyle } from './button-classes';
-import type { IconName, IconSize } from './Icon';
-import { LinkButton } from './shadcn/button';
-import { cn } from './shadcn/utils';
+import type { IconName, IconSize } from '@/components/icon';
+import { LinkButton } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export interface ButtonLinkProps extends LinkProps, ButtonStyle {
   icon?: IconName;

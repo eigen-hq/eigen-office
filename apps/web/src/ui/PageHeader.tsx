@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { To } from 'react-router';
-import { cn } from './cn';
+import { cn } from '@/lib/utils';
 import { BackLink } from './TextLink';
 
 export interface PageHeaderProps {

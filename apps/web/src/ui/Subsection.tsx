@@ -1,8 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
-import { CardAction, CardDescription, CardHeader, CardTitle } from './shadcn/card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './shadcn/collapsible';
-import { cn } from './shadcn/utils';
-import { Icon } from './Icon';
+import { CardAction, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 
 export interface SubsectionProps {
   title: string;
@@ -19,7 +19,7 @@ export interface SubsectionProps {
 }
 
 /**
- * A group inside a `Section` card: the card's header parts (`ui/shadcn/card.tsx`) one step down
+ * A group inside a `Section` card: the card's header parts (`components/ui/card.tsx`) one step down
  * (h3), optional explanation, content. Stack them in a `divide-y` column so hidden groups leave no
  * stray rule.
  */

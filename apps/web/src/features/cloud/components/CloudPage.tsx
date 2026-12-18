@@ -27,16 +27,16 @@ import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
 import type { HeadKey } from '@slider/shared/page';
+import { cn } from '@/lib/utils';
 import {
-  cn,
   ContextMenu,
-  Icon,
   IconButton,
   Menu,
   SelectionBar,
   useGridSelection,
   type MenuAction,
 } from '@/ui';
+import { Icon } from '@/components/icon';
 import { CoverPhotoHeadContext } from '../hooks/useCoverPhotoHead';
 import { useHeadCover } from '../hooks/usePageCover';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';

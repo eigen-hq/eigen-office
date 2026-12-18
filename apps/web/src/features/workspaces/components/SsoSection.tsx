@@ -16,9 +16,9 @@ import {
   TextField,
   TextLink,
   Toggle,
-  useCopyToClipboard,
   type ShowToast,
 } from '@/ui';
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 
 /**
  * Company login (BER-162): admins connect their own OpenID Connect provider for the addresses at

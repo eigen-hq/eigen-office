@@ -9,7 +9,9 @@ import {
 } from '@slider/shared';
 import { useDeleteCloudVersion, useLabelCloudVersion, useRestoreCloudVersion } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
-import { Avatar, Badge, cn, ConfirmDialog, Icon, Menu, TextLink, type MenuAction } from '@/ui';
+import { Avatar, Badge, ConfirmDialog, Menu, TextLink, type MenuAction } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { NameDialog } from './NameDialog';
 
 /**

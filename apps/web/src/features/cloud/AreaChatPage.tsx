@@ -7,7 +7,8 @@ import {
   useChatView,
   useSenderOrNull,
 } from '@/features/sender';
-import { cn, SegmentedControl } from '@/ui';
+import { cn } from '@/lib/utils';
+import { SegmentedControl } from '@/ui';
 import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
 import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';

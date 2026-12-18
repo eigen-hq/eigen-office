@@ -1,6 +1,6 @@
 import type { CommentReactionKind } from '@slider/shared';
 import { useId, type CSSProperties } from 'react';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { REACTION_COLORS } from './reaction-labels';
 
 /** The thumb, pointing up; the cuff on the left. Rotated, it is the thumb down. */

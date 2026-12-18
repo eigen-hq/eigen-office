@@ -88,7 +88,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/web/src/ui/**/*.{ts,tsx}', 'apps/web/src/lib/**/*.{ts,tsx}'],
+    files: [
+      'apps/web/src/ui/**/*.{ts,tsx}',
+      'apps/web/src/components/**/*.{ts,tsx}',
+      'apps/web/src/hooks/**/*.{ts,tsx}',
+      'apps/web/src/lib/**/*.{ts,tsx}',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -98,7 +103,7 @@ export default tseslint.config(
             {
               group: ['@/features', '@/features/**', '@/shell', '@/shell/**'],
               message:
-                'ui/ and lib/ are app-wide building blocks and never import features or the shell.',
+                'ui/, components/, hooks/ and lib/ are app-wide building blocks and never import features or the shell.',
             },
           ],
         },

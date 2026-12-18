@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cloudFileType } from '@slider/shared';
-import { Icon, TextLink, type IconName } from '@/ui';
+import { Icon, type IconName } from '@/components/icon';
+import { TextLink } from '@/ui';
 import { NAMED, namedHref, type Named, type NamedKind } from '../lib/named';
 import { FileIcon } from './FileIcon';
 

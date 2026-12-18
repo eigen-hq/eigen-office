@@ -7,11 +7,11 @@ import { describe, expect, it } from 'vitest';
  * `motion-*` utilities in `index.css`. A new effect goes there first, then into code.
  */
 
-/** Every source of Cloud and Sender and what they stand on (shell, ui, lib). */
+/** Every source of Cloud and Sender and what they stand on (shell, ui, components, hooks, lib). */
 const SOURCES = import.meta.glob<string>(
   [
     '../features/{cloud,sender,calls,attachments,commands,pages,workspaces,account}/**/*.{ts,tsx}',
-    '../{shell,ui,lib}/**/*.{ts,tsx}',
+    '../{shell,ui,components,hooks,lib}/**/*.{ts,tsx}',
     '!**/*.test.ts',
   ],
   { query: '?raw', import: 'default', eager: true },
@@ -38,7 +38,7 @@ const OWN_MOTION: Record<string, string> = {
   // The motion tokens' script side (`motionMs`).
   'lib/motion.ts': 'tokens',
   // Follows the pointer (outside the rule, design-system.md §7).
-  'ui/hooks/useDragSort.ts': 'pointer',
+  'hooks/use-drag-sort.ts': 'pointer',
   // Its view transition ended on a click (a `transition` object, no motion of its own).
   'features/workspaces/components/viewSwitch.ts': 'view transition',
   // Came over from Slider's viewer with the chat, the recorder, the photos and the reactions
@@ -59,8 +59,8 @@ const OWN_MOTION: Record<string, string> = {
   'ui/Popover.tsx': 'shadcn',
   'ui/MenuItem.tsx': 'shadcn',
 };
-/** shadcn's parts (`ui/shadcn/`), copied as they ship. */
-const OWN_MOTION_DIR = 'ui/shadcn/';
+/** shadcn's parts (`components/ui/`), copied as they ship. */
+const OWN_MOTION_DIR = 'components/ui/';
 
 /** Hover: the catalog's forms only. */
 const HOVER = /(?<![\w-])((?:[\w-]+:)*(?:group-)?hover(?:\/[\w-]+)?:[^\s'"`]+)/g;

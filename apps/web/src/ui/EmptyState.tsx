@@ -6,8 +6,8 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from './shadcn/empty';
-import { cn } from './shadcn/utils';
+} from '@/components/ui/empty';
+import { cn } from '@/lib/utils';
 
 export interface EmptyStateProps {
   title: ReactNode;
@@ -27,7 +27,7 @@ export interface EmptyStateProps {
 
 /**
  * Placeholder for "nothing here yet" or a full-page message – shadcn's empty
- * (`ui/shadcn/empty.tsx`): illustration, title, text, action.
+ * (`components/ui/empty.tsx`): illustration, title, text, action.
  */
 export function EmptyState({
   title,

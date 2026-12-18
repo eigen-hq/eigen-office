@@ -10,7 +10,7 @@ import {
 } from '@slider/shared';
 import { useMailAccounts, useMailFolder } from '@/lib/api';
 import { createStoredStore } from '@/lib/storage';
-import { useMediaQuery } from '@/ui';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { INBOX, mailViewOf, mailViewSearch, NEW_MAIL } from '../lib/mail';
 import { useSender } from './useSender';
 

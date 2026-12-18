@@ -21,17 +21,10 @@ import {
 } from '@/features/sender';
 import { isModKey } from '@/lib/keyboard';
 import { useSearchKey } from '@/shell/SearchOpener';
-import {
-  Avatar,
-  Button,
-  ButtonLink,
-  cn,
-  Icon,
-  SELECT_ID,
-  Select,
-  TextField,
-  useDebounced,
-} from '@/ui';
+import { Avatar, Button, ButtonLink, SELECT_ID, Select, TextField } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { useDebounced } from '@/hooks/use-debounced';
 import { AgentAvatar } from './components/AgentAvatar';
 import { AreaMark } from './components/AreaMark';
 import { CloudPage } from './components/CloudPage';

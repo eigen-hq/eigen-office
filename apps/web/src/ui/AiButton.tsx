@@ -1,7 +1,7 @@
 import { aiInSentence, aiNameOf } from '@slider/shared';
 import { useId } from 'react';
 import { AI_ICON } from './ai-icon';
-import { cn } from './cn';
+import { cn } from '@/lib/utils';
 import { IconButton, type IconButtonProps } from './IconButton';
 
 export interface AiButtonProps extends Omit<IconButtonProps, 'icon' | 'label'> {

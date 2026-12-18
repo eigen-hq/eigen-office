@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Button, cn } from '@/ui';
+import { Button } from '@/ui';
+import { cn } from '@/lib/utils';
 import { scrollerOf, usePageChanges } from '../lib/page-watch';
 
 /*

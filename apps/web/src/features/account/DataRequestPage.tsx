@@ -10,7 +10,8 @@ import {
 import { ApiError } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Button, buttonClasses, ErrorText, Icon, TextLink, LoadingState } from '@/ui';
+import { Button, buttonClasses, ErrorText, TextLink, LoadingState } from '@/ui';
+import { Icon } from '@/components/icon';
 import { SuccessorPicker } from './components/SuccessorPicker';
 import { successorsComplete } from './successors';
 import { DELETION_RULES } from './deletion-rules';

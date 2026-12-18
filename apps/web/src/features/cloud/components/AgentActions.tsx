@@ -8,7 +8,8 @@ import {
 } from '@slider/shared';
 import { useDeleteCloudAgent, useDeleteCloudAgents, useRenameCloudAgent } from '@/lib/api';
 import { withCount } from '@/lib/format';
-import { cn, ConfirmDialog, ContextMenu, Menu, TextField, type MenuAction } from '@/ui';
+import { cn } from '@/lib/utils';
+import { ConfirmDialog, ContextMenu, Menu, TextField, type MenuAction } from '@/ui';
 import { useCloud } from '../hooks/useCloud';
 import { useAgentShare } from './AgentShare';
 import type { CloudPicks } from './CloudPage';

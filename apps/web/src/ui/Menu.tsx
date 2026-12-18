@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import type { Placement } from 'react-aria-components';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 import { Button, type ButtonSize } from './Button';
-import { Icon, type IconName } from './Icon';
+import { Icon, type IconName } from '@/components/icon';
 import { IconButton, type IconButtonSize, type IconButtonVariant } from './IconButton';
 import {
   ContextMenu as ContextMenuContent,
@@ -18,15 +18,15 @@ import {
   ContextMenuItem,
   ContextMenuLabel,
   ContextMenuSeparator,
-} from './shadcn/context-menu';
+} from '@/components/ui/context-menu';
 import {
   DropdownMenu,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from './shadcn/dropdown-menu';
-import { cn } from './shadcn/utils';
+} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 import { useMenuButton } from './hooks/useMenuButton';
 
 export interface MenuAction {

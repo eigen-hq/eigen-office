@@ -10,14 +10,14 @@ import {
   Avatar,
   Badge,
   Button,
-  cn,
-  Icon,
   Menu,
   PopoverPanel,
   SegmentedControl,
   usePopover,
   type MenuAction,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { AREA_COLORS, AreaColorPicker, freeAreaColor } from './components/AreaColorPicker';
 import { AreaDot } from './components/AreaDot';
 import { AreaMark } from './components/AreaMark';

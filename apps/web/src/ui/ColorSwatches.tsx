@@ -2,10 +2,10 @@ import type { AccentColor } from '@slider/shared';
 import { BRAND_COLORS } from '@slider/shared';
 import { parseColor } from 'react-aria-components';
 import { accentColor, ACCENT_COLOR_NAMES, onAccentClass } from '@/lib/accent';
-import { usePickAgain } from './hooks/usePickAgain';
-import { cn } from './shadcn/utils';
-import { ColorSwatch, ColorSwatchPicker, ColorSwatchPickerItem } from './shadcn/color';
-import { Icon } from './Icon';
+import { usePickAgain } from '@/hooks/use-pick-again';
+import { cn } from '@/lib/utils';
+import { ColorSwatch, ColorSwatchPicker, ColorSwatchPickerItem } from '@/components/ui/color';
+import { Icon } from '@/components/icon';
 
 /** The surface right behind the swatches – the gap of the selection ring is painted in it. */
 export type SwatchRingOffset = 'canvas' | 'glass-solid' | 'placeholder' | 'well-dark' | 'scrim';

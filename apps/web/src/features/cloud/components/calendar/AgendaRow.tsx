@@ -1,5 +1,6 @@
 import { isOpenTodo } from '@slider/shared';
-import { cn, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { TextLink } from '@/ui';
 import { StatusMark } from '../todos/TodoMarks';
 import { clock, iso } from './days';
 import { entryDays, type Entry } from './entries';

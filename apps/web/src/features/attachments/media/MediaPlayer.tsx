@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { cn, IconButton } from '@/ui';
+import { cn } from '@/lib/utils';
+import { IconButton } from '@/ui';
 import { formatDuration } from '@/lib/format';
 import { Waveform } from './Waveform';
 

@@ -34,20 +34,20 @@ import {
   Button,
   ConfirmDialog,
   ErrorText,
-  GoogleMark,
-  Icon,
   IconTile,
   ListRow,
   Menu,
-  MicrosoftMark,
   Notice,
-  PasskeyMark,
   RowList,
   Spinner,
   Subsection,
   TextField,
   type ShowToast,
 } from '@/ui';
+import { GoogleMark } from '@/components/brand/google-mark';
+import { Icon } from '@/components/icon';
+import { MicrosoftMark } from '@/components/brand/microsoft-mark';
+import { PasskeyMark } from '@/components/brand/passkey-mark';
 
 /** Groups of `/konto`'s "Anmeldung" card: connected logins and passkeys. */
 

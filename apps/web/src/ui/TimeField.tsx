@@ -1,7 +1,7 @@
 import { parseTime, type Time } from '@internationalized/date';
 import { TimeField as TimeFieldPrimitive } from 'react-aria-components';
-import { cn } from './shadcn/utils';
-import { DateInput, FieldGroup } from './shadcn/date-field';
+import { cn } from '@/lib/utils';
+import { DateInput, FieldGroup } from '@/components/ui/date-field';
 import { FieldFrame, type DateFieldBaseProps } from './DateField';
 
 const timeValue = (value: string) => {

@@ -6,7 +6,10 @@ import {
   type SideBarApp,
 } from '@slider/shared';
 import { useKept } from '@/lib/api';
-import { Button, cn, ContextMenu, Toggle, Tree, useRowMenu, type IconName } from '@/ui';
+import { Button, ContextMenu, Toggle, Tree } from '@/ui';
+import { cn } from '@/lib/utils';
+import { useRowMenu } from '@/hooks/use-row-menu';
+import type { IconName } from '@/components/icon';
 import {
   GridList,
   GridListDragHandle,

@@ -23,16 +23,16 @@ import {
   AutosizeTextarea,
   ButtonLink,
   Button,
-  cn,
   EmptyState,
   FileTrigger,
-  Icon,
   IconButton,
   Kbd,
   ReturnKey,
   Select,
   TextField,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
 import { useMailPane, useMailView } from '../../hooks/useMailView';

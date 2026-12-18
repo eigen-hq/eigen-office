@@ -9,18 +9,10 @@ import {
 } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
-import {
-  Badge,
-  Button,
-  cn,
-  Dialog,
-  Icon,
-  IconButton,
-  SegmentedControl,
-  pageRowClass,
-  rowMarkClass,
-  TextLink,
-} from '@/ui';
+import { Badge, Button, Dialog, IconButton, SegmentedControl, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { fileHref, namedBy, namedHref, type Named } from '../lib/named';
 import { DeskIcon, DeskPicture } from './DeskPicture';
 import { NamedIcon } from './Named';
@@ -393,11 +385,12 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
       ) : (
         <ul
           className={cn(
-            '-mr-2 min-h-0 overflow-y-auto overscroll-contain pr-2',
             view === 'tiles'
               ? // Room for the focus ring and the hairline, which the scroll box would cut.
                 'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-x-3 gap-y-5 p-px pb-1'
               : '-mx-1 flex flex-col',
+            // After the view's: its right edge (room for the scroll bar) wins over `p-px`/`-mx-1`.
+            '-mr-2 min-h-0 overflow-y-auto overscroll-contain pr-2',
           )}
         >
           {files.map((file) => (

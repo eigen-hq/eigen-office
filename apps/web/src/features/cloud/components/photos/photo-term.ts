@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useDebounced } from '@/ui';
+import { useDebounced } from '@/hooks/use-debounced';
 
 /** What is typed into a photo search, and the term searched for: settled, two letters at least. */
 export function usePhotoTerm(initialQuery = '', given?: string) {

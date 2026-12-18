@@ -6,7 +6,7 @@ import {
   useRef,
   type ComponentProps,
 } from 'react';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import type { RichField as Field, RichFieldHandle } from './RichField';
 
 /*

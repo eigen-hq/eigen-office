@@ -1,4 +1,4 @@
-import { Icon } from '@/ui';
+import { Icon } from '@/components/icon';
 import solverMark from '../assets/solver-mark.svg';
 
 /** Every app of the account – those that are there, and the one to come. */

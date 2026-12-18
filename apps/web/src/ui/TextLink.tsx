@@ -2,8 +2,8 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from 
 import { Button as ButtonPrimitive, Link as LinkPrimitive } from 'react-aria-components';
 import { Link, useHref, type LinkProps, type To } from 'react-router';
 import { ariaButtonProps, BUBBLE_PRESS, renderNative } from './aria-native';
-import { cn } from './shadcn/utils';
-import { Icon, type IconName, type IconSize } from './Icon';
+import { cn } from '@/lib/utils';
+import { Icon, type IconName, type IconSize } from '@/components/icon';
 import { textLinkClasses, type TextLinkStyle } from './text-link-classes';
 
 export type { TextLinkSize, TextLinkStyle, TextLinkVariant } from './text-link-classes';

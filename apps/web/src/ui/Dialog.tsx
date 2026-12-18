@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
-import { useIsNarrow } from './hooks/useMediaQuery';
+import { useIsNarrow } from '@/hooks/use-media-query';
 import { IconButton } from './IconButton';
 import {
   AlertDialog,
@@ -8,16 +8,22 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from './shadcn/alert-dialog';
+} from '@/components/ui/alert-dialog';
 import {
   Dialog as ShadcnDialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from './shadcn/dialog';
-import { Sheet, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from './shadcn/sheet';
-import { cn } from './shadcn/utils';
+} from '@/components/ui/dialog';
+import {
+  Sheet,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 
 export interface DialogProps {
   open: boolean;

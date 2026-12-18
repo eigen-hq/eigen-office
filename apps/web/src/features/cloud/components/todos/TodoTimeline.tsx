@@ -22,18 +22,10 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/features/sender';
-import {
-  Avatar,
-  Button,
-  ConfirmDialog,
-  Icon,
-  IconButton,
-  Menu,
-  TextField,
-  TextLink,
-  cn,
-  useMediaQuery,
-} from '@/ui';
+import { Avatar, Button, ConfirmDialog, IconButton, Menu, TextField, TextLink } from '@/ui';
+import { Icon } from '@/components/icon';
+import { cn } from '@/lib/utils';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { roundedPath } from '@/lib/rounded-path';
 import { useCloud } from '../../hooks/useCloud';
 import { at, iso, plus, todayNoon } from '../calendar/days';

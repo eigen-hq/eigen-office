@@ -4,7 +4,7 @@ import {
   type CloudFileType,
   type CloudNode,
 } from '@slider/shared';
-import type { IconName } from '@/ui';
+import type { IconName } from '@/components/icon';
 
 /** How a kind of file is called and drawn: its name, its symbol, its tint. */
 interface Kind {

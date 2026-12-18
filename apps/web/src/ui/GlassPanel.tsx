@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react';
-import { Card } from './shadcn/card';
-import { cn } from './shadcn/utils';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 export type GlassPanelTone = 'default' | 'elevated';
 
@@ -10,7 +10,7 @@ type GlassPanelProps = {
 } & ComponentPropsWithRef<'div'>;
 
 /**
- * UI kit "Pill": the container of every floating control – shadcn's card (`ui/shadcn/card.tsx`)
+ * UI kit "Pill": the container of every floating control – shadcn's card (`components/ui/card.tsx`)
  * as a box only: no padding, gap or column of its own (each caller lays out its row), nothing
  * clipped (a focus ring at its edge).
  */

@@ -15,13 +15,13 @@ import {
   BareSliderThumb,
   BareSliderTrack,
   Button,
-  cn,
   ErrorText,
-  Icon,
   IconButton,
   ProgressBar,
   Spinner,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import {
   canCutVideo,
   cutVideo,

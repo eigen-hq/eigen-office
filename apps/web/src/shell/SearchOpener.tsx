@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router';
 import { isSearchKey } from '@/lib/keyboard';
 import { searchKeyLabel } from '@/lib/platform';
 import { routes } from '@/lib/routes';
-import { Button, cn, IconButton, Kbd } from '@/ui';
+import { Button, IconButton, Kbd } from '@/ui';
+import { cn } from '@/lib/utils';
 import { overlayOpen } from '@/lib/overlays';
 
 export const SEARCH_LABEL = 'Dateien, Bereiche, Chats, Personen und Mails suchen';

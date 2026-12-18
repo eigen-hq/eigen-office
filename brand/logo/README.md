@@ -1,7 +1,7 @@
 # Eigen Office logo
 
 Eigen's mark – three blocks: a long bar on top, a block under it, a corner piece below right
-(`LogoMark` in `apps/web/src/ui/Logo.tsx`, a 32 × 32 box) – and the word „Eigen Office“, as SVG
+(`LogoMark` in `apps/web/src/components/logo.tsx`, a 32 × 32 box) – and the word „Eigen Office“, as SVG
 (the word as outlines, no font needed) and as PNG with a transparent background, one folder per
 layout:
 

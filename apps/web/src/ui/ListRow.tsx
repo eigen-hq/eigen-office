@@ -7,8 +7,8 @@ import {
   ItemGroup,
   ItemMedia,
   ItemTitle,
-} from './shadcn/item';
-import { cn } from './shadcn/utils';
+} from '@/components/ui/item';
+import { cn } from '@/lib/utils';
 
 export type ListRowVariant = 'divided' | 'hover' | 'flush';
 
@@ -17,7 +17,7 @@ export interface RowListProps extends HTMLAttributes<HTMLDivElement> {
   variant?: ListRowVariant;
 }
 
-/** The list around `ListRow`s – shadcn's item group (`ui/shadcn/item.tsx`, `role="list"`). */
+/** The list around `ListRow`s – shadcn's item group (`components/ui/item.tsx`, `role="list"`). */
 export function RowList({ variant = 'divided', className, ...props }: RowListProps) {
   // Divided rows draw their own rule and stand one under the other.
   return <ItemGroup className={cn(variant === 'divided' && 'gap-0', className)} {...props} />;
@@ -75,7 +75,7 @@ export interface ListRowProps {
 }
 
 /**
- * A row in a settings list – shadcn's item (`ui/shadcn/item.tsx`): leading tile or avatar as its
+ * A row in a settings list – shadcn's item (`components/ui/item.tsx`): leading tile or avatar as its
  * media, title + subtitle, trailing controls as its actions.
  */
 export function ListRow({

@@ -6,7 +6,7 @@ import {
   VIEW_NAMES,
   VIEW_TITLE_CLASS,
 } from '@/features/workspaces';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { PAGE_TITLE } from '../lib/title';
 
 /** A chat's views; `areas` only beside the workspace's own chat, a page of its own. */

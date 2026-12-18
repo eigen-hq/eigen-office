@@ -12,8 +12,8 @@ import {
   type ReactNode,
 } from 'react';
 import { TooltipTriggerStateContext, type TooltipTriggerState } from 'react-aria-components';
-import { cn } from './shadcn/utils';
-import { Tooltip as ShadcnTooltip } from './shadcn/tooltip';
+import { cn } from '@/lib/utils';
+import { Tooltip as ShadcnTooltip } from '@/components/ui/tooltip';
 
 export interface TooltipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
   /** The bubble's content; several lines go in as block children (`<span>`s stack). */

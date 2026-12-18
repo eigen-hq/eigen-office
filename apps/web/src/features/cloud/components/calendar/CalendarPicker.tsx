@@ -1,5 +1,8 @@
 import type { Calendar } from '@slider/shared';
-import { GoogleMark, Icon, ListBoxSection, MicrosoftMark } from '@/ui';
+import { GoogleMark } from '@/components/brand/google-mark';
+import { Icon } from '@/components/icon';
+import { ListBoxSection } from '@/ui';
+import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
 import { MeAvatar, Picker, PickItem, PickList } from '../todos/TodoList';

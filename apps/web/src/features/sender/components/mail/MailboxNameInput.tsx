@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { MAX_MAILBOX_LABEL, mailboxDefaultLabel, type MailAccount } from '@slider/shared';
 import { useRenameMailAccount } from '@/lib/api';
-import { cn, TextField } from '@/ui';
+import { cn } from '@/lib/utils';
+import { TextField } from '@/ui';
 import { useSender } from '../../hooks/useSender';
 
 /**

@@ -13,7 +13,6 @@ import {
   Button,
   ConfirmDialog,
   ErrorText,
-  Icon,
   IconTile,
   ListRow,
   LoadingState,
@@ -22,9 +21,10 @@ import {
   RowList,
   Section,
   TextField,
-  useCopyToClipboard,
   type ShowToast,
 } from '@/ui';
+import { Icon } from '@/components/icon';
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 
 /*
  * „KI-Apps“ on `/konto`: Claude, ChatGPT, Claude Code … reach Office over MCP with the person's

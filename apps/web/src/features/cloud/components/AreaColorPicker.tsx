@@ -7,8 +7,10 @@ import {
   type CloudAreaColor,
 } from '@slider/shared';
 import { ACCENT_COLOR_NAMES, onAccentClass } from '@/lib/accent';
-import { cn, ColorMixer, Icon, IconButton } from '@/ui';
-import { usePickAgain } from '@/ui/hooks/usePickAgain';
+import { cn } from '@/lib/utils';
+import { ColorMixer, IconButton } from '@/ui';
+import { Icon } from '@/components/icon';
+import { usePickAgain } from '@/hooks/use-pick-again';
 import { areaColor } from './AreaDot';
 
 /** The colours on offer: the brand's four (`BRAND_COLORS`), then one's own. */

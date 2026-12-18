@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 
 /** Staggered entrance: each part comes in a little after the one before, hidden until then. */
 const rise = (delayMs: number): CSSProperties => ({

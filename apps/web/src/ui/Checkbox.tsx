@@ -1,4 +1,4 @@
-import { Checkbox as ShadcnCheckbox } from './shadcn/checkbox';
+import { Checkbox as ShadcnCheckbox } from '@/components/ui/checkbox';
 
 interface CheckboxProps {
   checked: boolean;

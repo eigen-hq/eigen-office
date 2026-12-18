@@ -4,7 +4,7 @@ import { useCloudAgents, useOrderCloudAgent } from '@/lib/api';
 import { draftKeys } from '@/lib/drafts';
 import { routes } from '@/lib/routes';
 import { canCreateDecks, ViewSearch } from '@/features/workspaces';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { useAgentPicks } from './components/AgentActions';
 import { AgentComposer } from './components/AgentComposer';
 import {

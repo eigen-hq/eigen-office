@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
-import type { IconName } from './Icon';
+import type { IconName } from '@/components/icon';
 
 export interface ConfirmDialogProps {
   /** Defaults to `true` for dialogs that are mounted only while they show. */

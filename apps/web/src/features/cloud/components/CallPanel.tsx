@@ -10,7 +10,8 @@ import {
   CLOUD_TODO_PARAM,
   routes,
 } from '@/lib/routes';
-import { EmptyState, Icon, IconButton, SidePanel } from '@/ui';
+import { EmptyState, IconButton, SidePanel } from '@/ui';
+import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { CallMeta, CallRecordStack } from './CallRecord';
 import { overlayOpen } from '@/lib/overlays';

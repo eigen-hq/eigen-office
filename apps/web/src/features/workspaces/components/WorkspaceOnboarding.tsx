@@ -7,9 +7,7 @@ import { AppHeader } from '@/shell/AppHeader';
 import {
   Badge,
   Button,
-  cn,
   Divider,
-  Icon,
   IconTile,
   PageHeader,
   Section,
@@ -17,6 +15,8 @@ import {
   useToast,
   type ShowToast,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { useAccount } from '@/features/auth';
 import { CreateWorkspaceForm } from './CreateWorkspaceForm';
 import { useAcceptPendingInvite, useJoinDomainWorkspace } from '../hooks/useJoinActions';

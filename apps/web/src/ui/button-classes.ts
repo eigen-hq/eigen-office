@@ -1,5 +1,5 @@
-import { buttonVariants } from './shadcn/button';
-import { cn } from './shadcn/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger';
 export type ButtonSize = '2xs' | 'xs' | 'segment' | 'sm' | 'md' | 'field' | 'lg' | 'toolbar';
@@ -22,7 +22,7 @@ export interface ButtonStyle {
   glow?: boolean | undefined;
 }
 
-/** Ours on shadcn's (`ui/shadcn/button.tsx`): its look, our names. */
+/** Ours on shadcn's (`components/ui/button.tsx`): its look, our names. */
 const shadcnVariant = {
   primary: 'default',
   secondary: 'outline',

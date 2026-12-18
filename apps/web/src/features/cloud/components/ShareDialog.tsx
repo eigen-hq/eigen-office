@@ -13,7 +13,6 @@ import {
   Avatar,
   Button,
   Dialog,
-  Icon,
   IconButton,
   MenuItem,
   PopoverPanel,
@@ -21,9 +20,10 @@ import {
   Select,
   TextField,
   TextLink,
-  useCopyToClipboard,
   usePopover,
 } from '@/ui';
+import { Icon } from '@/components/icon';
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { FILE_KINDS } from '../lib/kinds';
 import { AreaAvatar } from './AreaDot';
 

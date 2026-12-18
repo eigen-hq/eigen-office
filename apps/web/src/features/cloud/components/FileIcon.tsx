@@ -1,5 +1,6 @@
 import type { CloudFileType, CloudNodeKind } from '@slider/shared';
-import { cn, Icon } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import solverMark from '../assets/solver-mark.svg';
 import { FILE_KINDS } from '../lib/kinds';
 

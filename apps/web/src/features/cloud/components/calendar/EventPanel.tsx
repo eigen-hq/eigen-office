@@ -39,13 +39,13 @@ import {
   Button,
   Calendar as MonthPicker,
   ConfirmDialog,
-  Icon,
   IconButton,
   Menu,
   SidePanel,
   TextField,
   Toggle,
 } from '@/ui';
+import { Icon } from '@/components/icon';
 import {
   AttachButton,
   AttachmentChips,

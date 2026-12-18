@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Alert, AlertAction, AlertDescription, AlertTitle } from './shadcn/alert';
-import { cn } from './shadcn/utils';
-import { Icon, type IconName } from './Icon';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { cn } from '@/lib/utils';
+import { Icon, type IconName } from '@/components/icon';
 import { IconButton } from './IconButton';
 
 export type NoticeTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -52,7 +52,7 @@ export interface NoticeProps {
 }
 
 /**
- * Callout box – shadcn's alert (`ui/shadcn/alert.tsx`): icon, optional title, message, optional
+ * Callout box – shadcn's alert (`components/ui/alert.tsx`): icon, optional title, message, optional
  * dismiss and footer. `danger` is its `destructive` variant; `glass`, `tinted` and `plain` are its
  * default box (as shipped), `inline` the same without the box.
  */

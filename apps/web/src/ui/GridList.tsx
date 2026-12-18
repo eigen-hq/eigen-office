@@ -27,10 +27,10 @@ import { isTextTarget } from '@/lib/dom';
 import { isModKey } from '@/lib/keyboard';
 import { useMarqueeSelect } from '@/lib/marquee-select';
 import { overlayOpen } from '@/lib/overlays';
-import { Icon } from './Icon';
+import { Icon } from '@/components/icon';
 import { SelectionBox } from './SelectionMarks';
-import { Button as ShadcnButton } from './shadcn/button';
-import { cn } from './shadcn/utils';
+import { Button as ShadcnButton } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /*
  * Rows or tiles with keyboard navigation, actions and dragging – React Aria's GridList (shadcn has

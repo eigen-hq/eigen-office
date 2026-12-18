@@ -1,9 +1,9 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { ariaButtonProps } from './aria-native';
 import { BUTTON_ICON_PX, buttonLook, type ButtonSize, type ButtonStyle } from './button-classes';
-import { Button as ShadcnButton } from './shadcn/button';
-import { Icon, type IconName, type IconSize } from './Icon';
-import { cn } from './shadcn/utils';
+import { Button as ShadcnButton } from '@/components/ui/button';
+import { Icon, type IconName, type IconSize } from '@/components/icon';
+import { cn } from '@/lib/utils';
 import { Spinner } from './Spinner';
 
 export type { ButtonSize, ButtonStyle, ButtonTone, ButtonVariant } from './button-classes';

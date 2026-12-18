@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import {
   addStrokes,
   boundsOf,
@@ -30,15 +30,7 @@ import {
   usePen,
   type PenStart,
 } from '../lib/pen';
-import {
-  colorOf,
-  ERASER,
-  GRAB,
-  MARKER_OPACITY,
-  paint,
-  STEP,
-  wipeStroke,
-} from '../lib/ink-paint';
+import { colorOf, ERASER, GRAB, MARKER_OPACITY, paint, STEP, wipeStroke } from '../lib/ink-paint';
 import { useBlockPick, useInkKey } from './useBlockPick';
 
 /*

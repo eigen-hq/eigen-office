@@ -4,16 +4,9 @@ import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
 import { useState } from 'react';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
-import {
-  Button,
-  cn,
-  ColorSwatches,
-  IconButton,
-  SegmentedControl,
-  Toolbar,
-  ToolbarDivider,
-  type IconName,
-} from '@/ui';
+import { Button, ColorSwatches, IconButton, SegmentedControl, Toolbar, ToolbarDivider } from '@/ui';
+import { cn } from '@/lib/utils';
+import type { IconName } from '@/components/icon';
 import { parseInk, strokeKey, type InkColor, type InkStroke } from '../lib/ink';
 import { deleteHeld, heldStrokes, INK_EDIT, inkOf, rewriteInk } from '../lib/ink-edit';
 import { readStrokesNow, useInkRecognizer } from '../lib/ink-read';

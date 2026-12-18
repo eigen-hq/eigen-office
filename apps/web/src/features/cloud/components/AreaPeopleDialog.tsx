@@ -2,7 +2,8 @@ import { useId, useMemo, useState } from 'react';
 import type { CloudArea } from '@slider/shared';
 import { useCloudPeople, useSetCloudAreaMembers } from '@/lib/api';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Avatar, Button, Checkbox, cn, Dialog, TextField } from '@/ui';
+import { Avatar, Button, Checkbox, Dialog, TextField } from '@/ui';
+import { cn } from '@/lib/utils';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung

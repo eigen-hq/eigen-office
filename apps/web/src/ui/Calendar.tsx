@@ -1,7 +1,7 @@
 import { parseDate } from '@internationalized/date';
-import { cn } from './shadcn/utils';
-import { Calendar as CalendarPrimitive } from './shadcn/calendar';
-import { usePickAgain } from './hooks/usePickAgain';
+import { cn } from '@/lib/utils';
+import { Calendar as CalendarPrimitive } from '@/components/ui/calendar';
+import { usePickAgain } from '@/hooks/use-pick-again';
 
 /**
  * A month to pick a day from (shadcn's calendar on React Aria): the due date's picker, the

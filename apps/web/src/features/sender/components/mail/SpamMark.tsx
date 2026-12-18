@@ -1,5 +1,6 @@
 import type { MailThreadSummary } from '@slider/shared';
-import { Badge, Icon } from '@/ui';
+import { Badge } from '@/ui';
+import { Icon } from '@/components/icon';
 import { spamMarkOf } from '../../lib/mail';
 
 /** The mark in a mail's row and head, its reason on hover. */

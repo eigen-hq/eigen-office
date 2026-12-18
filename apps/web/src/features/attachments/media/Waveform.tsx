@@ -1,4 +1,5 @@
-import { BareSlider, BareSliderThumb, BareSliderTrack, cn } from '@/ui';
+import { BareSlider, BareSliderThumb, BareSliderTrack } from '@/ui';
+import { cn } from '@/lib/utils';
 
 /** Fallback when a recording has no peaks: a calm, even line of bars. */
 const FLAT = Array.from({ length: 32 }, () => 0.35);

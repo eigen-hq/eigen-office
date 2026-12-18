@@ -1,15 +1,8 @@
 import { useState } from 'react';
 import type { EventRepeat, EventScope } from '@slider/shared';
-import {
-  Calendar,
-  cn,
-  ConfirmDialog,
-  Icon,
-  RadioCard,
-  RadioGroup,
-  Select,
-  textLinkClasses,
-} from '@/ui';
+import { Calendar, ConfirmDialog, RadioCard, RadioGroup, Select, textLinkClasses } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
 import { at } from './days';
 

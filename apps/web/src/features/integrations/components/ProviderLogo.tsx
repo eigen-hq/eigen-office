@@ -1,5 +1,6 @@
 import type { IntegrationProvider } from '@slider/shared';
-import { cn, Icon } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 
 /*
  * The services' marks, for picking one and beside each stored key. Paths from Simple Icons

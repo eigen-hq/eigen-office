@@ -1,7 +1,8 @@
 import type { WorkspacePerson } from '@slider/shared';
 import { AreaDot } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { cn, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { TextLink } from '@/ui';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/Table';
 import { authorOf, BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay, telHref } from '../lib/person';

@@ -36,20 +36,20 @@ import {
   AutosizeTextarea,
   Avatar,
   Button,
-  cn,
   ContextMenu,
   DatePicker,
   Divider,
   FileTrigger,
   FloatingPanel,
-  Icon,
   IconButton,
   Menu,
   Spinner,
   TimeField,
-  useFocusLoop,
   type MenuAction,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { useFocusLoop } from '@/hooks/use-focus-loop';
 import { dayInput, fromInputs, laterChoices, timeInput } from '../lib/later';
 import { ROW_MENU_CLASS, useRowMenu } from '../hooks/useRowMenu';
 import { draftOf, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';

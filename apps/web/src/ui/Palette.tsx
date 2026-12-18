@@ -12,7 +12,7 @@ import { flushSync } from 'react-dom';
 import { isModEnter } from '@/lib/keyboard';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
 import { useKeyHints } from '@/lib/preferences/key-hints';
-import { Icon, type IconName } from './Icon';
+import { Icon, type IconName } from '@/components/icon';
 import { Kbd, ReturnKey } from './Kbd';
 import {
   Command,
@@ -21,13 +21,13 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from './shadcn/command';
-import { cn } from './shadcn/utils';
+} from '@/components/ui/command';
+import { cn } from '@/lib/utils';
 
 /*
  * A palette: a field on top, what it finds and can do below, ↑ ↓ pick, ↵ runs, Esc closes. Cloud's
  * search (⇧⌘F where the side bar has no field) and the command panel (⌘K) alike – shadcn's
- * command dialog (`ui/shadcn/command.tsx`) on React Aria's Modal, Autocomplete and ListBox.
+ * command dialog (`components/ui/command.tsx`) on React Aria's Modal, Autocomplete and ListBox.
  */
 
 export interface PaletteEntry {

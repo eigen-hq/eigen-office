@@ -7,7 +7,8 @@ import {
 } from '@slider/shared';
 import { useInstructCloudAgent, useRememberCloudAgent } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { AutosizeTextarea, ConfirmDialog, Icon, IconButton, ProgressBar, TextLink } from '@/ui';
+import { AutosizeTextarea, ConfirmDialog, IconButton, ProgressBar, TextLink } from '@/ui';
+import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 
 const tokens = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });

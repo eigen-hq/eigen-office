@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
-import { cn, Icon, IconButton, type IconButtonProps } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { IconButton, type IconButtonProps } from '@/ui';
 import { sideBarFoldedRow, sideBarHide, sideBarRow } from './SideBar';
 
 /**

@@ -19,14 +19,14 @@ import {
   Checkbox,
   ConfirmDialog,
   ContextMenu,
-  Icon,
   IconButton,
   Menu,
   TextField,
   Tooltip,
-  cn,
   type MenuAction,
 } from '@/ui';
+import { Icon } from '@/components/icon';
+import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaColorPicker } from '../AreaColorPicker';
 import { useCalendarAccounts, type CalendarAccount } from './CalendarAccounts';

@@ -1,5 +1,5 @@
 /**
- * Eigen's mark (three blocks, `LogoMark` in `apps/web/src/ui/Logo.tsx`) for the mails' dark card
+ * Eigen's mark (three blocks, `LogoMark` in `apps/web/src/components/logo.tsx`) for the mails' dark card
  * (#e6e6e6, the card's text) as a 72×72 PNG – 3× its 24 px width – drawn by Chrome. Mails embed it
  * inline (`cid:`): SVG doesn't show in Gmail, and a hosted image would be blocked by default in
  * many clients and point to localhost in development.

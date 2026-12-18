@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { cn, IconButton, Kbd, Spinner, TextField } from '@/ui';
+import { cn } from '@/lib/utils';
+import { IconButton, Kbd, Spinner, TextField } from '@/ui';
 import { searchKeyLabel } from '@/lib/platform';
 import { useSearchShortcut } from '../hooks/useSearchShortcut';
 

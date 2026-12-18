@@ -1,6 +1,8 @@
 import type { CloudAreaColor } from '@slider/shared';
 import { WorkspaceMark } from '@/features/workspaces';
-import { cn, Icon, Tooltip } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { Tooltip } from '@/ui';
 import { AgentAvatar } from './AgentAvatar';
 import { areaColor } from './AreaDot';
 

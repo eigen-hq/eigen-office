@@ -1,5 +1,6 @@
 import { useRef, useState, type MouseEvent } from 'react';
-import { cn, Icon } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { shortUrl } from '@/lib/linkify';
 import { CHIP_CLASS } from './classes';
 import { useLinkPreview, useSeen } from './preview';

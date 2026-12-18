@@ -1,6 +1,8 @@
 import type { MailAttachment } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
-import { cn, Icon, IconButton } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { IconButton } from '@/ui';
 import type { PendingUpload } from '../../hooks/useMailUploads';
 
 const CHIP =

@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AutosizeTextarea } from '@/ui/AutosizeTextarea';
-import { cn } from '@/ui/cn';
+import { cn } from '@/lib/utils';
 import { WebText } from './WebText';
 
 /** A web address written out somewhere in the text. */

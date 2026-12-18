@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { Button, Calendar, cn, Icon, PopoverPanel, TextLink } from '@/ui';
+import { Button, Calendar, PopoverPanel, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { dayFormat, iso, todayNoon } from './days';
 import { useBusyDays } from './useBusyDays';
 

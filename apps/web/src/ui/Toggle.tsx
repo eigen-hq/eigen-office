@@ -1,8 +1,8 @@
 import { useId } from 'react';
-import { Icon, type IconName } from './Icon';
-import { Label } from './shadcn/label';
-import { Switch } from './shadcn/switch';
-import { cn } from './shadcn/utils';
+import { Icon, type IconName } from '@/components/icon';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 
 /** shadcn's switch sizes: md 32×18.4 | sm 24×14. */
 export type SwitchSize = 'sm' | 'md';

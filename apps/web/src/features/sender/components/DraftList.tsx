@@ -11,24 +11,26 @@ import {
 import { dropDraft } from '@/lib/drafts';
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 import {
-  cn,
   ColumnLabel,
   ConfirmDialog,
   GridList,
   GridListItem,
   gridSelectionProps,
-  highlightedCardClass,
-  highlightedRowClass,
-  Icon,
   itemControlProps,
   ListHeader,
   ListRow,
   Menu,
   SELECT_ID,
   SelectedMark,
-  selectedRowClass,
 } from '@/ui';
+import {
+  highlightedCardClass,
+  highlightedRowClass,
+  selectedRowClass,
+} from '@/lib/selection-classes';
+import { Icon } from '@/components/icon';
 import { useSender } from '../hooks/useSender';
 import { useWorkspaceDrafts, type DraftPlace } from '../hooks/useWorkspaceDrafts';
 import { DRAFT_KINDS, draftsOf, summary, type DraftKind, type DraftView } from '../lib/draft-kinds';

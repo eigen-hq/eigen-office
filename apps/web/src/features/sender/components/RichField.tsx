@@ -51,7 +51,7 @@ import {
 } from 'react';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichFormatToolbar } from '@/lib/rich-format';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { MARKUP_LOOK } from '../lib/markup';
 import { $getMarkup, $markupNodes, $setMarkup, RICH_MARKUP_NODES } from '../lib/rich-markup';
 

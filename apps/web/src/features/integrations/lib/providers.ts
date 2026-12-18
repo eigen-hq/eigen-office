@@ -7,7 +7,7 @@ import {
   type IntegrationKind,
   type IntegrationProvider,
 } from '@slider/shared';
-import type { IconName } from '@/ui';
+import type { IconName } from '@/components/icon';
 
 /** Where each service hands out keys; a service of one's own says so itself. */
 export const KEY_PAGES: Partial<Record<IntegrationProvider, string>> = {

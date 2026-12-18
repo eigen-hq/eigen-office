@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { MailOutbox } from '@slider/shared';
-import { Icon, TextLink } from '@/ui';
+import { Icon } from '@/components/icon';
+import { TextLink } from '@/ui';
 import { whenItGoes } from '../../lib/mail-address';
 
 /** Now, anew each second while `on` – for a countdown. */

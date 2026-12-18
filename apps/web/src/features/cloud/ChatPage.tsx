@@ -10,7 +10,7 @@ import {
   useSenderOrNull,
 } from '@/features/sender';
 import { useShownCall } from './components/CallPanel';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 

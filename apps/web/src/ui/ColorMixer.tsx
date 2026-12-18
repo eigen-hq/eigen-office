@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { parseColor, type Color } from 'react-aria-components';
 import { hexToHsv, hsvToHex, type Hsv } from '@/lib/hsv';
-import { ColorArea, ColorField as ColorFieldPrimitive, ColorSlider } from './shadcn/color';
+import { ColorArea, ColorField as ColorFieldPrimitive, ColorSlider } from '@/components/ui/color';
 import { IconButton } from './IconButton';
 import { NumberField } from './NumberField';
 

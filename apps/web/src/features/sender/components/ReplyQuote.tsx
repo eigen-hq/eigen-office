@@ -1,6 +1,7 @@
 import type { SenderReplyQuote } from '@slider/shared';
 import { DELETED_ACCOUNT_NAME } from '@slider/shared';
-import { cn, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { TextLink } from '@/ui';
 import { markupPlain } from '../lib/markup';
 
 /**

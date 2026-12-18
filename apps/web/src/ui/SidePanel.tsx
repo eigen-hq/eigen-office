@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { prefersReducedMotion } from '@/lib/motion';
 import { panelMoves, SIDE_PANEL_MOVED } from '@/lib/page-give';
-import { cn } from './cn';
+import { cn } from '@/lib/utils';
 
 /**
  * A panel that went (its caller no longer draws it) slides out as it came in, while the page

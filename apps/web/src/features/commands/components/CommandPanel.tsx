@@ -39,16 +39,16 @@ import {
   PaletteDialog,
   PaletteMark,
   PaletteMarked,
-  type IconName,
   type MenuAction,
   ReturnKey,
   Spinner,
   type PaletteEntry,
   type ShowToast,
   Toast,
-  useDebounced,
   useToast,
 } from '@/ui';
+import type { IconName } from '@/components/icon';
+import { useDebounced } from '@/hooks/use-debounced';
 import { pageCommands } from '../lib/registry';
 
 /*

@@ -97,12 +97,8 @@ import {
   GridList,
   GridListItem,
   gridSelectionProps,
-  highlightedCardClass,
-  highlightedRowClass,
-  Icon,
   IconButton,
   itemControlProps,
-  type IconName,
   LoadingState,
   ListBox,
   ListBoxItem,
@@ -115,15 +111,19 @@ import {
   SelectedMark,
   SidePanel,
   Spinner,
-  cn,
-  selectedRowClass,
-  useMediaQuery,
   usePopover,
-  pageRowClass,
-  pageRowsClass,
   TextField,
   TextLink,
 } from '@/ui';
+import {
+  highlightedCardClass,
+  highlightedRowClass,
+  selectedRowClass,
+} from '@/lib/selection-classes';
+import { Icon, type IconName } from '@/components/icon';
+import { cn } from '@/lib/utils';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { pageRowClass, pageRowsClass } from '@/lib/page-row';
 import { useCloud } from '../../hooks/useCloud';
 import {
   ALL_SCOPE,

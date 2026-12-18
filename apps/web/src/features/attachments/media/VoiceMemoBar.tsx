@@ -1,6 +1,7 @@
 import { MAX_MEDIA_DURATION_MS } from '@slider/shared';
 import { useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
-import { Button, cn, ErrorText, IconButton, Spinner } from '@/ui';
+import { Button, ErrorText, IconButton, Spinner } from '@/ui';
+import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/format';
 import { isModKey } from '@/lib/keyboard';
 import { AudioPlayer } from './MediaPlayer';

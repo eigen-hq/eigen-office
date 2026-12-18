@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { useLinkPreview, useSeen } from './preview';
 
 /**

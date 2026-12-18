@@ -10,9 +10,9 @@ export {
 } from './Avatar';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Checkbox } from './Checkbox';
-export { GoogleMark } from './brand/GoogleMark';
-export { MicrosoftMark } from './brand/MicrosoftMark';
-export { PasskeyMark } from './brand/PasskeyMark';
+export { GoogleMark } from '@/components/brand/google-mark';
+export { MicrosoftMark } from '@/components/brand/microsoft-mark';
+export { PasskeyMark } from '@/components/brand/passkey-mark';
 export { Button, type ButtonProps } from './Button';
 export {
   buttonClasses,
@@ -24,7 +24,7 @@ export {
 } from './button-classes';
 export { ButtonLink, type ButtonLinkProps } from './ButtonLink';
 export { Calendar } from './Calendar';
-export { cn } from './cn';
+export { cn } from '@/lib/utils';
 export { ColorSwatches, type SwatchRingOffset } from './ColorSwatches';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { CropPanel } from './CropPanel';
@@ -35,17 +35,16 @@ export { Divider, type DividerProps } from './Divider';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorText, type ErrorTextProps } from './ErrorText';
 export { FileTrigger, type FileTriggerProps } from './FileTrigger';
-export { Legend, type LegendItem, type LegendProps } from './Legend';
 export { ColorMixer, HexField, PercentField } from './ColorMixer';
 export { GlassPanel, type GlassPanelTone } from './GlassPanel';
-export { Icon, type IconName } from './Icon';
+export { Icon, type IconName } from '@/components/icon';
 export {
   iconButtonClasses,
   type IconButtonSize,
   type IconButtonStyle,
   type IconButtonVariant,
 } from './icon-button-classes';
-export { ICON_SIZE, iconPx, type IconSize, type IconSizeName } from './icon-size';
+export { ICON_SIZE, iconPx, type IconSize, type IconSizeName } from '@/components/icon';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { IconTile, type IconTileProps, type IconTileSize } from './IconTile';
 export { Kbd, ReturnKey } from './Kbd';
@@ -64,8 +63,8 @@ export {
   type RowListProps,
 } from './ListRow';
 export { LoadingState, type LoadingStateProps } from './LoadingState';
-export { Logo, LogoMark } from './Logo';
-export { LOGO_ANIMATIONS, type LogoAnimation } from './logo-animations';
+export { Logo, LogoMark } from '@/components/logo';
+export { LOGO_ANIMATIONS, type LogoAnimation } from '@/components/logo-animations';
 export { ContextMenu, Menu, MenuPopover, type MenuAction } from './Menu';
 export { MenuDivider, MenuHeading, MenuItem, type MenuItemProps } from './MenuItem';
 export { Notice, type NoticeProps, type NoticeTone, type NoticeVariant } from './Notice';
@@ -88,8 +87,12 @@ export { Subsection, type SubsectionProps } from './Subsection';
 export { FilterChip, SegmentedControl, type Segment, type SegmentSize } from './SegmentedControl';
 export { SelectionBar } from './SelectionBar';
 export { SelectedMark, SelectionBox } from './SelectionMarks';
-export { highlightedCardClass, highlightedRowClass, selectedRowClass } from './selection-classes';
-export { markRadius } from './mark-radius';
+export {
+  highlightedCardClass,
+  highlightedRowClass,
+  selectedRowClass,
+} from '@/lib/selection-classes';
+export { markRadius } from '@/lib/mark-radius';
 export { ColumnLabel, ListHeader, type ColumnSort } from './ListHeader';
 export {
   PAGE_ROW_INSET,
@@ -97,7 +100,7 @@ export {
   pageRowClass,
   pageRowsClass,
   rowMarkClass,
-} from './page-row';
+} from '@/lib/page-row';
 export { Select, type SelectOption } from './Select';
 export { BareSlider, BareSliderThumb, BareSliderTrack, Slider } from './Slider';
 export { Spinner } from './Spinner';
@@ -117,16 +120,15 @@ export { Toggle, type SwitchSize } from './Toggle';
 export { SidePanel, SidePanelHeader } from './SidePanel';
 export { Toolbar, ToolbarDivider, type ToolbarDividerProps, type ToolbarProps } from './Toolbar';
 export { Tooltip, type TooltipProps } from './Tooltip';
-export { useCopyToClipboard } from './hooks/useCopyToClipboard';
-export { useDebounced } from './hooks/useDebounced';
-export { useDragSort } from './hooks/useDragSort';
-export { useFileDrop } from './hooks/useFileDrop';
-export { useFocusLoop } from './hooks/useFocusLoop';
-export { useIsNarrow, useMediaQuery } from './hooks/useMediaQuery';
+export { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+export { useDebounced } from '@/hooks/use-debounced';
+export { useDragSort } from '@/hooks/use-drag-sort';
+export { useFocusLoop } from '@/hooks/use-focus-loop';
+export { useIsNarrow, useMediaQuery } from '@/hooks/use-media-query';
 export { useMenuButton } from './hooks/useMenuButton';
-export { usePointerSpot } from './hooks/usePointerSpot';
+export { usePointerSpot } from '@/hooks/use-pointer-spot';
 export { usePopover, type UsePopover, type UsePopoverOptions } from './hooks/usePopover';
-export { ROW_MENU_CLASS, useRowMenu } from './hooks/useRowMenu';
+export { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 export {
   showToast,
   useToast,

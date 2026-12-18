@@ -3,7 +3,10 @@ import { Link } from 'react-router';
 import { keptViewOrderSchema } from '@slider/shared';
 import { useKept } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { cn, ContextMenu, ROW_MENU_CLASS, useDragSort, useRowMenu } from '@/ui';
+import { cn } from '@/lib/utils';
+import { ContextMenu } from '@/ui';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
+import { useDragSort } from '@/hooks/use-drag-sort';
 import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS, VIEW_TITLE_CLASS } from './viewSwitch';
 
 // Written out in full so Tailwind finds the classes.

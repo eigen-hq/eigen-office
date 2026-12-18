@@ -1,4 +1,4 @@
-import { Progress } from './shadcn/progress';
+import { Progress } from '@/components/ui/progress';
 
 interface ProgressBarProps {
   /** 0–1; `null` renders an indeterminate bar. */
@@ -9,7 +9,7 @@ interface ProgressBarProps {
 }
 
 /**
- * shadcn's progress (`ui/shadcn/progress.tsx`) on React Aria's `ProgressBar`; indeterminate it
+ * shadcn's progress (`components/ui/progress.tsx`) on React Aria's `ProgressBar`; indeterminate it
  * shows the full bar, as shadcn's does.
  */
 export function ProgressBar({ value, label, className }: ProgressBarProps) {

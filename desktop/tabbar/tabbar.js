@@ -9,7 +9,7 @@ document.documentElement.dataset.theme =
 // macOS leaves room for the traffic lights; Linux has its own window frame.
 document.documentElement.dataset.platform = new URLSearchParams(location.search).get('platform');
 
-// The app's own icons (apps/web/src/ui/icon-paths.ts).
+// The app's own icons (apps/web/src/components/icon-paths.ts).
 const ICONS = {
   // Two panes beside each other.
   split:
@@ -21,7 +21,7 @@ const ICONS = {
 };
 
 /**
- * Eigen's mark (LogoMark in apps/web/src/ui/Logo.tsx), in the text's colour, for home – in every
+ * Eigen's mark (LogoMark in apps/web/src/components/logo.tsx), in the text's colour, for home – in every
  * app's window (Cloud and Sender have no marks of their own). Static markup, no input in it.
  */
 function mark() {

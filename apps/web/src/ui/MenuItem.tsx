@@ -5,9 +5,9 @@ import type {
   MouseEvent,
   ReactNode,
 } from 'react';
-import { cn } from './shadcn/utils';
+import { cn } from '@/lib/utils';
 import { Divider } from './Divider';
-import { Icon, type IconName } from './Icon';
+import { Icon, type IconName } from '@/components/icon';
 
 interface MenuItemOwnProps<T extends ElementType> {
   /**

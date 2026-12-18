@@ -4,7 +4,10 @@ import { API_PREFIX, cloudPaths, cloudPreviewKind, type CloudPublic } from '@sli
 import { useCloudPublic } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { formatDay, formatFileSize, formatRelativeTime } from '@/lib/format';
-import { Button, cn, Icon, TextLink, pageRowClass, rowMarkClass } from '@/ui';
+import { Button, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { AppLogo } from './components/AppSwitcher';
 import { FileIcon } from './components/FileIcon';
 

@@ -1,5 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Button, cn, Icon, type IconName } from '@/ui';
+import { Button } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon, type IconName } from '@/components/icon';
 import { useActiveSection } from './useActiveSection';
 
 /** Height of one entry – the highlight moves by it. */

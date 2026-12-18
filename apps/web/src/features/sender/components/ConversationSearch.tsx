@@ -1,7 +1,8 @@
 import type { SenderAgent, SenderChannel } from '@slider/shared';
 import { AgentAvatar, AreaDot } from '@/features/cloud';
 import { WorkspaceMark } from '@/features/workspaces';
-import { Avatar, Icon } from '@/ui';
+import { Avatar } from '@/ui';
+import { Icon } from '@/components/icon';
 import { useSender } from '../hooks/useSender';
 
 /** A hit of the search's page – ↑↓ step through them all, files and chats alike. */

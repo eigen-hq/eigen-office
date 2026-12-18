@@ -17,7 +17,9 @@ import { api } from '@/lib/api-client';
 import { AudioPlayer } from './media/MediaPlayer';
 import { useActiveWorkspace } from '@/features/workspaces';
 import { formatFileSize } from '@/lib/format';
-import { cn, ErrorText, FileTrigger, Icon, IconButton, PageStrip } from '@/ui';
+import { cn } from '@/lib/utils';
+import { ErrorText, FileTrigger, IconButton, PageStrip } from '@/ui';
+import { Icon } from '@/components/icon';
 import type { Attachments, FieldAttachment } from './useAttachments';
 import { referenceRoute } from './useFileDrop';
 

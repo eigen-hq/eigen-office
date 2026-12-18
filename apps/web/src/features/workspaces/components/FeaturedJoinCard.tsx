@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { usePointerSpot } from '@/ui';
+import { usePointerSpot } from '@/hooks/use-pointer-spot';
 import { TransitLines } from './TransitLines';
 
 /**

@@ -20,26 +20,25 @@ import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
 import { formatRelativeTime } from '@/lib/format';
 import {
   ButtonLink,
-  cn,
   ColumnLabel,
   ConfirmDialog,
   ContextMenu,
   GridList,
   GridListItem,
   gridSelectionProps,
-  highlightedRowClass,
-  Icon,
   itemControlProps,
   ListHeader,
   ListRow,
   Menu,
-  rowMarkClass,
   SELECT_ID,
-  selectedRowClass,
   TextLink,
-  useDebounced,
   type MenuAction,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { Icon } from '@/components/icon';
+import { rowMarkClass } from '@/lib/page-row';
+import { useDebounced } from '@/hooks/use-debounced';
 import { useMailListLook, type MailLines } from '../../hooks/useMailListLook';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { usePinAction } from '../../hooks/usePinAction';

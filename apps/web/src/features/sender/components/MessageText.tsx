@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { EVERYONE_TAG, MENTION_NOT_AFTER, type AccountAuthor } from '@slider/shared';
 import { LinkCard, loneUrl } from '@/lib/links';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { LinkedText } from './LinkedText';
 import { MARKUP_LOOK, markupLines, markupRuns, type MarkupRun } from '../lib/markup';
 

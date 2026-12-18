@@ -16,7 +16,10 @@ import {
   useActiveWorkspace,
   WorkspaceMenu,
 } from '@/features/workspaces';
-import { cn, Logo, LOGO_ANIMATIONS, ToolbarDivider, type LogoAnimation } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Logo } from '@/components/logo';
+import { LOGO_ANIMATIONS, type LogoAnimation } from '@/components/logo-animations';
+import { ToolbarDivider } from '@/ui';
 import { headerCenterRef } from './HeaderCenter';
 
 interface AppHeaderProps {

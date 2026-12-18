@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { cloudFileType } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
-import { cn, Icon, IconButton, ProgressBar, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { IconButton, ProgressBar, TextLink } from '@/ui';
 import type { Uploads } from '../hooks/useUploads';
 import { FileIcon } from './FileIcon';
 

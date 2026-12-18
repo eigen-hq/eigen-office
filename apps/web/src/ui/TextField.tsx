@@ -1,10 +1,10 @@
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
 import { FieldError, Text, TextField as TextFieldPrimitive } from 'react-aria-components';
-import { Icon, type IconName } from './Icon';
-import { Input } from './shadcn/input';
-import { InputGroup, InputGroupAddon, InputGroupInput } from './shadcn/input-group';
-import { Label } from './shadcn/label';
-import { cn } from './shadcn/utils';
+import { Icon, type IconName } from '@/components/icon';
+import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   /** Visible label. Use `aria-label` instead when the context already labels the field. */

@@ -33,16 +33,16 @@ import {
   ConfirmDialog,
   ContextMenu,
   EmptyState,
-  GoogleMark,
-  Icon,
   ListRow,
   Menu,
-  MicrosoftMark,
   RowList,
   TextField,
   TextLink,
   type MenuAction,
 } from '@/ui';
+import { GoogleMark } from '@/components/brand/google-mark';
+import { Icon } from '@/components/icon';
+import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { useCloud } from '../../hooks/useCloud';
 import { CalendarFeed } from './CalendarFeed';
 

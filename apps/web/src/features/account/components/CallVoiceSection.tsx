@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { callVoiceSample, useCallVoice, usePickCallVoice } from '@/lib/api';
-import { Button, ErrorText, Icon, Section, Select, type ShowToast } from '@/ui';
+import { Button, ErrorText, Section, Select, type ShowToast } from '@/ui';
+import { Icon } from '@/components/icon';
 import {
   genderLabel,
   moodLabel,

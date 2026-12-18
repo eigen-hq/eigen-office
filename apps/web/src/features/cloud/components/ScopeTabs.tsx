@@ -5,7 +5,7 @@ import {
   VIEW_LINK_CLASS,
   VIEW_TITLE_CLASS,
 } from '@/features/workspaces';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { DEFAULT_SCOPE, SCOPE_PARAM, type ScopeTab } from '../lib/scopes';
 
 /**

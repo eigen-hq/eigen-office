@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { Icon, type IconName } from '@/ui';
+import { Icon, type IconName } from '@/components/icon';
 import type { PageLinkKind } from '@slider/shared/page';
 import { usePageHost } from './PageHost';
 

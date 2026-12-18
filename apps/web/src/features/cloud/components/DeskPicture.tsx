@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { cloudFileType, type CloudAgentFile, type CloudFileType } from '@slider/shared';
-import { cn, Icon } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { FILE_KINDS } from '../lib/kinds';
 import { FileIcon } from './FileIcon';
 

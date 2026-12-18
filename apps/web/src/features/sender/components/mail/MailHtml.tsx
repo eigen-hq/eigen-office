@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_PREFIX, type MailMessage } from '@slider/shared';
-import { Button, cn, Icon } from '@/ui';
+import { Button } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { useMailListLook } from '../../hooks/useMailListLook';
 
 /** The mails whose pictures from outside were asked for – in this tab, until it is closed. */

@@ -60,9 +60,7 @@ import {
 } from '@/features/sender';
 import {
   Button,
-  cn,
   ContextMenu,
-  Icon,
   IconButton,
   itemControlProps,
   itemFieldProps,
@@ -77,10 +75,11 @@ import {
   TreeLink,
   useMenuButton,
   usePopover,
-  type IconName,
   type MenuAction,
   type TreeItemRenderProps,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon, type IconName } from '@/components/icon';
 import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';
 import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from '../lib/areas';
 import { useBarSearch } from '../hooks/useBarSearch';

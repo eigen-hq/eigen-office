@@ -2,7 +2,8 @@ import type { PageCover } from '@slider/shared/page';
 import { lazy, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { pageCoverFileUrl } from '@/lib/api';
 import { prefersReducedMotion } from '@/lib/motion';
-import { Button, cn, GlassPanel } from '@/ui';
+import { Button, GlassPanel } from '@/ui';
+import { cn } from '@/lib/utils';
 import { PhotoCredit } from './photos/PhotoCredit';
 
 /*

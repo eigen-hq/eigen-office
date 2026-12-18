@@ -1,8 +1,8 @@
 import { parseDate } from '@internationalized/date';
 import type { FocusEvent, KeyboardEvent, ReactNode } from 'react';
 import { DateField as DateFieldPrimitive, Label, Text } from 'react-aria-components';
-import { cn } from './shadcn/utils';
-import { DateInput, FieldGroup } from './shadcn/date-field';
+import { cn } from '@/lib/utils';
+import { DateInput, FieldGroup } from '@/components/ui/date-field';
 
 /** A day as the fields keep it (`2026-11-25`), `null` where it is none or not one. */
 export function dayValue(value: string | undefined) {

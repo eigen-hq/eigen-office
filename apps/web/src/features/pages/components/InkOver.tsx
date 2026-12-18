@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { boundsOf, inkShape, keptShape, parseInk, type InkStroke } from '../lib/ink';
 import { columnOf, originOf, useInkPreviewOf } from '../lib/ink-edit';
 import { penState, subscribePen } from '../lib/pen';

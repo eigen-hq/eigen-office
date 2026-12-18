@@ -1,5 +1,6 @@
 import { useAgentAvatars } from '@/features/workspaces';
-import { cn, markRadius } from '@/ui';
+import { cn } from '@/lib/utils';
+import { markRadius } from '@/lib/mark-radius';
 
 /**
  * An agent's own picture – a rounded square, so it is not taken for a person's round avatar – in

@@ -7,7 +7,9 @@ import { usePersonPicture } from '@/lib/people-pictures';
 import { routes } from '@/lib/routes';
 import { AreaDot, AsidePart } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
-import { Badge, cn, Icon, TextLink, type IconName } from '@/ui';
+import { Badge, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon, type IconName } from '@/components/icon';
 import { useSender } from '../hooks/useSender';
 import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
 

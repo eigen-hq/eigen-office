@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Icon, type IconName } from '@/ui';
+import { Icon, type IconName } from '@/components/icon';
 
 /**
  * The picture of an empty list: the page's own symbol (a cloud, a folder, to-dos, the agent's

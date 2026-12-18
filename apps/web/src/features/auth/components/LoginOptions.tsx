@@ -1,16 +1,11 @@
 import { useState } from 'react';
 import type { AuthProviders, LoginProvider } from '@slider/shared';
-import {
-  Button,
-  cn,
-  Divider,
-  ErrorText,
-  GoogleMark,
-  Icon,
-  MicrosoftMark,
-  Notice,
-  PasskeyMark,
-} from '@/ui';
+import { Button, Divider, ErrorText, Notice } from '@/ui';
+import { cn } from '@/lib/utils';
+import { GoogleMark } from '@/components/brand/google-mark';
+import { Icon } from '@/components/icon';
+import { MicrosoftMark } from '@/components/brand/microsoft-mark';
+import { PasskeyMark } from '@/components/brand/passkey-mark';
 import {
   isPasskeyCancel,
   passkeyErrorMessage,

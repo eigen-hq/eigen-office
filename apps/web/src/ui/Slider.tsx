@@ -3,7 +3,7 @@ import {
   SliderThumb as BareSliderThumb,
   SliderTrack as BareSliderTrack,
 } from 'react-aria-components';
-import { Slider as ShadcnSlider } from './shadcn/slider';
+import { Slider as ShadcnSlider } from '@/components/ui/slider';
 
 /**
  * React Aria's Slider, track and thumbs without shadcn's look – for a slider drawn over a picture

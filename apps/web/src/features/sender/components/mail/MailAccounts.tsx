@@ -44,23 +44,23 @@ import {
   Badge,
   Button,
   ButtonLink,
-  cn,
   ConfirmDialog,
   Divider,
   EmptyState,
-  GoogleMark,
-  Icon,
   ListRow,
   ContextMenu,
   Menu,
   type MenuAction,
-  MicrosoftMark,
   Notice,
   RowList,
   TextField,
   Toggle,
   Tooltip,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { GoogleMark } from '@/components/brand/google-mark';
+import { Icon } from '@/components/icon';
+import { MicrosoftMark } from '@/components/brand/microsoft-mark';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
 import { ADD_MAILBOX_HASH } from '../../hooks/useMailView';

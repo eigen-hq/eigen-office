@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { cn } from './cn';
-import { Icon, type IconName } from './Icon';
+import { cn } from '@/lib/utils';
+import { Icon, type IconName } from '@/components/icon';
 
 /**
  * A file's pages one at a time – swiped, scrolled sideways, stepped with the arrows beside it or

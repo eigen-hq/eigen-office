@@ -2,7 +2,9 @@ import { cloudPaths } from '@slider/shared';
 import { useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiDownload } from '@/lib/api-client';
-import { cn, ContextMenu, Icon, Menu, type MenuAction } from '@/ui';
+import { cn } from '@/lib/utils';
+import { ContextMenu, Menu, type MenuAction } from '@/ui';
+import { Icon } from '@/components/icon';
 import { usePageHost } from './PageHost';
 import { useBlockPick } from './useBlockPick';
 

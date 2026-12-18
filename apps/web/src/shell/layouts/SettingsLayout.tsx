@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { To } from 'react-router';
-import { cn, PageHeader, Toast, type IconName, type ToastMessage } from '@/ui';
+import { cn } from '@/lib/utils';
+import { PageHeader, Toast, type ToastMessage } from '@/ui';
+import type { IconName } from '@/components/icon';
 import { appHome, appStart, appTitle, useBackApp, useCurrentApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { useActiveWorkspace } from '@/features/workspaces';

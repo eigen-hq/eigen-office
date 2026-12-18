@@ -42,17 +42,17 @@ import {
   Avatar,
   AvatarStack,
   buttonClasses,
-  cn,
   ConfirmDialog,
   ContextMenu,
   EmptyState,
-  Icon,
   IconButton,
   Menu,
   TextLink,
   Toggle,
   type MenuAction,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { GIVE_WAY_TO_PANEL, useAgentAside } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';

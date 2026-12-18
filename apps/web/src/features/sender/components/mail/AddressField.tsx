@@ -1,6 +1,7 @@
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import type { MailPerson } from '@slider/shared';
-import { cn, TextField } from '@/ui';
+import { cn } from '@/lib/utils';
+import { TextField } from '@/ui';
 import { Autocomplete, ListBox, ListBoxItem, Tag, TagGroup } from '@/ui/ListBox';
 import { addressesFitting, addressesIn, MAIL_ADDRESS } from '../../lib/mail-address';
 

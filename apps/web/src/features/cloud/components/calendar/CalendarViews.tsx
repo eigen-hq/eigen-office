@@ -7,7 +7,8 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from 'react';
-import { cn, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { TextLink } from '@/ui';
 import { StatusMark } from '../todos/TodoMarks';
 import { useShownTodo } from '../todos/TodoList';
 import {

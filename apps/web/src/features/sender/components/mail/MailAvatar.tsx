@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { API_PREFIX, emailDomain, FREEMAIL_DOMAINS, type MailPerson } from '@slider/shared';
 import { generatedInitials } from '@/lib/generated-avatar';
-import { Avatar, markRadius, type AvatarSize } from '@/ui';
+import { Avatar, type AvatarSize } from '@/ui';
+import { markRadius } from '@/lib/mark-radius';
 import { useSender } from '../../hooks/useSender';
 import { mailAuthor } from '../../lib/mail';
 

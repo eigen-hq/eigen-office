@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { mailKeys, useCloudAgent, useOrderCloudAgent } from '@/lib/api';
 import { AgentAvatar, AgentChat, AgentComposer, LoadFailed } from '@/features/cloud';
-import { ButtonLink, Icon, IconButton } from '@/ui';
+import { ButtonLink, IconButton } from '@/ui';
+import { Icon } from '@/components/icon';
 import { useSender } from '../../hooks/useSender';
 
 /** The order the helping agent starts with – the person's words, in the chat as theirs. */

@@ -6,7 +6,7 @@ import { draftKeys } from '@/lib/drafts';
 import { routes } from '@/lib/routes';
 import { canCreateDecks, ViewSearch } from '@/features/workspaces';
 import { InHead } from '@/lib/head-row';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
 import { AgentComposer } from './AgentComposer';
 import {

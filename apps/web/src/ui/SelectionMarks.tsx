@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
-import { cn } from './cn';
-import { Icon } from './Icon';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 
 /**
  * Tick in the corner of a selected item's picture – decks, fonts, templates alike. `compact` for

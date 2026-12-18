@@ -5,16 +5,8 @@ import { useCloudNode } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
 import { isTextTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
-import {
-  Avatar,
-  Button,
-  Icon,
-  IconButton,
-  Menu,
-  SegmentedControl,
-  SidePanel,
-  type IconName,
-} from '@/ui';
+import { Avatar, Button, IconButton, Menu, SegmentedControl, SidePanel } from '@/ui';
+import { Icon, type IconName } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { useOnThisComputer } from '../lib/computer';
 import { FILE_KINDS } from '../lib/kinds';

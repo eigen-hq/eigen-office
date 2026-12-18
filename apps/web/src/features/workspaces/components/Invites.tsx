@@ -12,7 +12,6 @@ import {
   Button,
   ConfirmDialog,
   ErrorText,
-  Icon,
   IconButton,
   IconTile,
   ListRow,
@@ -21,9 +20,10 @@ import {
   RowList,
   Select,
   TextField,
-  useCopyToClipboard,
   type ShowToast,
 } from '@/ui';
+import { Icon } from '@/components/icon';
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import {
   formatExpiry,
   INVITE_ROLES,

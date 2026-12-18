@@ -1,4 +1,5 @@
-import { SegmentedControl, type IconName } from '@/ui';
+import { SegmentedControl } from '@/ui';
+import type { IconName } from '@/components/icon';
 
 /**
  * The button group at the top of the pages that speak for every app (settings, usage, the

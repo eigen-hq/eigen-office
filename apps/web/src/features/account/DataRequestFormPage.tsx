@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useCreateDataRequest } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Button, ErrorText, Icon, SegmentedControl, TextField, TextLink } from '@/ui';
+import { Button, ErrorText, SegmentedControl, TextField, TextLink } from '@/ui';
+import { Icon } from '@/components/icon';
 import { PRODUCT_NAME } from '@slider/shared';
 
 type Purpose = 'export' | 'delete';

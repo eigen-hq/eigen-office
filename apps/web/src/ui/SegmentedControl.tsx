@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState, type JSX, type KeyboardEvent, type ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
-import { Icon, type IconName } from './Icon';
-import { cn } from './shadcn/utils';
-import { Tabs, TabsList, TabsTrigger, tabsListVariants, tabsTriggerClasses } from './shadcn/tabs';
-import { Toggle } from './shadcn/toggle';
-import { ToggleGroup, ToggleGroupItem } from './shadcn/toggle-group';
+import { Icon, type IconName } from '@/components/icon';
+import { cn } from '@/lib/utils';
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  tabsListVariants,
+  tabsTriggerClasses,
+} from '@/components/ui/tabs';
+import { Toggle } from '@/components/ui/toggle';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 export interface Segment<T extends string> {
   value: T;

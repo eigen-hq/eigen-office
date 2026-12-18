@@ -4,7 +4,8 @@ import { handCodeToDesktop, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { routes } from '@/lib/routes';
 import { APP_NAMES } from '@/lib/apps';
-import { Button, ErrorText, Icon, TextLink } from '@/ui';
+import { Button, ErrorText, TextLink } from '@/ui';
+import { Icon } from '@/components/icon';
 import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
 
 /**

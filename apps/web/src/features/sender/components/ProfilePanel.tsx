@@ -11,7 +11,8 @@ import {
   CLOUD_TODO_PARAM,
 } from '@/lib/routes';
 import { AgentAuto, AgentAvatar, AgentDesk, AgentWays } from '@/features/cloud';
-import { cn, EmptyState, IconButton, SidePanel, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { EmptyState, IconButton, SidePanel, TextLink } from '@/ui';
 import { useSender } from '../hooks/useSender';
 import { PersonProfile } from './PersonProfile';
 import { overlayOpen } from '@/lib/overlays';

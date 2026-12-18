@@ -23,18 +23,10 @@ import {
   VIEW_TITLE_CLASS,
   ViewSearch,
 } from '@/features/workspaces';
-import {
-  Button,
-  cn,
-  ContextMenu,
-  GlassPanel,
-  Icon,
-  IconButton,
-  MenuItem,
-  SegmentedControl,
-  useMediaQuery,
-  type IconName,
-} from '@/ui';
+import { Button, ContextMenu, GlassPanel, IconButton, MenuItem, SegmentedControl } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon, type IconName } from '@/components/icon';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
 import { useMailListLook, type MailLines } from '../../hooks/useMailListLook';
 import { useSender } from '../../hooks/useSender';

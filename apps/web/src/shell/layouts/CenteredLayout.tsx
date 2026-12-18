@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
-import { cn, IconTile } from '@/ui';
+import { cn } from '@/lib/utils';
+import { IconTile } from '@/ui';
 import { appStart, appTitle, useCurrentApp, type AppId } from '@/lib/apps';
 import { LogoHeader } from './LogoHeader';
 

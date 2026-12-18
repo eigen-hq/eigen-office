@@ -2,7 +2,8 @@ import type { MailRule } from '@slider/shared';
 import { useState } from 'react';
 import { useDeleteMailRule, useMailRules } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { ContextMenu, Icon, ListRow, Menu, RowList, type MenuAction } from '@/ui';
+import { ContextMenu, ListRow, Menu, RowList, type MenuAction } from '@/ui';
+import { Icon } from '@/components/icon';
 import { useSender } from '../../hooks/useSender';
 
 /**

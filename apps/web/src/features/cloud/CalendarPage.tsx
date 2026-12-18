@@ -12,16 +12,9 @@ import {
   CLOUD_VIEW_PARAM,
   routes,
 } from '@/lib/routes';
-import {
-  Button,
-  ButtonLink,
-  cn,
-  GlassPanel,
-  IconButton,
-  LoadingState,
-  SegmentedControl,
-  useMediaQuery,
-} from '@/ui';
+import { Button, ButtonLink, GlassPanel, IconButton, LoadingState, SegmentedControl } from '@/ui';
+import { cn } from '@/lib/utils';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { CloudPage } from './components/CloudPage';
 import { TILES_HEAD_ROOM } from './components/FileBrowser';
 import { InHead } from '@/lib/head-row';

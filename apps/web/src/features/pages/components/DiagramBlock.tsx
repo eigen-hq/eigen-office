@@ -1,6 +1,7 @@
 import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import { useEffect, useMemo, useState } from 'react';
-import { cn, Icon } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { layoutDiagram, type Placed } from '../lib/diagram/layout';
 import { isFlowchart, parseDiagram, type Diagram } from '../lib/diagram/parse';
 import { DiagramView, MIN_SCALE } from './DiagramView';

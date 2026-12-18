@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useKeyHints } from '@/lib/preferences/key-hints';
-import { Kbd as ShadcnKbd } from './shadcn/kbd';
+import { Kbd as ShadcnKbd } from '@/components/ui/kbd';
 
 /**
  * Keyboard shortcut hint, e.g. "⌘F" in the search field. Nothing while the hints are turned off
@@ -8,7 +8,7 @@ import { Kbd as ShadcnKbd } from './shadcn/kbd';
  */
 export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
   if (!useKeyHints()) return null;
-  // shadcn's kbd (`ui/shadcn/kbd.tsx`, React Aria's `Keyboard`)
+  // shadcn's kbd (`components/ui/kbd.tsx`, React Aria's `Keyboard`)
   return <ShadcnKbd className={className}>{children}</ShadcnKbd>;
 }
 

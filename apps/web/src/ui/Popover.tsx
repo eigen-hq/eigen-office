@@ -11,8 +11,8 @@ import {
 import { createPortal } from 'react-dom';
 import { FocusScope, useOverlay } from 'react-aria';
 import type { Placement } from 'react-aria-components';
-import { Popover as ShadcnPopover } from './shadcn/popover';
-import { cn } from './shadcn/utils';
+import { Popover as ShadcnPopover } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 
 export type PopoverSide = 'top' | 'bottom';
 export type PopoverAlign = 'start' | 'end';
@@ -54,7 +54,7 @@ export interface PopoverPanelProps extends Omit<HTMLAttributes<HTMLElement>, 'po
   /** Distance to the trigger: `sm` 4px (menus), `md` 8px (popovers, default), `lg` 12px. */
   offset?: 'sm' | 'md' | 'lg';
   /**
-   * `elevated` (default) and `default`: shadcn's popover (`ui/shadcn/popover.tsx`) – its ground,
+   * `elevated` (default) and `default`: shadcn's popover (`components/ui/popover.tsx`) – its ground,
    * ring, radius and shadow; `bare`: the page's own ground, opaque, no border or blur – rows of a
    * side bar opened over it (its head, its foot), as if they stood in the bar with nothing behind
    * (the user, 2026-12-16).
@@ -76,7 +76,7 @@ const paddingClasses = { none: 'p-0', sm: 'p-1', md: 'p-1.5', lg: 'p-3' } as con
 const offsetPx = { sm: 4, md: 8, lg: 12 } as const;
 
 /**
- * shadcn's popover look as it ships (`ui/shadcn/popover.tsx`, the user 2026-12-17): its ground and
+ * shadcn's popover look as it ships (`components/ui/popover.tsx`, the user 2026-12-17): its ground and
  * text, radius, ring and shadow. Size, padding and gaps are the panel's own.
  */
 const shadcnLook =

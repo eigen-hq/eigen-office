@@ -10,9 +10,9 @@ import {
   AvatarGroup,
   AvatarGroupCount,
   AvatarImage,
-} from './shadcn/avatar';
-import { cn } from './shadcn/utils';
-import { Icon } from './Icon';
+} from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { Tooltip } from './Tooltip';
 
 export type AvatarSize = 16 | 18 | 20 | 24 | 28 | 32 | 36 | 64;
@@ -45,7 +45,7 @@ const initials = (name: string) =>
     .join('');
 
 /**
- * UI kit "Avatar": shadcn's avatar (`ui/shadcn/avatar.tsx`) – the person's own picture, else a
+ * UI kit "Avatar": shadcn's avatar (`components/ui/avatar.tsx`) – the person's own picture, else a
  * DiceBear avatar seeded by the name, so everyone has one (authors of imported comments too); its
  * initials if a picture fails. One's own in the header has the person's pastel ring (`ring`). A
  * deleted account shows a plain person icon – no avatar that could still point to who it was

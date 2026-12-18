@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SenderScheduled } from '@slider/shared';
-import { ConfirmDialog, Icon, TextLink } from '@/ui';
+import { ConfirmDialog, TextLink } from '@/ui';
+import { Icon } from '@/components/icon';
 import { whenPlanned } from '../lib/later';
 import { markupPlain } from '../lib/markup';
 

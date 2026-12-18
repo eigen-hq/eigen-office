@@ -1,6 +1,6 @@
 /**
  * Writes Eigen Office's logo files into brand/logo/, one folder per layout: Eigen's mark (three
- * blocks, `LogoMark` in apps/web/src/ui/Logo.tsx) beside the word „Eigen Office“, above it, alone,
+ * blocks, `LogoMark` in apps/web/src/components/logo.tsx) beside the word „Eigen Office“, above it, alone,
  * the word alone, for light and dark backgrounds, plus the square tiles in `icon/`. The SVGs carry
  * the word as outlines (Inter at weight 600, as the app's Logo draws it), so they look the same
  * everywhere; scripts/logo-png.ts renders the PNGs from them. The app icon is `app-icons.ts`'s.

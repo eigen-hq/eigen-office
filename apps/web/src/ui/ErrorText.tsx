@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react';
-import { cn } from './shadcn/utils';
+import { cn } from '@/lib/utils';
 
 export interface ErrorTextProps extends HTMLAttributes<HTMLParagraphElement> {
   /** `body` for a failed list or card, `xs` 12px under a field or composer. */

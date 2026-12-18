@@ -5,8 +5,8 @@ import {
   type Ref,
   type TextareaHTMLAttributes,
 } from 'react';
-import { Textarea } from './shadcn/textarea';
-import { cn } from './shadcn/utils';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 
 interface AutosizeTextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   value: string;

@@ -6,7 +6,7 @@ import {
   VIEW_LINK_CLASS,
   VIEW_TITLE_CLASS,
 } from '@/features/workspaces';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
 import { useCalendarAccounts } from './CalendarAccounts';
 import { CALENDAR_SOURCE_PARAM, WORKSPACE_SOURCE } from './sources';

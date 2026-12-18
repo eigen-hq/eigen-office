@@ -52,7 +52,8 @@ import {
 import { useAccount } from '@/features/auth';
 import { handToNewMail, NEW_MAIL } from '@/features/sender';
 import { canCreateDecks } from '@/features/workspaces';
-import { ConfirmDialog, TextField, type IconName, type MenuAction } from '@/ui';
+import { ConfirmDialog, TextField, type MenuAction } from '@/ui';
+import type { IconName } from '@/components/icon';
 import { AreaDialog } from '../components/AreaDialog';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
 import { CloudToast, useCloudToast, type Notify } from '../components/CloudToast';

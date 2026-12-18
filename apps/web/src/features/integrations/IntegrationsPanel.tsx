@@ -19,7 +19,6 @@ import { useIntegrations, useUpdateWorkspaceAi } from '@/lib/api';
 import {
   Button,
   ErrorText,
-  Icon,
   LoadingState,
   Notice,
   Section,
@@ -28,6 +27,7 @@ import {
   Toggle,
   type ShowToast,
 } from '@/ui';
+import { Icon } from '@/components/icon';
 import { AppModelsOverview } from './components/AppModels';
 import { AI_MODEL_ROLES } from './lib/ai-models';
 import { InstanceRow } from './components/InstanceRow';

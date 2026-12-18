@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { LinkCard, LinkChip } from '@/lib/links';
-import { cn, Icon } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { RICH_THEME as THEME } from './rich-theme';
 
 /*

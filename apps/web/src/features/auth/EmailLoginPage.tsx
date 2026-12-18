@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { confirmEmailLogin } from '@/lib/api';
-import { Icon } from '@/ui';
+import { Icon } from '@/components/icon';
 import { APP_NAMES, useCurrentApp } from '@/lib/apps';
 import { ConfirmLinkCard } from './components/ConfirmLinkCard';
 import { EmailWelcome } from './components/EmailWelcome';

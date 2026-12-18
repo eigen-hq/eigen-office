@@ -45,15 +45,15 @@ import { chatHead } from '@slider/shared/page';
 import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
 import {
   AvatarStack,
-  cn,
   ConfirmDialog,
   EmptyState,
-  Icon,
   IconButton,
   Menu,
   TextField,
   type MenuAction,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
 import { FileDropHint, useAttachments, useFileDrop, useHandedToChat } from '@/features/attachments';

@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from './Button';
-import { cn } from './cn';
-import type { IconName } from './Icon';
+import { cn } from '@/lib/utils';
+import type { IconName } from '@/components/icon';
 import { IconButton } from './IconButton';
 import { Menu, type MenuAction } from './Menu';
 import { Toolbar, type ToolbarProps } from './Toolbar';

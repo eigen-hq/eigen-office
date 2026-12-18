@@ -2,8 +2,8 @@ import type { ComponentPropsWithRef, KeyboardEvent } from 'react';
 import { Toolbar as ToolbarPrimitive } from 'react-aria-components';
 import { isTextTarget } from '@/lib/dom';
 import { GlassPanel, type GlassPanelTone } from './GlassPanel';
-import { ButtonGroupSeparator } from './shadcn/button-group';
-import { cn } from './shadcn/utils';
+import { ButtonGroupSeparator } from '@/components/ui/button-group';
+import { cn } from '@/lib/utils';
 
 export interface ToolbarProps extends Omit<ComponentPropsWithRef<'div'>, 'role'> {
   /** Accessible name, e.g. "Werkzeuge (Tab wechselt)" or "Ansicht". */

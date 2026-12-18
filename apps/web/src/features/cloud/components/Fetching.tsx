@@ -1,4 +1,5 @@
-import { cn, Icon } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 
 /** A file on its way to this computer, and that it arrived. */
 export type FetchState = 'loading' | 'done';

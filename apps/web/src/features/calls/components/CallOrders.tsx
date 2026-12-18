@@ -1,5 +1,7 @@
 import type { CallOrder } from '@slider/shared';
-import { cn, Icon, IconButton, TextLink } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import { IconButton, TextLink } from '@/ui';
 
 /**
  * What the agent in the call noted for agents of their own and what was sent: a noted one waits,

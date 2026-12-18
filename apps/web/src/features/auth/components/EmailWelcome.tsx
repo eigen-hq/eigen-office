@@ -3,7 +3,9 @@ import { USER_NAME_MAX } from '@slider/shared';
 import { useRegisterPasskey, useUpdateMe } from '@/lib/api';
 import { isPasskeyCancel, passkeyErrorMessage, passkeysSupported } from '@/lib/passkeys';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Button, ErrorText, Icon, PasskeyMark, TextField } from '@/ui';
+import { Button, ErrorText, TextField } from '@/ui';
+import { Icon } from '@/components/icon';
+import { PasskeyMark } from '@/components/brand/passkey-mark';
 import { loadPage } from '../lib/load-page';
 
 /** A new account by mail: how others see you, and a passkey so the next login needs no mail. */

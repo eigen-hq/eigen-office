@@ -1,5 +1,6 @@
 import type { CallState } from '@slider/shared';
-import { Badge, Icon, Tooltip } from '@/ui';
+import { Badge, Tooltip } from '@/ui';
+import { Icon } from '@/components/icon';
 
 /**
  * „Wird mitgeschrieben“: a call whose agent writes along, or one an agent was brought into (what

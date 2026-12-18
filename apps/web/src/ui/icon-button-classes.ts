@@ -1,5 +1,5 @@
-import { buttonVariants } from './shadcn/button';
-import { cn } from './shadcn/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export type IconButtonVariant = 'ghost' | 'subtle' | 'glass' | 'primary' | 'danger';
 /** xs 24 | compact 28 | sm 32 | lg 36 | md 40 (px). */
@@ -21,7 +21,7 @@ export interface IconButtonStyle {
   disabledStyle?: 'fade' | 'dim' | undefined;
 }
 
-/** Ours on shadcn's (`ui/shadcn/button.tsx`): its look, our names. */
+/** Ours on shadcn's (`components/ui/button.tsx`): its look, our names. */
 const shadcnVariant = {
   ghost: 'ghost',
   subtle: 'ghost',

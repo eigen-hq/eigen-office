@@ -3,7 +3,8 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { routes } from '@/lib/routes';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { AppTabs } from '@/shell/AppTabs';
-import { useToast, type IconName } from '@/ui';
+import { useToast } from '@/ui';
+import type { IconName } from '@/components/icon';
 import { useAccount } from '@/features/auth';
 import { useIntegrations } from '@/lib/api';
 import {

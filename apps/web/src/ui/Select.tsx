@@ -17,8 +17,8 @@ import {
   SelectPopover,
   SelectTrigger,
   SelectValue,
-} from './shadcn/select';
-import { cn } from './shadcn/utils';
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 export interface SelectOption<T extends string> {
   value: T;

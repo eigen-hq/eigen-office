@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { answerAppRequest, useAppRequest, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Button, ErrorText, Icon } from '@/ui';
+import { Button, ErrorText } from '@/ui';
+import { Icon } from '@/components/icon';
 import { PRODUCT_NAME } from '@slider/shared';
 
 /**

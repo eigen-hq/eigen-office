@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { EmptyState, TextLink, type IconName } from '@/ui';
+import { EmptyState, TextLink } from '@/ui';
+import type { IconName } from '@/components/icon';
 import { EmptyScene } from './EmptyScene';
 
 /** Marks a page's frame (`CloudPage`): an `Empty` in it stands at the same height on every page. */

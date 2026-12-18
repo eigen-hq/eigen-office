@@ -35,7 +35,9 @@ import {
   plainEventCalendar,
   type Named,
 } from '@/features/cloud';
-import { Badge, Button, ButtonLink, cn, GlassPanel, Icon, IconButton } from '@/ui';
+import { Badge, Button, ButtonLink, GlassPanel, IconButton } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { useMailAside } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
 import { hostOf } from '../../lib/mail';

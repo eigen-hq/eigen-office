@@ -1,6 +1,6 @@
 import type { CloudHome } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 
 /**
  * The parts of the storage bar, in its order, split the way cloud storage is: the files (with

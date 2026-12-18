@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import { DatePicker as DatePickerPrimitive, Dialog } from 'react-aria-components';
 import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
-import { cn } from './shadcn/utils';
-import { Button } from './shadcn/button';
-import { Calendar as CalendarPrimitive } from './shadcn/calendar';
-import { DateInput, FieldGroup } from './shadcn/date-field';
-import { Popover } from './shadcn/popover';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Calendar as CalendarPrimitive } from '@/components/ui/calendar';
+import { DateInput, FieldGroup } from '@/components/ui/date-field';
+import { Popover } from '@/components/ui/popover';
 import { dayValue, FieldFrame, type DateFieldBaseProps } from './DateField';
-import { Icon } from './Icon';
+import { Icon } from '@/components/icon';
 
 /**
  * UI kit date picker (React Aria's, shadcn's input and calendar): a day typed in its parts

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { setToastRegion, type ToastMessage } from './hooks/useToast';
-import { Toaster as SonnerToaster } from './shadcn/sonner';
+import { Toaster as SonnerToaster } from '@/components/ui/sonner';
 
 /** Mounted once at the app's root: where every toast shows (`showToast`, `useToast`). */
 export function Toaster() {

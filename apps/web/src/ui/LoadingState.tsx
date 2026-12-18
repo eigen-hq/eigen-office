@@ -1,4 +1,4 @@
-import { cn } from './shadcn/utils';
+import { cn } from '@/lib/utils';
 import { Spinner } from './Spinner';
 
 const PADDING = {

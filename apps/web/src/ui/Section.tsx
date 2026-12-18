@@ -6,9 +6,9 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from './shadcn/card';
-import { cn } from './shadcn/utils';
-import { Icon, type IconName } from './Icon';
+} from '@/components/ui/card';
+import { cn } from '@/lib/utils';
+import { Icon, type IconName } from '@/components/icon';
 
 export interface SectionProps {
   /** Anchor for links into the page, e.g. `#einladen`. */
@@ -35,7 +35,7 @@ export interface SectionProps {
 }
 
 /**
- * A settings card – shadcn's card (`ui/shadcn/card.tsx`): heading, short explanation, aside as its
+ * A settings card – shadcn's card (`components/ui/card.tsx`): heading, short explanation, aside as its
  * action, content (workspace, account, setup pages). A region named by its heading.
  */
 export function Section({

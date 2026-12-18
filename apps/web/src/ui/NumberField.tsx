@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { InputGroup, InputGroupAddon, InputGroupInput } from './shadcn/input-group';
-import { cn } from './shadcn/utils';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { cn } from '@/lib/utils';
 import { decimalsOf, steppedValue, useScrub, type NumberRange, type StepKeys } from './scrub';
 
 /**

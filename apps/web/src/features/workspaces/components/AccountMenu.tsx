@@ -18,11 +18,9 @@ import {
   Avatar,
   Button,
   ErrorText,
-  Icon,
   IconButton,
   MenuDivider,
   MenuItem,
-  PasskeyMark,
   PopoverScope,
   type Segment,
   SegmentedControl,
@@ -33,6 +31,8 @@ import {
   usePopover,
   useToast,
 } from '@/ui';
+import { Icon } from '@/components/icon';
+import { PasskeyMark } from '@/components/brand/passkey-mark';
 import { MAX_OTHER_ACCOUNTS } from '../hooks/useAccountSwitch';
 import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';

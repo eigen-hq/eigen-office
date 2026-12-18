@@ -22,31 +22,30 @@ import { CLOUD_FILE_PARAM, routes } from '@/lib/routes';
 import {
   Avatar,
   Badge,
-  cn,
   ColumnLabel,
   ContextMenu,
   GridList,
   GridListItem,
   gridSelectionProps,
   itemControlProps,
-  Icon,
   IconButton,
   ListHeader,
   Menu,
-  highlightedCardClass,
-  highlightedRowClass,
   SELECT_ID,
   SelectedMark,
-  selectedRowClass,
   Tooltip,
-  pageRowClass,
-  pageRowsClass,
-  PLAIN_ROW_INSET,
-  rowMarkClass,
   useDragAndDrop,
   type DropItem,
   type GridSelection,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
+import {
+  highlightedCardClass,
+  highlightedRowClass,
+  selectedRowClass,
+} from '@/lib/selection-classes';
+import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowMarkClass } from '@/lib/page-row';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { usePictureRetry } from '../hooks/usePictureRetry';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';

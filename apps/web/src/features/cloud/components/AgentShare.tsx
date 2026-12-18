@@ -1,7 +1,8 @@
 import { cloudAccessAtLeast, type CloudAgentSummary } from '@slider/shared';
 import { useState } from 'react';
 import { useShareCloudAgent } from '@/lib/api';
-import { ConfirmDialog, Icon, Menu, type MenuAction } from '@/ui';
+import { ConfirmDialog, Menu, type MenuAction } from '@/ui';
+import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { areaTree, isWorkspaceOwn } from '../lib/areas';
 import { AreaDot } from './AreaDot';

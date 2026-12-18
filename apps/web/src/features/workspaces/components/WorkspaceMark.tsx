@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { generatedLandscape } from '@/lib/generated-avatar';
-import { cn, markRadius } from '@/ui';
+import { cn } from '@/lib/utils';
+import { markRadius } from '@/lib/mark-radius';
 
 /**
  * Square mark of a workspace (boxy, like the rest of the app – not a circle): its uploaded logo,

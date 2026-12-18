@@ -1,5 +1,5 @@
 import type { TodoPriority, TodoStatus } from '@slider/shared';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 
 /**
  * A to-do's status as a box, as the calendars' boxes beside the calendar: empty (to do), a

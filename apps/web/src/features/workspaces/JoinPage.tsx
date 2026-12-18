@@ -2,7 +2,8 @@ import { useParams } from 'react-router';
 import { ApiError } from '@/lib/api-client';
 import { useJoinPreview, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Icon, LoadingState } from '@/ui';
+import { Icon } from '@/components/icon';
+import { LoadingState } from '@/ui';
 import { AccountMenu } from './components/AccountMenu';
 import { Invitation, StartLink } from './components/JoinParts';
 

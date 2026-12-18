@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import type { CloudAgentDetail, CloudAgentWatching } from '@slider/shared';
 import { useAutoCloudAgent, useCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { Button, Icon, type IconName } from '@/ui';
+import { Button } from '@/ui';
+import { Icon, type IconName } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { AgentAvatar } from './AgentAvatar';
 

@@ -7,25 +7,26 @@ import { useViewChoice } from '@/lib/view-choice';
 import { useContextMenuAt } from '../hooks/useContextMenuAt';
 import {
   Avatar,
-  cn,
   ColumnLabel,
   GridList,
   GridListItem,
   gridSelectionProps,
-  highlightedCardClass,
-  highlightedRowClass,
-  Icon,
   itemControlProps,
   itemFieldProps,
   ListHeader,
   SegmentedControl,
   SELECT_ID,
   SelectedMark,
-  selectedRowClass,
   Tooltip,
-  pageRowClass,
-  pageRowsClass,
 } from '@/ui';
+import { cn } from '@/lib/utils';
+import {
+  highlightedCardClass,
+  highlightedRowClass,
+  selectedRowClass,
+} from '@/lib/selection-classes';
+import { Icon } from '@/components/icon';
+import { pageRowClass, pageRowsClass } from '@/lib/page-row';
 import { useCloud } from '../hooks/useCloud';
 import { agentState, autoWords } from '../lib/kinds';
 import { AgentFace } from './AgentFace';

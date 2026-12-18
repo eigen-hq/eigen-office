@@ -12,14 +12,18 @@ import {
   type NavigationTreeProps,
 } from 'react-aria-components';
 import { isTextTarget } from '@/lib/dom';
-import { Icon } from './Icon';
+import { Icon } from '@/components/icon';
 import { iconButtonClasses } from './icon-button-classes';
-import { SidebarMenuAction, SidebarMenuBadge, sidebarMenuButtonVariants } from './shadcn/sidebar';
-import { cn } from './shadcn/utils';
+import {
+  SidebarMenuAction,
+  SidebarMenuBadge,
+  sidebarMenuButtonVariants,
+} from '@/components/ui/sidebar';
+import { cn } from '@/lib/utils';
 
 /*
  * A side bar's links, nested (areas under areas): React Aria's NavigationTree in shadcn's sidebar
- * menu look (`ui/shadcn/sidebar.tsx`). One Tab stop; ↑ ↓ walk the rows, → ← open and close one
+ * menu look (`components/ui/sidebar.tsx`). One Tab stop; ↑ ↓ walk the rows, → ← open and close one
  * with rows under it, Enter follows its link (⌘-click and „In neuem Tab öffnen“ the real address –
  * `app/AriaRouter`). The row whose `href` is `selectedRoute` is the current one (`aria-current`,
  * `isCurrent`). A row is its `TreeLink` and what stands beside it (`TreeExpandButton`, a count) –

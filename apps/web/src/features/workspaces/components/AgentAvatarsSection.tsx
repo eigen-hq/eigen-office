@@ -1,7 +1,8 @@
 import { AGENT_AVATAR_STYLES, type AgentAvatarStyle, type Workspace } from '@slider/shared';
 import { generatedAgentAvatar } from '@/lib/generated-avatar';
 import { useSetAgentAvatars } from '@/lib/api';
-import { cn, RadioCard, RadioGroup, Section, type ShowToast } from '@/ui';
+import { cn } from '@/lib/utils';
+import { RadioCard, RadioGroup, Section, type ShowToast } from '@/ui';
 
 /** Each style's name, and whose it is. */
 const STYLES: Record<AgentAvatarStyle, { label: string; source: string }> = {

@@ -9,7 +9,8 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { createPortal } from 'react-dom';
 import type { PhotoPages } from '@/lib/api';
 import { isModKey } from '@/lib/keyboard';
-import { cn, Spinner, TextField } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Spinner, TextField } from '@/ui';
 import { GridList, GridListItem } from '@/ui/GridList';
 import { useTypeIntoField } from './useTypeIntoField';
 import type { usePhotoTerm } from './photo-term';

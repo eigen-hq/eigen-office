@@ -23,7 +23,9 @@ import {
   type TextFormatType,
 } from 'lexical';
 import { useEffect, useState, type ReactNode } from 'react';
-import { cn, IconButton, TextField, Toolbar, ToolbarDivider, type IconName } from '@/ui';
+import { cn } from '@/lib/utils';
+import { IconButton, TextField, Toolbar, ToolbarDivider } from '@/ui';
+import type { IconName } from '@/components/icon';
 
 /*
  * The buttons that format rich text being typed in Lexical – a page (`FormatBar`) and a Sender

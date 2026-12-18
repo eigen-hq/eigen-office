@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AutosizeTextarea, cn } from '@/ui';
+import { AutosizeTextarea } from '@/ui';
+import { cn } from '@/lib/utils';
 import type { RawKind } from '@slider/shared/page';
 import { useBlockPick } from './useBlockPick';
 

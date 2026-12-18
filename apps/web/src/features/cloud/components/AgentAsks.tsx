@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { CloudAgentAsk } from '@slider/shared';
 import { useDecideCloudAgentAsk } from '@/lib/api/cloud-agents';
-import { Button, cn, Icon, type IconName } from '@/ui';
+import { Button } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon, type IconName } from '@/components/icon';
 
 /** The button's icon for what it does. */
 const VERB_ICONS: Record<string, IconName> = {
@@ -102,9 +104,7 @@ export function AgentAsks({
           {ask.state === 'failed' && ask.result && (
             <p className="text-caption text-danger">{ask.result}</p>
           )}
-          {refused?.id === ask.id && (
-            <p className="text-caption text-danger">{refused.message}</p>
-          )}
+          {refused?.id === ask.id && <p className="text-caption text-danger">{refused.message}</p>}
         </li>
       ))}
     </ul>

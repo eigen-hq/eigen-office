@@ -16,7 +16,8 @@ import {
   type SenderAgent,
   type SenderChannel,
 } from '@slider/shared';
-import type { BadgeTone, IconName, MenuAction } from '@/ui';
+import type { BadgeTone, MenuAction } from '@/ui';
+import type { IconName } from '@/components/icon';
 import { byLatest } from './direct';
 import { pinnedFirst } from './pins';
 

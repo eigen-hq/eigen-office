@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Button } from './shadcn/button';
-import { cn } from './shadcn/utils';
-import { PAGE_ROW_INSET } from './page-row';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { PAGE_ROW_INSET } from '@/lib/page-row';
 
 /**
  * Over a page's rows (`pageRowClass`): what each column is – a plain header, no icons, 36px as a
@@ -55,7 +55,7 @@ export function ColumnLabel({
       className={cn('flex min-w-0', afterMark && 'pl-9', className)}
     >
       {sort ? (
-        // shadcn's ghost button (`ui/shadcn/button.tsx`), its text where the plain labels stand.
+        // shadcn's ghost button (`components/ui/button.tsx`), its text where the plain labels stand.
         <Button
           variant="ghost"
           size="xs"

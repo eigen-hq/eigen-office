@@ -8,17 +8,9 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import {
-  Button,
-  cn,
-  ErrorText,
-  Icon,
-  IconButton,
-  Kbd,
-  SegmentedControl,
-  Spinner,
-  type Segment,
-} from '@/ui';
+import { Button, ErrorText, IconButton, Kbd, SegmentedControl, Spinner, type Segment } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { AudioPlayer, VideoPlayer } from './MediaPlayer';
 import { formatDuration } from '@/lib/format';
 import { canShareScreen, type VideoSource } from './lib/recording';

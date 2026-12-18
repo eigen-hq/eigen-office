@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { cloudNameSchema } from '@slider/shared';
-import { ConfirmDialog, TextField, type IconName } from '@/ui';
+import { ConfirmDialog, TextField } from '@/ui';
+import type { IconName } from '@/components/icon';
 
 /**
  * A version's name: one name field. (Files and folders are named where they stand,

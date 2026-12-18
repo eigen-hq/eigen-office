@@ -1,6 +1,6 @@
 import { searchFold } from '@slider/shared';
 import type { Draft } from '@/lib/drafts';
-import type { IconName } from '@/ui';
+import type { IconName } from '@/components/icon';
 import type { DraftEntry, DraftPlace } from '../hooks/useWorkspaceDrafts';
 import { markupPlain } from './markup';
 

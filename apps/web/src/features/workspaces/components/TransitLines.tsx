@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { stars } from '../lib/stars';
 import { Stars } from './Stars';
 
@@ -184,7 +184,7 @@ export const TransitLines = memo(function TransitLines({ className }: { classNam
         {laps.map(({ line, timing, keyPoints }) => (
           <g key={line.d} className="motion-reduce:hidden">
             <animateMotion path={line.d} keyPoints={keyPoints} {...timing} />
-            {/* The Slider mark (`ui/Logo`), centred on the track: the line's colour behind white. */}
+            {/* The Slider mark (`components/logo`), centred on the track: the line's colour behind white. */}
             <g transform="translate(-8.25 -6.75) scale(0.75)">
               <rect x="1" y="5" width="15" height="11" rx="2.5" fill={line.color} />
               <rect x="5" y="1" width="15" height="11" rx="2.5" fill="var(--color-fg)" />

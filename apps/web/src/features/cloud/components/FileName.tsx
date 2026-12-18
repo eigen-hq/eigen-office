@@ -1,4 +1,4 @@
-import { cn } from '@/ui';
+import { cn } from '@/lib/utils';
 import { nameParts, useShowExtensions } from '../hooks/useShowExtensions';
 
 /**

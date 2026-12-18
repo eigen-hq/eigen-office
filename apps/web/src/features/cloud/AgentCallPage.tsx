@@ -1,7 +1,8 @@
 import { useParams } from 'react-router';
 import { useCallRecord, useCloudAgent } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { Icon, useMediaQuery } from '@/ui';
+import { Icon } from '@/components/icon';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { CallMeta, CallRecordView } from './components/CallRecord';
 import { callWhen } from './lib/calls';
 import { CloudPage } from './components/CloudPage';

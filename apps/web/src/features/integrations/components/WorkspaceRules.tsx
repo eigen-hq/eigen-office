@@ -11,7 +11,6 @@ import { useInstanceWorkspaces, useIntegrationModels, useSetIntegrationPolicy } 
 import {
   Button,
   ErrorText,
-  Icon,
   IconButton,
   SegmentedControl,
   Select,
@@ -19,6 +18,7 @@ import {
   TextField,
   type ShowToast,
 } from '@/ui';
+import { Icon } from '@/components/icon';
 import { AI_MODEL_ROLES } from '../lib/ai-models';
 import { RoleModelSelect } from './RoleModelSelect';
 import { Autocomplete, ListBox, ListBoxItem } from '@/ui/ListBox';

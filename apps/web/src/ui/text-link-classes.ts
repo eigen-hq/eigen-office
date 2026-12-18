@@ -1,4 +1,4 @@
-import { cn } from './cn';
+import { cn } from '@/lib/utils';
 
 /**
  * - `quiet`: no underline, `fg-subtle` (or `fg-muted` with `tone="muted"`) → `fg` on hover.

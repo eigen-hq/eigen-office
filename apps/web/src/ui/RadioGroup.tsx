@@ -1,5 +1,5 @@
 import type { RadioGroupProps, RadioProps } from 'react-aria-components';
-import { RadioGroup as ShadcnRadioGroup, RadioGroupCard } from './shadcn/radio-group';
+import { RadioGroup as ShadcnRadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
 
 /**
  * UI kit "RadioGroup": shadcn's `radio-group` (React Aria's RadioGroup) – one picked, ↑/↓/←/→ move

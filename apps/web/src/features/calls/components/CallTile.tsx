@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { AccountAuthor, CallAgent } from '@slider/shared';
 import { useWorkspaceAgentAvatars } from '@/features/workspaces';
-import { Avatar, cn, Icon, IconButton } from '@/ui';
+import { Avatar, IconButton } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import type { VideoAttach } from '../lib/mesh';
 
 /**

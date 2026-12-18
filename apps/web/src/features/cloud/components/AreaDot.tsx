@@ -2,7 +2,8 @@ import type { CSSProperties } from 'react';
 import { ACCENT_COLORS, type AccentColor, type CloudAreaColor } from '@slider/shared';
 import { accentColor, isLightAccent } from '@/lib/accent';
 import { generatedAreaInitials } from '@/lib/generated-avatar';
-import { cn, markRadius } from '@/ui';
+import { cn } from '@/lib/utils';
+import { markRadius } from '@/lib/mark-radius';
 
 const isAccent = (color: CloudAreaColor): color is AccentColor =>
   (ACCENT_COLORS as readonly string[]).includes(color);

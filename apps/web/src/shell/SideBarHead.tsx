@@ -8,7 +8,9 @@ import {
   useActiveWorkspace,
   WorkspaceMenu,
 } from '@/features/workspaces';
-import { cn, IconButton, PopoverScope, Tooltip, useMediaQuery, usePopover } from '@/ui';
+import { cn } from '@/lib/utils';
+import { IconButton, PopoverScope, Tooltip, usePopover } from '@/ui';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 

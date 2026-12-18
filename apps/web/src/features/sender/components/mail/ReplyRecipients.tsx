@@ -1,7 +1,9 @@
 import { useId, type ReactNode } from 'react';
 import type { MailPerson } from '@slider/shared';
 import type { MailRecipients } from '@/lib/api';
-import { Button, cn, Icon } from '@/ui';
+import { Button } from '@/ui';
+import { cn } from '@/lib/utils';
+import { Icon } from '@/components/icon';
 import { AddressField } from './AddressField';
 
 const named = (addresses: string[], names: ReadonlyMap<string, string>) =>

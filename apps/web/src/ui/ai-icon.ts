@@ -1,4 +1,4 @@
-import type { IconName } from './Icon';
+import type { IconName } from '@/components/icon';
 
 /**
  * The AI's sign, one for every app: its button (`AiButton` – ✨ top right in Cloud and Sender, at

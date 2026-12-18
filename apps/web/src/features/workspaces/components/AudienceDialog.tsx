@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { emailDomain, isCompanyDomain, workspaceNameSchema, type Workspace } from '@slider/shared';
 import { useRenameWorkspace, useSetWorkspaceDomain } from '@/lib/api';
-import { Button, Dialog, Icon, TextField, type IconName } from '@/ui';
+import { Button, Dialog, TextField } from '@/ui';
+import { Icon, type IconName } from '@/components/icon';
 
 /**
  * Right after sign-up (BER-148): the workspace Slider founded for a company address – is it

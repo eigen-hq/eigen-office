@@ -5,7 +5,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
-import { Icon, type IconName } from '@/ui';
+import { Icon, type IconName } from '@/components/icon';
 import { AutocompleteEditor, type AutocompleteEditorField } from '@/ui/AutocompleteEditor';
 import { Autocomplete, ListBox, ListBoxItem } from '@/ui/ListBox';
 import { keepPos, placeBlock } from '../lib/blocks';

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { searchFold, type CloudNode, type CloudScope } from '@slider/shared';
 import { useCloudList } from '@/lib/api';
 import { useViewChoice } from '@/lib/view-choice';
-import { Icon, type IconName } from '@/ui';
+import { Icon, type IconName } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import {

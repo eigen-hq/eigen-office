@@ -21,7 +21,7 @@ import {
 import { GUIDE_COLORS } from '@/lib/palette';
 import { Button } from './Button';
 import { Slider } from './Slider';
-import { Icon } from './Icon';
+import { Icon } from '@/components/icon';
 import { IconButton } from './IconButton';
 import { PopoverScope } from './Popover';
 import { SidePanel, SidePanelHeader } from './SidePanel';
