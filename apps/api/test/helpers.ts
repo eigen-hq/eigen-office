@@ -9,10 +9,7 @@ import { DESKTOP_PAGE_COOKIE, type CreateCommentInput, type Shape } from '@slide
 import { createApp } from '../src/app';
 import { desktopPageToken } from '../src/http/desktop-guard';
 import { BackgroundWork } from '../src/background-work';
-import { MicrosoftLogin } from '../src/auth/microsoft';
 import { OidcClient } from '../src/auth/oidc';
-import type { WebAuthn } from '../src/auth/passkeys';
-import type { ResolveTxt } from '../src/auth/workspace-sso';
 import { hashToken, newSecretToken, SESSION_COOKIE } from '../src/auth/session';
 import type { Clock } from '../src/clock';
 import type { Config } from '../src/config';
@@ -68,18 +65,11 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   // Requests without a session act as the dev owner, like `bun run dev` without a login.
   auth: {
     devLogin: true,
-    signup: 'invite',
-    signupDomains: [],
     oidc: null,
-    google: null,
-    googleMailboxes: false,
     sessionTtlDays: 30,
   },
   smtp: null,
   contactEmail: null,
-  retention: { deleteUnused: false },
-  inviteRateLimit: 1000,
-  microsoft: null,
   media: { dir: '/unused', maxBytes: 1024 * 1024 },
   bucket: null,
   ...overrides,
@@ -99,13 +89,6 @@ export interface TestContext {
   ): Promise<Response>;
   cleanup(): Promise<void>;
 }
-
-export const MICROSOFT_TEST_CONFIG = {
-  clientId: 'client-id',
-  clientSecret: 'client-secret',
-  tenant: 'common',
-  redirectUri: 'http://localhost:5173/api/auth/microsoft/callback',
-};
 
 /** Outgoing requests in tests must be mocked: this one fails loudly instead of hitting the network. */
 export const offlineFetch: FetchLike = async (input) => {
@@ -175,9 +158,7 @@ export async function createTestContext(
     config?: Partial<Config>;
     fetch?: FetchLike;
     lookup?: LookupAll;
-    /** DNS TXT records for workspaces' company logins (BER-162); none without it. */
-    resolveTxt?: ResolveTxt;
-    /** e.g. a `RecordingMailer` – invitations are only mailed with a configured mailer. */
+    /** e.g. a `RecordingMailer` – mails are only sent with a configured mailer. */
     mailer?: Mailer;
     /** A fake Anthropic client for the workspace AI (BER-183): no network. */
     anthropic?: (apiKey: string) => Anthropic;
@@ -189,12 +170,8 @@ export async function createTestContext(
     stockPhotos?: StockPhotoSource;
     /** Fake IMAP/SMTP: mailboxes without servers. */
     mailServers?: MailServers;
-    /** Fake token endpoints of Microsoft and Google for mailboxes' sign-ins. */
-    mailOAuthFetch?: (input: string, init?: RequestInit) => Promise<Response>;
-    /** Fake calendars of mail accounts (CalDAV, Google, Graph). */
+    /** Fake calendars of mail accounts (CalDAV). */
     mailCalendars?: AppDeps['mailCalendars'];
-    /** Fake passkey verification (no real authenticator in tests). */
-    webauthn?: WebAuthn;
     /** The dev owner is instance admin (on the platform its admin group makes admins). */
     instanceAdmin?: boolean;
   } = {},
@@ -219,39 +196,25 @@ export async function createTestContext(
   const workspaceId = await ensurePersonalWorkspace(db, owner.id);
   const config = testConfig(options.config);
   const fetch = options.fetch ?? offlineFetch;
-  const microsoft = new MicrosoftLogin({
-    config: config.microsoft,
-    clock,
-    log: silentLogger,
-    fetch,
-  });
   const deps: AppDeps = {
     config,
     db,
     storage,
     media,
-    microsoft,
     clock,
     log: silentLogger,
     oidc: config.auth.oidc ? new OidcClient(config.auth.oidc, clock, fetch) : null,
-    google: config.auth.google ? new OidcClient(config.auth.google, clock, fetch) : null,
-    webauthn: options.webauthn,
     anthropic: options.anthropic,
     aiFetch: options.aiFetch,
     cloudFetch: options.cloudFetch,
     stockPhotos: options.stockPhotos,
     mailServers: options.mailServers,
-    mailOAuthFetch: options.mailOAuthFetch ?? offlineFetch,
     mailCalendars: options.mailCalendars,
     // Firms' logos beside mails: never the real DNS or web (a test swaps the fakes in place).
     senderLogos: { fetch, lookup: options.lookup ?? publicLookup, resolveTxt: async () => [] },
     // Links' cards in messages: never the real web either.
     linkPreviews: { fetch, lookup: options.lookup ?? publicLookup },
-    ssoNetwork: {
-      fetch,
-      lookup: options.lookup ?? publicLookup,
-      resolveTxt: options.resolveTxt ?? (async () => []),
-    },
+    ssoNetwork: { fetch, lookup: options.lookup ?? publicLookup },
     mailer: options.mailer ?? new NullMailer(),
     ownerId: owner.id,
     background: new BackgroundWork(),

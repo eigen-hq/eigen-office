@@ -10,57 +10,31 @@ import { accentColorSchema, workspaceRoleSchema } from './model';
 // ── Login ───────────────────────────────────────────────────────────────────
 
 /**
- * How new accounts may be created: only by invitation, by anyone, by verified addresses of the
- * instance's `SIGNUP_DOMAINS`, or (`company`, BER-148) by invitation or through a workspace
- * opened to one's company domain.
+ * How new accounts were created before the platform ran them (`SIGNUP`) – the API no longer has
+ * sign-up; kept until the web stops naming it.
  */
 export const SIGNUP_MODES = ['invite', 'open', 'domains', 'company'] as const;
 export const signupModeSchema = z.enum(SIGNUP_MODES);
 export type SignupMode = z.infer<typeof signupModeSchema>;
 
-/**
- * Whether workspaces can be opened to a company domain (BER-148). `invite` means only
- * invitations lead anywhere – no workspace is found or joined by domain.
- */
-export const domainJoinAllowed = (signup: SignupMode) => signup !== 'invite';
-
+/** The platform's login (`OIDC_MANAGED`) – the only one. */
 export const loginProviderSchema = z.object({
-  id: z.enum(['microsoft', 'google', 'oidc']),
-  /** Button text, e.g. "Weiter mit Microsoft". */
+  id: z.literal('oidc'),
+  /** Button text. */
   label: z.string(),
-  /** Both are browser redirects: send the browser to `${loginUrl}?returnTo=<path>`. */
+  /** A browser redirect: send the browser to `${loginUrl}?returnTo=<path>`. */
   kind: z.literal('redirect'),
   loginUrl: z.string(),
 });
 export type LoginProvider = z.infer<typeof loginProviderSchema>;
 
-/** `GET /auth/providers` – what the login page offers. */
+/** `GET /auth/providers` – what the login page offers: the platform's login, none in dev. */
 export const authProvidersSchema = z.object({
   providers: z.array(loginProviderSchema),
   /** Development only: requests without a session act as the dev owner, no login needed. */
   devLogin: z.boolean(),
   /** Inside the desktop app: one person on this machine, nothing to sign out of. */
   desktop: z.boolean(),
-  signup: signupModeSchema,
-  /** No login works yet: the login page points to the setup link in the server log. */
-  needsSetup: z.boolean(),
-  /**
-   * Some workspace has its own company login (BER-162): the login page offers "Mit
-   * Firmen-Login" – the address typed finds it (`POST /auth/sso/discover`).
-   */
-  sso: z.boolean(),
-  /**
-   * "Mit E-Mail fortfahren" (BER-168): a link by mail signs in or creates the account, no
-   * password. Only where the server sends mail (`POST /auth/email/start`).
-   */
-  emailLogin: z.boolean(),
-  /** „Mit Microsoft/Google anmelden“ for a mailbox (`MAIL_OAUTH_PROVIDERS`): those set up here. */
-  mailOAuth: z.array(z.enum(['microsoft', 'google'])),
-  /**
-   * „Google/Microsoft Kalender verbinden“ (calendars without a mailbox): the providers whose login
-   * is set up here.
-   */
-  calendarOAuth: z.array(z.enum(['microsoft', 'google'])),
   /**
    * The OIDC provider runs the accounts (`OIDC_MANAGED`, a platform hosting Eigen Office): its
    * login is the only way in, so the login page goes there at once – not after a sign-out or an
@@ -71,7 +45,7 @@ export const authProvidersSchema = z.object({
 export type AuthProviders = z.infer<typeof authProvidersSchema>;
 
 /**
- * `POST /auth/logout`, `/auth/accounts/logout`: where the browser goes next – the login
+ * `POST /auth/logout`: where the browser goes next – the login
  * provider's sign-out where it runs the accounts (`AuthProviders.managed`), so its session ends
  * too; `null`: the page's own way on.
  */
@@ -79,10 +53,9 @@ export const signOutResultSchema = z.object({ redirectTo: z.string().nullable() 
 export type SignOutResult = z.infer<typeof signOutResultSchema>;
 
 /**
- * `?error=` on `/login` after a failed sign-in:
- * `signup_closed` (no account and no invitation), `account_exists` (the e-mail belongs to an
- * account that signs in another way), `no_email`/`email_unverified` (the provider sent no usable
- * address), `admin_consent`/`denied`/`failed`.
+ * `?error=` on `/login` after a failed sign-in. The API sends `no_email` (the provider sent no
+ * usable address), `denied`, `failed` and `account_blocked`; the others are from the logins
+ * before the platform – kept until the web stops naming them.
  */
 export const LOGIN_ERRORS = [
   'signup_closed',
@@ -104,86 +77,6 @@ export const LOGIN_ERRORS = [
   'sso_required',
 ] as const;
 export type LoginError = (typeof LOGIN_ERRORS)[number];
-
-/**
- * Answer of the passkey login: where the browser goes next – `returnTo`
- * when signed in (session cookie set), or `/login?error=…` when the account may not sign in.
- */
-export const loginResultSchema = z.object({ redirectTo: z.string() });
-export type LoginResult = z.infer<typeof loginResultSchema>;
-
-/** `POST /auth/email/start`: mails a login link to the address (BER-168). Always `204`. */
-export const startEmailLoginInputSchema = z.object({
-  email: z.email('Bitte gib eine gültige E-Mail-Adresse ein.').max(254),
-  returnTo: z.string().max(2048).optional(),
-});
-export type StartEmailLoginInput = z.infer<typeof startEmailLoginInputSchema>;
-
-/** `POST /auth/email/confirm`: the token from the mailed link. */
-export const confirmEmailLoginInputSchema = z.object({ token: z.string().min(1).max(200) });
-export type ConfirmEmailLoginInput = z.infer<typeof confirmEmailLoginInputSchema>;
-
-/**
- * `POST /auth/email/code`: the code from the login mail, typed in the browser that asked for it –
- * for when the link opens in another one (the desktop app's mail opens the system browser).
- */
-export const emailLoginCodeInputSchema = z.object({
-  code: z
-    .string()
-    .max(20)
-    .transform((code) => code.replace(/\s/g, ''))
-    .pipe(z.string().regex(/^\d{6}$/, 'Der Code hat sechs Ziffern.')),
-});
-export type EmailLoginCodeInput = z.input<typeof emailLoginCodeInputSchema>;
-
-/** Signed in (session cookie set) – `newAccount`: the link just created it. */
-export const emailLoginResultSchema = loginResultSchema.extend({ newAccount: z.boolean() });
-export type EmailLoginResult = z.infer<typeof emailLoginResultSchema>;
-
-// ── Passkeys ────────────────────────────────────────────────────────────────
-
-export const passkeySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  createdAt: z.iso.datetime(),
-  lastUsedAt: z.iso.datetime().nullable(),
-  /** Synced across devices (iCloud Keychain, Google Password Manager, 1Password, …). */
-  synced: z.boolean(),
-});
-export type Passkey = z.infer<typeof passkeySchema>;
-
-export const passkeyNameSchema = z.string().trim().min(1).max(60);
-
-/** `response` is the JSON of `navigator.credentials.create()` (`@simplewebauthn/browser`). */
-export const verifyPasskeyRegistrationInputSchema = z.object({
-  response: z.record(z.string(), z.unknown()),
-  name: passkeyNameSchema.optional(),
-});
-export type VerifyPasskeyRegistrationInput = z.infer<typeof verifyPasskeyRegistrationInputSchema>;
-
-export const renamePasskeyInputSchema = z.object({ name: passkeyNameSchema });
-export type RenamePasskeyInput = z.infer<typeof renamePasskeyInputSchema>;
-
-/** `response` is the JSON of `navigator.credentials.get()`. */
-export const verifyPasskeyLoginInputSchema = z.object({
-  response: z.record(z.string(), z.unknown()),
-  returnTo: z.string().max(2048).optional(),
-});
-export type VerifyPasskeyLoginInput = z.infer<typeof verifyPasskeyLoginInputSchema>;
-
-// ── Connected logins ────────────────────────────────────────────────────────
-
-/** `GET /me/identities` – how the account signs in (besides passkeys). Logins can't be removed. */
-export const loginIdentitySchema = z.object({
-  /** `<provider>:<subject>`. */
-  id: z.string(),
-  /** `sso`: a workspace's own company login (BER-162); `email`: login link by mail (BER-168). */
-  provider: z.enum(['microsoft', 'google', 'oidc', 'sso', 'email']),
-  /** The address the provider reported at the last login. */
-  email: z.string().nullable(),
-  createdAt: z.iso.datetime(),
-});
-export type LoginIdentity = z.infer<typeof loginIdentitySchema>;
 
 // ── Account ─────────────────────────────────────────────────────────────────
 
@@ -266,23 +159,6 @@ export interface MePicture {
 /** `GET /people/pictures`: the pictures of the people one sees, by user id (`/files/…` links). */
 export type PeoplePictures = Record<string, string>;
 
-/**
- * Another account signed in on this browser (`GET /auth/accounts`): switched to without signing
- * in again, with its workspaces – the workspace switcher lists them under it.
- */
-export interface SignedInAccount {
-  user: Pick<MeUser, 'id' | 'name' | 'email' | 'color'>;
-  workspaces: Pick<Workspace, 'id' | 'name' | 'logoUrl' | 'role'>[];
-}
-
-export const switchAccountInputSchema = z.object({ userId: z.string().min(1) });
-/**
- * `POST /auth/accounts/logout`: signs one account of this browser out – `userId` another one
- * signed in here, without it the one in use (the next then takes over).
- */
-export const signOutAccountInputSchema = z.object({ userId: z.string().min(1).optional() });
-export type SwitchAccountInput = z.infer<typeof switchAccountInputSchema>;
-
 // ── Usage ───────────────────────────────────────────────────────────────────
 
 /**
@@ -329,16 +205,12 @@ export type WorkspaceUsageDetails = z.infer<typeof workspaceUsageDetailsSchema>;
 
 /** `GET /me` → `limits`. */
 export const meLimitsSchema = z.object({
-  /** No workspace yet: an installation has one, the first account founds it. */
-  canCreateWorkspace: z.boolean(),
-  /** Workspaces can be opened to a company domain on this instance (`SIGNUP` is not `invite`). */
-  domainJoin: z.boolean(),
   /**
-   * Where the login provider runs the accounts (`OIDC_MANAGED`): the company workspace everyone
-   * lands in. The provider decides its members – nobody leaves it, is removed from it or deletes
-   * it. Sent only then.
+   * The company workspace everyone lands in (the platform's login, or the dev owner's under the
+   * dev login); `null` until noted. The provider decides its members – nobody leaves it, is
+   * removed from it or deletes it.
    */
-  companyWorkspace: z.string().nullable().optional(),
+  companyWorkspace: z.string().nullable(),
   /**
    * Run by eigen-platform (`EIGEN_PLATFORM`): the cell gives accounts, keys and legal texts, so the
    * office shows no settings for them – one company workspace, no instance setup, no imprint of
@@ -401,27 +273,8 @@ export const workspaceSchema = z.object({
 export type Workspace = z.infer<typeof workspaceSchema>;
 
 export const workspaceNameSchema = z.string().trim().min(1).max(80);
-export const createWorkspaceInputSchema = z.object({ name: workspaceNameSchema });
-export type CreateWorkspaceInput = z.infer<typeof createWorkspaceInputSchema>;
 export const updateWorkspaceInputSchema = z.object({ name: workspaceNameSchema });
 export type UpdateWorkspaceInput = z.infer<typeof updateWorkspaceInputSchema>;
-
-/**
- * `PUT /workspaces/:id/domain` (admins): `enabled` opens the workspace to the admin's own
- * e-mail domain, `false` makes it private again. Either answers the sign-up question.
- */
-export const updateWorkspaceDomainInputSchema = z.object({ enabled: z.boolean() });
-export type UpdateWorkspaceDomainInput = z.infer<typeof updateWorkspaceDomainInputSchema>;
-
-/** `GET /me` → `domainWorkspace`: the company workspace of the viewer's domain, not joined yet. */
-export const domainWorkspaceSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  logoUrl: z.string().nullable(),
-  domain: z.string(),
-  memberCount: z.number().int(),
-});
-export type DomainWorkspace = z.infer<typeof domainWorkspaceSchema>;
 
 /**
  * Mail providers anyone can get an address at: their domains never stand for a company, so
@@ -512,87 +365,6 @@ export type WorkspaceMember = z.infer<typeof workspaceMemberSchema>;
 
 export const updateMemberInputSchema = z.object({ role: workspaceRoleSchema });
 export type UpdateMemberInput = z.infer<typeof updateMemberInputSchema>;
-
-/**
- * Invitations hand out every role. `viewer` is what sharing a deck hands out: there are no
- * guests, everyone looking is a member.
- */
-export const inviteRoleSchema = workspaceRoleSchema;
-export type InviteRole = z.infer<typeof inviteRoleSchema>;
-
-export const INVITE_STATES = ['valid', 'expired', 'revoked', 'used'] as const;
-export const inviteStateSchema = z.enum(INVITE_STATES);
-export type InviteState = z.infer<typeof inviteStateSchema>;
-
-export const workspaceInviteSchema = z.object({
-  id: z.string(),
-  workspaceId: z.string(),
-  /** `null`: a link anyone may use (until it expires or is revoked); else single-use for this address. */
-  email: z.string().nullable(),
-  role: inviteRoleSchema,
-  state: inviteStateSchema,
-  createdBy: z.object({ id: z.string(), name: z.string() }).nullable(),
-  createdAt: z.iso.datetime(),
-  expiresAt: z.iso.datetime(),
-  acceptedAt: z.iso.datetime().nullable(),
-  revokedAt: z.iso.datetime().nullable(),
-  useCount: z.number().int(),
-  /** Invites from the former deck sharing (removed): joining leads to this deck. */
-  deck: z.object({ id: z.string(), title: z.string() }).nullable(),
-});
-export type WorkspaceInvite = z.infer<typeof workspaceInviteSchema>;
-
-export const createWorkspaceInviteInputSchema = z.object({
-  /** Omit for a link invite. */
-  email: z.email().max(320).optional(),
-  role: inviteRoleSchema.default('member'),
-});
-export type CreateWorkspaceInviteInput = z.input<typeof createWorkspaceInviteInputSchema>;
-
-/** `POST /workspaces/:id/invites` – the only time the plain link is visible. */
-export const createdWorkspaceInviteSchema = z.object({
-  invite: workspaceInviteSchema,
-  /** `${OFFICE_URL}/join/<token>` */
-  url: z.string(),
-  /** The invitation went out by mail (SMTP configured); otherwise the link is sent by hand. */
-  emailSent: z.boolean(),
-});
-export type CreatedWorkspaceInvite = z.infer<typeof createdWorkspaceInviteSchema>;
-
-/** `GET /join/:token` – public preview of an invite link. */
-export const joinPreviewSchema = z.object({
-  workspaceName: z.string(),
-  workspaceLogoUrl: z.string().nullable(),
-  inviterName: z.string().nullable(),
-  role: inviteRoleSchema,
-  /** E-mail invites: the address, masked (`r…t@firma.de`); `null` for link invites. */
-  email: z.string().nullable(),
-  state: inviteStateSchema,
-  /** The shared deck, for invites created by sharing one. */
-  deck: z.object({ id: z.string(), title: z.string() }).nullable(),
-});
-export type JoinPreview = z.infer<typeof joinPreviewSchema>;
-
-/** E-mail invites for the signed-in address, shown in `GET /me`. */
-export const pendingInviteSchema = z.object({
-  id: z.string(),
-  workspaceId: z.string(),
-  workspaceName: z.string(),
-  inviterName: z.string().nullable(),
-  role: inviteRoleSchema,
-  expiresAt: z.iso.datetime(),
-  /** The shared deck, for invites created by sharing one. */
-  deck: z.object({ id: z.string(), title: z.string() }).nullable(),
-});
-export type PendingInvite = z.infer<typeof pendingInviteSchema>;
-
-/** Response of `POST /join/:token` and `POST /workspace-invites/:id/accept`. */
-export const joinResultSchema = z.object({
-  workspace: workspaceSchema,
-  /** Set when the invite shared a deck that still exists: open it next. */
-  deckId: z.string().nullable(),
-});
-export type JoinResult = z.infer<typeof joinResultSchema>;
 
 /**
  * An open tab posts `POST /workspaces/:id/presence` this often while visible; it answers with

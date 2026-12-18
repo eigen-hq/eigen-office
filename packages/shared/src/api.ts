@@ -15,10 +15,9 @@ import {
   shapeRefSchema,
   strokeSchema,
   type Viewer,
-  type WorkspaceRole,
 } from './model';
 import type { MailCheckFailure } from './mail';
-import type { DomainWorkspace, MeLimits, MeUser, PendingInvite, Workspace } from './workspaces';
+import type { MeLimits, MeUser, Workspace } from './workspaces';
 import { userBirthdaySchema, userPhoneSchema } from './workspaces';
 
 /**
@@ -53,54 +52,21 @@ import { userBirthdaySchema, userPhoneSchema } from './workspaces';
  * | GET    | /decks/:deckId/media-usage             |                            | MediaUsage            |
  * | GET    | /media/:mediaId                        | (Range supported)          | audio/video/PNG bytes |
  * | GET    | /auth/providers                        |                            | AuthProviders         |
- * | GET    | /auth/microsoft/login?returnTo=&intent= | (signed in: link to me) | 302 to Microsoft |
- * | GET    | /auth/microsoft/callback               |                            | 302 back to the web app |
- * | GET    | /auth/google/login?returnTo=&intent=   | (`intent=connect`: link to me) | 302 to Google    |
- * | GET    | /auth/google/callback                  |                            | 302 back to the web app |
- * | GET    | /auth/oidc/login?returnTo=&intent=     | (`intent=connect`: link to me) | 302 to the SSO provider |
+ * | GET    | /auth/oidc/login?returnTo=             |                            | 302 to the platform's login |
  * | GET    | /auth/oidc/callback                    |                            | 302 back to the web app |
- * | POST   | /auth/sso/discover                     | DiscoverSsoInput           | SsoLogin (404: none for the address) |
- * | GET    | /auth/sso/login?workspace=&returnTo= | (a workspace's company login) | 302 to its provider |
- * | GET    | /auth/sso/callback                     |                            | 302 back to the web app |
- * | POST   | /auth/email/start                      | StartEmailLoginInput       | 204 (mails a login link) |
- * | POST   | /auth/email/confirm                    | ConfirmEmailLoginInput     | EmailLoginResult (sets cookie) |
- * | POST   | /auth/email/code                       | EmailLoginCodeInput        | EmailLoginResult (sets cookie) |
- * | POST   | /auth/passkey/options                  |                            | WebAuthn request options |
- * | POST   | /auth/passkey/verify                   | VerifyPasskeyLoginInput    | LoginResult (sets cookie) |
- * | GET    | /me/identities                         |                            | LoginIdentity[]       |
- * | GET    | /passkeys                              |                            | Passkey[]             |
- * | POST   | /passkeys/register/options             |                            | WebAuthn creation options |
- * | POST   | /passkeys/register/verify              | VerifyPasskeyRegistrationInput | Passkey (201)     |
- * | PATCH  | /passkeys/:id                          | RenamePasskeyInput         | Passkey               |
- * | DELETE | /passkeys/:id                          |                            | 204                   |
- * | POST   | /auth/logout                           |                            | 204 (signs every account on this browser out) |
- * | GET    | /auth/accounts                         |                            | SignedInAccount[] (the others on this browser) |
- * | POST   | /auth/accounts/switch                  | SwitchAccountInput         | 204 (sets cookie)     |
- * | POST   | /auth/accounts/logout                  | –                          | 204 (the account in use; the next takes over) |
+ * | POST   | /auth/oidc/backchannel-logout          | logout_token (form)        | 200                   |
+ * | POST   | /auth/logout                           |                            | SignOutResult (ends this browser's session) |
  * | GET    | /workspaces                            |                            | Workspace[]           |
- * | POST   | /workspaces                            | CreateWorkspaceInput       | Workspace (201)       |
  * | GET    | /workspaces/:id                        |                            | Workspace             |
  * | PATCH  | /workspaces/:id                        | UpdateWorkspaceInput       | Workspace (admin+)    |
  * | DELETE | /workspaces/:id                        |                            | 204 (owner)           |
  * | PUT    | /workspaces/:id/logo                   | multipart `file` (PNG/JPEG/WebP) | Workspace (admin) |
  * | DELETE | /workspaces/:id/logo                   |                            | Workspace (admin)     |
- * | PUT    | /workspaces/:id/domain                 | UpdateWorkspaceDomainInput | Workspace (admin)     |
  * | PUT    | /workspaces/:id/agent-avatars          | UpdateAgentAvatarsInput    | Workspace (admin)     |
- * | POST   | /workspaces/:id/domain-join            |                            | JoinResult            |
- * | GET    | /workspaces/:id/sso                    |                            | WorkspaceSso (admin)  |
- * | PUT    | /workspaces/:id/sso                    | UpdateWorkspaceSsoInput    | WorkspaceSso (admin)  |
- * | POST   | /workspaces/:id/sso/verify             | (checks the DNS TXT record) | WorkspaceSso (admin) |
- * | DELETE | /workspaces/:id/sso                    |                            | 204 (admin)           |
  * | GET    | /workspaces/:id/usage                  |                            | WorkspaceUsageDetails (members) |
  * | GET    | /workspaces/:id/members                |                            | WorkspaceMember[]     |
  * | PATCH  | /workspaces/:id/members/:userId        | UpdateMemberInput          | WorkspaceMember       |
  * | DELETE | /workspaces/:id/members/:userId        | ?successor=<userId>        | 204 (admin+ or self)  |
- * | GET    | /workspaces/:id/invites                |                            | WorkspaceInvite[]     |
- * | POST   | /workspaces/:id/invites                | CreateWorkspaceInviteInput | CreatedWorkspaceInvite (201) |
- * | DELETE | /workspace-invites/:inviteId           |                            | 204 (revokes)         |
- * | POST   | /workspace-invites/:inviteId/accept    |                            | JoinResult            |
- * | GET    | /join/:token                           |                            | JoinPreview (public)  |
- * | POST   | /join/:token                           |                            | JoinResult            |
  *
  * Binary files (slide images, thumbnails, avatars) are served from `/files/*`.
  */
@@ -123,8 +89,6 @@ export const ERROR_CODES = [
   /** The browser is on another account than the page asking (`ACCOUNT_HEADER`). */
   'account_changed',
   'unsupported_link',
-  /** The Microsoft login is not set up on this server. */
-  'microsoft_not_configured',
   'source_forbidden',
   'source_not_found',
   'source_unreachable',
@@ -209,10 +173,7 @@ export interface MeResponse {
   /** Absent only if the account vanished mid-request. */
   user?: MeUser;
   workspaces?: Workspace[];
-  pendingInvites?: PendingInvite[];
-  /** The company workspace of the viewer's e-mail domain, if they are not in it (BER-148). */
-  domainWorkspace?: DomainWorkspace | null;
-  /** What the account may still do, e.g. found the workspace. */
+  /** The company workspace, and whether the platform runs this installation. */
   limits?: MeLimits;
   /** The release the server runs (`OFFICE_VERSION`, e.g. `1.6.3`); `null` from a checkout. */
   version?: string | null;
@@ -250,21 +211,6 @@ export const updateMeInputSchema = z
 export type UpdateMeInput = z.infer<typeof updateMeInputSchema>;
 
 /**
- * Data requests without login (BER-146): someone enters their address on `/datenanfrage`, Slider
- * mails a link to exactly that address – having the mailbox is the proof of identity. The link
- * (`/daten/:token`) downloads the copy or confirms the deletion; `keep` comes from the reminder
- * mails of unused accounts (BER-147) and keeps the account.
- */
-export const DATA_REQUEST_PURPOSES = ['export', 'delete', 'keep'] as const;
-export type DataRequestPurpose = (typeof DATA_REQUEST_PURPOSES)[number];
-
-export const createDataRequestInputSchema = z.object({
-  email: z.email('Bitte eine gültige E-Mail-Adresse eingeben.').max(320),
-  purpose: z.enum(['export', 'delete']),
-});
-export type CreateDataRequestInput = z.infer<typeof createDataRequestInputSchema>;
-
-/**
  * The website's contact form (`POST /contact`): mailed to `CONTACT_EMAIL`, a reply goes to
  * `email`. `website` is a field people never see – only bots fill it in.
  */
@@ -275,41 +221,6 @@ export const contactMessageInputSchema = z.object({
   website: z.string().max(500).optional(),
 });
 export type ContactMessageInput = z.infer<typeof contactMessageInputSchema>;
-
-/** What a data request link leads to (`GET /data-requests/:token`). */
-export interface DataRequestInfo {
-  purpose: DataRequestPurpose;
-  email: string;
-  /** `false`: no account, only invitations to the address. */
-  hasAccount: boolean;
-  expiresAt: string;
-}
-
-/**
- * Who becomes admin, per workspace where the deleted account was the only admin among others
- * (workspace id → member id). Deleting oneself asks for one each (BER-145).
- */
-export const successorsSchema = z.record(z.string().max(100), z.string().max(100)).default({});
-
-/** A workspace that needs a new admin before the account can be deleted. */
-export interface SuccessorChoice {
-  workspaceId: string;
-  workspaceName: string;
-  /** Other members, highest role first, then longest-standing. */
-  candidates: { userId: string; name: string; role: WorkspaceRole }[];
-}
-
-export const confirmDataDeletionInputSchema = z.object({ successors: successorsSchema });
-
-/**
- * Deleting an account (`DELETE /me`, BER-145): the person types their e-mail address to confirm,
- * so a stray click or a stolen session in an open tab can't delete it in one go.
- */
-export const deleteAccountInputSchema = z.object({
-  confirmEmail: z.string().max(320),
-  successors: successorsSchema,
-});
-export type DeleteAccountInput = z.infer<typeof deleteAccountInputSchema>;
 
 export const importLinkInputSchema = z.object({ url: z.url() });
 export type ImportLinkInput = z.infer<typeof importLinkInputSchema>;

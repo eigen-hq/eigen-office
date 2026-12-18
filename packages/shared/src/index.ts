@@ -4,7 +4,6 @@ export * from './api';
 export * from './link';
 export * from './sync';
 export * from './workspaces';
-export * from './sso';
 export * from './realtime';
 export * from './theme';
 export * from './storage';

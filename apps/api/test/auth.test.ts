@@ -5,13 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
   authProvidersSchema,
-  createdWorkspaceInviteSchema,
   DESKTOP_SECRET_HEADER,
   type AuthProviders,
   type CloudSession,
   type MeResponse,
 } from '@slider/shared';
-import { z } from 'zod';
 import { createSession, DESKTOP_USER_AGENT, SESSION_MAX_AGE_MS } from '../src/auth/session';
 import { signInWithIdentity } from '../src/services/accounts';
 import type { Config, OidcConfig } from '../src/config';
@@ -33,6 +31,7 @@ import { silentLogger } from '../src/logger';
 import { retireFileConnections } from '../src/services/retired-connections';
 import { appToolsOf, callAppTool, forgetAppTools } from '../src/services/app-tools';
 import { deleteMailAccount, listMailAccounts, loginFor } from '../src/services/mail';
+import { OAUTH_MAILBOX_GONE } from '../src/mail/sign-in-needed';
 import {
   CELL_MAIL_AWAY,
   CELL_MAIL_SCOPE,
@@ -41,20 +40,17 @@ import {
 } from '../src/mail/cell-mailbox';
 import type { MailServers } from '../src/mail/servers';
 import { runConnectionTool } from '../src/services/cloud-connections';
-import { companyWorkspaceOf } from '../src/services/managed-accounts';
+import { companyWorkspaceOf, devOwnerCompany } from '../src/services/managed-accounts';
 import { purgeStaleRows } from '../src/services/retention';
 import type { FetchLike } from '../src/sources/safe-fetch';
 import {
-  cookiePair,
   createReadyDeck,
   createTestContext,
   fakeJwt,
-  MICROSOFT_TEST_CONFIG,
   sessionCookieFrom,
   signedInUser,
   testConfig,
   type TestContext,
-  withoutWorkspace,
 } from './helpers';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -67,7 +63,8 @@ const OIDC: OidcConfig = {
   scopes: 'openid profile email',
   redirectUri: 'http://localhost:5173/api/auth/oidc/callback',
 };
-const TENANT = '11111111-2222-3333-4444-555555555555';
+/** The platform's accounts (`OIDC_MANAGED`): the only real login. */
+const MANAGED = { adminGroup: 'cell-admins', scimToken: 'scim-token-scim-token-scim-token-1' };
 
 let ctx: TestContext;
 afterEach(() => ctx.cleanup());
@@ -81,19 +78,6 @@ const me = async (cookie?: string) => {
   const res = await ctx.request('/api/me', { cookie });
   return { status: res.status, body: (await res.json()) as MeResponse };
 };
-
-/** Gives the dev owner a login of its own, so no login can take it over by its address. */
-async function finishBootstrap() {
-  await ctx.deps.db.insert(userIdentities).values({
-    provider: 'google',
-    subject: 'robert@example.org',
-    userId: ctx.ownerId,
-    email: 'robert@example.org',
-  });
-}
-
-const ownerCookie = async () =>
-  (await signedInUser(ctx, { name: 'Robert Hofmann', email: 'robert@example.org' })).cookie;
 
 // ── Fake identity providers (no network) ─────────────────────────────────────
 
@@ -140,39 +124,9 @@ function fakeOidc(claims: Record<string, unknown> = {}): FakeIdp {
   return idp;
 }
 
-function fakeMicrosoft(claims: Record<string, unknown> = {}): FakeIdp {
-  const idp: FakeIdp = {
-    nonce: '',
-    claims: {
-      iss: `https://login.microsoftonline.com/${TENANT}/v2.0`,
-      aud: MICROSOFT_TEST_CONFIG.clientId,
-      sub: 'pairwise-sub',
-      tid: TENANT,
-      oid: 'oid-robert',
-      name: 'Robert Hofmann',
-      preferred_username: 'Robert.Hofmann@example.org',
-      ...claims,
-    },
-    fetch: async (input) => {
-      const url = String(input);
-      if (url.endsWith('/oauth2/v2.0/token')) {
-        return Response.json({
-          id_token: fakeJwt({
-            exp: Math.floor(Date.now() / 1000) + 300,
-            nonce: idp.nonce,
-            ...idp.claims,
-          }),
-        });
-      }
-      throw new Error(`Unexpected request: ${url}`);
-    },
-  };
-  return idp;
-}
-
 /** Runs a redirect login: `/login` → (fake provider) → `/callback`. */
 async function redirectLogin(
-  provider: 'oidc' | 'microsoft',
+  provider: 'oidc',
   idp: FakeIdp,
   { returnTo = '/', cookie = '', tamper = {} as Record<string, string> } = {},
 ) {
@@ -197,23 +151,11 @@ async function redirectLogin(
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 describe('GET /api/auth/providers', () => {
-  it('lists the configured logins and the sign-up mode', async () => {
-    ctx = await createTestContext({
-      config: {
-        ...authConfig({ oidc: OIDC, signup: 'domains' }),
-        microsoft: MICROSOFT_TEST_CONFIG,
-      },
-      instanceAdmin: true,
-    });
+  it("lists the platform's login – none under the dev login", async () => {
+    ctx = await createTestContext({ config: authConfig({ oidc: OIDC, managed: MANAGED }) });
     const body = authProvidersSchema.parse(await (await ctx.request('/api/auth/providers')).json());
     expect(body).toEqual({
       providers: [
-        {
-          id: 'microsoft',
-          label: 'Weiter mit Microsoft',
-          kind: 'redirect',
-          loginUrl: '/api/auth/microsoft/login',
-        },
         {
           id: 'oidc',
           label: 'Mit Firmen-SSO anmelden',
@@ -223,24 +165,16 @@ describe('GET /api/auth/providers', () => {
       ],
       devLogin: false,
       desktop: false,
-      signup: 'domains',
-      needsSetup: false,
-      sso: false,
-      // No mail on this instance: no login links (BER-168).
-      emailLogin: false,
-      // Microsoft's client signs mailboxes in too; Google's only with GOOGLE_MAILBOXES.
-      mailOAuth: ['microsoft'],
-      // Calendars alone through every login's client set up – no GOOGLE_MAILBOXES asked.
-      calendarOAuth: ['microsoft'],
+      managed: true,
+    });
+    await ctx.cleanup();
+    ctx = await createTestContext();
+    expect(await (await ctx.request('/api/auth/providers')).json()).toEqual({
+      providers: [],
+      devLogin: true,
+      desktop: false,
       managed: false,
     });
-
-    // SIGNUP as set, also before anyone is instance admin.
-    await ctx.cleanup();
-    ctx = await createTestContext({ config: authConfig({ oidc: OIDC, signup: 'invite' }) });
-    const signup = async () =>
-      authProvidersSchema.parse(await (await ctx.request('/api/auth/providers')).json()).signup;
-    expect(await signup()).toBe('invite');
   });
 });
 
@@ -256,9 +190,7 @@ describe('sessions', () => {
     // Public login/contact endpoints, OAuth for AI apps and short-lived bearer-capability endpoints
     // are separate.
     const publicRoute = (method: string, route: string) =>
-      /^\/api\/(?:auth\/|oauth\/|site-live(?:\/|$)|contact$|data-requests(?:\/|$)|join\/|csp-report$|health$)/.test(
-        route,
-      ) ||
+      /^\/api\/(?:auth\/|oauth\/|site-live(?:\/|$)|contact$|csp-report$|health$)/.test(route) ||
       // Cloud: what a link shows – read only, to whoever holds its token (`cloud.test.ts`).
       (method === 'GET' && route.startsWith('/api/cloud/public/:token')) ||
       // A calendar's feed: read only, to the app that holds its secret address (`calendars.test.ts`).
@@ -385,17 +317,11 @@ describe('sessions', () => {
         };
       };
       const desktop = await signedInUser(cloud, { name: 'Dana Desk', email: 'dana@example.org' });
-      // Dana's team on the server. The server's one workspace is hers (an installation has one).
-      await withoutWorkspace(cloud);
-      const teamSpace = z.object({ id: z.string() }).parse(
-        await (
-          await cloud.request('/api/workspaces', {
-            method: 'POST',
-            cookie: desktop.cookie,
-            json: { name: 'Dana Team' },
-          })
-        ).json(),
-      );
+      // Dana's team on the server: its one workspace.
+      await cloud.deps.db
+        .insert(workspaceMembers)
+        .values({ workspaceId: cloud.workspaceId, userId: desktop.user.id, role: 'member' });
+      const teamSpace = { id: cloud.workspaceId };
       const askCode = async (challenge: string, cookie?: string) =>
         cloud.request('/api/auth/desktop/code', { method: 'POST', cookie, json: { challenge } });
       const first = await start();
@@ -599,20 +525,12 @@ describe('sessions', () => {
 });
 
 describe('OIDC login', () => {
-  const oidcContext = async (idp: FakeIdp, auth: Partial<Config['auth']> = {}) => {
-    ctx = await createTestContext({
-      config: authConfig({ oidc: OIDC, ...auth }),
-      fetch: idp.fetch,
-      instanceAdmin: true,
-    });
-    await finishBootstrap();
-  };
-
-  it('signs up (SIGNUP=open) with code + PKCE + nonce and lands on returnTo', async () => {
+  it("signs in with code + PKCE + nonce, lands on returnTo, replaces its own session (never the desktop app's) and rejects forged, foreign, replayed or expired logins", async () => {
     const idp = fakeOidc();
-    await oidcContext(idp, { signup: 'open' });
-    // A new installation: the first account founds its workspace.
-    await withoutWorkspace(ctx);
+    ctx = await createTestContext({
+      config: authConfig({ oidc: OIDC, managed: MANAGED }),
+      fetch: idp.fetch,
+    });
     const start = await ctx.request('/api/auth/oidc/login?returnTo=%2Fdecks');
     expect(Object.fromEntries(location(start).searchParams)).toMatchObject({
       client_id: 'slider',
@@ -628,17 +546,10 @@ describe('OIDC login', () => {
     expect(cookie).toBeTruthy();
     const { body } = await me(cookie ?? '');
     expect(body.user).toMatchObject({ name: 'Anna Becker', email: 'anna@firma.de' });
-    // A workspace of their own right away, named after the company; they are asked whether
-    // it is private or the company's (BER-148).
-    expect(body.workspaces).toEqual([
-      expect.objectContaining({ name: 'Firma', role: 'admin', audiencePending: true }),
-    ]);
-    // The installation's one: no second.
-    expect(body.limits).toEqual({ canCreateWorkspace: false, domainJoin: true });
 
     // The same identity signs into the same account again – over its own session, which ends:
-    // nothing signed in here outlives its place in the cookie. Not the desktop app's: its token
-    // is only copied into its pages' cookie, signing in there must not end it.
+    // one account per browser. Not the desktop app's: its token is only copied into its pages'
+    // cookie, signing in there must not end it.
     const again = await redirectLogin('oidc', idp, { cookie: cookie ?? '' });
     expect((await me(sessionCookieFrom(again) ?? '')).body.user?.id).toBe(body.user?.id);
     expect((await me(cookie ?? '')).status).toBe(401);
@@ -647,200 +558,31 @@ describe('OIDC login', () => {
     await redirectLogin('oidc', idp, { cookie: appCookie });
     expect((await me(appCookie)).body.user?.id).toBe(body.user?.id);
 
-    // Signed in as Lena, signing in to Anna's account keeps Lena's on this browser: switched
-    // to and back without signing in again; „Abmelden“ signs both out.
-    const lena = await signedInUser(ctx, { name: 'Lena', email: 'lena@firma.de' });
-    const both = await redirectLogin('oidc', idp, { cookie: lena.cookie });
-    const cookies = (res: Response, before = '') =>
-      [sessionCookieFrom(res), cookiePair(res, 'slider_accounts') || before]
-        .filter(Boolean)
-        .join('; ');
-    const asAnna = cookies(both);
-    expect((await me(asAnna)).body.user?.id).toBe(body.user?.id);
-    const others = await ctx.request('/api/auth/accounts', { cookie: asAnna });
-    expect(await others.json()).toEqual([
-      { user: expect.objectContaining({ id: lena.user.id, name: 'Lena' }), workspaces: [] },
-    ]);
-    const switched = await ctx.request('/api/auth/accounts/switch', {
-      method: 'POST',
-      cookie: asAnna,
-      json: { userId: lena.user.id },
-    });
-    expect(switched.status).toBe(204);
-    const asLena = cookies(switched);
-    expect((await me(asLena)).body.user?.id).toBe(lena.user.id);
-    // A page still open for Anna (another tab) neither reads nor writes as Lena: it is told to
-    // start over. A page for Lena goes on.
-    const forAnna = await ctx.request('/api/workspaces', {
-      cookie: asLena,
-      headers: { 'x-slider-account': body.user?.id ?? '' },
-    });
-    expect(forAnna.status).toBe(409);
-    expect(await forAnna.json()).toMatchObject({ error: { code: 'account_changed' } });
-    expect(
-      (
-        await ctx.request('/api/workspaces', {
-          cookie: asLena,
-          headers: { 'x-slider-account': lena.user.id },
-        })
-      ).status,
-    ).toBe(200);
-    // A session that ended hands over to the other account only on a fresh load, never under a
-    // page loaded for the first one.
-    const gone = `slider_session=gone; ${cookiePair(switched, 'slider_accounts')}`;
-    expect(
-      (
-        await ctx.request('/api/workspaces', {
-          cookie: gone,
-          headers: { 'x-slider-account': lena.user.id },
-        })
-      ).status,
-    ).toBe(401);
-    expect((await me(gone)).body.user?.id).toBe(body.user?.id);
-    expect(
-      (await (await ctx.request('/api/auth/accounts', { cookie: asLena })).json()) as unknown[],
-    ).toEqual([expect.objectContaining({ user: expect.objectContaining({ id: body.user?.id }) })]);
-    expect(
-      (
-        await ctx.request('/api/auth/accounts/switch', {
-          method: 'POST',
-          cookie: asLena,
-          json: { userId: 'someone-else' },
-        })
-      ).status,
-    ).toBe(404);
-    // „Abmelden“ of the account in use only: its session ends, the other one takes over.
-    const mia = await signedInUser(ctx, { name: 'Mia', email: 'mia@firma.de' });
-    const annaToken = (sessionCookieFrom(both) ?? '').split('=')[1] ?? '';
-    const one = await ctx.request('/api/auth/accounts/logout', {
-      method: 'POST',
-      cookie: `${mia.cookie}; slider_accounts=${annaToken}`,
-    });
-    expect(one.status).toBe(200);
-    expect((await me(mia.cookie)).status).toBe(401);
-    // … and of another one signed in here: it goes, the one in use stays.
-    const noa = await signedInUser(ctx, { name: 'Noa', email: 'noa@firma.de' });
-    const noaToken = noa.cookie.split('=')[1] ?? '';
-    const other = await ctx.request('/api/auth/accounts/logout', {
-      method: 'POST',
-      cookie: `${sessionCookieFrom(both)}; slider_accounts=${noaToken}`,
-      json: { userId: noa.user.id },
-    });
-    expect(other.status).toBe(200);
-    expect((await me(noa.cookie)).status).toBe(401);
-    expect(sessionCookieFrom(one)).toBe(sessionCookieFrom(both));
-    expect((await me(asAnna)).body.user?.id).toBe(body.user?.id);
-
-    expect((await ctx.request('/api/auth/logout', { method: 'POST', cookie: asLena })).status).toBe(
-      200,
-    );
-    expect((await me(asLena)).status).toBe(401);
-    expect((await me(asAnna)).status).toBe(401);
-  });
-
-  it('rejects forged, foreign, replayed or expired logins and missing or unverified e-mails', async () => {
     const cases: [Record<string, unknown>, Record<string, string>, string][] = [
       [{}, { state: 'forged' }, 'failed'],
       [{ aud: 'someone-else' }, {}, 'failed'],
       [{ iss: 'https://evil.example.com' }, {}, 'failed'],
       [{ nonce: 'old-nonce' }, {}, 'failed'],
       [{ exp: 1_000 }, {}, 'failed'],
-      [{ email_verified: false }, {}, 'email_unverified'],
       [{ email: undefined }, {}, 'no_email'],
       [{}, { error: 'access_denied' }, 'denied'],
     ];
-    const idp = fakeOidc();
-    await oidcContext(idp, { signup: 'open' });
     const base = idp.claims;
     for (const [claims, tamper, error] of cases) {
       idp.claims = { ...base, ...claims };
-      const res = await redirectLogin('oidc', idp, { tamper });
-      expect(res.headers.get('location')).toBe(`http://localhost:5173/login?error=${error}`);
-      expect(sessionCookieFrom(res)).toBeNull();
+      const failed = await redirectLogin('oidc', idp, { tamper });
+      expect(failed.headers.get('location')).toBe(`http://localhost:5173/login?error=${error}`);
+      expect(sessionCookieFrom(failed)).toBeNull();
     }
-  });
-
-  it('applies SIGNUP (invite closed, domains for verified company addresses) and never merges into another login', async () => {
-    const idp = fakeOidc();
-    await oidcContext(idp);
-    const res = await redirectLogin('oidc', idp, { returnTo: '/decks' });
-    expect(res.headers.get('location')).toBe(
-      'http://localhost:5173/login?error=signup_closed&returnTo=%2Fdecks',
-    );
-    expect(await ctx.deps.db.select().from(users).where(eq(users.email, 'anna@firma.de'))).toEqual(
-      [],
-    );
-
-    await ctx.cleanup();
-    await oidcContext(idp, { signup: 'domains', signupDomains: ['firma.de'] });
-    await withoutWorkspace(ctx);
-    expect(sessionCookieFrom(await redirectLogin('oidc', idp))).toBeTruthy();
-    idp.claims = { ...idp.claims, sub: 'other', email: 'max@gmail.com' };
-    expect((await redirectLogin('oidc', idp)).headers.get('location')).toMatch(
-      /error=signup_closed/,
-    );
-    // Anna founded the installation's one workspace: a colleague comes in by invitation or
-    // once it is opened to the domain – an account of one's own would have none to be in.
-    idp.claims = { ...idp.claims, sub: 'ben', email: 'ben@firma.de' };
-    expect((await redirectLogin('oidc', idp)).headers.get('location')).toMatch(
-      /error=signup_closed/,
-    );
-
-    // Never merges into an account that already signs in another way.
-    await ctx.cleanup();
-    idp.claims = { ...idp.claims, sub: 'oidc-user-2', email: 'robert@example.org' };
-    await oidcContext(idp, { signup: 'open' });
-    expect((await redirectLogin('oidc', idp)).headers.get('location')).toMatch(
-      /error=account_exists/,
-    );
-  });
-
-  it('lets invited people sign up: by e-mail invite without a workspace of their own, by invite link joining', async () => {
-    const idp = fakeOidc();
-    await oidcContext(idp);
-    const owner = await ownerCookie();
-    await ctx.request(`/api/workspaces/${ctx.workspaceId}/invites`, {
-      method: 'POST',
-      json: { email: 'Anna@Firma.de', role: 'reviewer' },
-      cookie: owner,
-    });
-    const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
-    const { body } = await me(cookie);
-    expect(body.workspaces).toEqual([]);
-    expect(body.pendingInvites).toEqual([
-      expect.objectContaining({ workspaceName: 'Mein Workspace', role: 'reviewer' }),
-    ]);
-
-    // Through an invite link (returnTo /join/…).
-    idp.claims = { ...idp.claims, sub: 'extern', email: 'extern@agentur.de' };
-    const created = createdWorkspaceInviteSchema.parse(
-      await (
-        await ctx.request(`/api/workspaces/${ctx.workspaceId}/invites`, {
-          method: 'POST',
-          json: { role: 'member' },
-          cookie: owner,
-        })
-      ).json(),
-    );
-    const joinPath = new URL(created.url).pathname;
-    const res = await redirectLogin('oidc', idp, { returnTo: joinPath });
-    expect(res.headers.get('location')).toBe(`http://localhost:5173${joinPath}`);
-    const joined = sessionCookieFrom(res) ?? '';
-    const join = await ctx.request(`/api${joinPath}`, { method: 'POST', cookie: joined });
-    expect(join.status).toBe(200);
-    expect((await me(joined)).body.workspaces).toEqual([
-      expect.objectContaining({ id: ctx.workspaceId, role: 'member' }),
-    ]);
   });
 });
 
 describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
-  const MANAGED = { adminGroup: 'cell-admins', scimToken: 'scim-token-scim-token-scim-token-1' };
   const managedContext = async (idp: FakeIdp, more: Partial<Config> = {}) => {
     ctx = await createTestContext({
       config: {
         env: 'production',
-        ...authConfig({ oidc: OIDC, signup: 'invite', managed: MANAGED }),
+        ...authConfig({ oidc: OIDC, managed: MANAGED }),
         ...more,
       },
       fetch: idp.fetch,
@@ -852,15 +594,11 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     ).map((row) => row.role);
 
   it('signs in with the provider alone: no sign-up rules, its addresses trusted, its groups make admins – on a platform one workspace', async () => {
-    // Keycloak leaves accounts it made unverified; SIGNUP=invite and no admin yet don't matter.
+    // Keycloak leaves accounts it made unverified; no admin yet doesn't matter.
     const idp = fakeOidc({ email_verified: false, groups: ['cell-admins', 'vertrieb'] });
     await managedContext(idp, { platform: true });
     const providers = (await (await ctx.request('/api/auth/providers')).json()) as AuthProviders;
-    expect(providers).toMatchObject({
-      managed: true,
-      emailLogin: false,
-      sso: false,
-    });
+    expect(providers).toMatchObject({ managed: true });
     expect(providers.providers.map((p) => p.id)).toEqual(['oidc']);
 
     const anna = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
@@ -871,15 +609,9 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     expect(annaMe.workspaces?.map((w) => w.name)).toEqual(['Firma']);
     // On eigen-platform: the company's workspace is the only one.
     expect(annaMe.limits).toEqual({
-      canCreateWorkspace: false,
-      domainJoin: false,
       companyWorkspace: annaMe.workspaces?.[0]?.id,
       platform: true,
     });
-    expect(
-      (await ctx.request('/api/workspaces', { method: 'POST', cookie: anna, json: { name: 'X' } }))
-        .status,
-    ).toBe(403);
     const [annaRow] = await ctx.deps.db.select().from(users).where(eq(users.id, annaId));
     expect(annaRow?.isInstanceAdmin).toBe(true);
     expect(await role(annaId)).toEqual(['admin']);
@@ -1411,7 +1143,7 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     });
   });
 
-  it('refuses what only own accounts do: other logins, passkeys, invitations, deleting and blocking', async () => {
+  it("keeps the company workspace the company's: nobody deletes or leaves it, the provider names it and its admins", async () => {
     // A freemail address names no company: the company workspace is „Firma“, not „Gmail“.
     const idp = fakeOidc({ groups: ['cell-admins'], email: 'anna@gmail.com' });
     await managedContext(idp);
@@ -1427,16 +1159,6 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
     const refused: [string, string, string?][] = [
       ['DELETE', `/api/workspaces/${company}`, cookie],
       ['DELETE', `/api/workspaces/${company}/members/${annaMe.user?.id ?? ''}`, cookie],
-      ['POST', '/api/auth/email/start'],
-      ['POST', '/api/auth/passkey/options'],
-      ['POST', '/api/auth/sso/discover'],
-      ['GET', '/api/auth/google/login'],
-      ['POST', '/api/passkeys/register/options', cookie],
-      ['DELETE', '/api/me', cookie],
-      ['POST', '/api/data-requests'],
-      ['PUT', '/api/instance/users/someone/blocked', cookie],
-      ['POST', '/api/workspaces/w1/invites', cookie],
-      ['POST', '/api/join/some-token', cookie],
     ];
     for (const [method, url, auth] of refused) {
       const res = await ctx.request(url, {
@@ -1481,52 +1203,10 @@ describe('accounts run by the OIDC provider (OIDC_MANAGED)', () => {
   });
 });
 
-describe('Microsoft login', () => {
-  const msContext = async (
-    idp: FakeIdp,
-    config: Partial<Config> = {},
-    options: { instanceAdmin?: boolean } = {},
-  ) => {
-    ctx = await createTestContext({
-      config: { ...authConfig(), microsoft: MICROSOFT_TEST_CONFIG, ...config },
-      fetch: idp.fetch,
-      ...options,
-    });
-  };
-
-  it('the first login creates a normal account – never instance admin – and keeps no file token', async () => {
-    const idp = fakeMicrosoft();
-    const dataDir = await mkdtemp(path.join(tmpdir(), 'slider-auth-ms-'));
-    await msContext(idp, { dataDir, auth: { ...authConfig().auth!, signup: 'open' } });
+describe('retired connections', () => {
+  it("revokes and deletes Google Drive's, OneDrive's and Nextcloud's grants; signs Microsoft's and Google's mailboxes out", async () => {
+    ctx = await createTestContext();
     const { deckId } = await createReadyDeck(ctx);
-    // The installation has its workspace: its domain leads in.
-    await ctx.deps.db.update(workspaces).set({ joinDomain: 'example.org' });
-
-    const start = await ctx.request('/api/auth/microsoft/login');
-    expect(location(start).searchParams.get('scope')).toBe('openid profile email');
-    expect(location(start).searchParams.get('nonce')).toMatch(/^[\w-]{43}$/);
-
-    const res = await redirectLogin('microsoft', idp, { returnTo: '/' });
-    expect(res.headers.get('location')).toBe('http://localhost:5173/');
-    const cookie = sessionCookieFrom(res) ?? '';
-    await rm(dataDir, { recursive: true, force: true });
-    const { body } = await me(cookie);
-    expect(body.user).toMatchObject({
-      email: 'robert.hofmann@example.org',
-      isInstanceAdmin: false,
-    });
-    expect(body.user?.id).not.toBe(ctx.ownerId);
-
-    const [identity] = await ctx.deps.db.select().from(userIdentities);
-    expect(identity).toMatchObject({
-      provider: 'microsoft',
-      subject: `${TENANT}:oid-robert`,
-      userId: body.user?.id,
-    });
-    expect(await ctx.deps.db.select().from(users).where(eq(users.isInstanceAdmin, true))).toEqual(
-      [],
-    );
-
     // File connections from before Google Drive, OneDrive and Nextcloud went: revoked at Google
     // and the Nextcloud, deleted, the deck lets go of them; Nextcloud logins and settings go too.
     const secret = ctx.deps.config.secret;
@@ -1598,68 +1278,48 @@ describe('Microsoft login', () => {
       microsoftConnectionId: null,
       nextcloudConnectionId: null,
     });
-  });
-
-  it('signed in, links the login – no new session; unverified e-mails never sign up', async () => {
-    const idp = fakeMicrosoft({ oid: 'oid-lena', preferred_username: 'lena@firma.de' });
-    await msContext(idp, {}, { instanceAdmin: true });
-    await finishBootstrap();
-    const lena = await signedInUser(ctx, { name: 'Lena', email: 'lena@firma.de' });
-    const res = await redirectLogin('microsoft', idp, { returnTo: '/neu', cookie: lena.cookie });
-    expect(res.headers.get('location')).toBe('http://localhost:5173/neu');
-    expect(sessionCookieFrom(res)).toBeNull();
-    expect((await me(lena.cookie)).body.user).toMatchObject({ id: lena.user.id });
-    const loginsOf = (userId: string) =>
-      ctx.deps.db
-        .select({ provider: userIdentities.provider })
-        .from(userIdentities)
-        .where(eq(userIdentities.userId, userId));
-    expect(await loginsOf(lena.user.id)).toEqual([{ provider: 'microsoft' }]);
-
-    // Someone else may not take its login.
-    const max = await signedInUser(ctx, { name: 'Max', email: 'max@firma.de' });
-    await redirectLogin('microsoft', idp, { returnTo: '/neu', cookie: max.cookie });
-    expect(await loginsOf(max.user.id)).toEqual([]);
-    expect(await loginsOf(lena.user.id)).toEqual([{ provider: 'microsoft' }]);
-
-    // An unverified e-mail claim is not taken for sign-up.
-    await ctx.cleanup();
-    idp.claims = {
-      ...idp.claims,
-      oid: 'oid-x',
-      preferred_username: undefined,
-      email: 'robert@example.org',
-    };
-    await msContext(
-      idp,
-      { auth: { ...authConfig().auth!, signup: 'open' } },
-      { instanceAdmin: true },
+    // Mailboxes signed in through Microsoft or Google: kept with their mails, signed out once
+    // with the reason, never read again; a password's stays as it is.
+    const mailbox = (auth: 'microsoft' | 'password') => ({
+      id: crypto.randomUUID(),
+      workspaceId: ctx.workspaceId,
+      userId: ctx.ownerId,
+      address: `${auth}@example.org`,
+      name: 'Robert',
+      imapHost: 'outlook.office365.com',
+      imapPort: 993,
+      imapSecure: true,
+      smtpHost: 'smtp.office365.com',
+      smtpPort: 587,
+      smtpSecure: false,
+      username: `${auth}@example.org`,
+      password: auth === 'password' ? 'geheim' : '',
+      auth,
+      state: 'ok' as const,
+    });
+    const outlook = mailbox('microsoft');
+    const own = mailbox('password');
+    await ctx.deps.db.insert(mailAccounts).values([outlook, own]);
+    await retireFileConnections({
+      db: ctx.deps.db,
+      secret,
+      log: silentLogger,
+      fetch: async () => new Response(null),
+    });
+    const states = await ctx.deps.db
+      .select({ id: mailAccounts.id, state: mailAccounts.state, error: mailAccounts.error })
+      .from(mailAccounts);
+    expect(states).toEqual(
+      expect.arrayContaining([
+        { id: outlook.id, state: 'signin', error: OAUTH_MAILBOX_GONE },
+        { id: own.id, state: 'ok', error: null },
+      ]),
     );
-    await finishBootstrap();
-    expect((await redirectLogin('microsoft', idp)).headers.get('location')).toMatch(
-      /error=email_unverified/,
-    );
-    // Microsoft's `xms_edov` decides where it comes along: false refuses even a UPN (a guest's,
-    // an unconfirmed address), true vouches for the e-mail claim.
-    idp.claims = {
-      ...idp.claims,
-      oid: 'oid-y',
-      preferred_username: 'mallory@firma.de',
-      xms_edov: false,
-    };
-    expect((await redirectLogin('microsoft', idp)).headers.get('location')).toMatch(
-      /error=email_unverified/,
-    );
-    idp.claims = {
-      ...idp.claims,
-      oid: 'oid-z',
-      preferred_username: undefined,
-      email: 'neu@example.org',
-      xms_edov: 'true',
-    };
-    // On a new installation, where an open sign-up founds its workspace.
-    await withoutWorkspace(ctx);
-    expect((await redirectLogin('microsoft', idp)).headers.get('location')).not.toMatch(/error=/);
+    const [outlookRow] = await ctx.deps.db
+      .select()
+      .from(mailAccounts)
+      .where(eq(mailAccounts.id, outlook.id));
+    await expect(loginFor(ctx.deps, outlookRow!)).rejects.toThrow(OAUTH_MAILBOX_GONE);
   });
 });
 
@@ -1669,50 +1329,24 @@ describe('first logins', () => {
     if (instanceDir) await rm(instanceDir, { recursive: true, force: true });
     instanceDir = null;
   });
-  const oidcInstance = async (idp: FakeIdp, config: Partial<Config> = {}, auth = {}) => {
+  const oidcInstance = async (idp: FakeIdp, config: Partial<Config> = {}) => {
     instanceDir = await mkdtemp(path.join(tmpdir(), 'slider-auth-unclaimed-'));
     ctx = await createTestContext({
-      config: { dataDir: instanceDir, ...config, ...authConfig({ oidc: OIDC, ...auth }) },
+      config: {
+        dataDir: instanceDir,
+        ...config,
+        ...authConfig({ oidc: OIDC, managed: MANAGED }),
+      },
       fetch: idp.fetch,
     });
-    // The installation has its workspace: the person's domain leads in.
-    const email = String(idp.claims['email'] ?? '');
-    await ctx.deps.db.update(workspaces).set({ joinDomain: email.split('@')[1] ?? '' });
   };
   const identities = () => ctx.deps.db.select().from(userIdentities);
   const admins = () => ctx.deps.db.select().from(users).where(eq(users.isInstanceAdmin, true));
 
-  it('signing in never makes anyone instance admin (production), not even two first logins at once', async () => {
-    const cases: [Partial<Config['auth']>, string][] = [
-      [{ signup: 'open' }, 'anna@firma.de'],
-      [{ signup: 'domains', signupDomains: ['firma.de'] }, 'anna@firma.de'],
-      // The dev owner's own address takes over the login-less dev owner account – still no admin.
-      [{ signup: 'open' }, 'robert@example.org'],
-    ];
-    for (const [auth, email] of cases) {
-      if (instanceDir) {
-        await ctx.cleanup();
-        await rm(instanceDir, { recursive: true, force: true });
-      }
-      const idp = fakeOidc({ email });
-      await oidcInstance(idp, { env: 'production' }, auth);
-      const cookie = sessionCookieFrom(await redirectLogin('oidc', idp)) ?? '';
-      expect((await me(cookie)).body.user).toMatchObject({ email, isInstanceAdmin: false });
-      expect(await admins()).toEqual([]);
-    }
-
-    await ctx.cleanup();
-    ctx = await createTestContext({ config: authConfig({ signup: 'open' }) });
-    await ctx.deps.db.update(workspaces).set({ joinDomain: 'firma.de' });
+  it('two first logins at once make two accounts, neither of them instance admin', async () => {
+    ctx = await createTestContext({ config: authConfig({ oidc: OIDC, managed: MANAGED }) });
     const login = (subject: string, email: string) =>
-      signInWithIdentity(ctx.deps, {
-        provider: 'oidc',
-        subject,
-        email,
-        emailVerified: true,
-        name: null,
-        inviteToken: null,
-      });
+      signInWithIdentity(ctx.deps, { subject, email, name: null });
     const results = await Promise.all([
       login('anna', 'anna@firma.de'),
       login('bert', 'bert@firma.de'),
@@ -1733,15 +1367,21 @@ describe('first logins', () => {
     expect((await me()).body.viewer.author.id).toBe(ctx.ownerId);
     expect((await ctx.request('/api/workspaces', { cookie })).status).toBe(200);
     expect(await admins()).toEqual([]);
+    // Started by `bun run dev`: the dev owner's workspace becomes the company's, like a person's
+    // on the platform – no second one; another dev owner joins it as admin.
+    expect(await devOwnerCompany(ctx.deps, ctx.ownerId)).toBe(ctx.workspaceId);
+    expect(await companyWorkspaceOf(ctx.deps.db)).toBe(ctx.workspaceId);
+    expect(await devOwnerCompany(ctx.deps, user.id)).toBe(ctx.workspaceId);
+    expect(await ctx.deps.db.select().from(workspaces)).toHaveLength(1);
+    expect((await me(cookie)).body.workspaces).toEqual([
+      expect.objectContaining({ id: ctx.workspaceId, role: 'admin' }),
+    ]);
+    expect((await me()).body.limits?.companyWorkspace).toBe(ctx.workspaceId);
   });
 
   it('production on https: __Host- cookies, so a sibling subdomain cannot plant state or sessions', async () => {
     const idp = fakeOidc();
-    await oidcInstance(
-      idp,
-      { env: 'production', webOrigin: 'https://slider.firma.de' },
-      { signup: 'open' },
-    );
+    await oidcInstance(idp, { env: 'production', webOrigin: 'https://slider.firma.de' });
     const start = await ctx.request('/api/auth/oidc/login?returnTo=%2F');
     const stateHeader = start.headers.get('set-cookie') ?? '';
     expect(stateHeader).toMatch(/^__Host-slider_oidc=/);
