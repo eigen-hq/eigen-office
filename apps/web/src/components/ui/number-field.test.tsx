@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { NumberField } from './NumberField';
-import { steppedValue } from './scrub';
+import { NumberField } from '@/components/ui/number-field';
+import { steppedValue } from '@/hooks/use-scrub';
 
 function Radius({ changes }: { changes: number[] }) {
   const [value, setValue] = useState(8);

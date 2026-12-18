@@ -18,6 +18,7 @@ import {
 } from 'react-aria-components';
 
 import { Icon } from '@/components/icon';
+import { usePickAgain } from '@/hooks/use-pick-again';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Select,
@@ -71,11 +72,26 @@ function Calendar<T extends DateValue, M extends 'single' | 'multiple' = 'single
         defaultChildren: React.ReactNode;
       },
     ) => React.ReactNode;
+    /** Days with something on them (an event, a to-do due): a dot under the number. */
+    isDateMarked?: (date: DateValue) => boolean;
   },
 ) {
+  // React Aria says nothing when the picked day is pressed again – ours close their panel on a
+  // pick, also of the same day: that press calls `onChange` with it once more.
+  const { onChange, value } = props;
+  const { picked, pickAgain } = usePickAgain(() => {
+    if (value && onChange) (onChange as (value: unknown) => void)(value);
+  });
   return (
     <AriaCalendar
       {...props}
+      onChange={
+        onChange &&
+        (((next: unknown) => {
+          picked();
+          (onChange as (value: unknown) => void)(next);
+        }) as typeof onChange)
+      }
       data-slot="calendar"
       visibleDuration={{ months: props.numberOfMonths || 1 }}
       className={cn(
@@ -83,7 +99,7 @@ function Calendar<T extends DateValue, M extends 'single' | 'multiple' = 'single
         props.className,
       )}
     >
-      <CalendarInner {...props} />
+      <CalendarInner {...props} pickAgain={pickAgain} />
     </AriaCalendar>
   );
 }
@@ -124,6 +140,8 @@ function CalendarInner({
   showWeekNumber = false,
   headerFormat,
   renderCell,
+  isDateMarked,
+  pickAgain,
   isRange,
 }: {
   buttonVariant?: React.ComponentProps<typeof Button>['variant'];
@@ -134,10 +152,12 @@ function CalendarInner({
   renderCell?: (
     renderProps: CalendarCellRenderProps & { defaultChildren: React.ReactNode },
   ) => React.ReactNode;
+  isDateMarked?: (date: DateValue) => boolean;
+  pickAgain?: React.HTMLAttributes<HTMLDivElement>;
   isRange?: boolean;
 }) {
   return (
-    <div className="relative flex flex-col gap-4 md:flex-row">
+    <div className="relative flex flex-col gap-4 md:flex-row" {...pickAgain}>
       <header className="absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1">
         <Button
           variant={buttonVariant}
@@ -201,6 +221,12 @@ function CalendarInner({
                       )}
                     >
                       {renderCell ? renderCell(renderProps) : renderProps.defaultChildren}
+                      {isDateMarked?.(date) && (
+                        <i
+                          aria-hidden
+                          className="absolute bottom-0.5 size-1 rounded-full bg-current"
+                        />
+                      )}
                     </div>
                   )}
                 </CalendarCell>

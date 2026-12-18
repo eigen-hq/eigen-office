@@ -14,7 +14,7 @@ export { MicrosoftMark } from '@/components/brand/microsoft-mark';
 export { PasskeyMark } from '@/components/brand/passkey-mark';
 export { Calendar } from './Calendar';
 export { cn } from '@/lib/utils';
-export { ColorSwatches, type SwatchRingOffset } from './ColorSwatches';
+export { ColorSwatches, type SwatchRingOffset } from '@/components/color-swatches';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { CropPanel } from './CropPanel';
 export { DateField } from './DateField';
@@ -24,7 +24,7 @@ export { Divider, type DividerProps } from './Divider';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorText, type ErrorTextProps } from './ErrorText';
 export { FileTrigger, type FileTriggerProps } from '@/components/ui/file-trigger';
-export { ColorMixer, HexField, PercentField } from './ColorMixer';
+export { ColorMixer, HexField, PercentField } from '@/components/color-mixer';
 export { GlassPanel, type GlassPanelTone } from './GlassPanel';
 export { AI_ICON, Icon, type IconName } from '@/components/icon';
 export { ICON_SIZE, iconPx, type IconSize, type IconSizeName } from '@/components/icon';
@@ -86,8 +86,8 @@ export {
 export { Select, type SelectOption } from './Select';
 export { BareSlider, BareSliderThumb, BareSliderTrack, Slider } from './Slider';
 export { Spinner } from './Spinner';
-export { NumberField, ScrubHandle } from './NumberField';
-export { steppedValue, useScrub, type NumberRange, type StepKeys } from './scrub';
+export { NumberField, ScrubHandle } from '@/components/ui/number-field';
+export { steppedValue, useScrub, type NumberRange, type StepKeys } from '@/hooks/use-scrub';
 export { TextField, type TextFieldProps } from './TextField';
 export { TimeField } from './TimeField';
 // Only for `features/auth/components/LoginBits.tsx` (someone else's change in progress) – the
