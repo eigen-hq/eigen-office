@@ -16,7 +16,12 @@ interface Kind {
 }
 
 export const FILE_KINDS: Record<CloudFileType, Kind> = {
-  document: { label: 'Dokument', icon: 'article', tile: 'bg-accent-blue/15', ink: 'text-accent-blue' },
+  document: {
+    label: 'Dokument',
+    icon: 'article',
+    tile: 'bg-accent-blue/15',
+    ink: 'text-accent-blue',
+  },
   presentation: {
     label: 'Präsentation',
     icon: 'slideshow',
@@ -41,7 +46,12 @@ export const FILE_KINDS: Record<CloudFileType, Kind> = {
   audio: { label: 'Audio', icon: 'audiotrack', tile: 'bg-accent-cyan/15', ink: 'text-accent-cyan' },
   archive: { label: 'Archiv', icon: 'folderZip', tile: 'bg-muted', ink: 'text-muted-foreground' },
   text: { label: 'Text', icon: 'textSnippet', tile: 'bg-muted', ink: 'text-muted-foreground' },
-  other: { label: 'Datei', icon: 'insertDriveFile', tile: 'bg-muted', ink: 'text-muted-foreground' },
+  other: {
+    label: 'Datei',
+    icon: 'insertDriveFile',
+    tile: 'bg-muted',
+    ink: 'text-muted-foreground',
+  },
 };
 
 /**

@@ -40,7 +40,9 @@ export function AgendaRow({
         pressed && 'bg-accent',
       )}
     >
-      <span className={cn('shrink-0 text-muted-foreground tabular-nums', compact ? 'w-24' : 'w-28')}>
+      <span
+        className={cn('shrink-0 text-muted-foreground tabular-nums', compact ? 'w-24' : 'w-28')}
+      >
         {when}
       </span>
       {entry.todo ? (
@@ -55,7 +57,9 @@ export function AgendaRow({
       <span
         className={cn(
           'truncate',
-          entry.todo && !isOpenTodo(entry.todo.status) ? 'text-muted-foreground line-through' : 'text-foreground',
+          entry.todo && !isOpenTodo(entry.todo.status)
+            ? 'text-muted-foreground line-through'
+            : 'text-foreground',
         )}
       >
         {entry.title}

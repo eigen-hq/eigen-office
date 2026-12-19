@@ -66,7 +66,5 @@ export const onAccentClass = (color: AuthorColor): 'text-black' | 'text-white' =
 export const selectionStyle = (color: AuthorColor) =>
   ({
     '--selection': accentColor(color),
-    '--on-selection': isLightAccent(color)
-      ? 'var(--primary-foreground)'
-      : 'var(--primary)',
+    '--on-selection': isLightAccent(color) ? 'var(--primary-foreground)' : 'var(--primary)',
   }) as CSSProperties;

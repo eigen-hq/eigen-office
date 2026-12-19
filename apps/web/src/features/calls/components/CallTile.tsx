@@ -162,10 +162,7 @@ export function AgentTile({
           src={avatarOf(agent.id)}
           alt=""
           draggable={false}
-          className={cn(
-            'rounded-lg object-cover',
-            agent.state === 'thinking' && !saying && '',
-          )}
+          className={cn('rounded-lg object-cover', agent.state === 'thinking' && !saying && '')}
           style={{ width: big ? 64 : 32, height: big ? 64 : 32 }}
         />
       </div>

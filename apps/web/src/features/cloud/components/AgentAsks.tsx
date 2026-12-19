@@ -55,7 +55,12 @@ export function AgentAsks({
         <li key={ask.id} role="group" aria-label={ask.text}>
           <Item variant="muted" size="sm">
             <ItemContent className="min-w-0">
-              <span className={cn('text-sm', ask.state === 'open' ? 'text-foreground' : 'text-muted-foreground')}>
+              <span
+                className={cn(
+                  'text-sm',
+                  ask.state === 'open' ? 'text-foreground' : 'text-muted-foreground',
+                )}
+              >
                 {ask.text}
               </span>
               {ask.state === 'failed' && ask.result && (

@@ -86,7 +86,9 @@ export function Component() {
       {(selection) => (
         <>
           {!orders && (
-            <p className="text-sm text-muted-foreground">Agenten beauftragen Mitglieder und Admins.</p>
+            <p className="text-sm text-muted-foreground">
+              Agenten beauftragen Mitglieder und Admins.
+            </p>
           )}
           {(selection.bar || orders || list.length > 0) && (
             // The field's row stands on the side bar's „Aktuell“, the list's header on the next

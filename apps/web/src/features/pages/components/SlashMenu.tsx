@@ -242,10 +242,7 @@ export function SlashMenu({
         createPortal(
           // shadcn's popover panel, placed by hand at the caret; the list anew with each letter
           // typed: the first option picked again.
-          <PopoverInline
-            className="fixed z-10 w-auto"
-            style={{ left: at.left, top: at.top }}
-          >
+          <PopoverInline className="fixed z-10 w-auto" style={{ left: at.left, top: at.top }}>
             <ListBox
               key={found?.query}
               className="page-slash-menu"

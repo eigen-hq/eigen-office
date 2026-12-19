@@ -376,7 +376,10 @@ function Check({
       />
       <label htmlFor={id} className="flex h-full min-w-0 flex-1 items-center gap-2 text-sm">
         {lead}
-        <span id={`${id}-label`} className={cn('truncate', checked ? 'text-foreground' : 'text-muted-foreground')}>
+        <span
+          id={`${id}-label`}
+          className={cn('truncate', checked ? 'text-foreground' : 'text-muted-foreground')}
+        >
           {label}
         </span>
       </label>

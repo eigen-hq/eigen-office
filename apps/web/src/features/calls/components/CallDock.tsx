@@ -427,11 +427,7 @@ function AddToCall({ call, me }: { call: CallState; me: string | null }) {
             label: agent.title,
             key: agent.id,
             icon: (
-              <img
-                src={avatarOf(agent.id)}
-                alt=""
-                className="size-5 rounded-lg object-cover"
-              />
+              <img src={avatarOf(agent.id)} alt="" className="size-5 rounded-lg object-cover" />
             ),
             onSelect: () => bring(agent.id),
           })),

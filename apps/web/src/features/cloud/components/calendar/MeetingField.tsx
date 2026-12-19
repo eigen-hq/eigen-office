@@ -236,7 +236,9 @@ export function MeetingField({
                   <PlaceMark channel={channel} />
                 </span>
               )}
-              <span className={meeting ? 'truncate text-foreground' : 'truncate text-muted-foreground'}>
+              <span
+                className={meeting ? 'truncate text-foreground' : 'truncate text-muted-foreground'}
+              >
                 {label}
               </span>
             </>

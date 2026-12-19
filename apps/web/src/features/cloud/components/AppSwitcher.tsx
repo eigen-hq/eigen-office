@@ -199,7 +199,9 @@ export function AppSwitcher({
               <ListBoxItem key={each.id} id={each.id} textValue={each.name}>
                 <span className="flex shrink-0 items-center justify-center">{markOf(each)}</span>
                 <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className={cn('truncate', each.stage === 'Alpha' && 'text-muted-foreground')}>
+                  <span
+                    className={cn('truncate', each.stage === 'Alpha' && 'text-muted-foreground')}
+                  >
                     {each.name}
                   </span>
                   {!row && (

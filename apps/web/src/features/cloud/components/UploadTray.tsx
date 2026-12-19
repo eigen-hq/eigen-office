@@ -73,7 +73,11 @@ export function UploadTray({
             size={18}
             className={cn(
               'shrink-0',
-              uploads.busy ? 'text-muted-foreground' : failed > 0 ? 'text-destructive' : 'text-green-600',
+              uploads.busy
+                ? 'text-muted-foreground'
+                : failed > 0
+                  ? 'text-destructive'
+                  : 'text-green-600',
             )}
           />
           <span className="min-w-0 truncate">
@@ -114,10 +118,7 @@ export function UploadTray({
         {!folded && (
           <ul className="flex max-h-[min(320px,40vh)] flex-col overflow-y-auto">
             {items.map((item) => (
-              <li
-                key={item.id}
-                className="group flex items-center gap-3 py-1.5"
-              >
+              <li key={item.id} className="group flex items-center gap-3 py-1.5">
                 <FileIcon kind="file" type={cloudFileType(item.name)} size={32} />
                 <div className="flex min-w-0 flex-1 flex-col">
                   {item.node ? (

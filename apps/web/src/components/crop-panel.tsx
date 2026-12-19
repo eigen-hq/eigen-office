@@ -171,7 +171,10 @@ export function CropPanel({
         <SidePanelHeader gap="sm">
           <div className="flex items-center gap-2">
             <Icon name="crop" size={20} className="shrink-0 text-muted-foreground" />
-            <h2 id={titleId} className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">
+            <h2
+              id={titleId}
+              className="min-w-0 flex-1 truncate text-base font-semibold text-foreground"
+            >
               {title}
             </h2>
             <Button

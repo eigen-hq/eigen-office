@@ -312,7 +312,9 @@ function DayAgenda({
           ))}
         </ul>
       ) : (
-        events.data && <p className="text-sm text-muted-foreground">An diesem Tag steht nichts an.</p>
+        events.data && (
+          <p className="text-sm text-muted-foreground">An diesem Tag steht nichts an.</p>
+        )
       )}
     </Shell>
   );
@@ -492,7 +494,9 @@ function NewEventForm({
   if (!editable.length) {
     return (
       <Shell title="Neuer Termin" onClose={onClose}>
-        <p className="text-sm text-muted-foreground">Du darfst in keinen Kalender etwas eintragen.</p>
+        <p className="text-sm text-muted-foreground">
+          Du darfst in keinen Kalender etwas eintragen.
+        </p>
       </Shell>
     );
   }

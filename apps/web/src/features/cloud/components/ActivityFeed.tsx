@@ -113,7 +113,9 @@ export function ActivityFeed({
               <UserAvatar author={event.actor} size={compact ? 24 : 28} nativeTitle={false} />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p className="text-sm leading-4.5 text-muted-foreground">
-                  <span className="font-medium text-foreground">{you ? 'Du' : event.actor.name}</span>{' '}
+                  <span className="font-medium text-foreground">
+                    {you ? 'Du' : event.actor.name}
+                  </span>{' '}
                   {you ? before.replace(/^hat /, 'hast ') : before}
                   {opens ? (
                     <InlineButton
