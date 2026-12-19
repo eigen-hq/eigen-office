@@ -71,8 +71,9 @@ export function SideBarFoldButton({
       onPress={() => onFold(!folded)}
       title={folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
       // `aria-expanded` is the bar's, open as it rests – not a menu shown: no open look (ghost's
-      // `aria-expanded:bg-muted` would back it always); ghost's hover stays.
-      className="shrink-0 bar-over:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-current"
+      // `aria-expanded:bg-muted` would back it always); ghost's hover stays. Grey as the rows'
+      // icons at rest (`sideBarRow`), dark under the pointer.
+      className="shrink-0 text-muted-foreground bar-over:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground"
     >
       {folded ? <PanelLeftIcon /> : <PanelLeftIcon />}
     </Button>
