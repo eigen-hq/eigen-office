@@ -124,15 +124,12 @@ export function useMailView(): MailViewState {
 /** What the conversation route hears from the list around it: it stands in the pane beside. */
 export interface MailOutlet {
   split: boolean;
-  /** The open mail takes the whole width, the list hidden (remembered in this browser). */
-  expanded: boolean;
-  setExpanded: (expanded: boolean) => void;
 }
 
 /** Whether the opened mail stands beside the list (the pane gives its height) or as the page. */
 export const useMailSplit = () => useOutletContext<MailOutlet | undefined>()?.split ?? false;
 
-/** Beside the list: its pane's width („Vergrößern“ / „Verkleinern“); as the page: none. */
+/** Beside the list: its pane; as the page: none. */
 export const useMailPane = () => useOutletContext<MailOutlet | undefined>();
 
 /** A conversation open – not the new mail's form. */

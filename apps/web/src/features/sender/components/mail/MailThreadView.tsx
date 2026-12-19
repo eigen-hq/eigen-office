@@ -84,8 +84,6 @@ import {
   IconArrowBackUp,
   IconArrowBackUpDouble,
   IconArrowForwardUp,
-  IconArrowsMaximize,
-  IconArrowsMinimize,
   IconMailExclamation,
   IconPaperclip,
   IconTrash,
@@ -377,8 +375,10 @@ function MailCards({
                   )}
                 >
                   <div className="flex items-start gap-3">
-                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
-                    <span className={rowMarkClass}>
+                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list – 1px
+                        lower: the font's capitals sit 0.8px under the middle of its line (measured),
+                        so the picture beside the name looked higher (the user, 2026-12-19). */}
+                    <span className={cn(rowMarkClass, 'translate-y-px')}>
                       {message.outgoing ? (
                         <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
                       ) : (
@@ -963,20 +963,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           actions={actions}
           triggerClassName="text-muted-foreground"
         />
-        {/* Beside the list: the whole width for the mail, or back beside the list. */}
-        {pane && (
-          <Button
-            aria-label={pane.expanded ? 'Verkleinern' : 'Vergrößern'}
-            size="icon"
-            onPress={() => pane.setExpanded(!pane.expanded)}
-            variant="ghost"
-            title={pane.expanded ? 'Verkleinern' : 'Vergrößern'}
-            aria-pressed={pane.expanded}
-            className="aria-pressed:bg-muted aria-pressed:text-foreground"
-          >
-            {pane.expanded ? <IconArrowsMinimize /> : <IconArrowsMaximize />}
-          </Button>
-        )}
         <Button
           aria-label="Schließen"
           title="Schließen (Esc)"

@@ -11,7 +11,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ALL_MAILBOXES, MAIL_OUTBOX, mailThreadKind, type MailFolderRole } from '@slider/shared';
 import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount } from '@/lib/api';
 import { isTextTarget, tabStep } from '@/lib/dom';
-import { readString, writeString } from '@/lib/storage';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved } from '@/lib/page-give';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -604,8 +603,6 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
   }, [threadId, listRef]);
 }
 
-/** „Vergrößern“ on an open mail: remembered in this browser, for the next one too. */
-const EXPANDED_KEY = 'slider.mail.expanded';
 /** The list's width beside an open mail as one pulls it, kept in this browser. */
 const LIST_WIDTH_KEY = 'slider.mail.listWidth';
 /** Before it is measured: the list's width till the mail starts in the window's middle. */
@@ -649,7 +646,7 @@ function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolea
 /**
  * Under the folders: the list – and wide, with a mail open, the same list narrower on the left
  * and the mail beside it in the page (the conversation route, `Outlet`), a handle between them (as
- * beside an agent's chat); „Vergrößern“ there gives the mail the whole width, the list hidden.
+ * beside an agent's chat).
  * The list scrolls in itself in both apps – the same list, its rows rolling away at the top as a
  * chat's messages do.
  */
@@ -661,7 +658,6 @@ export function MailBody({ view }: { view: MailViewState }) {
   // The open mail: the page's dots end before it.
   const mailRef = useRef<HTMLDivElement>(null);
   const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
-  const [expanded, setExpandedState] = useState(() => readString(EXPANDED_KEY) === '1');
   const [listWidth, setListWidth] = useKeptWidth(LIST_WIDTH_KEY);
   useMailKeys(view, listRef);
   const fetching = useFetchMailboxes(view);
@@ -672,15 +668,8 @@ export function MailBody({ view }: { view: MailViewState }) {
   const still = useReducedMotion();
   const half = useListToMiddle(columnRef, open && listWidth === null);
   // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
-  const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can && !(open && expanded));
-  const pane: MailOutlet = {
-    split: true,
-    expanded,
-    setExpanded: (next) => {
-      setExpandedState(next);
-      writeString(EXPANDED_KEY, next ? '1' : null);
-    },
-  };
+  const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can);
+  const pane: MailOutlet = { split: true };
   // The mail as last open: closing, its route is gone at once, but it slides out as it was.
   const outlet = useOutlet(pane);
   const shown = useRef(outlet);
@@ -688,8 +677,7 @@ export function MailBody({ view }: { view: MailViewState }) {
   return (
     // `relative` for the closing mail's place (`popLayout`), clipped: it slides out of the window.
     <div className="relative flex min-h-0 flex-1 overflow-x-clip">
-      {!(open && expanded) && (
-        <>
+      <>
           <div
             ref={columnRef}
             style={
@@ -740,8 +728,7 @@ export function MailBody({ view }: { view: MailViewState }) {
               onReset={() => setListWidth(null)}
             />
           )}
-        </>
-      )}
+      </>
       {/* Closing, the mail leaves the layout at once (`popLayout`): the list takes its width back
           while the mail slides out over the page's right edge. */}
       <AnimatePresence initial={false} mode="popLayout">

@@ -49,8 +49,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Kbd } from '@/components/ui/kbd';
 import {
   IconArrowForwardUp,
-  IconArrowsMaximize,
-  IconArrowsMinimize,
   IconCornerDownLeft,
   IconEdit,
   IconPaperclip,
@@ -389,19 +387,6 @@ export function MailCompose() {
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
       </div>
-      {pane && (
-        <Button
-          aria-label={pane.expanded ? 'Verkleinern' : 'Vergrößern'}
-          size="icon"
-          onPress={() => pane.setExpanded(!pane.expanded)}
-          variant="ghost"
-          title={pane.expanded ? 'Verkleinern' : 'Vergrößern'}
-          aria-pressed={pane.expanded}
-          className="aria-pressed:bg-muted aria-pressed:text-foreground"
-        >
-          {pane.expanded ? <IconArrowsMinimize /> : <IconArrowsMaximize />}
-        </Button>
-      )}
       <Button
         aria-label="Schließen"
         title="Schließen (Esc)"
