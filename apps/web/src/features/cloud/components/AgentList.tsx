@@ -24,7 +24,7 @@ import {
 import { pageRowClass, pageRowsClass } from '@/lib/page-row';
 import { useCloud } from '../hooks/useCloud';
 import { agentState, autoWords } from '../lib/kinds';
-import { AgentFace } from './AgentFace';
+import { AgentAvatar } from './AgentAvatar';
 import { AgentActions, AgentTitleInput, hasAgentActions } from './AgentActions';
 import { AreaDot } from './AreaDot';
 import { DeskSheet } from './DeskPicture';
@@ -125,7 +125,6 @@ function useAgentItem(agent: CloudAgentSummary, selection: CloudItems | undefine
 
 /** An agent as a row, as the files' list has them: its picture, its order, whose, how far. */
 function AgentRow({ agent, showArea, selection }: AgentItemProps) {
-  const ui = useCloud();
   const { props, contextMenu, renaming, setRenaming, selected, alone } = useAgentItem(
     agent,
     selection,
@@ -142,13 +141,7 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
       {/* Its picture and name are the row's, as a file's: a box starts from the rest of it. */}
       <div className="flex min-w-0 flex-1">
         <div className={cn('flex max-w-full min-w-0 items-center gap-3', renaming && 'flex-1')}>
-          <AgentFace
-            agent={agent}
-            size="sm"
-            showArea={showArea}
-            areas={ui.home?.areas}
-            working={agent.running}
-          />
+          <AgentAvatar id={agent.id} size="sm" />
           {renaming ? (
             <span {...itemFieldProps} className="relative z-10 flex min-w-0 flex-1">
               <AgentTitleInput agent={agent} onDone={() => setRenaming(false)} />
@@ -201,7 +194,6 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
 }
 
 function AgentCard({ agent, showArea, selection }: AgentItemProps) {
-  const ui = useCloud();
   const { props, contextMenu, renaming, setRenaming, selected, alone } = useAgentItem(
     agent,
     selection,
@@ -219,13 +211,7 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
     >
       {selected && !alone && <SelectedMark />}
       <div className="flex min-h-0 flex-1 items-start gap-3">
-        <AgentFace
-          agent={agent}
-          size="lg"
-          showArea={showArea}
-          areas={ui.home?.areas}
-          working={agent.running}
-        />
+        <AgentAvatar id={agent.id} size="lg" />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           {/* Its name and menu on one middle line. */}
           <div className="flex items-center gap-2">

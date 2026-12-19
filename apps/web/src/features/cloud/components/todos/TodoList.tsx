@@ -1931,7 +1931,7 @@ function WhoPicker({
           <>
             <ItemMedia>
               {todo.assigneeAgent ? (
-                <AgentAvatar id={todo.assigneeAgent.id} size="default" working={working} />
+                <AgentAvatar id={todo.assigneeAgent.id} size="default" />
               ) : (
                 <span className="flex size-8 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
                   <SparklesIcon className="size-4 shrink-0" />
@@ -1942,7 +1942,7 @@ function WhoPicker({
               <ItemTitle className={cn(!todo.assigneeAgent && 'text-muted-foreground')}>
                 {todo.assigneeAgent?.title ?? nobody}
               </ItemTitle>
-              <ItemDescription className={cn(working && 'text-green-600')}>{state}</ItemDescription>
+              <ItemDescription>{state}</ItemDescription>
             </ItemContent>
             {todo.canEdit && (
               <ItemActions>
@@ -1954,7 +1954,7 @@ function WhoPicker({
           <>
             <span className="flex shrink-0 items-center -space-x-1">
               {showAgent && todo.assigneeAgent && (
-                <AgentAvatar id={todo.assigneeAgent.id} working={working} />
+                <AgentAvatar id={todo.assigneeAgent.id} />
               )}
               {showPerson && todo.assignee && (
                 <UserAvatar author={todo.assignee} size="sm" nativeTitle={false} />
