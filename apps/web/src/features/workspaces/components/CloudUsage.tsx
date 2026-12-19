@@ -4,7 +4,8 @@ import { useCloudOverview } from '@/lib/api';
 import { LinkButton } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
 import { FieldError } from '@/components/ui/field';
-import { LoadingState } from '@/components/loading-state';
+import { Empty } from '@/components/ui/empty';
+import { Spinner } from '@/components/ui/spinner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Item, ItemContent, ItemDescription } from '@/components/ui/item';
 import { Progress } from '@/components/ui/progress';
@@ -74,7 +75,12 @@ function Links({ workspaceId }: { workspaceId: string }) {
 
 function Evaluation({ workspaceId }: { workspaceId: string }) {
   const overview = useCloudOverview(workspaceId);
-  if (overview.isPending) return <LoadingState padding="lg" />;
+  if (overview.isPending)
+    return (
+      <Empty aria-busy>
+        <Spinner />
+      </Empty>
+    );
   if (overview.isError) return <FieldError>{overview.error.message}</FieldError>;
   const { totals, byArea } = overview.data;
   const largest = Math.max(1, ...byArea.map((area) => area.bytes));

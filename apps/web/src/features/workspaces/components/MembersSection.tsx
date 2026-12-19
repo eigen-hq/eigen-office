@@ -13,7 +13,8 @@ import { assignableRoles, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
-import { LoadingState } from '@/components/loading-state';
+import { Empty } from '@/components/ui/empty';
+import { Spinner } from '@/components/ui/spinner';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import {
@@ -55,7 +56,9 @@ export function MembersSection({
       </CardHeader>
       <CardContent className="flex flex-col gap-(--card-spacing)">
         {members.isPending ? (
-          <LoadingState />
+          <Empty aria-busy>
+            <Spinner />
+          </Empty>
         ) : members.isLoadingError ? (
           <FieldError>{members.error.message}</FieldError>
         ) : (

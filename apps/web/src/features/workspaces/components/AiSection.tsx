@@ -7,7 +7,7 @@ import {
   type WorkspaceAi,
 } from '@slider/shared';
 import { useUpdateWorkspaceAi, useWorkspaceAi } from '@/lib/api';
-import { LoadingState } from '@/components/loading-state';
+import { Empty } from '@/components/ui/empty';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
@@ -51,7 +51,9 @@ export function AiSection({ workspace, onNotify }: { workspace: Workspace; onNot
         {ai.isError ? (
           <FieldError>{ai.error.message}</FieldError>
         ) : !ai.data ? (
-          <LoadingState />
+          <Empty aria-busy>
+            <Spinner />
+          </Empty>
         ) : (
           <FieldGroup>
             <NameForm
