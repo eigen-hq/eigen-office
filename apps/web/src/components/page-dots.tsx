@@ -8,7 +8,7 @@ const RADIUS = 1;
 /** How strongly a dot in full shows its colour (`--muted-foreground`). */
 const ALPHA = 0.3;
 /** How far in from an edge the dots grow to full. */
-const FADE = 16;
+const FADE = 48;
 /** Where they start below the page's top: under its head and its row of tabs (as Post's). */
 const TOP = 144;
 
