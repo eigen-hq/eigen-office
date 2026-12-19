@@ -25,7 +25,7 @@ const isModal = (element: Element) =>
   !element.matches('[data-slot$="popover-content"]') ||
   !!element.parentElement?.parentElement?.querySelector(':scope > [data-testid="underlay"]');
 
-/** The overlay's name: its dialog's label (⌘K's own panel: „Befehle“). */
+/** The overlay's name: its dialog's label. */
 function nameOf(element: Element): string | undefined {
   const dialog = element.querySelector('[role=dialog], [role=alertdialog]') ?? element;
   const label = dialog.getAttribute('aria-label');

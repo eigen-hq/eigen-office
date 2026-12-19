@@ -816,7 +816,7 @@ function ChatRow({
 
 /**
  * „Neu“: what can be made or brought here – into the open folder or area. A plus beside the
- * search (the user, 2026-12-18), shadcn's ghost button as the bar's others; in ⌘K too.
+ * search (the user, 2026-12-18), shadcn's ghost button as the bar's others.
  */
 function NewButton() {
   const ui = useCloud();

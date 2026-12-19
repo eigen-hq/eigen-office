@@ -604,7 +604,7 @@ export function Composer({
   const crowded = narrow && !recording;
 
   const open = suggestions.length > 0;
-  // The page's keys are not meant while one writes – ⌘F, ⇧⌘F (the searches) and ⌘K are.
+  // The page's keys are not meant while one writes – ⌘F and ⇧⌘F (the searches) are.
   const pageKeys = (event: KeyboardEvent<HTMLElement>) => {
     if (!(isModKey(event) && 'fk'.includes(event.key.toLowerCase()))) event.stopPropagation();
   };

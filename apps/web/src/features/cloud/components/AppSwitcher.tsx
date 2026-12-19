@@ -56,7 +56,7 @@ const mark = (child: ReactNode) => (
   <span className="flex size-6 shrink-0 items-center justify-center">{child}</span>
 );
 
-/** The family's apps in a workspace, as the switcher lists them (the command panel too). */
+/** The family's apps in a workspace, as the switcher lists them. */
 export function suiteApps(workspaceId: string): AppEntry[] {
   return [
     {

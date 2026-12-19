@@ -22,7 +22,6 @@ import { Preview } from './components/Preview';
 import { TodoPanel } from './components/todos/TodoList';
 import { EventPanel } from './components/calendar/EventPanel';
 import { CallPanel } from './components/CallPanel';
-import { CloudCommands } from './components/CloudCommands';
 import { useBarSearch } from './hooks/useBarSearch';
 import { SearchResults } from './SearchResults';
 import { CloudProvider } from './hooks/useCloud';
@@ -183,7 +182,6 @@ export function Component() {
             <Search />
           </HeaderCenter>
         )}
-        <CloudCommands />
       </CloudProvider>
     </SenderProvider>
   );

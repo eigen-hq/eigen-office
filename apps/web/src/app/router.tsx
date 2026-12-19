@@ -1,5 +1,4 @@
 import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router';
-import { CommandKey } from '@/features/commands';
 import { InstallationArrival } from '@/features/workspaces';
 import { AriaRouter } from './AriaRouter';
 import { LinkScope } from './LinkScope';
@@ -93,7 +92,7 @@ const cloudPages: RouteObject[] = [
  */
 export const router = createBrowserRouter([
   {
-    // Every page: the command panel (⌘K), people's pictures for whoever is signed in;
+    // Every page: people's pictures for whoever is signed in;
     // web addresses' cards asked in the workspace the page works in (`LinkScope`).
     // React Aria's links (`href`) go the router's way (`AriaRouter`).
     element: (
@@ -101,7 +100,6 @@ export const router = createBrowserRouter([
         <LinkScope>
           <Outlet />
         </LinkScope>
-        <CommandKey />
         <PeoplePicturesSync />
         <InstallationArrival />
       </AriaRouter>

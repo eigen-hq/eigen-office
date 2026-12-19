@@ -1,11 +1,11 @@
 /** Public API of Cloud (the workspace's files). Route pages stay out: each keeps its own chunk. */
-export { AppLogo, AppSwitcher, SuiteLogo, suiteApps, useOpenApp } from './components/AppSwitcher';
+export { AppLogo, AppSwitcher, SuiteLogo } from './components/AppSwitcher';
 export { DateButton } from './components/calendar/DateButton';
 export { plainEventCalendar } from './lib/event-calendar';
 export { AppMark, type AppName } from './components/AppMark';
 export { FilesPreferences } from './components/FilesPreferences';
 export { DestinationDialog, type Destination } from './components/DestinationDialog';
-export { appFor, whereOf } from './lib/kinds';
+export { appFor } from './lib/kinds';
 export { pageTitle } from './lib/pages';
 export { FileIcon } from './components/FileIcon';
 export {

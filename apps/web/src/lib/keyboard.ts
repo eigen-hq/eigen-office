@@ -22,7 +22,7 @@ export const typesCharacter = (event: Modifiers & { key: string; altKey: boolean
 /**
  * The searches' keys, everywhere in the apps (the user's call 2026-11-24): ⌘F / Strg F the page's
  * own – its field, or what a page says –, ⇧⌘F / Strg ⇧ F the whole app's (the side bar's
- * field). ⌘K stays free for the command panel.
+ * field).
  */
 export const isSearchKey = (
   event: Modifiers & { key: string; altKey: boolean; shiftKey: boolean },

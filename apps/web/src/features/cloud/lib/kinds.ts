@@ -248,20 +248,3 @@ export function autoWords(agent: {
   if (parts.length === 0) return null;
   return `${agent.paused ? 'Pausiert' : 'Arbeitet von selbst'}: ${parts.join(', ')}`;
 }
-
-/**
- * Where a search hit lies, as a file's „Ort“ says it (`FileBrowser`): its area, or one's own name
- * among one's own files, and the folders down to it; reached only through a share „Von …“.
- */
-export const whereOf = (
-  node: Pick<CloudNode, 'location' | 'owner'>,
-  userId: string | undefined,
-) => {
-  if (!node.location) return '';
-  const top =
-    node.location.areaName ??
-    (node.location.areaId === null && node.owner.id === userId ? node.owner.name : null);
-  return top
-    ? [top, ...node.location.folders.map((folder) => folder.name)].join(' › ')
-    : `Von ${node.owner.name}`;
-};

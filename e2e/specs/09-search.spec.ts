@@ -1,29 +1,12 @@
-import { expect, shot, test } from '../support';
+import { expect, test } from '../support';
 
-test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a typed command over any field and finds areas, pages and chats, the agent’s toast, Abmelden, a click on a file its details', async ({
+test('Cloud’s header search keeps what is typed fast, a click on a file its details', async ({
   page,
 }) => {
   const [workspace] = (await (await page.request.get('/api/workspaces')).json()) as {
     id: string;
   }[];
   const workspaceId = workspace!.id;
-  // For ⌘K: an area.
-  const area = await page.request.post(`/api/workspaces/${workspaceId}/cloud/areas`, {
-    data: { name: 'Vertrieb Nord', color: 'blue' },
-  });
-  expect(area.status()).toBe(201);
-  const areaId = ((await area.json()) as { id: string }).id;
-  // And for ⌘K's search as Cloud's: a page found by what it says, a channel by its name.
-  const note = await page.request.post(
-    `/api/workspaces/${workspaceId}/cloud/files?name=${encodeURIComponent('Notiz.md')}`,
-    { data: 'Treffen am Leuchtturm im Hafen.', headers: { 'Content-Type': 'text/markdown' } },
-  );
-  expect(note.status()).toBe(201);
-  const channel = await page.request.post(`/api/workspaces/${workspaceId}/sender/channels`, {
-    data: { areaId, name: 'Leuchtturm' },
-  });
-  expect(channel.status()).toBe(201);
-  const channelId = ((await channel.json()) as { id: string }).id;
 
   // Cloud's search – the whole app's, ⇧⌘F – opens its page at once, typed into in its head; it
   // keeps every letter typed fast – the address follows after (it lagged, and „Bericht“ became
@@ -52,73 +35,6 @@ test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a ty
   // The side bar's „Suchen“ opens it too.
   await opener.click();
   await expect(bar).toBeFocused();
-
-  // ⌘K – the command panel, on every page: over a field typed into, Esc gives the field its caret
-  // back and typing goes on there; the letters typed at once reach the panel's field, ↵ runs.
-  await bar.click();
-  await page.keyboard.type('Be');
-  await page.keyboard.press('ControlOrMeta+k');
-  const panel = page.getByRole('dialog', { name: 'Befehle' });
-  await expect(panel).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
-  await page.keyboard.type('richt');
-  await expect(bar).toHaveValue('Bericht');
-  await page.keyboard.press('ControlOrMeta+k');
-  await page.keyboard.type('entwürfe', { delay: 0 });
-  await expect(panel.getByRole('searchbox')).toHaveValue('entwürfe');
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/dateien\/entwuerfe$/);
-  await expect(panel).toBeHidden();
-
-  // Typed, the areas too (and the mails, as Cloud's search): an area opens in Cloud.
-  await page.keyboard.press('ControlOrMeta+k');
-  await page.keyboard.type('vertrieb');
-  await expect(panel.getByText('Bereiche', { exact: true })).toBeVisible();
-  await expect(panel.getByRole('menuitem', { name: /Vertrieb Nord/ })).toBeVisible();
-  await shot(page, 'command-panel-area');
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(new RegExp(`/bereich/${areaId}$`));
-  // Pages by what they say, chats and people – what Cloud's search finds: a channel opens in its
-  // area's „Chat“.
-  await page.keyboard.press('ControlOrMeta+k');
-  await page.keyboard.type('leuchtturm');
-  await expect(panel.getByRole('menuitem', { name: /^Notiz(?!\.md)/ })).toContainText('Hafen');
-  await expect(panel.getByText('Chats und Personen', { exact: true })).toBeVisible();
-  await panel.getByRole('menuitem', { name: /^#leuchtturm/ }).click();
-  await expect(page).toHaveURL(new RegExp(`/bereich/${areaId}/chat/${channelId}`));
-  await expect(panel).toBeHidden();
-  // Given to the AI and closed before its agent is there: the page stays, a toast says it with
-  // „Öffnen“. (No AI here: the order is answered as the server would, a moment later.)
-  await page.goto('/konto');
-  await expect(page.getByRole('region', { name: 'KI-Apps' })).toBeVisible();
-  await page.route('**/cloud/agents', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    await route.fulfill({
-      status: 201,
-      json: {
-        id: 'e2e-agent',
-        title: 'Woche zusammenfassen',
-        areaId: null,
-        shared: false,
-        running: true,
-        updatedAt: new Date().toISOString(),
-      },
-    });
-  });
-  await page.keyboard.press('ControlOrMeta+k');
-  await expect(panel).toBeVisible();
-  await page.keyboard.type('Fasse die Woche zusammen');
-  await page.keyboard.press('ControlOrMeta+Enter');
-  await expect(panel.getByText('Die KI legt los …')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
-  await expect(page.getByText('Der Agent arbeitet daran.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Öffnen', exact: true })).toBeVisible();
-  await shot(page, 'command-panel-agent-toast');
-  await expect(page).toHaveURL(/\/konto$/);
-  await page.unroute('**/cloud/agents');
 
   // One click on a file picks it and shows its details – never a toast, never opening; a file
   // the app does not open offers the download there, and Enter downloads it, as the Finder opens.
@@ -158,14 +74,4 @@ test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a ty
   await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(key).toHaveCount(0);
   await expect(details).toHaveCount(0);
-
-  // „Abmelden“ is a command too, last under „Konto“, as in the account menu.
-  await page.keyboard.press('ControlOrMeta+k');
-  await page.keyboard.type('abmelden');
-  await expect(panel.getByText('Konto', { exact: true })).toBeVisible();
-  const logout = page.waitForRequest(
-    (request) => request.method() === 'POST' && request.url().endsWith('/api/auth/logout'),
-  );
-  await page.keyboard.press('Enter');
-  expect((await (await logout).response())?.ok()).toBe(true);
 });

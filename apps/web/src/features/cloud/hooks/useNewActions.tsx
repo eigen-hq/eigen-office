@@ -21,7 +21,7 @@ import {
 
 /**
  * „Neu“: what can be made or brought here – into the open folder or area. One list for the side
- * bar's menu, the search palette's commands and the command panel (⌘K). A `divider` starts the
+ * bar's menu. A `divider` starts the
  * next group: what lands in the place, what is made, what is to be done and when, a conversation.
  */
 export function useCloudNewActions(): MenuAction[] {

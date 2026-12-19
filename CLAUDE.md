@@ -6,7 +6,7 @@ local services): [`docs/agent-notes.md`](docs/agent-notes.md). Repo facts go the
 memory.
 
 main holds two products, **Cloud** and **Sender** (and what they need: auth, account, workspaces, calls,
-attachments, ⌘K). The former apps (Präsentationen/Slider, Writer, Diagramme, Reader, onboarding) live on the
+attachments). The former apps (Präsentationen/Slider, Writer, Diagramme, Reader, onboarding) live on the
 branch `new-product` – never edit, rebase or delete it, and don't bring their code back to main.
 
 ## Git and the shared checkout

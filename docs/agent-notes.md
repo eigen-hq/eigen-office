@@ -40,8 +40,8 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   person in (`services/managed-accounts.ts` `joinCompany`); under `AUTH_DEV_LOGIN` the owner lands
   there too (`devOwnerCompany`). `instance-gate.ts` refuses deleting it and leaving or removing
   members (`managed_login`). `withoutWorkspace` (`test/helpers.ts`) has no caller left.
-- Gone in the web app: the header's workspace switcher, „Neuer Workspace“, ⌘K „Workspace
-  wechseln“, workspace selects (Nutzung, KI-Apps), the dashboard's workspace figures. The data
+- Gone in the web app: the header's workspace switcher, „Neuer Workspace“, „Workspace
+  wechseln“ in the command panel, workspace selects (Nutzung, KI-Apps), the dashboard's workspace figures. The data
   model stays keyed by `workspaceId` (`/w/:id`, desktop cloud-sync, the macOS drive) – an older
   install's extra workspaces stay readable.
 - No plans, limits or payment (2026-12-15, the user's call): the hosted demo's free/paid plans,
@@ -660,35 +660,11 @@ has no pages, layout or side bar of its own any more – `/w/:id/nachrichten` mo
   (`--use-fake-device-for-media-stream`) shows a green pattern, no face – feed a photo through
   „Foto auswählen“ to judge the model.
 
-## Command panel – ⌘K (`features/commands/`, `components/command-palette.tsx`)
+## No command panel
 
-- `CommandKey` (at the router root, signed in) takes ⌘K on the window's **capture**, before any
-  field – also those that stop every key (Sender's chat). Over another dialog nothing opens.
-- A page lends its actions with `usePageCommands({group, actions, workspaceId})` – the same
-  `MenuAction`s its menu shows (Cloud's „Neu“ `useCloudNewActions`, the lists' `makeActions`;
-  `CloudCommands`) – and its workspace, so files search and the AI go there.
-- „Abmelden“ is the account menu's (`useSignOut` in `features/workspaces`: the same rows, labels and
-  questions – unsent edits, the desktop bridge, the cloud account), last under „Konto“.
-- The outer `CommandPanel` stays mounted while the body comes and goes with the panel: it holds the
-  toast and the sign-out questions. Anything that ends after the panel may have closed uses
-  `mutateAsync` and asks the body's `useMounted` ref – closed meanwhile, a toast with „Öffnen“
-  says it instead of navigating away from where one is now.
-- The panel chunk is loaded on idle and kept in a module variable, not `React.lazy`: lazy renders a
-  tick late even when loaded, and the first letters typed after ⌘K missed the field.
-- Typed text searches the workspace's files (`useCloudSearch`, as Cloud's search), its areas
-  (`useCloudHome`'s, by name) and mails (`useMailHits`, five) and offers „An die KI geben“ (⌘↵):
-  `useOrderCloudAgent` – an agent of one's own, opened; the palette `stays` open with a spinner until
-  it exists, a refusal stands under the list.
-- ⌘K twice at once: `CommandKey` keeps what is shown in a ref (the second key comes before the
-  render), its own still-closing dialog (`aria-label="Befehle"`) does not count as „another
-  dialog“, and `PaletteDialog` drops a `close` event that comes after it opened again.
-- Closing a modal `<dialog>` puts focus back but leaves the selection in the dialog: the page then
-  types nowhere. `PaletteDialog` keeps the selection on open and puts it back on every close – the
-  document range for contenteditable (a page), `setSelectionRange` for an input/textarea (its range
-  lies beside the field and, put back, swallowed typing with the caret at 0). Not put back: a
-  field typed into before `close` came (a task after the focus), and a contenteditable caret while
-  the focus is elsewhere – `addRange` there pulled the focus from a panel's `<select>` into the
-  text.
+- ⌘K and its command panel (`features/commands/`, `components/command-palette.tsx`,
+  `components/ui/command.tsx`) are gone (the user, 2026-12-19: „komplett raus“). Search is the side
+  bar's field and its page (⇧⌘F); actions are in the menus.
 
 ## Liste / Kacheln on every page (`lib/view-choice.ts`)
 
@@ -838,8 +814,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`cloudPublicLinks`; `home.links` tells the web, which then shows the link part of „Teilen“).
   A presentation's file from before points at Slider's key (`decks/…`, `isDeckKey`) and follows
   it only when read (`followDeckFile`).
-- Cloud's AI chat – server only since 2026-12-15 (the web's ✨ panel is gone; ⌘K's „An die KI geben“
-  and agents instead). Server: `services/cloud-chat.ts` + `routes/cloud-chat.ts` (`POST
+- Cloud's AI chat – server only since 2026-12-15 (the web's ✨ panel is gone; agents instead). Server: `services/cloud-chat.ts` + `routes/cloud-chat.ts` (`POST
 /workspaces/:id/cloud/chat`, SSE, usage feature `office`). Its tools
   (`list_folder`, `search_files`, `read_file`, `rename`, `create_folder`, `move`, `delete`) call
   the same `services/cloud` functions as the buttons with the person's id – so rights are those
@@ -1915,7 +1890,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `FileBrowser` `notes`), „Suche nach: „…““ where the path stands, „Ort“ (all, Meine Dateien, Mit mir geteilt, an area: API `area=own|shared|<id>`)
   and „Von“ (API `owner=<user id>`) as `Select`s – narrowed, areas and chats step aside (the user's
   call 2026-11-19). An area found as such hides its own
-  chat from the chat hits. Keys (the user's call 2026-11-24, ⌘K is kept free for a command panel;
+  chat from the chat hits. Keys (the user's call 2026-11-24;
   `isSearchKey` / `searchKeyLabel` in `lib/keyboard.ts`, `lib/platform.ts`): ⌘F is the page's own
   search (its field); a page without one leaves ⌘F to the browser. ⇧⌘F is always the header's search, the whole app's
   (`HeaderSearch`: the field, or the magnifier's field over the row where it is narrow). A page's

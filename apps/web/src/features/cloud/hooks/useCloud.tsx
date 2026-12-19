@@ -727,7 +727,7 @@ export function CloudProvider({
       ),
     [createFolderNow, failed, place],
   );
-  // „Aufräumen“: an agent of one's own does it, opened at once – as ⌘K's „An die KI geben“ (no
+  // „Aufräumen“: an agent of one's own does it, opened at once (no
   // AI panel beside the page any more, the user 2026-12-15).
   const orderAgent = useOrderCloudAgent(workspace.id);
   const orderTidy = orderAgent.mutateAsync;

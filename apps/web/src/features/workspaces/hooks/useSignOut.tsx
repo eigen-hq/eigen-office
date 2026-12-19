@@ -17,7 +17,7 @@ import { LogOutIcon } from 'lucide-react';
 /**
  * Signing out, as the account menu offers it – in the browser, in the desktop app's server pages
  * (the bridge) and in the desktop app itself (its Slider server). `actions` are the menu's
- * sign-out rows (the command panel shows them), `dialog` its questions – render it.
+ * sign-out rows, `dialog` its questions – render it.
  */
 export function useSignOut() {
   const { data: me } = useMe();

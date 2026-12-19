@@ -70,7 +70,7 @@ export function useSenderMessageSearch(workspaceId: string, query: string) {
   });
 }
 
-/** `enabled: false` (⌘K, nothing typed yet) asks nothing; no workspace never asks. */
+/** `enabled: false` (nothing typed yet) asks nothing; no workspace never asks. */
 export function useSenderHome(workspaceId: string, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: senderKeys.home(workspaceId),
