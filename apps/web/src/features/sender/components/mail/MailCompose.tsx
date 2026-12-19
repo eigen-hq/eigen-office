@@ -96,7 +96,6 @@ export function NewMailButton({ className }: { className?: string }) {
   return (
     <LinkButton
       href={`${ui.mailThreadPath(NEW_MAIL)}${search}`}
-      variant="secondary"
       className={className}
     >
       <IconEdit data-icon="inline-start" />
