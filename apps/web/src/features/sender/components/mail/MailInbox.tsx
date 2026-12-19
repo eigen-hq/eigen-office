@@ -452,13 +452,21 @@ export function MailInbox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
   // The mail just closed: its row as under the pointer till the pointer (or the focus) is on
-  // another – then nothing, though it stays picked (the user, 2026-12-19).
+  // another – then nothing (the user, 2026-12-19). Let go of as a pick, so one click opens it
+  // again; no focus ring on it either, closed by Esc or by the mouse.
   const [closed, setClosed] = useState<{ id: string; lit: boolean } | null>(null);
   const wasOpen = useRef(openId);
+  const clearPicks = selection?.clear;
   useEffect(() => {
-    if (wasOpen.current && !openId) setClosed({ id: wasOpen.current, lit: true });
-    else if (openId) setClosed(null);
+    if (wasOpen.current && !openId) {
+      setClosed({ id: wasOpen.current, lit: true });
+      if (pickedCount <= 1) clearPicks?.();
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && focused.closest('[data-mail-list]')) focused.blur();
+    } else if (openId) setClosed(null);
     wasOpen.current = openId;
+    // Only as a mail opens or closes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
   if (!view.accounts) return null;
   if (!scope) {
@@ -625,9 +633,10 @@ export function MailInbox({
                 }}
                 // The open one: black as the side bar's place; just closed, as under the
                 // pointer; several picked, lit as files; picked alone otherwise, lit as a file.
+                // A click opens it: the hand (the user, 2026-12-19).
                 className={cn(
                   pageRowClass,
-                  'flex gap-3 data-focus-visible:ring-inset',
+                  'flex cursor-pointer gap-3 data-focus-visible:ring-inset',
                   picked &&
                     ((selection?.selected.size ?? 0) > 1
                       ? selectedRowClass

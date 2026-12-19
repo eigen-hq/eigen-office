@@ -603,6 +603,11 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
   }, [threadId, listRef]);
 }
 
+/**
+ * The open mail's way in from the right and out again: a sheet's curve – quick away, settling
+ * softly – and no fading, it slides whole (the user, 2026-12-19: „so mittel“ before).
+ */
+const SLIDE_IN = { duration: 0.35, ease: [0.32, 0.72, 0, 1] } as const;
 /** The list's width beside an open mail as one pulls it, kept in this browser. */
 const LIST_WIDTH_KEY = 'slider.mail.listWidth';
 /** Before it is measured: the list's width till the mail starts in the window's middle. */
@@ -739,10 +744,10 @@ export function MailBody({ view }: { view: MailViewState }) {
           <motion.div
             ref={mailRef}
             key="mail"
-            initial={{ x: '100%', opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: '100%', opacity: 0 }}
-            transition={still ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }}
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={still ? { duration: 0 } : SLIDE_IN}
             // Its reply field 8px over the window's foot (`FIELD_AT_FOOT`).
             className={cn('flex min-h-0 min-w-0 flex-1 flex-col', FIELD_AT_FOOT)}
             onMouseDown={(event) => event.stopPropagation()}
