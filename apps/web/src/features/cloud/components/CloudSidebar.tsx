@@ -90,7 +90,7 @@ import {
   IconMailbox,
   IconNote,
   IconPencil,
-  IconSparkles,
+  IconMessageChatbot,
   IconUser,
   IconUsers,
 } from '@tabler/icons-react';
@@ -1023,10 +1023,10 @@ export function CloudSidebar({
                   // What works shows on the agents' page, not as a count here.
                   id: 'agents',
                   label: 'Agenten',
-                  icon: IconSparkles,
+                  icon: IconMessageChatbot,
                   shown: !inSender,
                   row: (
-                    <NavRow to={routes.cloudAgents(workspace.id)} icon={IconSparkles}>
+                    <NavRow to={routes.cloudAgents(workspace.id)} icon={IconMessageChatbot}>
                       Agenten
                     </NavRow>
                   ),
