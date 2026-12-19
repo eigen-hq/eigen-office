@@ -1,18 +1,40 @@
 import { useId, type ReactNode } from 'react';
+import { Button as ButtonPrimitive } from 'react-aria-components';
+import {
+  IconAt,
+  IconChevronDown,
+  IconChevronUp,
+  IconCopy,
+  IconEyeOff,
+  type TablerIcon,
+} from '@tabler/icons-react';
 import type { MailPerson } from '@slider/shared';
 import type { MailRecipients } from '@/lib/api';
-import { AddressField } from './AddressField';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Field, FieldLabel } from '@/components/ui/field';
-import { IconArrowBackUp, IconChevronDown, IconChevronUp } from '@tabler/icons-react';
+import { rowMarkClass } from '@/lib/page-row';
+import { AddressField } from './AddressField';
 
-const named = (addresses: string[], names: ReadonlyMap<string, string>) =>
-  addresses.map((one) => names.get(one.toLowerCase()) || one).join(', ');
+const ROWS: { key: keyof MailRecipients; label: string; icon: TablerIcon }[] = [
+  { key: 'to', label: 'An', icon: IconAt },
+  { key: 'cc', label: 'Cc', icon: IconCopy },
+  { key: 'bcc', label: 'Bcc', icon: IconEyeOff },
+];
+
+/** A row's sign where a picture stands, as on the mail above (`MailRecipientLines`). */
+function Mark({ label, icon: Icon }: { label: string; icon: TablerIcon }) {
+  return (
+    <span className={rowMarkClass} role="img" aria-label={label} title={label}>
+      <Icon className="size-4 shrink-0 text-muted-foreground" />
+    </span>
+  );
+}
 
 /**
- * Whom a reply goes to, over its field: one line („An Eva | Cc Tom, Mia“) – clicked, the fields
- * An, Cc, Bcc open to add or take away, as in a new mail. `aside` stands at the line's end
- * („Allen antworten“).
+ * Whom a reply goes to, as on the mail above it (the user, 2026-12-19): closed, one line – each
+ * kind's sign and its people as pills, sideways scrolled where longer; the chevron at its right
+ * end opens An, Cc and Bcc a line each, the chips typed into where they stand (no field's frame),
+ * Enter, a comma or leaving makes a pill. `aside` stands before the chevron („Allen antworten“).
  */
 export function ReplyRecipients({
   recipients,
@@ -35,88 +57,75 @@ export function ReplyRecipients({
   book?: readonly MailPerson[];
 }) {
   const ids = { to: useId(), cc: useId(), bcc: useId() };
+  const toggle = (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-expanded={open}
+      aria-label={open ? 'Empfänger zusammenklappen' : 'Empfänger bearbeiten'}
+      onPress={() => onOpenChange(!open)}
+    >
+      {open ? <IconChevronUp /> : <IconChevronDown />}
+    </Button>
+  );
   if (!open) {
-    const { to, cc, bcc } = recipients;
+    const shown = ROWS.filter((row) => row.key === 'to' || recipients[row.key].length > 0);
     return (
-      <div className="flex min-w-0 items-center gap-3">
-        <Button
-          variant="ghost"
-          aria-expanded={false}
-          title="Empfänger bearbeiten"
+      <div className="flex h-8 min-w-0 items-center gap-3">
+        {/* The line itself opens the fields too. */}
+        <ButtonPrimitive
+          aria-label="Empfänger bearbeiten"
           onPress={() => onOpenChange(true)}
-          size="lg"
-          className="group min-w-0 flex-1 justify-start"
+          className="no-scrollbar flex min-w-0 flex-1 cursor-text items-center gap-3 overflow-x-auto outline-none"
         >
-          <IconArrowBackUp data-icon="inline-start" />
-          <span className="min-w-0 truncate">
-            {to.length > 0 ? (
-              <>
-                <span className="text-muted-foreground">An </span>
-                {named(to, names)}
-              </>
-            ) : (
-              <span className="text-destructive">An niemanden</span>
-            )}
-            {cc.length > 0 && (
-              <>
-                <span className="text-muted-foreground"> | Cc </span>
-                {named(cc, names)}
-              </>
-            )}
-            {bcc.length > 0 && (
-              <>
-                <span className="text-muted-foreground"> | Bcc </span>
-                {named(bcc, names)}
-              </>
-            )}
-          </span>
-          <IconChevronDown
-            className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-            data-icon="inline-end"
-          />
-        </Button>
+          {shown.map((row) => (
+            <span key={row.key} className="flex shrink-0 items-center gap-3">
+              <Mark label={row.label} icon={row.icon} />
+              <span className="flex items-center gap-1">
+                {recipients[row.key].length === 0 ? (
+                  <span className="text-sm text-destructive">niemand</span>
+                ) : (
+                  recipients[row.key].map((address) => (
+                    <Badge key={address} variant="secondary" title={address}>
+                      {names.get(address.toLowerCase()) || address}
+                    </Badge>
+                  ))
+                )}
+              </span>
+            </span>
+          ))}
+        </ButtonPrimitive>
         {aside}
+        {toggle}
       </div>
     );
   }
-  const row = (key: keyof MailRecipients, label: string) => (
-    <Field>
-      <FieldLabel htmlFor={ids[key]}>{label}</FieldLabel>
-      <AddressField
-        id={ids[key]}
-        label={label}
-        value={recipients[key]}
-        onChange={(addresses) => onChange({ ...recipients, [key]: addresses })}
-        names={names}
-        book={book}
-        listAbove
-        autoFocus={key === 'to'}
-        onKeyDown={onKeyDown}
-      />
-    </Field>
-  );
   return (
-    <div className="flex flex-col gap-0.5">
-      <div className="flex min-w-0 items-center gap-3">
-        <Button
-          variant="ghost"
-          aria-expanded
-          onPress={() => onOpenChange(false)}
-          size="lg"
-          className="min-w-0 flex-1 justify-start"
-        >
-          <IconArrowBackUp data-icon="inline-start" />
-          Empfänger
-          <IconChevronUp data-icon="inline-end" />
-        </Button>
-        {aside}
-      </div>
-      {/* The three as shadcn's fields, one under the other. */}
-      <div className="flex flex-col gap-2">
-        {row('to', 'An')}
-        {row('cc', 'Cc')}
-        {row('bcc', 'Bcc')}
-      </div>
+    <div className="flex min-w-0 flex-col">
+      {ROWS.map((row, index) => (
+        <div key={row.key} className="flex min-h-8 min-w-0 items-center gap-3">
+          <Mark label={row.label} icon={row.icon} />
+          <AddressField
+            id={ids[row.key]}
+            label={row.label}
+            value={recipients[row.key]}
+            onChange={(addresses) => onChange({ ...recipients, [row.key]: addresses })}
+            names={names}
+            book={book}
+            listAbove
+            autoFocus={row.key === 'to'}
+            onKeyDown={onKeyDown}
+            // Typed into where it stands, no field's frame (the user, 2026-12-19).
+            className="border-0 px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent"
+          />
+          {index === 0 && (
+            <>
+              {aside}
+              {toggle}
+            </>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
