@@ -65,6 +65,8 @@ export function SegmentedControl<T extends string>({
       disabledKeys={segments.filter((s) => s.disabled).map((s) => toKey(s.value))}
     >
       <TabsList
+        // shadcn's line tabs: the picked one underlined (the user, 2026-12-19).
+        variant="line"
         aria-label={label}
         {...data}
         // shadcn's 32px, as everything standing in one of the side bar's rows (design-system.md,
