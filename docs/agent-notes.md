@@ -2029,7 +2029,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 - Mail list rows (`MailInbox`, `useMailListLook` › `lines`, picked in the list's own row as the other pages' „Ansicht“ – `gridView` for two rows, `viewList` for one (`MailLinesPicker` in `MailToolbar`, not in Einstellungen), the
   user 2026-12-17): 1 or 2 of the page's 36px rows with 2px between (as a note's two in
   `FileBrowser`), 2 unless chosen; „Abstand“ und „Vorschau“ are gone. The first row: the picture
-  24px (`SIDEBAR_MARK`) with `markRadius` as every row's mark (an area's, an agent's) at any height, 6px from the
+  24px, round (shadcn's avatar at `sm`) as every row's mark (an area's, an agent's, the workspace's), 6px from the
   row's edge (as a side bar mark), the menu 4px from the other; the name (14px) in the first row's
   middle beside it, as time and menu; the words' first line (12px, 16px lines) in the second
   row's middle, the subject (13px) halfway between both rows; words 1 line in two rows (three rows are gone)
