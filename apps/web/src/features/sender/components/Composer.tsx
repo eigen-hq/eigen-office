@@ -779,7 +779,7 @@ export function Composer({
                     around the field – ↑ ↓ move the pick (the focus stays in the field), ↵ or ⇥
                     takes it, the first until then; anew with each letter typed. */}
                 {open && (
-                  <PopoverInline className="absolute right-0 bottom-full left-0 mb-2 w-auto max-w-80">
+                  <PopoverInline className="absolute right-0 bottom-full left-0 mb-1 w-auto max-w-80">
                     <ListBox
                       key={mention?.query}
                       ref={listRef}

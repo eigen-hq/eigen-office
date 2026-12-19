@@ -35,8 +35,7 @@ export function MailboxHelper() {
       // shadcn's card as it ships: its title and description in its head, the field under them.
       <Card role="region" aria-label="Agent hilft beim Einrichten" size="sm">
         <CardHeader>
-          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-            <Icon name="autoAwesome" size={20} className="text-muted-foreground" />
+          <CardTitle role="heading" aria-level={2}>
             Mit einem Agenten einrichten
           </CardTitle>
           <CardDescription>

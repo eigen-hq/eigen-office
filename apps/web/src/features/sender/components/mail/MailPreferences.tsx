@@ -4,7 +4,6 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { useMailListLook, type MailDelay, type MailPictures } from '../../hooks/useMailListLook';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Icon } from '@/components/icon';
 import {
   Field,
   FieldContent,
@@ -47,8 +46,7 @@ export function MailPreferences() {
   return (
     <Card id="mail" role="region" aria-label="Post" className="scroll-mt-4">
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-          <Icon name="mail" size={20} className="text-muted-foreground" />
+        <CardTitle role="heading" aria-level={2}>
           Post
         </CardTitle>
         <CardDescription>

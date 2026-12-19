@@ -464,7 +464,7 @@ function FloatingBar({ side }: { side: 'top' | 'bottom' }) {
     <PopoverInline
       className={cn(
         'absolute left-0 z-10 w-auto',
-        side === 'top' ? 'bottom-full mb-3' : 'top-full mt-3',
+        side === 'top' ? 'bottom-full mb-1' : 'top-full mt-1',
       )}
     >
       <RichFormatToolbar chat onLinking={setLinking} />

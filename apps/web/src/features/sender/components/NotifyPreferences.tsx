@@ -12,7 +12,6 @@ import {
   FieldTitle,
 } from '@/components/ui/field';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Icon } from '@/components/icon';
 
 /**
  * Sender's notifications in `/einstellungen`: allow them (browsers ask only at a click), silence
@@ -31,8 +30,7 @@ export function NotifyPreferences() {
       className="scroll-mt-4"
     >
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-          <Icon name="notifications" size={20} className="text-muted-foreground" />
+        <CardTitle role="heading" aria-level={2}>
           Benachrichtigungen
         </CardTitle>
         <CardDescription>{`${ABOUT} Gilt für diesen Browser.`}</CardDescription>
