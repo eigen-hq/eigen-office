@@ -374,8 +374,7 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
   return (
     <Card role="region" aria-label="Schreibtisch" className="min-h-0 flex-1">
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-          <Icon name="desk" size={20} className="text-muted-foreground" />
+        <CardTitle role="heading" aria-level={2}>
           Schreibtisch
         </CardTitle>
         <CardAction className="flex items-center gap-2">

@@ -34,7 +34,7 @@ export function Component() {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
         <CenteredCard
-          icon={<Icon name="error" size={28} />}
+          icon={<Icon name="error" />}
           title="Diese Anfrage gilt nicht mehr"
           message={asked.error?.message ?? 'Starte die Verbindung in der KI-App noch einmal.'}
         />
@@ -45,7 +45,7 @@ export function Component() {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
         <CenteredCard
-          icon={<Icon name="autoAwesome" size={28} />}
+          icon={<Icon name="autoAwesome" />}
           title="KI-App verbinden"
           message="Einen Moment …"
         />
@@ -76,7 +76,7 @@ export function Component() {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
         <CenteredCard
-          icon={<Icon name={done === 'approve' ? 'checkCircle' : 'close'} size={28} />}
+          icon={<Icon name={done === 'approve' ? 'checkCircle' : 'close'} />}
           title={done === 'approve' ? `${clientName} ist verbunden` : 'Abgelehnt'}
           message="Zurück zur App … Du kannst dieses Fenster schließen."
         />
@@ -87,7 +87,7 @@ export function Component() {
   return (
     <CenteredLayout docTitle={DOC_TITLE}>
       <CenteredCard
-        icon={<Icon name="autoAwesome" size={28} />}
+        icon={<Icon name="autoAwesome" />}
         title={`${clientName} mit ${PRODUCT_NAME} verbinden?`}
         message={
           <>

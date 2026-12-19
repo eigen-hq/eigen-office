@@ -223,7 +223,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
           <div className="flex flex-wrap items-start gap-4">
             <Square blob={step.photo} label="Dein Foto" />
             {step.kind === 'making' && (
-              <div className="flex size-48 flex-col items-center justify-center gap-2 rounded-card bg-muted text-sm text-muted-foreground">
+              <div className="flex size-48 flex-col items-center justify-center gap-2 rounded-xl bg-muted text-sm text-muted-foreground">
                 <Spinner />
                 Die KI macht dein Bild …
               </div>
@@ -328,7 +328,7 @@ function Square({ blob, label }: { blob: Blob; label: string }) {
         alt={label}
         // Once drawn it stays shown: the link is let go then.
         onLoad={() => URL.revokeObjectURL(url)}
-        className="size-48 rounded-card bg-muted object-cover"
+        className="size-48 rounded-xl bg-muted object-cover"
       />
       <figcaption className="text-xs text-muted-foreground">{label}</figcaption>
     </figure>
@@ -392,7 +392,7 @@ function CameraShot({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative size-64 overflow-hidden rounded-card bg-muted">
+      <div className="relative size-64 overflow-hidden rounded-xl bg-muted">
         <video
           ref={video}
           autoPlay

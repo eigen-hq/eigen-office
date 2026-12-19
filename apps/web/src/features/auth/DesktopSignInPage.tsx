@@ -48,7 +48,7 @@ export function Component() {
     return (
       <CenteredLayout app={tablet ? null : app} docTitle={docTitle}>
         <CenteredCard
-          icon={<Icon name={tablet ? 'tabletMac' : 'desktopWindows'} size={28} />}
+          icon={<Icon name={tablet ? 'tabletMac' : 'desktopWindows'} />}
           title="Dieser Link ist unvollständig"
           message={`Starte die Anmeldung in der ${name}-App noch einmal über „Anmelden“.`}
         />
@@ -74,7 +74,7 @@ export function Component() {
     return (
       <CenteredLayout app={tablet ? null : app} docTitle={docTitle}>
         <CenteredCard
-          icon={<Icon name="checkCircle" size={28} />}
+          icon={<Icon name="checkCircle" />}
           title="Zurück zur App"
           message={
             add
@@ -98,7 +98,7 @@ export function Component() {
   return (
     <CenteredLayout app={tablet ? null : app} docTitle={docTitle}>
       <CenteredCard
-        icon={<Icon name={tablet ? 'tabletMac' : 'desktopWindows'} size={28} />}
+        icon={<Icon name={tablet ? 'tabletMac' : 'desktopWindows'} />}
         title={add ? `Konto zur ${name}-App hinzufügen` : `In der ${name}-App anmelden`}
         message={`${
           me?.user

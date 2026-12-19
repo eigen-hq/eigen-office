@@ -49,8 +49,7 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
   return (
     <Card role="region" aria-label="Arbeitsweise" className="shrink-0">
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-          <Icon name="tune" size={20} className="text-muted-foreground" />
+        <CardTitle role="heading" aria-level={2}>
           Arbeitsweise
         </CardTitle>
       </CardHeader>

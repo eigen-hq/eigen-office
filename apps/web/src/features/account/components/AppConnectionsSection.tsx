@@ -66,7 +66,7 @@ function CopyField({
       <InputGroup className="min-w-0 flex-1">
         {icon && (
           <InputGroupAddon>
-            <Icon name={icon} size={16} />
+            <Icon name={icon} />
           </InputGroupAddon>
         )}
         <InputGroupInput

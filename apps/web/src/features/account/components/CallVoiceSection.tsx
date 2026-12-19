@@ -69,7 +69,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   else if (voices.data && languages.length === 0)
     rows = (
       <p className="flex gap-1.5 text-xs text-muted-foreground">
-        <Icon name="info" size={14} className="mt-px shrink-0" />
+        <Icon name="info" size={14} className="shrink-0" />
         Stimmen zum Aussuchen gibt es hier nicht – der Browser liest die Antworten vor.
       </p>
     );
@@ -197,8 +197,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   return (
     <Card id="anrufe" role="region" aria-label="Anrufe" className="scroll-mt-4">
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-          <Icon name="call" size={20} className="text-muted-foreground" />
+        <CardTitle role="heading" aria-level={2}>
           Anrufe
         </CardTitle>
         <CardDescription>

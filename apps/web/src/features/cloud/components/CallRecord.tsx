@@ -110,8 +110,7 @@ function NoteCard({
   return (
     <Card role="region" aria-label={title} className="shrink-0">
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-          <Icon name={icon} size={20} className="text-muted-foreground" />
+        <CardTitle role="heading" aria-level={2}>
           {title}
         </CardTitle>
       </CardHeader>

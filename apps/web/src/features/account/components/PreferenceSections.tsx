@@ -199,8 +199,7 @@ export function AppsSection() {
   return (
     <Card id="apps" role="region" aria-label="Apps" className="scroll-mt-4">
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-          <Icon name="apps" size={20} className="text-muted-foreground" />
+        <CardTitle role="heading" aria-level={2}>
           Apps
         </CardTitle>
         <CardDescription>

@@ -47,8 +47,7 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
   return (
     <Card id="dateien" role="region" aria-label="Dateien" className="scroll-mt-4">
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-          <Icon name="folder" size={20} className="text-muted-foreground" />
+        <CardTitle role="heading" aria-level={2}>
           Dateien
         </CardTitle>
         <CardDescription>

@@ -60,8 +60,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
   return (
     <Card role="region" aria-label="Arbeitet von selbst" className="shrink-0">
       <CardHeader>
-        <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-          <Icon name="autoAwesome" size={20} className="text-muted-foreground" />
+        <CardTitle role="heading" aria-level={2}>
           {agent.paused && any ? 'Pausiert' : 'Arbeitet von selbst'}
         </CardTitle>
         {any && agent.mine && (

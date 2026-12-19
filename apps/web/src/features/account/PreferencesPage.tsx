@@ -54,8 +54,7 @@ export function Component() {
     >
       <Card id="darstellung" role="region" aria-label="Darstellung" className="scroll-mt-4">
         <CardHeader>
-          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-            <Icon name="palette" size={20} className="text-muted-foreground" />
+          <CardTitle role="heading" aria-level={2}>
             Darstellung
           </CardTitle>
           <CardDescription>Gilt überall, in jeder App.</CardDescription>
@@ -82,8 +81,7 @@ export function Component() {
       <MailPreferences />
       <Card id="version" role="region" aria-label="Version" className="scroll-mt-4">
         <CardHeader>
-          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
-            <Icon name="info" size={20} className="text-muted-foreground" />
+          <CardTitle role="heading" aria-level={2}>
             Version
           </CardTitle>
         </CardHeader>
