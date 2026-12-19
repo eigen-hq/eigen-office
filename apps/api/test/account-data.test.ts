@@ -23,6 +23,7 @@ import {
   decks,
   documentCommentReactions,
   documentComments,
+  headCovers,
   mailAccounts,
   mailInsights,
   mailMessages,
@@ -1019,6 +1020,16 @@ describe('own account settings', () => {
     // An empty canvas is black: the head's words over it light.
     expect(cover.dark).toBe(true);
     expect(await coverOf()).toEqual({ [boxId]: cover });
+    // One kept before its tone was measured is measured once on the next list, and kept.
+    await ctx.deps.db
+      .update(headCovers)
+      .set({
+        cover: {
+          key: ((await ctx.deps.db.select().from(headCovers))[0]!.cover as { key: string }).key,
+        },
+      });
+    expect(await coverOf()).toEqual({ [boxId]: cover });
+    expect((await ctx.deps.db.select().from(headCovers))[0]!.cover).toMatchObject({ dark: true });
     const coverPic = await loadImage(
       new Uint8Array(await (await ctx.request(cover.url, { cookie: ben.cookie })).arrayBuffer()),
     );

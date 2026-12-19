@@ -48,6 +48,62 @@ const shownOf = (cover: unknown): MailboxCover | null => {
  */
 const HEAD_BAND = 10;
 
+/** Whether the head's band of a drawn picture (`width` × `height`) is dark – see `HEAD_BAND`. */
+function headIsDark(
+  context: ReturnType<ReturnType<typeof createCanvas>['getContext']>,
+  width: number,
+  height: number,
+): boolean {
+  const bandHigh = Math.max(1, Math.min(height, Math.round(width / HEAD_BAND)));
+  const pixels = context.getImageData(0, Math.floor((height - bandHigh) / 2), width, bandHigh).data;
+  // Every fourth pixel is plenty for a mean.
+  let sum = 0;
+  let count = 0;
+  for (let at = 0; at < pixels.length; at += 16) {
+    const linear = (value: number) => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    sum +=
+      0.2126 * linear(pixels[at]!) +
+      0.7152 * linear(pixels[at + 1]!) +
+      0.0722 * linear(pixels[at + 2]!);
+    count += 1;
+  }
+  // Where black and white words read alike well (WCAG: the luminance of equal contrast to both).
+  return sum / Math.max(1, count) < 0.179;
+}
+
+/**
+ * The tone of a kept picture from before it was measured, measured now and kept – `null` when its
+ * blob is gone or unreadable.
+ */
+async function measureKept(
+  deps: AppDeps,
+  row: { workspaceId: string; userId: string; head: string },
+  key: string,
+): Promise<boolean | null> {
+  const bytes = await deps.storage.get(key);
+  if (!bytes) return null;
+  const image = await loadImage(bytes, MAX_PICTURE_PIXELS).catch(() => null);
+  if (!image || image.width < 1 || image.height < 1) return null;
+  const canvas = createCanvas(image.width, image.height);
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0);
+  const dark = headIsDark(context, image.width, image.height);
+  await deps.db
+    .update(headCovers)
+    .set({ cover: { key, dark } satisfies Kept })
+    .where(
+      and(
+        eq(headCovers.workspaceId, row.workspaceId),
+        eq(headCovers.userId, row.userId),
+        eq(headCovers.head, row.head),
+      ),
+    );
+  return dark;
+}
+
 /**
  * `bytes` as a JPEG at most `WIDE` wide and `TALLEST` times as tall, and whether its head's band
  * is dark – refused when no picture.
@@ -69,24 +125,7 @@ async function wideJpeg(bytes: Uint8Array): Promise<{ jpeg: Uint8Array; dark: bo
   const context = canvas.getContext('2d');
   context.imageSmoothingQuality = 'high';
   context.drawImage(image, 0, (image.height - band) / 2, image.width, band, 0, 0, width, height);
-  const bandHigh = Math.max(1, Math.min(height, Math.round(width / HEAD_BAND)));
-  const pixels = context.getImageData(0, Math.floor((height - bandHigh) / 2), width, bandHigh).data;
-  // Every fourth pixel is plenty for a mean.
-  let sum = 0;
-  let count = 0;
-  for (let at = 0; at < pixels.length; at += 16) {
-    const linear = (value: number) => {
-      const c = value / 255;
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    };
-    sum +=
-      0.2126 * linear(pixels[at]!) +
-      0.7152 * linear(pixels[at + 1]!) +
-      0.0722 * linear(pixels[at + 2]!);
-    count += 1;
-  }
-  // Where black and white words read alike well (WCAG: the luminance of equal contrast to both).
-  const dark = sum / Math.max(1, count) < 0.179;
+  const dark = headIsDark(context, width, height);
   return { jpeg: new Uint8Array(await canvas.encode('jpeg', 85)), dark };
 }
 
@@ -117,7 +156,15 @@ export async function listMailboxCovers(
   const covers: MailboxCovers = {};
   for (const row of rows) {
     const shown = shownOf(row.cover);
-    if (shown) covers[row.head.slice('mail:'.length)] = shown;
+    if (!shown) continue;
+    // Kept before its tone was measured: measured once now (the next list has it).
+    if (shown.dark === null)
+      shown.dark = await measureKept(
+        deps,
+        { workspaceId, userId, head: row.head },
+        keyOf(row.cover)!,
+      );
+    covers[row.head.slice('mail:'.length)] = shown;
   }
   return covers;
 }
