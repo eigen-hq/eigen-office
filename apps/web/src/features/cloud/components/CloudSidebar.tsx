@@ -87,6 +87,7 @@ import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   BotIcon,
   BoxesIcon,
+  CalendarIcon,
   CheckIcon,
   FolderIcon,
   ListChecksIcon,
@@ -894,6 +895,7 @@ export function CloudSidebar({
     routes.cloudFiles(workspace.id),
     routes.cloudContacts(workspace.id),
     routes.cloudNotes(workspace.id),
+    routes.cloudCalendar(workspace.id),
     routes.cloudMail(workspace.id),
     routes.cloudDrafts(workspace.id),
   ];
@@ -1081,6 +1083,17 @@ export function CloudSidebar({
                   row: (
                     <NavRow to={routes.cloudNotes(workspace.id)} icon={StickyNoteIcon}>
                       Notizen
+                    </NavRow>
+                  ),
+                },
+                {
+                  // Over „Post“ (the user, 2026-12-19) – besides the button in the side bar's head.
+                  id: 'calendar',
+                  label: 'Kalender',
+                  icon: CalendarIcon,
+                  row: (
+                    <NavRow to={routes.cloudCalendar(workspace.id)} icon={CalendarIcon}>
+                      Kalender
                     </NavRow>
                   ),
                 },
