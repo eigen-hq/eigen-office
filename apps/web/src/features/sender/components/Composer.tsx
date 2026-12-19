@@ -312,9 +312,11 @@ export function Composer({
   const filmRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusLoop(filmRef, filming);
-  // Files on it too (or an error, a signature): they stand under the words, the buttons below them.
+  // Files on it too (or an error, a signature, the format bar over the words): they stand with the
+  // words, the buttons below them.
   const tall =
     useTallField(elementRef, body) ||
+    (rich && formatting) ||
     (attach?.items.length ?? 0) > 0 ||
     !!attach?.error ||
     (!!signature && !!body.trim());
