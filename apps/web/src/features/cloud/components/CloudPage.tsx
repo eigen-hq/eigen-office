@@ -116,8 +116,8 @@ function CrumbLink({ crumb, to }: { crumb: Crumb; to: string }) {
 
 interface CloudPageProps {
   /**
-   * A picture behind the head's rows – its title, path and tools (a mailbox's, the user,
-   * 2026-12-19); `null`: none.
+   * A picture behind the head's title and path (a mailbox's, the user, 2026-12-19); `null`:
+   * none.
    */
   cover?: string | null;
   /** For the browser tab: `<docTitle> | <workspace> | Cloud`. */
@@ -661,18 +661,21 @@ export function CloudPage({
       >
         <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
         {/* The head where it stands on every page. */}
-        <div className="relative isolate flex shrink-0 flex-col">
-          {/* Its picture behind its three rows – title, path, tools – as one (`cover`). */}
-          {cover && (
-            <img
-              src={cover}
-              alt=""
-              draggable={false}
-              className="pointer-events-none absolute inset-0 -z-10 size-full rounded-xl object-cover"
-            />
-          )}
-          {header}
-          {path}
+        <div className="relative flex shrink-0 flex-col">
+          {/* Its picture behind its title and path – not the tools under them (the user,
+              2026-12-19) – as one (`cover`). */}
+          <div className="relative isolate flex flex-col">
+            {cover && (
+              <img
+                src={cover}
+                alt=""
+                draggable={false}
+                className="pointer-events-none absolute inset-0 -z-10 size-full rounded-xl object-cover"
+              />
+            )}
+            {header}
+            {path}
+          </div>
           {tools}
         </div>
         <div
