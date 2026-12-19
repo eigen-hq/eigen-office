@@ -118,7 +118,7 @@
     color-mix(in oklch, var(--muted-foreground) 30%, transparent) 1px,
     transparent 1px
   );
-  background-size: 24px 24px;
+  background-size: 16px 16px;
   /* Faded on every side: left to the bar, right to the window, down to the page's end, and up
      between the page's head and its content (below its row of tabs – a fixed height, as Post's). */
   mask-image:
