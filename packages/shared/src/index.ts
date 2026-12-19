@@ -5,7 +5,6 @@ export * from './link';
 export * from './sync';
 export * from './workspaces';
 export * from './realtime';
-export * from './theme';
 export * from './storage';
 export * from './deck-access';
 export * from './instance-admin';
