@@ -286,14 +286,16 @@ export function MailToolbar({ view }: { view: MailViewState }) {
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
       <MailFolderPicker view={view} />
-      {/* At the right end. Wide, the search stands in the path's row (`ViewSearch`'s portal) and
-          „Neue Mail“ alone here; on a phone the search on a line of its own, under the folders –
-          as a chat's search (`contents`: its order reaches the row). */}
-      <div className="ml-auto flex items-center gap-2 max-sm:contents">
+      {/* At the right end: the search, then „Neue Mail“. Open, the search takes all the room up to
+          the folders, a row's height (32px) apart from them – as the path row's beside the path.
+          On a phone the search on a line of its own, under the folders – as a chat's search
+          (`contents`: its order reaches the row). */}
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
         <ViewSearch
           label="Mails durchsuchen"
           value={view.query}
           onChange={view.setQuery}
+          fill
           className="max-sm:order-last"
         />
         <NewMailButton className="shrink-0" />

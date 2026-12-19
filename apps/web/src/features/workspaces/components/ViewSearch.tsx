@@ -32,6 +32,11 @@ interface ViewSearchProps {
   count?: string;
   /** ↵ / ⇧↵ go to the next / the previous hit (a page's find, `PageRow`). */
   onStep?: (back: boolean) => void;
+  /**
+   * Stays in its own row (not in the path's) and, open, takes all the room its place there gives –
+   * Post's, between the folders and „Neue Mail“ (the user, 2026-12-19).
+   */
+  fill?: boolean;
   className?: string;
 }
 
@@ -55,6 +60,7 @@ export function ViewSearch({
   searching = false,
   count,
   onStep,
+  fill = false,
   className,
 }: ViewSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -77,7 +83,7 @@ export function ViewSearch({
   useSearchShortcut(unfold, true, 'page');
   // Wide, in its page's path row, right of the breadcrumbs (`CloudPage`); on a phone in its own.
   const pathEnd = usePathEnd();
-  const inPath = !!pathEnd && !narrow;
+  const inPath = !!pathEnd && !narrow && !fill;
 
   const field = (
     <search
@@ -89,10 +95,11 @@ export function ViewSearch({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
       }}
       className={cn(
-        // In the path row open it takes all the room left of the breadcrumbs (the user).
+        // In the path row open it takes all the room left of the breadcrumbs (the user); so does
+        // one that fills its own place.
         open
-          ? inPath
-            ? 'block w-full'
+          ? inPath || fill
+            ? 'block w-full min-w-0'
             : 'block w-full max-w-full sm:w-[var(--view-search-width,22rem)]'
           : // flex: a block's line box set the button on the text's baseline, a little low.
             'flex shrink-0',
