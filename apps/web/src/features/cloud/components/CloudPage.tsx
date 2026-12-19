@@ -559,13 +559,8 @@ export function CloudPage({
         {/* Anything but words (an agent's chat tabs) stands under the title, as it is. */}
         {typeof subtitle === 'string' ? null : subtitle}
       </div>
-      {/* Pushed to the right also where a long title wraps them onto a line of their own. On a
-            phone only their icons, the words stay their names (`aria`). */}
-      {actions && (
-        <div className="ml-auto flex shrink-0 items-center gap-2 max-sm:gap-1 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:gap-0 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:px-2.5 max-sm:[&_:is(button,a):has(>svg):not([data-popover-panel]_*)]:text-[0px]">
-          {actions}
-        </div>
-      )}
+      {/* Pushed to the right also where a long title wraps them onto a line of their own. */}
+      {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
   );
   // The path, in the row under the title – level with the side bar's fold button and search, so

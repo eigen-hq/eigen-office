@@ -22,7 +22,7 @@ export function LogoHeader({
   return (
     <header className="flex h-[60px] shrink-0 items-center justify-between px-4">
       {logoLink ? (
-        <Link to={logoLink.to} aria-label={logoLink.label} className="hover:opacity-80">
+        <Link to={logoLink.to} aria-label={logoLink.label}>
           <AppLogo app={app} />
         </Link>
       ) : (

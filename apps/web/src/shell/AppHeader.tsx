@@ -76,7 +76,7 @@ export function AppLogo({
           <Link
             to={routes.cloud(workspace.id)}
             aria-label="Cloud | Dateien"
-            className="flex h-9 shrink-0 items-center hover:opacity-80"
+            className="flex h-9 shrink-0 items-center"
           >
             <AppWordMark app="cloud" className={word} />
           </Link>
@@ -85,7 +85,7 @@ export function AppLogo({
             to={logoLink.to}
             aria-label={logoLink.label}
             onClick={onLogoClick}
-            className="flex h-9 shrink-0 items-center hover:opacity-80"
+            className="flex h-9 shrink-0 items-center"
           >
             <Logo className={word} />
           </Link>
