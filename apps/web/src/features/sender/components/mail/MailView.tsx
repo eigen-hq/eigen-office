@@ -27,13 +27,7 @@ import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
-import {
-  folderDragging,
-  folderShift,
-  holdFolderDrag,
-  settleFolder,
-  slideToFolder,
-} from '../../lib/folder-slide';
+import { slideToFolder } from '../../lib/folder-slide';
 import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
@@ -235,7 +229,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   }, [keys, folder, scope, queryClient, ui.workspace.id]);
   // A click or a key: the list wipes out and the next folder's in, the way its tab lies.
   const go = (key: string) => {
-    if (key === folder || folderDragging()) return;
+    if (key === folder) return;
     const at = folders.findIndex((each) => each.key === folder);
     const to = folders.findIndex((each) => each.key === key);
     slideToFolder(at === -1 || to === -1 ? 0 : Math.sign(to - at), () => setFolder(key));
@@ -244,77 +238,6 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   useEffect(() => {
     latest.current = { folders, folder, go };
   });
-  // Held and drawn over the tabs (finger or mouse): the list follows, folder by folder, as far as
-  // the pointer goes from tab to tab; let go, it settles on the nearest – a flick on the next.
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ from: number; at: number; place: number } | null>(null);
-  const placeOf = (x: number) => {
-    const centers = [...(tabsRef.current?.querySelectorAll('[role="tab"]') ?? [])].map((tab) => {
-      const box = tab.getBoundingClientRect();
-      return box.left + box.width / 2;
-    });
-    if (centers.length < 2) return 0;
-    let i = 0;
-    while (i < centers.length - 2 && x > (centers[i + 1] ?? 0)) i++;
-    const left = centers[i] ?? 0;
-    const right = centers[i + 1] ?? left + 1;
-    return i + (x - left) / (right - left);
-  };
-  // The picked tab's black ground (React Aria's SelectionIndicator, shadcn's tabs) along with the
-  // pointer while drawn: moved and widened from its tab to where the drag stands between two;
-  // let go, its own glide takes it to its tab.
-  const moved = useRef<HTMLElement | null>(null);
-  const letIndicatorGo = () => {
-    const ground = moved.current;
-    moved.current = null;
-    if (!ground) return;
-    ground.style.translate = '';
-    ground.style.width = '';
-    ground.style.transition = '';
-  };
-  const followIndicator = (place: number) => {
-    const tabs = [...(tabsRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
-    const picked = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
-    const ground = picked?.firstElementChild;
-    if (!picked || !(ground instanceof HTMLElement)) return;
-    if (moved.current !== ground) letIndicatorGo();
-    moved.current = ground;
-    const lower = Math.floor(place);
-    const part = place - lower;
-    const from = tabs[lower]?.getBoundingClientRect();
-    const to = (tabs[lower + 1] ?? tabs[lower])?.getBoundingClientRect();
-    if (!from || !to) return;
-    const left = from.left + (to.left - from.left) * part;
-    const width = from.width + (to.width - from.width) * part;
-    ground.style.transition = 'none';
-    ground.style.translate = `${left - picked.getBoundingClientRect().left}px 0`;
-    // `-inset-px`: a pixel over each side, as it stands.
-    ground.style.width = `${width + 2}px`;
-  };
-  const dragTo = (event: PointerEvent) => {
-    const now = drag.current;
-    if (!now) return 0;
-    const place = Math.min(
-      special.length - 1,
-      Math.max(0, now.at + placeOf(event.clientX) - now.from),
-    );
-    const shown = Math.round(place);
-    const key = special[shown]?.key;
-    if (key && key !== latest.current.folder) {
-      setFolder(key);
-      // The new tab's ground glides in from the old one (React Aria), a frame later its own
-      // place again: put along with the pointer once that is done.
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          if (drag.current) followIndicator(drag.current.place);
-        }),
-      );
-    }
-    folderShift.set(place - shown);
-    followIndicator(place);
-    now.place = place;
-    return place;
-  };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const step = tabStep(event);
@@ -332,49 +255,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     // The special folders as shadcn's tabs, the others in shadcn's select beside them.
     // `data-mail-folders`: stays as it is through a mailbox switch (`watchEntering`).
     <div className="flex max-w-full min-w-0 shrink-0 items-center gap-2" data-mail-folders>
-      <motion.div
-        ref={tabsRef}
-        // No text picked up as the mouse draws over the tabs; drawn, the closed hand („grabbing“)
-        // over the tabs and wherever the pointer goes (`data-dragging`, set as it starts).
-        className="flex max-w-full min-w-0 select-none data-dragging:cursor-grabbing data-dragging:**:cursor-grabbing"
-        // Drawn sideways it is ours; up and down the page still scrolls (a finger).
-        style={{ touchAction: 'pan-y' }}
-        onPanStart={(event, info) => {
-          const at = special.findIndex((each) => each.key === folder);
-          if (at === -1) return;
-          holdFolderDrag(Infinity);
-          tabsRef.current?.setAttribute('data-dragging', '');
-          document.documentElement.style.cursor = 'grabbing';
-          drag.current = { from: placeOf(event.clientX - info.offset.x), at, place: at };
-          dragTo(event);
-        }}
-        onPan={(event) => dragTo(event)}
-        onPanEnd={(_event, info) => {
-          const now = drag.current;
-          drag.current = null;
-          holdFolderDrag(150);
-          tabsRef.current?.removeAttribute('data-dragging');
-          letIndicatorGo();
-          document.documentElement.style.cursor = '';
-          if (!now) return;
-          const flick = Math.abs(info.velocity.x) > 500;
-          const target = Math.min(
-            special.length - 1,
-            Math.max(
-              0,
-              flick
-                ? info.velocity.x > 0
-                  ? Math.ceil(now.place)
-                  : Math.floor(now.place)
-                : Math.round(now.place),
-            ),
-          );
-          const key = special[target]?.key;
-          if (key && key !== latest.current.folder) setFolder(key);
-          folderShift.set(now.place - target);
-          settleFolder();
-        }}
-      >
+      <div className="flex max-w-full min-w-0">
         <SegmentedControl
           label="Ordner"
           value={folder}
@@ -387,7 +268,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
             iconOnly: narrow,
           }))}
         />
-      </motion.div>
+      </div>
       {own.length > 0 && (
         <Select
           aria-label="Weitere Ordner"
