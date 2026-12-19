@@ -59,11 +59,12 @@ export function PageDots({ className }: { className?: string }) {
           // 1 in full, smaller and fainter towards the nearest edge.
           const share = Math.min(1, vertical, x / FADE, (width - x) / FADE);
           if (share <= 0) continue;
-          // Smaller by the share, fainter only by its root: a dot at half size and half colour
-          // was gone (the user saw no fade at all).
-          context.globalAlpha = ALPHA * Math.sqrt(share);
+          // Smaller and fainter by the share's root: by the share itself a dot at the edge was gone
+          // (the user: „man sieht quasi gar nix“).
+          const step = Math.sqrt(share);
+          context.globalAlpha = ALPHA * step;
           context.beginPath();
-          context.arc(x, y - offset, RADIUS * share, 0, Math.PI * 2);
+          context.arc(x, y - offset, RADIUS * step, 0, Math.PI * 2);
           context.fill();
         }
       }
