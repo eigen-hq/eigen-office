@@ -261,6 +261,37 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     const right = centers[i + 1] ?? left + 1;
     return i + (x - left) / (right - left);
   };
+  // The picked tab's black ground (React Aria's SelectionIndicator, shadcn's tabs) along with the
+  // pointer while drawn: moved and widened from its tab to where the drag stands between two;
+  // let go, its own glide takes it to its tab.
+  const moved = useRef<HTMLElement | null>(null);
+  const letIndicatorGo = () => {
+    const ground = moved.current;
+    moved.current = null;
+    if (!ground) return;
+    ground.style.translate = '';
+    ground.style.width = '';
+    ground.style.transition = '';
+  };
+  const followIndicator = (place: number) => {
+    const tabs = [...(tabsRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
+    const picked = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+    const ground = picked?.firstElementChild;
+    if (!picked || !(ground instanceof HTMLElement)) return;
+    if (moved.current !== ground) letIndicatorGo();
+    moved.current = ground;
+    const lower = Math.floor(place);
+    const part = place - lower;
+    const from = tabs[lower]?.getBoundingClientRect();
+    const to = (tabs[lower + 1] ?? tabs[lower])?.getBoundingClientRect();
+    if (!from || !to) return;
+    const left = from.left + (to.left - from.left) * part;
+    const width = from.width + (to.width - from.width) * part;
+    ground.style.transition = 'none';
+    ground.style.translate = `${left - picked.getBoundingClientRect().left}px 0`;
+    // `-inset-px`: a pixel over each side, as it stands.
+    ground.style.width = `${width + 2}px`;
+  };
   const dragTo = (event: PointerEvent) => {
     const now = drag.current;
     if (!now) return 0;
@@ -270,8 +301,18 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     );
     const shown = Math.round(place);
     const key = special[shown]?.key;
-    if (key && key !== latest.current.folder) setFolder(key);
+    if (key && key !== latest.current.folder) {
+      setFolder(key);
+      // The new tab's ground glides in from the old one (React Aria), a frame later its own
+      // place again: put along with the pointer once that is done.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (drag.current) followIndicator(drag.current.place);
+        }),
+      );
+    }
     folderShift.set(place - shown);
+    followIndicator(place);
     now.place = place;
     return place;
   };
@@ -314,6 +355,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
           drag.current = null;
           holdFolderDrag(150);
           tabsRef.current?.removeAttribute('data-dragging');
+          letIndicatorGo();
           document.documentElement.style.cursor = '';
           if (!now) return;
           const flick = Math.abs(info.velocity.x) > 500;
