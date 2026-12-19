@@ -8,13 +8,21 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type Dispatch,
   type DragEvent,
   type MouseEvent,
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+} from '@/components/ui/breadcrumb';
 import { PRODUCT_NAME, type CloudNode } from '@slider/shared';
 import { selectionStyle } from '@/lib/accent';
 import { APP_NAMES, usePageApp } from '@/lib/apps';
@@ -28,7 +36,6 @@ import { MenuButton, SenderMenuContext } from '@/features/sender';
 import { cn } from '@/lib/utils';
 import { SelectionBar } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
-import { Icon } from '@/components/icon';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
@@ -94,16 +101,14 @@ function CrumbLink({ crumb, to }: { crumb: Crumb; to: string }) {
     },
   });
   return (
-    <Link
-      to={to}
-      className={cn(
-        'truncate rounded-md text-muted-foreground',
-        drop.over && 'bg-accent text-foreground ring-1 ring-ring/50',
-      )}
-      {...drop.handlers}
+    <BreadcrumbLink
+      href={to}
+      // Ours: the drop's events – React Aria's link leaves them off its element.
+      render={(props) => <a {...(props as ComponentProps<'a'>)} {...drop.handlers} />}
+      className={cn('truncate', drop.over && 'text-foreground')}
     >
       {crumb.label}
-    </Link>
+    </BreadcrumbLink>
   );
 }
 
@@ -566,30 +571,34 @@ export function CloudPage({
   // The path, in the row under the title – level with the side bar's fold button and search, so
   // the toolbar under it stands on „Aktuell“. There without a path too: the toolbar never moves –
   // then a bare row, no empty „Pfad“ for screen readers.
-  const PathRow = crumbs?.length ? 'nav' : 'div';
+  // shadcn's breadcrumb, on one line.
   const path = (
-    <PathRow
-      aria-label={crumbs?.length ? 'Pfad' : undefined}
+    <div
       className={cn(
         // The side bar's fold row's height and place (44–76): its words in that row's middle.
-        'mt-1 flex h-8 min-w-0 shrink-0 items-center gap-1 pl-2.5 text-xs',
+        'mt-1 flex h-8 min-w-0 shrink-0 items-center pl-2.5',
         'ml-[calc(0px-var(--head-shift,0px))]',
         GIVE_WAY_TO_PANEL,
       )}
     >
-      {crumbs?.map((crumb, index) => (
-        <span key={index} className="flex min-w-0 items-center gap-1">
-          {index > 0 && (
-            <Icon name="chevronRight" size={14} className="shrink-0 text-muted-foreground" />
-          )}
-          {crumb.to ? (
-            <CrumbLink crumb={crumb} to={crumb.to} />
-          ) : (
-            (crumb.field ?? <span className="truncate text-foreground">{crumb.label}</span>)
-          )}
-        </span>
-      ))}
-    </PathRow>
+      {crumbs?.length ? (
+        <Breadcrumb aria-label="Pfad" className="min-w-0">
+          <BreadcrumbList className="flex-nowrap">
+            {crumbs.map((crumb, index) => (
+              <BreadcrumbItem key={index} id={index} className="min-w-0">
+                {crumb.to ? (
+                  <CrumbLink crumb={crumb} to={crumb.to} />
+                ) : (
+                  (crumb.field ?? (
+                    <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
+                  ))
+                )}
+              </BreadcrumbItem>
+            ))}
+          </BreadcrumbList>
+        </Breadcrumb>
+      ) : null}
+    </div>
   );
   const tools = (
     <>
