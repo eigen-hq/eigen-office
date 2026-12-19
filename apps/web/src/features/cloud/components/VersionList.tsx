@@ -169,7 +169,7 @@ export function VersionList({
           );
         })}
       </ol>
-      <p className="px-1 pt-3 text-xs leading-4.5 text-muted-foreground">
+      <p className="px-1 pt-3 text-xs text-muted-foreground">
         {note ??
           `Jeder Upload über die Datei wird zur Fassung. Benannte Fassungen bleiben für immer, alle anderen ${CLOUD_VERSION_DAYS} Tage.`}
       </p>

@@ -106,7 +106,7 @@ function DeskFileDialog({
       ) : content.isError ? (
         <p className="text-sm text-destructive">{content.error.message}</p>
       ) : (
-        <pre className="max-h-[60vh] overflow-auto rounded-lg bg-muted p-4 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-foreground select-text">
+        <pre className="max-h-[60vh] overflow-auto rounded-lg bg-muted p-4 font-mono text-xs break-words whitespace-pre-wrap text-foreground select-text">
           {side === 'before' && original !== null ? original : content.data.content}
         </pre>
       )}

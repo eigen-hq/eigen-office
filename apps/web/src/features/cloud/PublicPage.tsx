@@ -46,7 +46,7 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
         <FileIcon kind="file" type={node.fileType} size={56} />
       )}
       <div className="flex flex-col items-center gap-1 text-center">
-        <h1 className="text-2xl leading-8 font-semibold text-foreground">{node.name}</h1>
+        <h1 className="text-2xl font-semibold text-foreground">{node.name}</h1>
         <p className="text-sm text-muted-foreground">
           {formatFileSize(node.sizeBytes)} | geändert {formatRelativeTime(node.updatedAt)}
         </p>
@@ -147,7 +147,7 @@ export function Component() {
         ) : shared.isError || !data ? (
           <div className="m-auto flex max-w-sm flex-col items-center gap-3 text-center">
             <LinkBrokenIcon className="text-muted-foreground" />
-            <h1 className="text-2xl leading-8 font-semibold text-foreground">
+            <h1 className="text-2xl font-semibold text-foreground">
               Dieser Link führt nirgends hin
             </h1>
             {/* The title says it is gone, the text what to do; another refusal says itself. */}
@@ -181,7 +181,7 @@ export function Component() {
                     ))}
                   </nav>
                 )}
-                <h1 className="flex min-w-0 items-center gap-3 text-2xl leading-tight font-semibold tracking-tight text-foreground">
+                <h1 className="flex min-w-0 items-center gap-3 text-2xl font-semibold tracking-tight text-foreground">
                   <FileIcon kind="folder" type={null} />
                   <span className="truncate">{data.node.name}</span>
                 </h1>

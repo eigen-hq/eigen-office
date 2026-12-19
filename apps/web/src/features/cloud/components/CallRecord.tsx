@@ -93,7 +93,7 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
                   </time>
                 </p>
               )}
-              <p className="text-sm leading-5 break-words whitespace-pre-wrap text-foreground">
+              <p className="text-sm break-words whitespace-pre-wrap text-foreground">
                 {line.text}
               </p>
             </div>

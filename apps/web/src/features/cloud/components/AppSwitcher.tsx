@@ -24,7 +24,7 @@ export function SuiteLogo({ app, folded = false }: { app: AppId; folded?: boolea
       {!folded && (
         <>
           <span className="text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
-          <span className="border-l border-border pl-3 text-lg leading-none text-muted-foreground">
+          <span className="border-l border-border pl-3 text-lg text-muted-foreground">
             {APP_NAMES[app]}
           </span>
         </>

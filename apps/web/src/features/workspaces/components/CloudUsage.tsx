@@ -14,7 +14,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <Item variant="muted" className="min-w-0 flex-1">
       <ItemContent>
-        <span className="text-2xl leading-none font-semibold tabular-nums">{value}</span>
+        <span className="text-2xl font-semibold tabular-nums">{value}</span>
         <ItemDescription>{label}</ItemDescription>
         {hint && <ItemDescription>{hint}</ItemDescription>}
       </ItemContent>

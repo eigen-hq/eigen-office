@@ -37,7 +37,7 @@ export function PageHeader({
   const heading = (
     <h1
       className={cn(
-        'text-2xl leading-tight font-semibold tracking-tight text-foreground',
+        'text-2xl font-semibold tracking-tight text-foreground',
         truncate && 'min-w-0 truncate',
       )}
     >

@@ -90,7 +90,7 @@ export function AgentRepeat({
             <h2 id={titleId} className="text-sm font-medium text-foreground">
               Wiederholen
             </h2>
-            <p className="text-xs leading-4 text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Der Agent nimmt den Auftrag von selbst wieder auf. Was er dabei macht, steht auf
               seinem Schreibtisch – von dort nimmst du es zurück.
             </p>
