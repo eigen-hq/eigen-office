@@ -315,7 +315,7 @@ export interface MailThreadSummary {
   /** How many files its mails carry (inline pictures not). */
   attachments?: number;
   /** The first of them (`MAIL_LISTED_FILES`), the newest mail's first: what each is. */
-  files?: { name: string; type: string }[];
+  files?: { id: string; name: string; type: string }[];
   updatedAt: string;
   /** When its person pinned it („Anpinnen“, `senderPinSchema`): atop its list, the latest first. */
   pinnedAt?: string | null;

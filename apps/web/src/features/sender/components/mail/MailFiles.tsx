@@ -1,5 +1,16 @@
-import { cloudFileType, MAIL_LISTED_FILES, type MailThreadSummary } from '@slider/shared';
-import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar';
+import {
+  API_PREFIX,
+  cloudFileType,
+  MAIL_LISTED_FILES,
+  type MailThreadSummary,
+} from '@slider/shared';
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarImage,
+} from '@/components/ui/avatar';
 import { FILE_KINDS } from '@/features/cloud';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
@@ -23,10 +34,20 @@ export function MailFiles({ thread }: { thread: MailThreadSummary }) {
       aria-label={`${count} ${count === 1 ? 'Anhang' : 'Anhänge'}`}
       title={files.map((file) => file.name).join(', ')}
     >
-      {shown.map((file, index) => {
-        const kind = FILE_KINDS[cloudFileType(file.name, file.type)];
+      {shown.map((file) => {
+        const type = cloudFileType(file.name, file.type);
+        const kind = FILE_KINDS[type];
         return (
-          <Avatar key={index} size="sm" className={SQUARE_AVATAR}>
+          <Avatar key={file.id} size="sm" className={SQUARE_AVATAR}>
+            {/* A picture shows itself, small (the user, 2026-12-19); loading or broken, its
+                kind's symbol stands. */}
+            {type === 'image' && (
+              <AvatarImage
+                src={`${API_PREFIX}/mail/threads/${thread.id}/attachments/${file.id}`}
+                alt=""
+                loading="lazy"
+              />
+            )}
             <AvatarFallback>
               <kind.icon className="size-3" />
             </AvatarFallback>

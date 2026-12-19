@@ -2224,7 +2224,7 @@ export async function listMailThreads(
           .toSorted((a, b) => b.sentAt.getTime() - a.sentAt.getTime())
           .flatMap((mail) => mail.attachments)
           .slice(0, MAIL_LISTED_FILES)
-          .map((file) => ({ name: file.name, type: file.type })),
+          .map((file) => ({ id: file.id, name: file.name, type: file.type })),
         updatedAt: thread.lastAt.toISOString(),
       },
     ];

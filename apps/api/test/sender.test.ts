@@ -1965,7 +1965,7 @@ describe('Sender – the workspace’s messages', () => {
     expect([
       withPlan.map((one) => [one.attachments, one.files]),
       await subjects('?folder=inbox&file=rechnung'),
-    ]).toEqual([[[1, [{ name: 'Plan.pdf', type: 'application/pdf' }]]], []]);
+    ]).toEqual([[[1, [{ id: expect.any(String), name: 'Plan.pdf', type: 'application/pdf' }]]], []]);
     await ok(
       send('POST', `/workspaces/${ctx.workspaceId}/mail/search?folder=inbox&subject=Rechnung`),
       204,

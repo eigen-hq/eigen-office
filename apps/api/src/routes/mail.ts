@@ -520,6 +520,8 @@ export function mailRoutes(deps: AppDeps) {
         );
         c.header('Content-Security-Policy', "sandbox; default-src 'none'");
         c.header('X-Content-Type-Options', 'nosniff');
+        // A file under its id never changes: the list's previews (`MailFiles`) load it once.
+        c.header('Cache-Control', 'private, max-age=86400');
         return c.body(found.bytes);
       })
   );
