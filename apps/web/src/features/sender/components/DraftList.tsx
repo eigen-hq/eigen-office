@@ -12,7 +12,7 @@ import { dropDraft } from '@/lib/drafts';
 import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { pageRowsClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { SelectedMark } from '@/components/selection-marks';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,21 +31,13 @@ import { ConversationMark } from './ConversationSearch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
-import {
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemMedia,
-  ItemDescription,
-  ItemActions,
-} from '@/components/ui/item';
 
 /** A draft's mark: the conversation's, the agent's picture, a mail's or a new agent's sign. */
 function PlaceMark({ place }: { place: DraftPlace }) {
   if (place.kind === 'conversation') return <ConversationMark conversation={place.channel} />;
-  if (place.kind === 'agent') return <AgentAvatar id={place.agentId} size={18} />;
-  if (place.kind === 'mail' || place.kind === 'mail-new') return <Icon name="mail" size={18} />;
-  return <Icon name="autoAwesome" size={18} />;
+  if (place.kind === 'agent') return <AgentAvatar id={place.agentId} size={16} />;
+  if (place.kind === 'mail' || place.kind === 'mail-new') return <Icon name="mail" size={16} />;
+  return <Icon name="autoAwesome" size={16} />;
 }
 
 /**
@@ -210,43 +202,32 @@ export function DraftList({
             <ColumnLabel label="Geändert" className="justify-end" />
             <span aria-hidden className="w-7 shrink-0" />
           </ListHeader>
-          {/* Rows as every page's (`pageRowsClass`): 36 high, 4 apart, each level with one of the
-              side bar's – name and what was written as two small lines in one. */}
+          {/* Rows as every page's (`pageRowClass`, `pageRowsClass`): one line – its place's mark,
+              the name, what was written muted after it, the time and the menu at the end. */}
           <GridList aria-label="Entwürfe" {...listProps} className={cn('w-full', pageRowsClass)}>
             {entries.map(({ key, place, name: title, draft }) => (
               <GridListItem
                 key={key}
                 {...itemOf(key, title)}
                 className={cn(
-                  'relative flex data-focus-visible:ring-inset',
+                  pageRowClass,
+                  'flex gap-3 data-focus-visible:ring-inset',
                   isPicked(key) && (alone(key) ? highlightedRowClass : selectedRowClass),
                 )}
               >
-                {/* Inset as every page's row (`PAGE_ROW_INSET`): the mark 4px in, the menu 4px. */}
-                <Item size="sm" className="h-8 flex-nowrap py-0! pr-1! pl-1!">
-                  <ItemMedia>
-                    <span className="flex w-6 shrink-0 items-center justify-center">
-                      <PlaceMark place={place} />
-                    </span>
-                  </ItemMedia>
-                  <ItemContent className="min-w-0 gap-0">
-                    <ItemTitle className="max-w-full min-w-0 leading-4">
-                      <span className="truncate">{title}</span>
-                    </ItemTitle>
-                    <ItemDescription
-                      className="line-clamp-none truncate text-xs leading-4"
-                      title={draft.text}
-                    >
-                      {summary(draft)}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <span {...itemControlProps} className="relative flex items-center gap-2">
-                      <span className="text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
-                      {menuOf(key, title, true)}
-                    </span>
-                  </ItemActions>
-                </Item>
+                <span className={rowMarkClass}>
+                  <PlaceMark place={place} />
+                </span>
+                <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                  <span className="shrink-0 truncate text-sm text-fg">{title}</span>
+                  <span title={draft.text} className="min-w-0 truncate text-sm text-fg-muted">
+                    {summary(draft)}
+                  </span>
+                </span>
+                <span {...itemControlProps} className="relative flex shrink-0 items-center gap-2">
+                  <span className="text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
+                  {menuOf(key, title, true)}
+                </span>
               </GridListItem>
             ))}
           </GridList>
