@@ -79,8 +79,12 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/u
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { FileDropHint } from '@/features/attachments';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import {
   IconAlertOctagon,
+  IconAt,
+  IconCopy,
   IconArrowBackUp,
   IconArrowBackUpDouble,
   IconArrowForwardUp,
@@ -352,14 +356,19 @@ function MailCards({
             {thread.messages.map((message, index) => {
               const names = (people: readonly MailMessage['to'][number][]) =>
                 people.map(mailName).join(', ');
-              // „Cc Carla | Bcc Dora“ and „an Anna, Ben“ – each one line however many.
+              // „Carla | Bcc Dora“ by the copy's sign, „Anna, Ben“ by the @ – each one line however
+              // many (the user, 2026-12-19: the signs say Cc and „an“).
               const ccLine = [
-                message.cc.length > 0 && `Cc ${names(message.cc)}`,
+                message.cc.length > 0 && names(message.cc),
                 (message.bcc ?? []).length > 0 && `Bcc ${names(message.bcc ?? [])}`,
               ]
                 .filter(Boolean)
                 .join(' | ');
-              const toLine = message.to.length > 0 ? `an ${names(message.to)}` : '';
+              const toLine = message.to.length > 0 ? names(message.to) : '';
+              const heads = [
+                ccLine && { key: 'cc', label: 'Cc', icon: IconCopy, line: ccLine },
+                toLine && { key: 'to', label: 'An', icon: IconAt, line: toLine },
+              ].filter((head) => !!head);
               return (
                 <li
                   key={message.id}
@@ -425,11 +434,29 @@ function MailCards({
                       )}
                     </time>
                   </div>
-                  {/* Cc and Bcc a row, to whom a row – under the name, an empty mark before them. */}
-                  {[ccLine, toLine].filter(Boolean).map((line) => (
-                    <div key={line} title={line} className="flex h-8 items-center gap-3">
-                      <span className={rowMarkClass} />
-                      <span className="min-w-0 truncate text-sm text-muted-foreground">{line}</span>
+                  {/* Cc and Bcc a row, to whom a row – under the name, their sign where a picture
+                      stands: an avatar as a file's in the list (`MailFiles`). */}
+                  {heads.map((head) => (
+                    <div
+                      key={head.key}
+                      title={`${head.label} ${head.line}`}
+                      className="flex h-8 items-center gap-3"
+                    >
+                      <span className={rowMarkClass}>
+                        <Avatar
+                          size="sm"
+                          role="img"
+                          aria-label={head.label}
+                          className={SQUARE_AVATAR}
+                        >
+                          <AvatarFallback>
+                            <head.icon className="size-3" />
+                          </AvatarFallback>
+                        </Avatar>
+                      </span>
+                      <span className="min-w-0 truncate text-sm text-muted-foreground">
+                        {head.line}
+                      </span>
                     </div>
                   ))}
                   {message.outbox && (
