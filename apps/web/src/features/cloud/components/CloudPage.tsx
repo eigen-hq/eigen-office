@@ -605,8 +605,8 @@ export function CloudPage({
         </Breadcrumb>
       ) : null}
       {/* The page's search, at the row's end (`ViewSearch`, `usePathEnd`): open, it grows into
-          all the room the breadcrumbs leave, a little apart from them. */}
-      <div ref={setPathEnd} className="flex min-w-0 flex-1 items-center justify-end pl-4" />
+          all the room the breadcrumbs leave, a row's height (32px) apart from them. */}
+      <div ref={setPathEnd} className="flex min-w-0 flex-1 items-center justify-end pl-8" />
     </div>
   );
   const tools = (
