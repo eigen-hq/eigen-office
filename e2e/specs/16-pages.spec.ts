@@ -111,8 +111,10 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   // Its own search in the row under the title, left of the tools: each word's places marked, the
   // one one is on stronger; ↵ / ⇧↵ step, Esc clears.
   const find = page.getByRole('searchbox', { name: 'Seite durchsuchen' });
+  // Folded, its magnifier as a button; pressed, the field in its place.
+  const unfold = page.getByRole('button', { name: 'Seite durchsuchen' });
   const toolsAt = (await tools.boundingBox())!;
-  expect((await find.boundingBox())!.x).toBeLessThan(toolsAt.x);
+  expect((await unfold.boundingBox())!.x).toBeLessThan(toolsAt.x);
   // The first line right under the row, the rows' 4px apart (the 40px grid) – no room of its own
   // above it.
   const firstLine = (await body.locator('> *').first().boundingBox())!;
@@ -120,6 +122,7 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   expect(firstLine.y - (toolsAt.y + toolsAt.height)).toBeLessThan(32);
   const findRow = page.locator('search', { has: find });
   const marked = (name: string) => page.evaluate((key) => CSS.highlights.get(key)?.size ?? 0, name);
+  await unfold.click();
   await find.fill('kurz freundlich');
   await expect(findRow).toContainText('1 von 2');
   expect(await marked('page-find')).toBe(1);

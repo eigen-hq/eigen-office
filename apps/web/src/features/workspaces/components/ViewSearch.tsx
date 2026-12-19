@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { searchKeyLabel } from '@/lib/platform';
 import { useSearchShortcut } from '../hooks/useSearchShortcut';
@@ -56,90 +57,108 @@ export function ViewSearch({
 }: ViewSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
-  const open = focused || value !== '';
-  useSearchShortcut(
-    () => {
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    },
-    true,
-    'page',
-  );
+  // Below sm always open, on a line of its own.
+  const narrow = useMediaQuery('(max-width: 639px)');
+  const open = narrow || focused || value !== '';
+  // The folded button gave way to the field: the focus follows it there.
+  const [focusField, setFocusField] = useState(false);
+  useLayoutEffect(() => {
+    if (!open || !focusField) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+    setFocusField(false);
+  }, [open, focusField]);
+  const unfold = () => {
+    setFocused(true);
+    setFocusField(true);
+  };
+  useSearchShortcut(unfold, true, 'page');
 
   return (
     <search
       // The toolbars fit their row to it open or folded (`ViewToolbar`, `ListToolbar`).
       data-open={open || undefined}
-      title={open ? undefined : `${label} (${searchKeyLabel('page')})`}
       onFocus={() => setFocused(true)}
       onBlur={(event) => {
         // Within it (the contents button) it stays open.
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
       }}
       className={cn(
-        'block w-full max-w-full',
-        open ? 'sm:w-[var(--view-search-width,22rem)]' : 'shrink-0 sm:w-8',
+        open ? 'block w-full max-w-full sm:w-[var(--view-search-width,22rem)]' : 'shrink-0',
         className,
       )}
     >
-      <InputGroup
-        // Folded, the input lies over the whole field: a click anywhere on it opens it.
-        // shadcn's 32px square, as the toolbar's choices beside it (a row of the side bar's).
-        className={cn('relative overflow-hidden', !open && 'sm:cursor-pointer')}
-      >
-        <InputGroupAddon>
-          <SearchIcon />
-        </InputGroupAddon>
-        <InputGroupInput
-          ref={inputRef}
-          type="search"
+      {!open ? (
+        // Folded: shadcn's icon button, as the toolbar's buttons beside it; a click, Tab or the
+        // shortcut opens the field in its place.
+        <Button
+          variant="outline"
+          size="icon"
           aria-label={label}
-          placeholder={content && contentPlaceholder ? contentPlaceholder : `${label}…`}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && value !== '') {
-              event.preventDefault();
-              onChange('');
-            } else if (event.key === 'Escape') {
-              event.preventDefault();
-              inputRef.current?.blur();
-            } else if (event.key === 'Enter' && onStep && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              onStep(event.shiftKey);
-            }
-          }}
-          className={cn(!open && 'sm:absolute sm:inset-0 sm:cursor-pointer sm:opacity-0')}
-        />
-        <InputGroupAddon align="inline-end">
-          <span className={cn('flex items-center gap-1.5', !open && 'sm:hidden')}>
-            {searching ? (
-              <Spinner aria-label="Sucht in den Inhalten" />
-            ) : count ? (
-              <span aria-live="polite" className="text-xs whitespace-nowrap text-muted-foreground">
-                {count}
-              </span>
-            ) : (
-              <Kbd className="max-sm:hidden">{searchKeyLabel('page')}</Kbd>
-            )}
-            {contentLabel && onContentChange && (
-              <Button
-                aria-label={contentLabel}
-                size="icon-xs"
-                aria-pressed={content}
-                onPress={() => {
-                  onContentChange(!content);
-                  inputRef.current?.focus();
-                }}
-                variant={content ? 'secondary' : 'ghost'}
-                title={contentLabel}
-              >
-                <TypeIcon />
-              </Button>
-            )}
-          </span>
-        </InputGroupAddon>
-      </InputGroup>
+          title={`${label} (${searchKeyLabel('page')})`}
+          onFocus={unfold}
+          onPress={unfold}
+        >
+          <SearchIcon />
+        </Button>
+      ) : (
+        <InputGroup>
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+          <InputGroupInput
+            ref={inputRef}
+            type="search"
+            aria-label={label}
+            placeholder={content && contentPlaceholder ? contentPlaceholder : `${label}…`}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && value !== '') {
+                event.preventDefault();
+                onChange('');
+              } else if (event.key === 'Escape') {
+                event.preventDefault();
+                inputRef.current?.blur();
+              } else if (event.key === 'Enter' && onStep && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                onStep(event.shiftKey);
+              }
+            }}
+          />
+          <InputGroupAddon align="inline-end">
+            <span className="flex items-center gap-1.5">
+              {searching ? (
+                <Spinner aria-label="Sucht in den Inhalten" />
+              ) : count ? (
+                <span
+                  aria-live="polite"
+                  className="text-xs whitespace-nowrap text-muted-foreground"
+                >
+                  {count}
+                </span>
+              ) : (
+                <Kbd className="max-sm:hidden">{searchKeyLabel('page')}</Kbd>
+              )}
+              {contentLabel && onContentChange && (
+                <Button
+                  aria-label={contentLabel}
+                  size="icon-xs"
+                  aria-pressed={content}
+                  onPress={() => {
+                    onContentChange(!content);
+                    inputRef.current?.focus();
+                  }}
+                  variant={content ? 'secondary' : 'ghost'}
+                  title={contentLabel}
+                >
+                  <TypeIcon />
+                </Button>
+              )}
+            </span>
+          </InputGroupAddon>
+        </InputGroup>
+      )}
     </search>
   );
 }
