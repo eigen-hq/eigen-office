@@ -15,6 +15,7 @@ import { referenceRoute } from '@/features/attachments';
 import { DestinationDialog, type Destination } from '@/features/cloud';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
@@ -106,7 +107,7 @@ export function ChatFiles({
   }
   return (
     <>
-      <ul aria-label="Dateien" className="-mx-2 flex min-h-0 flex-1 flex-col overflow-y-auto py-1">
+      <ul aria-label="Dateien" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {files.map((one) => {
           // A Cloud file or folder a message points to: opens there, nothing of its own to load.
           const pointed = isCloudReference(one.attachment);
@@ -149,106 +150,112 @@ export function ChatFiles({
                 },
               ];
           return (
-            <li
-              key={one.attachment.id}
-              className="group flex items-center gap-3 rounded-control px-2 py-2 max-sm:flex-wrap"
-            >
-              <a
-                href={open}
-                target={pointed ? undefined : '_blank'}
-                rel="noreferrer"
-                tabIndex={-1}
-                aria-hidden
-                className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-badge bg-surface-2"
-              >
-                {picture ? (
-                  <img
-                    src={attachmentUrl(one.attachment.id)}
-                    alt=""
-                    loading="lazy"
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  <Icon
-                    name={
-                      !pointed
-                        ? 'attachFile'
-                        : one.attachment.type === CLOUD_FOLDER_TYPE
-                          ? 'folder'
-                          : 'description'
-                    }
-                    size={20}
-                    className="text-fg-muted"
-                  />
+            <li key={one.attachment.id} className="group">
+              {/* shadcn's item: its picture as the item's image, name and what it is beside it. */}
+              <Item size="sm">
+                <ItemMedia variant="image">
+                  <a
+                    href={open}
+                    target={pointed ? undefined : '_blank'}
+                    rel="noreferrer"
+                    tabIndex={-1}
+                    aria-hidden
+                    className="flex size-full items-center justify-center bg-surface-2"
+                  >
+                    {picture ? (
+                      <img
+                        src={attachmentUrl(one.attachment.id)}
+                        alt=""
+                        loading="lazy"
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      <Icon
+                        name={
+                          !pointed
+                            ? 'attachFile'
+                            : one.attachment.type === CLOUD_FOLDER_TYPE
+                              ? 'folder'
+                              : 'description'
+                        }
+                        size={20}
+                        className="text-fg-muted"
+                      />
+                    )}
+                  </a>
+                </ItemMedia>
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="max-w-full">
+                    <a
+                      href={open}
+                      target={pointed ? undefined : '_blank'}
+                      rel="noreferrer"
+                      className="truncate rounded-md focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                    >
+                      {one.attachment.name}
+                    </a>
+                  </ItemTitle>
+                  <ItemDescription className="flex min-w-0 items-center gap-1">
+                    {one.createdAt && (
+                      <>
+                        <time title={formatDateTime(one.createdAt)} className="shrink-0">
+                          {formatRelativeTime(one.createdAt)}
+                        </time>
+                        <span aria-hidden>|</span>
+                      </>
+                    )}
+                    {one.author && (
+                      <>
+                        <span className="shrink-0">{one.author.name}</span>
+                        <span aria-hidden>|</span>
+                      </>
+                    )}
+                    <span className="shrink-0">
+                      {one.attachment.type === CLOUD_FOLDER_TYPE
+                        ? 'Ordner'
+                        : formatFileSize(one.attachment.size)}
+                    </span>
+                    {one.node && (
+                      <>
+                        <span aria-hidden>|</span>
+                        <Link
+                          to={routes.cloudFile(workspaceId, one.node.id)}
+                          title={`In Cloud: ${one.node.place}`}
+                          className="truncate"
+                        >
+                          {one.node.place}
+                        </Link>
+                      </>
+                    )}
+                  </ItemDescription>
+                </ItemContent>
+                {one.filing && (
+                  // On a phone in a line of its own under the file (the item wraps).
+                  <span className="flex min-w-0 shrink items-center gap-2 max-sm:order-last max-sm:basis-full">
+                    <span
+                      className="truncate text-xs text-fg-muted"
+                      title={[`nach ${one.filing.place}`, one.filing.why]
+                        .filter(Boolean)
+                        .join(' | ')}
+                    >
+                      nach {one.filing.place}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      isDisabled={place.isPending}
+                      onPress={() => put(one)}
+                    >
+                      {one.node ? 'Verschieben' : 'Ablegen'}
+                    </Button>
+                  </span>
                 )}
-              </a>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <a
-                  href={open}
-                  target={pointed ? undefined : '_blank'}
-                  rel="noreferrer"
-                  className="truncate text-body font-medium text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-                >
-                  {one.attachment.name}
-                </a>
-                <span className="flex min-w-0 items-center gap-1 text-xs text-fg-muted">
-                  {one.createdAt && (
-                    <>
-                      <time title={formatDateTime(one.createdAt)} className="shrink-0">
-                        {formatRelativeTime(one.createdAt)}
-                      </time>
-                      <span aria-hidden>|</span>
-                    </>
-                  )}
-                  {one.author && (
-                    <>
-                      <span className="shrink-0">{one.author.name}</span>
-                      <span aria-hidden>|</span>
-                    </>
-                  )}
-                  <span className="shrink-0">
-                    {one.attachment.type === CLOUD_FOLDER_TYPE
-                      ? 'Ordner'
-                      : formatFileSize(one.attachment.size)}
-                  </span>
-                  {one.node && (
-                    <>
-                      <span aria-hidden>|</span>
-                      <Link
-                        to={routes.cloudFile(workspaceId, one.node.id)}
-                        title={`In Cloud: ${one.node.place}`}
-                        className="truncate"
-                      >
-                        {one.node.place}
-                      </Link>
-                    </>
-                  )}
-                </span>
-              </span>
-              {one.filing && (
-                // On a phone in a line of its own under the file, after its picture.
-                <span className="flex min-w-0 shrink items-center gap-2 max-sm:order-last max-sm:basis-full max-sm:pl-13">
-                  <span
-                    className="truncate text-xs text-fg-muted"
-                    title={[`nach ${one.filing.place}`, one.filing.why].filter(Boolean).join(' | ')}
-                  >
-                    nach {one.filing.place}
-                  </span>
-                  <Button
-                    variant="secondary"
-                    size="xs"
-                    isDisabled={place.isPending}
-                    onPress={() => put(one)}
-                  >
-                    {one.node ? 'Verschieben' : 'Ablegen'}
-                  </Button>
-                </span>
-              )}
-              <ActionMenu
-                label={`Aktionen für ${one.attachment.name}`}
-                triggerSize="icon-sm"
-                actions={actions}
-              />
+                <ActionMenu
+                  label={`Aktionen für ${one.attachment.name}`}
+                  triggerSize="icon-sm"
+                  actions={actions}
+                />
+              </Item>
             </li>
           );
         })}

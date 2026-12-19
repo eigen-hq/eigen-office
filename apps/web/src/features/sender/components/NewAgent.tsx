@@ -1,13 +1,7 @@
 import { useNavigate } from 'react-router';
 import { useCloudAgents, useOrderCloudAgent } from '@/lib/api';
 import { draftKeys } from '@/lib/drafts';
-import {
-  AgentComposer,
-  AgentList,
-  AgentListSkeleton,
-  Empty,
-  LoadFailed,
-} from '@/features/cloud';
+import { AgentComposer, AgentList, AgentListSkeleton, Empty, LoadFailed } from '@/features/cloud';
 import { useSender } from '../hooks/useSender';
 
 /**
@@ -50,7 +44,7 @@ export function NewAgent() {
           )
         }
       />
-      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pt-2 pb-6">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {agents.isPending ? (
           <AgentListSkeleton />
         ) : agents.isLoadingError ? (
