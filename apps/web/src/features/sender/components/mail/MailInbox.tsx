@@ -523,7 +523,7 @@ export function MailInbox({
             >
               {/* Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
                   the picture faded – only the unread ones stand out. */}
-              <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
+              <span className={cn(rowMarkClass, !unread && 'opacity-30')}>
                 {group ? (
                   <IconUsers className="size-4 shrink-0 text-muted-foreground" />
                 ) : (
