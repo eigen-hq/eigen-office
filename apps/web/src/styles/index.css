@@ -111,8 +111,8 @@
   color: HighlightText;
 }
 
-/* Dots behind the page beside the side bar (the user, 2026-12-19): they fade out in the gap to the bar,
-   gone halfway (the page's edge; `bar-beside:px-2` to its content). A layer of its own – a mask on the page would fade its content too. */
+/* Dots behind the page beside the side bar (the user, 2026-12-19): they fade out towards the bar,
+   gone at its edge (the layer reaches 8px past the page, over the bar's `p-2`). A layer of its own – a mask on the page would fade its content too. */
 @utility page-dots {
   background-image: radial-gradient(
     color-mix(in oklch, var(--muted-foreground) 35%, transparent) 1px,
