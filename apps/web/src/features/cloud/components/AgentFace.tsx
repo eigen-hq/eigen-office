@@ -84,8 +84,7 @@ export function AgentFace({
                 <WorkspaceMark
                   name={workspace.name}
                   logoUrl={workspace.logoUrl}
-                  size={24}
-                  className="size-full! rounded-none!"
+                  size={small ? 10 : 18}
                 />
               )}
             </span>

@@ -444,7 +444,7 @@ function TimedEntry({ entry, style }: { entry: Entry; style: CSSProperties }) {
       className={cn(
         'absolute flex min-w-0 flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs text-foreground',
         short && 'flex-row items-center gap-1.5',
-        picked && 'z-10 shadow-elevated',
+        picked && 'z-10',
       )}
     >
       <span className="min-w-0 truncate font-medium">{entry.title}</span>
