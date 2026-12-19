@@ -55,7 +55,7 @@ export function AudioPlayer({
   return (
     <div
       className={cn(
-        'relative z-(--z-raised) flex items-center gap-2 rounded-control bg-well-dark py-1 pr-2.5 pl-1',
+        'relative z-10 flex items-center gap-2 rounded-lg bg-muted py-1 pr-2.5 pl-1',
         className,
       )}
     >
@@ -74,7 +74,7 @@ export function AudioPlayer({
         <Icon name={playing ? 'pause' : 'playArrow'} />
       </Button>
       <Waveform peaks={peaks} progress={progress} onSeek={seek} label="Position in der Aufnahme" />
-      <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
         {playing || positionMs > 0 ? formatDuration(positionMs) : formatDuration(durationMs)}
       </span>
     </div>
@@ -87,7 +87,7 @@ export function VideoPlayer({ src, className }: { src: string; className?: strin
   return (
     <div
       className={cn(
-        'relative isolate z-(--z-raised) overflow-hidden rounded-control bg-canvas [transform:translateZ(0)]',
+        'relative isolate z-10 overflow-hidden rounded-lg bg-background [transform:translateZ(0)]',
         className,
       )}
     >
@@ -98,7 +98,7 @@ export function VideoPlayer({ src, className }: { src: string; className?: strin
         controls
         playsInline
         preload="metadata"
-        className="block max-h-72 w-full bg-canvas object-contain"
+        className="block max-h-72 w-full bg-background object-contain"
       />
     </div>
   );

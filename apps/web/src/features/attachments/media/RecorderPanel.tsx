@@ -212,7 +212,7 @@ function RecorderBody({
         <Icon
           name={kind === 'audio' ? 'mic' : IDLE_ICONS[source]}
           size={18}
-          className="text-danger"
+          className="text-destructive"
         />
       )}
       {state.status === 'requesting' ? requestingLabel(kind, source) : 'Aufnahme starten'}
@@ -244,7 +244,7 @@ function RecorderBody({
         const to = event.relatedTarget;
         if (to && !event.currentTarget.contains(to)) holdsFocus.current = false;
       }}
-      className="flex flex-col gap-2 rounded-control outline-none"
+      className="flex flex-col gap-2 rounded-lg outline-none"
     >
       {onSourceChange && !recording && !recordingNow && (
         <SegmentedControl
@@ -321,7 +321,7 @@ function RecorderBody({
       ) : recordingNow ? (
         // Pause on the left, send (or stop) on the right – nothing to throw the take away while it
         // runs: Abbrechen does that.
-        <div className="flex items-center gap-3 rounded-control bg-well-dark py-1.5 pr-1.5 pl-1.5">
+        <div className="flex items-center gap-3 rounded-lg bg-muted py-1.5 pr-1.5 pl-1.5">
           <Button
             ref={recordButtonRef}
             size="icon"
@@ -336,7 +336,7 @@ function RecorderBody({
           <span
             className={cn(
               'shrink-0 text-xs tabular-nums',
-              remaining < 30_000 ? 'text-warning' : 'text-fg-muted',
+              remaining < 30_000 ? 'text-destructive' : 'text-muted-foreground',
             )}
             title="Höchstens 5 Minuten"
           >
@@ -401,7 +401,7 @@ function RecorderBody({
 
       {/* The limit before the start (the running time shows it then). */}
       {!recording && state.status !== 'error' && !recordingNow && (
-        <p className="text-caption text-fg-faint">Max. 5 Min.</p>
+        <p className="text-xs text-muted-foreground">Max. 5 Min.</p>
       )}
     </div>
   );
@@ -419,14 +419,14 @@ export function LiveLevels({ levels, paused }: { levels: readonly number[]; paus
     <div
       aria-hidden
       className={cn(
-        'flex h-6 min-w-0 flex-1 items-center justify-end gap-[2px] overflow-hidden',
+        'flex h-6 min-w-0 flex-1 items-center justify-end gap-0.5 overflow-hidden',
         paused && 'opacity-40',
       )}
     >
       {bars.map((level, index) => (
         <span
           key={index}
-          className="min-w-[2px] flex-1 rounded-full bg-danger/80"
+          className="min-w-0.5 flex-1 rounded-full bg-destructive/80"
           style={{ height: `${Math.max(8, Math.round(level * 100))}%` }}
         />
       ))}
@@ -460,9 +460,9 @@ function CameraPreview({
   const showsScreen = source !== 'camera' && recording;
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-control bg-canvas">
+    <div className="relative aspect-video overflow-hidden rounded-lg bg-background">
       {screenToCome ? (
-        <div className="size-full bg-surface-1" />
+        <div className="size-full bg-muted" />
       ) : stream ? (
         // Not mirrored: the preview shows exactly what the recording will show.
         <video
@@ -473,10 +473,10 @@ function CameraPreview({
           className={cn('size-full', showsScreen ? 'object-contain' : 'object-cover')}
         />
       ) : (
-        <div className="size-full bg-surface-1" />
+        <div className="size-full bg-muted" />
       )}
       {bubbleOnly && (
-        <div className="absolute right-[4%] bottom-[6%] flex aspect-[4/3] h-[40%] items-center justify-center overflow-hidden rounded-[10.5%/14%] bg-canvas text-fg-faint shadow-float after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-hairline-strong">
+        <div className="absolute right-[4%] bottom-[6%] flex aspect-[4/3] h-[40%] items-center justify-center overflow-hidden rounded-[10.5%/14%] bg-background text-muted-foreground">
           {stream ? (
             <video ref={videoRef} autoPlay muted playsInline className="size-full object-cover" />
           ) : (
@@ -487,13 +487,13 @@ function CameraPreview({
       {screenToCome && (
         <div
           className={cn(
-            'absolute inset-0 flex flex-col items-center gap-1.5 text-fg-subtle',
+            'absolute inset-0 flex flex-col items-center gap-1.5 text-muted-foreground',
             // Above the bubble of „Beides“, in the middle otherwise.
             bubbleOnly ? 'justify-start pt-[12%]' : 'justify-center',
           )}
         >
           <Icon name="screenShare" size={22} />
-          <span className="text-caption">Bildschirm wählst du beim Start</span>
+          <span className="text-xs">Bildschirm wählst du beim Start</span>
         </div>
       )}
     </div>

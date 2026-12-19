@@ -45,31 +45,26 @@ const OFF_ON_PICTURE_CLASS = cn('absolute top-0 right-0', OFF_ON_HOVER);
 export function AttachButton({
   files,
   size = 'icon-sm',
-  disabled = false,
 }: {
   files: Attachments;
   size?: 'icon' | 'icon-sm';
-  disabled?: boolean;
 }) {
   if (!files.enabled) return null;
   const pictures = files.accept === 'pictures';
-  const off = disabled || files.room === 0;
   return (
+    // Never disabled, not even at the limit: a disabled input inside shadcn's `InputGroup` dims
+    // the whole field. Past the limit `files.add` refuses with its toast.
     <FileTrigger
       accept={pictures ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] : undefined}
       multiple
-      disabled={off}
       onFiles={files.add}
     >
       <Button
         aria-label={pictures ? 'Bilder anhängen' : 'Datei anhängen'}
         title={`${pictures ? 'Bilder' : 'Dateien'} anhängen – oder direkt ins Textfeld einfügen`}
         size={size}
-        // `aria-disabled`, not `disabled`: a disabled button would drop the focus.
-        aria-disabled={off || undefined}
         onPointerDown={(event) => event.preventDefault()}
         variant="ghost"
-        className={cn(off && 'cursor-default opacity-40')}
       >
         <Icon name="attachFile" />
       </Button>
@@ -248,14 +243,14 @@ export function SentAttachments({
                 target="_blank"
                 rel="noreferrer"
                 title={one.name}
-                className="block rounded-badge focus-visible:ring-focus"
+                className="block rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <img
                   src={attachmentUrl(one.id)}
                   alt={one.name}
                   loading="lazy"
                   className={cn(
-                    'block max-h-60 max-w-full rounded-badge bg-glass-solid object-contain ring-hairline',
+                    'block max-h-60 max-w-full rounded-sm bg-muted object-contain ring-1 ring-foreground/10',
                     pictures.length > 1 && 'size-28 object-cover',
                   )}
                 />
@@ -268,7 +263,7 @@ export function SentAttachments({
       {videos.map((one) => (
         <div key={one.id} className="group/thumb relative w-full max-w-md">
           {/* Safari draws a video on its own layer, past the radius: a clipping wrapper rounds it. */}
-          <div className="relative isolate overflow-hidden rounded-control bg-canvas ring-hairline [transform:translateZ(0)]">
+          <div className="relative isolate overflow-hidden rounded-lg bg-background ring-1 ring-foreground/10 [transform:translateZ(0)]">
             <video
               aria-label={one.name}
               // Safari draws no first frame for `metadata` alone; a start just past 0 makes it.
@@ -277,7 +272,7 @@ export function SentAttachments({
               playsInline
               preload="metadata"
               // Its room held before it loads: the conversation stays scrolled to its end.
-              className="block aspect-video max-h-80 w-full bg-canvas object-contain"
+              className="block aspect-video max-h-80 w-full bg-background object-contain"
             />
           </div>
           {off(one, 'picture')}

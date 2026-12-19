@@ -319,7 +319,7 @@ export function VideoEditor({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative isolate overflow-hidden rounded-control bg-canvas [transform:translateZ(0)]">
+      <div className="relative isolate overflow-hidden rounded-lg bg-background [transform:translateZ(0)]">
         <video
           ref={videoRef}
           // Safari draws no first frame for `metadata` alone; a start just past 0 makes it.
@@ -327,7 +327,7 @@ export function VideoEditor({
           controls
           playsInline
           preload="metadata"
-          className="block max-h-72 w-full bg-canvas object-contain"
+          className="block max-h-72 w-full bg-background object-contain"
         />
       </div>
 
@@ -343,7 +343,7 @@ export function VideoEditor({
           }}
           onKeyDownCapture={onKeyDown}
           className={cn(
-            'relative h-12 cursor-crosshair touch-none rounded-control bg-well-dark select-none has-focus-visible:ring-2 has-focus-visible:ring-focus',
+            'relative h-12 cursor-crosshair touch-none rounded-lg bg-muted select-none has-focus-visible:ring-2 has-focus-visible:ring-ring/50',
             progress !== null && 'pointer-events-none opacity-60',
           )}
         >
@@ -351,7 +351,7 @@ export function VideoEditor({
             {bars(peaks).map((peak, index) => (
               <span
                 key={index}
-                className="min-w-0 flex-1 rounded-full bg-fg-muted"
+                className="min-w-0 flex-1 rounded-full bg-muted-foreground"
                 style={{ height: `${Math.max(8, peak * 100)}%` }}
               />
             ))}
@@ -360,7 +360,7 @@ export function VideoEditor({
             <div
               key={`${cut.start}-${cut.end}`}
               title={'why' in cut && cut.why ? cut.why : undefined}
-              className="absolute inset-y-0 bg-scrim-strong"
+              className="absolute inset-y-0 bg-background/80"
               style={{ left: percent(cut.start), width: percent(cut.end - cut.start) }}
             >
               {cuts.includes(cut as Cut) && cut.end - cut.start > duration * 0.03 && (
@@ -380,7 +380,7 @@ export function VideoEditor({
           ))}
           {selection && (
             <div
-              className="pointer-events-none absolute inset-y-0 bg-selected ring-1 ring-fg ring-inset"
+              className="pointer-events-none absolute inset-y-0 bg-accent ring-1 ring-foreground ring-inset"
               style={{
                 left: percent(selection.start),
                 width: percent(selection.end - selection.start),
@@ -401,7 +401,7 @@ export function VideoEditor({
             <SliderTrack className="absolute inset-0">
               <SliderThumb
                 inputRef={playhead}
-                className="top-1/2 h-full w-0.5 bg-fg outline-none"
+                className="top-1/2 h-full w-0.5 bg-foreground outline-none"
               />
             </SliderTrack>
           </Slider>
@@ -424,14 +424,14 @@ export function VideoEditor({
                   inputRef={edge === 'start' ? startThumb : endThumb}
                   aria-label={edge === 'start' ? 'Anfang' : 'Ende'}
                   className={cn(
-                    'pointer-events-auto top-1/2 flex h-full w-3 cursor-ew-resize items-center justify-center rounded-control-sm bg-fg outline-none data-focus-visible:ring-2 data-focus-visible:ring-focus',
+                    'pointer-events-auto top-1/2 flex h-full w-3 cursor-ew-resize items-center justify-center rounded-md bg-foreground outline-none data-focus-visible:ring-2 data-focus-visible:ring-ring/50',
                     // Inside the bar: the start's handle right of its line, the end's left of it.
                     edge === 'start'
                       ? 'translate-x-1/2 rounded-r-none'
                       : '-translate-x-1/2 rounded-l-none',
                   )}
                 >
-                  <span className="h-4 w-0.5 rounded-full bg-canvas" />
+                  <span className="h-4 w-0.5 rounded-full bg-background" />
                 </SliderThumb>
               ))}
             </SliderTrack>
@@ -447,7 +447,7 @@ export function VideoEditor({
             isIndeterminate={progress === null}
             className="flex-1"
           />
-          <span className="shrink-0 text-xs text-fg-muted tabular-nums">
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
             {Math.round(progress * 100)} %
           </span>
           <Button variant="ghost" onPress={() => work.current?.abort()}>
@@ -477,7 +477,7 @@ export function VideoEditor({
               <Badge variant="secondary">Beta</Badge>
             </Button>
           ) : null}
-          <span className="min-w-0 flex-1 truncate text-xs text-fg-muted tabular-nums">
+          <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums">
             {untouched
               ? formatDuration(durationMs)
               : `${formatDuration(keptLength * 1000)} von ${formatDuration(durationMs)}`}
@@ -494,7 +494,7 @@ export function VideoEditor({
         <FieldError>{error}</FieldError>
       ) : (
         note && (
-          <p role="status" className="text-xs text-fg-muted">
+          <p role="status" className="text-xs text-muted-foreground">
             {note}
           </p>
         )

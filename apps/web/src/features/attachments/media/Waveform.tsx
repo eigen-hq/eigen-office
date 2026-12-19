@@ -52,15 +52,13 @@ export function Waveform({ peaks, progress = 0, onSeek, label, className }: Wave
       key={index}
       aria-hidden
       className={cn(
-        'min-w-[2px] flex-1 rounded-full transition-colors duration-100',
-        (index + 0.5) / fitted.length <= progress
-          ? 'bg-(--card-accent,var(--color-fg))'
-          : 'bg-handle',
+        'min-w-0.5 flex-1 rounded-full',
+        (index + 0.5) / fitted.length <= progress ? 'bg-foreground' : 'bg-border',
       )}
       style={{ height: `${Math.max(12, Math.round(peak * 100))}%` }}
     />
   ));
-  const shape = 'flex h-7 min-w-0 flex-1 items-center gap-[2px] overflow-hidden';
+  const shape = 'flex h-7 min-w-0 flex-1 items-center gap-0.5 overflow-hidden';
   if (!onSeek) return <div className={cn(shape, className)}>{bars}</div>;
   return (
     <Slider
@@ -76,7 +74,7 @@ export function Waveform({ peaks, progress = 0, onSeek, label, className }: Wave
       <SliderTrack
         className={cn(
           shape,
-          'relative cursor-pointer rounded-badge has-focus-visible:ring-1 has-focus-visible:ring-border-focus',
+          'relative cursor-pointer rounded-sm has-focus-visible:ring-1 has-focus-visible:ring-ring',
         )}
       >
         {bars}

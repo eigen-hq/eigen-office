@@ -104,7 +104,7 @@ export function VoiceMemoBar({
       tabIndex={-1}
       aria-label="Sprachmemo – Leertaste: pausieren/fortsetzen, ↵: beenden"
       onKeyDown={onKeyDown}
-      className="flex min-w-0 items-center gap-1.5 rounded-control outline-none"
+      className="flex min-w-0 items-center gap-1.5 rounded-lg outline-none"
     >
       {/* While it records: pause and send – paused (or done) it can be thrown away. */}
       {(!recordingNow || paused) && discard}
@@ -133,14 +133,11 @@ export function VoiceMemoBar({
           >
             <Icon name={paused ? 'playArrow' : 'pause'} />
           </Button>
-          <span
-            aria-hidden
-            className={cn('size-2 shrink-0 rounded-full bg-danger', !paused && 'animate-pulse')}
-          />
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
           <span
             className={cn(
               'shrink-0 text-xs tabular-nums',
-              remaining < 30_000 ? 'text-warning' : 'text-fg-muted',
+              remaining < 30_000 ? 'text-destructive' : 'text-muted-foreground',
             )}
             title="Höchstens 5 Minuten"
           >
@@ -194,7 +191,7 @@ export function VoiceMemoBar({
       ) : (
         <p
           role="status"
-          className="flex min-w-0 flex-1 items-center gap-2 text-caption text-fg-subtle"
+          className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground"
         >
           <Spinner />
           Zugriff auf Mikrofon …
