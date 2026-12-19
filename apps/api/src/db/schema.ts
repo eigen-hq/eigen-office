@@ -3316,8 +3316,8 @@ export const calendarFeeds = pgTable(
 );
 
 /**
- * Unused since the „Hintergrundbild“ went (2026-12-18): a Cloud page's picture by its head
- * (migration 0208), the workspace's (`userId` null) or one's own. Left for a later migration.
+ * A page head's picture (migration 0208): since 2026-12-19 only one's mailboxes' (`mail:<id>`,
+ * `services/mailbox-covers.ts`), `cover` `{ key }` – a blob we drew. The pages' went 2026-12-18.
  */
 export const headCovers = pgTable(
   'head_covers',

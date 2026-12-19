@@ -24,7 +24,7 @@ export const MAX_PICTURE_BYTES = 15_000_000;
 /** What the person may wish for the picture, at most. */
 const MAX_PICTURE_WISH = 300;
 /** Pixels an own picture or photo may have (any phone's photo; decoding takes 4 bytes each). */
-const MAX_PICTURE_PIXELS = 40_000_000;
+export const MAX_PICTURE_PIXELS = 40_000_000;
 /** Roles whose workspace key makes pictures for them – who may make pictures there anyway. */
 const MAKERS = ['admin', 'member'] as const;
 
@@ -57,7 +57,7 @@ async function squareJpeg(bytes: Uint8Array, refusal: string): Promise<Uint8Arra
   return new Uint8Array(await canvas.encode('jpeg', 88));
 }
 
-function checkUpload(bytes: Uint8Array): void {
+export function checkUpload(bytes: Uint8Array): void {
   if (bytes.byteLength === 0) throw badRequest('Bitte ein Bild mitsenden.');
   if (bytes.byteLength > MAX_PICTURE_BYTES)
     throw badRequest('Das Bild ist zu groß – höchstens 15 MB.');

@@ -194,7 +194,7 @@ export async function loginFor(deps: AppDeps, row: MailAccountRow): Promise<Mail
 }
 
 /** One's mailbox – a calendar alone (`calendarOnly`) only where `calendar` says so (deleting). */
-async function ownAccount(
+export async function ownAccount(
   deps: AppDeps,
   userId: string,
   accountId: string,

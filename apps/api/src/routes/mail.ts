@@ -14,12 +14,13 @@ import {
   mailSyncSchema,
   MAX_MAIL_UPLOAD_BYTES,
   type AccountAuthor,
+  type MailboxCovers,
 } from '@slider/shared';
 import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
-import { ApiError, badRequest, notFound } from '../http/errors';
+import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import {
@@ -27,6 +28,7 @@ import {
   addMailboxToCalendars,
   addMailCalendars,
   deleteMailAccount,
+  ownAccount,
   deleteMailThread,
   dropMailUpload,
   getMailThread,
@@ -67,12 +69,25 @@ import { forgetPreparedMailbox, preparedMailbox } from '../services/mail-agent';
 import { cloudContext } from '../services/cloud/context';
 import { mailAddressBook } from '../services/mail-addresses';
 import { unsubscribeMailThread } from '../services/mail-unsubscribe';
+import {
+  deleteMailboxCover,
+  dropMailboxCover,
+  listMailboxCovers,
+  setMailboxCover,
+} from '../services/mailbox-covers';
+import { MAX_PICTURE_BYTES } from '../services/user-pictures';
 
 /**
  * Mail in Sender (`services/mail.ts`): one's mailboxes in a workspace, the mail conversations,
  * answering and writing, an attachment's bytes, putting it into Cloud, what the AI makes of a
  * conversation. Account members only, each their own mailboxes alone.
  */
+/** A mailbox's picture and the form around it, as one's own picture (`user-pictures`). */
+const coverSized = bodyLimit({
+  maxSize: MAX_PICTURE_BYTES + 64 * 1024,
+  onError: (c) => c.json(fileTooLarge(MAX_PICTURE_BYTES).toBody(), 413),
+});
+
 export function mailRoutes(deps: AppDeps) {
   const viewer = viewerMiddleware(deps);
   const me = (c: { var: ViewerEnv['Variables'] }) => {
@@ -130,9 +145,38 @@ export function mailRoutes(deps: AppDeps) {
           tried(c, userId);
         return c.json(await updateMailAccount(deps, userId, c.req.param('accountId'), input));
       })
+      // One's mailboxes' pictures over their page's head, and one's picking or dropping them.
+      .get('/workspaces/:workspaceId/mail/covers', viewer, async (c) =>
+        c.json<MailboxCovers>(await listMailboxCovers(deps, me(c), c.req.param('workspaceId'))),
+      )
+      .put('/mail/accounts/:accountId/cover', viewer, coverSized, async (c) => {
+        const userId = me(c);
+        assertWithinLimit(
+          c,
+          aiLimits(deps).pictureUploads.hit(userId),
+          'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
+        );
+        const body = await c.req.parseBody().catch(() => {
+          throw badRequest('Das Bild konnte nicht gelesen werden.');
+        });
+        const file = body['file'];
+        if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const url = await setMailboxCover(deps, userId, c.req.param('accountId'), bytes);
+        return c.json({ url });
+      })
+      .delete('/mail/accounts/:accountId/cover', viewer, async (c) => {
+        await deleteMailboxCover(deps, me(c), c.req.param('accountId'));
+        return c.body(null, 204);
+      })
       // Its mailbox removed (its calendars, if on, stay – `deleteMailAccount`).
       .delete('/mail/accounts/:accountId', viewer, async (c) => {
-        await deleteMailAccount(deps, me(c), c.req.param('accountId'));
+        const userId = me(c);
+        const accountId = c.req.param('accountId');
+        const row = await ownAccount(deps, userId, accountId, { calendar: true });
+        await deleteMailAccount(deps, userId, accountId);
+        // Its picture with it.
+        await dropMailboxCover(deps, userId, row.workspaceId, accountId);
         return c.body(null, 204);
       })
       // Its calendars removed or on again (`signIn`: the provider must be asked first).

@@ -996,6 +996,41 @@ describe('own account settings', () => {
       () => aiLimits(ctx.deps).aiRequests.hit(here.user.id).allowed,
     );
     expect(aiLeft.every(Boolean)).toBe(true);
+    // A mailbox's picture over its page's head: drawn by us, at most 1.5 times as tall as wide,
+    // its owner's alone; a new one replaces the old one's file, deleting drops it. Another
+    // person's: the budget above is Anna's.
+    const ben = await signedInUser(ctx, { name: 'Ben Kraus', email: 'ben@firma.de' });
+    await join(ben.user.id, ctx.workspaceId, 'member');
+    const boxId = await mailbox(ben.user.id, ctx.workspaceId);
+    const putCover = async (cookie: string) =>
+      ctx.request(`/api/mail/accounts/${boxId}/cover`, {
+        method: 'PUT',
+        body: sent(new Uint8Array(await createCanvas(40, 400).encode('png')), 'see.png'),
+        cookie,
+      });
+    expect((await putCover(outsider.cookie)).status).toBe(404);
+    const cover = (await (await putCover(ben.cookie)).json()) as { url: string };
+    const coverOf = async () =>
+      (await (
+        await ctx.request(`/api/workspaces/${ctx.workspaceId}/mail/covers`, { cookie: ben.cookie })
+      ).json()) as Record<string, string>;
+    expect(await coverOf()).toEqual({ [boxId]: cover.url });
+    const coverPic = await loadImage(
+      new Uint8Array(await (await ctx.request(cover.url, { cookie: ben.cookie })).arrayBuffer()),
+    );
+    expect([coverPic.width, coverPic.height]).toEqual([40, 60]);
+    const again = (await (await putCover(ben.cookie)).json()) as { url: string };
+    expect((await ctx.request(cover.url, { cookie: ben.cookie })).status).toBe(404);
+    expect(
+      (
+        await ctx.request(`/api/mail/accounts/${boxId}/cover`, {
+          method: 'DELETE',
+          cookie: ben.cookie,
+        })
+      ).status,
+    ).toBe(204);
+    expect(await coverOf()).toEqual({});
+    expect((await ctx.request(again.url, { cookie: ben.cookie })).status).toBe(404);
   });
 });
 

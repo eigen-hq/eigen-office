@@ -32,6 +32,12 @@ export const MAIL_OAUTH_LABELS: Record<MailOAuthProvider, string> = {
  */
 export type MailSignIn = 'password' | MailOAuthProvider | 'cell';
 
+/**
+ * `GET /workspaces/:id/mail/covers`: the picture over each of one's mailboxes' page head (its
+ * name, its path, its buttons), as a link by the mailbox's id – none where it has none.
+ */
+export type MailboxCovers = Record<string, string>;
+
 /** A mailbox as its owner sees it – never its password. */
 export interface MailAccount {
   id: string;
