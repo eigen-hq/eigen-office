@@ -301,6 +301,11 @@ function usePickedBar({
  * (the user, 2026-12-17).
  */
 export const FIELD_AT_FOOT = '-mb-4';
+/**
+ * A list that scrolls in itself on a `fill` page: down over the page's bottom room (24px) to the
+ * window's foot – its rows roll away there, not over a strip (the user, 2026-12-19).
+ */
+export const LIST_AT_FOOT = '-mb-6';
 
 export function CloudPage({
   docTitle,

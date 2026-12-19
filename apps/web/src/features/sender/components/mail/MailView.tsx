@@ -12,7 +12,7 @@ import { ALL_MAILBOXES, MAIL_OUTBOX, mailThreadKind, type MailFolderRole } from 
 import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount } from '@/lib/api';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { readString, writeString } from '@/lib/storage';
-import { FIELD_AT_FOOT, useKeptWidth } from '@/features/cloud';
+import { FIELD_AT_FOOT, LIST_AT_FOOT, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved } from '@/lib/page-give';
 import { BarHandle } from '@/shell/BarHandle';
 import {
@@ -549,7 +549,11 @@ export function MailBody({ view }: { view: MailViewState }) {
                   }
                 : undefined
             }
-            className={cn('flex min-h-0 flex-col', open ? 'shrink-0' : 'min-w-0 flex-1')}
+            className={cn(
+              'flex min-h-0 flex-col',
+              LIST_AT_FOOT,
+              open ? 'shrink-0' : 'min-w-0 flex-1',
+            )}
           >
             {/* The column names (one line): they stay, the rows roll away under them. */}
             <div ref={setHeadSlot} className="shrink-0" />
