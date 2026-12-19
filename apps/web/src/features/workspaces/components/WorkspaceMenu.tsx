@@ -101,7 +101,9 @@ export function WorkspaceMenu({
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <span className="truncate">{current.name}</span>
                 {showHost && (
-                  <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
+                  <span className="ml-auto shrink-0 truncate text-xs text-muted-foreground">
+                    {host}
+                  </span>
                 )}
               </span>
             </Button>

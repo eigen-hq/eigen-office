@@ -77,7 +77,7 @@ export function GeneralSection({
             <FieldError>{parsed.success ? null : 'Der Name darf nicht leer sein.'}</FieldError>
           </TextField>
         </form>
-        <p className="flex items-center gap-2 text-xs text-fg-subtle">
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <Badge variant="secondary">{ROLE_LABELS[workspace.role]}</Badge>
           {ROLE_HINTS[workspace.role]}
         </p>
@@ -204,7 +204,7 @@ function LogoRow({
               </Button>
             )}
           </div>
-          <p className="text-xs text-fg-subtle">
+          <p className="text-xs text-muted-foreground">
             PNG, JPEG oder WebP. Den Ausschnitt wählst du danach.
           </p>
           {cutting && (
@@ -220,7 +220,7 @@ function LogoRow({
                   <WorkspaceMark name={workspace.name} size={32}>
                     {picture}
                   </WorkspaceMark>
-                  <span className="flex min-w-0 items-center gap-2 text-sm text-fg">
+                  <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">
                     <WorkspaceMark name={workspace.name}>{picture}</WorkspaceMark>
                     <span className="truncate">{workspace.name}</span>
                   </span>
@@ -232,7 +232,7 @@ function LogoRow({
           )}
         </div>
       ) : (
-        <p className="text-body text-fg-subtle">
+        <p className="text-sm text-muted-foreground">
           {workspace.logoUrl ? 'Logo des Workspace' : 'Noch kein Logo'}
         </p>
       )}

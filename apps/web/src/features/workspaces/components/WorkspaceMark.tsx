@@ -25,7 +25,7 @@ export function WorkspaceMark({
     <span
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden bg-surface-3',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden bg-muted',
         className,
       )}
       style={{ width: size, height: size, borderRadius: markRadius(size) }}

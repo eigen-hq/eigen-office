@@ -9,36 +9,15 @@ import { useLayoutEffect } from 'react';
 /** Set by a click on another view, taken by the view that shows next (`useViewSwitchTop`). */
 let switching = false;
 
-/** Every view's label in the title, open or not: the title's size, room for its bold. */
-export const VIEW_TITLE_CLASS = 'view-label';
+/** TEMP until Cloud's `ScopeTabs` and `CalendarSourceTabs` stop passing it: no class any more. */
+export const VIEW_TITLE_CLASS = '';
 
 /** The other views' labels: as big as the open one, not bold and lighter. */
-export const VIEW_LINK_CLASS = 'font-normal text-fg-subtle';
+export const VIEW_LINK_CLASS = 'font-normal text-muted-foreground';
 
 /** A click on another view's label: the view that shows next starts at the top. */
 export function startViewSwitch() {
   switching = true;
-}
-
-/**
- * Clicks while a view transition still runs: what moves is pictures over the page, and
- * the real things under them take no click (the browser's rule) – so the click lands on the
- * page's root. It ends the transition at once and goes on to what stands there now.
- */
-export function installClickThrough() {
-  document.addEventListener('click', clickThrough);
-}
-
-function clickThrough(event: MouseEvent) {
-  if (event.target !== document.documentElement) return;
-  const transition = (document as Document & { activeViewTransition?: ViewTransition | null })
-    .activeViewTransition;
-  if (!transition) return;
-  const { clientX: x, clientY: y } = event;
-  transition.skipTransition();
-  void transition.finished.finally(() =>
-    document.elementFromPoint(x, y)?.closest<HTMLElement>('a[href], button')?.click(),
-  );
 }
 
 /**

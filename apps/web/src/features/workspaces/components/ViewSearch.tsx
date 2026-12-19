@@ -77,7 +77,7 @@ export function ViewSearch({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
       }}
       className={cn(
-        'block w-full max-w-full motion-morph',
+        'block w-full max-w-full',
         open ? 'sm:w-[var(--view-search-width,22rem)]' : 'shrink-0 sm:w-8',
         className,
       )}
@@ -116,7 +116,7 @@ export function ViewSearch({
             {searching ? (
               <Spinner aria-label="Sucht in den Inhalten" />
             ) : count ? (
-              <span aria-live="polite" className="text-xs whitespace-nowrap text-fg-subtle">
+              <span aria-live="polite" className="text-xs whitespace-nowrap text-muted-foreground">
                 {count}
               </span>
             ) : (

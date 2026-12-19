@@ -67,13 +67,13 @@ export function AgentAvatarsSection({
                     src={generatedAgentAvatar(seed, style)}
                     alt=""
                     draggable={false}
-                    className="size-10 shrink-0 rounded-control bg-placeholder object-cover"
+                    className="size-10 shrink-0 rounded-lg bg-muted object-cover"
                   />
                 ))}
               </span>
               <span className="flex flex-col">
-                <span className="text-sm font-medium text-fg">{STYLES[style].label}</span>
-                <span className="text-xs text-fg-subtle">{STYLES[style].source}</span>
+                <span className="text-sm font-medium text-foreground">{STYLES[style].label}</span>
+                <span className="text-xs text-muted-foreground">{STYLES[style].source}</span>
               </span>
             </RadioGroupCard>
           ))}

@@ -5,37 +5,25 @@ import { useKept } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useDragSort } from '@/hooks/use-drag-sort';
-import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS, VIEW_TITLE_CLASS } from './viewSwitch';
+import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from './viewSwitch';
 import { ActionContextMenu } from '@/components/action-menu';
 
-// Written out in full so Tailwind finds the classes.
-const FIRST_NAME = '[view-transition-name:workspace-view-reviews]';
-const SECOND_NAME = '[view-transition-name:workspace-view-material]';
-
-/** An area's second view in Cloud, its agents (`AreaViews`) – written out in full for Tailwind. */
-const AGENTS_NAME = '[view-transition-name:workspace-view-agents]';
-const TODOS_NAME = '[view-transition-name:workspace-view-todos]';
-const AREAS_NAME = '[view-transition-name:workspace-view-areas]';
-
-/** A view's name in the title, where it leads, and the name its label morphs under. */
+/** A view's name in the title and where it leads. */
 interface ViewTitle {
   key: string;
   label: string;
   to: string;
-  name: string;
+  /** TEMP until Cloud's `AreaViews` stops passing `VIEW_NAMES`: no longer used. */
+  name?: string;
 }
-/**
- * The names the labels morph under (`styles/index.css`): the first view's, the second's (an
- * area's „Chat“), an area's files and to-dos, the agents', and the workspace's
- * areas.
- */
+/** TEMP until Cloud's `AreaViews` stops passing them: the labels no longer morph (no names). */
 export const VIEW_NAMES = {
-  first: FIRST_NAME,
-  second: SECOND_NAME,
-  agents: AGENTS_NAME,
-  files: '[view-transition-name:workspace-view-files]',
-  todos: TODOS_NAME,
-  areas: AREAS_NAME,
+  first: '',
+  second: '',
+  agents: '',
+  files: '',
+  todos: '',
+  areas: '',
 } as const;
 
 /**
@@ -76,20 +64,14 @@ function ViewLabel({
   ref?: (node: HTMLElement | null) => void;
 } & Omit<HTMLAttributes<HTMLElement>, 'className'>) {
   return view.key === current ? (
-    <span
-      aria-current="page"
-      data-label={view.label}
-      className={cn(view.name, VIEW_TITLE_CLASS, className)}
-      {...rest}
-    >
+    <span aria-current="page" className={className} {...rest}>
       {view.label}
     </span>
   ) : (
     <Link
       to={view.to}
       onClick={startViewSwitch}
-      data-label={view.label}
-      className={cn(view.name, VIEW_TITLE_CLASS, VIEW_LINK_CLASS, className)}
+      className={cn(VIEW_LINK_CLASS, className)}
       {...rest}
     >
       {view.label}
@@ -102,7 +84,7 @@ function ViewLabel({
  * size, so where they don't fit it scrolls sideways (on a phone fading at its end).
  */
 const VIEW_ROW_CLASS =
-  '-m-1 flex min-w-0 items-baseline gap-5 overflow-x-auto p-1 [scrollbar-width:none] max-sm:pr-8 max-sm:mask-r-from-80%';
+  '-m-1 flex min-w-0 items-baseline gap-5 overflow-x-auto p-1 max-sm:pr-8 max-sm:mask-r-from-80%';
 
 const NOTHING_KEPT: string[] = [];
 

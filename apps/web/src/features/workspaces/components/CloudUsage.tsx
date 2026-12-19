@@ -13,7 +13,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <Item variant="muted" className="min-w-0 flex-1">
       <ItemContent>
-        <span className="text-display leading-none font-semibold tabular-nums">{value}</span>
+        <span className="text-2xl leading-none font-semibold tabular-nums">{value}</span>
         <ItemDescription>{label}</ItemDescription>
         {hint && <ItemDescription>{hint}</ItemDescription>}
       </ItemContent>
@@ -119,9 +119,9 @@ function Evaluation({ workspaceId }: { workspaceId: string }) {
           <ul className="flex flex-col gap-3.5">
             {byArea.map((area) => (
               <li key={area.areaId ?? 'own'} className="flex flex-col gap-1.5">
-                <div className="flex items-baseline gap-3 text-body">
-                  <span className="min-w-0 flex-1 truncate text-fg">{area.name}</span>
-                  <span className="shrink-0 text-fg-muted tabular-nums">
+                <div className="flex items-baseline gap-3 text-sm">
+                  <span className="min-w-0 flex-1 truncate text-foreground">{area.name}</span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">
                     {pluralize(area.files, 'Datei', 'Dateien')} | {formatFileSize(area.bytes)}
                   </span>
                 </div>

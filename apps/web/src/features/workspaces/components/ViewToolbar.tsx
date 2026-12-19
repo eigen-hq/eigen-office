@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { onSidePanelMoved, stillToGive } from '@/lib/page-give';
+import { onSidePanelMoved } from '@/lib/page-give';
 import { SegmentedControl } from '@/components/segmented-control';
-import { useWidthMorph } from '@/lib/useWidthMorph';
 
 type CollectionView = 'grid' | 'list';
 
@@ -21,7 +20,7 @@ interface ViewToolbarProps {
   /**
    * What `sort` holds for each of the filter's choices (a sort for one, none for another). The
    * row is fitted to the widest, so picking another choice never changes whether filter and
-   * action show their labels or how wide the search is – only the sort part morphs.
+   * action show their labels or how wide the search is.
    */
   sortVariants?: readonly ReactNode[] | undefined;
   view: CollectionView;
@@ -49,9 +48,7 @@ interface Fit {
 
 /**
  * A view's toolbar („Kontakte“, `usePeopleDirectory`): filter and action left, search, sort and
- * grid/list right. Views that share it keep it in place when one switches between them: each part
- * (`data-view-part`) morphs to the other view's size and only what is in it crossfades – see
- * `styles/index.css`.
+ * grid/list right.
  *
  * One row as long as it fits: when it gets too narrow the filter drops its labels (icon and
  * count stay), then the action, then the search narrows (352 → 200px) – only then does anything
@@ -72,11 +69,6 @@ export function ViewToolbar({
   const rootRef = useRef<HTMLDivElement>(null);
   const rightRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
-  const actionRef = useRef<HTMLDivElement>(null);
-  const sortRef = useRef<HTMLDivElement>(null);
-  // The action dropping its label, another filter's selects: they grow and shrink, not jump.
-  useWidthMorph(actionRef, true);
-  useWidthMorph(sortRef, true);
   const [{ labels, search: searchWidth }, setFit] = useState<Fit>({ labels: 0 });
   const hasAction = action !== undefined;
   const variants = sortVariants?.length ?? 0;
@@ -89,8 +81,7 @@ export function ViewToolbar({
     const width = (part: string) =>
       measure.querySelector(`[data-measure='${part}']`)?.getBoundingClientRect().width ?? 0;
     const choose = (): Fit => {
-      // Beside a side panel coming or going: the width the row is heading for.
-      const available = root.getBoundingClientRect().width + stillToGive(root);
+      const available = root.getBoundingClientRect().width;
       const left = (level: Labels) =>
         width(level >= 1 ? 'filter-icons' : 'filter') +
         (hasAction ? GAP + width(level >= 2 ? 'action-icon' : 'action') : 0);
@@ -144,7 +135,7 @@ export function ViewToolbar({
           {filter(labels >= 1)}
         </div>
         {action && (
-          <div ref={actionRef} className="flex" data-view-part="action">
+          <div className="flex" data-view-part="action">
             {action(labels >= 2)}
           </div>
         )}
@@ -162,7 +153,7 @@ export function ViewToolbar({
         >
           {search}
         </div>
-        <div ref={sortRef} className="flex" data-view-part="sort">
+        <div className="flex" data-view-part="sort">
           {sort}
         </div>
         <SegmentedControl<CollectionView>

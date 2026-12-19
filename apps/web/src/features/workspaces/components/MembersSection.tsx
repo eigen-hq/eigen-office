@@ -75,8 +75,8 @@ export function MembersSection({
         <dl className="grid gap-x-4 gap-y-2 text-xs sm:grid-cols-[auto_1fr]">
           {WORKSPACE_ROLES.toReversed().map((role) => (
             <div key={role} className="contents">
-              <dt className="font-medium text-fg-muted">{ROLE_LABELS[role]}</dt>
-              <dd className="text-fg-subtle max-sm:mb-1">{ROLE_HINTS[role]}</dd>
+              <dt className="font-medium text-muted-foreground">{ROLE_LABELS[role]}</dt>
+              <dd className="text-muted-foreground max-sm:mb-1">{ROLE_HINTS[role]}</dd>
             </div>
           ))}
         </dl>
@@ -125,7 +125,7 @@ function MemberRow({
         <ItemTitle className="max-w-full min-w-0">
           <span className="truncate">
             {member.name}
-            {self && <span className="font-normal text-fg-subtle"> (du)</span>}
+            {self && <span className="font-normal text-muted-foreground"> (du)</span>}
           </span>
         </ItemTitle>
         <ItemDescription className="line-clamp-none truncate">{member.email}</ItemDescription>

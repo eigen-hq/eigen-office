@@ -20,7 +20,7 @@ export function BlockedWorkspace({ workspace }: { workspace: Workspace }) {
       leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={40} />}
       back={back}
     >
-      <Alert variant="warning">
+      <Alert>
         <Icon name="lock" />
         <AlertTitle>Dieser Workspace ist gesperrt</AlertTitle>
         <AlertDescription>

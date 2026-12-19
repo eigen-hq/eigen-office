@@ -106,7 +106,7 @@ export function AccountMenu({
       <Button variant="ghost" size="icon" aria-label={`Konto: ${user.name}`} {...triggerProps}>
         <UserAvatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />
       </Button>
-      {/* On <body>: the header's glass would hold a `fixed` panel inside it. */}
+      {/* On <body>: a header with a filter of its own would hold a `fixed` panel inside it. */}
       {open &&
         createPortal(
           // Escape and a press beside it close it, the focus goes round in it and back (React
@@ -124,10 +124,10 @@ export function AccountMenu({
                 <div className="flex items-center gap-3">
                   <UserAvatar author={me.viewer.author} size={32} nativeTitle={false} />
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <h2 id={titleId} className="truncate text-base font-semibold text-fg">
+                    <h2 id={titleId} className="truncate text-base font-semibold text-foreground">
                       {cloudAccount?.name ?? user.name}
                     </h2>
-                    <span className="truncate text-xs text-fg-subtle">
+                    <span className="truncate text-xs text-muted-foreground">
                       {!desktop
                         ? user.email
                         : cloudAccount
@@ -202,7 +202,7 @@ export function AccountMenu({
                       {cloudAccount ? (
                         <>
                           {syncTrouble(cloud.data?.sync ?? null) && (
-                            <p className="px-3 pt-0.5 pb-1.5 text-xs text-fg-subtle">
+                            <p className="px-3 pt-0.5 pb-1.5 text-xs text-muted-foreground">
                               {syncTrouble(cloud.data?.sync ?? null)}
                             </p>
                           )}
@@ -230,7 +230,7 @@ export function AccountMenu({
                             <span className="flex min-w-0 flex-col">
                               <span>Anmelden</span>
                               {cloud.data && (
-                                <span className="truncate text-xs text-fg-subtle">
+                                <span className="truncate text-xs text-muted-foreground">
                                   {new URL(cloud.data.server).host}
                                 </span>
                               )}

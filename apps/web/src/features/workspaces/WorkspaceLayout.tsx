@@ -32,15 +32,12 @@ export function Component() {
   return (
     // `--app-header`: how high the header is – what a page's height leaves for it.
     <div
-      className="flex min-h-full flex-col bg-ground"
+      className="flex min-h-full flex-col bg-background"
       style={{ '--app-header': headInBar ? '0px' : '60px' } as CSSProperties}
     >
       {!headInBar && <AppHeader />}
-      {/* The page fills what is left below the header (its drop zone, marquee). The dots lie
-          behind the content only, fading out towards the header and just before the screen's
-          right and bottom edge (a side bar's layout keeps them off its bar the same way:
-          `CloudLayout`, `SenderLayout`). */}
-      <div className="dot-grid flex flex-1 flex-col [--dot-fade-b:96px] [--dot-fade-r:96px] [--dot-fade-t:80px] [--dot-gap-t:16px] *:flex-1">
+      {/* The page fills what is left below the header (its drop zone, marquee). */}
+      <div className="flex flex-1 flex-col *:flex-1">
         <Outlet key={workspace.id} />
       </div>
     </div>
