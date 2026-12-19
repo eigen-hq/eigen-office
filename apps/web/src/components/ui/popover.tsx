@@ -45,7 +45,7 @@ function Popover({
   return (
     <PopoverPrimitive
       data-slot="popover-content"
-      // Ours: outside presses, a glass it opens in (index.css) and the page's keys know it by this.
+      // Ours: outside presses and the page's keys know it by this.
       data-popover-panel=""
       placement={placement}
       offset={offset}

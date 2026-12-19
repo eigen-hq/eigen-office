@@ -24,7 +24,6 @@ export function App() {
         </CallProvider>
         {/* Every toast of every page shows here – above an open dialog too (components/ui/sonner.tsx). */}
         <Toaster />
-        {/* Own pointer (`shell/OwnCursor`) off for now: the system's cursors everywhere. */}
       </QueryClientProvider>
     </I18nProvider>
   );

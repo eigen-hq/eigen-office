@@ -20,7 +20,7 @@ export function NotesBadge({
   if (!call.notes && !brought) return null;
   return (
     <TooltipTrigger>
-      <Badge variant="info" tabIndex={0}>
+      <Badge variant="secondary" tabIndex={0}>
         <Icon name="autoAwesome" size={12} />
         Wird mitgeschrieben
       </Badge>

@@ -16,6 +16,7 @@ import {
   useItem,
   type CloudItems,
 } from './FileBrowser';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /** One column: what lies in a place; `null` while it loads, a message when it could not. */
 export interface BrowserColumn {
@@ -82,7 +83,8 @@ function ColumnFiles({
   onPick: (node: CloudNode) => void;
 }) {
   const list = useFileList(nodes, selection, { into, onPicked: onPick });
-  if (nodes.length === 0) return <p className="px-2 py-2 text-xs text-muted-foreground">Nichts hier</p>;
+  if (nodes.length === 0)
+    return <p className="px-2 py-2 text-xs text-muted-foreground">Nichts hier</p>;
   return (
     <GridList
       aria-label={depth === 0 ? 'Dateien' : 'Inhalt des Ordners'}
@@ -155,11 +157,8 @@ export function ColumnBrowser({
             ) : (
               Array.from({ length: 4 }, (_, index) => (
                 <div key={index} aria-hidden className="flex h-8 items-center gap-2.5 px-2">
-                  <span className="skeleton size-5 rounded-sm" />
-                  <span
-                    className="skeleton h-3.5 rounded-sm"
-                    style={{ width: `${40 + ((index * 23) % 40)}%` }}
-                  />
+                  <Skeleton className="size-5" />
+                  <Skeleton className="h-3.5" style={{ width: `${40 + ((index * 23) % 40)}%` }} />
                 </div>
               ))
             )

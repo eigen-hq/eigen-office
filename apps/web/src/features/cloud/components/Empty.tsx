@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { IconName } from '@/components/icon';
-import { EmptyScene } from './EmptyScene';
+import { Icon, type IconName } from '@/components/icon';
 import { InlineButton } from '@/components/ui/link';
 import {
   Empty as UiEmpty,
@@ -55,7 +54,7 @@ function useFramedShift(enabled: boolean) {
 
 /**
  * „Nothing here“ in a list (Cloud, and Sender's lists it shows): a symbol, large and free on the
- * page (a little at work where it has a scene, see `EmptyScene`), what it means, what to do about
+ * page (shadcn's `EmptyMedia variant="icon"`), what it means, what to do about
  * it. On a Cloud page it stands at the same height on every one (`FRAME_TOP`); `inline` keeps it
  * where it is – in a part of a page (the start page's „Zuletzt geändert“).
  */
@@ -87,10 +86,8 @@ export function Empty({
     >
       <UiEmpty>
         <EmptyHeader>
-          <EmptyMedia>
-            <span className="text-muted-foreground">
-              <EmptyScene icon={icon} />
-            </span>
+          <EmptyMedia variant="icon">
+            <Icon name={icon} />
           </EmptyMedia>
           <EmptyTitle role="heading" aria-level={2}>
             {title}

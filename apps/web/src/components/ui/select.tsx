@@ -161,7 +161,7 @@ function SelectPopover({
   return (
     <PopoverPrimitive
       data-slot="select-content"
-      // Ours: a menu over the page – outside presses, the page's keys and the glass know it by these.
+      // Ours: a menu over the page – outside presses and the page's keys know it by these.
       {...{ [OVERLAY_ATTR]: '', 'data-popover-panel': '', 'data-floating-menu': '' }}
       UNSTABLE_portalContainer={container}
       placement={placement}

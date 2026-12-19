@@ -273,7 +273,7 @@ function CreatedToken({
   onDismiss: () => void;
 }) {
   return (
-    <Alert variant="info">
+    <Alert>
       <Icon name="checkCircle" />
       <AlertDescription>
         Token „{created.connection.name}“ erstellt.{' '}

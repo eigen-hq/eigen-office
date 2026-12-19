@@ -32,7 +32,7 @@ export function LoadingState({
     return (
       <main
         className={cn(
-          'dot-grid flex items-center justify-center',
+          'flex items-center justify-center',
           height === 'screen' ? 'h-dvh' : 'min-h-full',
         )}
         aria-busy

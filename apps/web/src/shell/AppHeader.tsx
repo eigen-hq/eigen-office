@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { rememberApp, useCurrentApp, usePageApp } from '@/lib/apps';
@@ -18,7 +11,6 @@ import {
 } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/logo';
-import { LOGO_ANIMATIONS, type LogoAnimation } from '@/components/logo-animations';
 import { ToolbarSeparator } from '@/components/ui/toolbar';
 import { headerCenterRef } from './HeaderCenter';
 
@@ -58,14 +50,7 @@ export function AppLogo({
     if (pageApp) rememberApp(pageApp);
   }, [pageApp]);
   const workspace = useActiveWorkspace();
-  // `run` remounts the logo, so a click mid-animation starts the next one from scratch.
-  const [logoAnimation, setLogoAnimation] = useState<{ name?: LogoAnimation; run: number }>({
-    run: 0,
-  });
-  const lastLogoAnimation = useRef<LogoAnimation>(undefined);
-
-  // Already where the logo leads: don't reload the page (it flickers), let the logo do a little
-  // trick instead – a different one each time.
+  // Already where the logo leads: don't reload the page (it flickers).
   const atHome = location.pathname === logoLink.to && !location.search;
   const atCloudHome =
     app === 'cloud' && !!workspace && location.pathname === routes.cloud(workspace.id);
@@ -78,12 +63,7 @@ export function AppLogo({
   // In the side bar's row the name stays however narrow the window (it has the bar's width).
   const word = folded ? '[&>span]:hidden' : row ? '' : 'max-sm:[&>span]:hidden';
   function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {
-    if (!atHome) return;
-    event.preventDefault();
-    const others = LOGO_ANIMATIONS.filter((name) => name !== lastLogoAnimation.current);
-    const name = others[Math.floor(Math.random() * others.length)];
-    lastLogoAnimation.current = name;
-    setLogoAnimation(({ run }) => ({ name, run: run + 1 }));
+    if (atHome) event.preventDefault();
   }
 
   return (
@@ -107,12 +87,7 @@ export function AppLogo({
             onClick={onLogoClick}
             className="flex h-9 shrink-0 items-center hover:opacity-80"
           >
-            <Logo
-              key={logoAnimation.run}
-              className={word}
-              animation={logoAnimation.name}
-              onAnimationEnd={() => setLogoAnimation(({ run }) => ({ run }))}
-            />
+            <Logo className={word} />
           </Link>
         )
       }

@@ -1,16 +1,15 @@
 /*
- * The few design tokens TypeScript needs as values rather than classes: canvas drawing (sketch
- * sheet, screen compositor) and anything else that can't take a `var(--…)`. They mirror
- * `styles/index.css` (`@theme`). Components use the token classes instead.
+ * The few colours TypeScript needs as values rather than classes: canvas drawing (the screen
+ * compositor) and anything else that can't take a `var(--…)`. Components use shadcn's classes.
  */
 
-/** `--color-canvas`: page background, dot-grid base. */
-export const CANVAS = '#000000';
+/** The compositor's ground: shadcn's dark `--background` (oklch 0.145). */
+export const CANVAS = '#0a0a0a';
 
-/** White alpha of `--color-hairline-strong` (field edges, elevated edges). */
-export const HAIRLINE_STRONG_ALPHA = 0.16;
+/** White alpha of the compositor's edges: shadcn's dark `--border` (10 %). */
+export const HAIRLINE_STRONG_ALPHA = 0.1;
 
-/** Black alpha of `--shadow-float` (`0 8px 32px`). */
+/** Black alpha of the compositor's shadow. */
 export const FLOAT_SHADOW_ALPHA = 0.5;
 
 /**

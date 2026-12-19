@@ -13,7 +13,7 @@ export function LoginOptions({ config, returnTo }: { config: AuthProviders; retu
   const login = config.providers.find((provider) => provider.id === 'oidc');
   if (!login) {
     return (
-      <Alert variant="warning">
+      <Alert>
         <Icon name="warning" />
         <AlertTitle>Anmeldung nicht eingerichtet</AlertTitle>
         <AlertDescription>
@@ -42,7 +42,11 @@ function ProviderButton({ provider, returnTo }: { provider: LoginProvider; retur
       }}
       className="w-full"
     >
-      {leaving ? <Spinner data-icon="inline-start" /> : <Icon name="key" data-icon="inline-start" />}
+      {leaving ? (
+        <Spinner data-icon="inline-start" />
+      ) : (
+        <Icon name="key" data-icon="inline-start" />
+      )}
       {provider.label}
     </Button>
   );

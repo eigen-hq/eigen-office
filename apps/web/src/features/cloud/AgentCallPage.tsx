@@ -10,6 +10,7 @@ import { LoadFailed } from './components/Empty';
 import { agentArea, agentHome } from './lib/areas';
 import { useCloud } from './hooks/useCloud';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /** A call with an agent, over: what was said like a chat, and the notes after it beside. */
 export function Component() {
@@ -42,7 +43,7 @@ export function Component() {
     >
       {() =>
         record.isPending ? (
-          <div aria-hidden className="skeleton min-h-0 flex-1 rounded-xl" />
+          <Skeleton aria-hidden className="min-h-0 flex-1" />
         ) : !call ? (
           <LoadFailed
             message={record.error?.message ?? 'Diesen Anruf gibt es nicht.'}

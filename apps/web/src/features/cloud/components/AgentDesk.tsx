@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /** Where the desk stands: Cloud's agent page or Sender's chat with the agent. */
 type DeskNotify = (text: string, tone?: 'danger') => void;
@@ -101,7 +102,7 @@ function DeskFileDialog({
         />
       )}
       {content.isPending ? (
-        <div aria-hidden className="skeleton h-64 rounded-lg" />
+        <Skeleton aria-hidden className="h-64" />
       ) : content.isError ? (
         <p className="text-sm text-destructive">{content.error.message}</p>
       ) : (
@@ -146,7 +147,8 @@ function DeskItem({
   const waits = file.status === 'open';
   const gone = file.status === 'discarded' || file.kind === 'delete';
   // Its name covers the whole tile or row, as a file's does: one click opens it.
-  const cover = 'truncate text-left font-medium text-foreground outline-none after:absolute after:inset-0';
+  const cover =
+    'truncate text-left font-medium text-foreground outline-none after:absolute after:inset-0';
   const nodeId = file.nodeId;
   const name =
     waits && (file.kind === 'new' || file.kind === 'change') ? (

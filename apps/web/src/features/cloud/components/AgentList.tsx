@@ -34,6 +34,7 @@ import { TILE_CARD_HEIGHT, TILE_GRID, TILES_HEAD_ROOM, type CloudItems } from '.
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /*
  * Agents as a list – on „Agenten“ (one's own, the workspace's) and in an area (its own): the
@@ -185,10 +186,7 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
         <span className="truncate">{agentState(agent)}</span>
       </span>
       {/* As wide as its menu, also where there is none: the columns stay in line. */}
-      <span
-        {...itemControlProps}
-        className="relative z-10 flex h-7 w-7 shrink-0 items-center"
-      >
+      <span {...itemControlProps} className="relative z-10 flex h-7 w-7 shrink-0 items-center">
         <AgentActions
           agent={agent}
           {...contextMenu}
@@ -211,7 +209,7 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
     <GridListItem
       {...props}
       className={cn(
-        'group glass relative flex flex-col gap-3 rounded-xl p-4',
+        'group relative flex flex-col gap-3 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10',
         CARD_HEIGHT,
         // Picked: as a file's card – one alone lit, several marked.
         selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
@@ -267,7 +265,9 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
             </div>
           ) : (
             // Nothing made yet: how its last answer begins.
-            agent.summary && <p className="line-clamp-3 text-xs text-muted-foreground">{agent.summary}</p>
+            agent.summary && (
+              <p className="line-clamp-3 text-xs text-muted-foreground">{agent.summary}</p>
+            )
           )}
         </div>
       </div>
@@ -332,7 +332,7 @@ export function AgentListSkeleton({ headed = false }: { headed?: boolean }) {
   return (
     <div aria-hidden className={cn(GRID, headed && TILES_HEAD_ROOM)}>
       {[0, 1, 2].map((row) => (
-        <div key={row} className={cn('skeleton rounded-xl', CARD_HEIGHT)} />
+        <Skeleton key={row} className={CARD_HEIGHT} />
       ))}
     </div>
   );

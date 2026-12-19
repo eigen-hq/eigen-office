@@ -8,6 +8,7 @@ import { AgentChat } from './AgentChat';
 import { AgentComposer } from './AgentComposer';
 import { LoadFailed } from './Empty';
 import { Button, LinkButton } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /*
  * The AI's column beside a thing – „KI zur Mail“ beside a mail, the calendar's beside its days:
@@ -197,7 +198,7 @@ export function AsideAgent(props: AsideAgentProps) {
   );
   return (
     <AskPart>
-      <div className="sticky bottom-0 z-10 flex flex-col ground-cover pt-2">{field}</div>
+      <div className="sticky bottom-0 z-10 flex flex-col bg-background pt-2">{field}</div>
     </AskPart>
   );
 }
@@ -293,7 +294,7 @@ function AsideAgentThread({
       }
     >
       {found.isPending ? (
-        <div aria-hidden className="skeleton h-24 rounded-xl" />
+        <Skeleton aria-hidden className="h-24" />
       ) : !agent ? (
         <LoadFailed
           message={found.error?.message ?? 'Diesen Agenten gibt es nicht.'}

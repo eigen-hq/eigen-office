@@ -39,7 +39,7 @@ export function CenteredLayout({
   const current = useCurrentApp();
   const app = leadsTo ?? current;
   return (
-    <div className="dot-grid flex min-h-full flex-col">
+    <div className="flex min-h-full flex-col">
       <title>{appTitle(docTitle, app)}</title>
       <LogoHeader app={app} logoLink={logoHome ? appStart(app) : undefined} end={headerEnd} />
       <main

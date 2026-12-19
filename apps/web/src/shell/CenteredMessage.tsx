@@ -31,7 +31,7 @@ export function CenteredMessage({
   const app = given ?? current;
   const home = appStart(app);
   return (
-    <main className="dot-grid flex min-h-full flex-col items-center justify-center p-6">
+    <main className="flex min-h-full flex-col items-center justify-center p-6">
       <Empty>
         <EmptyHeader>
           <EmptyMedia>

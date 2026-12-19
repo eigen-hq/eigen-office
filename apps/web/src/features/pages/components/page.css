@@ -2,24 +2,19 @@
  * A page as OneNote keeps one: a sheet of its own width (960 px, 48 px margins round an 864 px
  * column), so its lines break the same on every screen and ink drawn over them stays on its
  * words; shown scaled to the room there is, never above its own size (`usePageScale`) – in a wider
- * window it stands in the middle of the window, of the room, or left (`/einstellungen`). Only what lies on the sheet scales –
- * the dots behind are the room's, as on every other page (`dot-grid`). The text 16 px on 1.5, headings that breathe above, blocks a few pixels apart.
+ * window it stands in the middle of the window, of the room, or left (`/einstellungen`). Only what lies on the sheet scales.
+ * The text 16 px on 1.5, headings that breathe above, blocks a few pixels apart.
  * „Ansehen“ and typable („Schreiben“, the drawing tools) are the same picture – only the caret, the
  * slash menu and the format bar tell them apart (and a picked block's ring, an empty block's line).
- * Colours are the theme's tokens.
+ * Colours are shadcn's theme variables.
  */
 
 .page-frame {
   position: relative;
-  color: var(--color-fg);
+  color: var(--foreground);
   font-size: 16px;
   line-height: 1.5;
   overflow-wrap: anywhere;
-}
-/* Light on black reads harsh in long text: in a dark theme the body text a step softer (~80 %),
-   the headings stay at full ink. */
-:root:not([data-theme='light']) .page-frame {
-  color: color-mix(in srgb, var(--color-fg) 89%, transparent);
 }
 
 /* The sheet's room: from its left margin (out beside the title) to the scroll box's right edge
@@ -56,7 +51,7 @@
 .page-body {
   outline: none;
   min-height: 3em;
-  caret-color: var(--color-fg);
+  caret-color: var(--foreground);
   padding-bottom: 30vh;
 }
 .page-frame:not([data-editing]) .page-body {
@@ -70,7 +65,7 @@
   height: 0;
   pointer-events: none;
   user-select: none;
-  color: var(--color-fg-faint);
+  color: var(--muted-foreground);
 }
 
 /* ── Text ──────────────────────────────────────────────────────────────── */
@@ -81,7 +76,7 @@
   min-height: 1.5em;
 }
 .page-body :is(h1, h2, h3, h4, h5, h6) {
-  color: var(--color-fg);
+  color: var(--foreground);
   font-weight: 600;
   margin: 0;
   padding: 3px 0;
@@ -130,16 +125,16 @@
   font-size: 0.85em;
   padding: 0.15em 0.35em;
   border-radius: 4px;
-  background: var(--color-surface-2);
+  background: var(--muted);
 }
 .page-anchor {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--color-fg-faint);
+  text-decoration-color: var(--muted-foreground);
   text-underline-offset: 3px;
 }
 .page-anchor:hover {
-  text-decoration-color: var(--color-fg);
+  text-decoration-color: var(--foreground);
 }
 
 /* ── Blocks ────────────────────────────────────────────────────────────── */
@@ -198,7 +193,7 @@
   width: 1em;
   height: 1em;
   border-radius: 3px;
-  box-shadow: inset 0 0 0 1.5px var(--color-fg-subtle);
+  box-shadow: inset 0 0 0 1.5px var(--muted-foreground);
   cursor: pointer;
   display: grid;
   place-content: center;
@@ -207,11 +202,11 @@
   cursor: default;
 }
 .page-li-check[data-checked='true'] > div {
-  color: var(--color-fg-subtle);
+  color: var(--muted-foreground);
   text-decoration: line-through;
 }
 .page-li-check > label > input:checked {
-  background: var(--color-fg);
+  background: var(--foreground);
   box-shadow: none;
 }
 .page-li-check > label > input:checked::after {
@@ -219,7 +214,7 @@
   width: 0.32em;
   height: 0.58em;
   margin-top: -0.12em;
-  border: solid var(--color-surface-raised);
+  border: solid var(--secondary);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
@@ -229,7 +224,7 @@
   margin: 6px 0;
   padding: 16px 20px;
   border-radius: 6px;
-  background: var(--color-surface-2);
+  background: var(--muted);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 14px;
   line-height: 1.5;
@@ -248,7 +243,7 @@
   content: '';
   display: block;
   height: 1px;
-  background: var(--color-hairline-strong);
+  background: var(--border);
 }
 
 /* A callout (`> [!NOTE]`): a box tinted by its tone. */
@@ -256,7 +251,7 @@
   margin: 6px 0;
   padding: 14px 16px 14px 44px;
   border-radius: 6px;
-  background: var(--color-surface-1);
+  background: var(--muted);
   position: relative;
 }
 .page-callout::before {
@@ -271,7 +266,7 @@
   opacity: 0.6;
 }
 .page-callout--tip::before {
-  box-shadow: inset 0 0 0 2px var(--color-success);
+  box-shadow: inset 0 0 0 2px var(--color-green-600);
   opacity: 1;
 }
 .page-callout--important::before {
@@ -279,11 +274,11 @@
   opacity: 1;
 }
 .page-callout--warning::before {
-  box-shadow: inset 0 0 0 2px var(--color-warning);
+  box-shadow: inset 0 0 0 2px var(--color-amber-600);
   opacity: 1;
 }
 .page-callout--caution::before {
-  box-shadow: inset 0 0 0 2px var(--color-danger);
+  box-shadow: inset 0 0 0 2px var(--destructive);
   opacity: 1;
 }
 
@@ -303,7 +298,7 @@
   width: 0;
   height: 1lh;
   border-top: 0;
-  border-left: 1px solid var(--color-fg);
+  border-left: 1px solid var(--foreground);
 }
 /* Blocks side by side (`columns` of `column`s), as wide each; the gap holds a column's grips. */
 .page-columns {
@@ -326,7 +321,7 @@
 .page-body > .ProseMirror-selectednode:not(.page-block),
 .page-column > .ProseMirror-selectednode:not(.page-block) {
   border-radius: 4px;
-  background: var(--color-hover);
+  background: var(--accent);
 }
 /* The grip beside a block while one writes (`BlockHandle`, shadcn's ghost icon button), in the
    sheet's left margin. */
@@ -348,20 +343,20 @@
   z-index: 2;
   height: 2px;
   border-radius: 1px;
-  background: var(--color-focus);
+  background: var(--ring);
   pointer-events: none;
 }
 .page-picked {
   border-radius: 4px;
-  box-shadow: 0 0 0 2px var(--color-focus, var(--color-fg-subtle));
+  box-shadow: 0 0 0 2px var(--ring);
 }
 
 .page-raw-text {
   margin: 0;
   padding: 12px 16px;
   border-radius: 6px;
-  background: var(--color-surface-1);
-  color: var(--color-fg-muted);
+  background: var(--muted);
+  color: var(--muted-foreground);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 13px;
   white-space: pre-wrap;
@@ -373,13 +368,13 @@
 }
 .page-table :is(th, td) {
   padding: 6px 10px;
-  border: 1px solid var(--color-hairline-strong);
+  border: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
 }
 .page-table th {
   font-weight: 600;
-  background: var(--color-surface-1);
+  background: var(--muted);
 }
 
 /* A file, folder, area or presentation named in the text: its icon and name. */
@@ -392,16 +387,16 @@
   border-radius: 4px;
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--color-fg-faint);
+  text-decoration-color: var(--muted-foreground);
   text-underline-offset: 3px;
   vertical-align: baseline;
 }
 .page-link-chip:hover {
-  background: var(--color-hover);
+  background: var(--accent);
 }
 .page-link-chip svg {
   flex: none;
-  color: var(--color-fg-subtle);
+  color: var(--muted-foreground);
 }
 /* On a line of its own it is a page under this one: a row, as Notion lists sub-pages. */
 .page-p:has(> .page-link:only-child) .page-link-chip {
@@ -415,7 +410,7 @@
 }
 .page-p:has(> .page-link:only-child) .page-link-chip span {
   text-decoration: underline;
-  text-decoration-color: var(--color-fg-faint);
+  text-decoration-color: var(--muted-foreground);
   text-underline-offset: 3px;
 }
 
@@ -447,11 +442,11 @@
   font-size: 14px;
 }
 .page-live-row:hover {
-  background: var(--color-hover);
+  background: var(--accent);
 }
 .page-live-row > svg {
   flex: none;
-  color: var(--color-fg-subtle);
+  color: var(--muted-foreground);
 }
 .page-live-label {
   min-width: 0;
@@ -462,13 +457,13 @@
 }
 .page-live-meta {
   flex: none;
-  color: var(--color-fg-subtle);
+  color: var(--muted-foreground);
   font-size: 13px;
 }
 .page-live-empty {
   margin: 0;
   padding: 4px 0;
-  color: var(--color-fg-subtle);
+  color: var(--muted-foreground);
   font-size: 14px;
 }
 /* Typable: an empty block keeps a line's height, to be picked (and deleted); in „Ansehen“ none. */
@@ -478,13 +473,13 @@
 .page-live-more {
   display: inline-block;
   margin-top: 4px;
-  color: var(--color-fg-subtle);
+  color: var(--muted-foreground);
   font-size: 13px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .page-live-more:hover {
-  color: var(--color-fg);
+  color: var(--foreground);
 }
 .page-live-people {
   display: grid;
@@ -511,14 +506,14 @@
   margin: 6px 0;
   padding: 10px 16px;
   border-radius: 8px;
-  border: 1px solid var(--color-hairline);
-  background: var(--color-canvas);
+  border: 1px solid var(--border);
+  background: var(--background);
   color: inherit;
   text-decoration: none;
   cursor: default;
 }
 .page-diagram-embed-read:hover {
-  border-color: var(--color-hairline-strong);
+  border-color: var(--border);
 }
 .page-diagram-embed-foot {
   display: flex;
@@ -531,14 +526,14 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  color: var(--color-fg-muted);
+  color: var(--muted-foreground);
   font-size: 13px;
   text-decoration: none;
 }
 .page-diagram-embed-open {
   padding: 2px 8px;
   border-radius: 6px;
-  color: var(--color-fg-muted);
+  color: var(--muted-foreground);
   font-size: 13px;
   text-decoration: none;
   opacity: 0;
@@ -570,8 +565,8 @@
   }
 }
 .page-diagram-embed-open:hover {
-  background: var(--color-hover);
-  color: var(--color-fg);
+  background: var(--accent);
+  color: var(--foreground);
 }
 
 /* ── Diagrams (```mermaid, flowchart) ──────────────────────────────────── */
@@ -585,7 +580,7 @@
   margin: 6px 0;
   padding: 16px;
   border-radius: 8px;
-  background: var(--color-surface-1);
+  background: var(--muted);
 }
 .page-diagram-scroll {
   overflow-x: auto;
@@ -602,21 +597,21 @@
   margin: 0 0 12px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-fg-muted);
+  color: var(--muted-foreground);
 }
 
 .page-diagram-group rect {
-  fill: var(--color-surface-1);
-  stroke: var(--color-hairline-strong);
+  fill: var(--muted);
+  stroke: var(--border);
   stroke-width: 1;
 }
 .page-diagram-group-name rect {
-  fill: color-mix(in oklab, var(--color-fg) 9%, var(--color-canvas));
-  stroke: var(--color-hairline-strong);
+  fill: color-mix(in oklab, var(--foreground) 9%, var(--background));
+  stroke: var(--border);
   stroke-width: 1;
 }
 .page-diagram-group-text {
-  fill: var(--color-fg-muted);
+  fill: var(--muted-foreground);
   font-size: 12.5px;
   font-weight: 600;
   dominant-baseline: central;
@@ -624,66 +619,66 @@
 
 .page-diagram-edge {
   fill: none;
-  stroke: var(--color-fg-subtle);
+  stroke: var(--muted-foreground);
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .page-diagram-edge[data-stroke='thick'] {
   stroke-width: 3;
-  stroke: var(--color-fg-muted);
+  stroke: var(--muted-foreground);
 }
 .page-diagram-edge[data-stroke='dotted'] {
   stroke-dasharray: 2 5;
 }
 .page-diagram-head {
-  fill: var(--color-fg-subtle);
+  fill: var(--muted-foreground);
   stroke: none;
 }
 .page-diagram-head-cross {
   fill: none;
-  stroke: var(--color-fg-subtle);
+  stroke: var(--muted-foreground);
   stroke-width: 1.6;
 }
 .page-diagram-edge-label rect {
-  fill: color-mix(in oklab, var(--color-fg) 4%, var(--color-canvas));
+  fill: color-mix(in oklab, var(--foreground) 4%, var(--background));
 }
 .page-diagram-edge-text {
-  fill: var(--color-fg-muted);
+  fill: var(--muted-foreground);
   font-size: 12.5px;
   text-anchor: middle;
   dominant-baseline: central;
 }
 
 .page-diagram-node-ground {
-  fill: var(--color-canvas);
+  fill: var(--background);
 }
 .page-diagram-node-shape {
-  fill: var(--color-surface-2);
-  stroke: var(--color-handle);
+  fill: var(--muted);
+  stroke: var(--border);
   stroke-width: 1;
 }
 .page-diagram-node-detail {
   fill: none;
-  stroke: var(--color-handle);
+  stroke: var(--border);
   stroke-width: 1;
 }
 .page-diagram-node-text {
-  fill: var(--color-fg);
+  fill: var(--foreground);
   font-size: 14px;
   font-weight: 500;
   text-anchor: middle;
   dominant-baseline: central;
 }
 .page-diagram-node[data-picked] .page-diagram-node-shape {
-  stroke: var(--color-focus);
+  stroke: var(--ring);
   stroke-width: 2;
 }
 
 /* What cannot be drawn: the text as written, and why. */
 .page-diagram-problem {
   margin: 0 0 8px;
-  color: var(--color-fg-subtle);
+  color: var(--muted-foreground);
   font-size: 13px;
 }
 
@@ -762,7 +757,7 @@
 .page-ink-editing {
   position: relative;
   border-radius: 8px;
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--border);
   transition:
     border-color 0.15s,
     background-color 0.15s;
@@ -797,8 +792,8 @@
   pointer-events: none;
 }
 .page-ink-loop {
-  fill: color-mix(in srgb, var(--color-fg) 4%, transparent);
-  stroke: var(--color-fg-muted);
+  fill: color-mix(in srgb, var(--foreground) 4%, transparent);
+  stroke: var(--muted-foreground);
   stroke-width: 1.5;
   stroke-dasharray: 6 5;
   vector-effect: non-scaling-stroke;
@@ -806,7 +801,7 @@
 }
 .page-ink-box {
   fill: none;
-  stroke: var(--color-fg-muted);
+  stroke: var(--muted-foreground);
   stroke-width: 1.5;
   stroke-dasharray: 6 5;
   vector-effect: non-scaling-stroke;
@@ -816,10 +811,10 @@
   cursor: move;
 }
 .page-ink-held {
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--color-fg) 35%, transparent));
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--foreground) 35%, transparent));
 }
 .page-ink-hover {
-  stroke: var(--color-fg-muted);
+  stroke: var(--muted-foreground);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
@@ -831,8 +826,7 @@
   border-radius: 0 0 8px 8px;
   cursor: ns-resize;
   touch-action: none;
-  background: linear-gradient(var(--color-hairline-strong), var(--color-hairline-strong)) center /
-    40px 3px no-repeat;
+  background: linear-gradient(var(--border), var(--border)) center / 40px 3px no-repeat;
   opacity: 0.6;
 }
 .page-ink-grip:hover {
@@ -842,7 +836,7 @@
 /* A web address alone on its line: its card, never wider than a card is. */
 .page-web-card {
   max-width: 28rem;
-  border-radius: var(--radius-control, 12px);
+  border-radius: var(--radius);
 }
 .page-web-card a {
   text-decoration: none;
@@ -865,7 +859,7 @@
   padding: 1px 5px;
   border-radius: 4px 4px 4px 0;
   background: var(--caret);
-  color: var(--color-surface-raised);
+  color: var(--secondary);
   font-size: 11px;
   font-weight: 600;
   line-height: 1.4;

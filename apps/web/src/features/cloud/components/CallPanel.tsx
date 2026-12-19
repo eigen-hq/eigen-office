@@ -17,6 +17,7 @@ import { CallMeta, CallRecordStack } from './CallRecord';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /** `?anruf=` beside the page – one panel at a time: a file's, a to-do's or an event's makes way. */
 function withCall(search: string, callId: string | null): string {
@@ -90,7 +91,7 @@ export function CallPanel() {
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-5">
         {record.isPending ? (
-          <div aria-hidden className="skeleton h-40 rounded-xl" />
+          <Skeleton aria-hidden className="h-40" />
         ) : !call ? (
           <div className="m-auto">
             <Empty>

@@ -20,6 +20,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@/components/ui/item';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /*
  * A call that is over, as one's chat with an agent shows it: one entry („Anruf“, when, how long,
@@ -198,9 +199,9 @@ function Notes({
       <NoteCard icon="notes" title="Zusammenfassung">
         {record.notesState === 'pending' ? (
           <div aria-label="Die Notizen werden geschrieben" className="flex flex-col gap-2">
-            <span aria-hidden className="skeleton h-3.5 w-full rounded-md" />
-            <span aria-hidden className="skeleton h-3.5 w-11/12 rounded-md" />
-            <span aria-hidden className="skeleton h-3.5 w-2/3 rounded-md" />
+            <Skeleton aria-hidden className="h-3.5 w-full" />
+            <Skeleton aria-hidden className="h-3.5 w-11/12" />
+            <Skeleton aria-hidden className="h-3.5 w-2/3" />
             <p className="text-xs text-muted-foreground">Die KI schreibt die Notizen …</p>
           </div>
         ) : (
@@ -287,7 +288,9 @@ export function CallRecordStack({
         {record.lines.length > 0 ? (
           <Transcript record={record} agentId={record.agentId} />
         ) : (
-          <p className="text-sm text-muted-foreground">Von diesem Anruf wurde nichts mitgeschrieben.</p>
+          <p className="text-sm text-muted-foreground">
+            Von diesem Anruf wurde nichts mitgeschrieben.
+          </p>
         )}
       </section>
     </div>
@@ -333,7 +336,9 @@ export function CallRecordView({
         {record.lines.length > 0 ? (
           <Transcript record={record} agentId={agentId} />
         ) : (
-          <p className="text-sm text-muted-foreground">Von diesem Anruf wurde nichts mitgeschrieben.</p>
+          <p className="text-sm text-muted-foreground">
+            Von diesem Anruf wurde nichts mitgeschrieben.
+          </p>
         )}
       </section>
       {aside.handle}

@@ -54,6 +54,7 @@ import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /** What the columns beside the name say: in a folder, in a list across folders, in „Papierkorb“. */
 export type BrowserMode = 'folder' | 'across' | 'trash';
@@ -365,7 +366,10 @@ function TintedFolderGlyph({ tint }: { tint: string | null }) {
   return (
     <span
       aria-hidden
-      className={cn('flex size-5 shrink-0 items-center justify-center', !tint && 'text-muted-foreground')}
+      className={cn(
+        'flex size-5 shrink-0 items-center justify-center',
+        !tint && 'text-muted-foreground',
+      )}
       style={tint ? { color: tint } : undefined}
     >
       <Icon name="folder" size={18} />
@@ -626,7 +630,7 @@ function RefusedMark({ id }: { id: string }) {
 export function Marks({ node }: { node: CloudNode }) {
   return (
     <span className="flex shrink-0 items-center gap-1.5">
-      {node.deleted && node.deleted.daysLeft <= 3 && <Badge variant="warning">bald weg</Badge>}
+      {node.deleted && node.deleted.daysLeft <= 3 && <Badge variant="outline">bald weg</Badge>}
       <OnComputer node={node} />
       {node.shared.link && (
         <TooltipTrigger decorative>
@@ -989,8 +993,12 @@ function FilePicture({ node, className }: { node: CloudNode; className?: string 
     return (
       <span className={cn('block size-full overflow-hidden px-[10%] pt-[8%]', className)}>
         <span className="flex size-full flex-col gap-1.5 rounded-t-sm bg-muted px-3.5 pt-3 shadow-lg">
-          <span className="truncate text-sm font-semibold text-foreground">{pageTitle(node.name)}</span>
-          <span className="line-clamp-4 text-xs leading-relaxed text-muted-foreground">{node.excerpt}</span>
+          <span className="truncate text-sm font-semibold text-foreground">
+            {pageTitle(node.name)}
+          </span>
+          <span className="line-clamp-4 text-xs leading-relaxed text-muted-foreground">
+            {node.excerpt}
+          </span>
         </span>
       </span>
     );
@@ -1305,8 +1313,8 @@ export function FileBrowserSkeleton({
       <div aria-hidden className={cn(TILE_GRID, headed && TILES_HEAD_ROOM)}>
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} className="flex flex-col gap-2.5">
-            <div className="skeleton aspect-[5/3] rounded-xl" />
-            <div className="skeleton h-4 w-2/3 rounded-sm" />
+            <Skeleton className="aspect-[5/3]" />
+            <Skeleton className="h-4 w-2/3" />
           </div>
         ))}
       </div>
@@ -1317,12 +1325,9 @@ export function FileBrowserSkeleton({
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className={cn(pageRowClass, 'flex gap-3')}>
           <span className={rowMarkClass}>
-            <span className="skeleton size-5 rounded-sm" />
+            <Skeleton className="size-5" />
           </span>
-          <div
-            className="skeleton h-4 rounded-sm"
-            style={{ width: `${28 + ((index * 17) % 30)}%` }}
-          />
+          <Skeleton className="h-4" style={{ width: `${28 + ((index * 17) % 30)}%` }} />
         </div>
       ))}
     </div>

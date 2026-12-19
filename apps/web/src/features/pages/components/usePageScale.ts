@@ -52,8 +52,7 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * Two fingers zoom the sheet alone – the header stays – from fitted up to MAX_ZOOM, panned sideways
  * then; a double tap brings it back (not in the text being typed: there it picks a word). The same
  * in the browser and both apps (the page's own touch, not the browser's zoom). A finger still
- * scrolls, the Pencil still draws; zoomed past the room, a centred sheet goes left to pan. The dots behind it
- * clear under the sheet and fade in round it (`dot-grid`'s `--dot-clear-*`).
+ * scrolls, the Pencil still draws; zoomed past the room, a centred sheet goes left to pan.
  */
 export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
   const pan = useRef<HTMLDivElement>(null);
@@ -73,29 +72,9 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     let zoom = 1;
     let fitted = 1;
     const align = readPageAlign();
-    // The dots behind the page (`dot-grid`) clear under the sheet, fading out round it.
-    const ground = room.closest<HTMLElement>('.dot-grid');
-
-    // The gap in the dots, from the ground's left edge – set only as it changes (`--dot-clear-*`
-    // inherit nothing, `@property` in `index.css`: a change repaints the ground alone).
-    let clear = '';
-    const clearDots = (sheetLeft: number, drawn: number, groundLeft: number) => {
-      if (!ground) return;
-      // Clear from 16px out of its text, not from the sheet's margin: as the dots end 16px before
-      // a page beside the side bar – between a note and the notes' column, not under the column.
-      const inset = Math.max(0, PAGE_MARGIN * (drawn / PAGE_WIDTH) - 16);
-      const l = Math.round(sheetLeft + inset - groundLeft);
-      const r = Math.round(sheetLeft + drawn - inset - groundLeft);
-      if (`${l} ${r}` === clear) return;
-      clear = `${l} ${r}`;
-      ground.style.setProperty('--dot-clear-l', `${l}px`);
-      ground.style.setProperty('--dot-clear-r', `${r}px`);
-    };
-
-    /** Across only (scale, width, place, the dots' gap): writes no size the observer watches, so it
+    /** Across only (scale, width, place): writes no size the observer watches, so it
      *  runs in the frame the room changed – one frame late, the sheet slid with the side bar. All
      *  read before anything is written: no layout forced in between. */
-    let sheetLeft = 0;
     let drawn = 0;
     const place = () => {
       const at = room.getBoundingClientRect();
@@ -104,8 +83,6 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
         const outer = scroller.getBoundingClientRect();
         right = outer.left + scroller.clientLeft + scroller.clientWidth;
       }
-      const groundLeft = ground?.getBoundingClientRect().left ?? 0;
-      const panned = area.scrollLeft;
       const across = Math.max(right - at.left, 1);
       fitted = Math.min(MAX_FIT, across / (PAGE_WIDTH - PAGE_MARGIN) || 1);
       const scale = fitted * zoom;
@@ -130,9 +107,6 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
             ? free / 2
             : 0;
       box.style.marginLeft = fromLeft ? `${fromLeft}px` : '';
-      // Where the sheet now stands, worked out rather than read back.
-      sheetLeft = at.left - PAGE_MARGIN * fitted + fromLeft;
-      clearDots(sheetLeft - panned, drawn, groundLeft);
       return scale;
     };
 
@@ -255,19 +229,11 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     area.addEventListener('touchcancel', onEnd);
     area.addEventListener('gesturestart', keep);
     area.addEventListener('gesturechange', keep);
-    // Zoomed and panned sideways: the gap in the dots goes along.
-    const onPan = () => {
-      if (zoom > 1)
-        clearDots(sheetLeft - area.scrollLeft, drawn, ground?.getBoundingClientRect().left ?? 0);
-    };
-    area.addEventListener('scroll', onPan, { passive: true });
     return () => {
       observer.disconnect();
       inked.disconnect();
       cancelAnimationFrame(frameId);
       if (scroller) scroller.style.scrollbarGutter = gutter;
-      ground?.style.removeProperty('--dot-clear-l');
-      ground?.style.removeProperty('--dot-clear-r');
       window.removeEventListener('pointerdown', penDown, true);
       window.removeEventListener('pointerup', penUp, true);
       window.removeEventListener('pointercancel', penUp, true);
@@ -277,7 +243,6 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       area.removeEventListener('touchcancel', onEnd);
       area.removeEventListener('gesturestart', keep);
       area.removeEventListener('gesturechange', keep);
-      area.removeEventListener('scroll', onPan);
     };
   }, [frame]);
   return { pan, fit, sheet };

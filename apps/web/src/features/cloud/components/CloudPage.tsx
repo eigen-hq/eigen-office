@@ -33,7 +33,7 @@ import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
-import { GIVE_WAY_TO_PANEL, PAGE_KEEPS_WIDTH } from '../lib/panel';
+import { GIVE_WAY_TO_PANEL } from '../lib/panel';
 import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
@@ -584,7 +584,9 @@ export function CloudPage({
     >
       {crumbs?.map((crumb, index) => (
         <span key={index} className="flex min-w-0 items-center gap-1">
-          {index > 0 && <Icon name="chevronRight" size={14} className="shrink-0 text-muted-foreground" />}
+          {index > 0 && (
+            <Icon name="chevronRight" size={14} className="shrink-0 text-muted-foreground" />
+          )}
           {crumb.to ? (
             <CrumbLink crumb={crumb} to={crumb.to} />
           ) : (
@@ -644,12 +646,7 @@ export function CloudPage({
       >
         <div
           ref={contentRef}
-          className={cn(
-            'relative flex flex-col gap-5',
-            // Its width at once when a panel comes or goes, while the column eases (`panel.ts`).
-            PAGE_KEEPS_WIDTH,
-            fill ? 'h-full min-h-140' : 'min-h-full',
-          )}
+          className={cn('relative flex flex-col gap-5', fill ? 'h-full min-h-140' : 'min-h-full')}
         >
           {/* The head has the menu's button: a conversation shown in the page (an area's chat,
                 a mail beside the list) brings none of its own. */}
@@ -681,8 +678,7 @@ export function CloudPage({
           dragOver ? 'opacity-100' : 'opacity-0',
         )}
       >
-        <span className="drop-glow absolute inset-0 rounded-xl" />
-        <span className="glass relative rounded-md px-4 py-2 text-sm font-medium text-foreground">
+        <span className="rounded-md bg-popover px-4 py-2 text-sm font-medium text-popover-foreground shadow-md">
           Loslassen zum Hochladen nach „{target?.name}“
         </span>
       </div>

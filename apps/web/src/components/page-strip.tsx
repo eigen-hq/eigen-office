@@ -8,6 +8,7 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from '@/components/ui/carousel';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * A file's pages one at a time – shadcn's carousel (Embla): dragged or swiped, stepped with the
@@ -134,10 +135,8 @@ function Page({
 }) {
   const [shown, setShown] = useState(false);
   return (
-    <div
-      className={cn('relative w-full', !under && !shown && 'skeleton')}
-      style={{ aspectRatio: ratio }}
-    >
+    <div className="relative w-full" style={{ aspectRatio: ratio }}>
+      {!under && !shown && <Skeleton className="absolute inset-0" />}
       {under && (
         <img
           src={under}

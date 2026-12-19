@@ -494,18 +494,21 @@ export function TodoTimeline({
           }}
         >
           <StatusMark status={byId.get(lift.id)!.status} />
-          <span className="min-w-0 flex-1 truncate text-foreground">{byId.get(lift.id)!.title}</span>
-          <span className="text-xs text-muted-foreground tabular-nums">#{byId.get(lift.id)!.number}</span>
+          <span className="min-w-0 flex-1 truncate text-foreground">
+            {byId.get(lift.id)!.title}
+          </span>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            #{byId.get(lift.id)!.number}
+          </span>
         </div>
       )}
       <div ref={scroller} className="overflow-x-auto overscroll-x-contain">
         <div className="relative" style={{ width }}>
-          {/* Weekends: over the lines, but they only lift the canvas to their tone (darken it in
-              the light theme) – hairlines, picked lines and bars, already stronger, stay as they
-              are; nothing adds up at their edges. Under the sticky names. */}
+          {/* Weekends in shadcn's muted: over the lines, but blended – lines and bars, already
+              stronger, stay as they are. Under the sticky names. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 z-1 mix-blend-lighten [--weekend:color-mix(in_srgb,var(--background),white_5%)] [[data-theme=light]_&]:mix-blend-darken [[data-theme=light]_&]:[--weekend:color-mix(in_srgb,var(--background),black_4%)]"
+            className="pointer-events-none absolute inset-y-0 z-1 mix-blend-darken [--weekend:var(--muted)] dark:mix-blend-lighten"
             style={{
               left: names,
               width: count * DAY,
@@ -864,7 +867,9 @@ export function TodoTimeline({
                             <span
                               className={cn(
                                 'min-w-0 flex-1 truncate',
-                                isOpenTodo(todo.status) ? 'text-foreground' : 'text-muted-foreground line-through',
+                                isOpenTodo(todo.status)
+                                  ? 'text-foreground'
+                                  : 'text-muted-foreground line-through',
                               )}
                             >
                               {todo.title}

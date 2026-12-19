@@ -384,7 +384,7 @@ export function PeopleGraph({
       {pointed && pointedMember && !dragging && (
         <div
           aria-hidden
-          className="glass pointer-events-none absolute top-0 left-0 z-10 flex max-w-64 flex-col gap-0.5 rounded-lg px-3 py-2"
+          className="pointer-events-none absolute bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 top-0 left-0 z-10 flex max-w-64 flex-col gap-0.5 rounded-lg px-3 py-2"
           style={{
             transform: `translate(${pointed.x * camera.k + camera.x}px, ${
               pointed.y * camera.k + camera.y - (DOT / 2) * camera.k - 8

@@ -134,10 +134,7 @@ export function Component() {
               // No header beside it: the bar holds the app, the workspace and the search, its rows
               // level with the page's head (`SideBarHead`). `data-cloud-sidebar`: out of the page's
               // crossfade when a view switches (index.css).
-              <div
-                data-cloud-sidebar
-                className="sticky top-0 z-20 flex h-dvh shrink-0 p-2"
-              >
+              <div data-cloud-sidebar className="sticky top-0 z-20 flex h-dvh shrink-0 p-2">
                 <CloudSidebar
                   className="h-full"
                   folded={folded}
@@ -155,11 +152,8 @@ export function Component() {
               over it – as the header's right end. A page's own
               column beside its content (`data-page-aside`: the calendar's, „KI zur Mail“) is lain
               over instead: only the content gives way, as far as the panel reaches past it.
-              Eased as the panel slides (`PAGE_GIVES_WAY`); the page's picture stays under it. */}
-            {/* Its dots fade out towards the side bar; a page's own grid gives way – its dots and its ground, or it would cover them. */}
-            <div
-              className={`dot-grid min-w-0 flex-1 self-stretch px-4 pt-2 [--dot-fade-l:120px] [&_.dot-grid]:bg-none [&_.dot-grid]:bg-transparent md:px-2 ${PAGE_GIVES_WAY}`}
-            >
+              (`PAGE_GIVES_WAY`). */}
+            <div className={`min-w-0 flex-1 self-stretch px-4 pt-2 md:px-2 ${PAGE_GIVES_WAY}`}>
               {/* On a phone or tablet the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}
               <SenderMenuContext.Provider

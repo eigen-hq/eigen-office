@@ -42,6 +42,7 @@ import { PopoverInline } from '@/components/ui/popover';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { UserAvatar } from '@/components/user-avatar';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -268,7 +269,9 @@ export function ShareDialog({
                       <UserAvatar author={person} size={24} nativeTitle={false} />
                       <span className="min-w-0 flex-1 truncate">
                         <span className="truncate">{person.name}</span>
-                        <span className="truncate text-xs text-muted-foreground">{person.email}</span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {person.email}
+                        </span>
                       </span>
                     </ListBoxItem>
                   )}
@@ -327,7 +330,7 @@ export function ShareDialog({
           <section aria-label="Link" className="flex flex-col gap-3 border-t border-border pt-4">
             {/* Not known yet is not „no link“: nothing to create before it is. */}
             {detail.isPending ? (
-              <div aria-hidden className="skeleton h-8 rounded-lg" />
+              <Skeleton aria-hidden className="h-8" />
             ) : detail.isLoadingError ? (
               <p className="flex min-h-8 items-center justify-between gap-3 text-sm text-muted-foreground">
                 <span className="min-w-0">{detail.error.message}</span>

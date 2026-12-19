@@ -1,55 +1,11 @@
-import {
-  useCallback,
-  useLayoutEffect,
-  useRef,
-  type ComponentPropsWithRef,
-  type ReactNode,
-} from 'react';
-import { prefersReducedMotion } from '@/lib/motion';
-import { panelMoves, SIDE_PANEL_MOVED } from '@/lib/page-give';
+import { useLayoutEffect, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { SIDE_PANEL_MOVED } from '@/lib/page-give';
 import { cn } from '@/lib/utils';
 
 /**
- * A panel that went (its caller no longer draws it) slides out as it came in, while the page
- * slides back: a still copy of it, inert and without its hooks (`data-cloud-panel` – so the page
- * gives the room back in the same frame), eased the same way and gone at the end. Not where
- * another panel took its place at once (that one slides in) or reduced motion is asked for.
- */
-function slideOut(node: HTMLElement) {
-  if (node.isConnected || prefersReducedMotion()) return;
-  const side = node.dataset.side;
-  const replaced = [...document.querySelectorAll<HTMLElement>('[data-side-panel]')].some(
-    (other) => other.dataset.side === side,
-  );
-  if (replaced) return;
-  const copy = node.cloneNode(true) as HTMLElement;
-  for (const { name } of [...copy.attributes])
-    if (name.startsWith('data-') && name !== 'data-side') copy.removeAttribute(name);
-  for (const each of copy.querySelectorAll('[id]')) each.removeAttribute('id');
-  copy.removeAttribute('id');
-  copy.inert = true;
-  copy.setAttribute('aria-hidden', 'true');
-  copy.style.pointerEvents = 'none';
-  // Where it stood, without sliding in again (`starting:`), then off as it came.
-  copy.style.transition = 'none';
-  document.body.append(copy);
-  void copy.offsetWidth;
-  copy.style.transition = '';
-  if (side === 'left') copy.style.translate = 'calc(-100% - 12px) 0';
-  else if (side === 'right' && matchMedia('(min-width: 768px)').matches)
-    copy.style.right = `-${copy.offsetWidth}px`;
-  else copy.style.translate = '0 100%';
-  const done = () => copy.remove();
-  copy.addEventListener('transitionend', (event) => event.target === copy && done());
-  window.setTimeout(done, 600);
-}
-
-/**
- * Side panel over the page (a file's details, a call, cropping a picture): a floating glass card at
- * the right edge from tablet up, a bottom sheet on phones. It slides in when it mounts and takes
- * the focus itself (`tabIndex={-1}`), so callers focus it from an effect – and slides out the same
- * way when it goes (`slideOut`). `data-side-panel` tells `slideOut` another panel took its place;
- * callers add their own `data-*` hook.
+ * Side panel over the page (a file's details, a call, cropping a picture): a card at the right edge
+ * from tablet up, a bottom sheet on phones. It takes the focus itself (`tabIndex={-1}`), so callers
+ * focus it from an effect; callers add their own `data-*` hook.
  */
 export function SidePanel({
   className,
@@ -64,29 +20,12 @@ export function SidePanel({
    */
   side?: 'left' | 'right' | 'bottom';
 }) {
-  const own = useRef<HTMLElement | null>(null);
-  const setRef = useCallback(
-    (node: HTMLElement | null) => {
-      panelMoves();
-      own.current = node;
-      if (typeof ref === 'function') return ref(node);
-      if (ref) ref.current = node;
-    },
-    [ref],
-  );
-  // Gone: it slides out (`slideOut`) – after the commit, so a remount (React's strict mode) or
-  // another panel in its place is seen.
-  // Came and gone, the page's toolbars fit their new width at once (`onSidePanelMoved`) –
-  // after the commit, the copy that slides out (without its hooks) already in its place.
+  // Came and gone, the page's toolbars fit their new width at once (`onSidePanelMoved`).
   useLayoutEffect(() => {
-    const node = own.current;
     const moved = () => window.dispatchEvent(new Event(SIDE_PANEL_MOVED));
     queueMicrotask(moved);
     return () => {
-      queueMicrotask(() => {
-        if (node) slideOut(node);
-        moved();
-      });
+      queueMicrotask(moved);
     };
   }, []);
   return (
@@ -95,23 +34,19 @@ export function SidePanel({
       data-side={side}
       tabIndex={-1}
       {...props}
-      ref={setRef}
+      ref={ref}
       className={cn(
-        'glass-floating fixed z-40 flex flex-col overflow-hidden outline-none',
-        // `right` beside `translate`: at the right edge it slides by `right`, a layout property as
-        // the page's margin giving way – both move in the same frames, never one ahead.
-        'motion-panel',
+        'fixed z-40 flex flex-col overflow-hidden bg-background text-foreground shadow-lg ring-1 ring-foreground/10 outline-none',
         side === 'left'
-          ? 'inset-y-3 left-3 w-[min(320px,calc(100vw-24px))] rounded-xl starting:-translate-x-[calc(100%+12px)]'
+          ? 'inset-y-3 left-3 w-[min(320px,calc(100vw-24px))] rounded-xl'
           : side === 'bottom'
-            ? 'inset-x-0 bottom-0 mx-auto max-h-[50dvh] w-full max-w-[720px] rounded-t-xl starting:translate-y-full'
+            ? 'inset-x-0 bottom-0 mx-auto max-h-[50dvh] w-full max-w-[720px] rounded-t-xl'
             : cn(
                 // Phone: bottom sheet.
-                'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-xl starting:translate-y-full',
-                // Tablet and up: a floating glass card at the right edge – 8px from the window all
-                // round, as the side bar on the left; its left edge where the page gives way
-                // (`mr-[412px]`).
-                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-[404px] md:rounded-xl md:starting:-right-[404px] md:starting:translate-y-0',
+                'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-xl',
+                // Tablet and up: a card at the right edge – 8px from the window all round, as the
+                // side bar on the left; its left edge where the page gives way (`mr-[412px]`).
+                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-[404px] md:rounded-xl',
               ),
         className,
       )}

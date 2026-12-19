@@ -913,7 +913,9 @@ function AppTaskRow({
           rel="noreferrer"
           className={cn(
             'min-w-0 truncate text-sm after:absolute after:inset-0',
-            isOpenTodo(status) ? 'text-foreground' : 'text-muted-foreground line-through decoration-muted-foreground',
+            isOpenTodo(status)
+              ? 'text-foreground'
+              : 'text-muted-foreground line-through decoration-muted-foreground',
           )}
         >
           {task.title}
@@ -1281,7 +1283,9 @@ function TodoRow({
       <TodoActions todo={todo} {...contextMenu} />
       <div className="flex min-w-0 flex-1">
         <span className="flex max-w-full min-w-0 items-center gap-2">
-          <span className="w-9 shrink-0 text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
+          <span className="w-9 shrink-0 text-xs text-muted-foreground tabular-nums">
+            #{todo.number}
+          </span>
           <span {...itemControlProps} className="flex">
             <StatusPicker todo={todo} onChange={change} />
           </span>
@@ -1327,7 +1331,10 @@ function TodoRow({
       )}
       {todo.dueOn && (
         <span
-          className={cn('shrink-0 text-xs tabular-nums', overdue ? 'text-destructive' : 'text-muted-foreground')}
+          className={cn(
+            'shrink-0 text-xs tabular-nums',
+            overdue ? 'text-destructive' : 'text-muted-foreground',
+          )}
         >
           {dueLabel(todo.dueOn)}
         </span>
@@ -1385,7 +1392,7 @@ function TodoCard({
     <GridListItem
       {...props}
       className={cn(
-        'group glass relative flex flex-col gap-2 rounded-xl p-4',
+        'group relative flex flex-col gap-2 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10',
         TILE_CARD_HEIGHT,
         // A picker open on it stands over the tiles after it.
         'has-[[aria-expanded=true]]:z-10',
@@ -1422,7 +1429,9 @@ function TodoCard({
       <span
         className={cn(
           'line-clamp-2 text-left text-sm font-medium',
-          isOpenTodo(todo.status) ? 'text-foreground' : 'text-muted-foreground line-through decoration-muted-foreground',
+          isOpenTodo(todo.status)
+            ? 'text-foreground'
+            : 'text-muted-foreground line-through decoration-muted-foreground',
         )}
       >
         {todo.title}
@@ -1596,7 +1605,9 @@ export function PickList({
         if (id !== undefined) onPick(id, added === undefined);
       }}
       renderEmptyState={
-        empty ? () => <p className="px-2 py-1.5 text-sm text-muted-foreground">{empty}</p> : undefined
+        empty
+          ? () => <p className="px-2 py-1.5 text-sm text-muted-foreground">{empty}</p>
+          : undefined
       }
       className={cn('max-h-80', className)}
     >
@@ -2021,7 +2032,9 @@ function DuePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChan
       calendar
       label={todo.dueOn ? `Fällig am ${dueLabel(todo.dueOn)}` : 'Fällig am'}
       disabled={!todo.canEdit}
-      className={overdue ? 'text-destructive' : todo.dueOn ? 'text-foreground' : 'text-muted-foreground'}
+      className={
+        overdue ? 'text-destructive' : todo.dueOn ? 'text-foreground' : 'text-muted-foreground'
+      }
       trigger={
         <>
           <span className="flex size-5 shrink-0 items-center justify-center">

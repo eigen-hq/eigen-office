@@ -12,6 +12,7 @@ import { FileIcon } from './components/FileIcon';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { InlineButton } from '@/components/ui/link';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type PublicNode = CloudPublic['node'];
 const FOLDER_PARAM = 'ordner';
@@ -35,7 +36,7 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
         <img
           src={url}
           alt={node.name}
-          className="checkerboard max-h-[60vh] max-w-full rounded-sm object-contain shadow-lg"
+          className="max-h-[60vh] max-w-full rounded-sm object-contain shadow-lg"
         />
       ) : kind === 'video' ? (
         <video src={url} controls playsInline className="max-h-[60vh] max-w-full rounded-xl" />
@@ -130,7 +131,7 @@ export function Component() {
     });
 
   return (
-    <div className="dot-grid flex min-h-full flex-col">
+    <div className="flex min-h-full flex-col">
       <title>{data ? `${data.root.name} | Cloud` : 'Cloud'}</title>
       <header className="flex h-15 shrink-0 items-center justify-between px-4">
         <AppLogo app="cloud" />
@@ -143,7 +144,7 @@ export function Component() {
       </header>
       <main className="mx-auto flex w-full max-w-220 flex-1 flex-col px-4 pt-6 pb-16">
         {shared.isPending ? (
-          <div aria-hidden className="skeleton h-64 rounded-xl" />
+          <Skeleton aria-hidden className="h-64" />
         ) : shared.isError || !data ? (
           <div className="m-auto flex max-w-sm flex-col items-center gap-3 text-center">
             <Icon name="linkOff" size={32} className="text-muted-foreground" />
@@ -199,7 +200,9 @@ export function Component() {
               )}
             </div>
             {data.children.length === 0 ? (
-              <p className="py-12 text-center text-sm text-muted-foreground">Hier liegt noch nichts.</p>
+              <p className="py-12 text-center text-sm text-muted-foreground">
+                Hier liegt noch nichts.
+              </p>
             ) : (
               <ul className="flex flex-col">
                 {data.children.map((child) => (

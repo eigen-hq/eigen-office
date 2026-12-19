@@ -317,7 +317,7 @@ export function Component() {
             {/* The pages side by side (swiped through), pinched for another view (`zoom.ts`). */}
             <div
               ref={frameRef}
-              className={`relative flex min-w-0 flex-1 touch-pan-x touch-pan-y flex-col motion-give ${
+              className={`relative flex min-w-0 flex-1 touch-pan-x touch-pan-y flex-col ${
                 wide && shown ? '[body:has([data-cloud-panel])_&]:mr-15' : ''
               }`}
             >

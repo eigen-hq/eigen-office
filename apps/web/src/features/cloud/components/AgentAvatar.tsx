@@ -4,8 +4,8 @@ import { markRadius } from '@/lib/mark-radius';
 
 /**
  * An agent's own picture – a rounded square, as a person's and an area's (`markRadius`) – in
- * the style its workspace picked (`workspaceId`, else the active one). `working`: a light runs
- * round its rim and glows under it, as round a comment the AI is answering (`ai-rim`, `ai-glow`).
+ * the style its workspace picked (`workspaceId`, else the active one). `working`: ringed in
+ * shadcn's primary.
  */
 export function AgentAvatar({
   id,
@@ -33,29 +33,17 @@ export function AgentAvatar({
       />
     );
   }
-  // At work the corners (a quarter of its side, as every mark's) and shadow given are the frame's; picture, light and glow take its corners.
   return (
     <span
       data-mark=""
       className={cn('relative inline-flex shrink-0', className)}
       style={{ width: size, height: size, borderRadius: markRadius(size) }}
     >
-      {/* The glow only round a large picture: on the side bar's small ones it would be a smudge. */}
-      {size >= 32 && (
-        <span
-          aria-hidden
-          className="ai-glow pointer-events-none absolute -inset-1 rounded-[inherit]"
-        />
-      )}
       <img
         src={avatarOf(id)}
         alt=""
         draggable={false}
-        className="relative size-full rounded-[inherit] bg-muted object-cover"
-      />
-      <span
-        aria-hidden
-        className="ai-rim pointer-events-none absolute -inset-[1.5px] rounded-[inherit]"
+        className="relative size-full rounded-[inherit] bg-muted object-cover ring-2 ring-primary"
       />
       <span className="sr-only">Arbeitet</span>
     </span>

@@ -108,7 +108,7 @@ export const router = createBrowserRouter([
     ),
     errorElement: <RouteError />,
     // Shown while the first lazy route module loads.
-    hydrateFallbackElement: <div className="dot-grid min-h-full" aria-busy />,
+    hydrateFallbackElement: <div className="min-h-full" aria-busy />,
     children: [
       { path: 'login', lazy: () => import('@/features/auth/LoginPage') },
       // Cloud: what a link shows to someone outside – no account needed.

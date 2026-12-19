@@ -55,14 +55,16 @@ export function Component() {
           className="flex flex-col items-center gap-8 text-center"
         >
           <LoginHero className="w-full max-w-[320px]" />
-          <div className="flex animate-rise-in flex-col gap-2">
+          <div className="flex flex-col gap-2">
             <h1
               id="login-title"
               className="text-2xl leading-8 font-semibold tracking-tight text-balance text-foreground"
             >
               {SLOGANS[app]}
             </h1>
-            <p className="text-sm leading-5 text-muted-foreground">Melde dich bei deinem Konto an.</p>
+            <p className="text-sm leading-5 text-muted-foreground">
+              Melde dich bei deinem Konto an.
+            </p>
           </div>
           {providers.isPending || platformLogin ? (
             <Spinner />

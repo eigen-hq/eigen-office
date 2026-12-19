@@ -28,17 +28,9 @@ export const sideBarHide = 'md:hidden';
  * it stood open, only its words go.
  */
 export const sideBarFoldedRow = 'md:w-8';
-/**
- * The bar itself: its width, open and folded – folding and unfolding glides, the page slides along
- * at its new width (`side-bar-folded`, index.css).
- */
+/** The bar itself: its width, open and folded. */
 export const sideBarNav = (folded: boolean) =>
-  cn(
-    'relative flex w-57 shrink-0 flex-col gap-1',
-    // Folding and opening glides – kept (the user, 2026-12-16).
-    'md:motion-fold',
-    folded && 'side-bar-folded md:w-8',
-  );
+  cn('relative flex w-57 shrink-0 flex-col gap-1', folded && 'md:w-8');
 
 /**
  * The bar is rows of shadcn's sidebar (`components/ui/sidebar`): each row its menu button as it

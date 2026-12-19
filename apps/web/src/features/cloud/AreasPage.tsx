@@ -27,6 +27,7 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /** How many of an area's people its card names before „+ n weitere“. */
 const SHOWN_PEOPLE = 5;
@@ -203,8 +204,7 @@ function Branches({
     <ul
       className={cn(
         'relative flex justify-center pt-6 max-sm:flex-col max-sm:justify-start max-sm:pt-0',
-        parentId !== null &&
-          'max-sm:ml-4 max-sm:border-l max-sm:border-border max-sm:pl-3',
+        parentId !== null && 'max-sm:ml-4 max-sm:border-l max-sm:border-border max-sm:pl-3',
       )}
     >
       <span aria-hidden className={cn('absolute top-0 left-1/2 h-6 w-px max-sm:hidden', LINE)} />
@@ -400,7 +400,7 @@ export function Component() {
           {!ui.home ? (
             <div aria-hidden className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
               {[0, 1, 2].map((card) => (
-                <div key={card} className="skeleton h-56 rounded-xl" />
+                <Skeleton key={card} className="h-56" />
               ))}
             </div>
           ) : !shows ? (

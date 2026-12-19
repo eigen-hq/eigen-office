@@ -1,18 +1,9 @@
-import type { CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
-
-/** Staggered entrance: each part comes in a little after the one before, hidden until then. */
-const rise = (delayMs: number): CSSProperties => ({
-  animationDelay: `${delayMs}ms`,
-  animationFillMode: 'backwards',
-});
-/** SVG parts scale around their own centre (the reply pops in). */
-const popOrigin: CSSProperties = { transformBox: 'fill-box', transformOrigin: 'center' };
 
 /** The file list's rows: the icon's colour; the second one is picked. */
 const FILES = [
   { y: 50, icon: 'var(--color-accent-blue)', name: 64 },
-  { y: 68, icon: 'var(--color-primary)', name: 78 },
+  { y: 68, icon: 'var(--primary)', name: 78 },
   { y: 86, icon: 'var(--color-accent-violet)', name: 56 },
   { y: 104, icon: 'var(--accent)', name: 70 },
 ] as const;
@@ -49,11 +40,10 @@ export function LoginHero({ className }: { className?: string }) {
         transform="rotate(-6 12 28)"
         fill="var(--popover)"
         stroke="var(--muted)"
-        className="animate-rise-in"
       />
 
       {/* Cloud: the files of a folder, its name on top, one picked. */}
-      <g className="animate-rise-in" style={rise(60)}>
+      <g>
         <rect
           x="24"
           y="18"
@@ -70,9 +60,9 @@ export function LoginHero({ className }: { className?: string }) {
           width="148"
           height="18"
           rx="5"
-          fill="var(--color-primary)"
+          fill="var(--primary)"
           fillOpacity="0.1"
-          stroke="var(--color-primary)"
+          stroke="var(--primary)"
           strokeWidth="1.5"
         />
         {FILES.map((file) => (
@@ -86,29 +76,22 @@ export function LoginHero({ className }: { className?: string }) {
               rx="2"
               fill="var(--muted-foreground)"
             />
-            <rect
-              x="148"
-              y={file.y - 1.5}
-              width="22"
-              height="3"
-              rx="1.5"
-              fill="var(--accent)"
-            />
+            <rect x="148" y={file.y - 1.5} width="22" height="3" rx="1.5" fill="var(--accent)" />
           </g>
         ))}
       </g>
 
       {/* The picked file's way into the message. */}
-      <g className="animate-fade-in" style={rise(260)}>
+      <g>
         <path
           d={`M178 ${PICKED.y}C196 ${PICKED.y} 196 81 214 81`}
-          stroke="var(--color-primary)"
+          stroke="var(--primary)"
           strokeWidth="1.5"
         />
       </g>
 
       {/* Sender: a message – who, two lines of text, the file attached. */}
-      <g className="animate-rise-in" style={rise(340)}>
+      <g>
         <rect
           x="206"
           y="30"
@@ -136,8 +119,8 @@ export function LoginHero({ className }: { className?: string }) {
       </g>
 
       {/* The answer. */}
-      <g className="animate-pop-in" style={{ ...popOrigin, ...rise(520) }}>
-        <rect x="240" y="112" width="72" height="20" rx="10" fill="var(--color-primary)" />
+      <g>
+        <rect x="240" y="112" width="72" height="20" rx="10" fill="var(--primary)" />
         <rect x="250" y="120.5" width="44" height="3" rx="1.5" fill="var(--primary-foreground)" />
       </g>
     </svg>

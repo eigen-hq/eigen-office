@@ -299,15 +299,12 @@ export function CalendarAccounts() {
                       )}
                     </span>
                     {account.signedOut ? (
-                      <Badge variant="warning">Nicht verbunden</Badge>
+                      <Badge variant="outline">Nicht verbunden</Badge>
                     ) : account.readOnly ? (
                       <Badge variant="secondary">Nur ansehen</Badge>
                     ) : null}
                   </ItemTitle>
-                  <ItemDescription
-                    className="line-clamp-none truncate"
-                    title={stateLine(account)}
-                  >
+                  <ItemDescription className="line-clamp-none truncate" title={stateLine(account)}>
                     {stateLine(account)}
                   </ItemDescription>
                 </ItemContent>

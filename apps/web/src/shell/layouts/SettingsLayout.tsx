@@ -69,7 +69,7 @@ export function SettingsLayout({
   const backApp = useBackApp();
   const backLink = back === 'app' ? appHome(backApp, workspace?.id) : back;
   return (
-    <div className={logoOnly ? 'dot-grid flex min-h-full flex-col' : 'dot-grid min-h-full'}>
+    <div className={logoOnly ? 'flex min-h-full flex-col' : 'min-h-full'}>
       <title>{appTitle(docTitle, app)}</title>
       {logoOnly ? (
         // Home from here too: signed out, the app's start sends to the login.

@@ -137,7 +137,11 @@ function DayNumber({
       className={cn(
         'flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums',
         // Over a cell that shows its own hover: one step stronger, today a ring round the red.
-        isToday ? 'bg-destructive font-semibold text-white' : faint ? 'text-muted-foreground' : 'text-foreground',
+        isToday
+          ? 'bg-destructive font-semibold text-white'
+          : faint
+            ? 'text-muted-foreground'
+            : 'text-foreground',
       )}
     >
       {day.getDate()}
@@ -181,7 +185,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
       ref={gridRef}
       role="grid"
       aria-label={monthFormat.format(anchor)}
-      className="glass grid min-h-0 flex-1 overflow-hidden rounded-xl"
+      className="grid min-h-0 flex-1 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10"
       style={{
         gridTemplateColumns: '2.25rem repeat(7, minmax(0, 1fr))',
         gridTemplateRows: `2.25rem repeat(${weeks}, minmax(0, 1fr))`,
@@ -191,7 +195,11 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
         KW
       </span>
       {WEEKDAYS.map((weekday) => (
-        <span key={weekday} aria-hidden className="flex items-center px-3 text-xs text-muted-foreground">
+        <span
+          key={weekday}
+          aria-hidden
+          className="flex items-center px-3 text-xs text-muted-foreground"
+        >
           {weekday}
         </span>
       ))}
@@ -202,11 +210,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
         const outside = !sameMonth(date, anchor);
         return [
           index % 7 === 0 && (
-            <span
-              key={`kw${key}`}
-              aria-hidden
-              className={cn(KW, 'border-t border-border pt-2.5')}
-            >
+            <span key={`kw${key}`} aria-hidden className={cn(KW, 'border-t border-border pt-2.5')}>
               {weekNumber(date)}
             </span>
           ),
@@ -317,7 +321,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
   };
   const week = days.length > 1;
   return (
-    <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
       {/* Head and hours keep the same room for the hours' scroll bar (shown always where macOS is
           set so): their columns line up. */}
       <div
@@ -521,7 +525,9 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                       data-day={key}
                       className={cn(
                         'relative mx-auto flex size-7 items-center justify-center rounded-full tabular-nums',
-                        key === today ? 'bg-destructive font-semibold text-white' : 'text-foreground',
+                        key === today
+                          ? 'bg-destructive font-semibold text-white'
+                          : 'text-foreground',
                       )}
                     >
                       {date.getDate()}
@@ -559,7 +565,9 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
   const today = iso(todayNoon());
   const filled = days.filter((day) => daysOf.has(iso(day)));
   if (!filled.length) {
-    return <p className="px-3 text-sm text-muted-foreground">In diesen vier Wochen steht nichts an.</p>;
+    return (
+      <p className="px-3 text-sm text-muted-foreground">In diesen vier Wochen steht nichts an.</p>
+    );
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">

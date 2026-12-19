@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { UserAvatar } from '@/components/user-avatar';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung
@@ -89,8 +90,8 @@ export function AreaPeopleDialog({
           {people.isPending
             ? [0, 1, 2].map((row) => (
                 <li key={row} className="flex min-h-12 items-center gap-3 px-2">
-                  <span className="skeleton size-8 rounded-full" />
-                  <span className="skeleton block h-4 w-40 rounded-sm" />
+                  <Skeleton className="size-8 rounded-full" />
+                  <Skeleton className="h-4 w-40" />
                 </li>
               ))
             : shown.length === 0 && (
@@ -125,7 +126,9 @@ export function AreaPeopleDialog({
                 >
                   <UserAvatar author={person} size={28} nativeTitle={false} />
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-sm font-medium text-foreground">{person.name}</span>
+                    <span className="truncate text-sm font-medium text-foreground">
+                      {person.name}
+                    </span>
                     <span className="truncate text-xs text-muted-foreground">
                       {ROLE_LABELS[person.role]}
                     </span>
