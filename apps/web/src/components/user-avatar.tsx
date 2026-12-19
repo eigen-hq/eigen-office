@@ -84,8 +84,6 @@ export function UserAvatar({
             // The ring is the picture's own border, so ring and picture share one shape.
             style={ring ? { borderColor: ringColor(author.color) } : undefined}
             draggable={false}
-            // Drawn anew (the side bar folding): decoded in that frame, never an empty one.
-            decoding="sync"
           />
           {/* Beside the name it stands for: not read out again. */}
           <AvatarFallback aria-hidden>{initials(author.name)}</AvatarFallback>

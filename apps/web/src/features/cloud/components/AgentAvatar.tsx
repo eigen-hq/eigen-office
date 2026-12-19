@@ -21,7 +21,7 @@ export function AgentAvatar({
   return (
     <Avatar size={size} className={className}>
       {/* Its load state is the picture's: a new picture starts over. */}
-      <AvatarImage key={src} src={src} alt="" draggable={false} decoding="sync" />
+      <AvatarImage key={src} src={src} alt="" draggable={false} />
     </Avatar>
   );
 }
