@@ -18,10 +18,8 @@ import {
 } from '@slider/shared';
 import {
   isPendingMail,
-  useAskMailContext,
   useDeleteMailThread,
   useDraftMailReply,
-  useMailInsights,
   useMailSpam,
   useMailThread,
   useMailAccounts,
@@ -30,7 +28,6 @@ import {
   useUnreadMailThread,
   useReplyMail,
   useSendMailAgain,
-  useSummarizeMail,
   useTakeBackMail,
   type MailRecipients,
 } from '@/lib/api';
@@ -91,7 +88,6 @@ import {
   PaperclipIcon,
   ReplyAllIcon,
   ReplyIcon,
-  SparklesIcon,
   TrashIcon,
   UsersIcon,
   XIcon,
@@ -577,10 +573,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const takeBack = useTakeBackMail(workspaceId);
   const draftReply = useDraftMailReply(threadId);
   const sendAgain = useSendMailAgain(workspaceId);
-  const assess = useAskMailContext(workspaceId, threadId);
-  const summarize = useSummarizeMail(workspaceId, threadId);
-  // Only what the panel asked already (not fetched for the menu).
-  const insights = useMailInsights(workspaceId, threadId, false);
   const [look] = useMailListLook();
   const [deleting, setDeleting] = useState(false);
   const [all, setAll] = useState(true);
@@ -853,8 +845,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     name: title,
     uploads,
   };
-  // Bullets were made for it (the AI reads this mailbox): made again with the rest.
-  const summarized = insights.data?.summary.state === 'ready';
   const actions: MenuAction[] = [
     ...(latestMail ? actionsFor(latestMail) : []),
     pinAction('mail', thread.id, thread.pinnedAt),
@@ -868,19 +858,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         void navigate(closeHref);
       },
     },
-    // What the AI made of it, made again – beside the mail (opened), its spark breathing meanwhile.
-    ...(!group && (thread.context || summarized)
-      ? [
-          {
-            label: 'Neu einschätzen',
-            icon: <SparklesIcon />,
-            onSelect: () => {
-              assess.mutate(undefined, { onError: fail });
-              if (summarized) summarize.mutate(true, { onError: fail });
-            },
-          },
-        ]
-      : []),
     ...spamActions(thread, (isSpam, toast) =>
       spam.mutate({ threadId, spam: isSpam }, { onSuccess: () => ui.notify(toast), onError: fail }),
     ),

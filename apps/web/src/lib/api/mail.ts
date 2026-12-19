@@ -1,11 +1,9 @@
 import { deleteEach } from './delete-each';
 import type {
-  CalendarEvent,
   LinkedMailAccount,
   MailAccount,
   MailAccountInput,
   MailDraft,
-  MailInsights,
   MailMessage,
   MailPerson,
   MailPrepared,
@@ -27,7 +25,6 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { api, apiRequest, uploadWithProgress } from '../api-client';
-import { calendarKeys } from './calendar';
 
 /*
  * Mail in Sender: one's mailboxes in a workspace and their conversations. Kept under Sender's
@@ -50,8 +47,6 @@ export const mailKeys = {
   thread: (workspaceId: string, threadId: string) =>
     ['sender', workspaceId, 'mail', 'thread', threadId] as const,
   /** The AI panel beside it – under its conversation: what tells that (a new mail) tells this. */
-  insights: (workspaceId: string, threadId: string) =>
-    ['sender', workspaceId, 'mail', 'thread', threadId, 'insights'] as const,
   /** Whom one wrote with, offered as an address is typed. */
   addresses: (workspaceId: string) => ['sender', workspaceId, 'mail', 'addresses'] as const,
   /** What an agent got ready for „Neues Postfach“ (`prepare_mailbox`). */
@@ -597,30 +592,6 @@ export function useSendMailAgain(workspaceId: string) {
   });
 }
 
-/** Has the AI look at the conversation anew – it says so while it works. */
-export function useAskMailContext(workspaceId: string, threadId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.post<void>(`/mail/threads/${threadId}/context`),
-    onMutate: () =>
-      queryClient.setQueryData<MailThread>(mailKeys.thread(workspaceId, threadId), (thread) =>
-        thread ? { ...thread, contextState: 'working' } : thread,
-      ),
-  });
-}
-
-/**
- * The AI panel beside a conversation: who is on it, files that fit, where its attachments go –
- * worked out without a model – and the bullets, if made already (`summary`).
- */
-export const useMailInsights = (workspaceId: string, threadId: string, enabled: boolean) =>
-  useQuery({
-    queryKey: mailKeys.insights(workspaceId, threadId),
-    queryFn: () => api.get<MailInsights>(`/mail/threads/${threadId}/insights`),
-    enabled,
-  });
-
-/** Has the AI write the bullets for the conversation as it stands (kept for the next opening). */
 /** Puts a file on a mail being written from this mailbox – `onProgress` from 0 to 1. */
 export const uploadMailFile = (
   accountId: string,
@@ -648,86 +619,6 @@ export const useDraftMailReply = (threadId: string) =>
     mutationFn: (notes: string) =>
       api.post<MailDraft>(`/mail/threads/${threadId}/draft`, { notes }),
   });
-
-/** The bullets being made for a conversation – the panel's spark breathes, whoever asked. */
-export const mailSummaryKey = (threadId: string) => ['mail', 'summary', threadId] as const;
-
-/** The AI's bullets beside a conversation – `anew`: made again though kept („Neu einschätzen“). */
-export function useSummarizeMail(workspaceId: string, threadId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: mailSummaryKey(threadId),
-    mutationFn: (anew: boolean | void) =>
-      api.post<MailInsights>(`/mail/threads/${threadId}/insights/summary${anew ? '?neu=1' : ''}`),
-    onSuccess: (insights) =>
-      queryClient.setQueryData(mailKeys.insights(workspaceId, threadId), insights),
-  });
-}
-
-/**
- * Puts an attachment into Cloud – where the panel suggests (`areaId`/`parentId`), else where the
- * AI said. The panel shows it put there at once (`nodeId` empty until the server says which);
- * refused, it is back.
- */
-export function useFileMailAttachment(workspaceId: string, threadId: string) {
-  const queryClient = useQueryClient();
-  const key = mailKeys.insights(workspaceId, threadId);
-  return useMutation({
-    mutationFn: (input: {
-      attachmentId: string;
-      areaId?: string | null;
-      parentId?: string | null;
-      newFolder?: string | null;
-    }) => api.post<{ nodeId: string; name: string }>(`/mail/threads/${threadId}/file`, input),
-    onMutate: async ({ attachmentId }) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const before = queryClient.getQueryData<MailInsights>(key);
-      queryClient.setQueryData<MailInsights>(key, (now) =>
-        now
-          ? {
-              ...now,
-              filing: now.filing.map((one) =>
-                one.attachmentId === attachmentId ? { ...one, nodeId: '' } : one,
-              ),
-            }
-          : now,
-      );
-      return { before };
-    },
-    onError: (_error, _input, context) => {
-      if (context?.before) queryClient.setQueryData(key, context.before);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
-  });
-}
-
-/**
- * „Termin anlegen“: the meeting the AI found in a conversation, into a calendar – the button turns
- * into the event at once (`eventId` `''` until the server's comes).
- */
-export function useAddMailEvent(workspaceId: string, threadId: string) {
-  const queryClient = useQueryClient();
-  const key = mailKeys.thread(workspaceId, threadId);
-  const withEvent = (eventId: string) => (now: MailThread | undefined) =>
-    now?.context?.event
-      ? { ...now, context: { ...now.context, event: { ...now.context.event, eventId } } }
-      : now;
-  return useMutation({
-    mutationFn: (calendarId: string) =>
-      api.post<CalendarEvent>(`/mail/threads/${threadId}/event`, { calendarId }),
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const before = queryClient.getQueryData<MailThread>(key);
-      queryClient.setQueryData<MailThread>(key, withEvent(''));
-      return { before };
-    },
-    onSuccess: (event) => queryClient.setQueryData<MailThread>(key, withEvent(event.id)),
-    onError: (_error, _input, context) => {
-      if (context?.before) queryClient.setQueryData(key, context.before);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: calendarKeys.events(workspaceId) }),
-  });
-}
 
 export const useMailRules = (workspaceId: string) =>
   useQuery({
