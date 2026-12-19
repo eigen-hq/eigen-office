@@ -33,7 +33,7 @@ import { ActionContextMenu } from '@/components/action-menu';
 import { SlidersHorizontalIcon } from 'lucide-react';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
-/** A row's icon in the bar: Phosphor's (the user, 2026-12-19, a trial in the bar first) or Lucide's. */
+/** A row's icon in the bar: Tabler's (the user, 2026-12-19, a trial in the bar first) or Lucide's. */
 export type BarIcon = ComponentType<{ className?: string }>;
 
 interface SideBarPlace {

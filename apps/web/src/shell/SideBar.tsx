@@ -2,7 +2,7 @@ import { createContext, use, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { sidebarMenuButtonVariants } from '@/components/ui/sidebar';
-import { SidebarSimpleIcon } from '@phosphor-icons/react';
+import { IconLayoutSidebar } from '@tabler/icons-react';
 
 /*
  * What Cloud's side bar is made of, so it looks and folds alike everywhere: the rows and the
@@ -77,7 +77,7 @@ export function SideBarFoldButton({
       // icons at rest (`sideBarRow`), dark under the pointer.
       className="shrink-0 text-muted-foreground bar-over:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground"
     >
-      <SidebarSimpleIcon weight="fill" />
+      <IconLayoutSidebar />
     </Button>
   );
 }
