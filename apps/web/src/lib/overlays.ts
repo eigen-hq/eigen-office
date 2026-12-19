@@ -17,6 +17,14 @@ const SLOTS: Record<OverlayKind, readonly string[]> = {
   ],
 };
 
+/**
+ * A popover that holds the page while open: React Aria puts an underlay beside a modal one. A
+ * non-modal one (suggestions under a field, a format bar, the recorder) leaves the page its keys.
+ */
+const isModal = (element: Element) =>
+  !element.matches('[data-slot$="popover-content"]') ||
+  !!element.parentElement?.parentElement?.querySelector(':scope > [data-testid="underlay"]');
+
 /** The overlay's name: its dialog's label (⌘K's own panel: „Befehle“). */
 function nameOf(element: Element): string | undefined {
   const dialog = element.querySelector('[role=dialog], [role=alertdialog]') ?? element;
@@ -37,6 +45,7 @@ export function overlayOpen({
     .join(', ');
   for (const element of document.querySelectorAll(selector)) {
     if (except !== undefined && nameOf(element) === except) continue;
+    if (!isModal(element)) continue;
     return true;
   }
   return false;
