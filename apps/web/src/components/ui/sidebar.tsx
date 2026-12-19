@@ -1,107 +1,141 @@
-import type * as React from 'react';
+import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Button as ButtonPrimitive, type ButtonProps } from 'react-aria-components';
-import { bubblePress, renderNative, type NativeProps } from '@/lib/aria-native';
 import { cn } from '@/lib/utils';
+import {
+  Button as ButtonPrimitive,
+  Link as LinkPrimitive,
+  type ButtonProps,
+  type LinkProps,
+} from 'react-aria-components';
 
 /*
- * shadcn's sidebar (style aria-nova) – its menu only: the row's look, the action at its end, the
- * count, their classes as shadcn ships them. The rest of it (provider, sheet, rail, collapsing) the
- * app's own bar does (`shell/SideBar`). Its `sidebar-*` colours are shadcn's base ones here
- * (`accent`, `ring` – no own sidebar theme); the action and the count take their row's colour
- * (no `text-sidebar-foreground`), and the count stands in its row's line, not `absolute`.
+ * shadcn's sidebar (aria-nova), its menu parts as they ship. The provider, sheet, rail and
+ * collapsing are not here: the app's own bar (`shell/SideBar`) folds itself, so the menu button
+ * has no tooltip (it needs the provider). Ours: `title` – React Aria leaves it off its element.
  */
 
+type SidebarButtonProps = (LinkProps & { href: string }) | (ButtonProps & { href?: never });
+
+/** Ours: puts the native `title` back on the element React Aria renders. */
+function withTitle(title: string | undefined) {
+  if (title === undefined) return undefined;
+  return (props: object) =>
+    React.createElement('href' in props && props.href ? 'a' : 'button', { ...props, title });
+}
+
+function SidebarMenu({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="sidebar-menu"
+      data-sidebar="menu"
+      className={cn('flex w-full min-w-0 flex-col gap-0', className)}
+      {...props}
+    />
+  );
+}
+
+function SidebarMenuItem({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="sidebar-menu-item"
+      data-sidebar="menu-item"
+      className={cn('group/menu-item relative', className)}
+      {...props}
+    />
+  );
+}
+
 const sidebarMenuButtonVariants = cva(
-  'peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 active:bg-accent active:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-expanded:hover:bg-accent aria-expanded:hover:text-accent-foreground data-open:hover:bg-accent data-open:hover:text-accent-foreground data-active:bg-accent data-active:font-medium data-active:text-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate',
+  'peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-expanded:hover:bg-sidebar-accent aria-expanded:hover:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate',
   {
     variants: {
+      variant: {
+        default: 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+        outline:
+          'bg-background shadow-[0_0_0_1px_var(--sidebar-border)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)]',
+      },
       size: {
         default: 'h-8 text-sm',
         sm: 'h-7 text-xs',
-        lg: 'h-12 text-sm',
+        lg: 'h-12 text-sm group-data-[collapsible=icon]:p-0!',
       },
     },
     defaultVariants: {
+      variant: 'default',
       size: 'default',
     },
   },
 );
 
-/**
- * shadcn's sidebar menu button (as it ships, without its tooltip and provider): a row of the bar
- * that is a button, not a link of the tree (`components/ui/tree`) – the app's row, the date's.
- * `isActive` its picked look (`data-active`).
- */
 function SidebarMenuButton({
   isActive = false,
+  variant = 'default',
   size = 'default',
   className,
   title,
-  tabIndex,
-  onKeyDown,
-  onPointerDown,
-  onMouseDown,
-  onPressStart,
-  onPressUp,
-  onPressEnd,
   ...props
-}: Omit<ButtonProps, 'className' | 'onKeyDown'> &
-  NativeProps<HTMLButtonElement> &
-  React.RefAttributes<HTMLButtonElement> &
-  VariantProps<typeof sidebarMenuButtonVariants> & { isActive?: boolean; className?: string }) {
-  return (
+}: SidebarButtonProps & {
+  isActive?: boolean;
+  /** Ours: the native hint – React Aria leaves `title` off its element. */
+  title?: string;
+} & VariantProps<typeof sidebarMenuButtonVariants>) {
+  const render = withTitle(title);
+  return props.href !== undefined ? (
+    <LinkPrimitive
+      data-slot="sidebar-menu-button"
+      data-sidebar="menu-button"
+      data-size={size}
+      data-active={isActive}
+      className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
+      render={render}
+      {...props}
+    />
+  ) : (
     <ButtonPrimitive
       data-slot="sidebar-menu-button"
       data-sidebar="menu-button"
       data-size={size}
-      data-active={isActive || undefined}
-      className={cn(sidebarMenuButtonVariants({ size }), className)}
+      data-active={isActive}
+      className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
+      render={render}
       {...props}
-      {...bubblePress({ onPressStart, onPressUp, onPressEnd })}
-      render={renderNative({ title, tabIndex, onKeyDown, onPointerDown, onMouseDown }, 'button')}
     />
   );
 }
 
 function SidebarMenuAction({
   className,
+  showOnHover = false,
   title,
-  tabIndex,
-  onKeyDown,
-  onPointerDown,
-  onMouseDown,
-  onPressStart,
-  onPressUp,
-  onPressEnd,
   ...props
-}: Omit<ButtonProps, 'className' | 'onKeyDown'> &
-  NativeProps<HTMLButtonElement> &
-  React.RefAttributes<HTMLButtonElement> & { className?: string }) {
+}: ButtonProps & {
+  showOnHover?: boolean;
+  /** Ours: the native hint – React Aria leaves `title` off its element. */
+  title?: string;
+}) {
   return (
     <ButtonPrimitive
+      render={withTitle(title)}
       data-slot="sidebar-menu-action"
       data-sidebar="menu-action"
       className={cn(
-        'absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 ring-ring outline-hidden transition-transform peer-hover/menu-button:text-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0',
+        'absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0',
+        showOnHover &&
+          'group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0',
         className,
       )}
       {...props}
-      // As shadcn's Button here (`components/ui/button`): the native props React Aria leaves off,
-      // its press bubbling on as a native button's.
-      {...bubblePress({ onPressStart, onPressUp, onPressEnd })}
-      render={renderNative({ title, tabIndex, onKeyDown, onPointerDown, onMouseDown }, 'button')}
     />
   );
 }
 
-function SidebarMenuBadge({ className, ...props }: React.ComponentProps<'span'>) {
+function SidebarMenuBadge({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <span
+    <div
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        'pointer-events-none flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums select-none peer-hover/menu-button:text-accent-foreground peer-data-active/menu-button:text-accent-foreground',
+        'pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground',
         className,
       )}
       {...props}
@@ -109,4 +143,11 @@ function SidebarMenuBadge({ className, ...props }: React.ComponentProps<'span'>)
   );
 }
 
-export { SidebarMenuAction, SidebarMenuBadge, SidebarMenuButton, sidebarMenuButtonVariants };
+export {
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  sidebarMenuButtonVariants,
+};
