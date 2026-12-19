@@ -235,8 +235,8 @@ function NewAreaField() {
     freeAreaColor((ui.home?.areas ?? []).map((area) => area.color)),
   );
   const colorLabel = useId();
-  // Its colours in `<body>` (as the side bar's new area): inside the field's glass and the head's
-  // layer they turned the field's glass and took no click.
+  // Its colours in `<body>` (as the side bar's new area): inside the field and the head's
+  // layer they turned with the field and took no click.
   const { open, close, wrapperRef, triggerProps, triggerRef, popoverProps } = usePopover({
     hasPopup: 'dialog',
   });

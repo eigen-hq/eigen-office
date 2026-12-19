@@ -958,7 +958,7 @@ function FolderBack({
         .map((file, at) => (
           <Sheet key={file.id} file={file} className={SHEETS[at] ?? SHEETS[0]} />
         ))}
-      {/* The flap: frosted glass, hinged at the bottom, cut as a file's front. */}
+      {/* The flap, hinged at the bottom, cut as a file’s front. */}
       <span
         className={cn(
           'absolute inset-x-0 bottom-0 h-[70%] origin-bottom',
