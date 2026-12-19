@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { EventRepeat, EventScope } from '@slider/shared';
 import {
   Select,
@@ -13,7 +13,8 @@ import { Picker, PickItem, PickList } from '../todos/TodoList';
 import { at } from './days';
 import { Calendar } from '@/components/ui/calendar';
 import { dayValue } from '@/lib/date-values';
-import { RadioGroup, RadioGroupCard } from '@/components/ui/radio-group';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 
 /** What „Wiederholen“ offers – a series made elsewhere (every 3 weeks) is named as it is. */
@@ -177,6 +178,7 @@ export function ScopeDialog({
     { scope: 'all' as const, label: 'Alle Termine der Serie' },
   ];
   const [scope, setScope] = useState<EventScope>(options[0]!.scope);
+  const id = useId();
   return (
     <ConfirmDialog
       onClose={onClose}
@@ -193,9 +195,10 @@ export function ScopeDialog({
         onChange={(next) => setScope(next as EventScope)}
       >
         {options.map((option) => (
-          <RadioGroupCard key={option.scope} value={option.scope}>
-            {option.label}
-          </RadioGroupCard>
+          <div key={option.scope} className="flex items-center gap-3">
+            <RadioGroupItem value={option.scope} id={`${id}-${option.scope}`} />
+            <Label htmlFor={`${id}-${option.scope}`}>{option.label}</Label>
+          </div>
         ))}
       </RadioGroup>
     </ConfirmDialog>
