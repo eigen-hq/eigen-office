@@ -1,9 +1,12 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import {
+  Group,
+  Input as InputPrimitive,
   TagGroup as TagGroupPrimitive,
   TagList as TagListPrimitive,
   Tag as TagPrimitive,
+  type GroupProps,
   type TagGroupProps,
   type TagListProps,
   type TagProps,
@@ -66,4 +69,34 @@ function Tag({
   );
 }
 
-export { TagGroup, TagList, Tag };
+/*
+ * The field the chips stand in, with the input typed into after them, the row wrapping: shadcn's
+ * combobox chips (registry `combobox`, aria-nova) – without its ComboBox, whose value the chips
+ * here are not (`TagGroup`'s `onRemove`, the field's own keys).
+ */
+function ComboboxChips({ children, className, ...props }: GroupProps) {
+  return (
+    <Group
+      data-slot="combobox-chips"
+      className={cn(
+        'flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent bg-clip-padding px-2.5 py-1 text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-data-[slot=tag]:px-1 dark:bg-input/30 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40',
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </Group>
+  );
+}
+
+function ComboboxChipsInput({ className, ...props }: ComponentProps<typeof InputPrimitive>) {
+  return (
+    <InputPrimitive
+      data-slot="combobox-chip-input"
+      className={cn('min-w-16 flex-1 outline-none', className)}
+      {...props}
+    />
+  );
+}
+
+export { TagGroup, TagList, Tag, ComboboxChips, ComboboxChipsInput };

@@ -3,10 +3,15 @@ import type { MailPerson } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
-import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
+import {
+  ComboboxChips,
+  ComboboxChipsInput,
+  Tag,
+  TagGroup,
+  TagList,
+} from '@/components/ui/tag-group';
 import { addressesFitting, addressesIn, MAIL_ADDRESS } from '../../lib/mail-address';
 import { TextField } from '@/components/ui/text-field';
-import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { PopoverInline } from '@/components/ui/popover';
 
 /** Without twice the same address (as typed, case aside). */
@@ -137,9 +142,8 @@ export function AddressField({
   };
   const chips = value.map((address, index) => ({ id: `${index}:${address}`, address }));
   return (
-    // shadcn's input group, its chips and the field in a row that wraps (as shadcn's combobox
-    // chips) – hence the spacing inside.
-    <InputGroup className={cn('relative h-auto min-w-0 flex-1 flex-wrap gap-1 p-1', className)}>
+    // shadcn's combobox chips: the chips and the field in a row that wraps.
+    <ComboboxChips className={cn('relative min-w-0 flex-1', className)}>
       <TagGroup
         aria-label={`${label}: Adressen`}
         onRemove={(keys) => onChange(value.filter((_, at) => !keys.has(chips[at]!.id)))}
@@ -172,7 +176,7 @@ export function AddressField({
       >
         {/* In the row of chips: the group's control. */}
         <TextField id={id} aria-label={label} aria-describedby={describedBy} className="contents">
-          <InputGroupInput
+          <ComboboxChipsInput
             ref={inputRef}
             type="text"
             inputMode="email"
@@ -188,7 +192,6 @@ export function AddressField({
             onBlur={(event) => {
               if (event.currentTarget.ownerDocument.activeElement !== event.currentTarget) close();
             }}
-            className="w-auto min-w-24"
           />
         </TextField>
         {fitting.length > 0 && (
@@ -227,6 +230,6 @@ export function AddressField({
           </PopoverInline>
         )}
       </Autocomplete>
-    </InputGroup>
+    </ComboboxChips>
   );
 }
