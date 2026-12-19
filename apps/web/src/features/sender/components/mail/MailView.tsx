@@ -278,15 +278,14 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
 }
 
 /**
- * The row under the mailboxes: the folders, „Neue Mail“, on the right the search (⌘F; Esc in it
- * keeps the open mail) – and wide, at its end, the switch for the AI beside the open mail (where the mail is the page, it is in the mail's
+ * The row under the mailboxes: the folders, on the right the search (⌘F; Esc in it keeps the open
+ * mail) and „Neue Mail“ at the end – and wide, at its end, the switch for the AI beside the open mail (where the mail is the page, it is in the mail's
  * head).
  */
 export function MailToolbar({ view }: { view: MailViewState }) {
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
       <MailFolderPicker view={view} />
-      <NewMailButton className="shrink-0" />
       <ViewSearch
         label="Mails durchsuchen"
         value={view.query}
@@ -294,6 +293,7 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         // On a phone on a line of its own, under the folders – as a chat's search.
         className="ml-auto max-sm:order-last max-sm:ml-0"
       />
+      <NewMailButton className="shrink-0" />
     </div>
   );
 }
