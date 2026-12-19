@@ -102,6 +102,8 @@ export function ViewSearch({
           title={`${label} (${searchKeyLabel('page')})`}
           onFocus={unfold}
           onPress={unfold}
+          // Grey while folded, black when open (the user: the other way round looked wrong).
+          className="text-muted-foreground"
         >
           <SearchIcon />
         </Button>
@@ -160,7 +162,7 @@ export function ViewSearch({
                 </Button>
               )}
             </span>
-            <SearchIcon />
+            <SearchIcon className="text-foreground" />
           </InputGroupAddon>
         </InputGroup>
       )}
