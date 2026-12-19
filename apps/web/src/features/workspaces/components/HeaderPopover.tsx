@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { cn } from '@/lib/utils';
-import { Button, type ButtonProps } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 
 /**
@@ -32,7 +32,7 @@ export function HeaderPopover({
   trigger: (open: boolean) => ReactNode;
   triggerClassName?: string;
   /** The trigger as shadcn's ghost button of this size, `triggerClassName` for its place only. */
-  triggerSize?: ButtonProps['size'];
+  triggerSize?: React.ComponentProps<typeof Button>['size'];
   /** The trigger as a row of a side bar: shadcn's sidebar menu button, as every row there. */
   sideBarRow?: boolean;
   align?: 'left' | 'right';

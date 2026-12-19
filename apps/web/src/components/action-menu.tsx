@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode, type RefObject } from 'react';
 import type { Placement } from 'react-aria-components';
 import { Icon, type IconName } from '@/components/icon';
-import { Button, type ButtonProps } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
   ContextMenuGroup,
@@ -48,7 +48,7 @@ interface MenuProps {
   /** Size of the icon trigger: `icon` 32px (default), `icon-sm` 28px, … */
   triggerSize?: 'icon-xs' | 'icon-sm' | 'icon' | 'icon-lg';
   /** Look of the trigger: **ghost**, or `outline` over images (a card thumbnail). */
-  triggerVariant?: ButtonProps['variant'];
+  triggerVariant?: React.ComponentProps<typeof Button>['variant'];
   triggerClassName?: string;
   /**
    * A text button instead of the "…" icon, e.g. "Konto verbinden" with a chevron. `label` then

@@ -92,13 +92,11 @@ export function PageStrip({
             <CarouselPrevious
               aria-label="Vorige Seite"
               title="Vorige Seite"
-              tabIndex={-1}
               className={cn(STEP, 'left-2')}
             />
             <CarouselNext
               aria-label="Nächste Seite"
               title="Nächste Seite"
-              tabIndex={-1}
               className={cn(STEP, 'right-2')}
             />
           </>

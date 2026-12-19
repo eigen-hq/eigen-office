@@ -1,6 +1,6 @@
 import type * as React from 'react';
+import { createElement } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { bubblePress, renderNative, type NativeProps } from '@/lib/aria-native';
 import { cn } from '@/lib/utils';
 import {
   Button as ButtonPrimitive,
@@ -31,12 +31,12 @@ const buttonVariants = cva(
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         lg: 'h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
-        // Under 40px a finger on a touch screen hits 4px around it too (unseen) – no further, or
-        // it would take a tap meant for the button beside it.
-        icon: `size-8`,
-        'icon-xs': `size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3`,
-        'icon-sm': `size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg`,
-        'icon-lg': `size-9`,
+        icon: 'size-8',
+        'icon-xs':
+          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
+        'icon-sm':
+          'size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',
+        'icon-lg': 'size-9',
       },
     },
     defaultVariants: {
@@ -46,104 +46,94 @@ const buttonVariants = cva(
   },
 );
 
-type ButtonProps = Omit<
-  ButtonPrimitiveProps,
-  'className' | 'onKeyDown' | 'onPointerDown' | 'onMouseDown'
-> &
-  NativeProps<HTMLButtonElement> &
-  React.RefAttributes<HTMLButtonElement> &
-  VariantProps<typeof buttonVariants> & {
-    className?: string;
+/**
+ * Ours: a drag handle's pointer down (`setPointerCapture`) keeps the pointer – React Aria's press
+ * lets go of it right after.
+ */
+function keepCapture(
+  ours: React.PointerEventHandler<HTMLButtonElement>,
+  theirs: React.PointerEventHandler<HTMLButtonElement> | undefined,
+): React.PointerEventHandler<HTMLButtonElement> {
+  return (event) => {
+    ours(event);
+    const element = event.currentTarget;
+    const kept = element.hasPointerCapture(event.pointerId);
+    theirs?.(event);
+    if (kept && !element.hasPointerCapture(event.pointerId))
+      element.setPointerCapture(event.pointerId);
   };
+}
 
 function Button({
   className,
   variant = 'default',
   size = 'default',
   title,
-  tabIndex,
-  'aria-busy': ariaBusy,
-  'aria-keyshortcuts': ariaKeyShortcuts,
-  onKeyDown,
   onPointerDown,
-  onMouseDown,
-  onPressStart,
-  onPressUp,
-  onPressEnd,
   ...props
-}: ButtonProps) {
+}: Omit<ButtonPrimitiveProps, 'className'> &
+  React.RefAttributes<HTMLButtonElement> &
+  VariantProps<typeof buttonVariants> & {
+    className?: string;
+    /** Ours: the native hint – React Aria leaves `title` off its element. */
+    title?: string;
+  }) {
   return (
     <ButtonPrimitive
       data-slot="button"
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      render={
+        title === undefined && !onPointerDown
+          ? undefined
+          : (theirs) => (
+              <button
+                {...theirs}
+                title={title}
+                onPointerDown={
+                  onPointerDown
+                    ? keepCapture(onPointerDown, theirs.onPointerDown)
+                    : theirs.onPointerDown
+                }
+              />
+            )
+      }
       {...props}
-      {...bubblePress({ onPressStart, onPressUp, onPressEnd })}
-      render={renderNative(
-        {
-          title,
-          tabIndex,
-          'aria-busy': ariaBusy,
-          'aria-keyshortcuts': ariaKeyShortcuts,
-          onKeyDown,
-          onPointerDown,
-          onMouseDown,
-        },
-        'button',
-      )}
     />
   );
 }
-
-type LinkButtonProps = Omit<
-  LinkPrimitiveProps,
-  'className' | 'onKeyDown' | 'onPointerDown' | 'onMouseDown'
-> &
-  NativeProps<HTMLAnchorElement> &
-  React.RefAttributes<HTMLAnchorElement> &
-  VariantProps<typeof buttonVariants> & {
-    className?: string;
-  };
 
 function LinkButton({
   className,
   variant = 'default',
   size = 'default',
   title,
-  tabIndex,
-  'aria-busy': ariaBusy,
-  'aria-keyshortcuts': ariaKeyShortcuts,
-  onKeyDown,
-  onPointerDown,
-  onMouseDown,
-  onPressStart,
-  onPressUp,
-  onPressEnd,
   ...props
-}: LinkButtonProps) {
+}: Omit<LinkPrimitiveProps, 'className'> &
+  VariantProps<typeof buttonVariants> & {
+    className?: string;
+    /** Ours: the native hint – React Aria leaves `title` off its element. */
+    title?: string;
+  }) {
   return (
     <LinkPrimitive
       data-slot="button"
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      render={
+        title === undefined
+          ? undefined
+          : (theirs) =>
+              createElement('href' in theirs && theirs.href ? 'a' : 'span', {
+                ...theirs,
+                title,
+              })
+      }
       {...props}
-      {...bubblePress({ onPressStart, onPressUp, onPressEnd })}
-      render={renderNative(
-        {
-          title,
-          tabIndex,
-          'aria-busy': ariaBusy,
-          'aria-keyshortcuts': ariaKeyShortcuts,
-          onKeyDown,
-          onPointerDown,
-          onMouseDown,
-        },
-        'span',
-      )}
     />
   );
 }
 
-export { Button, LinkButton, buttonVariants, type ButtonProps, type LinkButtonProps };
+export { Button, LinkButton, buttonVariants };
