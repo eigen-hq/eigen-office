@@ -107,7 +107,7 @@ export function CallTile({
           <UserAvatar author={author} size={big ? 64 : 32} nativeTitle={false} />
         </div>
       )}
-      <Badge variant="secondary" className="absolute bottom-1 left-1 max-w-[calc(100%-8px)]">
+      <Badge variant="secondary" className="absolute inset-x-1 bottom-1">
         {!mic && <Icon name="micOff" size={12} label="Stumm" className="text-danger" />}
         <span className="truncate">{label}</span>
       </Badge>
@@ -174,7 +174,7 @@ export function AgentTile({
         title={
           agent.invitedBy ? `${agent.title} – dazugeholt von ${agent.invitedBy.name}` : undefined
         }
-        className="absolute bottom-1 left-1 max-w-[calc(100%-8px)]"
+        className="absolute inset-x-1 bottom-1"
       >
         <span className="truncate">{state}</span>
       </Badge>
