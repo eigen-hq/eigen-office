@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
-import { SearchIcon, TypeIcon } from 'lucide-react';
+import { IconSearch, IconTypography } from '@tabler/icons-react';
 
 interface ViewSearchProps {
   /** "Dateien durchsuchen" – the field's name, and its placeholder (with "…"). */
@@ -94,7 +94,8 @@ export function ViewSearch({
           ? inPath
             ? 'block w-full'
             : 'block w-full max-w-full sm:w-[var(--view-search-width,22rem)]'
-          : 'shrink-0',
+          : // flex: a block's line box set the button on the text's baseline, a little low.
+            'flex shrink-0',
         className,
       )}
     >
@@ -111,7 +112,7 @@ export function ViewSearch({
           // Grey while folded, black when open (the user: the other way round looked wrong).
           className="text-muted-foreground"
         >
-          <SearchIcon />
+          <IconSearch />
         </Button>
       ) : (
         // Right-aligned, its icon at the right end, no frame: where the search's button stood
@@ -164,11 +165,11 @@ export function ViewSearch({
                   variant={content ? 'secondary' : 'ghost'}
                   title={contentLabel}
                 >
-                  <TypeIcon />
+                  <IconTypography />
                 </Button>
               )}
             </span>
-            <SearchIcon className="text-foreground" />
+            <IconSearch className="text-foreground" />
           </InputGroupAddon>
         </InputGroup>
       )}
