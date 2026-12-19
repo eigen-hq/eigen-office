@@ -61,8 +61,7 @@ export function ColorPicker({ color, onNotify }: { color: AccentColor; onNotify:
         onChange={pick}
         labelledBy={labelId}
         disabled={updateMe.isPending}
-        size={32}
-        className="flex-wrap gap-3"
+        className="flex-wrap"
       />
     </Field>
   );

@@ -49,7 +49,8 @@ import { useStoredChoice } from './hooks/useStoredChoice';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
-import { LoadingState } from '@/components/loading-state';
+import { Spinner } from '@/components/ui/spinner';
+import { Empty } from '@/components/ui/empty';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -322,7 +323,9 @@ export function Component() {
               }`}
             >
               {!calendars.data ? (
-                <LoadingState padding="lg" />
+                <Empty aria-busy>
+                  <Spinner />
+                </Empty>
               ) : (
                 <CalendarStrip
                   ref={stripRef}

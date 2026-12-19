@@ -4,7 +4,7 @@ import { CenteredMessage } from '@/shell/CenteredMessage';
 import { useMe } from '@/lib/api';
 import { accountGate } from './lib/gate';
 import { Button } from '@/components/ui/button';
-import { LoadingState } from '@/components/loading-state';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * Layout route of the member area: renders its pages only for signed-in accounts.
@@ -28,6 +28,11 @@ export function Component() {
       </CenteredMessage>
     );
   }
-  if (state === 'loading') return <LoadingState fullPage />;
+  if (state === 'loading')
+    return (
+      <main className="flex min-h-full items-center justify-center" aria-busy>
+        <Spinner />
+      </main>
+    );
   return <Outlet />;
 }

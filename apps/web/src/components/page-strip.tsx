@@ -74,9 +74,9 @@ export function PageStrip({
         aria-label={`Seite ${current + 1} von ${count}`}
         className="group overflow-hidden"
       >
-        <CarouselContent className="ml-0">
+        <CarouselContent>
           {Array.from({ length: count }, (_, index) => (
-            <CarouselItem key={index} aria-roledescription="Seite" className="pl-0">
+            <CarouselItem key={index} aria-roledescription="Seite">
               <Page
                 src={pageSrc(index)}
                 under={index === 0 ? small : null}

@@ -8,25 +8,22 @@ const PADDING = {
 } as const;
 
 interface LoadingStateProps {
-  /**
-   * Fills the page on the dot grid (`<main>`), e.g. while the account or a page loads. Without
-   * it the spinner is centred in a block with vertical `padding`.
-   */
+  /** Fills the page (`<main>`), e.g. while the account or a page loads. */
   fullPage?: boolean;
   /** Full-page height: `full` (`min-h-full`, inside the app shell) or `screen` (`h-dvh`). */
   height?: 'full' | 'screen';
-  /** Vertical padding of the inline block: `sm` 16, `md` 24, `lg` 64px. */
+  /** Vertical room of the inline block. */
   padding?: keyof typeof PADDING;
-  /** Spinner size; 28 on a full page, else 20. */
-  size?: number;
 }
 
-/** A centred spinner (shadcn's, `components/ui/spinner.tsx`) while something loads (inline block or the whole page). */
+/**
+ * shadcn's spinner as it ships, centred while something loads. Only workspaces' settings still use
+ * it; elsewhere `<Empty><Spinner /></Empty>` stands in the page directly.
+ */
 export function LoadingState({
   fullPage = false,
   height = 'full',
   padding = 'md',
-  size,
 }: LoadingStateProps) {
   if (fullPage) {
     return (
@@ -37,13 +34,13 @@ export function LoadingState({
         )}
         aria-busy
       >
-        <Spinner style={{ width: size ?? 28, height: size ?? 28 }} />
+        <Spinner />
       </main>
     );
   }
   return (
     <div className={cn('flex justify-center', PADDING[padding])} aria-busy>
-      <Spinner style={{ width: size ?? 20, height: size ?? 20 }} />
+      <Spinner />
     </div>
   );
 }

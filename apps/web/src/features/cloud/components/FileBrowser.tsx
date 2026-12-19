@@ -704,7 +704,7 @@ function Where({ node }: { node: CloudNode }) {
       {location.areaName && location.areaColor ? (
         <AreaMark area={{ name: location.areaName, color: location.areaColor, root }} size="md" />
       ) : (
-        own && <UserAvatar author={node.owner} size={24} nativeTitle={false} />
+        own && <UserAvatar author={node.owner} size="sm" nativeTitle={false} />
       )}
       <span className="truncate">
         {top ? [top, ...folders].join(' › ') : `Von ${node.owner.name}`}
@@ -717,7 +717,7 @@ function Person({ node }: { node: CloudNode }) {
   const author = node.deleted ? node.deleted.by : node.updatedBy;
   return (
     <span className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
-      <UserAvatar author={author} size={24} nativeTitle={false} />
+      <UserAvatar author={author} size="sm" nativeTitle={false} />
       <span className="truncate">{author.name}</span>
     </span>
   );

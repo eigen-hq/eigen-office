@@ -298,7 +298,7 @@ export function CallDock({ call }: { call: CallState }) {
           <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
             <div className="flex -space-x-2">
               {rung.map((person) => (
-                <UserAvatar key={person.id} author={person} size={expanded ? 64 : 32} />
+                <UserAvatar key={person.id} author={person} size={expanded ? 'lg' : 'default'} />
               ))}
             </div>
             <p className="text-xs text-muted-foreground">Klingelt …</p>
@@ -444,7 +444,7 @@ function AddToCall({ call, me }: { call: CallState; me: string | null }) {
         icon: (
           <UserAvatar
             author={{ name: member.name, color: member.color, type: 'owner' }}
-            size={20}
+            size="sm"
           />
         ),
         onSelect: () => void client.invite(member.userId),

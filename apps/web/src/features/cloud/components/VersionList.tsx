@@ -120,7 +120,7 @@ export function VersionList({
                     <Icon name="star" size={14} />
                   </span>
                 ) : (
-                  <UserAvatar author={version.createdBy} size={28} nativeTitle={false} />
+                  <UserAvatar author={version.createdBy} size="default" nativeTitle={false} />
                 )}
                 <InlineButton
                   title="Diese Fassung herunterladen"

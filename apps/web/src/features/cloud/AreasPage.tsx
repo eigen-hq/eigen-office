@@ -155,7 +155,7 @@ function AreaCard({
           <ul className="flex flex-col gap-0.5 border-t border-border pt-3">
             {shown.map((member) => (
               <li key={member.id} className="flex h-10 items-center gap-3">
-                <UserAvatar author={member} size={28} nativeTitle={false} />
+                <UserAvatar author={member} size="default" nativeTitle={false} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-medium text-foreground">
                     {member.id === ui.userId ? 'Du' : member.name}

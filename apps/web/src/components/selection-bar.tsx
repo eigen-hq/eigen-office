@@ -117,13 +117,7 @@ export function SelectionBar({
   const rest = actions.slice(shown);
 
   return (
-    <Toolbar
-      ref={rootRef}
-      data-selection-bar
-      aria-label={label}
-      className={cn('min-h-8', className)}
-      {...props}
-    >
+    <Toolbar ref={rootRef} data-selection-bar aria-label={label} className={className} {...props}>
       <Button
         ref={closeRef}
         aria-label="Auswahl aufheben (Esc)"

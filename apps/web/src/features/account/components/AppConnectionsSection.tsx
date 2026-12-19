@@ -19,8 +19,8 @@ import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
-import { IconTile } from '@/components/icon-tile';
-import { LoadingState } from '@/components/loading-state';
+import { Spinner } from '@/components/ui/spinner';
+import { Empty } from '@/components/ui/empty';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertAction } from '@/components/ui/alert';
 import {
@@ -116,7 +116,9 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-(--card-spacing)">
         {connections.isPending ? (
-          <LoadingState padding="sm" />
+          <Empty aria-busy>
+            <Spinner />
+          </Empty>
         ) : connections.isError ? (
           <FieldError>{connections.error.message}</FieldError>
         ) : (
@@ -222,10 +224,8 @@ function ConnectionRow({
 }) {
   return (
     <Item role="listitem" size="sm" className="flex-nowrap">
-      <ItemMedia>
-        <IconTile>
-          <Icon name={connection.kind === 'token' ? 'key' : 'autoAwesome'} size={20} />
-        </IconTile>
+      <ItemMedia variant="icon">
+        <Icon name={connection.kind === 'token' ? 'key' : 'autoAwesome'} />
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="max-w-full min-w-0">

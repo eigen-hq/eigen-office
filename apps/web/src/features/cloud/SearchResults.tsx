@@ -218,7 +218,7 @@ export function SearchResults() {
   };
   const markOf = (chat: SenderChannel | SenderAgent) => {
     if ('title' in chat) return <AgentAvatar id={chat.id} size={32} />;
-    if (chat.person) return <UserAvatar author={chat.person} size={32} />;
+    if (chat.person) return <UserAvatar author={chat.person} size="default" />;
     if (chat.kind === 'group') return <Icon name="groups" size={20} />;
     if (chat.kind === 'channel') return <Icon name="chatBubble" size={20} />;
     const area = areaOf(chat.areaId);
@@ -423,7 +423,7 @@ export function SearchResults() {
                       size="lg"
                       className={cn(rowClass, starting === chat.id && 'bg-muted')}
                     >
-                      <UserAvatar author={chat} size={32} />
+                      <UserAvatar author={chat} size="default" />
                       <Lines title={chat.name} note="Noch kein Chat – ein Klick beginnt ihn" />
                     </Button>
                   ) : (

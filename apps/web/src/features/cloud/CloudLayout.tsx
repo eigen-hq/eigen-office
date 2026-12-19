@@ -106,7 +106,7 @@ export function Component() {
               open && (
                 // The panel of the file's details (`SidePanel`), at the left.
                 <SidePanel ref={panelRef} side="left" aria-labelledby={titleId}>
-                  <SidePanelHeader gap="sm">
+                  <SidePanelHeader>
                     <div className="flex items-center gap-2">
                       <h2
                         id={titleId}

@@ -5,7 +5,6 @@ import { useLinkedMailAccounts } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { Icon } from '@/components/icon';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
-import { IconTile } from '@/components/icon-tile';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import {
@@ -103,10 +102,8 @@ export function LinkedAccountsSection() {
             <Fragment key={row.key}>
               {index > 0 && <ItemSeparator />}
               <Item role="listitem" size="sm" className="flex-nowrap">
-                <ItemMedia>
-                  <IconTile tone="inherit">
-                    <Icon name="mail" size={20} className="text-muted-foreground" />
-                  </IconTile>
+                <ItemMedia variant="icon">
+                  <Icon name="mail" />
                 </ItemMedia>
                 <ItemContent className="min-w-0">
                   <ItemTitle className="max-w-full min-w-0">

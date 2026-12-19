@@ -61,7 +61,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
             {area ? (
               <AreaMark area={area} size="md" />
             ) : (
-              own && <UserAvatar author={node.owner} size={24} nativeTitle={false} />
+              own && <UserAvatar author={node.owner} size="sm" nativeTitle={false} />
             )}
             <span className="truncate">{[top, ...path.map((each) => each.name)].join(' › ')}</span>
           </span>
@@ -99,7 +99,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
           (share) =>
             share.user && (
               <p key={share.id} className="flex items-center gap-2.5 text-sm text-muted-foreground">
-                <UserAvatar author={share.user} size={18} nativeTitle={false} />
+                <UserAvatar author={share.user} size="sm" nativeTitle={false} />
                 <span className="min-w-0 flex-1 truncate">{share.user.name}</span>
                 <span className="text-muted-foreground">
                   {share.role === 'edit' ? 'Kann bearbeiten' : 'Kann ansehen'}

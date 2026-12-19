@@ -58,7 +58,7 @@ function Here({ agent }: { agent: CloudAgentDetail }) {
           <TooltipTrigger decorative>
             <UserAvatar
               author={person}
-              size={28}
+              size="default"
               nativeTitle={false}
               className="ring-2 ring-background"
             />

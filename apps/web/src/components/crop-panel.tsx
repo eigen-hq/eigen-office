@@ -168,9 +168,8 @@ export function CropPanel({
     // Escape and a press beside it close it, nothing kept; Tab goes round in it (React Aria).
     <PopoverScope popover={{ isOpen: true, onClose: close, returnFocus: false }}>
       <SidePanel ref={panelRef} aria-labelledby={titleId} data-crop-panel>
-        <SidePanelHeader gap="sm">
+        <SidePanelHeader>
           <div className="flex items-center gap-2">
-            <Icon name="crop" size={20} className="shrink-0 text-muted-foreground" />
             <h2
               id={titleId}
               className="min-w-0 flex-1 truncate text-base font-semibold text-foreground"
@@ -187,11 +186,11 @@ export function CropPanel({
               <Icon name="close" />
             </Button>
           </div>
-          <p className="text-xs leading-4 text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Bild ziehen, mit dem Mausrad oder dem Regler zoomen.
           </p>
         </SidePanelHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 pt-4 pb-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-4">
           <div
             ref={stageRef}
             role="img"
@@ -250,7 +249,7 @@ export function CropPanel({
             </div>
           </section>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onPress={close} size="lg">
+            <Button variant="ghost" onPress={close}>
               Abbrechen
             </Button>
             <Button
@@ -258,7 +257,6 @@ export function CropPanel({
                 returnFocusTo.current?.focus();
                 onApply(crop);
               }}
-              size="lg"
             >
               <Icon name="check" data-icon="inline-start" />
               Übernehmen

@@ -293,7 +293,6 @@ export function PaletteBody({
       // ↵ runs the first entry until ↑ ↓ pick one – the first of what is there then, also hits
       // that came after the last letter.
       disableAutoFocusFirst
-      className="max-h-[min(560px,70vh)]"
     >
       <div onKeyDownCapture={onKeyDownCapture}>
         <CommandInput
@@ -308,7 +307,6 @@ export function PaletteBody({
           const entry = entries.find((each) => idOf(each) === key);
           if (entry) run(entry);
         }}
-        className="max-h-none min-h-0 flex-1"
       >
         {groups.map((group, at) => (
           <CommandGroup key={`${group.name}:${at}`} heading={group.name}>

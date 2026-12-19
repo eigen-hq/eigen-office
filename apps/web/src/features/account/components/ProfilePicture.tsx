@@ -142,7 +142,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-4">
-        <UserAvatar author={author} size={64} picture={url} />
+        <UserAvatar author={author} size="lg" picture={url} />
         <div className="flex flex-wrap gap-2">
           <FileTrigger
             accept={['image/*']}

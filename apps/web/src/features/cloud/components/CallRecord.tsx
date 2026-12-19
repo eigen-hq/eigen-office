@@ -43,7 +43,7 @@ export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
         {call.summary && <ItemDescription>{call.summary}</ItemDescription>}
       </ItemContent>
       <ItemActions>
-        <AvatarStack authors={call.people} size={24} max={3} />
+        <AvatarStack authors={call.people} size="sm" max={3} />
         <Icon name="chevronRight" size={16} />
       </ItemActions>
     </Item>
@@ -72,7 +72,7 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
             <span className="w-7 shrink-0">
               {!same &&
                 (person ? (
-                  <UserAvatar author={person} size={28} nativeTitle={false} />
+                  <UserAvatar author={person} size="default" nativeTitle={false} />
                 ) : (
                   <AgentAvatar id={agentId ?? line.name} size={28} />
                 ))}
@@ -258,7 +258,7 @@ function Notes({
 export function CallMeta({ record }: { record: CallRecord }) {
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-      <AvatarStack authors={record.people} size={20} max={4} />
+      <AvatarStack authors={record.people} size="sm" max={4} />
       <span className="truncate">
         <time dateTime={record.startedAt} title={formatDateTime(record.startedAt)}>
           {callWhen(record.startedAt)}

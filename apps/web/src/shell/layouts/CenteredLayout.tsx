@@ -2,8 +2,8 @@ import { useId, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { appStart, appTitle, useCurrentApp, type AppId } from '@/lib/apps';
 import { LogoHeader } from './LogoHeader';
-import { IconTile } from '@/components/icon-tile';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { EmptyMedia } from '@/components/ui/empty';
 
 interface CenteredLayoutProps {
   /** Document title (`<title>`), e.g. "Anmelden | Slider" – „Slider“ becomes the app's name. */
@@ -64,7 +64,7 @@ export function CenteredLayout({
 }
 
 interface CenteredCardProps {
-  /** Shown in a 56px tile above the title. */
+  /** Shown in shadcn's media tile above the title. */
   icon: ReactNode;
   /** Small line above the title, e.g. "Einladung von …". */
   eyebrow?: ReactNode;
@@ -72,7 +72,7 @@ interface CenteredCardProps {
   message: ReactNode;
   /** 1 when the card is the page (login, join), 2 inside a page (no access). */
   headingLevel?: 1 | 2;
-  /** `compact`: 20px gaps and fixed 32px sides (the no-access card inside "Neue Review"). */
+  /** `compact`: shadcn's small card. */
   density?: 'default' | 'compact';
   /** Stable id for the heading (defaults to a generated one). */
   titleId?: string;
@@ -101,10 +101,8 @@ export function CenteredCard({
       size={density === 'compact' ? 'sm' : 'default'}
       className="items-center text-center"
     >
-      <CardHeader className="w-full justify-items-center gap-2">
-        <IconTile size={56} tone="fg">
-          {icon}
-        </IconTile>
+      <CardHeader className="w-full justify-items-center">
+        <EmptyMedia variant="icon">{icon}</EmptyMedia>
         {eyebrow && <p className="text-xs text-muted-foreground">{eyebrow}</p>}
         <CardTitle id={headingId} role="heading" aria-level={headingLevel}>
           {title}

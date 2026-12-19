@@ -8,7 +8,6 @@ import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
-import { IconTile } from '@/components/icon-tile';
 import {
   ItemGroup,
   Item,
@@ -56,10 +55,8 @@ export function CloudLoginSection() {
       ) : (
         <ItemGroup>
           <Item role="listitem" size="sm" className="flex-nowrap">
-            <ItemMedia>
-              <IconTile tone="inherit">
-                <Icon name="person" size={20} className="text-muted-foreground" />
-              </IconTile>
+            <ItemMedia variant="icon">
+              <Icon name="person" />
             </ItemMedia>
             <ItemContent className="min-w-0">
               <ItemTitle className="max-w-full min-w-0">

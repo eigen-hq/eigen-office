@@ -110,7 +110,11 @@ export function ActivityFeed({
               </h3>
             )}
             <div className={cn('flex items-start gap-3', compact ? 'py-2' : 'py-2.5')}>
-              <UserAvatar author={event.actor} size={compact ? 24 : 28} nativeTitle={false} />
+              <UserAvatar
+                author={event.actor}
+                size={compact ? 'sm' : 'default'}
+                nativeTitle={false}
+              />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p className="text-sm leading-4.5 text-muted-foreground">
                   <span className="font-medium text-foreground">

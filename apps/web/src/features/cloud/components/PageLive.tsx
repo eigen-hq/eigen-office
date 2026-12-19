@@ -160,7 +160,7 @@ function People({ place }: { place: PagePlace }) {
     <ul className="page-live-people">
       {area.members.map((member) => (
         <li key={member.id} className="page-live-person">
-          <UserAvatar author={member} size={32} />
+          <UserAvatar author={member} size="default" />
           <span className="min-w-0">
             <span className="page-live-label block">{member.name}</span>
             {member.title && <span className="page-live-meta block">{member.title}</span>}

@@ -14,7 +14,8 @@ import { AreaViews } from './AreaViews';
 import { CloudPage, type Crumb } from './CloudPage';
 import { PageRow } from './PageRow';
 import { PageScreen } from './PageScreen';
-import { LoadingState } from '@/components/loading-state';
+import { Spinner } from '@/components/ui/spinner';
+import { Empty } from '@/components/ui/empty';
 
 /*
  * A place's Startseite – an area's, the workspace's (its own area's), one's own: the page
@@ -136,7 +137,9 @@ function PlaceHome({
             <div className="page-body" />
           </div>
         ) : (
-          <LoadingState />
+          <Empty aria-busy>
+            <Spinner />
+          </Empty>
         )
       }
     </CloudPage>

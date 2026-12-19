@@ -962,7 +962,7 @@ export function TodoTimeline({
                               )}
                             >
                               {todo.assignee && (
-                                <UserAvatar author={todo.assignee} size={16} nativeTitle={false} />
+                                <UserAvatar author={todo.assignee} size="sm" nativeTitle={false} />
                               )}
                               <span className="truncate">{todo.title}</span>
                               {todo.canEdit && (

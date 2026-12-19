@@ -14,7 +14,9 @@ import {
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
-export type AvatarSize = 16 | 18 | 20 | 24 | 28 | 32 | 36 | 64;
+/** shadcn's three avatar sizes; the px numbers are the old ones still passed in Sender and
+ *  workspaces, each shown as the nearest of shadcn's. */
+export type AvatarSize = 'sm' | 'default' | 'lg' | 16 | 18 | 20 | 24 | 28 | 32 | 36 | 64;
 
 interface AvatarProps {
   /** With its `id`, a person's own picture shows (Konto › Profil) where they chose one. */
@@ -31,8 +33,8 @@ interface AvatarProps {
   className?: string;
 }
 
-/** shadcn's three avatar sizes, picked by ours (the px size itself stays ours). */
-const shadcnSize = (size: AvatarSize) => (size <= 24 ? 'sm' : size >= 40 ? 'lg' : 'default');
+const shadcnSize = (size: AvatarSize) =>
+  typeof size === 'string' ? size : size <= 24 ? 'sm' : size >= 40 ? 'lg' : 'default';
 
 /** First letters of the first two words – what shows if a picture does not load. */
 const initials = (name: string) =>
@@ -52,7 +54,7 @@ const initials = (name: string) =>
  */
 export function UserAvatar({
   author,
-  size = 24,
+  size = 'sm',
   nativeTitle = true,
   picture,
   children,
@@ -66,16 +68,15 @@ export function UserAvatar({
       data-mark=""
       size={shadcnSize(size)}
       className={cn('inline-flex', className)}
-      style={{ width: size, height: size }}
       title={nativeTitle ? author.name : undefined}
     >
       {author.type === 'ai' ? (
         <AvatarFallback>
-          <Icon name={AI_ICON} size={Math.round(size * 0.6)} />
+          <Icon name={AI_ICON} className="size-3/5" />
         </AvatarFallback>
       ) : author.type === 'deleted' ? (
         <AvatarFallback>
-          <Icon name="person" size={Math.round(size * 0.66)} />
+          <Icon name="person" className="size-3/5" />
         </AvatarFallback>
       ) : (
         <>
@@ -84,13 +85,9 @@ export function UserAvatar({
             key={src}
             src={src}
             alt=""
-            className={cn(ring && 'border-solid')}
+            className={cn(ring && 'border-2 border-solid')}
             // The ring is the picture's own border, so ring and picture share one shape.
-            style={
-              ring
-                ? { borderWidth: size >= 32 ? 2 : 1.5, borderColor: ringColor(author.color) }
-                : undefined
-            }
+            style={ring ? { borderColor: ringColor(author.color) } : undefined}
             draggable={false}
           />
           {/* Beside the name it stands for: not read out again. */}
@@ -118,7 +115,7 @@ interface AvatarStackProps {
 export function AvatarStack({
   authors,
   max = 4,
-  size = 24,
+  size = 'sm',
   interactive = false,
   className,
 }: AvatarStackProps) {
@@ -146,7 +143,7 @@ export function AvatarStack({
       ))}
       {hidden.length > 0 && (
         <StackItem label={hidden.map((a) => a.name).join(', ')} interactive={interactive}>
-          <AvatarOverflow count={hidden.length} size={size} />
+          <AvatarOverflow count={hidden.length} />
         </StackItem>
       )}
     </AvatarGroup>
@@ -156,7 +153,6 @@ export function AvatarStack({
 interface AvatarOverflowProps {
   /** How many people are not shown. */
   count: number;
-  size?: AvatarSize;
   /** Native tooltip, e.g. the hidden names. */
   title?: string;
   /** Layout only (overlap margin); the look comes from the props. */
@@ -164,13 +160,9 @@ interface AvatarOverflowProps {
 }
 
 /** The "+n" chip at the end of an avatar row: shadcn's avatar group count. */
-function AvatarOverflow({ count, size = 24, title, className }: AvatarOverflowProps) {
+function AvatarOverflow({ count, title, className }: AvatarOverflowProps) {
   return (
-    <AvatarGroupCount
-      className={cn(size <= 20 ? 'text-xs' : size <= 28 && 'text-xs', className)}
-      style={{ width: size, height: size }}
-      title={title}
-    >
+    <AvatarGroupCount className={className} title={title}>
       +{count}
     </AvatarGroupCount>
   );

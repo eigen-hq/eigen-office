@@ -54,23 +54,13 @@ export function SidePanel({
   );
 }
 
-/** The panel's header: title row and meta lines above a hairline. */
+/** The panel's header: title row and meta lines, as shadcn's sheet header. */
 export function SidePanelHeader({
-  gap = 'md',
   children,
 }: {
-  /** Space between the header rows: `sm` 6px, `md` 10px. */
+  /** No longer used: the header has shadcn's gap. */
   gap?: 'sm' | 'md';
   children: ReactNode;
 }) {
-  return (
-    <header
-      className={cn(
-        'flex flex-col border-b border-border px-5 pt-[18px] pb-3.5',
-        gap === 'sm' ? 'gap-1.5' : 'gap-2.5',
-      )}
-    >
-      {children}
-    </header>
-  );
+  return <header className="flex flex-col gap-0.5 p-4">{children}</header>;
 }

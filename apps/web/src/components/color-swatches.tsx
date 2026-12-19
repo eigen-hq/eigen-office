@@ -20,8 +20,6 @@ interface ColorSwatchesProps {
   swatchLabel?: (color: AccentColor) => string;
   /** While saving: swatches show a wait cursor and stop reacting. */
   disabled?: boolean;
-  /** Button size in px. */
-  size?: 28 | 32;
   /**
    * `fill`: the swatch is the colour, the picked one has a check and a ring (pick your colour).
    * `dot`: a small dot, the picked one ringed (a pen's colour in a tool bar).
@@ -60,7 +58,6 @@ export function ColorSwatches({
   label,
   swatchLabel = (color) => ACCENT_COLOR_NAMES[color],
   disabled = false,
-  size = 28,
   variant = 'fill',
   className,
 }: ColorSwatchesProps) {
@@ -86,7 +83,7 @@ export function ColorSwatches({
           picked();
           onChange(color);
         }}
-        className={cn('flex-nowrap gap-0', className)}
+        className={cn('flex-nowrap', className)}
       >
         {colors.map((color, index) => {
           const name = swatchLabel(color);
@@ -97,7 +94,6 @@ export function ColorSwatches({
               aria-label={name}
               isDisabled={disabled}
               data-swatch={color}
-              className={size === 32 ? 'size-8' : 'size-7'}
             >
               {({ isSelected }) => (
                 <span
@@ -113,11 +109,7 @@ export function ColorSwatches({
                     style={{ background: accentColor(color) }}
                   />
                   {fill && isSelected && (
-                    <Icon
-                      name="check"
-                      size={size === 32 ? 16 : 14}
-                      className={cn('absolute', onAccentClass(color))}
-                    />
+                    <Icon name="check" className={cn('absolute size-1/2', onAccentClass(color))} />
                   )}
                 </span>
               )}

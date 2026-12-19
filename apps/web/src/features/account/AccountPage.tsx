@@ -33,7 +33,7 @@ export function Component() {
     <SettingsLayout
       docTitle="Konto & Anmeldung | Slider"
       title="Konto & Anmeldung"
-      leading={<UserAvatar author={viewer.author} size={32} />}
+      leading={<UserAvatar author={viewer.author} size="default" />}
       back="app"
     >
       {isLoginError(linkError) && <LoginErrorBanner code={linkError} />}

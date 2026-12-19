@@ -174,7 +174,7 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
         </span>
       )}
       <span className="flex w-36 shrink-0 items-center gap-2 text-sm text-muted-foreground max-lg:hidden">
-        <UserAvatar author={agent.owner} size={20} nativeTitle={false} />
+        <UserAvatar author={agent.owner} size="sm" nativeTitle={false} />
         <span className="truncate">{agent.mine ? 'Du' : agent.owner.name}</span>
       </span>
       <span className="w-24 shrink-0 truncate text-sm text-muted-foreground max-md:hidden">
@@ -272,7 +272,7 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
         </div>
       </div>
       <div className="mt-auto flex items-center gap-2 text-xs text-muted-foreground">
-        <UserAvatar author={agent.owner} size={20} nativeTitle={false} />
+        <UserAvatar author={agent.owner} size="sm" nativeTitle={false} />
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           <span className="truncate">
             {agent.mine ? 'Du' : agent.owner.name} | {formatRelativeTime(agent.updatedAt)}

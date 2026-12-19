@@ -15,7 +15,8 @@ import { PageOutline } from './PageOutline';
 import { PageRow } from './PageRow';
 import { Input } from '@/components/ui/input';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
-import { LoadingState } from '@/components/loading-state';
+import { Spinner } from '@/components/ui/spinner';
+import { Empty as UiEmpty } from '@/components/ui/empty';
 
 /*
  * A page open in Cloud: its title, the row under it (the tools on the left, its search on the
@@ -236,7 +237,9 @@ export function PageScreen({
         ) : opened.error ? (
           <LoadFailed message={opened.error.message} onRetry={() => void opened.refetch()} />
         ) : (
-          <LoadingState />
+          <UiEmpty aria-busy>
+            <Spinner />
+          </UiEmpty>
         )
       }
     </CloudPage>

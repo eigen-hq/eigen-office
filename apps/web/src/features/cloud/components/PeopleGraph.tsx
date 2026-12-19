@@ -320,7 +320,7 @@ export function PeopleGraph({
                 >
                   {!sender ? (
                     <span className="flex items-center justify-center" style={{ height: DOT }}>
-                      <UserAvatar author={member} size={32} nativeTitle={false} />
+                      <UserAvatar author={member} size="default" nativeTitle={false} />
                       <span className="sr-only">
                         {member.name}
                         {member.title ? `, ${member.title}` : ''}
@@ -337,7 +337,7 @@ export function PeopleGraph({
                       style={{ height: DOT, width: DOT }}
                       className="flex cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
-                      <UserAvatar author={member} size={32} nativeTitle={false} />
+                      <UserAvatar author={member} size="default" nativeTitle={false} />
                     </InlineButton>
                   )}
                 </li>

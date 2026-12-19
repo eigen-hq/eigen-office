@@ -143,7 +143,7 @@ import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { ActionContextMenu } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
-import { LoadingState } from '@/components/loading-state';
+import { Empty as UiEmpty } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent } from '@/components/ui/card';
@@ -251,7 +251,12 @@ export function TodoList({ area }: { area: CloudArea | null }) {
     [withApps, fromApps, query],
   );
   const appsBring = appSources.length > 0;
-  if (!todos.data) return <LoadingState padding="lg" />;
+  if (!todos.data)
+    return (
+      <UiEmpty aria-busy>
+        <Spinner />
+      </UiEmpty>
+    );
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
   const ofPlace = (milestone: TodoMilestone) =>
     milestone.areaId === (target?.id ?? null) && milestone.projectId === projectId;
@@ -1944,7 +1949,7 @@ function WhoPicker({
                 </span>
               )}
               {showPerson && todo.assignee && (
-                <UserAvatar author={todo.assignee} size={20} nativeTitle={false} />
+                <UserAvatar author={todo.assignee} size="sm" nativeTitle={false} />
               )}
               {!label && (
                 <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
@@ -1972,7 +1977,7 @@ function WhoPicker({
                 key={person.id}
                 id={person.id}
                 label={person.id === ui.userId ? `${person.name} (du)` : person.name}
-                icon={<UserAvatar author={person} size={18} nativeTitle={false} />}
+                icon={<UserAvatar author={person} size="sm" nativeTitle={false} />}
               />
             ))}
           </PickList>
@@ -2635,7 +2640,7 @@ const MINE = 'Meine Aufgaben';
 export function MeAvatar() {
   const me = useMe().data?.viewer.author;
   return me ? (
-    <UserAvatar author={me} size={18} nativeTitle={false} />
+    <UserAvatar author={me} size="sm" nativeTitle={false} />
   ) : (
     <Icon name="person" size="sm" />
   );
@@ -2656,7 +2661,7 @@ function AuthorRow({ todo }: { todo: Todo }) {
     >
       <span className="flex size-5 shrink-0 items-center justify-center">
         {author ? (
-          <UserAvatar author={author} size={20} nativeTitle={false} />
+          <UserAvatar author={author} size="sm" nativeTitle={false} />
         ) : (
           <Icon name="person" size="md" />
         )}
@@ -2778,7 +2783,7 @@ function TodoJumps({ todo }: { todo: Todo }) {
           title={`Chat mit ${person.name}`}
           onPress={chatWithPerson}
         >
-          <UserAvatar author={person} size={20} nativeTitle={false} />
+          <UserAvatar author={person} size="sm" nativeTitle={false} />
         </Button>
       )}
     </>
