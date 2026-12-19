@@ -48,12 +48,8 @@ struct OfficeApp: App {
   }
 }
 
-/// `--color-canvas` of the web app's dark and light theme (`apps/web/src/styles/index.css`).
-let canvas = Color(
-  uiColor: UIColor {
-    $0.userInterfaceStyle == .dark
-      ? .black : UIColor(red: 0xf4 / 255, green: 0xf4 / 255, blue: 0xf5 / 255, alpha: 1)
-  })
+/// The system's own background, dark and light – no colour of ours.
+let canvas = Color(uiColor: .systemBackground)
 
 /// Before signing in – as the desktop apps' start (`desktop/cloud/start.html`): the web login's
 /// dot grid, „Anmelden“ at the server shown small under it (the one signed in to last, else
