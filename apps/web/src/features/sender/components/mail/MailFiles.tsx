@@ -1,6 +1,7 @@
 import { cloudFileType, MAIL_LISTED_FILES, type MailThreadSummary } from '@slider/shared';
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar';
 import { FILE_KINDS } from '@/features/cloud';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /**
  * A mail conversation's files in Post's list („Anhang“, the user 2026-12-19): shadcn's avatar
@@ -14,7 +15,8 @@ export function MailFiles({ thread }: { thread: MailThreadSummary }) {
   const shown = count > MAIL_LISTED_FILES ? files.slice(0, MAIL_LISTED_FILES - 1) : files;
   const more = count - shown.length;
   return (
-    // shadcn's avatar group as it ships (the user, 2026-12-19): round, grey, overlapping, `sm`.
+    // shadcn's avatar group as it ships (the user, 2026-12-19): grey, overlapping, `sm` – square
+    // as the senders' (`SQUARE_AVATAR`).
     // Each file's kind by its symbol, at the size shadcn gives a symbol in a `sm` group
     // (`AvatarGroupCount`'s `size-3`).
     <AvatarGroup
@@ -24,7 +26,7 @@ export function MailFiles({ thread }: { thread: MailThreadSummary }) {
       {shown.map((file, index) => {
         const kind = FILE_KINDS[cloudFileType(file.name, file.type)];
         return (
-          <Avatar key={index} size="sm">
+          <Avatar key={index} size="sm" className={SQUARE_AVATAR}>
             <AvatarFallback>
               <kind.icon className="size-3" />
             </AvatarFallback>
@@ -33,7 +35,7 @@ export function MailFiles({ thread }: { thread: MailThreadSummary }) {
       })}
       {more > 0 && (
         // shadcn writes the count `text-sm` at every size: `text-xs` as its own `sm` avatars.
-        <AvatarGroupCount className="text-xs">+{more}</AvatarGroupCount>
+        <AvatarGroupCount className="rounded-[25%] text-xs">+{more}</AvatarGroupCount>
       )}
     </AvatarGroup>
   );
