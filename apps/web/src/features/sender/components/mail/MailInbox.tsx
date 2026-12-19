@@ -674,7 +674,7 @@ export function MailInbox({
                   // A click opens it: the hand (the user, 2026-12-19).
                   className={cn(
                     pageRowClass,
-                    'flex cursor-pointer gap-3 data-focus-visible:ring-inset',
+                    'flex cursor-pointer gap-3',
                     picked &&
                       ((selection?.selected.size ?? 0) > 1
                         ? selectedRowClass
