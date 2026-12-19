@@ -45,25 +45,17 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
   list, menu, dialog, popover, picker or any other component that shadcn or React Aria has. Missing: add it with
   `npx shadcn add`; if shadcn has none, write a shadcn-style file in `components/ui/` straight on the React Aria
   component. Restyling an own component with shadcn classes does not count.
-- shadcn's own names and props: variants `default | secondary | outline | ghost | destructive | link`, sizes
-  `xs | sm | default | lg | icon…`. A product look shadcn lacks goes into the shadcn file as a cva variant, never
-  into a wrapper.
+- shadcn as it ships, nothing of ours on top (the user, 2026-12-19: „komplett clean“): its default theme,
+  its variants and sizes, its radius, text sizes, shadows and motion. No own tokens, variants, sizes, effects,
+  numbers (`h-*`/`p-*`/`gap-*`/`rounded-*`/`text-*`, `[..px]`, `!`, negative margins) on its parts, no
+  dated look of our own. Something sits off: remove the override or use the shadcn part made for that place,
+  never a correction. Only placement stays (`w-full`, `min-w-0`, `ml-auto`, an overlay's position). Rows:
+  `h-8` as shadcn's side bar row (`lib/page-row.ts`).
 - Composed app pieces (ConfirmDialog, SegmentedControl, ActionMenu …) live in `apps/web/src/components/`, built
-  from `components/ui/*`; behaviour in `@/hooks`, helpers in `@/lib`.
-- Hovers and transitions that shadcn or another library brings stay – never stripped or overridden at the call
-  site. Our own effects follow the motion catalog.
+  from `components/ui/*` as they ship; behaviour in `@/hooks`, helpers in `@/lib`.
 - Same for everything else (behaviour, parsing, dates, drag & drop, state, server parts): first look for the
   established library or the platform's own way; build it yourself only if none fits, and say so to the user
   before you start.
-- Our own design (colours, glass) goes into shadcn's files and theme tokens, never into a layer on top.
-- No own numbers over shadcn's components (the user, 2026-12-18): no `h-*`/`size-*`/`p*-*`/`gap-*`/
-  `rounded-*`/`text-*` size, no `[..px]`, no `!`, no negative margins or `top-*` nudges on a component from
-  `components/ui/*` – its `variant`/`size` only, else the nearest shadcn size. Something sits off-centre:
-  remove the override, or use the shadcn part made for that place (a side bar row is `SidebarMenuButton`
-  + `SidebarMenuAction`, not a `Button`), never add a correction or propose a scale of our own. Only
-  placement stays (`w-full`, `min-w-0`, `ml-auto`, an overlay's position) and a negative margin that
-  cancels a ghost button's own padding exactly (as shadcn's data table header). Rows: `h-8` as shadcn's
-  side bar row (`lib/page-row.ts`).
 
 ## Product rules
 
@@ -90,6 +82,6 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
 - Every shortcut works wherever the focus is (typing, a menu, a picked row) – use `isTextTarget`.
 - No emoji in the product's own UI or texts (labels, previews, system/briefing messages, mails we
   write): an `Icon` instead. Only free language may have them – a person's or an agent's message.
-- Colours: the swatches (`ColorSwatches`) plus „Eigene“ (`ColorMixer`, React Aria colour pickers).
-- Design tokens/primitives: [`apps/web/design-system.md`](apps/web/design-system.md).
+- Colours a person picks (areas, own colour): the swatches (`ColorSwatches`) plus „Eigene“ (`ColorMixer`).
+- What is in the UI kit: [`apps/web/design-system.md`](apps/web/design-system.md).
 - Minimal fixes, measure before rebuilding; complicated additions that don't help get reverted.
