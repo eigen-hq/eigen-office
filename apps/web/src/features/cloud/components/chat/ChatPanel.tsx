@@ -39,7 +39,7 @@ export function AnswerBody({
       {rich && (
         <RichText
           rich={rich}
-          className="flex flex-col gap-2 text-sm leading-[1.45] break-words text-foreground [&_li+li]:mt-1"
+          className="flex flex-col gap-2 text-sm leading-normal break-words text-foreground [&_li+li]:mt-1"
           {...(renderText ? { renderText } : {})}
         />
       )}
