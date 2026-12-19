@@ -19,6 +19,8 @@ const TOP = 144;
 let dotsEnd: HTMLElement | null = null;
 const redraws = new Set<() => void>();
 const redrawAll = () => redraws.forEach((redraw) => redraw());
+/** Drawn again where the end moved without changing size (pushed along as the list grows). */
+export const redrawDots = redrawAll;
 
 /**
  * The dots stop where this element starts, fading out in the gap before it as at the page's other
