@@ -7,7 +7,6 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { areaTree } from '../lib/areas';
 import { AreaDot } from './AreaDot';
 import { Button } from '@/components/ui/button';
-import { InlineButton } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -158,10 +157,10 @@ export function DestinationDialog({
             <span>Wohin?</span>
           ) : (
             <>
-              <InlineButton onPress={up}>
-                <Icon name="arrowBack" size={16} data-icon="inline-start" />
+              <Button variant="link" onPress={up}>
+                <Icon name="arrowBack" data-icon="inline-start" />
                 Zurück
-              </InlineButton>
+              </Button>
               <Icon name="chevronRight" size={16} className="shrink-0" />
               <span className="truncate font-medium text-foreground">{here?.name}</span>
             </>

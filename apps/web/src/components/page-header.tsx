@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
-import { Link } from '@/components/ui/link';
+import { LinkButton } from '@/components/ui/button';
 
 interface PageHeaderProps {
   /** The page's `<h1>` (28px, `text-2xl`). */
@@ -78,10 +78,10 @@ export function PageHeader({
   if (!back) return block;
   return (
     <div className={cn('flex flex-col gap-3', centered && 'items-center', className)}>
-      <Link href={back.to} className="w-fit">
-        <Icon name="arrowBack" size={16} data-icon="inline-start" />
+      <LinkButton variant="link" href={back.to} className="w-fit">
+        <Icon name="arrowBack" data-icon="inline-start" />
         {back.label ?? 'Zurück'}
-      </Link>
+      </LinkButton>
       {block}
     </div>
   );
