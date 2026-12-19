@@ -108,13 +108,14 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const embeds = page.locator('.page-diagram-embed');
   await expect(embeds.first()).toContainText('Ablauf');
   await shot(page, 'page-read');
-  // Its own search in the row under the title, left of the tools: each word's places marked, the
-  // one one is on stronger; ↵ / ⇧↵ step, Esc clears.
+  // Its own search in the path's row, over the tools: each word's places marked, the one one is
+  // on stronger; ↵ / ⇧↵ step, Esc clears.
   const find = page.getByRole('searchbox', { name: 'Seite durchsuchen' });
   // Folded, its magnifier as a button; pressed, the field in its place.
   const unfold = page.getByRole('button', { name: 'Seite durchsuchen' });
   const toolsAt = (await tools.boundingBox())!;
-  expect((await unfold.boundingBox())!.x).toBeLessThan(toolsAt.x);
+  const unfoldAt = (await unfold.boundingBox())!;
+  expect(unfoldAt.y + unfoldAt.height).toBeLessThanOrEqual(toolsAt.y);
   // The first line right under the row, the rows' 4px apart (the 40px grid) – no room of its own
   // above it.
   const firstLine = (await body.locator('> *').first().boundingBox())!;

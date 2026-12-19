@@ -103,7 +103,8 @@ export function ViewToolbar({
         GAP +
         right.getBoundingClientRect().width -
         (searchNow?.getBoundingClientRect().width ?? SEARCH) +
-        (searchOpen ? SEARCH : SEARCH_FOLDED) +
+        // In the path row (`usePathEnd`) it takes none of this row.
+        (!searchNow?.querySelector('search') ? 0 : searchOpen ? SEARCH : SEARCH_FOLDED) +
         sortMost -
         (sortNow ?? 0);
       if (left(2) + besides <= available) return { labels: fitting(available - besides) };
@@ -144,7 +145,8 @@ export function ViewToolbar({
       {/* Below sm the search takes its own full-width row, sort and view sit under it. */}
       <div ref={rightRef} className="flex items-center gap-2 max-sm:w-full max-sm:flex-wrap">
         <div
-          className="max-sm:basis-full"
+          // Empty while the search stands in the path row (`usePathEnd`).
+          className="empty:hidden max-sm:basis-full"
           style={
             searchWidth === undefined
               ? undefined

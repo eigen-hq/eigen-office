@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { usePathEnd } from '@/lib/path-end';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { searchKeyLabel } from '@/lib/platform';
@@ -73,8 +75,10 @@ export function ViewSearch({
     setFocusField(true);
   };
   useSearchShortcut(unfold, true, 'page');
+  // Wide, in its page's path row, right of the breadcrumbs (`CloudPage`); on a phone in its own.
+  const pathEnd = usePathEnd();
 
-  return (
+  const field = (
     <search
       // The toolbars fit their row to it open or folded (`ViewToolbar`, `ListToolbar`).
       data-open={open || undefined}
@@ -89,10 +93,10 @@ export function ViewSearch({
       )}
     >
       {!open ? (
-        // Folded: shadcn's icon button, as the toolbar's buttons beside it; a click, Tab or the
+        // Folded: shadcn's ghost icon button, free on the row as the path beside it; a click, Tab or the
         // shortcut opens the field in its place.
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon"
           aria-label={label}
           title={`${label} (${searchKeyLabel('page')})`}
@@ -161,4 +165,5 @@ export function ViewSearch({
       )}
     </search>
   );
+  return pathEnd && !narrow ? createPortal(field, pathEnd) : field;
 }

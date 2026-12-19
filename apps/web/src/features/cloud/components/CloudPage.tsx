@@ -30,6 +30,7 @@ import { isTypingTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM, CLOUD_TODO_PARAM } from '@/lib/routes';
 import { hereLink, useCallHere } from '@/lib/call-here';
 import { HeadRowProvider } from '@/lib/head-row';
+import { PathEndProvider } from '@/lib/path-end';
 import { isOnControl } from '@/lib/marquee-select';
 import { useAccount } from '@/features/auth';
 import { MenuButton, SenderMenuContext } from '@/features/sender';
@@ -320,6 +321,7 @@ export function CloudPage({
   const ui = useCloud();
   // Where the page's own first row goes (`headRow`).
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
+  const [pathEnd, setPathEnd] = useState<HTMLElement | null>(null);
   // What a list in the page picks for itself (`usePagePicks`) – where the page names none and
   // picks no files of its own.
   const [listPicks, setListPicks] = useState<CloudPicks | null>(null);
@@ -602,6 +604,8 @@ export function CloudPage({
           </BreadcrumbList>
         </Breadcrumb>
       ) : null}
+      {/* The page's search, at the row's end (`ViewSearch`, `usePathEnd`). */}
+      <div ref={setPathEnd} className="ml-auto flex shrink-0 items-center" />
     </div>
   );
   const tools = (
@@ -621,75 +625,78 @@ export function CloudPage({
   );
 
   return (
-    <div
-      // As high as the window leaves under the app's header (none, wide) and the column's 8px.
-      className="relative flex h-[calc(100dvh-var(--app-header)-8px)] flex-col gap-5"
-      // An empty list's picture stands at the same height on every page (`Empty`).
-      data-empty-frame=""
-      style={selectionStyle(user.color)}
-      onMouseDown={selection.onMouseDown}
-      onContextMenu={(event: MouseEvent) => {
-        if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0) return;
-        event.preventDefault();
-        setPageMenuAt({ x: event.clientX, y: event.clientY });
-      }}
-      {...drop}
-    >
-      <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
-      {/* The head where it stands on every page. */}
-      <div className="relative flex shrink-0 flex-col">
-        {header}
-        {path}
-        {tools}
-      </div>
+    <PathEndProvider value={pathEnd}>
       <div
-        ref={scrollRef}
-        // Room around, so a focus ring, a card that grows or a floating field's shadow (the
-        // agents' order field) is not cut: up to the title above, towards the side bar, and as
-        // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
-        // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
-        // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
-        // bar's next (as „Agenten“ under „Aktuell“).
-        className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-4 pb-6 pl-6"
+        // As high as the window leaves under the app's header (none, wide) and the column's 8px.
+        className="relative flex h-[calc(100dvh-var(--app-header)-8px)] flex-col gap-5"
+        // An empty list's picture stands at the same height on every page (`Empty`).
+        data-empty-frame=""
+        style={selectionStyle(user.color)}
+        onMouseDown={selection.onMouseDown}
+        onContextMenu={(event: MouseEvent) => {
+          if (event.defaultPrevented || isOnControl(event.target) || pageActions.length === 0)
+            return;
+          event.preventDefault();
+          setPageMenuAt({ x: event.clientX, y: event.clientY });
+        }}
+        {...drop}
       >
+        <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
+        {/* The head where it stands on every page. */}
+        <div className="relative flex shrink-0 flex-col">
+          {header}
+          {path}
+          {tools}
+        </div>
         <div
-          ref={contentRef}
-          className={cn('relative flex flex-col gap-5', fill ? 'h-full min-h-140' : 'min-h-full')}
+          ref={scrollRef}
+          // Room around, so a focus ring, a card that grows or a floating field's shadow (the
+          // agents' order field) is not cut: up to the title above, towards the side bar, and as
+          // far right as both layouts' padding goes. What Tab scrolls to keeps its ring's room.
+          // The bar's rows are 36px (32 and 4 between): without a toolbar 4px above, so the first
+          // row is level with the side bar's „Aktuell“; under one 4px, its first row level with the
+          // bar's next (as „Agenten“ under „Aktuell“).
+          className="-mt-5 -mr-4 -ml-6 min-h-0 flex-1 scroll-py-2 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pr-4 pb-6 pl-6"
         >
-          {/* The head has the menu's button: a conversation shown in the page (an area's chat,
+          <div
+            ref={contentRef}
+            className={cn('relative flex flex-col gap-5', fill ? 'h-full min-h-140' : 'min-h-full')}
+          >
+            {/* The head has the menu's button: a conversation shown in the page (an area's chat,
                 a mail beside the list) brings none of its own. */}
-          <SenderMenuContext.Provider value={null}>
-            <PagePicks value={{ register: setListPicks, selection: items }}>
-              <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
-                {children(items)}
-              </HeadRowProvider>
-            </PagePicks>
-          </SenderMenuContext.Provider>
-          {selection.box}
+            <SenderMenuContext.Provider value={null}>
+              <PagePicks value={{ register: setListPicks, selection: items }}>
+                <HeadRowProvider value={headRow ? { slot: headSlot } : null}>
+                  {children(items)}
+                </HeadRowProvider>
+              </PagePicks>
+            </SenderMenuContext.Provider>
+            {selection.box}
+          </div>
+        </div>
+
+        {picked.menu}
+        {pageMenuAt && (
+          <ActionContextMenu
+            label="Aktionen für diesen Ort"
+            actions={pageActions}
+            at={pageMenuAt}
+            onClose={() => setPageMenuAt(null)}
+          />
+        )}
+        {/* Over the page while files are dragged in from the desktop. */}
+        <div
+          aria-hidden
+          className={cn(
+            'pointer-events-none fixed inset-3 z-40 flex items-center justify-center rounded-xl border-2 border-dashed border-foreground',
+            dragOver ? 'opacity-100' : 'opacity-0',
+          )}
+        >
+          <span className="rounded-md bg-popover px-4 py-2 text-sm font-medium text-popover-foreground shadow-md">
+            Loslassen zum Hochladen nach „{target?.name}“
+          </span>
         </div>
       </div>
-
-      {picked.menu}
-      {pageMenuAt && (
-        <ActionContextMenu
-          label="Aktionen für diesen Ort"
-          actions={pageActions}
-          at={pageMenuAt}
-          onClose={() => setPageMenuAt(null)}
-        />
-      )}
-      {/* Over the page while files are dragged in from the desktop. */}
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none fixed inset-3 z-40 flex items-center justify-center rounded-xl border-2 border-dashed border-foreground',
-          dragOver ? 'opacity-100' : 'opacity-0',
-        )}
-      >
-        <span className="rounded-md bg-popover px-4 py-2 text-sm font-medium text-popover-foreground shadow-md">
-          Loslassen zum Hochladen nach „{target?.name}“
-        </span>
-      </div>
-    </div>
+    </PathEndProvider>
   );
 }

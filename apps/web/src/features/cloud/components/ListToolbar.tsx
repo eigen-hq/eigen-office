@@ -97,7 +97,10 @@ export function ListToolbar({
       const searchOpen = searchRef.current?.querySelector('search:not([data-open])') == null;
       const rightWidth =
         right.getBoundingClientRect().width +
-        (searchNow === undefined ? 0 : (searchOpen ? SEARCH : SEARCH_FOLDED) - searchNow);
+        // In the path row (`usePathEnd`) it takes none of this row.
+        (searchNow === undefined || !searchRef.current?.querySelector('search')
+          ? 0
+          : (searchOpen ? SEARCH : SEARCH_FOLDED) - searchNow);
       const needed = (filter: number) =>
         (leadWidth > 0 ? leadWidth + GAP : 0) + (filter > 0 ? filter + GAP : 0) + rightWidth;
       const labels = needed(measure.getBoundingClientRect().width);
@@ -175,7 +178,8 @@ export function ListToolbar({
         {search && (
           <div
             ref={searchRef}
-            className="min-w-0"
+            // Empty while the search stands in the path row (`usePathEnd`).
+            className="min-w-0 empty:hidden"
             style={
               searchWidth === undefined
                 ? undefined

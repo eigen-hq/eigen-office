@@ -94,7 +94,7 @@ export function PageRow({
   const find = usePageFind(root, changes);
   return (
     <div className="flex min-w-0 items-center gap-x-2 gap-y-2 max-sm:flex-wrap">
-      {/* On the right, the search left of the tools (the user, 2026-12-16). */}
+      {/* Wide in the path row over it (`usePathEnd`); on a phone here, on the right. */}
       <ViewSearch
         label="Seite durchsuchen"
         value={find.query}
@@ -108,7 +108,7 @@ export function PageRow({
       {tools && (
         <div
           ref={tools}
-          className="flex min-h-8 max-w-full min-w-0 shrink-0 max-sm:order-first max-sm:basis-full"
+          className="ml-auto flex min-h-8 max-w-full min-w-0 shrink-0 max-sm:order-first max-sm:basis-full"
         />
       )}
     </div>
