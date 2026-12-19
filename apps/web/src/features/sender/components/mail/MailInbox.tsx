@@ -562,6 +562,12 @@ export function MailInbox({
             const unread = thread.unread > 0;
             const name = group ? mailGroupName(thread) : mailName(thread.person);
             const isOpen = thread.id === view.threadId;
+            // Its words: open, all alike on the black ground, read or not (the user, 2026-12-19).
+            const tone = isOpen
+              ? 'text-primary-foreground'
+              : unread
+                ? 'text-foreground'
+                : 'text-muted-foreground';
             const picked = selection?.selected.has(thread.id) ?? false;
             // Who it is with, as the conversation knows them: a colleague's id, signed or not.
             const on = thread.people.find((each) => each.address === thread.person.address);
@@ -632,7 +638,7 @@ export function MailInbox({
               >
                 {/* Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
                   the picture faded – only the unread ones stand out. */}
-                <span className={cn(rowMarkClass, !unread && 'opacity-30')}>
+                <span className={cn(rowMarkClass, !unread && !isOpen && 'opacity-30')}>
                   {group ? (
                     <IconUsers className="size-4 shrink-0 text-muted-foreground" />
                   ) : (
@@ -649,7 +655,7 @@ export function MailInbox({
                   className={cn(
                     'flex w-44 min-w-0 shrink-0 items-center gap-2 text-sm font-medium',
                     COLUMNS.person,
-                    unread ? 'text-foreground' : 'text-muted-foreground',
+                    tone,
                   )}
                 >
                   <span className="min-w-0 truncate">{name}</span>
@@ -659,7 +665,7 @@ export function MailInbox({
                   className={cn(
                     'w-64 min-w-0 shrink-0 truncate text-sm font-semibold',
                     COLUMNS.subject,
-                    unread ? 'text-foreground' : 'text-muted-foreground',
+                    tone,
                   )}
                   title={group ? undefined : thread.subject}
                 >
@@ -669,7 +675,7 @@ export function MailInbox({
                   className={cn(
                     'min-w-0 flex-1 truncate text-sm',
                     COLUMNS.text,
-                    unread ? 'text-foreground' : 'text-muted-foreground',
+                    tone,
                   )}
                   title={thread.snippet}
                 >
@@ -690,7 +696,7 @@ export function MailInbox({
                   <span
                     className={cn(
                       'text-xs whitespace-nowrap tabular-nums',
-                      unread ? 'font-medium text-foreground' : 'text-muted-foreground',
+                      isOpen ? tone : unread ? 'font-medium text-foreground' : 'text-muted-foreground',
                     )}
                   >
                     {dateTimeOf(thread.updatedAt)}

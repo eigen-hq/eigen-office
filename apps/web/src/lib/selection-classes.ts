@@ -9,8 +9,9 @@ export const highlightedRowClass = 'bg-accent!';
 export const highlightedCardClass = 'ring-2 ring-(--selection)/45';
 /**
  * The row whose mail is open beside the list: lit as the side bar's picked place – primary, black
- * ground and white words in the light theme (the user, 2026-12-19), its parts' muted words too.
+ * ground and white words in the light theme (the user, 2026-12-19). Its words set their colour
+ * themselves (read or not, alike); pictures keep theirs.
  */
-export const openRowClass = 'bg-primary! text-primary-foreground **:text-primary-foreground!';
+export const openRowClass = 'bg-primary! text-primary-foreground';
 /** The row whose mail was just closed: as under the pointer (`pageRowClass`), till it moves on. */
 export const closedRowClass = 'bg-muted/50';
