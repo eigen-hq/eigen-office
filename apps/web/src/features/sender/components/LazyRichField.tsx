@@ -7,7 +7,7 @@ import {
   type ComponentProps,
 } from 'react';
 import { cn } from '@/lib/utils';
-import { inputGroupControlVariants } from '@/components/ui/input-group';
+import { TEXTAREA_CONTROL } from '../lib/field';
 import type { RichField as Field, RichFieldHandle } from './RichField';
 
 /*
@@ -49,11 +49,9 @@ export function RichField({ ref, ...props }: ComponentProps<typeof Field>) {
     <Suspense
       fallback={
         <div
-          data-slot="input-group-control"
-          data-size={props.size ?? 'default'}
           className={cn(
             'relative break-words whitespace-pre-wrap',
-            inputGroupControlVariants({ size: props.size }),
+            TEXTAREA_CONTROL,
             !props.value && 'text-fg-subtle',
             props.className,
           )}

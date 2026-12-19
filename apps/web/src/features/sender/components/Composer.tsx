@@ -30,7 +30,6 @@ import {
 import { AgentAvatar } from '@/features/cloud';
 import { suggestVideoCuts } from '@/lib/api';
 import { isModEnter, isModKey } from '@/lib/keyboard';
-import { useTallField } from '@/lib/useTallField';
 import { useTypeInto } from '@/lib/useTypeInto';
 import { isApplePlatform } from '@/lib/platform';
 import { cn } from '@/lib/utils';
@@ -53,8 +52,8 @@ import {
   InputGroupAddon,
   InputGroupText,
   InputGroupTextarea,
-  inputGroupControlVariants,
 } from '@/components/ui/input-group';
+import { TEXTAREA_CONTROL } from '../lib/field';
 import { PopoverInline } from '@/components/ui/popover';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
 import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
@@ -303,7 +302,6 @@ export function Composer({
   }, [prefill]);
   // Not while a voice memo stands in the field's place: a key would type into the hidden words.
   useTypeInto(elementRef, typeInto && !voice);
-  // Written past one line: the buttons go below the words.
   // A video being recorded to send: the recorder floats over the field on its own, as wide as
   // it is – the field stays as it was. Only its ✕/discard or the camera button close it (a press
   // beside it would lose a take). Out of the page's boxes: a widget or side panel doesn't cut it.
@@ -312,14 +310,6 @@ export function Composer({
   const filmRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusLoop(filmRef, filming);
-  // Files on it too (or an error, a signature, the format bar over the words): they stand with the
-  // words, the buttons below them.
-  const tall =
-    useTallField(elementRef, body) ||
-    (rich && formatting) ||
-    (attach?.items.length ?? 0) > 0 ||
-    !!attach?.error ||
-    (!!signature && !!body.trim());
   // Files dropped on the field: from the computer up and on it, from Cloud pointed to.
   const drop = useFileDrop(attach, focusField);
   // Where the caret goes once a change of the text is on screen – before the next key.
@@ -721,12 +711,12 @@ export function Composer({
         {...drop.props}
         className="relative shrink-0"
       >
-        {/* shadcn's input group as it ships, one look wherever the field stands: a line as its
-            input (32, the side bar's row), what stands in front and the buttons its addons at the
-            line's ends; more than a line as its textarea, the buttons an addon row below. */}
+        {/* shadcn's input group as it ships, one look wherever the field stands: its textarea
+            (growing with the words), the buttons an addon row below – what stands in front at
+            the row's start. */}
         <InputGroup
-          // Files held over it: where they go.
-          className={cn(drop.over && 'ring-2 ring-focus')}
+          // Files held over it: where they go – its focus look (upstream's).
+          className={cn(drop.over && 'border-ring ring-3 ring-ring/50')}
         >
           {filming && attach && (
             <FloatingPanel
@@ -760,12 +750,10 @@ export function Composer({
               />
             </FloatingPanel>
           )}
-          {/* Taller than a line: it stands at the start of the buttons' row below the words. */}
-          {leading && !tall && <InputGroupAddon align="inline-start">{leading}</InputGroupAddon>}
           <div className="flex w-full min-w-0 flex-1 flex-col">
             {voice && (
               // In the words' place, in their room.
-              <div className={inputGroupControlVariants({ size: tall ? 'default' : 'sm' })}>
+              <div className={TEXTAREA_CONTROL}>
                 <VoiceMemoBar
                   onChange={setMemo}
                   onRecordingChange={setMemoRunning}
@@ -866,7 +854,6 @@ export function Composer({
                         // A field at a page's top: the bar under it.
                         barSide={variant === 'top' ? 'bottom' : 'top'}
                         barOpen={formatting}
-                        size={tall ? 'default' : 'sm'}
                         onKeyDownCapture={(event) => {
                           suggest.onKeyDownCapture(event);
                           if (event.isPropagationStopped()) return;
@@ -883,7 +870,6 @@ export function Composer({
                       <InputGroupTextarea
                         autoResize
                         rows={1}
-                        size={tall ? 'default' : 'sm'}
                         ref={mergeRefs<HTMLTextAreaElement>(fieldRef, suggest.ref)}
                         aria-label="Nachricht"
                         role="combobox"
@@ -926,12 +912,9 @@ export function Composer({
               <AttachmentChips files={attach} />
             </InputGroupAddon>
           )}
-          <InputGroupAddon
-            align={tall ? 'block-end' : 'inline-end'}
-            // Below the words: the buttons at the row's end, what stands in front at its start.
-            className={cn(tall && 'justify-end')}
-          >
-            {tall && leading && <div className="mr-auto flex">{leading}</div>}
+          {/* Below the words: the buttons at the row's end, what stands in front at its start. */}
+          <InputGroupAddon align="block-end" className="justify-end">
+            {leading && <div className="mr-auto flex">{leading}</div>}
             {crowded && (
               <>
                 {attach?.enabled && (
@@ -1071,7 +1054,6 @@ export function Composer({
                 aria-label={askLabel ?? 'Senden und die KI fragen'}
                 title={`${askLabel ?? 'Senden und die KI fragen'} (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
                 size="icon-sm"
-                isDisabled={!canSend}
                 onPointerDown={(event) => event.preventDefault()}
                 onPress={() => {
                   deliver(onAsk);
@@ -1092,6 +1074,8 @@ export function Composer({
                     ? laterMenu.props
                     : { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
               >
+                {/* Never disabled: shadcn's group dims itself for any disabled part in it. An
+                    empty field sends nothing (`deliver`). */}
                 <Button
                   type="submit"
                   aria-label="Senden"
@@ -1102,7 +1086,6 @@ export function Composer({
                     (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
                   }
                   size="icon-sm"
-                  isDisabled={!canSend}
                   variant="ghost"
                 >
                   <Icon name="arrowUpward" />

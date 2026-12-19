@@ -27,7 +27,12 @@ import { ReplyQuote } from './ReplyQuote';
 import { ReactionChipsOf } from './reactions/Reactions';
 import { reactionMenuActions, reactionState, type ReactionState } from './reactions/reaction-state';
 import { Button } from '@/components/ui/button';
-import { InputGroup } from '@/components/ui/input-group';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupText,
+} from '@/components/ui/input-group';
 import { InlineButton } from '@/components/ui/link';
 import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
@@ -75,48 +80,48 @@ function Editor({
     else onSave(trimmed);
   };
   return (
-    <div className="mt-1 flex flex-col gap-2">
-      {/* shadcn's input group around the words, as the composer's. */}
-      <InputGroup>
-        <RichField
-          ref={ref}
-          label="Nachricht ändern"
-          placeholder=""
-          value={text}
-          maxLength={MAX_SENDER_MESSAGE}
-          maxHeight={240}
-          onChange={(next) => {
-            setText(next);
-            setTouched(true);
-          }}
-          onKeyDownCapture={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              event.stopPropagation();
-              onCancel();
-            } else if (
-              event.key === 'Enter' &&
-              !event.shiftKey &&
-              (isModEnter(event) || !ref.current?.inList())
-            ) {
-              event.preventDefault();
-              event.stopPropagation();
-              save();
-            }
-          }}
-          onKeyDown={(event) => event.stopPropagation()}
-          className="w-full"
-        />
-      </InputGroup>
-      <div className="flex items-center gap-2 text-xs text-fg-subtle">
-        <Button variant="ghost" onPress={onCancel}>
+    // shadcn's input group around the words, as the composer's.
+    <InputGroup>
+      <RichField
+        ref={ref}
+        label="Nachricht ändern"
+        placeholder=""
+        value={text}
+        maxLength={MAX_SENDER_MESSAGE}
+        maxHeight={240}
+        onChange={(next) => {
+          setText(next);
+          setTouched(true);
+        }}
+        onKeyDownCapture={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            onCancel();
+          } else if (
+            event.key === 'Enter' &&
+            !event.shiftKey &&
+            (isModEnter(event) || !ref.current?.inList())
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            save();
+          }
+        }}
+        onKeyDown={(event) => event.stopPropagation()}
+      />
+      {/* Its buttons an addon row under the words, as the composer's. */}
+      <InputGroupAddon align="block-end">
+        <InputGroupText className="max-sm:hidden">Esc bricht ab, Enter speichert</InputGroupText>
+        <InputGroupButton className="ml-auto" onPress={onCancel}>
           Abbrechen
-        </Button>
-        <Button onPress={save}>Speichern</Button>
-        <span className="max-sm:hidden">Esc bricht ab, Enter speichert</span>
-      </div>
-    </div>
+        </InputGroupButton>
+        <InputGroupButton variant="default" onPress={save}>
+          Speichern
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
   );
 }
 

@@ -53,7 +53,8 @@ import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichFormatToolbar } from '@/lib/rich-format';
 import { PopoverInline } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { inputGroupControlVariants } from '@/components/ui/input-group';
+import { InputGroupAddon } from '@/components/ui/input-group';
+import { TEXTAREA_CONTROL } from '../lib/field';
 import { MARKUP_LOOK } from '../lib/markup';
 import { $getMarkup, $markupNodes, $setMarkup, RICH_MARKUP_NODES } from '../lib/rich-markup';
 
@@ -132,7 +133,6 @@ export function RichField({
   maxHeight,
   barSide = 'top',
   barOpen = false,
-  size = 'default',
   className,
   combobox,
   onKeyDownCapture,
@@ -157,8 +157,6 @@ export function RichField({
   barSide?: 'top' | 'bottom';
   /** The format bar stands in the field, over the text („Aa“) – else it floats over words picked. */
   barOpen?: boolean;
-  /** The input group's room around it: lines (`default`), or one line growing (`sm`). */
-  size?: 'default' | 'sm';
   className?: string;
   /** The @ list it opens (`AutocompleteEditor`): its field is this one's editable element. */
   combobox?: {
@@ -191,18 +189,15 @@ export function RichField({
     event.target instanceof HTMLElement && event.target.isContentEditable;
   return (
     <LexicalComposer initialConfig={config}>
-      {/* The control of the input group around it: its room; the editable inside carries the
-          slot for the group's focus ring. */}
-      <div
-        data-slot="input-group-control"
-        data-size={size}
-        className={cn('touch-field relative', inputGroupControlVariants({ size }), className)}
-      >
-        {barOpen && (
-          <div className="mb-1.5 border-b border-hairline pb-1.5">
-            <RichFormatToolbar chat bare />
-          </div>
-        )}
+      {/* The format bar open: the input group's addon over the words, parted by its line. */}
+      {barOpen && (
+        <InputGroupAddon align="block-start" className="border-b">
+          <RichFormatToolbar chat bare />
+        </InputGroupAddon>
+      )}
+      {/* The control of the input group around it: a textarea's room; the editable inside carries
+          the slot for the group's focus ring. */}
+      <div className={cn('touch-field relative', TEXTAREA_CONTROL, className)}>
         <div
           className="relative"
           onKeyDownCapture={(event) => {
