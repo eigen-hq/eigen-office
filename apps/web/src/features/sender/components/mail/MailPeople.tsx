@@ -1,82 +1,48 @@
-import { useState } from 'react';
-import { Button as ButtonPrimitive } from 'react-aria-components';
+import { useState, type MouseEvent } from 'react';
 import {
   IconAt,
   IconChevronDown,
   IconChevronUp,
   IconCopy,
   IconEyeOff,
-  IconMailPlus,
   type TablerIcon,
 } from '@tabler/icons-react';
 import type { MailPerson } from '@slider/shared';
-import { badgeVariants } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { HoverCard, HoverCardTrigger } from '@/components/ui/hover-card';
-import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { rowMarkClass } from '@/lib/page-row';
-import { useSender } from '../../hooks/useSender';
 import { useWriteMailTo } from '../../hooks/useWriteMailTo';
 import { mailName } from '../../lib/mail';
-import { MailAvatar } from './MailAvatar';
 
 type Person = Pick<MailPerson, 'name' | 'address' | 'userId'>;
 
+/** A plain click – not one that asks for a new tab or a copy of the link. */
+const plainClick = (event: MouseEvent) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
 /**
- * A person on an open mail as a pill – shadcn's badge (`outline`) on React Aria's button – and on
- * a rest of the pointer, the focus or a press shadcn's hover card: picture, name, address, to
- * write to them or copy the address (the user, 2026-12-19).
+ * A person on an open mail as a pill – shadcn's badge (`secondary`), seen as such at rest; a link
+ * to write to them, so its own hover is shadcn's (`[a]:hover`). A click: „Neue Mail“ to them, as an
+ * address in a text (`LinkedText`); ⌘ or a middle click, `mailto:` (the user, 2026-12-19).
  */
-export function MailPersonChip({ person, vouched = false }: { person: Person; vouched?: boolean }) {
-  const ui = useSender();
-  const [open, setOpen] = useState(false);
+export function MailPersonChip({ person }: { person: Person }) {
   const writeMailTo = useWriteMailTo();
-  const { copy } = useCopyToClipboard();
-  const name = mailName(person);
   return (
-    <HoverCardTrigger isOpen={open} onOpenChange={setOpen}>
-      <ButtonPrimitive
-        onPress={() => setOpen(true)}
-        className={badgeVariants({ variant: 'outline' })}
-      >
-        {name}
-      </ButtonPrimitive>
-      <HoverCard placement="bottom start" className="flex flex-col gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <MailAvatar person={person} vouched={vouched} size="lg" nativeTitle={false} />
-          <div className="flex min-w-0 flex-col">
-            <span className="truncate font-semibold">{name}</span>
-            <span className="truncate text-xs text-muted-foreground">{person.address}</span>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            onPress={() => {
-              setOpen(false);
-              if (!writeMailTo(person.address)) window.location.href = `mailto:${person.address}`;
-            }}
-          >
-            <IconMailPlus />
-            Mail schreiben
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onPress={() =>
-              void copy(person.address).then((copied) =>
-                copied
-                  ? ui.notify('Adresse kopiert')
-                  : ui.notify('Adresse ließ sich nicht kopieren', 'danger'),
-              )
-            }
-          >
-            <IconCopy />
-            Kopieren
-          </Button>
-        </div>
-      </HoverCard>
-    </HoverCardTrigger>
+    <Badge
+      variant="secondary"
+      render={(props) => (
+        <a
+          {...props}
+          href={`mailto:${person.address}`}
+          title={person.address}
+          onClick={(event) => {
+            if (plainClick(event) && writeMailTo(person.address)) event.preventDefault();
+          }}
+        />
+      )}
+    >
+      {mailName(person)}
+    </Badge>
   );
 }
 

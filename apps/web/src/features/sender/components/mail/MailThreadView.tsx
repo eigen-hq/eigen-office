@@ -391,10 +391,7 @@ function MailCards({
                           {nameOf(message)}
                         </span>
                       ) : (
-                        <MailPersonChip
-                          person={signedPerson(thread, message)}
-                          vouched={message.auth === 'pass'}
-                        />
+                        <MailPersonChip person={signedPerson(thread, message)} />
                       )}
                       {!message.outgoing && (
                         <span className="min-w-0 truncate text-xs text-muted-foreground">
