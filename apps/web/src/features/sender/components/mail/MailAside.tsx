@@ -43,6 +43,14 @@ import { hostOf } from '../../lib/mail';
 import { MailAvatar } from './MailAvatar';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item';
 
 /** What lies beside opens in a tab of its own: the mail stays where it is (as an agent's desk). */
 const BESIDE = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -131,35 +139,43 @@ function DocumentRow({
   const [open, setOpen] = useState(false);
   return (
     <li className="flex flex-col">
-      <div className="relative flex items-center gap-3 rounded-control px-1 py-1.5 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus">
-        <span className="flex size-8 shrink-0 items-center justify-center">
+      {/* shadcn's item; its name's link covers it (`after:inset-0`), its focus ring on the item. */}
+      <Item
+        size="xs"
+        className="relative has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus"
+      >
+        <ItemMedia>
           <NamedIcon named={named(document)} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <Link
-            to={namedHref(workspaceId, named(document))}
-            {...BESIDE}
-            className="truncate text-body font-medium text-fg outline-none after:absolute after:inset-0"
-          >
-            {document.name}
-          </Link>
-          <span className="truncate text-xs text-fg-muted">{document.place}</span>
-        </span>
+        </ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="max-w-full">
+            <Link
+              to={namedHref(workspaceId, named(document))}
+              {...BESIDE}
+              className="truncate outline-none after:absolute after:inset-0"
+            >
+              {document.name}
+            </Link>
+          </ItemTitle>
+          <ItemDescription className="truncate">{document.place}</ItemDescription>
+        </ItemContent>
         {document.why && (
-          <Button
-            aria-label={open ? 'Begründung ausblenden' : 'Warum passt das?'}
-            size="icon"
-            aria-expanded={open}
-            onPress={() => setOpen(!open)}
-            variant="ghost"
-            title={open ? 'Begründung ausblenden' : 'Warum passt das?'}
-            className="relative z-10 shrink-0"
-          >
-            <Icon name={open ? 'expandLess' : 'expandMore'} />
-          </Button>
+          <ItemActions>
+            <Button
+              aria-label={open ? 'Begründung ausblenden' : 'Warum passt das?'}
+              size="icon"
+              aria-expanded={open}
+              onPress={() => setOpen(!open)}
+              variant="ghost"
+              title={open ? 'Begründung ausblenden' : 'Warum passt das?'}
+              className="relative z-10 shrink-0"
+            >
+              <Icon name={open ? 'expandLess' : 'expandMore'} />
+            </Button>
+          </ItemActions>
         )}
-      </div>
-      {open && <p className="mb-1 ml-12 text-caption text-fg-muted select-text">{document.why}</p>}
+      </Item>
+      {open && <ItemDescription className="select-text">{document.why}</ItemDescription>}
     </li>
   );
 }
@@ -184,7 +200,7 @@ const eventDay = (event: MailContextEvent) =>
   event.allDay ? event.start : new Date(event.start).toLocaleDateString('sv-SE');
 
 const LINK_CLASS =
-  'rounded-chip focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
+  'rounded-md focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
 
 /**
  * One from outside: the firm (its logo where it vouched, its site a click away) or the person, who
@@ -196,57 +212,64 @@ function Party({ party }: { party: MailParty }) {
     .filter((name) => name !== party.name);
   const head = (
     <>
-      <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">{party.name}</span>
+      <span className="min-w-0 flex-1 truncate">{party.name}</span>
       {party.domain && party.domain !== party.name && (
-        <span className="shrink-0 text-xs text-fg-subtle">{party.domain}</span>
+        <span className="shrink-0 font-normal text-muted-foreground">{party.domain}</span>
       )}
     </>
   );
   return (
-    <li className="flex items-start gap-2 py-1">
-      <MailAvatar
-        person={{
-          name: party.name,
-          // A firm's logo by its domain, a person's by their address – as beside their mails.
-          address: party.domain ?? party.people[0]?.address ?? party.name,
-          userId: null,
-        }}
-        vouched={party.logo}
-        size={24}
-        nativeTitle={false}
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {party.url ? (
-          <a
-            href={party.url}
-            {...BESIDE}
-            title={`Website von ${party.name} öffnen`}
-            className="-mx-1 flex min-h-6 min-w-0 items-center gap-2 rounded-chip px-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-          >
-            {head}
-          </a>
-        ) : (
-          <div className="flex min-h-6 min-w-0 items-center gap-2">{head}</div>
-        )}
-        {people.length > 0 ? (
-          <p className="truncate text-xs text-fg-muted" title={people.join(', ')}>
-            {people.join(', ')}
-          </p>
-        ) : (
-          party.people.length === 0 && (
-            <p className="truncate text-xs text-fg-muted">In der Mail erwähnt</p>
-          )
-        )}
-        {party.links.length > 0 && (
-          <p className="flex flex-wrap gap-x-3 text-xs text-fg-subtle">
-            {party.links.map((link) => (
-              <a key={link.url} href={link.url} {...BESIDE} className={LINK_CLASS}>
-                {link.label}
+    // shadcn's item, as the links and files under it.
+    <li>
+      <Item size="xs">
+        <ItemMedia>
+          <MailAvatar
+            person={{
+              name: party.name,
+              // A firm's logo by its domain, a person's by their address – as beside their mails.
+              address: party.domain ?? party.people[0]?.address ?? party.name,
+              userId: null,
+            }}
+            vouched={party.logo}
+            size={24}
+            nativeTitle={false}
+          />
+        </ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="w-full">
+            {party.url ? (
+              <a
+                href={party.url}
+                {...BESIDE}
+                title={`Website von ${party.name} öffnen`}
+                className={cn('flex min-w-0 flex-1 items-center gap-2', LINK_CLASS)}
+              >
+                {head}
               </a>
-            ))}
-          </p>
-        )}
-      </div>
+            ) : (
+              head
+            )}
+          </ItemTitle>
+          {people.length > 0 ? (
+            <ItemDescription className="truncate" title={people.join(', ')}>
+              {people.join(', ')}
+            </ItemDescription>
+          ) : (
+            party.people.length === 0 && (
+              <ItemDescription className="truncate">In der Mail erwähnt</ItemDescription>
+            )
+          )}
+          {party.links.length > 0 && (
+            <ItemDescription className="flex flex-wrap gap-x-3">
+              {party.links.map((link) => (
+                <a key={link.url} href={link.url} {...BESIDE} className={LINK_CLASS}>
+                  {link.label}
+                </a>
+              ))}
+            </ItemDescription>
+          )}
+        </ItemContent>
+      </Item>
     </li>
   );
 }
@@ -372,19 +395,17 @@ export function MailAside({
             )}
             {/* Where it is done: a link from the mail itself, its host plain to see. */}
             {context?.todoLink && (
-              <a
-                href={context.todoLink.url}
-                {...BESIDE}
-                className="-mx-1 flex items-center gap-2 rounded-chip px-1 py-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-              >
-                <Icon name="openInNew" size={16} className="shrink-0 text-fg-muted" />
-                <span className="min-w-0 flex-1 truncate text-body text-fg">
-                  {context.todoLink.label}
-                </span>
-                <span className="shrink-0 text-xs text-fg-subtle">
-                  {hostOf(context.todoLink.url)}
-                </span>
-              </a>
+              <Item size="xs" href={context.todoLink.url} {...BESIDE}>
+                <ItemMedia variant="icon">
+                  <Icon name="openInNew" className="text-fg-muted" />
+                </ItemMedia>
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="max-w-full truncate">{context.todoLink.label}</ItemTitle>
+                </ItemContent>
+                <ItemActions>
+                  <ItemDescription>{hostOf(context.todoLink.url)}</ItemDescription>
+                </ItemActions>
+              </Item>
             )}
             <div className="flex flex-wrap gap-2">
               {!context?.todo ? null : kept ? (
@@ -452,17 +473,17 @@ export function MailAside({
         {/* A newsletter's own way out, from the mail itself – not to be looked for in it. */}
         {unsubscribe && (
           <AsidePart label="Newsletter" icon="unsubscribe">
-            <a
-              href={unsubscribe}
-              {...BESIDE}
-              className="-mx-1 flex items-center gap-2 rounded-chip px-1 py-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-            >
-              <Icon name="openInNew" size={16} className="shrink-0 text-fg-muted" />
-              <span className="shrink-0 text-body text-fg">Abbestellen</span>
-              <span className="min-w-0 flex-1 truncate text-right text-xs text-fg-subtle">
-                {hostOf(unsubscribe)}
-              </span>
-            </a>
+            <Item size="xs" href={unsubscribe} {...BESIDE}>
+              <ItemMedia variant="icon">
+                <Icon name="openInNew" className="text-fg-muted" />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>Abbestellen</ItemTitle>
+              </ItemContent>
+              <ItemActions className="min-w-0">
+                <ItemDescription className="truncate">{hostOf(unsubscribe)}</ItemDescription>
+              </ItemActions>
+            </Item>
           </AsidePart>
         )}
         {(unassessed || bullets.length > 0 || summary?.state === 'ask' || summarize.isPending) && (
@@ -485,27 +506,27 @@ export function MailAside({
         {(parties.length > 0 || links.length > 0) && (
           <AsidePart label="Beteiligte" icon="groups" working={working}>
             {parties.length > 0 && (
-              <ul aria-label="Von außen" className="-my-1 flex flex-col">
+              <ul aria-label="Von außen" className="flex flex-col">
                 {parties.map((party, index) => (
                   <Party key={index} party={party} />
                 ))}
               </ul>
             )}
             {links.length > 0 && (
-              <ul aria-label="Links" className="-mx-1 flex flex-col">
+              <ul aria-label="Links" className="flex flex-col">
                 {links.map((link) => (
                   <li key={link.url}>
-                    <a
-                      href={link.url}
-                      {...BESIDE}
-                      className="flex items-center gap-2 rounded-chip px-1 py-1 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-                    >
-                      <Icon name="link" size={16} className="shrink-0 text-fg-muted" />
-                      <span className="min-w-0 flex-1 truncate text-body text-fg">
-                        {link.label}
-                      </span>
-                      <span className="shrink-0 text-xs text-fg-subtle">{hostOf(link.url)}</span>
-                    </a>
+                    <Item size="xs" href={link.url} {...BESIDE}>
+                      <ItemMedia variant="icon">
+                        <Icon name="link" className="text-fg-muted" />
+                      </ItemMedia>
+                      <ItemContent className="min-w-0">
+                        <ItemTitle className="max-w-full truncate">{link.label}</ItemTitle>
+                      </ItemContent>
+                      <ItemActions>
+                        <ItemDescription>{hostOf(link.url)}</ItemDescription>
+                      </ItemActions>
+                    </Item>
                   </li>
                 ))}
               </ul>
@@ -514,7 +535,7 @@ export function MailAside({
         )}
         {documents.length > 0 && (
           <AsidePart label="Passende Dokumente" icon="description">
-            <ul className="-mx-1 -my-1.5 flex flex-col">
+            <ul className="flex flex-col">
               {documents.map((document) => (
                 <DocumentRow key={document.id} document={document} workspaceId={workspaceId} />
               ))}
@@ -523,7 +544,7 @@ export function MailAside({
         )}
         {filing.length > 0 && (
           <AsidePart label="Anhänge ablegen" icon="driveFileMove">
-            <ul className="-mx-1 -my-1.5 flex flex-col">
+            <ul className="flex flex-col">
               {filing.map((one) => {
                 const name = attachments.get(one.attachmentId)?.name ?? 'Anhang';
                 // Nothing there fits yet: a folder the AI would start, made on „Ablegen“.
@@ -531,51 +552,52 @@ export function MailAside({
                   ? `neuer Ordner „${one.newFolder}“ in ${one.place}`
                   : `nach ${one.place}`;
                 return (
-                  <li
-                    key={one.attachmentId}
-                    className="flex items-center gap-3 rounded-control px-1 py-1.5"
-                  >
-                    <span className="flex size-8 shrink-0 items-center justify-center">
-                      <Icon name="attachFile" size={20} className="text-fg-muted" />
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-body font-medium text-fg">{name}</span>
-                      <span
-                        className="truncate text-xs text-fg-muted"
-                        title={[where, one.why].filter(Boolean).join(' | ')}
-                      >
-                        {where}
-                      </span>
-                    </span>
-                    {one.nodeId ? (
-                      <Link
-                        to={routes.cloudFile(workspaceId, one.nodeId)}
-                        {...BESIDE}
-                        className="shrink-0 rounded-chip focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-                      >
-                        <Badge variant="success">Abgelegt</Badge>
-                      </Link>
-                    ) : one.nodeId === '' ? (
-                      <Badge variant="success">Abgelegt</Badge>
-                    ) : (
-                      <Button
-                        variant="secondary"
-                        size="xs"
-                        onPress={() =>
-                          file.mutate(
-                            {
-                              attachmentId: one.attachmentId,
-                              areaId: one.areaId,
-                              parentId: one.parentId,
-                              newFolder: one.newFolder ?? null,
-                            },
-                            { onError: (error) => notify(error.message, 'danger') },
-                          )
-                        }
-                      >
-                        Ablegen
-                      </Button>
-                    )}
+                  <li key={one.attachmentId}>
+                    <Item size="xs">
+                      <ItemMedia variant="icon">
+                        <Icon name="attachFile" className="text-fg-muted" />
+                      </ItemMedia>
+                      <ItemContent className="min-w-0">
+                        <ItemTitle className="max-w-full truncate">{name}</ItemTitle>
+                        <ItemDescription
+                          className="truncate"
+                          title={[where, one.why].filter(Boolean).join(' | ')}
+                        >
+                          {where}
+                        </ItemDescription>
+                      </ItemContent>
+                      <ItemActions>
+                        {one.nodeId ? (
+                          <Link
+                            to={routes.cloudFile(workspaceId, one.nodeId)}
+                            {...BESIDE}
+                            className={cn('shrink-0', LINK_CLASS)}
+                          >
+                            <Badge variant="success">Abgelegt</Badge>
+                          </Link>
+                        ) : one.nodeId === '' ? (
+                          <Badge variant="success">Abgelegt</Badge>
+                        ) : (
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            onPress={() =>
+                              file.mutate(
+                                {
+                                  attachmentId: one.attachmentId,
+                                  areaId: one.areaId,
+                                  parentId: one.parentId,
+                                  newFolder: one.newFolder ?? null,
+                                },
+                                { onError: (error) => notify(error.message, 'danger') },
+                              )
+                            }
+                          >
+                            Ablegen
+                          </Button>
+                        )}
+                      </ItemActions>
+                    </Item>
                   </li>
                 );
               })}
