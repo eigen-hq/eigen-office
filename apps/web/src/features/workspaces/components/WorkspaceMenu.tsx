@@ -2,7 +2,7 @@ import { PopoverHeader, PopoverTitle } from '@/components/ui/popover';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { installationHost, useInstallations } from '../hooks/useInstallations';
+import { installationHost } from '../hooks/useInstallations';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { HeaderPopover } from './HeaderPopover';
 import { InstallationRows } from './InstallationRows';
@@ -35,7 +35,6 @@ export function WorkspaceMenu({
   const { data: me } = useMe();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { others, goTo } = useInstallations();
   const current = useActiveWorkspace();
   // The desktop app's own pages are this computer's, no installation.
   const desktop = useAuthProviders().data?.desktop ?? false;
