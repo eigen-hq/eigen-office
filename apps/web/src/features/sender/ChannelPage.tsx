@@ -122,7 +122,7 @@ export function ChatMark({
   if (channel.kind === 'direct' && channel.person)
     return (
       <ProfileButton kind="person" id={channel.person.id} name={channel.person.name}>
-        <PersonFace person={channel.person} size={size} workspaceId={ui.workspace.id} />
+        <PersonFace person={channel.person} size="default" workspaceId={ui.workspace.id} />
       </ProfileButton>
     );
   if (channel.kind === 'area' && area) {
@@ -549,7 +549,7 @@ export function Conversation({
           {!own && <CallButtons channel={channel} />}
           <AgentsHere channel={channel} />
           {channel.kind !== 'direct' && channel.members.length > 0 && (
-            <AvatarStack authors={channel.members} max={4} size={24} interactive />
+            <AvatarStack authors={channel.members} max={4} size="sm" interactive />
           )}
           {actions.length > 0 && (
             <ActionMenu

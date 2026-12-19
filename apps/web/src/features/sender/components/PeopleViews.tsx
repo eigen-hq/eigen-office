@@ -147,7 +147,7 @@ export function PeopleList({
               <TableRow id={person.userId} className="relative">
                 <TableCell className={cn(COLUMN.name, 'whitespace-normal')}>
                   <span className="flex min-w-0 items-center gap-3">
-                    <PersonFace person={authorOf(person)} size={32} workspaceId={workspaceId} />
+                    <PersonFace person={authorOf(person)} size="default" workspaceId={workspaceId} />
                     <span className="flex min-w-0 flex-col">
                       <OpenName
                         person={person}

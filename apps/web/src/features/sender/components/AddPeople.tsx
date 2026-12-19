@@ -35,7 +35,7 @@ export function AddPeople({ channel, onDone }: { channel: SenderChannel; onDone:
         <ul aria-label="In der Gruppe" className="flex flex-wrap gap-1.5">
           {channel.members.map((person) => (
             <li key={person.id} className="flex items-center gap-2">
-              <UserAvatar author={person} size={24} nativeTitle={false} />
+              <UserAvatar author={person} size="sm" nativeTitle={false} />
               <span className="max-w-40 truncate text-sm">
                 {person.id === ui.me.id ? 'Du' : person.name}
               </span>

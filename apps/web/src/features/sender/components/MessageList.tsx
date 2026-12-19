@@ -50,12 +50,12 @@ const whoOf = (message: SenderMessage) =>
 
 /** Above a block: who wrote it, as small as in an agent's chat (an agent's mark a little larger). */
 function Who({ message, aiName }: { message: SenderMessage; aiName?: string | null }) {
-  if (message.ai) return <UserAvatar author={aiAuthor(aiName)} size={20} nativeTitle={false} />;
+  if (message.ai) return <UserAvatar author={aiAuthor(aiName)} size="sm" nativeTitle={false} />;
   if (message.agent) return <AgentAvatar id={message.agent.id} size={22} />;
   return (
     <UserAvatar
       author={message.author ?? { name: DELETED_ACCOUNT_NAME, type: 'deleted', color: 'deleted' }}
-      size={20}
+      size="sm"
       nativeTitle={false}
     />
   );

@@ -16,7 +16,7 @@ export function OnlineMembers() {
   return (
     <AvatarStack
       authors={people}
-      size={28}
+      size="default"
       max={4}
       interactive
       className="shrink-0 max-sm:hidden"

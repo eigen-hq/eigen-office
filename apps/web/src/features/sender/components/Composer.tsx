@@ -802,7 +802,7 @@ export function Composer({
                         {index === agentRows.length && index > 0 && <ListBoxSeparator />}
                         <ListBoxItem id={keyOf(named)} textValue={nameOf(named)}>
                           {named.kind === 'person' ? (
-                            <UserAvatar author={named.person} size={20} nativeTitle={false} />
+                            <UserAvatar author={named.person} size="sm" nativeTitle={false} />
                           ) : named.kind === 'everyone' ? (
                             <span className="flex size-5 shrink-0 items-center justify-center">
                               <Icon name="groups" size={16} />

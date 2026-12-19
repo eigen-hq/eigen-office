@@ -11,7 +11,7 @@ export function TypingLine({ people }: { people: readonly Author[] }) {
     >
       {first && (
         <>
-          <UserAvatar author={first} size={16} nativeTitle={false} />
+          <UserAvatar author={first} size="sm" nativeTitle={false} />
           {more.length === 0
             ? `${first.name} schreibt …`
             : `${first.name} und ${more.length === 1 ? (more[0]?.name ?? '') : `${more.length} weitere`} schreiben …`}

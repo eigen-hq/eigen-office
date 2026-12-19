@@ -512,7 +512,7 @@ export function MailInbox({
                   <MailAvatar
                     person={{ ...thread.person, userId: on?.userId }}
                     vouched={!!on?.vouched}
-                    size={24}
+                    size="sm"
                   />
                 )}
               </span>

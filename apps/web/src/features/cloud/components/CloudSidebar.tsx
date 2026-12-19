@@ -722,7 +722,7 @@ function ChatRow({
       className="rounded-sm"
     />
   ) : chat.person ? (
-    <PersonFace person={chat.person} size={MARK_SIZE} workspaceId={ui.workspace.id} />
+    <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />
   ) : (
     <Icon name="groups" size={16} />
   );

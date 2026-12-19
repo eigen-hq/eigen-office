@@ -122,7 +122,7 @@ function MemberRow({
   return (
     <Item role="listitem" size="sm" className="flex-nowrap">
       <ItemMedia>
-        <UserAvatar author={{ ...member, type: 'owner' }} size={32} />
+        <UserAvatar author={{ ...member, type: 'owner' }} size="default" />
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="max-w-full min-w-0">

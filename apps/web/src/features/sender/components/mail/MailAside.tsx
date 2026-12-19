@@ -231,7 +231,7 @@ function Party({ party }: { party: MailParty }) {
               userId: null,
             }}
             vouched={party.logo}
-            size={24}
+            size="sm"
             nativeTitle={false}
           />
         </ItemMedia>

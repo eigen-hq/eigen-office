@@ -72,7 +72,7 @@ export function AccountMenu({
   }, [email]);
   if (!me) return null;
   const user = me.user;
-  if (!user) return <UserAvatar author={me.viewer.author} size={32} ring />;
+  if (!user) return <UserAvatar author={me.viewer.author} size="default" ring />;
   // Notifications not asked for yet in this browser – until „Später“ (✕) or an answer.
   const notifyHint = notify.state === 'ask' && !notify.later;
 
@@ -85,7 +85,7 @@ export function AccountMenu({
         aria-expanded={open}
         onPress={() => setOpen(true)}
       >
-        <UserAvatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />
+        <UserAvatar author={me.viewer.author} size={row ? 'sm' : 'default'} ring={!row} />
       </Button>
       {/* shadcn's sheet at the right: Escape, a press beside it and its ✕ close it. */}
       <Sheet isOpen={open} onOpenChange={setOpen}>

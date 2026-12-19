@@ -377,12 +377,12 @@ function MailCards({
                     {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
                     <span className={rowMarkClass}>
                       {message.outgoing ? (
-                        <UserAvatar author={ui.me} size={24} nativeTitle={false} />
+                        <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
                       ) : (
                         <MailAvatar
                           person={signedPerson(thread, message)}
                           vouched={message.auth === 'pass'}
-                          size={24}
+                          size="sm"
                           nativeTitle={false}
                         />
                       )}
@@ -1005,7 +1005,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           )
         )}
         {group && peopleAuthors.length > 0 && (
-          <AvatarStack authors={peopleAuthors} max={4} size={24} interactive />
+          <AvatarStack authors={peopleAuthors} max={4} size="sm" interactive />
         )}
         {/* Where the mail is the page: the AI's switch here (beside the list: in the folders' row). */}
         {!pane && <MailAsideButton bare />}

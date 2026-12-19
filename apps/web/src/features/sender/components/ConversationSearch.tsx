@@ -25,7 +25,7 @@ export const toSearchField = () =>
 export function ConversationMark({ conversation }: { conversation: SenderChannel | SenderAgent }) {
   const ui = useSender();
   if ('title' in conversation) return <AgentAvatar id={conversation.id} size={18} />;
-  if (conversation.person) return <UserAvatar author={conversation.person} size={18} />;
+  if (conversation.person) return <UserAvatar author={conversation.person} size="sm" />;
   if (conversation.kind === 'group') return <Icon name="groups" size={18} />;
   if (conversation.kind === 'channel') return <Icon name="chatBubble" size={16} />;
   const area = ui.home?.areas.find((each) => each.id === conversation.areaId);

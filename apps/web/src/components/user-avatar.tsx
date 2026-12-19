@@ -14,9 +14,8 @@ import {
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
-/** shadcn's three avatar sizes; the px numbers are the old ones still passed in Sender and
- *  workspaces, each shown as the nearest of shadcn's. */
-export type AvatarSize = 'sm' | 'default' | 'lg' | 16 | 18 | 20 | 24 | 28 | 32 | 36 | 64;
+/** shadcn's three avatar sizes. */
+export type AvatarSize = 'sm' | 'default' | 'lg';
 
 interface AvatarProps {
   /** With its `id`, a person's own picture shows (Konto › Profil) where they chose one. */
@@ -32,9 +31,6 @@ interface AvatarProps {
   ring?: boolean;
   className?: string;
 }
-
-const shadcnSize = (size: AvatarSize) =>
-  typeof size === 'string' ? size : size <= 24 ? 'sm' : size >= 40 ? 'lg' : 'default';
 
 /** First letters of the first two words – what shows if a picture does not load. */
 const initials = (name: string) =>
@@ -66,7 +62,7 @@ export function UserAvatar({
   return (
     <Avatar
       data-mark=""
-      size={shadcnSize(size)}
+      size={size}
       className={cn('inline-flex', className)}
       title={nativeTitle ? author.name : undefined}
     >

@@ -78,7 +78,7 @@ function NewDirect() {
                   onPress={() => toggle(person)}
                   aria-label={`${person.name} herausnehmen`}
                 >
-                  <UserAvatar author={person} size={20} nativeTitle={false} />
+                  <UserAvatar author={person} size="sm" nativeTitle={false} />
                   {person.name}
                 </Button>
               </li>
