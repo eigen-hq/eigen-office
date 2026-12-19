@@ -23,7 +23,12 @@ import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
-import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
+import {
+  closedRowClass,
+  highlightedRowClass,
+  openRowClass,
+  selectedRowClass,
+} from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { useDebounced } from '@/hooks/use-debounced';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
@@ -126,7 +131,20 @@ const AHEAD_PX = 600;
  */
 const searchedOnServer = new Map<string, number>();
 /** The date and the row's menu, the same width in the head and each row: „17. Dez 26 08:25“. */
-const DATE_COLUMN = 'w-32 shrink-0';
+const DATE_COLUMN = 'w-40 shrink-0';
+
+/**
+ * Narrower, the columns go one by one – „Anhang“, then „Inhalt“, then „Betreff“, then the name –
+ * till the mark and the date are left, the date beside the mark (the user, 2026-12-19). By the
+ * width of the list's column (`@container`, `MailView`), the head as its rows.
+ */
+const COLUMNS = {
+  person: '@max-lg:flex-1 @max-xs:hidden',
+  subject: '@max-3xl:flex-1 @max-lg:hidden',
+  text: '@max-3xl:hidden',
+  files: 'w-14 shrink-0 @max-4xl:hidden',
+  date: '@max-xs:flex-1 @max-xs:justify-between',
+};
 const SEARCHED_MS = 10 * 60_000;
 /** A folder's list as it comes and goes: `slide` 1 its tab right of the last, -1 left of it. */
 const SLIDE: Variants = {
@@ -359,13 +377,21 @@ export function MailInbox({
         label="Absender"
         search={typeColumn('person')}
         afterMark
-        className="w-53 shrink-0"
+        className={cn('w-53 shrink-0', COLUMNS.person)}
       />
-      <ColumnLabel label="Betreff" search={typeColumn('subject')} className="w-64 shrink-0" />
-      <ColumnLabel label="Inhalt" search={typeColumn('text')} className="flex-1" />
-      <ColumnLabel label="Anhang" search={typeColumn('file')} className="w-18 shrink-0" />
+      <ColumnLabel
+        label="Betreff"
+        search={typeColumn('subject')}
+        className={cn('w-64 shrink-0', COLUMNS.subject)}
+      />
+      <ColumnLabel
+        label="Inhalt"
+        search={typeColumn('text')}
+        className={cn('flex-1', COLUMNS.text)}
+      />
+      <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
       {/* As wide as the rows' date and menu (`DATE_COLUMN`): the columns before stand over theirs. */}
-      <span className={cn('flex items-center justify-end gap-2', DATE_COLUMN)}>
+      <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
         <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
         <span aria-hidden className="w-7 shrink-0" />
       </span>
@@ -435,6 +461,15 @@ export function MailInbox({
     if (openId && pickOne && pickedCount <= 1) pickOne(openId);
     // Only when another one opens: a pick of several stays.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId]);
+  // The mail just closed: its row as under the pointer till the pointer (or the focus) is on
+  // another – then nothing, though it stays picked (the user, 2026-12-19).
+  const [closed, setClosed] = useState<{ id: string; lit: boolean } | null>(null);
+  const wasOpen = useRef(openId);
+  useEffect(() => {
+    if (wasOpen.current && !openId) setClosed({ id: wasOpen.current, lit: true });
+    else if (openId) setClosed(null);
+    wasOpen.current = openId;
   }, [openId]);
   if (!view.accounts) return null;
   if (!scope) {
@@ -599,16 +634,22 @@ export function MailInbox({
                   actions={actions}
                   several={picked && (selection?.selected.size ?? 0) > 1}
                   onSelectionMenu={selection?.onSelectionMenu}
-                  onFetch={() => prefetchMailThread(queryClient, ui.workspace.id, thread.id)}
-                  // The open one: shadcn's muted ground; picked alone, lit as a file.
+                  onFetch={() => {
+                    prefetchMailThread(queryClient, ui.workspace.id, thread.id);
+                    if (closed?.lit && closed.id !== thread.id)
+                      setClosed({ ...closed, lit: false });
+                  }}
+                  // The open one: black as the side bar's place; just closed, as under the
+                  // pointer; several picked, lit as files; picked alone otherwise, lit as a file.
                   className={cn(
                     pageRowClass,
                     'flex gap-3 data-focus-visible:ring-inset',
-                    isOpen && 'bg-muted!',
                     picked &&
-                      ((selection?.selected.size ?? 0) === 1
-                        ? highlightedRowClass
-                        : selectedRowClass),
+                      ((selection?.selected.size ?? 0) > 1
+                        ? selectedRowClass
+                        : closed?.id !== thread.id && highlightedRowClass),
+                    !isOpen && closed?.id === thread.id && closed.lit && closedRowClass,
+                    isOpen && openRowClass,
                   )}
                 >
                   {/* Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
@@ -629,6 +670,7 @@ export function MailInbox({
                   <span
                     className={cn(
                       'flex w-44 min-w-0 shrink-0 items-center gap-2 text-sm font-medium',
+                      COLUMNS.person,
                       unread ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
@@ -637,7 +679,8 @@ export function MailInbox({
                   </span>
                   <span
                     className={cn(
-                      'w-64 min-w-0 shrink-0 truncate text-sm font-semibold @max-xl:flex-1',
+                      'w-64 min-w-0 shrink-0 truncate text-sm font-semibold',
+                      COLUMNS.subject,
                       unread ? 'text-foreground' : 'text-muted-foreground',
                     )}
                     title={group ? undefined : thread.subject}
@@ -646,7 +689,8 @@ export function MailInbox({
                   </span>
                   <span
                     className={cn(
-                      'min-w-0 flex-1 truncate text-sm @max-xl:hidden',
+                      'min-w-0 flex-1 truncate text-sm',
+                      COLUMNS.text,
                       unread ? 'text-foreground' : 'text-muted-foreground',
                     )}
                     title={thread.snippet}
@@ -654,12 +698,16 @@ export function MailInbox({
                     {thread.snippet}
                   </span>
                   {/* „Anhang“: its files, as avatars (`MailFiles`). */}
-                  <span className="flex w-18 shrink-0 items-center">
+                  <span className={cn('flex items-center', COLUMNS.files)}>
                     <MailFiles thread={thread} />
                   </span>
                   <span
                     {...itemControlProps}
-                    className={cn('relative flex items-center justify-end gap-2', DATE_COLUMN)}
+                    className={cn(
+                      'relative ml-auto flex items-center justify-end gap-2',
+                      DATE_COLUMN,
+                      COLUMNS.date,
+                    )}
                   >
                     <span
                       className={cn(

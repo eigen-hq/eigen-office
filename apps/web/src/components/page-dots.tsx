@@ -65,9 +65,11 @@ export function PageDots({ className }: { className?: string }) {
       const box = layer.getBoundingClientRect();
       const width = box.width;
       // Up to an open mail's start (`useDotsEnd`), else the page's right edge.
-      const end = dotsEnd
-        ? Math.max(0, Math.min(width, dotsEnd.getBoundingClientRect().left - box.left))
-        : width;
+      // Where it stands, not where it slides in from (its `transform`).
+      const at = dotsEnd?.offsetParent
+        ? dotsEnd.offsetParent.getBoundingClientRect().left + dotsEnd.offsetLeft
+        : null;
+      const end = at === null ? width : Math.max(0, Math.min(width, at - box.left));
       const height = Math.min(box.height, window.innerHeight);
       // How far down the layer the window's top stands: the part the canvas shows.
       const offset = Math.max(0, Math.min(-box.top, box.height - height));

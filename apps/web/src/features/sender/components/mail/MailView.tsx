@@ -6,7 +6,7 @@ import {
   type MouseEvent,
   type RefObject,
 } from 'react';
-import { Link, Outlet, useNavigate } from 'react-router';
+import { Link, useNavigate, useOutlet } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ALL_MAILBOXES, MAIL_OUTBOX, mailThreadKind, type MailFolderRole } from '@slider/shared';
 import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount } from '@/lib/api';
@@ -14,6 +14,7 @@ import { isTextTarget, tabStep } from '@/lib/dom';
 import { readString, writeString } from '@/lib/storage';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved } from '@/lib/page-give';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BarHandle } from '@/shell/BarHandle';
 import { useDotsEnd } from '@/components/page-dots';
 import {
@@ -539,6 +540,7 @@ export function MailBody({ view }: { view: MailViewState }) {
   // place – no shift as a mail opens), only narrowing to its width; the mail comes in beside it.
   const open = !!view.threadId && view.wide;
   useDotsEnd(mailRef, open);
+  const still = useReducedMotion();
   const half = useListToMiddle(columnRef, open && listWidth === null);
   // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
   const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can && !(open && expanded));
@@ -550,8 +552,13 @@ export function MailBody({ view }: { view: MailViewState }) {
       writeString(EXPANDED_KEY, next ? '1' : null);
     },
   };
+  // The mail as last open: closing, its route is gone at once, but it slides out as it was.
+  const outlet = useOutlet(pane);
+  const shown = useRef(outlet);
+  if (outlet) shown.current = outlet;
   return (
-    <div className="flex min-h-0 flex-1">
+    // `relative` for the closing mail's place (`popLayout`), clipped: it slides out of the window.
+    <div className="relative flex min-h-0 flex-1 overflow-x-clip">
       {!(open && expanded) && (
         <>
           <div
@@ -565,7 +572,8 @@ export function MailBody({ view }: { view: MailViewState }) {
                 : undefined
             }
             className={cn(
-              'flex min-h-0 flex-col',
+              // `@container`: its head and rows drop columns by its width (`MailInbox`).
+              '@container flex min-h-0 flex-col',
               LIST_AT_FOOT,
               open ? 'shrink-0' : 'min-w-0 flex-1',
             )}
@@ -605,18 +613,28 @@ export function MailBody({ view }: { view: MailViewState }) {
           )}
         </>
       )}
-      {open && (
-        // Its own: Cloud's page would start a selection box where text is being selected. Comes
-        // in from the right as it opens; another mail opened in it changes in place.
-        <div
-          ref={mailRef}
-          // Its reply field 8px over the window's foot (`FIELD_AT_FOOT`).
-          className={cn('flex min-h-0 min-w-0 flex-1 flex-col', FIELD_AT_FOOT)}
-          onMouseDown={(event) => event.stopPropagation()}
-        >
-          <Outlet context={pane} />
-        </div>
-      )}
+      {/* Closing, the mail leaves the layout at once (`popLayout`): the list takes its width back
+          while the mail slides out over the page's right edge. */}
+      <AnimatePresence initial={false} mode="popLayout">
+        {open && (
+          // Its own: Cloud's page would start a selection box where text is being selected. Comes
+          // in from the right as it opens, goes out there as it closes (the user, 2026-12-19);
+          // another mail opened in it changes in place.
+          <motion.div
+            ref={mailRef}
+            key="mail"
+            initial={{ x: '100%', opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: '100%', opacity: 0 }}
+            transition={still ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }}
+            // Its reply field 8px over the window's foot (`FIELD_AT_FOOT`).
+            className={cn('flex min-h-0 min-w-0 flex-1 flex-col', FIELD_AT_FOOT)}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            {open ? outlet : shown.current}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
