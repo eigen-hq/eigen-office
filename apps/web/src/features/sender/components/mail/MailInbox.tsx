@@ -43,6 +43,7 @@ import { dateTimeOf } from '../../lib/time';
 import { PinnedMark } from '../PinnedMark';
 import { Unread } from '../Unread';
 import { MailAvatar } from './MailAvatar';
+import { MailFiles } from './MailFiles';
 import { SpamMark } from './SpamMark';
 import type { MailViewState } from '../../hooks/useMailView';
 import { LinkButton } from '@/components/ui/button';
@@ -54,7 +55,6 @@ import {
   IconMail,
   IconMailExclamation,
   IconPlus,
-  IconPaperclip,
   IconSearch,
   IconTrash,
   IconUsers,
@@ -131,6 +131,8 @@ const AHEAD_PX = 600;
  * not swept through the server again.
  */
 const searchedOnServer = new Map<string, number>();
+/** The date and the row's menu, the same width in the head and each row: „17. Dez 26 08:25“. */
+const DATE_COLUMN = 'w-32 shrink-0';
 const SEARCHED_MS = 10 * 60_000;
 
 /**
@@ -350,8 +352,9 @@ export function MailInbox({
       />
       <ColumnLabel label="Betreff" search={typeColumn('subject')} className="w-64 shrink-0" />
       <ColumnLabel label="Inhalt" search={typeColumn('text')} className="flex-1" />
-      <ColumnLabel label="Anhang" icon={IconPaperclip} className="w-4 shrink-0" />
-      <span className="flex shrink-0 items-center gap-2">
+      <ColumnLabel label="Anhang" className="w-16 shrink-0" />
+      {/* As wide as the rows' date and menu (`DATE_COLUMN`): the columns before stand over theirs. */}
+      <span className={cn('flex items-center justify-end gap-2', DATE_COLUMN)}>
         <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
         <span aria-hidden className="w-7 shrink-0" />
       </span>
@@ -632,16 +635,14 @@ export function MailInbox({
                 >
                   {thread.snippet}
                 </span>
-                {/* „Anhang“: a clip where its mails carry files. */}
-                <span className="flex w-4 shrink-0 justify-center text-muted-foreground">
-                  {(thread.attachments ?? 0) > 0 && (
-                    <IconPaperclip
-                      className="size-4"
-                      aria-label={`${thread.attachments} ${thread.attachments === 1 ? 'Anhang' : 'Anhänge'}`}
-                    />
-                  )}
+                {/* „Anhang“: its files, as avatars (`MailFiles`). */}
+                <span className="flex w-16 shrink-0 items-center">
+                  <MailFiles thread={thread} />
                 </span>
-                <span {...itemControlProps} className="relative flex shrink-0 items-center gap-2">
+                <span
+                  {...itemControlProps}
+                  className={cn('relative flex items-center justify-end gap-2', DATE_COLUMN)}
+                >
                   <span
                     className={cn(
                       'text-xs whitespace-nowrap tabular-nums',

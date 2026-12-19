@@ -291,6 +291,9 @@ export interface MailRuleSender {
   domain: string | null;
 }
 
+/** How many of a conversation's files its row in Post's list shows (the rest a „+N“). */
+export const MAIL_LISTED_FILES = 3;
+
 export interface MailThreadSummary {
   id: string;
   accountId: string;
@@ -311,6 +314,8 @@ export interface MailThreadSummary {
   ruleSender?: MailRuleSender | null;
   /** How many files its mails carry (inline pictures not). */
   attachments?: number;
+  /** The first of them (`MAIL_LISTED_FILES`), the newest mail's first: what each is. */
+  files?: { name: string; type: string }[];
   updatedAt: string;
   /** When its person pinned it („Anpinnen“, `senderPinSchema`): atop its list, the latest first. */
   pinnedAt?: string | null;

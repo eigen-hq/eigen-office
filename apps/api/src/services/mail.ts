@@ -17,6 +17,7 @@ import {
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
 import {
   API_PREFIX,
+  MAIL_LISTED_FILES,
   MAIL_OUTBOX,
   MAIL_SYNC_MINUTES,
   mailFolderList,
@@ -2196,6 +2197,11 @@ export async function listMailThreads(
           (sum, mail) => sum + mail.attachments.length,
           0,
         ),
+        files: (mailsOf.get(thread.id) ?? [])
+          .toSorted((a, b) => b.sentAt.getTime() - a.sentAt.getTime())
+          .flatMap((mail) => mail.attachments)
+          .slice(0, MAIL_LISTED_FILES)
+          .map((file) => ({ name: file.name, type: file.type })),
         updatedAt: thread.lastAt.toISOString(),
       },
     ];
