@@ -706,7 +706,7 @@ function SignedInForm({ account, onDone }: { account: MailAccount; onDone: () =>
 export function NewMailboxButton() {
   const ui = useSender();
   return (
-    <LinkButton href={ui.newMailboxPath} variant="outline" size="lg">
+    <LinkButton href={ui.newMailboxPath}>
       <PlusIcon data-icon="inline-start" />
       {/* On a phone the plus alone, as „Neue Mail“ – the page's title keeps its room. */}
       <span className="max-sm:sr-only">Neues Postfach</span>
