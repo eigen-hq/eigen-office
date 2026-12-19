@@ -27,13 +27,7 @@ export function Component() {
   return (
     <CloudPage
       docTitle="Post"
-      // Right of the mailbox's name: its picture over the head's rows (`cover`).
-      title={
-        <span className="flex min-w-0 items-center gap-2">
-          <MailboxTabs view={view} />
-          <MailboxCoverButton view={view} />
-        </span>
-      }
+      title={<MailboxTabs view={view} />}
       cover={cover}
       crumbs={[{ label: 'Post' }]}
       // „Ungelesen“, „Aktualisieren“ and „Postfächer“: each for every mailbox at once.
@@ -45,6 +39,8 @@ export function Component() {
             <IconSettings data-icon="inline-start" />
             Postfächer
           </LinkButton>
+          {/* At the very right: the open mailbox's picture over the head's rows (`cover`). */}
+          <MailboxCoverButton view={view} />
         </div>
       }
       toolbar={view.account || view.all ? <MailToolbar view={view} /> : undefined}
