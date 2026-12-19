@@ -146,15 +146,10 @@ export function Component() {
             <AgentCallButton agent={agent} />
             <AgentShare agent={agent} />
             {agent.canDelete && (
-              // As small and quiet as „Anrufen“ beside it.
-              <Button
-                aria-label="Agent löschen"
-                variant="ghost"
-                size="icon"
-                onPress={() => setDeleting(true)}
-                title="Agent löschen"
-              >
-                <TrashIcon />
+              // As quiet as „Anrufen“ beside it.
+              <Button variant="ghost" onPress={() => setDeleting(true)} title="Agent löschen">
+                <TrashIcon data-icon="inline-start" />
+                Löschen
               </Button>
             )}
           </>

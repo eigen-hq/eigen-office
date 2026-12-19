@@ -461,14 +461,13 @@ function useCalendarAside() {
 function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
   return (
     <Button
-      aria-label="KI zum Kalender"
       title="KI zum Kalender – Überblick, Vorschläge, Kalender"
-      size="icon"
       aria-expanded={shown}
       onPress={onToggle}
       variant="ghost"
     >
-      {shown ? <PanelRightIcon /> : <PanelRightIcon />}
+      <PanelRightIcon data-icon="inline-start" />
+      KI
     </Button>
   );
 }

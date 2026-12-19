@@ -121,21 +121,21 @@ export function MailAsideButton({
   const shown = open && !disabled;
   const button = (
     <Button
-      aria-label="KI zur Mail"
       title={
         disabled
           ? 'KI zur Mail – öffne dafür eine Mail'
           : 'KI zur Mail – Zusammenfassung, Beteiligte, passende Dateien'
       }
       // In the folders' row 36px as the row's other controls; in the mail's head 32px.
-      size={bare ? 'icon' : 'icon-lg'}
+      size={bare ? 'default' : 'lg'}
       aria-expanded={shown}
       isDisabled={disabled}
       onPress={() => setOpen(!open)}
       variant="ghost"
       className={cn('shrink-0', className)}
     >
-      {shown ? <PanelRightIcon /> : <PanelRightIcon />}
+      <PanelRightIcon data-icon="inline-start" />
+      KI
     </Button>
   );
   return button;
