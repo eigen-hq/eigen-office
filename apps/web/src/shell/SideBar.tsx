@@ -33,7 +33,10 @@ export const sideBarFoldedRow = 'bar-beside:w-8';
 export const sideBarNav = (folded: boolean) =>
   cn(
     'relative flex w-57 shrink-0 flex-col gap-1 overflow-x-clip transition-[width] duration-200 ease-linear',
-    folded && 'bar-beside:w-8',
+    // Open, its parts are laid out at the open width at once (`*:min-w-57`), not at the width the
+    // bar has on its way: a row's count or chevron stands at its end from the start, not a moment
+    // over its icon (the user, 2026-12-19).
+    folded ? 'bar-beside:w-8' : '*:min-w-57',
   );
 
 /**
