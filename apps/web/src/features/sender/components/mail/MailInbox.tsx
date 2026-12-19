@@ -724,8 +724,16 @@ export function MailInbox({
                   >
                     {thread.snippet}
                   </span>
-                  {/* „Anhang“: its files, as avatars (`MailFiles`). */}
-                  <span className={cn('flex items-center', COLUMNS.files)}>
+                  {/* „Anhang“: its files, as avatars (`MailFiles`). Read: faded as the picture,
+                      the stack as one (opacity on it, not on each: no file shows through the one
+                      over it). */}
+                  <span
+                    className={cn(
+                      'flex items-center',
+                      COLUMNS.files,
+                      !unread && !isOpen && 'opacity-50',
+                    )}
+                  >
                     <MailFiles thread={thread} />
                   </span>
                   <span
