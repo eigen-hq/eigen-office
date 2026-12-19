@@ -56,6 +56,7 @@ import {
   PencilIcon,
   PlusIcon,
   SendIcon,
+  SquarePenIcon,
   XIcon,
 } from 'lucide-react';
 import {
@@ -98,7 +99,7 @@ export function NewMailButton({ className }: { className?: string }) {
       variant="secondary"
       className={className}
     >
-      <PlusIcon data-icon="inline-start" />
+      <SquarePenIcon data-icon="inline-start" />
       <span className="max-sm:sr-only">Neue Mail</span>
     </LinkButton>
   );
