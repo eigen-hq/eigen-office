@@ -61,6 +61,7 @@ import { MenuButton } from '../MenuButton';
 import { MessageList } from '../MessageList';
 import { LinkedText } from '../LinkedText';
 import { MailAvatar } from './MailAvatar';
+import { MailPersonChip, MailRecipientLines } from './MailPeople';
 import { dateAndTimeOf } from '../../lib/time';
 import { MailHtml } from './MailHtml';
 import { MailOutboxLine } from './MailOutboxLine';
@@ -81,8 +82,6 @@ import { Badge } from '@/components/ui/badge';
 import { FileDropHint } from '@/features/attachments';
 import {
   IconAlertOctagon,
-  IconAt,
-  IconCopy,
   IconArrowBackUp,
   IconArrowBackUpDouble,
   IconArrowForwardUp,
@@ -352,21 +351,6 @@ function MailCards({
         >
           <ol aria-label="Mails" ref={listRef} className="flex grow flex-col">
             {thread.messages.map((message, index) => {
-              const names = (people: readonly MailMessage['to'][number][]) =>
-                people.map(mailName).join(', ');
-              // „Carla | Bcc Dora“ by the copy's sign, „Anna, Ben“ by the @ – each one line however
-              // many (the user, 2026-12-19: the signs say Cc and „an“).
-              const ccLine = [
-                message.cc.length > 0 && names(message.cc),
-                (message.bcc ?? []).length > 0 && `Bcc ${names(message.bcc ?? [])}`,
-              ]
-                .filter(Boolean)
-                .join(' | ');
-              const toLine = message.to.length > 0 ? names(message.to) : '';
-              const heads = [
-                ccLine && { key: 'cc', label: 'Cc', icon: IconCopy, line: ccLine },
-                toLine && { key: 'to', label: 'An', icon: IconAt, line: toLine },
-              ].filter((head) => !!head);
               return (
                 <li
                   key={message.id}
@@ -402,9 +386,16 @@ function MailCards({
                     </span>
                     {/* Who and from where a row, as a mail in the list. */}
                     <span className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="min-w-0 truncate text-sm font-semibold text-foreground">
-                        {nameOf(message)}
-                      </span>
+                      {message.outgoing ? (
+                        <span className="min-w-0 truncate text-sm font-semibold text-foreground">
+                          {nameOf(message)}
+                        </span>
+                      ) : (
+                        <MailPersonChip
+                          person={signedPerson(thread, message)}
+                          vouched={message.auth === 'pass'}
+                        />
+                      )}
                       {!message.outgoing && (
                         <span className="min-w-0 truncate text-xs text-muted-foreground">
                           {message.from.address}
@@ -432,22 +423,8 @@ function MailCards({
                       )}
                     </time>
                   </div>
-                  {/* Cc and Bcc a row, to whom a row – under the name, their sign where a picture
-                      stands, the icon alone (the user, 2026-12-19). */}
-                  {heads.map((head) => (
-                    <div
-                      key={head.key}
-                      title={`${head.label} ${head.line}`}
-                      className="flex h-8 items-center gap-3"
-                    >
-                      <span className={rowMarkClass} role="img" aria-label={head.label}>
-                        <head.icon className="size-4 shrink-0 text-muted-foreground" />
-                      </span>
-                      <span className="min-w-0 truncate text-sm text-muted-foreground">
-                        {head.line}
-                      </span>
-                    </div>
-                  ))}
+                  {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
+                  <MailRecipientLines to={message.to} cc={message.cc} bcc={message.bcc ?? []} />
                   {message.outbox && (
                     <div className="flex items-center gap-3">
                       <span className={rowMarkClass} />

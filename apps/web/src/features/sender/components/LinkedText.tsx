@@ -1,11 +1,7 @@
 import { useMemo, type MouseEvent } from 'react';
-import { useNavigate } from 'react-router';
-import { useMailAccounts } from '@/lib/api';
-import { draftFor, draftKeys, setDraft } from '@/lib/drafts';
 import { LinkChip, TEXT_LINK_CLASS, withoutPointy, WRITTEN_URL } from '@/lib/links';
 import { linkify, shortUrl } from '@/lib/linkify';
-import { useSender } from '../hooks/useSender';
-import { NEW_MAIL } from '../lib/mail';
+import { useWriteMailTo } from '../hooks/useWriteMailTo';
 
 /** A plain click – not one that asks for a new tab or a copy of the link. */
 const plain = (event: MouseEvent) =>
@@ -21,30 +17,15 @@ const plain = (event: MouseEvent) =>
  * (its links are never read by the server: one may sign in or unsubscribe).
  */
 export function LinkedText({ text, chips = false }: { text: string; chips?: boolean }) {
-  const ui = useSender();
-  const navigate = useNavigate();
-  const mailboxes = useMailAccounts(ui.workspace.id).data ?? [];
   const parts = useMemo(
     () => (chips ? withoutPointy(linkify(text)) : linkify(text)),
     [text, chips],
   );
+  const writeMailTo = useWriteMailTo();
   const writeTo = (event: MouseEvent, address: string) => {
-    if (mailboxes.length === 0 || !plain(event)) return;
-    event.preventDefault();
-    const key = draftKeys.newMail(ui.workspace.id);
-    const kept = draftFor(key);
-    const target = kept?.target?.kind === 'mail-new' ? kept.target : null;
-    const others = (target?.to ?? '').split(/[\s,;]+/).filter(Boolean);
-    const to = others.includes(address) ? others : [...others, address];
-    setDraft(key, kept?.text ?? '', {
-      kind: 'mail-new',
-      workspaceId: ui.workspace.id,
-      accountId: target?.accountId ?? '',
-      to: to.join(', '),
-      subject: target?.subject ?? '',
-    });
-    void navigate(ui.mailThreadPath(NEW_MAIL));
+    if (plain(event) && writeMailTo(address)) event.preventDefault();
   };
+
   return (
     <>
       {parts.map((part, index) => {
