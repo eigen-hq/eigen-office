@@ -40,6 +40,7 @@ import { isTextTarget } from '@/lib/dom';
 import { draftFor, draftKeys, hasWords, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';
 import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { rowMarkClass } from '@/lib/page-row';
 import { Icon } from '@/components/icon';
 import { GIVE_WAY_TO_PANEL, useAgentAside } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
@@ -131,10 +132,10 @@ function Attachments({
 }) {
   if (attachments.length === 0) return null;
   return (
-    // One row however many, scrolled sideways (the user, 2026-12-17) – its focus rings kept.
+    // One row however many, scrolled sideways – room above and below for its focus rings.
     <ul
       aria-label="Anhänge"
-      className="scrollbar-none mt-0.5 flex h-9 min-w-0 shrink-0 items-center gap-1.5 overflow-x-auto"
+      className="scrollbar-none flex min-w-0 shrink-0 items-center gap-2 overflow-x-auto py-1"
     >
       {attachments.map((attachment) => (
         <li key={attachment.id} className="shrink-0">
@@ -143,7 +144,7 @@ function Attachments({
             target="_blank"
             rel="noopener noreferrer"
             title={attachment.name}
-            // A button as „Neue Mail“ is (the user, 2026-12-17): the row's height, its look.
+            // A button as „Neue Mail“ is: its look.
             className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'max-w-64')}
           >
             <Icon name="attachFile" size={18} className="shrink-0 text-fg-muted" />
@@ -165,7 +166,7 @@ function MailText({ text }: { text: string }) {
   const { fresh, quoted } = splitQuoted(text);
   return (
     <div className="flex flex-col items-start gap-1">
-      <p className="w-full text-body leading-[19px] whitespace-pre-wrap text-fg select-text [overflow-wrap:anywhere]">
+      <p className="w-full text-body whitespace-pre-wrap text-fg select-text [overflow-wrap:anywhere]">
         <LinkedText text={fresh || quoted} />
       </p>
       {fresh && quoted && (
@@ -363,7 +364,7 @@ function MailCards({
                     setMenu({ message, at: { x: event.clientX, y: event.clientY } });
                   }}
                   className={cn(
-                    'flex flex-col pb-4',
+                    'flex flex-col gap-2 pb-4',
                     index > 0 && 'border-t border-hairline',
                     message === last && 'grow',
                     message.html && 'pb-0',
@@ -371,8 +372,8 @@ function MailCards({
                   )}
                 >
                   <div className="flex items-start gap-3">
-                    {/* 24px as the list's (`SIDEBAR_MARK`), in the middle of the first row. */}
-                    <span className="flex h-9 w-6 shrink-0 items-center justify-center">
+                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
+                    <span className={rowMarkClass}>
                       {message.outgoing ? (
                         <UserAvatar author={ui.me} size={24} nativeTitle={false} />
                       ) : (
@@ -384,28 +385,22 @@ function MailCards({
                         />
                       )}
                     </span>
-                    {/* Who and from where a row, as a mail in the list; to whom the next. */}
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="flex h-9 min-w-0 items-baseline gap-2">
-                        <span className="max-w-[50%] shrink-0 truncate text-sm/9 font-semibold text-fg">
+                    {/* Who and from where a row, as a mail in the list; to whom under it. */}
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex h-8 min-w-0 items-center gap-2">
+                        <span className="min-w-0 truncate text-sm font-semibold text-fg">
                           {nameOf(message)}
                         </span>
                         {!message.outgoing && (
-                          <span className="min-w-0 truncate text-xs/9 text-fg-subtle">
+                          <span className="min-w-0 truncate text-xs text-fg-subtle">
                             {message.from.address}
                           </span>
                         )}
                       </span>
                       {toLines.length > 0 && (
-                        // „an …“ in the row under the name, level with the time; „Cc …“ just in
-                        // the middle between the two (the user, 2026-12-17): 18px over it.
-                        <span title={to} className="relative h-9 text-xs/9 text-fg-muted">
-                          {ccLine && (
-                            <span className="absolute inset-x-0 -top-2.5 truncate text-xs/[18px]">
-                              {ccLine}
-                            </span>
-                          )}
-                          {toLine && <span className="block truncate">{toLine}</span>}
+                        <span title={to} className="flex min-w-0 flex-col text-xs text-fg-muted">
+                          {ccLine && <span className="truncate">{ccLine}</span>}
+                          {toLine && <span className="truncate">{toLine}</span>}
                         </span>
                       )}
                       {message.outbox && (
@@ -417,15 +412,15 @@ function MailCards({
                       )}
                     </div>
                     {unverifiedMail(message, thread) && (
-                      <span title={UNVERIFIED} className="flex h-9 items-center">
+                      <span title={UNVERIFIED} className="flex h-8 items-center">
                         <Icon name="report" size={16} className="text-danger" />
                       </span>
                     )}
-                    {/* As the list's „Datum“, in two rows: „16. Dez 26“ by the name, „20:16“ under it. */}
+                    {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
                     <time
                       dateTime={message.sentAt}
                       title={formatDateTime(message.sentAt)}
-                      className="flex shrink-0 flex-col items-end gap-0.5 text-xs/9 whitespace-nowrap text-fg-subtle tabular-nums"
+                      className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-fg-subtle tabular-nums"
                     >
                       {isPendingMail(message) ? (
                         'Wird gesendet …'
@@ -441,16 +436,15 @@ function MailCards({
                     // Its sheet the column's width – attachments above it.
                     <>
                       <Attachments threadId={thread.id} attachments={message.attachments} />
-                      <div className="mt-0.5 flex min-w-0 grow flex-col">
+                      <div className="flex min-w-0 grow flex-col">
                         <MailHtml threadId={thread.id} message={message} />
                       </div>
                     </>
                   ) : (
                     // The words from the left edge, flush with the picture above them.
-                    // Its first line in the middle of the row under the attachments' (the third).
                     <>
                       <Attachments threadId={thread.id} attachments={message.attachments} />
-                      <div className="mt-0.5 min-w-0 pt-[8.5px]">
+                      <div className="min-w-0">
                         <MailText text={message.text} />
                       </div>
                     </>
