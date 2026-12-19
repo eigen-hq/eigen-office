@@ -79,8 +79,6 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/u
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { FileDropHint } from '@/features/attachments';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import {
   IconAlertOctagon,
   IconAt,
@@ -435,24 +433,15 @@ function MailCards({
                     </time>
                   </div>
                   {/* Cc and Bcc a row, to whom a row – under the name, their sign where a picture
-                      stands: an avatar as a file's in the list (`MailFiles`). */}
+                      stands, the icon alone (the user, 2026-12-19). */}
                   {heads.map((head) => (
                     <div
                       key={head.key}
                       title={`${head.label} ${head.line}`}
                       className="flex h-8 items-center gap-3"
                     >
-                      <span className={rowMarkClass}>
-                        <Avatar
-                          size="sm"
-                          role="img"
-                          aria-label={head.label}
-                          className={SQUARE_AVATAR}
-                        >
-                          <AvatarFallback>
-                            <head.icon className="size-3" />
-                          </AvatarFallback>
-                        </Avatar>
+                      <span className={rowMarkClass} role="img" aria-label={head.label}>
+                        <head.icon className="size-4 shrink-0 text-muted-foreground" />
                       </span>
                       <span className="min-w-0 truncate text-sm text-muted-foreground">
                         {head.line}
