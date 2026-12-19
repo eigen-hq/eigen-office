@@ -4,6 +4,7 @@ import { accentColor, isLightAccent } from '@/lib/accent';
 import { generatedAreaInitials } from '@/lib/generated-avatar';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarImage } from '@/components/ui/avatar';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 const isAccent = (color: CloudAreaColor): color is AccentColor =>
   (ACCENT_COLORS as readonly string[]).includes(color);
@@ -38,7 +39,12 @@ export function AreaAvatar({
 }) {
   const letters = generatedAreaInitials(area.name, isLight(area.color));
   return (
-    <Avatar size={size} className={className} style={fill(area.color)} aria-hidden>
+    <Avatar
+      size={size}
+      className={cn(SQUARE_AVATAR, className)}
+      style={fill(area.color)}
+      aria-hidden
+    >
       {letters && <AvatarImage key={letters} src={letters} alt="" draggable={false} />}
     </Avatar>
   );
