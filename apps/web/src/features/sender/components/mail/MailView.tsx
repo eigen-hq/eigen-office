@@ -13,9 +13,9 @@ import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount }
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved } from '@/lib/page-give';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BarHandle } from '@/shell/BarHandle';
-import { redrawDots, useDotsEnd } from '@/components/page-dots';
+import { useDotsEnd } from '@/components/page-dots';
 import {
   startViewSwitch,
   useViewSwitchTop,
@@ -547,117 +547,91 @@ export function MailBody({ view }: { view: MailViewState }) {
   // One tree whether a mail is open or not: the list stays the same element (its scroll, its
   // place – no shift as a mail opens), only narrowing to its width; the mail comes in beside it.
   const open = !!view.threadId && view.wide;
-  // Opening or closing, the list moves (in this very render, so its move has its curve); closing,
-  // the mail stays till the list has grown over its place.
-  const [was, setWas] = useState(open);
-  const [moving, setMoving] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  if (was !== open) {
-    setWas(open);
-    setMoving(true);
-    setLeaving(!open);
-  }
-  const beside = open || leaving;
-  useDotsEnd(mailRef, beside);
+  useDotsEnd(mailRef, open);
   const still = useReducedMotion();
   const half = useListToMiddle(columnRef, open && listWidth === null);
   // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
   const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can);
   const pane: MailOutlet = { split: true };
-  // The mail as last open: closing, its route is gone at once, but it slides out as it was.
+  // Closing, its route is gone at once: AnimatePresence keeps the leaving mail as it was.
   const outlet = useOutlet(pane);
-  const shown = useRef(outlet);
-  if (open) shown.current = outlet;
-  // The whole width: the list's without a mail, the list's and the mail's with one.
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [full, setFull] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const measure = () => setFull(root.clientWidth);
-    measure();
-    const resize = new ResizeObserver(measure);
-    resize.observe(root);
-    return () => resize.disconnect();
-  }, []);
-  // The list's width: all of it without a mail; with one, as pulled or to the middle – the mail
-  // keeping at least its least. The mail takes the rest, beside the handle.
-  const wide = full ?? 0;
-  const besideWidth = Math.max(
-    LIST_MIN,
-    Math.min(listWidth ?? half ?? LIST_WIDTH, wide - MAIL_MIN - HANDLE),
-  );
-  const columnWidth = open ? besideWidth : wide;
-  const mailWidth = useRef(0);
-  if (open) mailWidth.current = Math.max(0, wide - besideWidth - HANDLE);
   return (
-    // Clipped: the mail beside the list comes in over the page's right edge and goes out there.
-    <div ref={rootRef} className="relative flex min-h-0 flex-1 overflow-x-clip">
-      {/* Opening, the list narrows and draws the mail in after it; closing, it grows and pushes
-          the mail out – one move, the same curve (the user, 2026-12-19). Pulled by the handle or
-          as the window changes: at once. */}
-      <motion.div
-        ref={columnRef}
-        initial={false}
-        animate={{ width: full === null ? '100%' : columnWidth }}
-        transition={moving && !still ? SLIDE_IN : { duration: 0 }}
-        onUpdate={redrawDots}
-        onAnimationComplete={() => {
-          setMoving(false);
-          setLeaving(false);
-        }}
-        className={cn(
-          // `@container`: its head and rows drop columns by its width (`MailInbox`).
-          '@container flex min-h-0 shrink-0 flex-col',
-          full === null && 'min-w-0 flex-1',
-          LIST_AT_FOOT,
-        )}
-      >
-        {/* The column names (one line): they stay, the rows roll away under them. */}
-        <div ref={setHeadSlot} className="shrink-0" />
-        <div
-          ref={listRef}
-          data-mail-scroll
-          // As high as the page leaves in both apps: an empty state stands in the middle of
-          // it. A focused row's ring inside the row (`ring-inset`).
-          className={cn(
-            // `relative`: the old folder's list wipes out over it (`MailInbox`).
-            'relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain',
-            LIST_FOOT_ROOM,
+    // `relative` for the closing mail's place (`popLayout`), clipped: it slides out of the window.
+    <div className="relative flex min-h-0 flex-1 overflow-x-clip">
+      <>
+          <div
+            ref={columnRef}
+            style={
+              open
+                ? {
+                    width: listWidth ?? half ?? LIST_WIDTH,
+                    maxWidth: `calc(100% - ${MAIL_MIN}px)`,
+                  }
+                : undefined
+            }
+            className={cn(
+              // `@container`: its head and rows drop columns by its width (`MailInbox`).
+              '@container flex min-h-0 flex-col',
+              LIST_AT_FOOT,
+              open ? 'shrink-0' : 'min-w-0 flex-1',
+            )}
+          >
+            {/* The column names (one line): they stay, the rows roll away under them. */}
+            <div ref={setHeadSlot} className="shrink-0" />
+            <div
+              ref={listRef}
+              data-mail-scroll
+              // As high as the page leaves in both apps: an empty state stands in the middle of
+              // it. A focused row's ring inside the row (`ring-inset`).
+              className={cn(
+                // `relative`: the old folder's list wipes out over it (`MailInbox`).
+                'relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain',
+                LIST_FOOT_ROOM,
+              )}
+            >
+              {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
+              <MailInbox view={view} headSlot={headSlot} />
+            </div>
+          </div>
+          {open && (
+            // Between list and mail as beside every card (`even`), the grip in its middle.
+            <BarHandle
+              axis="x"
+              before
+              even
+              label="Breite der Mail-Liste"
+              target={columnRef}
+              min={LIST_MIN}
+              max={() =>
+                Math.max(LIST_MIN, (columnRef.current?.parentElement?.clientWidth ?? 0) - MAIL_MIN)
+              }
+              onSize={setListWidth}
+              onReset={() => setListWidth(null)}
+            />
           )}
-        >
-          {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
-          <MailInbox view={view} headSlot={headSlot} />
-        </div>
-      </motion.div>
-      {beside && (
-        // Between list and mail as beside every card (`even`), the grip in its middle.
-        <BarHandle
-          axis="x"
-          before
-          even
-          label="Breite der Mail-Liste"
-          target={columnRef}
-          min={LIST_MIN}
-          max={() => Math.max(LIST_MIN, wide - MAIL_MIN - HANDLE)}
-          onSize={setListWidth}
-          onReset={() => setListWidth(null)}
-        />
-      )}
-      {beside && (
-        // Its own: Cloud's page would start a selection box where text is being selected. Its
-        // width fixed while the list moves it; another mail opened in it changes in place.
-        // Closing it stays as the list pushes it out, then goes.
-        <div
-          ref={mailRef}
-          style={{ width: mailWidth.current }}
-          // Its reply field 8px over the window's foot (`FIELD_AT_FOOT`).
-          className={cn('flex min-h-0 shrink-0 flex-col', FIELD_AT_FOOT)}
-          onMouseDown={(event) => event.stopPropagation()}
-        >
-          {open ? outlet : shown.current}
-        </div>
-      )}
+      </>
+      {/* Closing, the mail leaves the layout at once (`popLayout`): the list takes its width back
+          while the mail slides out over the page's right edge. */}
+      <AnimatePresence initial={false} mode="popLayout">
+        {open && (
+          // Its own: Cloud's page would start a selection box where text is being selected. Comes
+          // in from the right as it opens, goes out there as it closes (the user, 2026-12-19);
+          // another mail opened in it changes in place.
+          <motion.div
+            ref={mailRef}
+            key="mail"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={still ? { duration: 0 } : SLIDE_IN}
+            // Its reply field 8px over the window's foot (`FIELD_AT_FOOT`).
+            className={cn('flex min-h-0 min-w-0 flex-1 flex-col', FIELD_AT_FOOT)}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            {outlet}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
