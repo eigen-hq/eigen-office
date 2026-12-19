@@ -424,10 +424,16 @@ export function MailInbox({
   // The columns' names – over the scroller where it has a place for them, so they stay as the
   // rows scroll. As every page's list head (`DraftList`): the name after the rows' mark, the date.
   const columnNames = (
-    <ListHeader className="flex gap-2">
-      <ColumnLabel label="Absender" afterMark className="flex-1" />
-      <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
-      <span aria-hidden className="w-7 shrink-0" />
+    // A table (the user, 2026-12-19): sender, subject, its words, date – as wide as the rows'
+    // columns (`AgentList`'s way). Absender: the mark (24px) and its gap (12px) plus the name's 176.
+    <ListHeader className="flex gap-3">
+      <ColumnLabel label="Absender" afterMark className="w-53 shrink-0" />
+      <ColumnLabel label="Betreff" className="w-64 shrink-0" />
+      <ColumnLabel label="Inhalt" className="flex-1" />
+      <span className="flex shrink-0 items-center gap-2">
+        <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
+        <span aria-hidden className="w-7 shrink-0" />
+      </span>
     </ListHeader>
   );
   return (
@@ -521,41 +527,34 @@ export function MailInbox({
                   />
                 )}
               </span>
-              {/* One line, as a draft's (`DraftList`): sender, subject, its words – what does not
-                  fit cut short, the words first. */}
+              {/* Its columns, as the head's: sender (with its marks), subject, its words – each
+                  cut short where it does not fit; narrow, the words go. */}
               <span
-                className="flex min-w-0 flex-1 items-baseline gap-2"
-                title={`${thread.subject}\n${thread.snippet}`}
+                className={cn(
+                  'flex w-44 min-w-0 shrink-0 items-center gap-2 text-sm font-medium',
+                  unread ? 'text-foreground' : 'text-muted-foreground',
+                )}
               >
-                <span
-                  className={cn(
-                    'min-w-0 truncate text-sm font-medium',
-                    unread ? 'text-foreground' : 'text-muted-foreground',
-                  )}
-                >
-                  {name}
-                </span>
-                {marks && (
-                  <span className="flex shrink-0 items-center gap-1 self-center">{marks}</span>
+                <span className="min-w-0 truncate">{name}</span>
+                {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
+              </span>
+              <span
+                className={cn(
+                  'w-64 min-w-0 shrink-0 truncate text-sm font-semibold @max-xl:flex-1',
+                  unread ? 'text-foreground' : 'text-muted-foreground',
                 )}
-                {!group && (
-                  <span
-                    className={cn(
-                      'min-w-0 truncate text-sm font-semibold',
-                      unread ? 'text-foreground' : 'text-muted-foreground',
-                    )}
-                  >
-                    {thread.subject}
-                  </span>
+                title={group ? undefined : thread.subject}
+              >
+                {!group && thread.subject}
+              </span>
+              <span
+                className={cn(
+                  'min-w-0 flex-1 truncate text-sm @max-xl:hidden',
+                  unread ? 'text-foreground' : 'text-muted-foreground',
                 )}
-                <span
-                  className={cn(
-                    'min-w-0 flex-1 truncate text-sm @max-xl:hidden',
-                    unread ? 'text-foreground' : 'text-muted-foreground',
-                  )}
-                >
-                  {thread.snippet}
-                </span>
+                title={thread.snippet}
+              >
+                {thread.snippet}
               </span>
               <span {...itemControlProps} className="relative flex shrink-0 items-center gap-2">
                 <span
