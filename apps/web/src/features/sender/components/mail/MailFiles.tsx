@@ -31,7 +31,10 @@ export function MailFiles({ thread }: { thread: MailThreadSummary }) {
           </Avatar>
         );
       })}
-      {more > 0 && <AvatarGroupCount>+{more}</AvatarGroupCount>}
+      {more > 0 && (
+        // shadcn writes the count `text-sm` at every size: `text-xs` as its own `sm` avatars.
+        <AvatarGroupCount className="text-xs">+{more}</AvatarGroupCount>
+      )}
     </AvatarGroup>
   );
 }
