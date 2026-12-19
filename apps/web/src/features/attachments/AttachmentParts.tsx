@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { FieldError } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
 
 /** A file's chip symbol: a Cloud folder or file pointed to, else the clip. */
@@ -82,17 +83,17 @@ export function AttachButton({
  */
 export function FileDropHint({ className }: { className?: string }) {
   return (
-    <div
-      className={cn(
-        'pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-panel border-2 border-dashed border-primary bg-surface/80 text-body font-semibold text-fg',
-        className,
-      )}
+    // shadcn's empty state as it ships, its dashed outline drawn (as shadcn's outline example).
+    <Empty
+      className={cn('pointer-events-none absolute inset-0 z-20 border bg-background/80', className)}
     >
-      <span className="flex items-center gap-2">
-        <Icon name="attachFile" size={18} />
-        Zum Anhängen loslassen
-      </span>
-    </div>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="attachFile" />
+        </EmptyMedia>
+        <EmptyTitle>Zum Anhängen loslassen</EmptyTitle>
+      </EmptyHeader>
+    </Empty>
   );
 }
 
