@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -228,22 +235,27 @@ export function MailInbox({
   const scope = view.all ? ALL_MAILBOXES : (account?.id ?? '');
   // Scrolled down to its end: more of the newest – from the start again in another folder.
   const listKey = `${scope}|${folder}`;
-  // Another folder: its list wipes in from the side of its tab (the user, 2026-12-19) – shadcn's
-  // tw-animate-css on the list made anew (`key`). Another mailbox, same folder: no motion.
-  const [came, setCame] = useState<{ key: string; folder: string; from: 'left' | 'right' | null }>({
-    key: listKey,
-    folder,
-    from: null,
-  });
-  if (came.key !== listKey) {
-    const was = view.folders.findIndex((each) => each.key === came.folder);
-    const now = view.folders.findIndex((each) => each.key === folder);
-    setCame({
-      key: listKey,
-      folder,
-      from: was === -1 || now === -1 || was === now ? null : now > was ? 'right' : 'left',
-    });
-  }
+  // Another folder: its list wipes in from the side of its tab (the user, 2026-12-19) – the
+  // browser's own `animate` on the list as it stands, nothing made anew. Another mailbox: none.
+  const listRef = useRef<HTMLDivElement>(null);
+  const shownFolder = useRef(folder);
+  const folderOrder = view.folders.map((each) => each.key).join('\n');
+  useLayoutEffect(() => {
+    const order = folderOrder.split('\n');
+    const was = order.indexOf(shownFolder.current);
+    const now = order.indexOf(folder);
+    shownFolder.current = folder;
+    if (was === -1 || now === -1 || was === now) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const from = now > was ? '4rem' : '-4rem';
+    listRef.current?.animate(
+      [
+        { translate: `${from} 0`, opacity: 0 },
+        { translate: '0 0', opacity: 1 },
+      ],
+      { duration: 200, easing: 'ease-out' },
+    );
+  }, [folder, folderOrder]);
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
   // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
@@ -524,17 +536,11 @@ export function MailInbox({
     <>
       {header}
       <GridList
-        key={listKey}
+        ref={listRef}
         {...listProps}
         // As a page's rows (`pageRowClass`, `pageRowsClass`); narrow, the preview goes (as Cloud's
         // file rows drop a column).
-        className={cn(
-          '@container w-full',
-          pageRowsClass,
-          came.from && 'animate-in duration-200 ease-out fade-in',
-          came.from === 'right' && 'slide-in-from-right-16',
-          came.from === 'left' && 'slide-in-from-left-16',
-        )}
+        className={cn('@container w-full', pageRowsClass)}
         aria-label={query ? 'Treffer' : folderName}
         data-mail-list
       >
