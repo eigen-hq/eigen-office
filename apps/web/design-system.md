@@ -17,6 +17,10 @@ loud. Buttons, menus, tabs and `select`'s trigger keep shadcn's ring (keyboard o
 of an invalid field stays. Re-adding one of these files with `npx shadcn add` brings the ring back:
 take it out again.
 
+**Tabs and buttons are pills** (the user, 2026-12-19, „brutaler“): `tabs`' list is `bg-foreground`
+(black; inverted in dark) with inverted tab text, list and picked tab `rounded-full`; `button` and
+`button-group`'s ends `rounded-full`. Re-adding these files with `npx shadcn add` undoes it.
+
 **Icons are shadcn's: Tabler** (`components.json` `iconLibrary`), imported straight from
 `@tabler/icons-react` as shadcn's examples do (`import { IconX } from '@tabler/icons-react'`), Tabler's own names.
 Inside a shadcn part the part sizes them (`[&_svg:not([class*='size-'])]:size-4`, a button's
