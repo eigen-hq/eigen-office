@@ -537,7 +537,8 @@
   font-size: 13px;
   text-decoration: none;
   opacity: 0;
-  transition: opacity 120ms;
+  transition: opacity var(--default-transition-duration, 150ms)
+    var(--default-transition-timing-function, cubic-bezier(0.4, 0, 0.2, 1));
 }
 .page-diagram-embed-tools {
   display: flex;
@@ -547,7 +548,8 @@
 }
 .page-diagram-embed-more {
   opacity: 0;
-  transition: opacity 120ms;
+  transition: opacity var(--default-transition-duration, 150ms)
+    var(--default-transition-timing-function, cubic-bezier(0.4, 0, 0.2, 1));
 }
 .page-diagram-embed:hover .page-diagram-embed-open,
 .page-diagram-embed.page-picked .page-diagram-embed-open,
@@ -758,9 +760,12 @@
   position: relative;
   border-radius: 8px;
   border: 1px solid var(--border);
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
+  transition-property: border-color, background-color;
+  transition-duration: var(--default-transition-duration, 150ms);
+  transition-timing-function: var(
+    --default-transition-timing-function,
+    cubic-bezier(0.4, 0, 0.2, 1)
+  );
 }
 .page-ink-editing .page-ink-surface {
   /* A finger scrolls the page (sideways too, zoomed) and two zoom the sheet, as on the rest of
@@ -818,7 +823,8 @@
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
-  transition: opacity 0.1s;
+  transition: opacity var(--default-transition-duration, 150ms)
+    var(--default-transition-timing-function, cubic-bezier(0.4, 0, 0.2, 1));
 }
 .page-ink-grip {
   height: 14px;

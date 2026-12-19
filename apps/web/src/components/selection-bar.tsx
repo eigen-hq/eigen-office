@@ -55,7 +55,7 @@ export function SelectionBar({
       return sides.reduce((sum, side) => sum + parseFloat(style[side]), 0);
     };
     const fit = () => {
-      // Layout widths, not what a scale on the way in (`animate-pop-in`) draws at the moment.
+      // Layout widths, not what a transform draws at the moment.
       const scale =
         root.offsetWidth > 0 ? root.getBoundingClientRect().width / root.offsetWidth : 1;
       const width = (element: Element | null) =>

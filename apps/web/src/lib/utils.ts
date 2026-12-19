@@ -9,10 +9,9 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const merge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ['body', 'caption', 'display', 'micro', 'tiny'],
-      radius: ['badge', 'chip', 'control', 'control-sm', 'mark', 'panel', 'thumb'],
-      shadow: ['card-glow', 'card-rest', 'float', 'glow', 'mark', 'soft'],
-      ease: ['emphasized', 'exit', 'hop', 'overshoot', 'settle', 'sheet', 'symmetric'],
+      text: ['body', 'caption', 'display', 'micro'],
+      radius: ['badge', 'chip', 'control', 'control-sm', 'mark', 'panel'],
+      shadow: ['float'],
     },
   },
 });

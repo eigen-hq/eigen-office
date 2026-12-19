@@ -1,8 +1,7 @@
 /*
- * Motion that JavaScript times itself (timeouts that wait for an animation, scroll tweens, …).
- * CSS animations are cut short by the reduced-motion rule in `styles/index.css`; JS timings have
- * to ask here. Durations follow Tailwind's scale (150 | 200 | 300 | 500 ms), easings are the
- * `--ease-*` tokens.
+ * Whether the user asked for reduced motion, for what JavaScript moves itself. CSS animations are
+ * cut short by the reduced-motion rule in `styles/index.css`. No timings of our own: what moves
+ * keeps Tailwind's and shadcn's defaults.
  */
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
