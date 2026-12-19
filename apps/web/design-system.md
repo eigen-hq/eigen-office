@@ -10,6 +10,13 @@ drafts, the trash) is one row of 32px, as shadcn's side bar row – `lib/page-ro
 `pageRowsClass`, `rowMarkClass`. The side bars are shadcn's `sidebar` (`SidebarMenuButton`,
 `SidebarMenuAction`).
 
+**Fields have no focus ring** (the user, 2026-12-19): `input`, `textarea`, `input-group`,
+`date-field` (and `lib/links/WebTextarea`) show focus only by their border (`border-ring`) –
+browsers set `:focus-visible` on a text field after a mouse click too, and the ring's halo looked
+loud. Buttons, menus, tabs and `select`'s trigger keep shadcn's ring (keyboard only). The red ring
+of an invalid field stays. Re-adding one of these files with `npx shadcn add` brings the ring back:
+take it out again.
+
 **Icons are shadcn's: lucide** (`components.json` `iconLibrary`), imported straight from
 `lucide-react` as shadcn's examples do (`import { XIcon } from 'lucide-react'`), lucide's own names.
 Inside a shadcn part the part sizes them (`[&_svg:not([class*='size-'])]:size-4`, a button's
