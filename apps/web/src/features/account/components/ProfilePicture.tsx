@@ -240,7 +240,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
               value={wish}
               isDisabled={step.kind === 'making'}
               onChange={setWish}
-              className="min-w-60 flex-1"
+              className="flex-1"
             >
               <Label>Wie soll es werden?</Label>
               <Input maxLength={300} />

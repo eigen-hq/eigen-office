@@ -72,7 +72,6 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
       value: each.key,
       label: [each.name, genderLabel(each.gender)].filter(Boolean).join(' | '),
     }));
-    // One column: the voice's field and its button (12 + 0.5 + 7 rem) as wide as the others.
     rows = (
       <div className="flex flex-col divide-y divide-hairline">
         <Row
@@ -83,7 +82,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
         >
           <Select
             aria-labelledby={languageId}
-            className="min-w-0 sm:w-[19.5rem]"
+            className="min-w-0"
             isDisabled={!voices.data}
             value={language?.key ?? ''}
             onChange={(key) => {
@@ -116,7 +115,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
           <div className="flex min-w-0 items-center gap-2">
             <Select
               aria-labelledby={voiceId}
-              className="min-w-0 sm:w-48"
+              className="min-w-0"
               isDisabled={!voices.data}
               value={voices.data ? (speaker?.key ?? current) : ''}
               onChange={(key) => {
@@ -154,7 +153,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
                 else if (current) sample.play(current);
               }}
               size="lg"
-              className="w-28 shrink-0"
+              className="shrink-0"
             >
               {sample.loading ? (
                 <Spinner data-icon="inline-start" />
@@ -174,7 +173,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
           >
             <Select
               aria-labelledby={moodId}
-              className="min-w-0 sm:w-[19.5rem]"
+              className="min-w-0"
               value={current}
               onChange={(key) => choose(key as typeof current)}
             >
