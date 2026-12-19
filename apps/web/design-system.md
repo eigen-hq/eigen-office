@@ -16,7 +16,7 @@ Inside a shadcn part the part sizes them (`[&_svg:not([class*='size-'])]:size-4`
 `data-icon="inline-start"`); outside one only where placement needs it, with shadcn's sizes
 (`size-4`, `size-3.5`/`size-3` where upstream has them) and `shrink-0` in a flex row. Data that
 names an icon holds the component (`icon: LucideIcon`, drawn as `<item.icon />`); `MenuAction.icon`
-is a node (`<Trash2Icon />`). No own icon component, no name table, no own drawings.
+is a node (`<TrashIcon />`). No own icon component, no name table, no own drawings.
 
 ## File structure (`apps/web/src`)
 

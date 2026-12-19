@@ -46,11 +46,12 @@ import { type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Kbd } from '@/components/ui/kbd';
 import {
-  CornerDownLeftIcon,
   BotIcon,
   CalendarIcon,
+  CornerDownLeftIcon,
   FolderIcon,
   ListChecksIcon,
+  type LucideIcon,
   MailIcon,
   MessageCircleIcon,
   MonitorIcon,
@@ -60,10 +61,9 @@ import {
   SlidersHorizontalIcon,
   SparklesIcon,
   SunIcon,
-  Trash2Icon,
+  TrashIcon,
   UserIcon,
   UsersIcon,
-  type LucideIcon,
 } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -449,7 +449,7 @@ function CommandBody({
           page('calendar', 'Kalender', CalendarIcon, routes.cloudCalendar(workspace.id), 'termine'),
           page('mail', 'Post', MailIcon, routes.cloudMail(workspace.id), 'mails e-mail'),
           page('drafts', 'Entwürfe', PencilIcon, routes.cloudDrafts(workspace.id)),
-          page('trash', 'Papierkorb', Trash2Icon, routes.cloudTrash(workspace.id), 'gelöscht'),
+          page('trash', 'Papierkorb', TrashIcon, routes.cloudTrash(workspace.id), 'gelöscht'),
           {
             key: 'workspace-settings',
             group: 'Gehe zu',

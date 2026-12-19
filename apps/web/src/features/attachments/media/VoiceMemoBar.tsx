@@ -15,7 +15,7 @@ import {
   PlayIcon,
   SparklesIcon,
   SquareIcon,
-  Trash2Icon,
+  TrashIcon,
 } from 'lucide-react';
 
 /**
@@ -100,7 +100,7 @@ export function VoiceMemoBar({
       isDisabled={disabled}
       onPress={onDiscard}
     >
-      <Trash2Icon />
+      <TrashIcon />
     </Button>
   );
 

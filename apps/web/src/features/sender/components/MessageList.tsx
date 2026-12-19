@@ -39,12 +39,12 @@ import { Separator } from '@/components/ui/separator';
 import {
   CheckIcon,
   ChevronDownIcon,
-  CircleAlertIcon,
+  CircleExclamationPointIcon,
   CopyIcon,
   MailIcon,
   PencilIcon,
   ReplyIcon,
-  Trash2Icon,
+  TrashIcon,
 } from 'lucide-react';
 
 /** Messages of one author this close together stand as one block, under one name. */
@@ -239,7 +239,7 @@ function Tools({
           onPress={onDelete}
           title="Löschen"
         >
-          <Trash2Icon />
+          <TrashIcon />
         </Button>
       )}
     </div>
@@ -589,7 +589,7 @@ export function MessageList({
               role="alert"
               className="flex flex-wrap items-center gap-x-2 text-xs text-destructive"
             >
-              <CircleAlertIcon className="size-3.5 shrink-0" />
+              <CircleExclamationPointIcon className="size-3.5 shrink-0" />
               <span>{notSent ? `Nicht gesendet: ${notSent}` : 'Nicht gesendet'}</span>
               <InlineButton onPress={() => onRetry?.(message)}>Erneut senden</InlineButton>
               <span aria-hidden className="text-muted-foreground">

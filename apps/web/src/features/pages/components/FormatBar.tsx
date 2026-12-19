@@ -9,19 +9,19 @@ import { Input } from '@/components/ui/input';
 import { Popover } from '@/components/ui/popover';
 import {
   ALargeSmallIcon,
-  BoldIcon,
   CheckIcon,
-  HeadingIcon,
-  TypeIcon,
   CodeIcon,
   ItalicIcon,
+  LetterBIcon,
+  LetterHIcon,
   LinkIcon,
   ListIcon,
   ListOrderedIcon,
+  type LucideIcon,
   QuoteIcon,
   StrikethroughIcon,
+  TypeIcon,
   UnderlineIcon,
-  type LucideIcon,
 } from 'lucide-react';
 
 type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote' | 'other';
@@ -214,7 +214,7 @@ function PageFormatToolbar({
           .run();
   return (
     <Toolbar aria-label="Text formatieren">
-      {button(BoldIcon, 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}
+      {button(LetterBIcon, 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}
       {button(ItalicIcon, 'Kursiv (⌘I)', state.italic, () => chain().toggleItalic().run())}
       {button(UnderlineIcon, 'Unterstrichen (⌘U)', state.underline, () =>
         chain().toggleUnderline().run(),
@@ -234,7 +234,7 @@ function PageFormatToolbar({
         [
           ['paragraph', 'Text', TypeIcon],
           ['h2', 'Groß (## )', ALargeSmallIcon],
-          ['h1', 'Überschrift (# )', HeadingIcon],
+          ['h1', 'Überschrift (# )', LetterHIcon],
         ] as const
       ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
       <ToolbarSeparator />

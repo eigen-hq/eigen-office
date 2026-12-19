@@ -38,7 +38,7 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
-import { InfoIcon, MailIcon, PlusIcon, Trash2Icon, PencilIcon } from 'lucide-react';
+import { InfoIcon, MailIcon, PencilIcon, PlusIcon, TrashIcon } from 'lucide-react';
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
@@ -230,7 +230,7 @@ export function CalendarAccounts() {
           },
       {
         label: 'Entfernen',
-        icon: <Trash2Icon />,
+        icon: <TrashIcon />,
         tone: 'danger',
         onSelect: () => setRemoving(account),
       },
@@ -376,7 +376,7 @@ export function CalendarAccounts() {
               : `Seine Kalender verschwinden hier, das Postfach bleibt in Post. ${KEPT_AT}`
           }
           confirmLabel="Entfernen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           pending={remove.isPending}
           onConfirm={() =>
             remove.mutate(removing.id, {

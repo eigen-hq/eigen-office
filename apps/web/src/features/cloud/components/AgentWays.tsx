@@ -14,7 +14,7 @@ import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/comp
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { FilesIcon, Trash2Icon } from 'lucide-react';
+import { FilesIcon, TrashIcon } from 'lucide-react';
 
 const tokens = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -204,7 +204,7 @@ function MemoryFile({
             variant="ghost"
             title={`„${fileName(file.path)}“ löschen`}
           >
-            <Trash2Icon />
+            <TrashIcon />
           </Button>
         )}
       </div>

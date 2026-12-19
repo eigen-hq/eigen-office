@@ -15,7 +15,7 @@ import { dayValue } from '@/lib/date-values';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { RepeatIcon, Trash2Icon } from 'lucide-react';
+import { RepeatIcon, TrashIcon } from 'lucide-react';
 
 /** What „Wiederholen“ offers – a series made elsewhere (every 3 weeks) is named as it is. */
 const CHOICES: { label: string; repeat: Omit<EventRepeat, 'until'> | null }[] = [
@@ -189,7 +189,7 @@ export function ScopeDialog({
       title={`„${title}“ ${deleting ? 'löschen' : 'ändern'}?`}
       description="Der Termin wiederholt sich."
       confirmLabel={deleting ? 'Löschen' : 'Ändern'}
-      confirmIcon={deleting ? Trash2Icon : undefined}
+      confirmIcon={deleting ? TrashIcon : undefined}
       tone={deleting ? 'danger' : 'primary'}
       onConfirm={() => onPick(scope)}
     >

@@ -47,13 +47,13 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import {
+  CalendarIcon,
   ChevronRightIcon,
+  FilePenIcon,
   FlagIcon,
   PlusIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-  FilePenIcon,
-  CalendarIcon,
+  TrashIcon,
+  TriangleExclamationPointIcon,
 } from 'lucide-react';
 
 /** One day's width, one line's height (px). */
@@ -883,7 +883,7 @@ export function TodoTimeline({
                               {todo.title}
                             </span>
                             {tooEarly && (
-                              <TriangleAlertIcon
+                              <TriangleExclamationPointIcon
                                 className="shrink-0 text-destructive"
                                 aria-label={`Beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`}
                                 role="img"
@@ -1173,7 +1173,7 @@ function MilestoneLine({
                 : []),
               {
                 label: 'Löschen',
-                icon: <Trash2Icon />,
+                icon: <TrashIcon />,
                 tone: 'danger' as const,
                 onSelect: () => setDeleting(true),
               },
@@ -1190,7 +1190,7 @@ function MilestoneLine({
           title={`„${milestone.name}“ löschen?`}
           description="Seine Aufgaben bleiben, nur ohne Meilenstein."
           confirmLabel="Löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             setDeleting(false);
             remove.mutateAsync(milestone.id).then(

@@ -17,7 +17,7 @@ import {
   CheckIcon,
   RotateCwIcon,
   SparklesIcon,
-  Trash2Icon,
+  TrashIcon,
   UploadIcon,
 } from 'lucide-react';
 
@@ -177,7 +177,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
           )}
           {url && (
             <Button variant="ghost" isDisabled={busy} onPress={() => setDeleting(true)}>
-              <Trash2Icon data-icon="inline-start" />
+              <TrashIcon data-icon="inline-start" />
               Löschen
             </Button>
           )}
@@ -315,7 +315,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
           title="Bild löschen?"
           description="Dein Avatar zeigt dann wieder das Bild, das zu deinem Namen gehört."
           confirmLabel="Löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           pending={deletePicture.isPending}
           error={deletePicture.error?.message}
           onConfirm={() => deletePicture.mutate(undefined, { onSuccess: () => setDeleting(false) })}

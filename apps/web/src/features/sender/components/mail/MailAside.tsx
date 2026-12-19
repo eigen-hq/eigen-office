@@ -60,7 +60,7 @@ import {
   LinkIcon,
   ListChecksIcon,
   MailXIcon,
-  OctagonAlertIcon,
+  OctagonExclamationPointIcon,
   PanelRightIcon,
   PaperclipIcon,
   PlusIcon,
@@ -391,7 +391,7 @@ export function MailAside({
       {/* Free on the page, level with the mail beside it; scrolls as one. */}
       <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain px-1 pt-1">
         {context?.warning && (
-          <AsidePart label="Vorsicht" icon={OctagonAlertIcon} danger>
+          <AsidePart label="Vorsicht" icon={OctagonExclamationPointIcon} danger>
             <p className="text-sm text-destructive">{context.warning}</p>
           </AsidePart>
         )}

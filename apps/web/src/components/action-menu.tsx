@@ -17,7 +17,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { ChevronDownIcon, MoreVerticalIcon, type LucideIcon } from 'lucide-react';
+import { ChevronDownIcon, EllipsisVerticalIcon, type LucideIcon } from 'lucide-react';
 
 export interface MenuAction {
   label: string;
@@ -102,7 +102,7 @@ export function ActionMenu({
             title={label}
             className={triggerClassName}
           >
-            {TriggerIcon ? <TriggerIcon /> : <MoreVerticalIcon />}
+            {TriggerIcon ? <TriggerIcon /> : <EllipsisVerticalIcon />}
           </Button>
         )}
         <DropdownMenu

@@ -20,12 +20,12 @@ import { byLatest } from './direct';
 import { pinnedFirst } from './pins';
 import { type MenuAction } from '@/components/action-menu';
 import {
-  OctagonAlertIcon,
-  Undo2Icon,
-  UserXIcon,
-  ShieldIcon,
   type LucideIcon,
   MailIcon,
+  OctagonExclamationPointIcon,
+  ShieldIcon,
+  Undo2Icon,
+  UserXIcon,
 } from 'lucide-react';
 
 /** What a person of a mail is called, a group conversation's name – as the server sorts by. */
@@ -209,7 +209,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       title:
         'Kam im Posteingang an – die KI hält sie für Spam oder Phishing. Stimmt das nicht: „Kein Spam“.',
       variant: 'destructive',
-      icon: OctagonAlertIcon,
+      icon: OctagonExclamationPointIcon,
     };
   if (thread.spam && thread.spamBy === 'filter') {
     const why = filterReasons(thread.spamSymbols ?? []);
@@ -217,7 +217,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       label: 'Vom Filter aussortiert',
       title: `Kam im Posteingang an – der Spamfilter hält sie für Spam${why.length ? `: ${why.join(', ')}` : ''}. Stimmt das nicht: „Kein Spam“.`,
       variant: 'destructive',
-      icon: OctagonAlertIcon,
+      icon: OctagonExclamationPointIcon,
     };
   }
   if (thread.spam && thread.spamBy === 'rule')
@@ -255,7 +255,7 @@ export function spamActions(
   };
   const isSpam: MenuAction = {
     label: 'Als Spam markieren',
-    icon: <OctagonAlertIcon />,
+    icon: <OctagonExclamationPointIcon />,
     onSelect: () => mark(true, 'Als Spam markiert'),
   };
   // A rule's placing is lifted with the rule (`ruleActions`), not kept by hand.

@@ -28,19 +28,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   ALargeSmallIcon,
-  BoldIcon,
   CheckIcon,
-  HeadingIcon,
-  TypeIcon,
   CodeIcon,
   ItalicIcon,
+  LetterBIcon,
+  LetterHIcon,
   LinkIcon,
   ListIcon,
   ListOrderedIcon,
+  type LucideIcon,
   QuoteIcon,
   StrikethroughIcon,
+  TypeIcon,
   UnderlineIcon,
-  type LucideIcon,
 } from 'lucide-react';
 
 /*
@@ -197,7 +197,7 @@ export function RichFormatToolbar({
   const Bar = bare ? BareBar : Toolbar;
   return (
     <Bar aria-label="Text formatieren">
-      {button(BoldIcon, 'Fett (⌘B)', state.formats.has('bold'), () => format('bold'))}
+      {button(LetterBIcon, 'Fett (⌘B)', state.formats.has('bold'), () => format('bold'))}
       {button(ItalicIcon, 'Kursiv (⌘I)', state.formats.has('italic'), () => format('italic'))}
       {button(UnderlineIcon, 'Unterstrichen (⌘U)', state.formats.has('underline'), () =>
         format('underline'),
@@ -218,7 +218,7 @@ export function RichFormatToolbar({
         [
           ['paragraph', 'Text', TypeIcon],
           ['h2', 'Groß (## )', ALargeSmallIcon],
-          ['h1', 'Überschrift (# )', HeadingIcon],
+          ['h1', 'Überschrift (# )', LetterHIcon],
         ] as const
       ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
       <ToolbarSeparator />

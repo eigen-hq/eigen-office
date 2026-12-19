@@ -30,12 +30,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   BoxesIcon,
   ChevronDownIcon,
-  LockIcon,
-  PlusIcon,
-  PencilIcon,
-  Trash2Icon,
-  UsersIcon,
   FolderIcon,
+  LockIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+  UsersIcon,
 } from 'lucide-react';
 
 /** How many of an area's people its card names before „+ n weitere“. */
@@ -91,7 +91,7 @@ function areaActions(
           : [
               {
                 label: 'Löschen',
-                icon: <Trash2Icon />,
+                icon: <TrashIcon />,
                 tone: 'danger',
                 onSelect: () => ui.deleteArea(area),
               } satisfies MenuAction,

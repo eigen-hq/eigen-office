@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { InlineButton } from '@/components/ui/link';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ChevronRightIcon, DownloadIcon, UnlinkIcon } from 'lucide-react';
+import { ChevronRightIcon, DownloadIcon, LinkBrokenIcon } from 'lucide-react';
 
 type PublicNode = CloudPublic['node'];
 const FOLDER_PARAM = 'ordner';
@@ -146,7 +146,7 @@ export function Component() {
           <Skeleton aria-hidden className="h-64" />
         ) : shared.isError || !data ? (
           <div className="m-auto flex max-w-sm flex-col items-center gap-3 text-center">
-            <UnlinkIcon className="text-muted-foreground" />
+            <LinkBrokenIcon className="text-muted-foreground" />
             <h1 className="text-2xl leading-8 font-semibold text-foreground">
               Dieser Link führt nirgends hin
             </h1>

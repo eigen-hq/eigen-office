@@ -6,21 +6,21 @@ import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent } from '@/components/ui/item';
 import {
   CheckIcon,
-  CircleAlertIcon,
+  CircleExclamationPointIcon,
   CopyIcon,
   LinkIcon,
   LogOutIcon,
+  type LucideIcon,
   MailXIcon,
   SendIcon,
-  Trash2Icon,
+  TrashIcon,
   UserPlusIcon,
   XIcon,
-  type LucideIcon,
 } from 'lucide-react';
 
 /** The button's icon for what it does. */
 const VERB_ICONS: Record<string, LucideIcon> = {
-  Löschen: Trash2Icon,
+  Löschen: TrashIcon,
   Senden: SendIcon,
   Entfernen: XIcon,
   Verlassen: LogOutIcon,
@@ -98,7 +98,7 @@ export function AgentAsks({
                   {ask.state === 'done' ? (
                     <CheckIcon className="size-4 shrink-0" />
                   ) : ask.state === 'failed' ? (
-                    <CircleAlertIcon className="size-4 shrink-0" />
+                    <CircleExclamationPointIcon className="size-4 shrink-0" />
                   ) : (
                     <XIcon className="size-4 shrink-0" />
                   )}

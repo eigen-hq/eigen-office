@@ -20,16 +20,16 @@ import {
   CodeIcon,
   FileTextIcon,
   FolderOpenIcon,
-  HeadingIcon,
   InfoIcon,
+  LetterHIcon,
   ListChecksIcon,
   ListIcon,
   ListOrderedIcon,
+  type LucideIcon,
   MinusIcon,
   QuoteIcon,
   TypeIcon,
   UsersIcon,
-  type LucideIcon,
 } from 'lucide-react';
 
 /*
@@ -95,13 +95,13 @@ function options(withPages: boolean): SlashOption[] {
     run('Text', TypeIcon, 'absatz paragraph', ({ editor }) =>
       editor.chain().focus().setParagraph().run(),
     ),
-    run('Überschrift 1', HeadingIcon, 'h1 heading titel', ({ editor }) =>
+    run('Überschrift 1', LetterHIcon, 'h1 heading titel', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 1 }).run(),
     ),
-    run('Überschrift 2', HeadingIcon, 'h2 heading', ({ editor }) =>
+    run('Überschrift 2', LetterHIcon, 'h2 heading', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 2 }).run(),
     ),
-    run('Überschrift 3', HeadingIcon, 'h3 heading', ({ editor }) =>
+    run('Überschrift 3', LetterHIcon, 'h3 heading', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 3 }).run(),
     ),
     run('Aufzählung', ListIcon, 'liste bullet ul', ({ editor }) =>

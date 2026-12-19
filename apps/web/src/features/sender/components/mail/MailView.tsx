@@ -46,14 +46,14 @@ import {
   ArchiveIcon,
   ClockIcon,
   FolderIcon,
+  type LucideIcon,
   MailDotIcon,
   MailIcon,
-  OctagonAlertIcon,
+  OctagonExclamationPointIcon,
+  PencilIcon,
   RefreshCwIcon,
   SendIcon,
-  Trash2Icon,
-  type LucideIcon,
-  PencilIcon,
+  TrashIcon,
 } from 'lucide-react';
 
 /**
@@ -181,8 +181,8 @@ const ROLE_ICONS: Record<MailFolderRole, LucideIcon> = {
   inbox: MailIcon,
   sent: SendIcon,
   archive: ArchiveIcon,
-  spam: OctagonAlertIcon,
-  trash: Trash2Icon,
+  spam: OctagonExclamationPointIcon,
+  trash: TrashIcon,
 };
 
 /**

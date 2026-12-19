@@ -14,7 +14,7 @@ import type { CloudPicks } from './CloudPage';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
-import { Trash2Icon, PencilIcon } from 'lucide-react';
+import { PencilIcon, TrashIcon } from 'lucide-react';
 
 /** Whether an agent has a menu at all: its owner names and shares it, they or an admin delete it. */
 export const hasAgentActions = (agent: CloudAgentSummary) => agent.mine || agent.canDelete;
@@ -44,7 +44,7 @@ export function DeleteAgentDialog({
       title="Agent löschen?"
       description="Sein Chat und sein Schreibtisch sind dann weg. Was er angelegt und geändert hat, bleibt."
       confirmLabel="Löschen"
-      confirmIcon={Trash2Icon}
+      confirmIcon={TrashIcon}
       onConfirm={() => {
         onClose();
         // Its tile is gone at once, and this dialog with it: the promise still says how it went
@@ -94,7 +94,7 @@ function DeleteAgentsDialog({
         )
       }
       confirmLabel="Löschen"
-      confirmIcon={Trash2Icon}
+      confirmIcon={TrashIcon}
       onConfirm={() => {
         onClose();
         // Their tiles are gone at once: the toast says how it went, as for one.
@@ -128,7 +128,7 @@ export function useAgentPicks(agents: readonly CloudAgentSummary[]): {
         return [
           {
             label: withCount('Löschen', deletable.length, picked.length),
-            icon: <Trash2Icon />,
+            icon: <TrashIcon />,
             tone: 'danger',
             disabled: deletable.length === 0,
             onSelect: () => setDeleting(deletable),
@@ -171,7 +171,7 @@ export function useDeleteAgentAction({
   if (!agent?.canDelete) return { actions: [], dialog: null };
   return {
     actions: [
-      { label: 'Löschen', icon: <Trash2Icon />, tone: 'danger', onSelect: () => setDeleting(true) },
+      { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting(true) },
     ],
     dialog: deleting && (
       <DeleteAgentDialog
@@ -280,7 +280,7 @@ export function AgentActions({
       ? [
           {
             label: 'Löschen',
-            icon: <Trash2Icon />,
+            icon: <TrashIcon />,
             tone: 'danger',
             onSelect: () => setDeleting(true),
           } satisfies MenuAction,

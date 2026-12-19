@@ -30,12 +30,12 @@ import {
   FileTypeIcon,
   HighlighterIcon,
   LassoIcon,
-  PenLineIcon,
-  PencilIcon,
-  Redo2Icon,
-  Trash2Icon,
-  Undo2Icon,
   type LucideIcon,
+  PencilIcon,
+  PenLineIcon,
+  Redo2Icon,
+  TrashIcon,
+  Undo2Icon,
 } from 'lucide-react';
 
 /*
@@ -287,7 +287,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
             variant="ghost"
             title="Löschen"
           >
-            <Trash2Icon />
+            <TrashIcon />
           </Button>
           {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
           {readable && (

@@ -72,18 +72,18 @@ import {
   ItemActions,
 } from '@/components/ui/item';
 import {
-  CircleAlertIcon,
+  CalendarIcon,
   CircleCheckIcon,
+  CircleExclamationPointIcon,
   CircleIcon,
   MailIcon,
-  PlusIcon,
-  SparklesIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
   PencilIcon,
-  SettingsIcon,
+  PlusIcon,
   RefreshCwIcon,
-  CalendarIcon,
+  SettingsIcon,
+  SparklesIcon,
+  TrashIcon,
+  TriangleExclamationPointIcon,
 } from 'lucide-react';
 
 interface FormError {
@@ -188,7 +188,7 @@ function CheckSteps({ check }: { check: MailCheckFailure }) {
                 {state === 'ok' ? (
                   <CircleCheckIcon className="size-3.5 shrink-0" />
                 ) : state === 'failed' ? (
-                  <CircleAlertIcon className="size-3.5 shrink-0" />
+                  <CircleExclamationPointIcon className="size-3.5 shrink-0" />
                 ) : (
                   <CircleIcon className="size-3.5 shrink-0" />
                 )}
@@ -381,7 +381,7 @@ function AccountForm({
           domain as a warning, before the password field. */}
       {foreign.length > 0 ? (
         <Alert>
-          <TriangleAlertIcon />
+          <TriangleExclamationPointIcon />
           <AlertTitle>Server prüfen</AlertTitle>
           <AlertDescription>
             {`Vom Agenten eingetragen – ${foreign.join(' und ')} ${foreign.length > 1 ? 'gehören' : 'gehört'} nicht zu ${draft.address.split('@')[1]?.trim() || 'der Adresse'}. Gib dein Passwort nur ein, wenn dein Anbieter genau diese Server nennt.`}
@@ -446,7 +446,7 @@ function AccountForm({
         )}
         {noPassword && error?.text !== noPassword && (
           <Alert className="@xl:col-span-2 @4xl:col-span-3">
-            <TriangleAlertIcon />
+            <TriangleExclamationPointIcon />
             <AlertTitle>{`${provider!.name} geht hier noch nicht`}</AlertTitle>
             <AlertDescription>{noPassword}</AlertDescription>
           </Alert>
@@ -516,7 +516,7 @@ function AccountForm({
       </div>
       {error && (
         <Alert role="alert" variant="destructive">
-          <CircleAlertIcon />
+          <CircleExclamationPointIcon />
           <AlertDescription>{error.text}</AlertDescription>
           {error.check && (
             <div className="col-span-full mt-2">
@@ -677,7 +677,7 @@ function SignedInForm({ account, onDone }: { account: MailAccount; onDone: () =>
       </div>
       {error && (
         <Alert role="alert" variant="destructive">
-          <CircleAlertIcon />
+          <CircleExclamationPointIcon />
           <AlertDescription>{error.text}</AlertDescription>
           {error.check && (
             <div className="col-span-full mt-2">
@@ -819,7 +819,7 @@ export function MailAccounts() {
           },
           {
             label: 'Entfernen',
-            icon: <Trash2Icon />,
+            icon: <TrashIcon />,
             tone: 'danger' as const,
             onSelect: () => setDeleting(account),
           },
@@ -987,7 +987,7 @@ export function MailAccounts() {
               : 'Seine Mails verschwinden hier. Auf dem Mail-Server bleibt alles.'
           }
           confirmLabel="Entfernen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           pending={remove.isPending}
           onConfirm={() =>
             remove.mutate(deleting.id, {

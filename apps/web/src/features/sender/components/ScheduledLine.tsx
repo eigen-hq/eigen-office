@@ -4,7 +4,7 @@ import { whenPlanned } from '../lib/later';
 import { markupPlain } from '../lib/markup';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { CircleAlertIcon, ClockIcon, Trash2Icon } from 'lucide-react';
+import { CircleExclamationPointIcon, ClockIcon, TrashIcon } from 'lucide-react';
 
 const LINK = 'shrink-0';
 
@@ -46,7 +46,7 @@ export function ScheduledLines({
           title="Geplante Nachricht löschen?"
           description="Sie wird nicht gesendet – was du geschrieben hast, ist dann weg."
           confirmLabel="Löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             onDelete(deleting);
             setDeleting(null);
@@ -71,7 +71,7 @@ export function ScheduledLines({
             >
               <span className="flex max-w-full min-w-0 items-center gap-1">
                 {failed ? (
-                  <CircleAlertIcon
+                  <CircleExclamationPointIcon
                     className={failed ? 'shrink-0' : 'shrink-0 text-muted-foreground'}
                   />
                 ) : (

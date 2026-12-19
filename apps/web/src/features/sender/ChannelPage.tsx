@@ -67,14 +67,14 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import {
+  FilePenIcon,
   LogOutIcon,
   MessageCircleIcon,
   ReplyIcon,
+  TextAlignStartIcon,
+  TrashIcon,
   UsersIcon,
   XIcon,
-  FilePenIcon,
-  TextAlignStartIcon,
-  Trash2Icon,
 } from 'lucide-react';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
@@ -493,7 +493,7 @@ export function Conversation({
       ? [
           {
             label: 'Löschen',
-            icon: <Trash2Icon />,
+            icon: <TrashIcon />,
             tone: 'danger',
             onSelect: () => setAsking({ kind: 'channel' }),
           } satisfies MenuAction,

@@ -17,7 +17,14 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { StarIcon, Trash2Icon, DownloadIcon, HistoryIcon, PencilIcon, XIcon } from 'lucide-react';
+import {
+  DownloadIcon,
+  PencilIcon,
+  RotateCcwClockIcon,
+  StarIcon,
+  TrashIcon,
+  XIcon,
+} from 'lucide-react';
 
 /**
  * A file's versions („Fassungen“): who saved each and when, named ones starred – downloaded,
@@ -87,7 +94,7 @@ export function VersionList({
                     : [
                         {
                           label: 'Wiederherstellen',
-                          icon: <HistoryIcon />,
+                          icon: <RotateCcwClockIcon />,
                           onSelect: () =>
                             restore.mutate(version.id, {
                               onSuccess: () => {
@@ -99,7 +106,7 @@ export function VersionList({
                         } satisfies MenuAction,
                         {
                           label: 'Löschen',
-                          icon: <Trash2Icon />,
+                          icon: <TrashIcon />,
                           tone: 'danger',
                           onSelect: () => setRemoving(version),
                         } satisfies MenuAction,
@@ -172,7 +179,7 @@ export function VersionList({
           title={`Fassung ${removing.number} löschen?`}
           description="Das lässt sich nicht rückgängig machen."
           confirmLabel="Löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           pending={remove.isPending}
           error={remove.error?.message}
           onConfirm={() =>

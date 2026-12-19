@@ -58,10 +58,10 @@ import {
   CircleCheckIcon,
   FilesIcon,
   FolderIcon,
-  HistoryIcon,
   LinkIcon,
   LockIcon,
-  TriangleAlertIcon,
+  RotateCcwClockIcon,
+  TriangleExclamationPointIcon,
   UsersIcon,
 } from 'lucide-react';
 
@@ -628,7 +628,7 @@ function RefusedMark({ id }: { id: string }) {
   if (!reason) return null;
   return (
     <TooltipTrigger>
-      <TriangleAlertIcon
+      <TriangleExclamationPointIcon
         className="size-3.5 shrink-0 text-amber-600"
         aria-label={reason}
         role="img"
@@ -697,7 +697,7 @@ function ItemControls({
           variant="ghost"
           className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
-          <HistoryIcon />
+          <RotateCcwClockIcon />
         </Button>
       )}
       <ActionMenu

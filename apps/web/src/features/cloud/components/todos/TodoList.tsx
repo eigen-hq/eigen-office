@@ -163,6 +163,7 @@ import {
   ChevronRightIcon,
   ClockIcon,
   ExternalLinkIcon,
+  FilePenIcon,
   FlagIcon,
   GripIcon,
   LayoutDashboardIcon,
@@ -176,11 +177,10 @@ import {
   SendIcon,
   SparklesIcon,
   TextAlignStartIcon,
-  Trash2Icon,
+  TrashIcon,
   UserIcon,
-  XIcon,
-  FilePenIcon,
   UserXIcon,
+  XIcon,
 } from 'lucide-react';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
@@ -2474,7 +2474,7 @@ function ProjectTabs({
             },
             {
               label: 'Löschen',
-              icon: <Trash2Icon />,
+              icon: <TrashIcon />,
               tone: 'danger' as const,
               onSelect: () => setDeleting(menuFor),
             },
@@ -2511,7 +2511,7 @@ function ProjectTabs({
           title={`„${deleting.name}“ löschen?`}
           description={`Seine Aufgaben und Meilensteine bleiben ${own ? 'bei dir' : 'im Bereich'}, unter „${DEFAULT_PROJECT_NAME}“.`}
           confirmLabel="Löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             const gone = deleting;
             setDeleting(null);

@@ -87,21 +87,21 @@ import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/act
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   BotIcon,
+  BoxesIcon,
   CheckIcon,
   FolderIcon,
   ListChecksIcon,
   LockIcon,
+  type LucideIcon,
   MailIcon,
   PencilIcon,
+  PinIcon,
   PlusIcon,
   StickyNoteIcon,
+  TrashIcon,
+  UploadIcon,
   UserIcon,
   UsersIcon,
-  type LucideIcon,
-  BoxesIcon,
-  PinIcon,
-  Trash2Icon,
-  UploadIcon,
 } from 'lucide-react';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
@@ -448,7 +448,7 @@ function AreaRow({
             : [
                 {
                   label: 'Löschen',
-                  icon: <Trash2Icon />,
+                  icon: <TrashIcon />,
                   tone: 'danger',
                   onSelect: () => ui.deleteArea(area),
                 } satisfies MenuAction,

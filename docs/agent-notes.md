@@ -711,9 +711,14 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `SparklesIcon`, the side bar's fold `PanelLeftIcon`, the AI panel's `PanelRightIcon`.
 - Data with an icon holds the component (`LucideIcon`: `FILE_KINDS`, `Segment.icon`, `Empty`,
   `AsidePart`, `ConfirmDialog.confirmIcon`, `ActionMenu.triggerIcon`); `MenuAction.icon` is a
-  `ReactNode` (`<Trash2Icon />`), so files building menu actions are `.tsx`. A string where an
+  `ReactNode` (`<TrashIcon />`), so files building menu actions are `.tsx`. A string where an
   icon belongs type-checks as a `ReactNode` and shows as text – pass the element.
 - lucide draws 24 px unless a shadcn part sizes it; outside one give `size-4 shrink-0`.
+- Import lucide's current names, not its aliases (lucide 1.x renamed some: `TrashIcon` not
+  `Trash2Icon`, `EllipsisVerticalIcon` not `MoreVerticalIcon`, `CircleExclamationPointIcon`,
+  `TriangleExclamationPointIcon`, `LinkBrokenIcon`, `LetterBIcon`/`LetterHIcon`,
+  `RotateCcwClockIcon`, `EighthNotesIcon`). shadcn's own files in `components/ui/` keep the names
+  they ship with.
 
 ## Cloud – the workspace's files (`services/cloud/`, `features/cloud/`)
 

@@ -36,17 +36,17 @@ import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import {
+  BoxesIcon,
   CloudIcon,
   FolderIcon,
   FolderOpenIcon,
   ListFilterIcon,
   LockIcon,
+  PencilIcon,
   SearchIcon,
+  TrashIcon,
   UploadIcon,
   UserPlusIcon,
-  BoxesIcon,
-  PencilIcon,
-  Trash2Icon,
   UsersIcon,
 } from 'lucide-react';
 
@@ -319,7 +319,7 @@ function Place({
             : [
                 {
                   label: 'Löschen',
-                  icon: <Trash2Icon />,
+                  icon: <TrashIcon />,
                   tone: 'danger',
                   onSelect: () => ui.deleteArea(area),
                 } satisfies MenuAction,

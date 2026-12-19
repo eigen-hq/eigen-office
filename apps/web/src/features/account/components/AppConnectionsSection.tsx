@@ -44,11 +44,11 @@ import {
   CircleCheckIcon,
   CopyIcon,
   KeyRoundIcon,
-  SparklesIcon,
-  XIcon,
-  Trash2Icon,
   LinkIcon,
   type LucideIcon,
+  SparklesIcon,
+  TrashIcon,
+  XIcon,
 } from 'lucide-react';
 
 /*
@@ -265,7 +265,7 @@ function ConnectionRow({
         <ActionMenu
           label={`Aktionen für „${connection.name}“`}
           actions={[
-            { label: 'Entfernen', icon: <Trash2Icon />, tone: 'danger', onSelect: onRemove },
+            { label: 'Entfernen', icon: <TrashIcon />, tone: 'danger', onSelect: onRemove },
           ]}
         />
       </ItemActions>

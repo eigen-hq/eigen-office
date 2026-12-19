@@ -21,6 +21,7 @@ import { FieldError } from '@/components/ui/field';
 import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
 import {
+  type LucideIcon,
   MicIcon,
   PauseIcon,
   PictureInPicture2Icon,
@@ -30,9 +31,8 @@ import {
   SendIcon,
   SparklesIcon,
   SquareIcon,
-  Trash2Icon,
+  TrashIcon,
   VideoIcon,
-  type LucideIcon,
 } from 'lucide-react';
 
 interface RecorderPanelProps {
@@ -192,7 +192,7 @@ function RecorderBody({
       size="icon-sm"
       onPress={onDiscard}
     >
-      <Trash2Icon />
+      <TrashIcon />
     </Button>
   );
   // Recording again keeps the place: the take goes, the start comes back.

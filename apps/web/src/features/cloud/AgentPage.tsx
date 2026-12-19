@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SparklesIcon, Trash2Icon } from 'lucide-react';
+import { SparklesIcon, TrashIcon } from 'lucide-react';
 
 /** The agent's one chat – its id the agent's (the chats of calls in conversations stay there). */
 function Chats({
@@ -153,7 +153,7 @@ export function Component() {
                 onPress={() => setDeleting(true)}
                 title="Agent löschen"
               >
-                <Trash2Icon />
+                <TrashIcon />
               </Button>
             )}
           </>

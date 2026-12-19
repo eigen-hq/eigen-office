@@ -86,18 +86,18 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { FileDropHint } from '@/features/attachments';
 import {
-  Maximize2Icon,
-  Minimize2Icon,
-  OctagonAlertIcon,
-  PaperclipIcon,
-  UsersIcon,
-  XIcon,
   ForwardIcon,
   MailDotIcon,
-  Trash2Icon,
-  ReplyIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  OctagonExclamationPointIcon,
+  PaperclipIcon,
   ReplyAllIcon,
+  ReplyIcon,
   SparklesIcon,
+  TrashIcon,
+  UsersIcon,
+  XIcon,
 } from 'lucide-react';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
@@ -431,7 +431,7 @@ function MailCards({
                     </div>
                     {unverifiedMail(message, thread) && (
                       <span title={UNVERIFIED} className="flex h-8 items-center">
-                        <OctagonAlertIcon className="size-4 shrink-0 text-destructive" />
+                        <OctagonExclamationPointIcon className="size-4 shrink-0 text-destructive" />
                       </span>
                     )}
                     {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
@@ -539,7 +539,7 @@ function MailChat({ thread }: { thread: MailThread }) {
           <>
             {mail && unverifiedMail(mail, thread) && (
               <p className="mt-1 flex items-center gap-1.5 text-xs text-destructive">
-                <OctagonAlertIcon className="size-3.5 shrink-0" />
+                <OctagonExclamationPointIcon className="size-3.5 shrink-0" />
                 {UNVERIFIED} ({mail.from.address})
               </p>
             )}
@@ -927,7 +927,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       spam.mutate({ threadId, spam: isSpam }, { onSuccess: () => ui.notify(toast), onError: fail }),
     ),
     ...ruleActions(threadId, thread.ruleSender, thread.spam),
-    { label: 'Löschen', icon: <Trash2Icon />, tone: 'danger', onSelect: () => setDeleting(true) },
+    { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting(true) },
   ];
   const peopleAuthors = thread.people.map((each) => mailAuthor(each, ui.home?.people ?? []));
   const composer = (
@@ -1012,7 +1012,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         ) : (
           thread.spam && (
             <Badge variant="destructive">
-              <OctagonAlertIcon />
+              <OctagonExclamationPointIcon />
               Spam
             </Badge>
           )
@@ -1066,7 +1066,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           {/* The AI's warning (phishing, spam) stands over the mail while its panel is closed. */}
           {!asideOpen && thread.context?.warning && (
             <Alert variant="destructive" className="shrink-0">
-              <OctagonAlertIcon />
+              <OctagonExclamationPointIcon />
               <AlertDescription>{thread.context.warning}</AlertDescription>
             </Alert>
           )}

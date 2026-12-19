@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty as UiEmpty } from '@/components/ui/empty';
-import { FileTextIcon, LockIcon, DownloadIcon, Trash2Icon } from 'lucide-react';
+import { DownloadIcon, FileTextIcon, LockIcon, TrashIcon } from 'lucide-react';
 
 /*
  * A page open in Cloud: its title, the row under it (the tools on the left, its search on the
@@ -164,7 +164,7 @@ export function PageScreen({
           ? [
               {
                 label: 'Löschen',
-                icon: <Trash2Icon />,
+                icon: <TrashIcon />,
                 tone: 'danger' as const,
                 onSelect: () =>
                   ui.trash([node], () => {

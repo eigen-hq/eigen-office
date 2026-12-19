@@ -76,22 +76,22 @@ import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { type MenuAction } from '@/components/action-menu';
 import {
-  DownloadIcon,
-  ExternalLinkIcon,
-  FolderOpenIcon,
-  Trash2Icon,
   CloudIcon,
   CopyIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
   FileTextIcon,
   FolderIcon,
-  HistoryIcon,
+  FolderOpenIcon,
   InfoIcon,
   MailIcon,
   PaletteIcon,
   PencilIcon,
   PinIcon,
+  RotateCcwClockIcon,
   ShareIcon,
   SparklesIcon,
+  TrashIcon,
 } from 'lucide-react';
 
 /** Where something new goes; `name` is what the place is called, for messages. */
@@ -784,10 +784,14 @@ export function CloudProvider({
       const editable = nodes.every((node) => cloudAccessAtLeast(node.access, 'edit'));
       if (first.deleted) {
         return [
-          { label: 'Wiederherstellen', icon: <HistoryIcon />, onSelect: () => restore(nodes) },
+          {
+            label: 'Wiederherstellen',
+            icon: <RotateCcwClockIcon />,
+            onSelect: () => restore(nodes),
+          },
           {
             label: 'Endgültig löschen',
-            icon: <Trash2Icon />,
+            icon: <TrashIcon />,
             tone: 'danger',
             onSelect: () => setDialog({ kind: 'purge', nodes: [...nodes] }),
           },
@@ -924,7 +928,7 @@ export function CloudProvider({
       if (editable) {
         actions.push({
           label: 'Löschen',
-          icon: <Trash2Icon />,
+          icon: <TrashIcon />,
           tone: 'danger',
           onSelect: () => trash(nodes),
         });
@@ -1116,7 +1120,7 @@ export function CloudProvider({
             </div>
           }
           confirmLabel="Löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             // Gone at once, as every delete here: a refusal toasts and brings it back.
             trashNow(dialog.nodes);
@@ -1131,7 +1135,7 @@ export function CloudProvider({
           title={`${named(dialog.nodes, 'endgültig', 'endgültig')} löschen?`}
           description="Das lässt sich nicht rückgängig machen, auch alle Fassungen gehen."
           confirmLabel="Endgültig löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             // Gone at once, as every delete here: what the server refuses comes back with its
             // reason beside its name (`settle`).
@@ -1146,7 +1150,7 @@ export function CloudProvider({
           title="Alles endgültig löschen?"
           description="Alle Dateien und Ordner im Papierkorb, die du endgültig löschen darfst, gehen für immer, mit allen Fassungen."
           confirmLabel="Endgültig löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           pending={emptyTrashNow.isPending}
           error={emptyTrashNow.error?.message}
           onConfirm={() => {
@@ -1215,7 +1219,7 @@ export function CloudProvider({
                 : 'In diesem Bereich liegt nichts.'
           }
           confirmLabel="Löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           pending={deleteAreaNow.isPending}
           error={
             (home?.areas ?? []).some((area) => area.parentId === dialog.area.id)

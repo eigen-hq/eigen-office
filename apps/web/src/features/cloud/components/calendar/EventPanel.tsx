@@ -66,7 +66,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { pageRowsClass } from '@/lib/page-row';
-import { CalendarIcon, MapPinIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { CalendarIcon, MapPinIcon, PlusIcon, TrashIcon, XIcon } from 'lucide-react';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -627,7 +627,7 @@ function EventForm({
             actions={[
               {
                 label: 'Löschen',
-                icon: <Trash2Icon />,
+                icon: <TrashIcon />,
                 tone: 'danger',
                 onSelect: () => setDeleting(true),
               },
@@ -717,7 +717,7 @@ function EventForm({
           title={`„${event.title}“ löschen?`}
           description="Der Termin ist dann für alle weg."
           confirmLabel="Löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             setDeleting(false);
             onClose();

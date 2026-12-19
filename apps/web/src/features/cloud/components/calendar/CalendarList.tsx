@@ -31,10 +31,10 @@ import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   KeyRoundIcon,
   ListChecksIcon,
-  PlusIcon,
-  Trash2Icon,
   PaletteIcon,
   PencilIcon,
+  PlusIcon,
+  TrashIcon,
 } from 'lucide-react';
 
 const hiddenKey = (workspaceId: string) => `slider.calendar.hidden:${workspaceId}`;
@@ -437,7 +437,7 @@ function Row({
   if (calendar.canDelete) {
     actions.push({
       label: 'Löschen',
-      icon: <Trash2Icon />,
+      icon: <TrashIcon />,
       tone: 'danger',
       onSelect: () => setDeleting('delete'),
     });
@@ -445,7 +445,7 @@ function Row({
   if (calendar.canRemove) {
     actions.push({
       label: 'Entfernen',
-      icon: <Trash2Icon />,
+      icon: <TrashIcon />,
       tone: 'danger',
       onSelect: () => setDeleting('remove'),
     });
@@ -549,7 +549,7 @@ function Row({
                 : 'Der Kalender und alle seine Termine sind dann für alle weg.'
           }
           confirmLabel={deleting === 'remove' ? 'Entfernen' : 'Löschen'}
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             const how = deleting;
             setDeleting(null);

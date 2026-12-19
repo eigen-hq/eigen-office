@@ -42,7 +42,7 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { GlobeIcon, LinkIcon, LockIcon, UnlinkIcon, UserPlusIcon, XIcon } from 'lucide-react';
+import { GlobeIcon, LinkBrokenIcon, LinkIcon, LockIcon, UserPlusIcon, XIcon } from 'lucide-react';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -426,7 +426,7 @@ export function ShareDialog({
                     })
                   }
                 >
-                  <UnlinkIcon data-icon="inline-start" />
+                  <LinkBrokenIcon data-icon="inline-start" />
                   Link entfernen
                 </Button>
               </div>

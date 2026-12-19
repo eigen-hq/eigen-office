@@ -27,7 +27,7 @@ import {
   MoonIcon,
   SettingsIcon,
   SunIcon,
-  Trash2Icon,
+  TrashIcon,
   UserIcon,
   XIcon,
 } from 'lucide-react';
@@ -145,7 +145,7 @@ export function AccountMenu({
             </DropdownMenuItem>
             {trash && (
               <DropdownMenuItem id="trash" textValue="Papierkorb">
-                <Trash2Icon />
+                <TrashIcon />
                 Papierkorb
               </DropdownMenuItem>
             )}

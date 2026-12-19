@@ -41,7 +41,7 @@ import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
-import { MailIcon, PlusIcon, SearchIcon, Trash2Icon, UsersIcon, MailDotIcon } from 'lucide-react';
+import { MailDotIcon, MailIcon, PlusIcon, SearchIcon, TrashIcon, UsersIcon } from 'lucide-react';
 
 /**
  * Only „Datum“ sorts it – newest first, clicked the oldest first (by sender or subject is what the
@@ -328,7 +328,7 @@ export function MailInbox({
             },
         {
           label: 'Löschen',
-          icon: <Trash2Icon />,
+          icon: <TrashIcon />,
           tone: 'danger',
           onSelect: () => setDeleting(picked),
         },
@@ -484,7 +484,7 @@ export function MailInbox({
             ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
             {
               label: 'Löschen',
-              icon: <Trash2Icon />,
+              icon: <TrashIcon />,
               tone: 'danger',
               onSelect: () => setDeleting([thread]),
             },
@@ -605,7 +605,7 @@ export function MailInbox({
               : 'Sie verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
           }
           confirmLabel="Löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             const gone = deleting;
             setDeleting(null);

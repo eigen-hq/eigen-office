@@ -6,7 +6,7 @@ import { PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
-import { CircleAlertIcon, CircleCheckIcon, SparklesIcon, XIcon } from 'lucide-react';
+import { CircleCheckIcon, CircleExclamationPointIcon, SparklesIcon, XIcon } from 'lucide-react';
 
 /**
  * The connection is to all the apps (the MCP server „Eigen Office“): the page says Eigen Office, its head
@@ -34,7 +34,7 @@ export function Component() {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
         <CenteredCard
-          icon={<CircleAlertIcon />}
+          icon={<CircleExclamationPointIcon />}
           title="Diese Anfrage gilt nicht mehr"
           message={asked.error?.message ?? 'Starte die Verbindung in der KI-App noch einmal.'}
         />

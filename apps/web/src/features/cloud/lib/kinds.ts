@@ -5,18 +5,18 @@ import {
   type CloudNode,
 } from '@slider/shared';
 import {
+  EighthNotesIcon,
   FileArchiveIcon,
   FileIcon,
+  FilesIcon,
   FileTextIcon,
   FileTypeIcon,
-  FilesIcon,
   FilmIcon,
   ImageIcon,
-  MusicIcon,
+  type LucideIcon,
   NetworkIcon,
   PresentationIcon,
   SheetIcon,
-  type LucideIcon,
 } from 'lucide-react';
 
 /** How a kind of file is called and drawn: its name, its symbol, its tint. */
@@ -56,7 +56,12 @@ export const FILE_KINDS: Record<CloudFileType, Kind> = {
   pdf: { label: 'PDF', icon: FileTextIcon, tile: 'bg-destructive/15', ink: 'text-destructive' },
   image: { label: 'Bild', icon: ImageIcon, tile: 'bg-accent-violet/15', ink: 'text-accent-violet' },
   video: { label: 'Video', icon: FilmIcon, tile: 'bg-amber-600/15', ink: 'text-amber-600' },
-  audio: { label: 'Audio', icon: MusicIcon, tile: 'bg-accent-cyan/15', ink: 'text-accent-cyan' },
+  audio: {
+    label: 'Audio',
+    icon: EighthNotesIcon,
+    tile: 'bg-accent-cyan/15',
+    ink: 'text-accent-cyan',
+  },
   archive: {
     label: 'Archiv',
     icon: FileArchiveIcon,

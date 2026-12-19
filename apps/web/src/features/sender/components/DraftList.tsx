@@ -30,7 +30,7 @@ import { ConversationMark } from './ConversationSearch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
-import { MailIcon, PencilIcon, SearchIcon, SparklesIcon, Trash2Icon } from 'lucide-react';
+import { MailIcon, PencilIcon, SearchIcon, SparklesIcon, TrashIcon } from 'lucide-react';
 
 /** A draft's mark: the conversation's, the agent's picture, a mail's or a new agent's sign. */
 function PlaceMark({ place }: { place: DraftPlace }) {
@@ -65,7 +65,7 @@ export function DraftList({
     ids: entries.map((entry) => entry.key),
     label: 'Ausgewählte Entwürfe',
     actions: (keys) => [
-      { label: 'Löschen', icon: <Trash2Icon />, tone: 'danger', onSelect: () => setDeleting(keys) },
+      { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting(keys) },
     ],
     remove: (keys) => (keys.length > 0 ? () => setDeleting(keys) : undefined),
   });
@@ -145,7 +145,7 @@ export function DraftList({
       actions={[
         {
           label: 'Löschen',
-          icon: <Trash2Icon />,
+          icon: <TrashIcon />,
           tone: 'danger',
           onSelect: () => setDeleting([key]),
         },
@@ -255,7 +255,7 @@ export function DraftList({
               : 'Was du dort geschrieben hast, ist dann weg.'
           }
           confirmLabel="Löschen"
-          confirmIcon={Trash2Icon}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             for (const key of deleting) dropDraft(key);
             ui.notify(
