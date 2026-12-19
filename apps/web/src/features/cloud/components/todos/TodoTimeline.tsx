@@ -1219,7 +1219,7 @@ function NewMilestone({
       >
         <InputGroup className="min-w-0 flex-1">
           <InputGroupAddon>
-            <Icon name="add" size={16} />
+            <Icon name="add" />
           </InputGroupAddon>
           <InputGroupInput
             value={name}

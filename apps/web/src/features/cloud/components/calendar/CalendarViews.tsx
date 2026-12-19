@@ -26,6 +26,7 @@ import { AgendaRow } from './AgendaRow';
 import { byDay, type CalendarView, type Entry } from './entries';
 import { useShownEvent, type NewEvent } from './EventPanel';
 import { InlineButton } from '@/components/ui/link';
+import { Button } from '@/components/ui/button';
 import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET } from '@/lib/page-row';
 
 /** What every view is given: its days, what lies in them, and where a click goes. */
@@ -129,23 +130,18 @@ function DayNumber({
 }) {
   const isToday = iso(day) === iso(todayNoon());
   return (
-    <InlineButton
+    <Button
+      variant={isToday ? 'secondary' : 'ghost'}
+      size="icon-xs"
       onPress={() => onOpen('tag', iso(day))}
       // Not the click of the day around it.
       onClick={(event) => event.stopPropagation()}
       aria-label={dayFormat.format(day)}
-      className={cn(
-        'flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums',
-        // Over a cell that shows its own hover: one step stronger, today a ring round the red.
-        isToday
-          ? 'bg-destructive font-semibold text-white'
-          : faint
-            ? 'text-muted-foreground'
-            : 'text-foreground',
-      )}
+      aria-current={isToday ? 'date' : undefined}
+      className={cn('tabular-nums', faint && !isToday && 'text-muted-foreground')}
     >
       {day.getDate()}
-    </InlineButton>
+    </Button>
   );
 }
 
@@ -231,16 +227,18 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
               <EntryChip key={entry.key} entry={entry} />
             ))}
             {shown.length < here.length && (
-              <InlineButton
+              <Button
+                variant="ghost"
+                size="xs"
                 onPress={() => onOpen('tag', key)}
                 // Not the click of the day around it.
                 onClick={(event) => event.stopPropagation()}
-                className="h-5.5 shrink-0 rounded-md px-1.5 text-left text-xs text-muted-foreground"
+                className="justify-start text-muted-foreground"
               >
                 {/* A phone's narrow day: only the count. */}
                 <span className="@max-[4.5rem]:hidden">{here.length - shown.length} weitere</span>
                 <span className="@min-[4.5rem]:hidden">+{here.length - shown.length}</span>
-              </InlineButton>
+              </Button>
             )}
           </div>,
         ];
@@ -483,15 +481,15 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
         const days = monthDays(month);
         return (
           <section key={index} data-month={iso(month).slice(0, 7)} className="flex flex-col gap-1">
-            <InlineButton
+            <Button
+              variant="ghost"
+              size="sm"
               onPress={() => onOpen('monat', iso(month))}
-              className={cn(
-                'self-start text-sm font-semibold',
-                sameMonth(month, todayNoon()) ? 'text-destructive' : 'text-foreground',
-              )}
+              aria-current={sameMonth(month, todayNoon()) ? 'date' : undefined}
+              className="self-start"
             >
               {new Intl.DateTimeFormat('de-DE', { month: 'long' }).format(month)}
-            </InlineButton>
+            </Button>
             <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] text-center text-xs">
               <span aria-hidden className="text-muted-foreground">
                 KW
@@ -518,17 +516,14 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                   outside ? (
                     <span key={key} aria-hidden />
                   ) : (
-                    <InlineButton
+                    <Button
                       key={key}
+                      variant={key === today ? 'secondary' : 'ghost'}
+                      size="icon-sm"
                       onPress={() => onOpen('tag', key)}
                       aria-label={`${dayFormat.format(date)}${busy ? `, ${daysOf.get(key)!.length} Einträge` : ''}`}
                       data-day={key}
-                      className={cn(
-                        'relative mx-auto flex size-7 items-center justify-center rounded-full tabular-nums',
-                        key === today
-                          ? 'bg-destructive font-semibold text-white'
-                          : 'text-foreground',
-                      )}
+                      className="relative mx-auto tabular-nums"
                     >
                       {date.getDate()}
                       {busy && (
@@ -536,11 +531,11 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                           aria-hidden
                           className={cn(
                             'absolute bottom-0.5 size-1 rounded-full',
-                            key === today ? 'bg-white' : 'bg-muted-foreground',
+                            'bg-muted-foreground',
                           )}
                         />
                       )}
-                    </InlineButton>
+                    </Button>
                   ),
                 ];
               })}

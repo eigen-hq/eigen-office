@@ -12,7 +12,7 @@ import { CalendarList } from './CalendarList';
 import { iso } from './days';
 import { hiddenIn } from './sources';
 import { Button } from '@/components/ui/button';
-import { InlineButton } from '@/components/ui/link';
+import { Item, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
 
 /** The agent asked beside the calendar, per workspace – opened again, its chat is back. */
 const agentsStore = createStoredStore<Record<string, string>>({
@@ -111,15 +111,19 @@ export function CalendarAside({
             <ul className="flex flex-col gap-1">
               {ready.suggestions.map((text, index) => (
                 <li key={index}>
-                  <InlineButton
+                  <Item
+                    size="xs"
                     isDisabled={order.isPending}
                     title="Einem Agenten auftragen"
                     onPress={() => propose(text)}
-                    className="flex w-full items-start gap-2 text-left text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
                   >
-                    <Icon name="send" size={16} className="shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1">{text}</span>
-                  </InlineButton>
+                    <ItemMedia variant="icon">
+                      <Icon name="send" />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>{text}</ItemTitle>
+                    </ItemContent>
+                  </Item>
                 </li>
               ))}
             </ul>

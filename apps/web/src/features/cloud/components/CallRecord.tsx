@@ -43,7 +43,7 @@ export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
         {call.summary && <ItemDescription>{call.summary}</ItemDescription>}
       </ItemContent>
       <ItemActions>
-        <AvatarStack authors={call.people} size="sm" max={3} />
+        <AvatarStack authors={call.people} max={3} />
         <Icon name="chevronRight" size={16} />
       </ItemActions>
     </Item>
@@ -98,15 +98,7 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
 }
 
 /** One card of notes beside the talk. */
-function NoteCard({
-  icon,
-  title,
-  children,
-}: {
-  icon: IconName;
-  title: string;
-  children: ReactNode;
-}) {
+function NoteCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card role="region" aria-label={title} className="shrink-0">
       <CardHeader>
@@ -195,7 +187,7 @@ function Notes({
   const notes = record.notes;
   if (!notes)
     return (
-      <NoteCard icon="notes" title="Zusammenfassung">
+      <NoteCard title="Zusammenfassung">
         {record.notesState === 'pending' ? (
           <div aria-label="Die Notizen werden geschrieben" className="flex flex-col gap-2">
             <Skeleton aria-hidden className="h-3.5 w-full" />
@@ -216,18 +208,18 @@ function Notes({
     );
   return (
     <>
-      <NoteCard icon="notes" title="Zusammenfassung">
-        <p className="text-sm leading-5 text-foreground select-text">
+      <NoteCard title="Zusammenfassung">
+        <p className="text-sm text-foreground select-text">
           {notes.summary || 'Nichts Besonderes besprochen.'}
         </p>
       </NoteCard>
       {notes.decisions.length > 0 && (
-        <NoteCard icon="checkCircle" title="Beschlüsse">
+        <NoteCard title="Beschlüsse">
           <Points icon="check" items={notes.decisions} />
         </NoteCard>
       )}
       {notes.todos.length > 0 && (
-        <NoteCard icon="checkCircleOutline" title="Aufgaben">
+        <NoteCard title="Aufgaben">
           <Points
             icon="radioButtonUnchecked"
             items={notes.todos.map((todo) => (
@@ -240,12 +232,12 @@ function Notes({
         </NoteCard>
       )}
       {notes.open.length > 0 && (
-        <NoteCard icon="info" title="Offene Fragen">
+        <NoteCard title="Offene Fragen">
           <Points icon="dot" items={notes.open} />
         </NoteCard>
       )}
       {notes.links.length > 0 && (
-        <NoteCard icon="link" title="Verlinkt">
+        <NoteCard title="Verlinkt">
           <Links links={notes.links} workspaceId={workspaceId} agentHref={agentHref} />
         </NoteCard>
       )}
@@ -257,7 +249,7 @@ function Notes({
 export function CallMeta({ record }: { record: CallRecord }) {
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-      <AvatarStack authors={record.people} size="sm" max={4} />
+      <AvatarStack authors={record.people} max={4} />
       <span className="truncate">
         <time dateTime={record.startedAt} title={formatDateTime(record.startedAt)}>
           {callWhen(record.startedAt)}

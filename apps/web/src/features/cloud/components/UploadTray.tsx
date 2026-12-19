@@ -59,27 +59,7 @@ export function UploadTray({
       className="fixed right-6 bottom-6 z-50 w-[min(360px,calc(100vw-32px))]"
     >
       <CardHeader>
-        <CardTitle className="flex min-w-0 items-center gap-2" aria-live="polite">
-          <Icon
-            name={
-              uploads.busy
-                ? pdfs
-                  ? 'pictureAsPdf'
-                  : 'upload'
-                : failed > 0
-                  ? 'error'
-                  : 'checkCircle'
-            }
-            size={18}
-            className={cn(
-              'shrink-0',
-              uploads.busy
-                ? 'text-muted-foreground'
-                : failed > 0
-                  ? 'text-destructive'
-                  : 'text-green-600',
-            )}
-          />
+        <CardTitle className="min-w-0 truncate" aria-live="polite">
           <span className="min-w-0 truncate">
             {title}
             {uploads.busy && total > 0 && (
@@ -111,7 +91,7 @@ export function UploadTray({
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2">
+      <CardContent className="flex flex-col gap-(--card-spacing)">
         {uploads.busy && total > 0 && (
           <Progress aria-label="Uploads" value={(sent / total) * 100} />
         )}

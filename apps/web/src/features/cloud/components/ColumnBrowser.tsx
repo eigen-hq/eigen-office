@@ -5,6 +5,7 @@ import type { CloudNode } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
+import { pageRowClass, pageRowsClass } from '@/lib/page-row';
 import { Icon } from '@/components/icon';
 import type { CloudTarget } from '../hooks/useCloud';
 import {
@@ -41,7 +42,8 @@ function ColumnRow({
     <GridListItem
       {...props}
       className={cn(
-        'group relative flex h-8 shrink-0 items-center gap-2 rounded-md px-2',
+        pageRowClass,
+        'flex shrink-0 gap-2',
         open && 'bg-muted',
         selected && (alone ? highlightedRowClass : selectedRowClass),
         'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
@@ -89,7 +91,7 @@ function ColumnFiles({
     <GridList
       aria-label={depth === 0 ? 'Dateien' : 'Inhalt des Ordners'}
       {...list}
-      className="flex flex-col gap-px"
+      className={pageRowsClass}
     >
       {nodes.map((node) => (
         <ColumnRow key={node.id} node={node} open={open === node.id} selection={selection} />

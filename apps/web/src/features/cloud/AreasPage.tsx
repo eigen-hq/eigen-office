@@ -106,7 +106,7 @@ function AreaCard({
   return (
     // Its name's link covers the card: the card shows where the keys are.
     <Card className="group relative w-60 max-sm:w-full has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className="flex flex-col gap-(--card-spacing)">
         {/* Mark, name and menu on one middle line. */}
         <div className="flex items-center gap-3">
           <AreaMark area={area} size="lg" />
@@ -439,7 +439,7 @@ export function Component() {
                     <AreaCard area={root} areas={ui.home.areas} view={view} />
                   ) : (
                     <Card size="sm">
-                      <CardContent className="flex items-center gap-3">
+                      <CardContent className="flex items-center gap-(--card-spacing)">
                         <Icon name="workspaces" size={20} className="text-muted-foreground" />
                         <span className="flex flex-col">
                           <span className="text-base font-semibold text-foreground">

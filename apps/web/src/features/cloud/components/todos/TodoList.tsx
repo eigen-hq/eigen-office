@@ -1198,7 +1198,7 @@ function NewTodoRow({
     <div>
       <InputGroup>
         <InputGroupAddon>
-          <Icon name="add" size={16} />
+          <Icon name="add" />
         </InputGroupAddon>
         <InputGroupInput
           autoFocus
@@ -1403,7 +1403,7 @@ function TodoCard({
         'has-[[aria-expanded=true]]:z-10',
         open && 'bg-accent',
         // Picked: as an agent's card – one alone lit, several marked.
-        selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
+        selected && (alone ? highlightedCardClass : 'ring-2 ring-(--selection)'),
       )}
     >
       {selected && !alone && <SelectedMark />}
@@ -1625,7 +1625,7 @@ export function PickList({
       <TextField value={filter.value} aria-label={filter.label} onChange={filter.onChange}>
         <InputGroup>
           <InputGroupAddon>
-            <Icon name="search" size={16} />
+            <Icon name="search" />
           </InputGroupAddon>
           <InputGroupInput
             autoFocus
@@ -2163,7 +2163,7 @@ function MilestonePicker({
           )}
           <InputGroup>
             <InputGroupAddon>
-              <Icon name="add" size={16} />
+              <Icon name="add" />
             </InputGroupAddon>
             <InputGroupInput
               autoFocus={!todo.milestone && here.length === 0}
@@ -2607,7 +2607,7 @@ function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: Todo
           <Separator />
           <InputGroup>
             <InputGroupAddon>
-              <Icon name="add" size={16} />
+              <Icon name="add" />
             </InputGroupAddon>
             <InputGroupInput
               value={name}
@@ -2960,7 +2960,7 @@ function TodoDetail({
         <div className="mt-auto flex flex-col gap-3 pt-6">
           {agentShown && (
             <Card size="sm" role="region" aria-label="Agent">
-              <CardContent className="flex flex-col gap-2">
+              <CardContent className="flex flex-col gap-(--card-spacing)">
                 <PickerLook value="card">
                   <WhoPicker todo={todo} onChange={onChange} part="agent" />
                 </PickerLook>

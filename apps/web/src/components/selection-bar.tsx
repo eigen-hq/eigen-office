@@ -1,5 +1,4 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
-import { cn } from '@/lib/utils';
 import { type IconName, Icon } from '@/components/icon';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Toolbar, type ToolbarProps } from '@/components/ui/toolbar';

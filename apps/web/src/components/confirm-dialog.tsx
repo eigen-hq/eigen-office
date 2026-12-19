@@ -17,7 +17,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
-import { cn } from '@/lib/utils';
 
 interface ConfirmDialogProps {
   /** Defaults to `true` for dialogs that are mounted only while they show. */

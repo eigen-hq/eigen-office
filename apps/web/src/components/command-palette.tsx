@@ -42,13 +42,9 @@ export interface PaletteEntry {
   stays?: boolean;
 }
 
-/** The round mark of an entry that is no file or person: a command, a page, a mail. */
+/** The mark of an entry that is no file or person: a command, a page, a mail – its icon. */
 export function PaletteMark({ icon }: { icon: IconName }) {
-  return (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-      <Icon name={icon} size={18} />
-    </span>
-  );
+  return <Icon name={icon} />;
 }
 
 /** The name with the first word typed set in bold. */

@@ -5,7 +5,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import type { CloudArea, CloudAreaMember, Workspace } from '@slider/shared';
 import { useOpenSenderDirect } from '@/lib/api';
 import { pluralize } from '@/lib/format';
@@ -16,7 +16,7 @@ import { WorkspaceMark } from '@/features/workspaces';
 import { DOT, HUB_NAME, layoutPeopleGraph } from '../lib/people-graph';
 import { AreaAvatar, AreaDot, areaColor } from './AreaDot';
 import { Button } from '@/components/ui/button';
-import { InlineButton } from '@/components/ui/link';
+import { Link as UiLink } from '@/components/ui/link';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
@@ -327,18 +327,18 @@ export function PeopleGraph({
                       </span>
                     </span>
                   ) : (
-                    <InlineButton
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       onPress={() => chatWith(member.id)}
                       aria-label={
                         member.id === userId
                           ? 'Chat mit dir selbst'
                           : `Chat mit ${member.name}${member.title ? `, ${member.title}` : ''}`
                       }
-                      style={{ height: DOT, width: DOT }}
-                      className="flex cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                       <UserAvatar author={member} size="default" nativeTitle={false} />
-                    </InlineButton>
+                    </Button>
                   )}
                 </li>
               );
@@ -355,24 +355,25 @@ export function PeopleGraph({
                   className="absolute top-0 left-0"
                   style={{ transform: `translate(${spot.x}px, ${spot.y - spot.radius}px)` }}
                 >
-                  <InlineButton
+                  <Button
+                    variant={picked === area.id ? 'secondary' : 'ghost'}
+                    size="xs"
                     aria-pressed={picked === area.id}
                     onPress={() => setPicked(picked === area.id ? null : area.id)}
                     onPointerEnter={() => setOverArea(area.id)}
                     onPointerLeave={() => setOverArea(null)}
                     style={{ transform: `translate(-50%, -100%) scale(${label})` }}
                     className={cn(
-                      'flex h-7 max-w-45 origin-bottom cursor-pointer items-center gap-1.5 rounded-full px-2 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                      picked === area.id && 'bg-accent text-foreground',
+                      'max-w-45 origin-bottom',
                       someLit && lit !== area.id && words === '' && !overPerson && 'opacity-60',
                     )}
                   >
                     <AreaDot color={area.color} />
-                    <span className="truncate text-xs font-medium">{area.name}</span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
+                    <span className="truncate">{area.name}</span>
+                    <span className="text-muted-foreground tabular-nums">
                       {area.members.length}
                     </span>
-                  </InlineButton>
+                  </Button>
                 </li>
               );
             })}
@@ -411,16 +412,13 @@ export function PeopleGraph({
       {/* On the page's edges, as the bar above and the zoom below. */}
       {pickedArea && (
         <Card size="sm" className="absolute top-0 left-0 max-w-72">
-          <CardContent className="flex items-center gap-3">
+          <CardContent className="flex items-center gap-(--card-spacing)">
             <AreaAvatar area={pickedArea} size={32} />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex min-w-0 items-center gap-1.5">
-                <Link
-                  to={areaTo(pickedArea)}
-                  className="truncate rounded-sm text-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                >
+                <UiLink href={areaTo(pickedArea)} className="truncate font-medium text-foreground">
                   {pickedArea.name}
-                </Link>
+                </UiLink>
                 {pickedArea.visibility === 'members' && (
                   <Icon
                     name="lock"
@@ -445,7 +443,7 @@ export function PeopleGraph({
       )}
 
       <Card size="sm" className="absolute right-0 bottom-0">
-        <CardContent className="flex items-center gap-0.5">
+        <CardContent className="flex items-center gap-(--card-spacing)">
           <Button
             aria-label="Verkleinern"
             size="icon"

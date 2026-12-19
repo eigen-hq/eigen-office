@@ -191,7 +191,7 @@ export function ShareDialog({
             <TextField aria-label="Person aus dem Workspace">
               <InputGroup>
                 <InputGroupAddon>
-                  <Icon name="personAdd" size={16} />
+                  <Icon name="personAdd" />
                 </InputGroupAddon>
                 <InputGroupInput
                   placeholder="Name oder E-Mail"

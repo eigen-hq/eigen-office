@@ -16,6 +16,7 @@ import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 
 /**
@@ -116,9 +117,11 @@ export function VersionList({
             >
               <div className="flex items-start gap-3">
                 {version.label ? (
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-amber-600">
-                    <Icon name="star" size={14} />
-                  </span>
+                  <Avatar>
+                    <AvatarFallback>
+                      <Icon name="star" />
+                    </AvatarFallback>
+                  </Avatar>
                 ) : (
                   <UserAvatar author={version.createdBy} size="default" nativeTitle={false} />
                 )}

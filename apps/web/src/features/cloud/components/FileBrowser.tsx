@@ -1070,8 +1070,8 @@ function FileTile({
   );
   const frame = cn(
     'rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
-    selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
-    'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50!',
+    selected && (alone ? highlightedCardClass : 'ring-2 ring-(--selection)'),
+    'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50',
   );
   // The ring stands on the picture, not around the tile with its name.
   const item = 'group relative flex flex-col gap-2.5 data-focus-visible:ring-0';

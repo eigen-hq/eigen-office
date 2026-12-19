@@ -11,7 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { Button } from '@/components/ui/button';
-import { InlineButton } from '@/components/ui/link';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -53,7 +53,7 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
           Arbeitsweise
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className="flex flex-col gap-(--card-spacing)">
         {agent.mine ? (
           <div className="flex flex-col gap-1.5">
             <label htmlFor={fieldId} className="text-xs text-muted-foreground">
@@ -186,20 +186,18 @@ function MemoryFile({
   return (
     <li className="flex flex-col gap-1.5">
       <div className="group flex items-center gap-2">
-        <InlineButton
-          aria-expanded={open}
-          onPress={onToggle}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left"
-        >
-          <Icon name="description" size={16} className="shrink-0 text-muted-foreground" />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm text-foreground">{fileName(file.path)}</span>
-            <span className="truncate text-xs text-muted-foreground">
+        <Item size="xs" aria-expanded={open} onPress={onToggle} className="min-w-0 flex-1">
+          <ItemMedia variant="icon">
+            <Icon name="description" />
+          </ItemMedia>
+          <ItemContent className="min-w-0">
+            <ItemTitle className="max-w-full truncate">{fileName(file.path)}</ItemTitle>
+            <ItemDescription className="truncate">
               {file.updatedBy ? `${file.updatedBy} | ` : ''}
               {formatRelativeTime(file.updatedAt)}
-            </span>
-          </span>
-        </InlineButton>
+            </ItemDescription>
+          </ItemContent>
+        </Item>
         {canWrite && (
           <Button
             aria-label={`„${fileName(file.path)}“ löschen`}

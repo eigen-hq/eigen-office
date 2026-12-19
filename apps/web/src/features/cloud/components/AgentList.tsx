@@ -212,7 +212,7 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
         'group relative flex flex-col gap-3 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10',
         CARD_HEIGHT,
         // Picked: as a file's card – one alone lit, several marked.
-        selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
+        selected && (alone ? highlightedCardClass : 'ring-2 ring-(--selection)'),
       )}
     >
       {selected && !alone && <SelectedMark />}

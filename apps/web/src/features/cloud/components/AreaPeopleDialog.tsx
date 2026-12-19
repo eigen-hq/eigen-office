@@ -76,7 +76,7 @@ export function AreaPeopleDialog({
       <div className="flex flex-col gap-3">
         <InputGroup>
           <InputGroupAddon>
-            <Icon name="search" size={16} />
+            <Icon name="search" />
           </InputGroupAddon>
           <InputGroupInput
             aria-label="Person suchen"
