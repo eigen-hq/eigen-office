@@ -15,6 +15,7 @@ import { readString, writeString } from '@/lib/storage';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved } from '@/lib/page-give';
 import { BarHandle } from '@/shell/BarHandle';
+import { useDotsEnd } from '@/components/page-dots';
 import {
   startViewSwitch,
   useViewSwitchTop,
@@ -527,6 +528,8 @@ export function MailBody({ view }: { view: MailViewState }) {
   // The list's column (its width, what the handle sizes) and the place over its scroller where
   // the column names stand still (`MailInbox`).
   const columnRef = useRef<HTMLDivElement>(null);
+  // The open mail: the page's dots end before it.
+  const mailRef = useRef<HTMLDivElement>(null);
   const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
   const [expanded, setExpandedState] = useState(() => readString(EXPANDED_KEY) === '1');
   const [listWidth, setListWidth] = useKeptWidth(LIST_WIDTH_KEY);
@@ -535,6 +538,7 @@ export function MailBody({ view }: { view: MailViewState }) {
   // One tree whether a mail is open or not: the list stays the same element (its scroll, its
   // place – no shift as a mail opens), only narrowing to its width; the mail comes in beside it.
   const open = !!view.threadId && view.wide;
+  useDotsEnd(mailRef, open);
   const half = useListToMiddle(columnRef, open && listWidth === null);
   // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
   const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can && !(open && expanded));
@@ -604,6 +608,7 @@ export function MailBody({ view }: { view: MailViewState }) {
         // Its own: Cloud's page would start a selection box where text is being selected. Comes
         // in from the right as it opens; another mail opened in it changes in place.
         <div
+          ref={mailRef}
           // Its reply field 8px over the window's foot (`FIELD_AT_FOOT`).
           className={cn('flex min-h-0 min-w-0 flex-1 flex-col', FIELD_AT_FOOT)}
           onMouseDown={(event) => event.stopPropagation()}

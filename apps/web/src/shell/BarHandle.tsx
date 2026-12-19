@@ -155,7 +155,7 @@ export function BarHandle({
         // resizable handle's grip (`withHandle`), its focus ring.
         <div
           style={{ top: gripTop ?? '50%' }}
-          className="absolute left-1/2 flex h-6 w-1 -translate-x-1/2 -translate-y-1/2 rounded-lg bg-border group-focus-visible:ring-1 group-focus-visible:ring-ring"
+          className="absolute left-1/2 flex h-10 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-lg bg-border group-focus-visible:ring-1 group-focus-visible:ring-ring"
         />
       )}
     </div>

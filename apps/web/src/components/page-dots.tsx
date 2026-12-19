@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { cn } from '@/lib/utils';
 
 /** Between two dots, each way. */
@@ -14,6 +14,33 @@ const ALPHA = 0.3;
 const FADE = 16;
 /** Where they start below the page's top: under its head and its row of tabs (as Post's). */
 const TOP = 144;
+
+/** Where the dots end before the page's right edge: an open mail beside its list (`useDotsEnd`). */
+let dotsEnd: HTMLElement | null = null;
+const redraws = new Set<() => void>();
+const redrawAll = () => redraws.forEach((redraw) => redraw());
+
+/**
+ * The dots stop where this element starts, fading out in the gap before it as at the page's other
+ * edges – none behind it (the open mail beside Post's list, the user, 2026-12-19). `on`: while it
+ * is there.
+ */
+export function useDotsEnd(ref: RefObject<HTMLElement | null>, on: boolean) {
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!on || !element) return;
+    dotsEnd = element;
+    redrawAll();
+    // Pulled by the handle, the mail changes its width and its start.
+    const resize = new ResizeObserver(redrawAll);
+    resize.observe(element);
+    return () => {
+      resize.disconnect();
+      if (dotsEnd === element) dotsEnd = null;
+      redrawAll();
+    };
+  }, [ref, on]);
+}
 
 /**
  * Dots behind the page beside the side bar (the user, 2026-12-19). Towards every edge – the bar,
@@ -37,6 +64,10 @@ export function PageDots({ className }: { className?: string }) {
       frame = 0;
       const box = layer.getBoundingClientRect();
       const width = box.width;
+      // Up to an open mail's start (`useDotsEnd`), else the page's right edge.
+      const end = dotsEnd
+        ? Math.max(0, Math.min(width, dotsEnd.getBoundingClientRect().left - box.left))
+        : width;
       const height = Math.min(box.height, window.innerHeight);
       // How far down the layer the window's top stands: the part the canvas shows.
       const offset = Math.max(0, Math.min(-box.top, box.height - height));
@@ -55,9 +86,9 @@ export function PageDots({ className }: { className?: string }) {
       for (let y = Math.floor(offset / GAP) * GAP + GAP / 2; y < offset + height + GAP; y += GAP) {
         const vertical = Math.min((y - TOP) / FADE, (box.height - y) / FADE);
         if (vertical <= 0) continue;
-        for (let x = GAP / 2; x < width; x += GAP) {
+        for (let x = GAP / 2; x < end; x += GAP) {
           // 1 in full, smaller and fainter towards the nearest edge.
-          const share = Math.min(1, vertical, x / FADE, (width - x) / FADE);
+          const share = Math.min(1, vertical, x / FADE, (end - x) / FADE);
           if (share <= 0) continue;
           // Smaller and fainter by the share's root: by the share itself a dot at the edge was gone
           // (the user: „man sieht quasi gar nix“).
@@ -74,6 +105,7 @@ export function PageDots({ className }: { className?: string }) {
     };
 
     schedule();
+    redraws.add(schedule);
     const resize = new ResizeObserver(schedule);
     resize.observe(layer);
     // `.dark` on <html> (`lib/theme.ts`): the colour changes.
@@ -83,6 +115,7 @@ export function PageDots({ className }: { className?: string }) {
     window.addEventListener('resize', schedule);
     return () => {
       cancelAnimationFrame(frame);
+      redraws.delete(schedule);
       resize.disconnect();
       theme.disconnect();
       document.removeEventListener('scroll', schedule, { capture: true });
