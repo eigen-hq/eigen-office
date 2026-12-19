@@ -913,7 +913,7 @@ export class CallHub {
       throw new ApiError(
         409,
         'ai_not_configured',
-        'Für Agenten in Anrufen braucht der Workspace einen Key für Live-Mitschrift (Einstellungen › Sprache).',
+        'Agenten in Anrufen gibt es hier nicht – dafür fehlt die Live-Mitschrift.',
       );
     }
     const title = agentTitle(call, viewer.author);
@@ -2152,7 +2152,7 @@ async function agentForCall(deps: AppDeps, viewer: Viewer, agentId: string) {
     throw new ApiError(
       409,
       'ai_not_configured',
-      'Für Agenten in Anrufen braucht der Workspace einen Key für Live-Mitschrift (Einstellungen › Sprache).',
+      'Agenten in Anrufen gibt es hier nicht – dafür fehlt die Live-Mitschrift.',
     );
   }
   return { agent, workspaceId: row.workspaceId };

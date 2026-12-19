@@ -70,8 +70,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
     rows = (
       <p className="flex gap-1.5 text-xs text-fg-subtle">
         <Icon name="info" size={14} className="mt-px shrink-0" />
-        Stimmen gibt es mit einem Mistral-Key für Live-Mitschrift in einem deiner Workspaces. Ohne
-        ihn liest der Browser die Antworten vor.
+        Stimmen zum Aussuchen gibt es hier nicht – der Browser liest die Antworten vor.
       </p>
     );
   else {

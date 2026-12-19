@@ -27,7 +27,7 @@ const VOICE_SAMPLE =
 /** Samples made, per key and voice: each costs the workspace a request – asked once. */
 const voiceSamples = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 const MAX_VOICE_SAMPLES = 200;
-const NO_VOICES = 'Stimmen gibt es mit einem Mistral-Key für Live-Mitschrift.';
+const NO_VOICES = 'Stimmen gibt es hier nicht – dafür fehlt die Live-Mitschrift.';
 
 /** The person's picked voice; `null` none. */
 export async function personsVoice(deps: AppDeps, userId: string): Promise<string | null> {
