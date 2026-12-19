@@ -127,6 +127,9 @@ function MiddleName({ name }: { name: string }) {
  * A mail's attachments: each opens in a tab of its own, as a file would. Under who wrote and to
  * whom – before the words.
  */
+/** Between the mails and the reply: a row of the list, its 32px and the 4px after it (`gap-9`). */
+const REPLY_GAP = 36;
+
 function Attachments({
   threadId,
   attachments,
@@ -136,10 +139,11 @@ function Attachments({
 }) {
   if (attachments.length === 0) return null;
   return (
-    // One row however many, scrolled sideways – room above and below for its focus rings.
+    // One row of the list's however many (32px, `pageRowClass`), scrolled sideways – its buttons
+    // shadcn's `sm`, room above and below for their focus rings; no scroll bar (the user, 2026-12-19).
     <ul
       aria-label="Anhänge"
-      className="flex min-w-0 shrink-0 items-center gap-2 overflow-x-auto py-1"
+      className="flex h-8 min-w-0 shrink-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {attachments.map((attachment) => (
         <li key={attachment.id} className="shrink-0">
@@ -148,8 +152,8 @@ function Attachments({
             target="_blank"
             rel="noopener noreferrer"
             title={attachment.name}
-            // A button as „Neue Mail“ is: its look.
-            className={buttonVariants({ variant: 'outline' })}
+            // A button as „Neue Mail“ is: its look, a size smaller to fit the row.
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             <IconPaperclip className="size-4 shrink-0 text-muted-foreground" />
             <MiddleName name={attachment.name} />
@@ -322,16 +326,19 @@ function MailCards({
   const nameOf = (message: MailMessage) => (message.outgoing ? ui.me.name : mailName(message.from));
   // No frame: the mails stand on the page, parted by a line, and scroll in a part of the column
   // that stands still; the latest fills the rest of it, a mail's own sheet (its HTML) to its foot.
-  // The reply stands under it, grown under it (the column scrolls). Who wrote and when a row, to
-  // whom under it (Cc before), then the attachments and the words.
+  // The reply stands under it, a row of the list apart (`REPLY_GAP`), grown under it (the column
+  // scrolls). Its head in the list's rows, each level with one of them (32px, 4px apart): who
+  // wrote and when, Cc and Bcc, to whom, the attachments – then the words (the user, 2026-12-19).
   return (
     <div
       ref={columnRef}
-      className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain"
+      className="flex min-h-0 flex-1 flex-col gap-9 overflow-y-auto overscroll-contain"
     >
       <div
         // As tall as the column less the reply as it opens and the gap – until measured, the rest.
-        style={replyBase === null ? undefined : { height: `calc(100% - ${replyBase + 2}px)` }}
+        style={
+          replyBase === null ? undefined : { height: `calc(100% - ${replyBase + REPLY_GAP}px)` }
+        }
         className={cn(
           'relative flex shrink-0 flex-col overflow-hidden',
           replyBase === null && 'min-h-0 flex-1',
@@ -353,8 +360,6 @@ function MailCards({
                 .filter(Boolean)
                 .join(' | ');
               const toLine = message.to.length > 0 ? `an ${names(message.to)}` : '';
-              const toLines = [ccLine, toLine].filter(Boolean);
-              const to = toLines.join(' | ');
               return (
                 <li
                   key={message.id}
@@ -367,14 +372,14 @@ function MailCards({
                     setMenu({ message, at: { x: event.clientX, y: event.clientY } });
                   }}
                   className={cn(
-                    'flex flex-col gap-2 pb-4',
+                    'flex flex-col gap-1 pb-4',
                     index > 0 && 'border-t border-border',
                     message === last && 'grow',
                     message.html && 'pb-0',
                     isPendingMail(message) && 'opacity-60',
                   )}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex h-8 items-center gap-3">
                     {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
                     <span className={rowMarkClass}>
                       {message.outgoing ? (
@@ -388,35 +393,17 @@ function MailCards({
                         />
                       )}
                     </span>
-                    {/* Who and from where a row, as a mail in the list; to whom under it. */}
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="flex h-8 min-w-0 items-center gap-2">
-                        <span className="min-w-0 truncate text-sm font-semibold text-foreground">
-                          {nameOf(message)}
-                        </span>
-                        {!message.outgoing && (
-                          <span className="min-w-0 truncate text-xs text-muted-foreground">
-                            {message.from.address}
-                          </span>
-                        )}
+                    {/* Who and from where a row, as a mail in the list. */}
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="min-w-0 truncate text-sm font-semibold text-foreground">
+                        {nameOf(message)}
                       </span>
-                      {toLines.length > 0 && (
-                        <span
-                          title={to}
-                          className="flex min-w-0 flex-col text-xs text-muted-foreground"
-                        >
-                          {ccLine && <span className="truncate">{ccLine}</span>}
-                          {toLine && <span className="truncate">{toLine}</span>}
+                      {!message.outgoing && (
+                        <span className="min-w-0 truncate text-xs text-muted-foreground">
+                          {message.from.address}
                         </span>
                       )}
-                      {message.outbox && (
-                        <MailOutboxLine
-                          outbox={message.outbox}
-                          onTakeBack={() => onTakeBack(message)}
-                          onSendAgain={() => onSendAgain(message)}
-                        />
-                      )}
-                    </div>
+                    </span>
                     {unverifiedMail(message, thread) && (
                       <span title={UNVERIFIED} className="flex h-8 items-center">
                         <IconAlertOctagon className="size-4 shrink-0 text-destructive" />
@@ -438,22 +425,36 @@ function MailCards({
                       )}
                     </time>
                   </div>
-                  {message.html ? (
-                    // Its sheet the column's width – attachments above it.
-                    <>
-                      <Attachments threadId={thread.id} attachments={message.attachments} />
-                      <div className="flex min-w-0 grow flex-col">
-                        <MailHtml threadId={thread.id} message={message} />
+                  {/* Cc and Bcc a row, to whom a row – under the name, an empty mark before them. */}
+                  {[ccLine, toLine].filter(Boolean).map((line) => (
+                    <div key={line} title={line} className="flex h-8 items-center gap-3">
+                      <span className={rowMarkClass} />
+                      <span className="min-w-0 truncate text-sm text-muted-foreground">{line}</span>
+                    </div>
+                  ))}
+                  {message.outbox && (
+                    <div className="flex items-center gap-3">
+                      <span className={rowMarkClass} />
+                      <div className="min-w-0 flex-1">
+                        <MailOutboxLine
+                          outbox={message.outbox}
+                          onTakeBack={() => onTakeBack(message)}
+                          onSendAgain={() => onSendAgain(message)}
+                        />
                       </div>
-                    </>
+                    </div>
+                  )}
+                  <Attachments threadId={thread.id} attachments={message.attachments} />
+                  {message.html ? (
+                    // Its sheet the column's width.
+                    <div className="flex min-w-0 grow flex-col">
+                      <MailHtml threadId={thread.id} message={message} />
+                    </div>
                   ) : (
                     // The words from the left edge, flush with the picture above them.
-                    <>
-                      <Attachments threadId={thread.id} attachments={message.attachments} />
-                      <div className="min-w-0">
-                        <MailText text={message.text} />
-                      </div>
-                    </>
+                    <div className="min-w-0">
+                      <MailText text={message.text} />
+                    </div>
                   )}
                 </li>
               );
