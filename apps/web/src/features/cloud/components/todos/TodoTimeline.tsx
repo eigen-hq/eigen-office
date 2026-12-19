@@ -493,7 +493,7 @@ export function TodoTimeline({
       {lift && byId.get(lift.id) && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-50 flex items-center gap-1.5 rounded-lg bg-background px-2.5 text-sm opacity-90 shadow-lg ring-1 ring-border"
+          className="pointer-events-none fixed z-50 flex items-center gap-1.5 rounded-lg bg-muted px-2.5 text-sm"
           style={{
             top: lift.y + lift.dy - LINE / 2,
             left: lift.left,
@@ -965,7 +965,6 @@ export function TodoTimeline({
                                 todo.canEdit
                                   ? 'cursor-grab touch-none active:cursor-grabbing'
                                   : 'cursor-pointer',
-                                drag?.key === todo.id && 'shadow-lg',
                               )}
                             >
                               {todo.assignee && (

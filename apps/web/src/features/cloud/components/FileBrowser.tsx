@@ -128,11 +128,11 @@ function dragItemOf(workspaceId: string, nodes: readonly CloudNode[]) {
 function DragPicture({ text }: { text: string }) {
   const names = text.split('\n');
   return (
-    <div className="flex max-w-80 items-center gap-2.5 rounded-xl bg-popover py-2 pr-3.5 pl-3 text-sm text-foreground shadow-lg">
-      <FilesIcon className="size-4 shrink-0 text-muted-foreground" />
-      <span className="truncate">{names[0]}</span>
-      {names.length > 1 && <Badge className="shrink-0 tabular-nums">{names.length}</Badge>}
-    </div>
+    <Badge variant="secondary">
+      <FilesIcon data-icon="inline-start" />
+      {names[0]}
+      {names.length > 1 && ` +${names.length - 1}`}
+    </Badge>
   );
 }
 
@@ -1012,7 +1012,7 @@ function FilePicture({ node, className }: { node: CloudNode; className?: string 
           <span className="truncate text-sm font-semibold text-foreground">
             {pageTitle(node.name)}
           </span>
-          <span className="line-clamp-4 text-xs leading-relaxed text-muted-foreground">
+          <span className="line-clamp-4 text-xs text-muted-foreground">
             {node.excerpt}
           </span>
         </span>
