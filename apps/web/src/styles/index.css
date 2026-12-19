@@ -119,5 +119,5 @@
     transparent 1px
   );
   background-size: 8px 8px;
-  mask-image: linear-gradient(to right, transparent, black 32px);
+  mask-image: linear-gradient(to right, transparent, black 16px);
 }
