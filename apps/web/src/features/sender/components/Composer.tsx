@@ -48,7 +48,13 @@ import { RichField } from './LazyRichField';
 import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
-import { InputGroup, InputGroupTextarea } from '@/components/ui/input-group';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupText,
+  InputGroupTextarea,
+} from '@/components/ui/input-group';
 import { PopoverInline } from '@/components/ui/popover';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
 import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
@@ -306,8 +312,12 @@ export function Composer({
   const filmRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusLoop(filmRef, filming);
-  // Files on it too: they stand under the words, the buttons below them.
-  const tall = useTallField(elementRef, body) || (attach?.items.length ?? 0) > 0 || !!attach?.error;
+  // Files on it too (or an error, a signature): they stand under the words, the buttons below them.
+  const tall =
+    useTallField(elementRef, body) ||
+    (attach?.items.length ?? 0) > 0 ||
+    !!attach?.error ||
+    (!!signature && !!body.trim());
   // Files dropped on the field: from the computer up and on it, from Cloud pointed to.
   const drop = useFileDrop(attach, focusField);
   // Where the caret goes once a change of the text is on screen – before the next key.
@@ -709,20 +719,12 @@ export function Composer({
         {...drop.props}
         className="relative shrink-0"
       >
-        {/* shadcn's input group as it ships, one look wherever the field stands; its row inside is
-            ours (the words, then the buttons) – hence the inner spacing. */}
+        {/* shadcn's input group as it ships, one look wherever the field stands: a line as its
+            input (32, the side bar's row), what stands in front and the buttons its addons at the
+            line's ends; more than a line as its textarea, the buttons an addon row below. */}
         <InputGroup
-          className={cn(
-            'h-auto min-h-9 items-end gap-0.5 py-1 pr-1 pl-3',
-            // More than a line: the words take the whole width, the buttons a row of their own
-            // below.
-            tall && 'flex-wrap justify-end',
-            // A line at a page's top: exactly the side bar's row (32), whatever stands in front
-            // (a status, a colour) – its toolbar beside stays level with the bar's rows.
-            variant === 'top' && !tall && 'h-8 min-h-8 items-center py-0',
-            // Files held over it: where they go.
-            drop.over && 'ring-2 ring-focus',
-          )}
+          // Files held over it: where they go.
+          className={cn(drop.over && 'ring-2 ring-focus')}
         >
           {filming && attach && (
             <FloatingPanel
@@ -756,26 +758,9 @@ export function Composer({
               />
             </FloatingPanel>
           )}
-          {/* Taller than a line: it stays at the start of the buttons' row below the words. A
-              line at a page's top: in its middle, as far in as the buttons at its end. */}
-          {leading && (
-            <div
-              className={cn(
-                '-ml-2 flex shrink-0 items-center',
-                variant === 'top' && !tall ? 'self-center' : 'self-end',
-                tall && 'mr-auto',
-              )}
-            >
-              {leading}
-            </div>
-          )}
-          <div
-            className={cn(
-              'flex min-w-0 flex-1 flex-col py-[5px]',
-              tall && 'basis-full pr-2',
-              tall && leading && 'order-first',
-            )}
-          >
+          {/* Taller than a line: it stands at the start of the buttons' row below the words. */}
+          {leading && !tall && <InputGroupAddon align="inline-start">{leading}</InputGroupAddon>}
+          <div className="flex w-full min-w-0 flex-1 flex-col">
             {voice && (
               <VoiceMemoBar
                 onChange={setMemo}
@@ -874,6 +859,7 @@ export function Composer({
                         // A field at a page's top: the bar under it.
                         barSide={variant === 'top' ? 'bottom' : 'top'}
                         barOpen={formatting}
+                        size={tall ? 'default' : 'sm'}
                         onKeyDownCapture={(event) => {
                           suggest.onKeyDownCapture(event);
                           if (event.isPropagationStopped()) return;
@@ -890,8 +876,7 @@ export function Composer({
                       <InputGroupTextarea
                         autoResize
                         rows={1}
-                        // One line on the rows' 36 grid: the group's padding stands for its own.
-                        className="min-h-0 p-0"
+                        size={tall ? 'default' : 'sm'}
                         ref={mergeRefs<HTMLTextAreaElement>(fieldRef, suggest.ref)}
                         aria-label="Nachricht"
                         role="combobox"
@@ -921,193 +906,203 @@ export function Composer({
                 </AutocompleteEditor>
               </Autocomplete>
             </div>
-            {signature && body.trim() && (
-              <p
-                aria-label="Signatur"
-                className="pt-3 pb-1 text-body leading-4.5 whitespace-pre-wrap text-fg-subtle select-none"
-              >
-                {signature}
-              </p>
-            )}
-            {attach && <AttachmentChips files={attach} className="pt-2 pb-1" />}
           </div>
-          {crowded && (
-            <>
-              {attach?.enabled && (
-                <FileTrigger
-                  ref={attachRef}
-                  accept={
-                    attach.accept === 'pictures'
-                      ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
-                      : undefined
-                  }
-                  multiple
-                  onFiles={attach.add}
-                />
-              )}
-              {/* A flex box: its button's own height, no line's under it (the field stays 36). */}
-              <ActionMenu label="Mehr" actions={tools} triggerSize="icon-sm" className="flex" />
-            </>
+          {signature && body.trim() && (
+            <InputGroupAddon align="block-end">
+              <InputGroupText aria-label="Signatur" className="whitespace-pre-wrap">
+                {signature}
+              </InputGroupText>
+            </InputGroupAddon>
           )}
-          {attach && !voice && !crowded && <AttachButton files={attach} />}
-          {attach?.enabled && canFilm && !voice && !crowded && (
-            <Button
-              aria-label={filming ? 'Aufnahme schließen' : 'Video aufnehmen'}
-              title={
-                filming ? 'Aufnahme schließen' : 'Video aufnehmen – Bildschirm, Kamera oder beides'
-              }
-              aria-pressed={filming}
-              size="icon-sm"
-              onPointerDown={(event) => event.preventDefault()}
-              onPress={() => setFilming((now) => !now)}
-              variant="ghost"
-              className="aria-pressed:bg-muted aria-pressed:text-foreground"
-            >
-              <Icon name="videocam" />
-            </Button>
+          {attach && (attach.items.length > 0 || attach.error) && (
+            <InputGroupAddon align="block-end">
+              <AttachmentChips files={attach} />
+            </InputGroupAddon>
           )}
-          {attach?.enabled && canFilm && !filming && !crowded && (
-            <Button
-              aria-label={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
-              size="icon-sm"
-              onPointerDown={(event) => event.preventDefault()}
-              onPress={() => {
-                if (voice) {
-                  closeVoice();
-                  focusField();
-                } else setVoice(true);
-              }}
-              variant="ghost"
-              title={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
-              aria-pressed={voice}
-              className="aria-pressed:bg-muted aria-pressed:text-foreground"
-            >
-              <Icon name="mic" />
-            </Button>
-          )}
-          {onFiles && !voice && (
-            // Crowded: its button is in „Mehr“, which opens it through `pickerRef`.
-            <FileTrigger ref={pickerRef} multiple onFiles={onFiles}>
-              {!crowded && (
-                <Button
-                  aria-label="Datei anhängen"
-                  size="icon-sm"
-                  onPointerDown={(event) => event.preventDefault()}
-                  variant="ghost"
-                  title="Datei anhängen"
-                >
-                  <Icon name="attachFile" />
-                </Button>
-              )}
-            </FileTrigger>
-          )}
-          {assist &&
-            !voice &&
-            (!crowded || assisting) &&
-            (assisting ? (
-              <span className="flex size-7 shrink-0 items-center justify-center">
-                <Spinner aria-label="Die KI schreibt" />
-              </span>
-            ) : (
-              <Button
-                aria-label={
-                  body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
+          <InputGroupAddon
+            align={tall ? 'block-end' : 'inline-end'}
+            // Below the words: the buttons at the row's end, what stands in front at its start.
+            className={cn(tall && 'justify-end')}
+          >
+            {tall && leading && <div className="mr-auto flex">{leading}</div>}
+            {crowded && (
+              <>
+                {attach?.enabled && (
+                  <FileTrigger
+                    ref={attachRef}
+                    accept={
+                      attach.accept === 'pictures'
+                        ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+                        : undefined
+                    }
+                    multiple
+                    onFiles={attach.add}
+                  />
+                )}
+                {/* A flex box: its button's own height, no line's under it (the field stays 32). */}
+                <ActionMenu label="Mehr" actions={tools} triggerSize="icon-sm" className="flex" />
+              </>
+            )}
+            {attach && !voice && !crowded && <AttachButton files={attach} />}
+            {attach?.enabled && canFilm && !voice && !crowded && (
+              <InputGroupButton
+                aria-label={filming ? 'Aufnahme schließen' : 'Video aufnehmen'}
+                title={
+                  filming
+                    ? 'Aufnahme schließen'
+                    : 'Video aufnehmen – Bildschirm, Kamera oder beides'
                 }
+                aria-pressed={filming}
                 size="icon-sm"
                 onPointerDown={(event) => event.preventDefault()}
-                onPress={() => void write()}
+                onPress={() => setFilming((now) => !now)}
                 variant="ghost"
-                title={
-                  body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
-                }
+                className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
-                <Icon name="autoAwesome" />
-              </Button>
-            ))}
-          {rich && !voice && !crowded && (
-            <Button
-              aria-label="Formatieren"
-              size="icon-sm"
-              aria-pressed={formatting}
-              onPointerDown={(event) => event.preventDefault()}
-              onPress={() => {
-                setFormatting((on) => !on);
-                focusField();
-              }}
-              variant="ghost"
-              title="Formatieren"
-              className="aria-pressed:bg-muted aria-pressed:text-foreground"
-            >
-              <Icon name="textFormat" />
-            </Button>
-          )}
-          {/* Only where someone can be named (a mail's reply has no one). */}
-          {(agents.length > 0 || people.length > 0) && !voice && !crowded && (
-            <Button
-              aria-label="Jemanden erwähnen"
-              size="icon-sm"
-              onPointerDown={(event) => event.preventDefault()}
-              onPress={atSign}
-              variant="ghost"
-              title="Jemanden erwähnen"
-            >
-              <Icon name="at" />
-            </Button>
-          )}
-          {working && onStop && (
-            <Button
-              aria-label="Stoppen"
-              size="icon-sm"
-              onPress={onStop}
-              variant="ghost"
-              title="Stoppen"
-            >
-              <Icon name="stop" />
-            </Button>
-          )}
-          {onAsk && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
-            <Button
-              aria-label={askLabel ?? 'Senden und die KI fragen'}
-              title={`${askLabel ?? 'Senden und die KI fragen'} (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
-              size="icon-sm"
-              isDisabled={!canSend}
-              onPointerDown={(event) => event.preventDefault()}
-              onPress={() => {
-                deliver(onAsk);
-                focusField();
-              }}
-              variant="ghost"
-            >
-              <Icon name="autoAwesome" />
-            </Button>
-          )}
-          {/* While the memo records, its bar has its own. */}
-          {!(voice && memoRunning) && (
-            <span
-              className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
-              {...(!onSchedule
-                ? {}
-                : canSend
-                  ? laterMenu.props
-                  : { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
-            >
-              <Button
-                type="submit"
-                aria-label="Senden"
-                title={
-                  (sendKey === 'mod-enter'
-                    ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
-                    : 'Senden (Enter)') +
-                  (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
-                }
+                <Icon name="videocam" />
+              </InputGroupButton>
+            )}
+            {attach?.enabled && canFilm && !filming && !crowded && (
+              <InputGroupButton
+                aria-label={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
+                size="icon-sm"
+                onPointerDown={(event) => event.preventDefault()}
+                onPress={() => {
+                  if (voice) {
+                    closeVoice();
+                    focusField();
+                  } else setVoice(true);
+                }}
+                variant="ghost"
+                title={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
+                aria-pressed={voice}
+                className="aria-pressed:bg-muted aria-pressed:text-foreground"
+              >
+                <Icon name="mic" />
+              </InputGroupButton>
+            )}
+            {onFiles && !voice && (
+              // Crowded: its button is in „Mehr“, which opens it through `pickerRef`.
+              <FileTrigger ref={pickerRef} multiple onFiles={onFiles}>
+                {!crowded && (
+                  <InputGroupButton
+                    aria-label="Datei anhängen"
+                    size="icon-sm"
+                    onPointerDown={(event) => event.preventDefault()}
+                    variant="ghost"
+                    title="Datei anhängen"
+                  >
+                    <Icon name="attachFile" />
+                  </InputGroupButton>
+                )}
+              </FileTrigger>
+            )}
+            {assist &&
+              !voice &&
+              (!crowded || assisting) &&
+              (assisting ? (
+                <Spinner aria-label="Die KI schreibt" />
+              ) : (
+                <InputGroupButton
+                  aria-label={
+                    body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
+                  }
+                  size="icon-sm"
+                  onPointerDown={(event) => event.preventDefault()}
+                  onPress={() => void write()}
+                  variant="ghost"
+                  title={
+                    body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
+                  }
+                >
+                  <Icon name="autoAwesome" />
+                </InputGroupButton>
+              ))}
+            {rich && !voice && !crowded && (
+              <InputGroupButton
+                aria-label="Formatieren"
+                size="icon-sm"
+                aria-pressed={formatting}
+                onPointerDown={(event) => event.preventDefault()}
+                onPress={() => {
+                  setFormatting((on) => !on);
+                  focusField();
+                }}
+                variant="ghost"
+                title="Formatieren"
+                className="aria-pressed:bg-muted aria-pressed:text-foreground"
+              >
+                <Icon name="textFormat" />
+              </InputGroupButton>
+            )}
+            {/* Only where someone can be named (a mail's reply has no one). */}
+            {(agents.length > 0 || people.length > 0) && !voice && !crowded && (
+              <InputGroupButton
+                aria-label="Jemanden erwähnen"
+                size="icon-sm"
+                onPointerDown={(event) => event.preventDefault()}
+                onPress={atSign}
+                variant="ghost"
+                title="Jemanden erwähnen"
+              >
+                <Icon name="at" />
+              </InputGroupButton>
+            )}
+            {working && onStop && (
+              <InputGroupButton
+                aria-label="Stoppen"
+                size="icon-sm"
+                onPress={onStop}
+                variant="ghost"
+                title="Stoppen"
+              >
+                <Icon name="stop" />
+              </InputGroupButton>
+            )}
+            {onAsk && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
+              <InputGroupButton
+                aria-label={askLabel ?? 'Senden und die KI fragen'}
+                title={`${askLabel ?? 'Senden und die KI fragen'} (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
                 size="icon-sm"
                 isDisabled={!canSend}
+                onPointerDown={(event) => event.preventDefault()}
+                onPress={() => {
+                  deliver(onAsk);
+                  focusField();
+                }}
                 variant="ghost"
               >
-                <Icon name="arrowUpward" />
-              </Button>
-            </span>
-          )}
+                <Icon name="autoAwesome" />
+              </InputGroupButton>
+            )}
+            {/* While the memo records, its bar has its own. */}
+            {!(voice && memoRunning) && (
+              <span
+                className={onSchedule ? cn('flex', ROW_MENU_CLASS) : 'flex'}
+                {...(!onSchedule
+                  ? {}
+                  : canSend
+                    ? laterMenu.props
+                    : { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
+              >
+                <InputGroupButton
+                  type="submit"
+                  aria-label="Senden"
+                  title={
+                    (sendKey === 'mod-enter'
+                      ? `Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`
+                      : 'Senden (Enter)') +
+                    (onSchedule ? '\nRechtsklick oder lange drücken: Später senden' : '')
+                  }
+                  size="icon-sm"
+                  isDisabled={!canSend}
+                  variant="ghost"
+                >
+                  <Icon name="arrowUpward" />
+                </InputGroupButton>
+              </span>
+            )}
+          </InputGroupAddon>
           {laterMenu.at && (
             <ActionContextMenu
               label="Später senden"
