@@ -1,19 +1,17 @@
 import { cn } from '@/lib/utils';
-import { useKeyHints } from '@/lib/preferences/key-hints';
 import { Keyboard as KbdPrimitive } from 'react-aria-components';
+import { useKeyHints } from '@/lib/preferences/key-hints';
 
-/**
- * A shortcut hint, e.g. "⌘F" in the search field. Shown only while the control it sits in is
- * hovered (React Aria's `data-hovered` on a button, a field's group, a row – the user,
- * 2026-12-18: „keyboard shortcut soll nur on hover angezeigt werden. also ganz allgemein“);
- * `always` for a legend in an open panel (the palette's foot). Nothing while the hints are
- * turned off (`/einstellungen` → Darstellung); where a word goes with it, its caller hides that too.
- */
 function Kbd({
   className,
   always = false,
   ...props
-}: React.ComponentProps<'kbd'> & { always?: boolean }) {
+}: React.ComponentProps<'kbd'> & {
+  /** Ours: shown always (a legend in an open panel), not only while its control is hovered. */
+  always?: boolean;
+}) {
+  // Ours: nothing while the hints are off (/einstellungen → Darstellung), else only while the
+  // control it sits in is hovered (the user, 2026-12-18).
   if (!useKeyHints()) return null;
   return (
     <KbdPrimitive
@@ -38,24 +36,4 @@ function KbdGroup({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-/** The return key (↵) as a glyph – the font's arrow sits too small and low next to ⌘. */
-function ReturnKey() {
-  return (
-    <svg
-      width="11"
-      height="11"
-      viewBox="0 0 12 12"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-label="Enter"
-      role="img"
-    >
-      <path d="M10 2.5v3.5a1.5 1.5 0 0 1-1.5 1.5H2.5M5 5 2.5 7.5 5 10" />
-    </svg>
-  );
-}
-
-export { Kbd, KbdGroup, ReturnKey };
+export { Kbd, KbdGroup };

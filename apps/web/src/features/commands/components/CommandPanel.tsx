@@ -45,7 +45,8 @@ import {
 } from '@/components/command-palette';
 import { type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
-import { Kbd, ReturnKey } from '@/components/ui/kbd';
+import { Kbd } from '@/components/ui/kbd';
+import { CornerDownLeftIcon } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 
 /*
@@ -573,7 +574,7 @@ function CommandBody({
           keyHints && (
             <span className="flex items-center gap-1.5">
               <Kbd always>
-                {isApplePlatform() ? '⌘' : 'Strg'} <ReturnKey />
+                {isApplePlatform() ? '⌘' : 'Strg'} <CornerDownLeftIcon />
               </Kbd>{' '}
               an die KI
             </span>

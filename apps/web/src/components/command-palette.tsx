@@ -21,7 +21,8 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
-import { Kbd, ReturnKey } from '@/components/ui/kbd';
+import { Kbd } from '@/components/ui/kbd';
+import { CornerDownLeftIcon } from 'lucide-react';
 
 /*
  * A palette: a field on top, what it finds and can do below, ↑ ↓ pick, ↵ runs, Esc closes. Cloud's
@@ -333,7 +334,7 @@ export function PaletteBody({
                       first && '[[role=listbox]:not(:has([data-focused]))_&]:inline-flex',
                     )}
                   >
-                    <ReturnKey />
+                    <CornerDownLeftIcon />
                   </Kbd>
                 </CommandItem>
               );
@@ -352,7 +353,7 @@ export function PaletteBody({
               </span>
               <span className="flex items-center gap-1.5">
                 <Kbd always>
-                  <ReturnKey />
+                  <CornerDownLeftIcon />
                 </Kbd>{' '}
                 {pick}
               </span>

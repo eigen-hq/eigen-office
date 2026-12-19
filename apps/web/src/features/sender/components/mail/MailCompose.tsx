@@ -47,7 +47,8 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { Kbd, ReturnKey } from '@/components/ui/kbd';
+import { Kbd } from '@/components/ui/kbd';
+import { CornerDownLeftIcon } from 'lucide-react';
 import {
   Empty,
   EmptyHeader,
@@ -643,7 +644,7 @@ export function MailCompose() {
             Senden
             <Kbd className="max-sm:hidden max-sm:in-data-hovered:hidden">
               {isApplePlatform() ? '⌘' : 'Strg'}
-              <ReturnKey />
+              <CornerDownLeftIcon />
             </Kbd>
           </Button>
         </footer>
