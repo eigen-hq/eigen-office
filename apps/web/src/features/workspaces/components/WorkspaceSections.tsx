@@ -145,7 +145,7 @@ function LogoRow({
 
   return (
     <div className="flex items-center gap-4">
-      <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={64} />
+      <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size="lg" />
       {editable ? (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-2">
@@ -214,10 +214,10 @@ function LogoRow({
               returnFocusTo={uploadRef}
               preview={(picture) => (
                 <>
-                  <WorkspaceMark name={workspace.name} size={64}>
+                  <WorkspaceMark name={workspace.name} size="lg">
                     {picture}
                   </WorkspaceMark>
-                  <WorkspaceMark name={workspace.name} size={32}>
+                  <WorkspaceMark name={workspace.name} size="default">
                     {picture}
                   </WorkspaceMark>
                   <span className="flex min-w-0 items-center gap-2 text-sm text-foreground">

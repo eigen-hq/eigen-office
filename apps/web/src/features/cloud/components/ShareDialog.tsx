@@ -300,7 +300,7 @@ export function ShareDialog({
           />
           {area && audience && (
             <Row
-              leading={<AreaAvatar area={area} size={28} />}
+              leading={<AreaAvatar area={area} size="default" />}
               title={`Bereich ${area.name}`}
               subtitle={
                 audience.kind === 'workspace'

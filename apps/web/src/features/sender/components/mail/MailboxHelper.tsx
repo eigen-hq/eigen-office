@@ -106,7 +106,7 @@ function Helper({ agentId, onClose }: { agentId: string; onClose: () => void }) 
       <CardHeader>
         <CardTitle className="flex min-w-0 items-center gap-2">
           {agent ? (
-            <AgentAvatar id={agent.id} size={24} />
+            <AgentAvatar id={agent.id} />
           ) : (
             <SparklesIcon className="size-4 shrink-0 text-muted-foreground" />
           )}

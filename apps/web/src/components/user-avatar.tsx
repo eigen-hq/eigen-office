@@ -61,7 +61,6 @@ export function UserAvatar({
   const src = picture ?? own ?? generatedAvatar(author.name);
   return (
     <Avatar
-      data-mark=""
       size={size}
       className={cn('inline-flex', className)}
       title={nativeTitle ? author.name : undefined}

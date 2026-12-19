@@ -1931,12 +1931,7 @@ function WhoPicker({
           <>
             <ItemMedia>
               {todo.assigneeAgent ? (
-                <span className="relative flex">
-                  <AgentAvatar id={todo.assigneeAgent.id} size={32} />
-                  {working && (
-                    <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-green-600 ring-2 ring-background" />
-                  )}
-                </span>
+                <AgentAvatar id={todo.assigneeAgent.id} size="default" working={working} />
               ) : (
                 <span className="flex size-8 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
                   <SparklesIcon className="size-4 shrink-0" />
@@ -1959,12 +1954,7 @@ function WhoPicker({
           <>
             <span className="flex shrink-0 items-center -space-x-1">
               {showAgent && todo.assigneeAgent && (
-                <span className="relative flex">
-                  <AgentAvatar id={todo.assigneeAgent.id} size={20} />
-                  {working && (
-                    <span className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-green-600 ring-2 ring-background" />
-                  )}
-                </span>
+                <AgentAvatar id={todo.assigneeAgent.id} working={working} />
               )}
               {showPerson && todo.assignee && (
                 <UserAvatar author={todo.assignee} size="sm" nativeTitle={false} />
@@ -2037,7 +2027,7 @@ function WhoPicker({
                   key={agent.id}
                   id={agent.id}
                   label={agent.title}
-                  icon={<AgentAvatar id={agent.id} size={18} />}
+                  icon={<AgentAvatar id={agent.id} />}
                 />
               ))}
             {agentLine && canSend && (
@@ -2801,7 +2791,7 @@ function TodoJumps({ todo }: { todo: Todo }) {
           title={`Chat mit ${agent.title}`}
           onPress={() => go(agentPath)}
         >
-          <AgentAvatar id={agent.id} size={20} />
+          <AgentAvatar id={agent.id} />
         </Button>
       )}
       {person && pathname !== directPath && (

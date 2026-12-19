@@ -217,7 +217,7 @@ export function SearchResults() {
       .join(' | ');
   };
   const markOf = (chat: SenderChannel | SenderAgent) => {
-    if ('title' in chat) return <AgentAvatar id={chat.id} size={32} />;
+    if ('title' in chat) return <AgentAvatar id={chat.id} size="default" />;
     if (chat.person) return <UserAvatar author={chat.person} size="default" />;
     if (chat.kind === 'group') return <UsersIcon className="size-4 shrink-0" />;
     if (chat.kind === 'channel') return <MessageCircleIcon className="size-4 shrink-0" />;

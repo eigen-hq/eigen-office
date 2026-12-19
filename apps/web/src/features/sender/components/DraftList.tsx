@@ -35,7 +35,7 @@ import { MailIcon, PencilIcon, SearchIcon, SparklesIcon, TrashIcon } from 'lucid
 /** A draft's mark: the conversation's, the agent's picture, a mail's or a new agent's sign. */
 function PlaceMark({ place }: { place: DraftPlace }) {
   if (place.kind === 'conversation') return <ConversationMark conversation={place.channel} />;
-  if (place.kind === 'agent') return <AgentAvatar id={place.agentId} size={16} />;
+  if (place.kind === 'agent') return <AgentAvatar id={place.agentId} />;
   if (place.kind === 'mail' || place.kind === 'mail-new')
     return <MailIcon className="size-4 shrink-0" />;
   return <SparklesIcon className="size-4 shrink-0" />;

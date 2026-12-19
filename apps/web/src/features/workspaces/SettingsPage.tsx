@@ -83,7 +83,7 @@ export function Component() {
     <SettingsLayout
       docTitle={`Einstellungen | ${workspace.name} | Slider`}
       title={workspace.name}
-      leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={40} />}
+      leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size="lg" />}
       back="app"
       header="none"
       nav={shown.map((key) => SECTIONS[key])}

@@ -59,6 +59,7 @@ import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui
 import { dayValue, hhmm, timeValue } from '@/lib/date-values';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Spinner } from '@/components/ui/spinner';
 import {
   ArrowUpIcon,
@@ -817,15 +818,19 @@ export function Composer({
                           {named.kind === 'person' ? (
                             <UserAvatar author={named.person} size="sm" nativeTitle={false} />
                           ) : named.kind === 'everyone' ? (
-                            <span className="flex size-5 shrink-0 items-center justify-center">
-                              <UsersIcon />
-                            </span>
+                            <Avatar size="sm" aria-hidden>
+                              <AvatarFallback>
+                                <UsersIcon />
+                              </AvatarFallback>
+                            </Avatar>
                           ) : named.id ? (
-                            <AgentAvatar id={named.id} size={20} />
+                            <AgentAvatar id={named.id} />
                           ) : (
-                            <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-accent">
-                              <SparklesIcon />
-                            </span>
+                            <Avatar size="sm" aria-hidden>
+                              <AvatarFallback>
+                                <SparklesIcon />
+                              </AvatarFallback>
+                            </Avatar>
                           )}
                           <span className="truncate">{nameOf(named)}</span>
                           {named.kind === 'everyone' && (

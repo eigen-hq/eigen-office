@@ -1,43 +1,34 @@
 import type { ReactNode } from 'react';
+import { Avatar, AvatarImage } from '@/components/ui/avatar';
 import { generatedLandscape } from '@/lib/generated-avatar';
-import { cn } from '@/lib/utils';
-import { markRadius } from '@/lib/mark-radius';
 
 /**
- * Square mark of a workspace (boxy, like the rest of the app – not a circle): its uploaded logo,
- * else a DiceBear landscape seeded by its name (as people without a photo get a DiceBear avatar).
- * `children` in its place: a logo still being cut (`CropPanel`'s preview).
+ * A workspace's mark on shadcn's avatar, in its sizes: its uploaded logo, else a DiceBear
+ * landscape seeded by its name (as people without a photo get a DiceBear avatar). `children` in
+ * its place: a logo still being cut (`CropPanel`'s preview), round as the avatar's picture.
  */
 export function WorkspaceMark({
   name,
   logoUrl,
-  size = 24,
+  size = 'sm',
   className,
   children,
 }: {
   name: string;
   logoUrl?: string | null;
-  size?: 10 | 16 | 18 | 24 | 28 | 32 | 40 | 64;
+  size?: 'sm' | 'default' | 'lg';
   className?: string;
   children?: ReactNode;
 }) {
+  const src = logoUrl || generatedLandscape(name);
   return (
-    <span
-      aria-hidden
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden bg-muted',
-        className,
+    <Avatar size={size} className={className} aria-hidden>
+      {children ? (
+        <span className="size-full overflow-hidden rounded-full">{children}</span>
+      ) : (
+        // Its load state is the picture's: a new logo starts over.
+        <AvatarImage key={src} src={src} alt="" draggable={false} />
       )}
-      style={{ width: size, height: size, borderRadius: markRadius(size) }}
-    >
-      {children ?? (
-        <img
-          src={logoUrl || generatedLandscape(name)}
-          alt=""
-          draggable={false}
-          className={cn('size-full', logoUrl ? 'object-contain' : 'object-cover')}
-        />
-      )}
-    </span>
+    </Avatar>
   );
 }

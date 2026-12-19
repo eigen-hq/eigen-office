@@ -40,7 +40,8 @@ import { draftOf, setDraft, useDraftText } from '@/lib/drafts';
 import { InHead } from '@/lib/head-row';
 import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallButtons } from '@/features/calls';
-import { AgentAvatar, AreaDot } from '@/features/cloud';
+import { AgentAvatar, AreaAvatar } from '@/features/cloud';
+import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
 import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { AddPeople } from './components/AddPeople';
@@ -116,15 +117,8 @@ function InlineField({
   );
 }
 
-/** A chat's mark before its title: the person, the area, a group. */
-export function ChatMark({
-  channel,
-  size = 32,
-}: {
-  channel: SenderChannel;
-  /** 28 before a head's title, as high as its words. */
-  size?: 28 | 32;
-}) {
+/** A chat's mark before its title, shadcn's avatar: the person, the area, a group. */
+export function ChatMark({ channel }: { channel: SenderChannel }) {
   const ui = useSender();
   const area = ui.home?.areas.find((each) => each.id === channel.areaId);
   // A direct chat's person (oneself in one's own): a click opens their profile beside the page.
@@ -134,33 +128,22 @@ export function ChatMark({
         <PersonFace person={channel.person} size="default" workspaceId={ui.workspace.id} />
       </ProfileButton>
     );
-  if (channel.kind === 'area' && area) {
+  if (channel.kind === 'area' && area)
     return area.root ? (
-      <WorkspaceMark name={ui.workspace.name} logoUrl={ui.workspace.logoUrl} size={size} />
+      <WorkspaceMark name={ui.workspace.name} logoUrl={ui.workspace.logoUrl} size="default" />
     ) : (
-      <span
-        className={cn(
-          'flex items-center justify-center rounded-md bg-muted',
-          size === 28 ? 'size-7' : 'size-8',
-        )}
-      >
-        <AreaDot color={area.color} size="md" />
-      </span>
+      <AreaAvatar area={area} size="default" />
     );
-  }
   return (
-    <span
-      className={cn(
-        'flex items-center justify-center rounded-md bg-muted text-muted-foreground',
-        size === 28 ? 'size-7' : 'size-8',
-      )}
-    >
-      {channel.kind === 'group' ? (
-        <UsersIcon className="size-4 shrink-0" />
-      ) : (
-        <MessageCircleIcon className="size-4 shrink-0" />
-      )}
-    </span>
+    <Avatar aria-hidden>
+      <AvatarFallback>
+        {channel.kind === 'group' ? (
+          <UsersIcon className="size-4" />
+        ) : (
+          <MessageCircleIcon className="size-4" />
+        )}
+      </AvatarFallback>
+    </Avatar>
   );
 }
 
@@ -511,7 +494,7 @@ export function Conversation({
       <InHead>
         <header className={cn(PAGE_HEADER, 'max-sm:flex-wrap', compact && 'min-h-8')}>
           <MenuButton />
-          {!compact && <ChatMark channel={channel} size={28} />}
+          {!compact && <ChatMark channel={channel} />}
           <div className="flex min-w-0 flex-1 flex-col">
             {compact && renaming !== 'name' ? null : renaming === 'name' ? (
               <InlineField
@@ -787,18 +770,19 @@ function AgentsHere({ channel }: { channel: SenderChannel }) {
   const ui = useSender();
   if (channel.agents.length === 0) return null;
   return (
-    <div className="flex items-center -space-x-2">
+    // shadcn's avatar group; each a link, so the ring it draws round an avatar is the link's.
+    <AvatarGroup className="items-center">
       {channel.agents.slice(0, 4).map((agent) => (
         <Link
           key={agent.id}
           to={ui.agentPath(agent.id)}
           title={agent.title}
           aria-label={agent.title}
-          className="rounded-sm ring-2 ring-background focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="rounded-full ring-2 ring-background focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          <AgentAvatar id={agent.id} size={24} />
+          <AgentAvatar id={agent.id} />
         </Link>
       ))}
-    </div>
+    </AvatarGroup>
   );
 }

@@ -114,9 +114,10 @@ export function Component() {
       }
       lead={
         agent ? (
-          // At work: the green dot on its picture, as a person's who is there. A click: its profile.
-          <ProfileButton kind="agent" id={agent.id} name={agent.title} className="rounded-lg">
-            <AgentAvatar id={agent.id} size={28} working={agent.running} />
+          // At work: shadcn's avatar badge on its picture, as a person's who is there. A click:
+          // its profile.
+          <ProfileButton kind="agent" id={agent.id} name={agent.title} className="rounded-full">
+            <AgentAvatar id={agent.id} size="default" working={agent.running} />
           </ProfileButton>
         ) : (
           <SparklesIcon className="shrink-0 text-muted-foreground" />

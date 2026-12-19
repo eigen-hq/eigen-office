@@ -1,51 +1,39 @@
+import type { ReactNode } from 'react';
 import { useAgentAvatars } from '@/features/workspaces';
-import { cn } from '@/lib/utils';
-import { markRadius } from '@/lib/mark-radius';
+import { Avatar, AvatarBadge, AvatarImage } from '@/components/ui/avatar';
 
 /**
- * An agent's own picture – a rounded square, as a person's and an area's (`markRadius`) – in
- * the style its workspace picked (`workspaceId`, else the active one). `working`: ringed in
- * shadcn's primary.
+ * An agent's own picture on shadcn's avatar, in its sizes, in the style its workspace picked
+ * (`workspaceId`, else the active one). `working`: shadcn's avatar badge at its corner.
+ * `children` inside the avatar (`AgentFace`'s badge where it belongs).
  */
 export function AgentAvatar({
   id,
-  size = 36,
+  size = 'sm',
   className,
   workspaceId,
   working = false,
+  children,
 }: {
   id: string;
-  size?: number;
+  size?: 'sm' | 'default' | 'lg';
   className?: string;
   workspaceId?: string;
   working?: boolean;
+  children?: ReactNode;
 }) {
   const avatarOf = useAgentAvatars(workspaceId);
-  if (!working) {
-    return (
-      <img
-        src={avatarOf(id)}
-        alt=""
-        draggable={false}
-        data-mark=""
-        className={cn('shrink-0 bg-muted object-cover', className)}
-        style={{ width: size, height: size, borderRadius: markRadius(size) }}
-      />
-    );
-  }
+  const src = avatarOf(id);
   return (
-    <span
-      data-mark=""
-      className={cn('relative inline-flex shrink-0', className)}
-      style={{ width: size, height: size, borderRadius: markRadius(size) }}
-    >
-      <img
-        src={avatarOf(id)}
-        alt=""
-        draggable={false}
-        className="relative size-full rounded-[inherit] bg-muted object-cover ring-2 ring-primary"
-      />
-      <span className="sr-only">Arbeitet</span>
-    </span>
+    <Avatar size={size} className={className}>
+      {/* Its load state is the picture's: a new picture starts over. */}
+      <AvatarImage key={src} src={src} alt="" draggable={false} />
+      {working && (
+        <AvatarBadge>
+          <span className="sr-only">Arbeitet</span>
+        </AvatarBadge>
+      )}
+      {children}
+    </Avatar>
   );
 }

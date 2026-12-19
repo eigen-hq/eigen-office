@@ -17,7 +17,7 @@ export function BlockedWorkspace({ workspace }: { workspace: Workspace }) {
     <SettingsLayout
       docTitle={`${workspace.name} | Slider`}
       title={workspace.name}
-      leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={40} />}
+      leading={<WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size="lg" />}
       back={back}
     >
       <Alert>

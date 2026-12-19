@@ -51,6 +51,7 @@ import { Button } from '@/components/ui/button';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
+import { AvatarGroup } from '@/components/ui/avatar';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -557,7 +558,7 @@ const AGENT_STILL = {
 function AgentsAt({ node }: { node: CloudNode }) {
   const workspaceId = useCloud().workspace.id;
   const link =
-    'relative z-10 flex shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
+    'relative z-10 flex shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
   return (node.agents ?? []).slice(0, 3).map((agent) => {
     const label = `Agent „${agent.title}“ arbeitet daran`;
     return (
@@ -569,7 +570,7 @@ function AgentsAt({ node }: { node: CloudNode }) {
             {...AGENT_STILL}
             className={link}
           >
-            <AgentAvatar id={agent.id} size={24} />
+            <AgentAvatar id={agent.id} />
           </Link>
           <Tooltip>{label}</Tooltip>
         </TooltipTrigger>
@@ -601,16 +602,11 @@ function AgentsBar({ node }: { node: CloudNode }) {
           {...AGENT_STILL}
           className={cn('flex w-full min-w-0 flex-1 items-center gap-2 rounded-md', focus)}
         >
-          <span className="flex shrink-0">
+          <AvatarGroup className="shrink-0">
             {agents.map((agent) => (
-              <AgentAvatar
-                key={agent.id}
-                id={agent.id}
-                size={28}
-                className="-ml-2 ring-1 ring-black/20 first:ml-0"
-              />
+              <AgentAvatar key={agent.id} id={agent.id} size="default" />
             ))}
-          </span>
+          </AvatarGroup>
           <span className="truncate text-xs font-medium">{words}</span>
         </Link>
         <Tooltip>{label}</Tooltip>

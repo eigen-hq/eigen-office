@@ -28,10 +28,8 @@ import { isSenderPath, routes } from '@/lib/routes';
 import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
-  SIDEBAR_MARK as MARK_SIZE,
   SideBarFolded as Folded,
   sideBarHide as foldedHide,
-  SideBarMark,
   sideBarNav,
   sideBarRow as rowClass,
 } from '@/shell/SideBar';
@@ -190,6 +188,8 @@ const barItemClass =
     cn(rowClass({ isActive: state.isCurrent }), 'gap-0 p-0', folded && 'md:w-8', extra?.(state));
 
 /** The row's link, as wide as the row: its icon, its name, what it says beside them. */
+// Folded, its mark in the row's middle: a 24px avatar wider than the 16px content box overflows
+// both sides alike, as it does top and bottom.
 const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
 
 /** shadcn's sidebar menu button's padding, on what fills the row: room for its action at the end. */
@@ -280,7 +280,10 @@ function NavRowBody({
   const folded = use(Folded);
   return (
     <BarRow drop={drop} title={label}>
-      <TreeLink className={barLinkClass} aria-label={folded ? label : undefined}>
+      <TreeLink
+        className={cn(barLinkClass, folded && 'justify-center')}
+        aria-label={folded ? label : undefined}
+      >
         <Icon className="size-4 shrink-0" />
         <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
         <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
@@ -326,7 +329,10 @@ function PinRow({ pin }: { pin: CloudPin }) {
           setMenuAt({ x: event.clientX, y: event.clientY });
         }}
       >
-        <TreeLink className={barLinkClass} aria-label={folded ? pin.name : undefined}>
+        <TreeLink
+          className={cn(barLinkClass, folded && 'justify-center')}
+          aria-label={folded ? pin.name : undefined}
+        >
           <FolderIcon
             className="size-4 shrink-0"
             style={pin.color ? { color: areaColor(pin.color) } : undefined}
@@ -470,10 +476,11 @@ function AreaRow({
           setMenuAt({ x: event.clientX, y: event.clientY });
         }}
       >
-        <TreeLink className={barLinkClass} aria-label={folded ? area.name : undefined}>
-          <SideBarMark>
-            <AreaMark area={area} size="bar" />
-          </SideBarMark>
+        <TreeLink
+          className={cn(barLinkClass, folded && 'justify-center')}
+          aria-label={folded ? area.name : undefined}
+        >
+          <AreaMark area={area} size="bar" />
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
           {area.visibility === 'members' && (
             <LockIcon
@@ -597,7 +604,7 @@ function NewAreaRow({ parentId }: { parentId: string | null }) {
         aria-label="Farbe des Bereichs"
         title="Farbe"
       >
-        <AreaAvatar area={{ name: name.trim() || '?', color }} size={MARK_SIZE} />
+        <AreaAvatar area={{ name: name.trim() || '?', color }} />
       </Button>
       <Input
         ref={inputRef}
@@ -727,15 +734,7 @@ function ChatRow({
   const mark = isMailChat(chat) ? (
     <UsersIcon className="size-4 shrink-0" />
   ) : 'title' in chat ? (
-    <AgentFace
-      agent={chat}
-      size={MARK_SIZE}
-      showArea
-      areas={ui.home?.areas}
-      workspace={ui.workspace}
-      working={chat.running}
-      className="rounded-sm"
-    />
+    <AgentFace agent={chat} size="sm" showArea areas={ui.home?.areas} working={chat.running} />
   ) : chat.person ? (
     <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />
   ) : (
@@ -774,8 +773,11 @@ function ChatRow({
   return (
     <>
       <BarRow drop={drop} title={name} {...menu.captureProps}>
-        <TreeLink className={barLinkClass} aria-label={folded ? name : undefined}>
-          <SideBarMark>{mark}</SideBarMark>
+        <TreeLink
+          className={cn(barLinkClass, folded && 'justify-center')}
+          aria-label={folded ? name : undefined}
+        >
+          {mark}
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{name}</span>
           {chat.pinnedAt && <PinnedMark className={cn(folded && foldedHide)} />}
           {conversation?.muted && <MutedMark className={cn(folded && foldedHide)} />}

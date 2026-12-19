@@ -1,14 +1,13 @@
 import type { CloudArea } from '@slider/shared';
 import { WorkspaceMark } from '@/features/workspaces';
-import { SIDEBAR_MARK } from '@/shell/SideBar';
 import { useCloud } from '../hooks/useCloud';
 import { AreaAvatar, AreaDot } from './AreaDot';
 
 /**
  * What stands before an area's name – the workspace's own area shows the workspace's mark, as the
  * switcher in the header does. Small (beside a name in a line): the area's colour as a square;
- * `bar` (the side bar's, as large as its icons), `md`, `head` (before a page's title, as high as
- * its words) and `lg`: its avatar, its initials on its colour, as large as the workspace's mark.
+ * `bar` (a side bar's row) and `md`: its avatar at shadcn's `sm`, `head` (before a page's title)
+ * and `lg` at its `default` – its initials on its colour, as the workspace's mark.
  */
 export function AreaMark(props: {
   area: Pick<CloudArea, 'name' | 'color' | 'root'>;
@@ -18,7 +17,7 @@ export function AreaMark(props: {
   return <AreaMarkOf {...props} workspace={workspace} />;
 }
 
-const MARK_SIZE = { sm: 18, bar: SIDEBAR_MARK, md: 24, head: 28, lg: 32 } as const;
+const MARK_SIZE = { sm: 'sm', bar: 'sm', md: 'sm', head: 'default', lg: 'default' } as const;
 
 /** `AreaMark` with the workspace given – outside Cloud (Sender's side bar). */
 function AreaMarkOf({

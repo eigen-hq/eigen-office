@@ -57,10 +57,10 @@ const PINNED_PX = 48;
 const whoOf = (message: SenderMessage) =>
   message.ai ? 'ai' : message.agent ? `agent:${message.agent.id}` : (message.author?.id ?? 'gone');
 
-/** Above a block: who wrote it, as small as in an agent's chat (an agent's mark a little larger). */
+/** Above a block: who wrote it, as small as in an agent's chat. */
 function Who({ message, aiName }: { message: SenderMessage; aiName?: string | null }) {
   if (message.ai) return <UserAvatar author={aiAuthor(aiName)} size="sm" nativeTitle={false} />;
-  if (message.agent) return <AgentAvatar id={message.agent.id} size={22} />;
+  if (message.agent) return <AgentAvatar id={message.agent.id} />;
   return (
     <UserAvatar
       author={message.author ?? { name: DELETED_ACCOUNT_NAME, type: 'deleted', color: 'deleted' }}

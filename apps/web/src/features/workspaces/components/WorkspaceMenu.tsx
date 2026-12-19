@@ -9,7 +9,6 @@ import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { SidebarMenuAction, SidebarMenuButton } from '@/components/ui/sidebar';
-import { SIDEBAR_MARK } from '@/shell/SideBar';
 import { ChevronDownIcon, SettingsIcon } from 'lucide-react';
 
 /**
@@ -56,7 +55,7 @@ export function WorkspaceMenu({
       triggerSize={row ? 'icon' : 'lg'}
       trigger={() => (
         <>
-          <WorkspaceMark name={current.name} logoUrl={current.logoUrl} {...(row && { size: 24 })} />
+          <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
           {!row && <ChevronDownIcon data-icon="inline-end" />}
         </>
       )}
@@ -75,7 +74,7 @@ export function WorkspaceMenu({
             // A row of the bar, its action at the end (shadcn's menu item).
             <div className="group/menu-item relative">
               <SidebarMenuButton isActive aria-current="true" onPress={close}>
-                <WorkspaceMark name={current.name} logoUrl={current.logoUrl} size={SIDEBAR_MARK} />
+                <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
                 <span>{current.name}</span>
               </SidebarMenuButton>
               <SidebarMenuAction

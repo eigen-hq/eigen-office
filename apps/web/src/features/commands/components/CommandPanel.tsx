@@ -136,10 +136,6 @@ const ranked = (commands: readonly Command[], query: string): Command[] => {
     .map(({ command }) => command);
 };
 
-/** A leading mark as wide as `PaletteMark`, for an app's or a workspace's picture. */
-/** A row's mark (a person, an area, an agent) as shadcn's command item has its icon. */
-const markSlot = (child: ReactNode) => child;
-
 /** A menu's actions as commands – label, icon and what it does as the menu has them. */
 const fromActions = (group: string, actions: readonly MenuAction[], words?: string): Command[] =>
   actions
@@ -147,7 +143,7 @@ const fromActions = (group: string, actions: readonly MenuAction[], words?: stri
     .map((action) => ({
       key: action.key ?? action.label,
       group,
-      leading: markSlot(action.icon),
+      leading: action.icon,
       title: action.label,
       words,
       run: action.onSelect,
@@ -265,7 +261,7 @@ function CommandBody({
           .map((area) => ({
             key: area.id,
             group: 'Bereiche',
-            leading: markSlot(<AreaAvatar area={area} size={24} />),
+            leading: <AreaAvatar area={area} />,
             title: <PaletteMarked text={area.name} query={query} />,
             subtitle: area.description || undefined,
             run: go(routes.cloudArea(workspace.id, area.id)),
@@ -327,13 +323,12 @@ function CommandBody({
       .join(' | ');
   };
   const chatMark = (chat: SenderChannel | SenderAgent) => {
-    if ('title' in chat)
-      return markSlot(<AgentAvatar id={chat.id} workspaceId={workspace?.id} size={24} />);
-    if (chat.person) return markSlot(<UserAvatar author={chat.person} />);
+    if ('title' in chat) return <AgentAvatar id={chat.id} workspaceId={workspace?.id} />;
+    if (chat.person) return <UserAvatar author={chat.person} />;
     if (chat.kind === 'group') return <PaletteMark icon={UsersIcon} />;
     const area = areas.find((each) => each.id === chat.areaId);
     return area && chat.kind === 'area' ? (
-      markSlot(<AreaAvatar area={area} size={24} />)
+      <AreaAvatar area={area} />
     ) : (
       <PaletteMark icon={MessageCircleIcon} />
     );
@@ -378,7 +373,7 @@ function CommandBody({
                     <Spinner />
                   </span>
                 ) : (
-                  markSlot(<UserAvatar author={chat} />)
+                  <UserAvatar author={chat} />
                 ),
               title: <PaletteMarked text={chat.name} query={query} />,
               subtitle: 'Noch kein Chat – ein Klick beginnt ihn',
@@ -437,7 +432,7 @@ function CommandBody({
           ...suiteApps(workspace.id).map((entry): Command => ({
             key: entry.id,
             group: 'Gehe zu',
-            leading: markSlot(entry.mark),
+            leading: entry.mark,
             title: entry.name,
             subtitle: entry.note,
             words: 'app',

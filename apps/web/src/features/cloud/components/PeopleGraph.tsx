@@ -270,7 +270,7 @@ export function PeopleGraph({
               transformOrigin: '50% 20px',
             }}
           >
-            <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={40} />
+            <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size="lg" />
             <span
               className="truncate text-xs font-medium text-muted-foreground"
               style={loose.length > 0 ? { maxWidth: HUB_NAME } : undefined}
@@ -413,7 +413,7 @@ export function PeopleGraph({
       {pickedArea && (
         <Card size="sm" className="absolute top-0 left-0 max-w-72">
           <CardContent className="flex items-center gap-(--card-spacing)">
-            <AreaAvatar area={pickedArea} size={32} />
+            <AreaAvatar area={pickedArea} size="default" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex min-w-0 items-center gap-1.5">
                 <UiLink href={areaTo(pickedArea)} className="truncate font-medium text-foreground">

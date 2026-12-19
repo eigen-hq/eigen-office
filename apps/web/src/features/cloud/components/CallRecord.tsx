@@ -76,12 +76,12 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
           : null;
         return (
           <li key={index} className={cn('flex gap-3', !same && index > 0 && 'mt-3')}>
-            <span className="w-7 shrink-0">
+            <span className="w-8 shrink-0">
               {!same &&
                 (person ? (
                   <UserAvatar author={person} size="default" nativeTitle={false} />
                 ) : (
-                  <AgentAvatar id={agentId ?? line.name} size={28} />
+                  <AgentAvatar id={agentId ?? line.name} size="default" />
                 ))}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -165,7 +165,7 @@ function Links({
           >
             <span className={rowMarkClass}>
               {link.kind === 'agent' ? (
-                <AgentAvatar id={link.id} size={20} />
+                <AgentAvatar id={link.id} />
               ) : (
                 <NamedIcon named={{ kind: link.kind, id: link.id, name: link.name }} />
               )}

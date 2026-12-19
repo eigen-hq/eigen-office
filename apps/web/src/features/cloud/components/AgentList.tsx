@@ -144,10 +144,9 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
         <div className={cn('flex max-w-full min-w-0 items-center gap-3', renaming && 'flex-1')}>
           <AgentFace
             agent={agent}
-            size={24}
+            size="sm"
             showArea={showArea}
             areas={ui.home?.areas}
-            workspace={ui.workspace}
             working={agent.running}
           />
           {renaming ? (
@@ -222,12 +221,10 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
       <div className="flex min-h-0 flex-1 items-start gap-3">
         <AgentFace
           agent={agent}
-          size={48}
+          size="lg"
           showArea={showArea}
           areas={ui.home?.areas}
-          workspace={ui.workspace}
           working={agent.running}
-          className="shadow-sm"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           {/* Its name and menu on one middle line. */}

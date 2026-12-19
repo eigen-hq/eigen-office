@@ -3,7 +3,7 @@ import { ACCENT_COLORS, type AccentColor, type CloudAreaColor } from '@slider/sh
 import { accentColor, isLightAccent } from '@/lib/accent';
 import { generatedAreaInitials } from '@/lib/generated-avatar';
 import { cn } from '@/lib/utils';
-import { markRadius } from '@/lib/mark-radius';
+import { Avatar, AvatarImage } from '@/components/ui/avatar';
 
 const isAccent = (color: CloudAreaColor): color is AccentColor =>
   (ACCENT_COLORS as readonly string[]).includes(color);
@@ -24,27 +24,23 @@ const isLight = (color: CloudAreaColor): boolean => {
 };
 
 /**
- * An area as an avatar – its colour with DiceBear's initials of its name on it, as large and as
- * round as the workspace's mark beside it (`WorkspaceMark`).
+ * An area as shadcn's avatar, in its sizes: its colour with DiceBear's initials of its name on it,
+ * as the workspace's mark beside it (`WorkspaceMark`).
  */
 export function AreaAvatar({
   area,
-  size = 24,
+  size = 'sm',
   className,
 }: {
   area: { name: string; color: CloudAreaColor };
-  size?: 16 | 24 | 28 | 32;
+  size?: 'sm' | 'default' | 'lg';
   className?: string;
 }) {
   const letters = generatedAreaInitials(area.name, isLight(area.color));
   return (
-    <span
-      aria-hidden
-      className={cn('inline-flex shrink-0 overflow-hidden', className)}
-      style={{ width: size, height: size, borderRadius: markRadius(size), ...fill(area.color) }}
-    >
-      {letters && <img src={letters} alt="" draggable={false} className="size-full" />}
-    </span>
+    <Avatar size={size} className={className} style={fill(area.color)} aria-hidden>
+      {letters && <AvatarImage key={letters} src={letters} alt="" draggable={false} />}
+    </Avatar>
   );
 }
 

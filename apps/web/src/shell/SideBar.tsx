@@ -1,12 +1,12 @@
-import { createContext, use, type ReactNode } from 'react';
+import { createContext, use } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { sidebarMenuButtonVariants } from '@/components/ui/sidebar';
 import { PanelLeftIcon } from 'lucide-react';
 
 /*
- * What Cloud's side bar is made of, so it looks and folds alike everywhere: the rows, the marks in
- * them, the button that folds the bar to its icons.
+ * What Cloud's side bar is made of, so it looks and folds alike everywhere: the rows and the
+ * button that folds the bar to its icons.
  */
 
 /**
@@ -16,11 +16,6 @@ import { PanelLeftIcon } from 'lucide-react';
 export const SideBarFolded = createContext(false);
 export const useSideBarFolded = () => use(SideBarFolded);
 
-/**
- * A row's mark – an avatar, an area's colour – in its box: one size, open or folded, as large as
- * shadcn's sidebar icons (`[&_svg]:size-4`), so every row's mark and icon stand on one line.
- */
-export const SIDEBAR_MARK = 16;
 /** What a folded bar leaves out: names, counts, headings. */
 export const sideBarHide = 'md:hidden';
 /**
@@ -34,8 +29,9 @@ export const sideBarNav = (folded: boolean) =>
 
 /**
  * The bar is rows of shadcn's sidebar (`components/ui/sidebar`): each row its menu button as it
- * ships – 32px (`h-8`), `p-2`, its icon or mark 16px, 4px between rows – the app, each place, area
- * and chat, the foot. Picked: shadcn's active row (`data-active`'s look); unread, bold. No numbers
+ * ships – 32px (`h-8`), `p-2`, its icon 16px, a mark (a person, an area, an agent, the
+ * workspace) shadcn's avatar at `sm` (24px, inside the row's padding box), 4px between rows –
+ * the app, each place, area and chat, the foot. Picked: shadcn's active row (`data-active`'s look); unread, bold. No numbers
  * of our own over it (the user, 2026-12-18: „keine eigenen Zahlen drüber“).
  */
 export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) =>
@@ -49,16 +45,6 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
         ? 'font-semibold text-foreground'
         : 'text-muted-foreground',
   );
-
-/** The box a row's mark stands in: as large as an icon (`SIDEBAR_MARK`). */
-export const sideBarMarkClass = 'flex shrink-0 items-center justify-center';
-export function SideBarMark({ children }: { children: ReactNode }) {
-  return (
-    <span className={sideBarMarkClass} style={{ width: SIDEBAR_MARK, height: SIDEBAR_MARK }}>
-      {children}
-    </span>
-  );
-}
 
 /**
  * Folds the bar to its icons and back – in the row over its start button, beside the search

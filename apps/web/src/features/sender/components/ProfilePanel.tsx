@@ -23,9 +23,6 @@ import { XIcon } from 'lucide-react';
 
 type ProfileKind = 'person' | 'agent';
 
-/** The panel's width less its padding: the picture as wide as what stands under it. */
-const PICTURE_PX = 364;
-
 /** `?profil=` beside the page – one panel at a time: a file's, a to-do's, an event's, a call's make way. */
 function withProfile(search: string, profile: string | null): string {
   const after = new URLSearchParams(search);
@@ -106,7 +103,7 @@ function Head({ name, onClose }: { name: string; onClose: () => void }) {
   );
 }
 
-/** Under the head, scrolling: the picture large, the details under it. */
+/** Under the head, scrolling: the picture (shadcn's avatar), the details under it. */
 const BODY = 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4';
 
 /** A person: their picture, role, since when, areas and how to reach them (`PersonProfile`). */
@@ -134,9 +131,7 @@ function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }
               <EmptyDescription>{person.error.message}</EmptyDescription>
             </EmptyHeader>
           </Empty>
-        ) : (
-          <div aria-hidden className="bg-muted aspect-square w-full rounded-xl" />
-        )}
+        ) : null}
       </div>
     </>
   );
@@ -153,7 +148,7 @@ function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void 
       <div className={BODY}>
         {agent ? (
           <>
-            <AgentAvatar id={agent.id} size={PICTURE_PX} working={agent.running} />
+            <AgentAvatar id={agent.id} size="default" />
             <AgentAuto agent={agent} />
             <AgentWays agent={agent} />
             <AgentDesk agent={agent} workspaceId={ui.workspace.id} notify={ui.notify} />
@@ -167,9 +162,7 @@ function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void 
               <EmptyDescription>{found.error.message}</EmptyDescription>
             </EmptyHeader>
           </Empty>
-        ) : (
-          <div aria-hidden className="bg-muted aspect-square w-full rounded-xl" />
-        )}
+        ) : null}
       </div>
     </>
   );
@@ -177,7 +170,7 @@ function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void 
 
 /**
  * A person's or an agent's profile in the side panel beside the page (`?profil=`), opened from
- * their picture in a chat's head: the picture large, the details under it – where the column
+ * their picture in a chat's head: the picture, the details under it – where the column
  * beside the chat had them. Esc or ✕ closes it.
  */
 export function ProfilePanel() {
