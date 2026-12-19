@@ -53,8 +53,8 @@ function Command({
 }
 
 function CommandDialog({
-  title = 'Command Palette',
-  description = 'Search for a command to run...',
+  title = 'Befehle',
+  description = 'Einen Befehl suchen …',
   children,
   open,
   onOpenChange,
@@ -95,7 +95,7 @@ function CommandInput({ className, ...props }: InputProps) {
   return (
     <SearchField
       autoFocus
-      aria-label={props.placeholder || 'Search'}
+      aria-label={props.placeholder || 'Suchen'}
       data-slot="command-input-wrapper"
       className="p-1 pb-0"
     >
