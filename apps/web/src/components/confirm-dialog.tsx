@@ -88,7 +88,7 @@ export function ConfirmDialog({
   };
   const footer = (
     <>
-      <Button variant="ghost" onPress={onClose} size="lg">
+      <Button variant="ghost" onPress={onClose}>
         Abbrechen
       </Button>
       <Button
@@ -97,7 +97,6 @@ export function ConfirmDialog({
         isPending={pending}
         isDisabled={confirmDisabled}
         onPress={onConfirm}
-        size="lg"
       >
         {pending ? (
           <Spinner data-icon="inline-start" />
@@ -125,9 +124,9 @@ export function ConfirmDialog({
         {...modal}
         side={narrow ? 'bottom' : 'right'}
         dialogProps={{ role: 'alertdialog' }}
-        className={cn('gap-0 data-[side=bottom]:max-h-[85dvh]', className)}
+        className={className}
       >
-        <SheetHeader className="shrink-0 pr-12">
+        <SheetHeader className="shrink-0">
           <SheetTitle>{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}
         </SheetHeader>
@@ -139,10 +138,7 @@ export function ConfirmDialog({
     );
 
   return (
-    <AlertDialog
-      {...modal}
-      className={cn('max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain', className)}
-    >
+    <AlertDialog {...modal} className={className}>
       <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         {description && <AlertDialogDescription>{description}</AlertDialogDescription>}

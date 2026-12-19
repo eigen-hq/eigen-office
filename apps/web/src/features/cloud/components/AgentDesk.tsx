@@ -86,7 +86,6 @@ function DeskFileDialog({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      size="lg"
     >
       <DialogHeader>
         <DialogTitle>{file.name}</DialogTitle>
@@ -111,7 +110,7 @@ function DeskFileDialog({
         </pre>
       )}
       <DialogFooter className="flex-wrap">
-        <Button variant="ghost" onPress={onClose} size="lg">
+        <Button variant="ghost" onPress={onClose}>
           Schließen
         </Button>
       </DialogFooter>

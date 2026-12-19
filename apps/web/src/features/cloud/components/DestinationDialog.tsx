@@ -147,7 +147,6 @@ export function DestinationDialog({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      size="md"
     >
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
@@ -217,7 +216,7 @@ export function DestinationDialog({
         )}
       </div>
       <DialogFooter className="flex-wrap">
-        <Button variant="ghost" onPress={onClose} size="lg">
+        <Button variant="ghost" onPress={onClose}>
           Abbrechen
         </Button>
         <Button
@@ -225,7 +224,6 @@ export function DestinationDialog({
           isDisabled={!here || !mayPut || same}
           title={same ? 'Liegt schon hier' : undefined}
           onPress={() => here && onPick(here)}
-          size="lg"
         >
           {pending && <Spinner data-icon="inline-start" />}
           {verb === 'verschieben'

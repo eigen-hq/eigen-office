@@ -63,7 +63,6 @@ export function AreaPeopleDialog({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      size="lg"
     >
       <DialogHeader>
         <DialogTitle>{`Personen in „${area.name}“`}</DialogTitle>
@@ -155,7 +154,7 @@ export function AreaPeopleDialog({
         )}
       </div>
       <DialogFooter className="flex-wrap">
-        <Button variant="ghost" onPress={onClose} size="lg">
+        <Button variant="ghost" onPress={onClose}>
           Abbrechen
         </Button>
         <Button
@@ -172,7 +171,6 @@ export function AreaPeopleDialog({
               { onSuccess: onSaved },
             )
           }
-          size="lg"
         >
           {save.isPending && <Spinner data-icon="inline-start" />}
           Sichern

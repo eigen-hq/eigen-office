@@ -169,7 +169,6 @@ export function ShareDialog({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      size="lg"
     >
       <DialogHeader>
         <DialogTitle>{`„${node.name}“ teilen`}</DialogTitle>
@@ -431,7 +430,7 @@ export function ShareDialog({
         )}
       </div>
       <DialogFooter className="flex-wrap">
-        <Button variant="secondary" onPress={onClose} size="lg">
+        <Button variant="secondary" onPress={onClose}>
           Fertig
         </Button>
       </DialogFooter>
