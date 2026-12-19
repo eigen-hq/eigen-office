@@ -327,7 +327,7 @@ function MailCards({
       className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain"
     >
       <div
-        // As tall as the column less the one-line reply and the gap (2px) – until measured, the rest.
+        // As tall as the column less the reply as it opens and the gap – until measured, the rest.
         style={replyBase === null ? undefined : { height: `calc(100% - ${replyBase + 2}px)` }}
         className={cn(
           'relative flex shrink-0 flex-col overflow-hidden',

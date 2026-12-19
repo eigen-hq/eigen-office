@@ -15,8 +15,6 @@ function useNow(on: boolean) {
   return now;
 }
 
-const LINK = 'mx-1';
-
 /**
  * A mail written here that is not out yet, under its sender: waiting („Im Postausgang, geht in
  * 8 Sek. raus“, „Rückgängig“), on its way, or refused („Nicht gesendet: …“, „Erneut senden“,
@@ -36,21 +34,17 @@ export function MailOutboxLine({
     return (
       <p
         role="alert"
-        className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-danger"
+        className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-danger"
       >
         <Icon name="error" size={16} className="shrink-0" />
         <span className="min-w-0">Nicht gesendet{outbox.error ? `: ${outbox.error}` : ''}</span>
-        <InlineButton onPress={onSendAgain} className={LINK}>
-          Erneut senden
-        </InlineButton>
-        <InlineButton onPress={onTakeBack} className={LINK}>
-          Bearbeiten
-        </InlineButton>
+        <InlineButton onPress={onSendAgain}>Erneut senden</InlineButton>
+        <InlineButton onPress={onTakeBack}>Bearbeiten</InlineButton>
       </p>
     );
   }
   return (
-    <p className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-fg-muted">
+    <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted">
       <Icon name="schedule" size={16} className="shrink-0 text-fg-subtle" />
       {outbox.state === 'sending' ? (
         <span>Wird gesendet …</span>
@@ -59,9 +53,7 @@ export function MailOutboxLine({
           <span className="tabular-nums">
             Im Postausgang, geht {whenItGoes(outbox.at, now)} raus
           </span>
-          <InlineButton onPress={onTakeBack} className={LINK}>
-            Rückgängig
-          </InlineButton>
+          <InlineButton onPress={onTakeBack}>Rückgängig</InlineButton>
         </>
       )}
     </p>

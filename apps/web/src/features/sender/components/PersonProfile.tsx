@@ -8,6 +8,7 @@ import { AreaDot, AsidePart } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
+import { UserAvatar } from '@/components/user-avatar';
 import { useSender } from '../hooks/useSender';
 import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
 import { Link as TextLink } from '@/components/ui/link';
@@ -16,7 +17,7 @@ import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/comp
 
 /**
  * The other person of a direct chat, at the top of the column beside it (no tab of its own):
- * their picture as wide as the column and under it role and since when they are in the workspace,
+ * their picture (shadcn's avatar) and under it role and since when they are in the workspace,
  * their areas (those the caller sees, with what they do there; a click opens the area's chat) and
  * how to reach them – mail, phone, birthday. No name: the chat's title has it. Phone and birthday
  * are the person's own (Konto › Profil); what is not given is left out.
@@ -33,7 +34,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
   return (
     <section aria-label={`Profil von ${person.name}`} className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <Portrait person={person} />
+        <UserAvatar author={person} size={32} nativeTitle={false} />
         {profile && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
             <Badge variant="secondary">{ROLE_LABELS[profile.role]}</Badge>
@@ -108,10 +109,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
           {own && (!profile.phone || !profile.birthday) && (
             <p className="mt-3 text-xs text-fg-muted">
               Telefon und Geburtstag trägst du unter{' '}
-              <TextLink href={routes.account()} size="sm">
-                Konto & Anmeldung
-              </TextLink>{' '}
-              ein.
+              <TextLink href={routes.account()}>Konto & Anmeldung</TextLink> ein.
             </p>
           )}
         </AsidePart>

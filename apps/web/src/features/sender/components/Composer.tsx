@@ -929,7 +929,7 @@ export function Composer({
                     onFiles={attach.add}
                   />
                 )}
-                {/* A flex box: its button's own height, no line's under it (the field stays 32). */}
+                {/* A flex box: its button's own height, no line's under it. */}
                 <ActionMenu label="Mehr" actions={tools} triggerSize="icon-sm" className="flex" />
               </>
             )}

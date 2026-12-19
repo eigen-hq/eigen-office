@@ -197,7 +197,7 @@ export function AddressField({
         {fitting.length > 0 && (
           <PopoverInline
             className={cn(
-              'absolute left-0 z-(--z-raised) w-[min(360px,100%)]',
+              'absolute left-0 z-(--z-raised) w-full max-w-sm',
               listAbove ? 'bottom-full mb-1' : 'top-full mt-1',
             )}
           >

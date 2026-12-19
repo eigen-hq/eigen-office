@@ -85,7 +85,7 @@ export function FileDropHint({ className }: { className?: string }) {
   return (
     // shadcn's empty state as it ships, its dashed outline drawn (as shadcn's outline example).
     <Empty
-      className={cn('pointer-events-none absolute inset-0 z-20 border bg-background/80', className)}
+      className={cn('pointer-events-none absolute inset-0 z-20 border bg-background', className)}
     >
       <EmptyHeader>
         <EmptyMedia variant="icon">

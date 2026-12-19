@@ -107,7 +107,12 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             }}
             title="Alle Postfächer"
             data-label="Alle"
-            className={cn(VIEW_LINK_CLASS, VIEW_TITLE_CLASS, 'shrink-0')}
+            className={cn(
+              VIEW_LINK_CLASS,
+              VIEW_TITLE_CLASS,
+              // As ChatTitle's links – inset: the row scrolls sideways and would cut it.
+              'shrink-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset',
+            )}
           >
             Alle
           </Link>
@@ -147,7 +152,12 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             onContextMenu={menuFor(account.id)}
             title={account.address}
             data-label={label}
-            className={cn(VIEW_LINK_CLASS, VIEW_TITLE_CLASS, 'shrink-0')}
+            className={cn(
+              VIEW_LINK_CLASS,
+              VIEW_TITLE_CLASS,
+              // As ChatTitle's links – inset: the row scrolls sideways and would cut it.
+              'shrink-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset',
+            )}
           >
             {label}
           </Link>
