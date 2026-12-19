@@ -15,11 +15,11 @@ import { Badge } from '@/components/ui/badge';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 
 /**
- * The other person of a direct chat, at the top of the column beside it (the user, 2026-12-01 –
- * no tab of its own): their picture as wide as the column and under it role and since when they
- * are in the workspace, their areas (those the caller sees, with what they do there; a click
- * opens the area's chat) and how to reach them – mail, phone, birthday. No name: the chat's title
- * has it. Phone and birthday are the person's own (Konto › Profil); what is not given is left out.
+ * The other person of a direct chat, at the top of the column beside it (no tab of its own):
+ * their picture as wide as the column and under it role and since when they are in the workspace,
+ * their areas (those the caller sees, with what they do there; a click opens the area's chat) and
+ * how to reach them – mail, phone, birthday. No name: the chat's title has it. Phone and birthday
+ * are the person's own (Konto › Profil); what is not given is left out.
  */
 export function PersonProfile({ person }: { person: AccountAuthor }) {
   const ui = useSender();
@@ -35,20 +35,20 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
       <div className="flex flex-col gap-3">
         <Portrait person={person} />
         {profile && (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
             <Badge variant="secondary">{ROLE_LABELS[profile.role]}</Badge>
             <span>
               Seit {longDay.format(new Date(profile.joinedAt))} in {ui.workspace.name}
             </span>
           </p>
         )}
-        {query.isError && <p className="text-caption text-fg-muted">{query.error.message}</p>}
+        {query.isError && <p className="text-xs text-fg-muted">{query.error.message}</p>}
       </div>
 
       {profile && (
         <AsidePart label="Bereiche" icon="workspaces">
           {profile.areas.length === 0 ? (
-            <p className="text-caption text-fg-muted">
+            <p className="text-xs text-fg-muted">
               {own ? 'Du bist in keinem Bereich.' : 'In keinem Bereich, den du siehst.'}
             </p>
           ) : (
@@ -106,7 +106,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
             )}
           </dl>
           {own && (!profile.phone || !profile.birthday) && (
-            <p className="mt-3 text-caption text-fg-muted">
+            <p className="mt-3 text-xs text-fg-muted">
               Telefon und Geburtstag trägst du unter{' '}
               <TextLink href={routes.account()} size="sm">
                 Konto & Anmeldung
@@ -152,7 +152,7 @@ function ContactRow({
         <Icon name={icon} size={18} />
         <span className="sr-only">{label}</span>
       </dt>
-      <dd className="min-w-0 truncate text-body">{children}</dd>
+      <dd className="min-w-0 truncate text-sm">{children}</dd>
     </div>
   );
 }

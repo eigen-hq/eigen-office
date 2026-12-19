@@ -56,10 +56,8 @@ export function MailRules() {
             }}
             className="flex-nowrap"
           >
-            <ItemMedia>
-              <span className="flex size-8 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
-                <Icon name={rule.kind === 'block' ? 'personRemove' : 'shield'} size={18} />
-              </span>
+            <ItemMedia variant="icon">
+              <Icon name={rule.kind === 'block' ? 'personRemove' : 'shield'} />
             </ItemMedia>
             <ItemContent className="min-w-0">
               <ItemTitle className="max-w-full min-w-0">

@@ -87,7 +87,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
   const named = accounts.find((account) => account.id === menu?.id);
   return (
     // On a phone the row fades out at its end: there is more to scroll to.
-    <span className="-m-1 flex min-w-0 items-baseline gap-5 overflow-x-auto p-1 [scrollbar-width:none] max-sm:pr-8 max-sm:mask-r-from-80%">
+    <span className="scrollbar-none flex min-w-0 items-baseline gap-5 overflow-x-auto max-sm:pr-8 max-sm:mask-r-from-80%">
       {lead > 0 &&
         (view.all ? (
           <span
@@ -107,11 +107,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             }}
             title="Alle Postfächer"
             data-label="Alle"
-            className={cn(
-              VIEW_LINK_CLASS,
-              VIEW_TITLE_CLASS,
-              'shrink-0 rounded-control-sm outline-none focus-visible:ring-2 focus-visible:ring-focus',
-            )}
+            className={cn(VIEW_LINK_CLASS, VIEW_TITLE_CLASS, 'shrink-0')}
           >
             Alle
           </Link>
@@ -151,11 +147,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             onContextMenu={menuFor(account.id)}
             title={account.address}
             data-label={label}
-            className={cn(
-              VIEW_LINK_CLASS,
-              VIEW_TITLE_CLASS,
-              'shrink-0 rounded-control-sm outline-none focus-visible:ring-2 focus-visible:ring-focus',
-            )}
+            className={cn(VIEW_LINK_CLASS, VIEW_TITLE_CLASS, 'shrink-0')}
           >
             {label}
           </Link>
@@ -194,7 +186,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   const special = folders.filter((each) => each.role || each.key === MAIL_OUTBOX);
   const own = folders.filter((each) => !each.role && each.key !== MAIL_OUTBOX);
   // How many conversations are unread where new mail arrives (Posteingang, Spam – as the side
-  // bar's count, from its list), how many wait in „Postausgang“ (the user, 2026-12-17).
+  // bar's count, from its list), how many wait in „Postausgang“.
   const scope = view.all ? ALL_MAILBOXES : (view.account?.id ?? '');
   const threads = useMailThreads(ui.workspace.id).data ?? [];
   const outbox = useMailFolder(ui.workspace.id, scope, MAIL_OUTBOX).data ?? [];
@@ -344,7 +336,7 @@ function useFetchMailboxes(view: MailViewState) {
 /**
  * „Aktualisieren“ in the page's head between „Ungelesen“ and „Postfächer“ – it reads every one of
  * one's mailboxes, not the open one only: as the list pulled down, from their servers now; its
- * arrows turn meanwhile (the user, 2026-12-16, its place 2026-12-17).
+ * arrows turn meanwhile.
  */
 export function FetchMailButton({ view }: { view: MailViewState }) {
   const fetching = useFetchMailboxes(view);
@@ -473,8 +465,7 @@ const MAIL_MIN = 480;
 
 /**
  * Not pulled (or double-clicked back): the list as wide as puts the handle's grip in the middle of
- * the window (the user, 2026-12-17: „per Default der Trenner genau in der Mitte vom Bildschirm“) –
- * measured again as the window changes or the side bar folds (where its slide will end, so the
+ * the window – measured again as the window changes or the side bar folds (where its slide will end, so the
  * list has its width from the slide's first frame).
  */
 function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolean) {

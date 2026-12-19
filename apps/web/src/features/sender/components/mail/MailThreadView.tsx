@@ -83,6 +83,9 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar, AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { FileDropHint } from '@/features/attachments';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 /** The AI's column beside the mail; from this width of the mail's body both stand side by side. */
@@ -120,8 +123,8 @@ function MiddleName({ name }: { name: string }) {
 }
 
 /**
- * A mail's attachments: each opens in a tab of its own, as a file would. In the rows (36px, 2px
- * apart): the third, under who wrote and to whom – before the words (the user, 2026-12-17).
+ * A mail's attachments: each opens in a tab of its own, as a file would. Under who wrote and to
+ * whom – before the words.
  */
 function Attachments({
   threadId,
@@ -145,7 +148,7 @@ function Attachments({
             rel="noopener noreferrer"
             title={attachment.name}
             // A button as „Neue Mail“ is: its look.
-            className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'max-w-64')}
+            className={buttonVariants({ variant: 'outline' })}
           >
             <Icon name="attachFile" size={18} className="shrink-0 text-fg-muted" />
             <MiddleName name={attachment.name} />
@@ -166,7 +169,7 @@ function MailText({ text }: { text: string }) {
   const { fresh, quoted } = splitQuoted(text);
   return (
     <div className="flex flex-col items-start gap-1">
-      <p className="w-full text-body whitespace-pre-wrap text-fg select-text [overflow-wrap:anywhere]">
+      <p className="w-full text-sm wrap-anywhere whitespace-pre-wrap text-fg select-text">
         <LinkedText text={fresh || quoted} />
       </p>
       {fresh && quoted && (
@@ -175,7 +178,7 @@ function MailText({ text }: { text: string }) {
             {open ? 'Zitat ausblenden' : 'Zitat zeigen'}
           </InlineButton>
           {open && (
-            <p className="w-full border-l-2 border-hairline-strong pl-3 text-caption whitespace-pre-wrap text-fg-muted select-text [overflow-wrap:anywhere]">
+            <p className="w-full border-l-2 border-hairline-strong pl-3 text-xs wrap-anywhere whitespace-pre-wrap text-fg-muted select-text">
               <LinkedText text={quoted} />
             </p>
           )}
@@ -314,13 +317,10 @@ function MailCards({
     return () => column.removeEventListener('wheel', onWheel);
   }, [thread.id]);
   const nameOf = (message: MailMessage) => (message.outgoing ? ui.me.name : mailName(message.from));
-  // No frame (the user, 2026-12-17): the mails stand on the page, parted by a line, and scroll in
-  // a part of the column that stands still; the latest fills the rest of it, a mail's own sheet
-  // (its HTML) to its foot. The reply stands under it: one line, grown under it (the column
-  // scrolls). In the list's rows (36px, 2px apart): from the row under the subject, who wrote and
-  // when a row, to whom a row (Cc between it and the name), the words from the third, two lines (19px) a row, so a
-  // paragraph after a blank line starts on the next; under them „An …“ a row and the reply a row.
-  // The picture at the column's edge, under the subject's first letter.
+  // No frame: the mails stand on the page, parted by a line, and scroll in a part of the column
+  // that stands still; the latest fills the rest of it, a mail's own sheet (its HTML) to its foot.
+  // The reply stands under it, grown under it (the column scrolls). Who wrote and when a row, to
+  // whom under it (Cc before), then the attachments and the words.
   return (
     <div
       ref={columnRef}
@@ -507,7 +507,7 @@ function MailChat({ thread }: { thread: MailThread }) {
       editing={null}
       older={{ more: false, loading: false, load: () => {} }}
       intro={
-        <p className="px-3 pt-6 pb-4 text-body text-fg-muted">
+        <p className="px-3 pt-6 pb-4 text-sm text-fg-muted">
           Eine Mail mit Leuten von außerhalb. Was du hier schreibst, geht als Mail an alle darauf.
         </p>
       }
@@ -984,11 +984,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <header className={cn(PAGE_HEADER, GIVE_WAY_TO_PANEL)}>
         <MenuButton />
         {/* The subject alone over mails: who wrote stands once, at each mail (`MailCards`). */}
-        {group && (
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
-            <Icon name="groups" size={18} />
-          </span>
-        )}
+        {group && <Icon name="groups" size={18} className="text-muted-foreground" />}
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className={MAIL_SUBJECT}>{title}</h1>
         </div>
@@ -997,10 +993,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           <SpamMark thread={thread} />
         ) : (
           thread.spam && (
-            <span className="flex shrink-0 items-center gap-1 text-xs text-danger">
-              <Icon name="report" size={16} />
+            <Badge variant="destructive">
+              <Icon name="report" size={12} />
               Spam
-            </span>
+            </Badge>
           )
         )}
         {group && peopleAuthors.length > 0 && (
@@ -1048,20 +1044,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               '[body:has([data-cloud-panel])_&]:mr-[max(0px,calc(412px_-_var(--aside-room)))]',
           )}
         >
-          {dropping && (
-            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-panel border-2 border-dashed border-primary bg-surface/80 text-body font-semibold text-fg">
-              <span className="flex items-center gap-2">
-                <Icon name="attachFile" size={18} />
-                Zum Anhängen loslassen
-              </span>
-            </div>
-          )}
+          {dropping && <FileDropHint />}
           {/* The AI's warning (phishing, spam) stands over the mail while its panel is closed. */}
           {!asideOpen && thread.context?.warning && (
-            <p className="flex shrink-0 items-start gap-2 text-body text-danger">
-              <Icon name="report" size={16} className="mt-0.5 shrink-0" />
-              <span>{thread.context.warning}</span>
-            </p>
+            <Alert variant="destructive" className="shrink-0">
+              <Icon name="report" />
+              <AlertDescription>{thread.context.warning}</AlertDescription>
+            </Alert>
           )}
           {group ? (
             <>
@@ -1121,12 +1110,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                       )
                     }
                   />
-                  <MailUploads
-                    uploads={uploads}
-                    pending={files.pending}
-                    onRemove={files.remove}
-                    className="px-1"
-                  />
+                  <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
                   {composer}
                 </>
               }
@@ -1142,7 +1126,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               style={aside.style}
               className={cn(
                 'flex min-h-0 flex-col',
-                beside ? 'w-[320px] shrink-0' : 'absolute inset-0 z-10',
+                beside ? 'w-80 shrink-0' : 'absolute inset-0 z-10',
               )}
             >
               <MailAside

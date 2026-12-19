@@ -376,17 +376,17 @@ export function MailAside({
       <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain px-1 pt-1">
         {context?.warning && (
           <AsidePart label="Vorsicht" icon="report" danger>
-            <p className="text-body text-danger">{context.warning}</p>
+            <p className="text-sm text-danger">{context.warning}</p>
           </AsidePart>
         )}
         {(context?.todo || event) && (
           <AsidePart label="Zu tun" icon="checklist">
-            {context?.todo && <p className="text-body font-medium text-fg">{context.todo}</p>}
+            {context?.todo && <p className="text-sm font-medium text-fg">{context.todo}</p>}
             {event && (
-              <div className="flex items-start gap-2">
-                <Icon name="event" size={16} className="mt-0.5 shrink-0 text-fg-muted" />
+              <div className="flex items-center gap-2">
+                <Icon name="event" size={16} className="shrink-0 text-fg-muted" />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-body text-fg">{event.title}</span>
+                  <span className="text-sm text-fg">{event.title}</span>
                   <span className="text-xs text-fg-muted">
                     {[eventWhen(event), event.location].filter(Boolean).join(' | ')}
                   </span>
@@ -491,10 +491,10 @@ export function MailAside({
             {bullets.length > 0 && <AsideBullets label="Stichpunkte" items={bullets} />}
             {summaryAfter}
             {bullets.length === 0 && summarize.isPending && (
-              <p className="text-caption text-fg-muted">Die KI fasst die Mails zusammen …</p>
+              <p className="text-xs text-fg-muted">Die KI fasst die Mails zusammen …</p>
             )}
             {bullets.length === 0 && summarize.isError && (
-              <p className="flex items-center gap-2 text-caption text-fg-muted">
+              <p className="flex items-center gap-2 text-xs text-fg-muted">
                 <span className="min-w-0 flex-1">{summarize.error.message}</span>
                 <Button variant="ghost" size="xs" onPress={() => summarize.mutate()}>
                   Erneut versuchen
@@ -604,9 +604,9 @@ export function MailAside({
             </ul>
           </AsidePart>
         )}
-        {empty && <p className="px-1 text-caption text-fg-muted">Nichts weiter zu dieser Mail.</p>}
+        {empty && <p className="px-1 text-xs text-fg-muted">Nichts weiter zu dieser Mail.</p>}
         {insights.isError && !data && (
-          <p className="px-1 text-caption text-fg-muted">{insights.error.message}</p>
+          <p className="px-1 text-xs text-fg-muted">{insights.error.message}</p>
         )}
         <MailAgentPart
           threadId={thread.id}

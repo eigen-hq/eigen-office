@@ -43,7 +43,13 @@ import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { FieldDescription, FieldError, Field, FieldLabel } from '@/components/ui/field';
+import {
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  Field,
+  FieldLabel,
+} from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -579,18 +585,17 @@ function SignatureField({ value, onChange }: { value: string; onChange: (text: s
 function AiReads({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   const switchId = useId();
   return (
-    <div className="flex flex-col gap-2">
-      <Field orientation="horizontal">
+    <Field orientation="horizontal">
+      <FieldContent>
         <FieldLabel htmlFor={switchId}>KI liest neue Mails mit</FieldLabel>
-        <Switch id={switchId} size="sm" isSelected={on} onChange={onChange} />
-      </Field>
-      <p className="flex items-start gap-2 text-body text-fg-muted">
-        <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-        {on
-          ? 'Die KI dieses Workspace liest neue Mails mit – für „KI zur Mail“ neben der Mail, passende Dateien und Spam. Zum Nachschlagen im Web gehen nur Name und Firma des Absenders hinaus, keine Adressen.'
-          : 'Die KI liest eine Mail nur, wenn du sie darum bittest – im Menü „Von der KI einschätzen lassen“ oder mit „Zusammenfassen“ in „KI zur Mail“.'}
-      </p>
-    </div>
+        <FieldDescription>
+          {on
+            ? 'Die KI dieses Workspace liest neue Mails mit – für „KI zur Mail“ neben der Mail, passende Dateien und Spam. Zum Nachschlagen im Web gehen nur Name und Firma des Absenders hinaus, keine Adressen.'
+            : 'Die KI liest eine Mail nur, wenn du sie darum bittest – im Menü „Von der KI einschätzen lassen“ oder mit „Zusammenfassen“ in „KI zur Mail“.'}
+        </FieldDescription>
+      </FieldContent>
+      <Switch id={switchId} size="sm" isSelected={on} onChange={onChange} />
+    </Field>
   );
 }
 
@@ -641,7 +646,7 @@ function SignedInForm({ account, onDone }: { account: MailAccount; onDone: () =>
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold text-fg">{account.address}</h2>
-        <p className="text-body text-fg-muted">
+        <p className="text-sm text-fg-muted">
           {account.signIn === 'cell'
             ? `Dein Postfach der Firma – es meldet sich mit deiner Anmeldung bei ${PRODUCT_NAME} an.`
             : 'Adresse und Server kommen von seiner Anmeldung.'}

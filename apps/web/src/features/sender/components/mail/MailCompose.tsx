@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Icon } from '@/components/icon';
+import { FileDropHint } from '@/features/attachments';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
 import { useMailPane, useMailView } from '../../hooks/useMailView';
@@ -375,9 +376,7 @@ export function MailCompose() {
   const header = (
     <header className={PAGE_HEADER}>
       <MenuButton />
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 text-fg-muted">
-        <Icon name="edit" size={18} />
-      </span>
+      <Icon name="edit" size={18} className="text-muted-foreground" />
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
       </div>
@@ -451,17 +450,9 @@ export function MailCompose() {
         setDropping(false);
         files.add([...event.dataTransfer.files]);
       }}
-      className="relative flex min-h-0 flex-1 flex-col gap-3"
+      className="flex min-h-0 flex-1 flex-col gap-3"
     >
       {header}
-      {dropping && (
-        <div className="pointer-events-none absolute inset-x-0 top-14 bottom-0 z-20 flex items-center justify-center rounded-panel border-2 border-dashed border-primary bg-surface/80 text-body font-semibold text-fg">
-          <span className="flex items-center gap-2">
-            <Icon name="attachFile" size={18} />
-            Zum Anhängen loslassen
-          </span>
-        </div>
-      )}
       <form
         aria-label="Neue Mail"
         noValidate
@@ -469,9 +460,10 @@ export function MailCompose() {
           event.preventDefault();
           submit();
         }}
-        // Its fields as shadcn ships them, one under the other.
-        className="flex min-h-0 flex-1 flex-col gap-3"
+        // Its fields as shadcn ships them, one under the other; files held over it: where they go.
+        className="relative flex min-h-0 flex-1 flex-col gap-3"
       >
+        {dropping && <FileDropHint />}
         <Row label="Von" htmlFor={ids.from}>
           {accounts.length > 1 ? (
             <Select
@@ -498,7 +490,7 @@ export function MailCompose() {
               </SelectContent>
             </Select>
           ) : (
-            <output id={ids.from} className="truncate text-body text-fg-muted">
+            <output id={ids.from} className="truncate text-sm text-fg-muted">
               {from.address}
             </output>
           )}
@@ -623,7 +615,7 @@ export function MailCompose() {
             // Added on sending (`withSignature`) – shown where it will stand, not typed into.
             <p
               aria-label="Signatur"
-              className="pt-3 text-body leading-normal whitespace-pre-wrap text-fg-subtle select-none"
+              className="pt-3 text-sm whitespace-pre-wrap text-fg-subtle select-none"
             >
               {from.signature}
             </p>
@@ -642,7 +634,7 @@ export function MailCompose() {
             </Button>
           </FileTrigger>
           {refusal && (
-            <p id={ids.error} role="alert" className="min-w-0 text-caption text-danger">
+            <p id={ids.error} role="alert" className="min-w-0 text-xs text-danger">
               {refusal.text}
             </p>
           )}
