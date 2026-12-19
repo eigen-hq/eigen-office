@@ -36,6 +36,7 @@ import {
 import { InlineButton } from '@/components/ui/link';
 import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 /** Messages of one author this close together stand as one block, under one name. */
 const BLOCK_MS = 5 * 60_000;
@@ -162,16 +163,17 @@ function Tools({
       className={cn(
         'invisible flex items-center gap-0.5 group-hover/message:visible group-focus-within/message:visible',
         // In the line, where the list is narrow (a column beside the calendar or a mail) the line
-        // has no room to keep for them: over its end, on glass.
+        // has no room to keep for them: over its end, on a popover's surface.
         inLine &&
           cn(
-            '@max-[30rem]/messages:absolute @max-[30rem]/messages:-top-0.5 @max-[30rem]/messages:z-(--z-raised) @max-[30rem]/messages:glass-elevated @max-[30rem]/messages:rounded-control @max-[30rem]/messages:p-0.5',
-            own ? '@max-[30rem]/messages:left-0' : '@max-[30rem]/messages:right-0',
+            '@max-md/messages:absolute @max-md/messages:top-0 @max-md/messages:z-10 @max-md/messages:rounded-lg @max-md/messages:bg-popover @max-md/messages:p-0.5 @max-md/messages:shadow-md @max-md/messages:ring-1 @max-md/messages:ring-foreground/10',
+            own ? '@max-md/messages:left-0' : '@max-md/messages:right-0',
           ),
-        // Plain beside it on its free side; a phone has no room there – over it, on glass.
+        // Plain beside it on its free side; a phone has no room there – over it, on a popover's
+        // surface.
         !inLine &&
           cn(
-            'absolute z-(--z-raised) max-sm:glass-elevated max-sm:bottom-full max-sm:mb-0.5 max-sm:rounded-control max-sm:p-0.5 sm:top-1/2 sm:-translate-y-1/2',
+            'absolute z-10 max-sm:bottom-full max-sm:mb-0.5 max-sm:rounded-lg max-sm:bg-popover max-sm:p-0.5 max-sm:shadow-md max-sm:ring-1 max-sm:ring-foreground/10 sm:top-1/2 sm:-translate-y-1/2',
             own ? 'right-0 sm:right-full sm:mr-2' : 'left-0 sm:left-full sm:ml-2',
           ),
       )}
@@ -447,12 +449,10 @@ export function MessageList({
     rows.push(
       <Fragment key={message.id}>
         {newDay && (
-          <div role="separator" className="flex items-center gap-3 py-3">
-            <span className="h-px flex-1 bg-hairline-strong" />
-            <span className="rounded-full bg-surface-1 px-2.5 py-0.5 text-micro font-medium text-fg-muted ring-hairline-strong">
-              {dayOf(message.createdAt)}
-            </span>
-            <span className="h-px flex-1 bg-hairline-strong" />
+          <div className="flex items-center gap-3 py-3">
+            <Separator className="flex-1" />
+            <Badge variant="secondary">{dayOf(message.createdAt)}</Badge>
+            <Separator className="flex-1" />
           </div>
         )}
         {isFirstNew && (
@@ -463,7 +463,7 @@ export function MessageList({
             className="flex items-center gap-2 py-1"
           >
             <span className="h-px flex-1" style={{ backgroundColor: accentColor(me.color) }} />
-            <span className="text-micro font-semibold" style={{ color: accentColor(me.color) }}>
+            <span className="text-xs font-semibold" style={{ color: accentColor(me.color) }}>
               Neu
             </span>
           </div>
@@ -487,17 +487,17 @@ export function MessageList({
         >
           {head &&
             (own ? (
-              <div className="flex min-h-6 items-center gap-1.5 text-xs text-fg-subtle">
+              <div className="flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
                 {tools(true)}
                 {time}
                 <Who message={message} />
               </div>
             ) : (
-              <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
+              <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                 <Who message={message} aiName={aiName} />
                 <span className="truncate">{name}</span>
-                {message.agent && <Badge variant="info">Agent</Badge>}
-                {message.ai && name !== DEFAULT_AI_NAME && <Badge variant="info">KI</Badge>}
+                {message.agent && <Badge variant="secondary">Agent</Badge>}
+                {message.ai && name !== DEFAULT_AI_NAME && <Badge variant="secondary">KI</Badge>}
                 {time}
                 {tools(true)}
               </div>
@@ -508,12 +508,12 @@ export function MessageList({
               'min-w-0',
               editing === message.id || message.call
                 ? 'w-full'
-                : own && 'rounded-panel bg-surface-2 px-3 py-2',
+                : own && 'rounded-xl bg-muted px-3 py-2',
             )}
           >
             {/* It came as a mail: its subject, so one knows (a colleague's mail in the chat). */}
             {message.mail && !message.deleted && (
-              <p className="flex items-center gap-1.5 text-xs text-fg-muted">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Icon name="mail" size={14} className="shrink-0" />
                 <span className="truncate">{message.mail.subject || '(ohne Betreff)'}</span>
               </p>
@@ -542,7 +542,7 @@ export function MessageList({
                 }}
               />
             ) : message.deleted ? (
-              <p className="text-body leading-[1.45] text-fg-subtle italic">Nachricht gelöscht</p>
+              <p className="text-sm text-muted-foreground italic">Nachricht gelöscht</p>
             ) : custom !== undefined ? (
               custom
             ) : message.call && callHref ? (
@@ -553,11 +553,11 @@ export function MessageList({
             ) : (
               <>
                 {(message.text || !message.attachments?.length) && (
-                  <div className="text-body leading-[1.45] break-words whitespace-pre-wrap text-fg select-text">
+                  <div className="text-sm break-words whitespace-pre-wrap text-foreground select-text">
                     <MessageText text={message.text} people={people} me={me} agents={agents} />
                     {message.editedAt && (
                       <span
-                        className="ml-1 text-xs text-fg-subtle"
+                        className="ml-1 text-xs text-muted-foreground"
                         title={stampOf(message.editedAt)}
                       >
                         (bearbeitet)
@@ -576,11 +576,14 @@ export function MessageList({
           </div>
           {reaction && <ReactionChipsOf state={reaction} />}
           {notSent !== undefined && (
-            <p role="alert" className="flex flex-wrap items-center gap-x-2 text-xs text-danger">
+            <p
+              role="alert"
+              className="flex flex-wrap items-center gap-x-2 text-xs text-destructive"
+            >
               <Icon name="error" size={14} className="shrink-0" />
               <span>{notSent ? `Nicht gesendet: ${notSent}` : 'Nicht gesendet'}</span>
               <InlineButton onPress={() => onRetry?.(message)}>Erneut senden</InlineButton>
-              <span aria-hidden className="text-fg-subtle">
+              <span aria-hidden className="text-muted-foreground">
                 |
               </span>
               <InlineButton onPress={() => onDiscard?.(message)}>Löschen</InlineButton>
@@ -608,13 +611,13 @@ export function MessageList({
         <div className="flex-1" />
         {!older.more && !searching && intro}
         {older.loading && (
-          <p className="py-3 text-center text-xs text-fg-subtle">
+          <p className="py-3 text-center text-xs text-muted-foreground">
             {searching ? 'Ältere Nachrichten werden durchsucht …' : 'Ältere laden …'}
           </p>
         )}
         {rows}
         {searching && rows.length === 0 && !older.more && (
-          <p className="m-auto py-3 text-body text-fg-muted">Nichts gefunden.</p>
+          <p className="m-auto py-3 text-sm text-muted-foreground">Nichts gefunden.</p>
         )}
         {!searching && after}
       </div>

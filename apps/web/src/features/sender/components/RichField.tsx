@@ -234,7 +234,7 @@ export function RichField({
                 }
                 className="overflow-y-auto break-words whitespace-pre-wrap outline-none"
                 placeholder={
-                  <span className="pointer-events-none absolute top-0 right-0 left-0 truncate text-fg-subtle select-none">
+                  <span className="pointer-events-none absolute top-0 right-0 left-0 truncate text-muted-foreground select-none">
                     {placeholder}
                   </span>
                 }
@@ -463,7 +463,7 @@ function FloatingBar({ side }: { side: 'top' | 'bottom' }) {
     // shadcn's popover panel, over or under the field.
     <PopoverInline
       className={cn(
-        'absolute left-0 z-(--z-raised) w-auto',
+        'absolute left-0 z-10 w-auto',
         side === 'top' ? 'bottom-full mb-3' : 'top-full mt-3',
       )}
     >

@@ -68,15 +68,15 @@ function Mentioned({
     const agent = mine ? undefined : agents.get(token.slice(1).toLocaleLowerCase('de'));
     parts.push(
       agent ? (
-        <Link key={index} to={agent} className="font-medium text-info">
+        <Link key={index} to={agent} className="font-medium text-foreground">
           {token}
         </Link>
       ) : (
         <span
           key={index}
           className={cn(
-            'rounded-mark font-medium',
-            mine ? 'bg-warning/15 px-0.5 text-warning' : 'text-info',
+            'rounded-sm font-medium',
+            mine ? 'bg-accent px-0.5 text-accent-foreground' : 'text-foreground',
           )}
         >
           {token}

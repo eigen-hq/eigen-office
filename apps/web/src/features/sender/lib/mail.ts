@@ -161,7 +161,7 @@ interface SpamMarkLook {
   label: string;
   title: string;
   /** The badge's look (`components/ui/badge.tsx`). */
-  variant: 'destructive' | 'secondary' | 'warning';
+  variant: 'destructive' | 'secondary' | 'outline';
   icon: IconName;
 }
 
@@ -226,7 +226,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       label: 'Aus Spam geholt',
       title:
         'Dein Postfach hat sie in Spam gelegt – die KI hält sie für in Ordnung. Ist sie doch Spam: „Als Spam markieren“.',
-      variant: 'warning',
+      variant: 'outline',
       icon: 'undo',
     };
   return null;

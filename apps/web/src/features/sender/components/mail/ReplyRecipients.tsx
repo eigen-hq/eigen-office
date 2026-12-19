@@ -51,21 +51,21 @@ export function ReplyRecipients({
           <span className="min-w-0 truncate">
             {to.length > 0 ? (
               <>
-                <span className="text-fg-subtle">An </span>
+                <span className="text-muted-foreground">An </span>
                 {named(to, names)}
               </>
             ) : (
-              <span className="text-danger">An niemanden</span>
+              <span className="text-destructive">An niemanden</span>
             )}
             {cc.length > 0 && (
               <>
-                <span className="text-fg-subtle"> | Cc </span>
+                <span className="text-muted-foreground"> | Cc </span>
                 {named(cc, names)}
               </>
             )}
             {bcc.length > 0 && (
               <>
-                <span className="text-fg-subtle"> | Bcc </span>
+                <span className="text-muted-foreground"> | Bcc </span>
                 {named(bcc, names)}
               </>
             )}

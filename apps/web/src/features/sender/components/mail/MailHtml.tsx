@@ -97,7 +97,7 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
   return (
     <div className="flex grow flex-col gap-2">
       {!pictures && leftOut > 0 && (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 text-xs text-fg-muted">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 text-xs text-muted-foreground">
           <Icon name="image" size={14} className="shrink-0" />
           <span>Bilder von außen werden nicht geladen</span>
           <Button
@@ -125,7 +125,7 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
         // corners as round as the frame's, a sheet laid in under the sender.
         // Grows where the latest mail does: the page's own background fills the rest.
         className={cn(
-          'block w-full shrink-0 grow rounded-t-panel border-0 bg-white',
+          'block w-full shrink-0 grow rounded-t-xl border-0 bg-white',
           !height && 'opacity-0',
         )}
       />

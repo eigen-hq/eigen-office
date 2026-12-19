@@ -142,7 +142,7 @@ function DocumentRow({
       {/* shadcn's item; its name's link covers it (`after:inset-0`), its focus ring on the item. */}
       <Item
         size="xs"
-        className="relative has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus"
+        className="relative has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50"
       >
         <ItemMedia>
           <NamedIcon named={named(document)} />
@@ -200,7 +200,7 @@ const eventDay = (event: MailContextEvent) =>
   event.allDay ? event.start : new Date(event.start).toLocaleDateString('sv-SE');
 
 const LINK_CLASS =
-  'rounded-md focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
+  'rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none';
 
 /**
  * One from outside: the firm (its logo where it vouched, its site a click away) or the person, who
@@ -376,18 +376,18 @@ export function MailAside({
       <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain px-1 pt-1">
         {context?.warning && (
           <AsidePart label="Vorsicht" icon="report" danger>
-            <p className="text-sm text-danger">{context.warning}</p>
+            <p className="text-sm text-destructive">{context.warning}</p>
           </AsidePart>
         )}
         {(context?.todo || event) && (
           <AsidePart label="Zu tun" icon="checklist">
-            {context?.todo && <p className="text-sm font-medium text-fg">{context.todo}</p>}
+            {context?.todo && <p className="text-sm font-medium text-foreground">{context.todo}</p>}
             {event && (
               <div className="flex items-center gap-2">
-                <Icon name="event" size={16} className="shrink-0 text-fg-muted" />
+                <Icon name="event" size={16} className="shrink-0 text-muted-foreground" />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-sm text-fg">{event.title}</span>
-                  <span className="text-xs text-fg-muted">
+                  <span className="text-sm text-foreground">{event.title}</span>
+                  <span className="text-xs text-muted-foreground">
                     {[eventWhen(event), event.location].filter(Boolean).join(' | ')}
                   </span>
                 </span>
@@ -397,7 +397,7 @@ export function MailAside({
             {context?.todoLink && (
               <Item size="xs" href={context.todoLink.url} {...BESIDE}>
                 <ItemMedia variant="icon">
-                  <Icon name="openInNew" className="text-fg-muted" />
+                  <Icon name="openInNew" className="text-muted-foreground" />
                 </ItemMedia>
                 <ItemContent className="min-w-0">
                   <ItemTitle className="max-w-full truncate">{context.todoLink.label}</ItemTitle>
@@ -475,7 +475,7 @@ export function MailAside({
           <AsidePart label="Newsletter" icon="unsubscribe">
             <Item size="xs" href={unsubscribe} {...BESIDE}>
               <ItemMedia variant="icon">
-                <Icon name="openInNew" className="text-fg-muted" />
+                <Icon name="openInNew" className="text-muted-foreground" />
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>Abbestellen</ItemTitle>
@@ -491,10 +491,10 @@ export function MailAside({
             {bullets.length > 0 && <AsideBullets label="Stichpunkte" items={bullets} />}
             {summaryAfter}
             {bullets.length === 0 && summarize.isPending && (
-              <p className="text-xs text-fg-muted">Die KI fasst die Mails zusammen …</p>
+              <p className="text-xs text-muted-foreground">Die KI fasst die Mails zusammen …</p>
             )}
             {bullets.length === 0 && summarize.isError && (
-              <p className="flex items-center gap-2 text-xs text-fg-muted">
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="min-w-0 flex-1">{summarize.error.message}</span>
                 <Button variant="ghost" size="xs" onPress={() => summarize.mutate()}>
                   Erneut versuchen
@@ -518,7 +518,7 @@ export function MailAside({
                   <li key={link.url}>
                     <Item size="xs" href={link.url} {...BESIDE}>
                       <ItemMedia variant="icon">
-                        <Icon name="link" className="text-fg-muted" />
+                        <Icon name="link" className="text-muted-foreground" />
                       </ItemMedia>
                       <ItemContent className="min-w-0">
                         <ItemTitle className="max-w-full truncate">{link.label}</ItemTitle>
@@ -555,7 +555,7 @@ export function MailAside({
                   <li key={one.attachmentId}>
                     <Item size="xs">
                       <ItemMedia variant="icon">
-                        <Icon name="attachFile" className="text-fg-muted" />
+                        <Icon name="attachFile" className="text-muted-foreground" />
                       </ItemMedia>
                       <ItemContent className="min-w-0">
                         <ItemTitle className="max-w-full truncate">{name}</ItemTitle>
@@ -573,10 +573,10 @@ export function MailAside({
                             {...BESIDE}
                             className={cn('shrink-0', LINK_CLASS)}
                           >
-                            <Badge variant="success">Abgelegt</Badge>
+                            <Badge variant="secondary">Abgelegt</Badge>
                           </Link>
                         ) : one.nodeId === '' ? (
-                          <Badge variant="success">Abgelegt</Badge>
+                          <Badge variant="secondary">Abgelegt</Badge>
                         ) : (
                           <Button
                             variant="secondary"
@@ -604,9 +604,11 @@ export function MailAside({
             </ul>
           </AsidePart>
         )}
-        {empty && <p className="px-1 text-xs text-fg-muted">Nichts weiter zu dieser Mail.</p>}
+        {empty && (
+          <p className="px-1 text-xs text-muted-foreground">Nichts weiter zu dieser Mail.</p>
+        )}
         {insights.isError && !data && (
-          <p className="px-1 text-xs text-fg-muted">{insights.error.message}</p>
+          <p className="px-1 text-xs text-muted-foreground">{insights.error.message}</p>
         )}
         <MailAgentPart
           threadId={thread.id}

@@ -490,7 +490,7 @@ export function MailCompose() {
               </SelectContent>
             </Select>
           ) : (
-            <output id={ids.from} className="truncate text-sm text-fg-muted">
+            <output id={ids.from} className="truncate text-sm text-muted-foreground">
               {from.address}
             </output>
           )}
@@ -615,7 +615,7 @@ export function MailCompose() {
             // Added on sending (`withSignature`) – shown where it will stand, not typed into.
             <p
               aria-label="Signatur"
-              className="pt-3 text-sm whitespace-pre-wrap text-fg-subtle select-none"
+              className="pt-3 text-sm whitespace-pre-wrap text-muted-foreground select-none"
             >
               {from.signature}
             </p>
@@ -634,7 +634,7 @@ export function MailCompose() {
             </Button>
           </FileTrigger>
           {refusal && (
-            <p id={ids.error} role="alert" className="min-w-0 text-xs text-danger">
+            <p id={ids.error} role="alert" className="min-w-0 text-xs text-destructive">
               {refusal.text}
             </p>
           )}

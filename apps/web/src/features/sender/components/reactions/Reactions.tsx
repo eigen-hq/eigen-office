@@ -1,27 +1,10 @@
-import { COMMENT_REACTIONS, type CommentReactionKind } from '@slider/shared';
-import { useState, type CSSProperties } from 'react';
+import { COMMENT_REACTIONS } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import type { ReactionState } from './reaction-state';
-import { REACTION_COLORS, REACTION_LABELS } from './reaction-labels';
+import { REACTION_LABELS } from './reaction-labels';
 import { ReactionGlyph } from './ReactionGlyph';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-
-/**
- * Toggles one's own reaction; picking it (not taking it back) bumps `burst`, which plays the
- * glyph's animation once.
- */
-function useBurstToggle(
-  toggle: (kind: CommentReactionKind) => void,
-  mine: CommentReactionKind | null,
-) {
-  const [burst, setBurst] = useState<{ kind: CommentReactionKind; count: number } | null>(null);
-  const pick = (kind: CommentReactionKind) => {
-    if (mine !== kind) setBurst((last) => ({ kind, count: (last?.count ?? 0) + 1 }));
-    toggle(kind);
-  };
-  const burstOf = (kind: CommentReactionKind) => (burst?.kind === kind ? burst.count : 0);
-  return { pick, burstOf };
-}
 
 /** The chips for reactions held elsewhere (`reactionState`) – a message's (`MessageList`). */
 export function ReactionChipsOf({
@@ -33,7 +16,6 @@ export function ReactionChipsOf({
   all?: boolean;
   className?: string;
 }) {
-  const { pick, burstOf } = useBurstToggle(toggle, mine);
   const kinds = COMMENT_REACTIONS.filter((kind) => (all && canReact) || byKind(kind).length > 0);
   if (kinds.length === 0) return null;
 
@@ -43,6 +25,21 @@ export function ReactionChipsOf({
         const authors = byKind(kind);
         const label = REACTION_LABELS[kind];
         const names = authors.map((author) => author.name).join(', ');
+        const title = names ? `${label}: ${names}` : label;
+        const ariaLabel = `${label}${authors.length > 0 ? ` (${authors.length})` : ''}`;
+        const content = (
+          <>
+            <ReactionGlyph kind={kind} />
+            {authors.length > 0 && <span className="tabular-nums">{authors.length}</span>}
+          </>
+        );
+        // One who can't react sees who did: a badge, its title naming them.
+        if (!canReact)
+          return (
+            <Badge key={kind} variant="outline" role="img" aria-label={ariaLabel} title={title}>
+              {content}
+            </Badge>
+          );
         const picked = mine === kind;
         return (
           <Button
@@ -50,33 +47,14 @@ export function ReactionChipsOf({
             // shadcn's variants: picked secondary, others' outline, none yet ghost.
             variant={picked ? 'secondary' : authors.length > 0 ? 'outline' : 'ghost'}
             aria-pressed={picked}
-            aria-label={`${label}${authors.length > 0 ? ` (${authors.length})` : ''}`}
-            title={names ? `${label}: ${names}` : label}
-            isDisabled={!canReact}
-            onPress={() => pick(kind)}
+            aria-label={ariaLabel}
+            title={title}
+            onPress={() => toggle(kind)}
             // Cards open their thread on a click anywhere else.
             onClick={(event) => event.stopPropagation()}
-            style={{ '--reaction': REACTION_COLORS[kind] } as CSSProperties}
-            className={cn(
-              'group/reaction relative z-(--z-raised)',
-              // Behaviour: a chip one can't press still names who reacted (its title on hover).
-              'disabled:pointer-events-auto disabled:opacity-100',
-              !canReact && 'cursor-default',
-            )}
+            className="relative z-10"
           >
-            <ReactionGlyph
-              kind={kind}
-              active={picked}
-              burst={burstOf(kind)}
-              size={20}
-              className="transition-transform duration-300 group-enabled/reaction:group-hover/reaction:-rotate-6 group-enabled/reaction:group-hover/reaction:scale-110"
-            />
-            {authors.length > 0 && (
-              // The count pops when it changes.
-              <span key={authors.length} className="tabular-nums motion-safe:animate-pop-in">
-                {authors.length}
-              </span>
-            )}
+            {content}
           </Button>
         );
       })}

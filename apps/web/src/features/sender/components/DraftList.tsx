@@ -183,10 +183,10 @@ export function DraftList({
                   </div>
                 </CardHeader>
                 <CardContent className="flex min-h-0 flex-1 flex-col gap-2">
-                  <p title={draft.text} className="line-clamp-3 text-xs text-fg-muted">
+                  <p title={draft.text} className="line-clamp-3 text-xs text-muted-foreground">
                     {summary(draft)}
                   </p>
-                  <span className="mt-auto text-xs text-fg-subtle">
+                  <span className="mt-auto text-xs text-muted-foreground">
                     {formatRelativeTime(draft.at)}
                   </span>
                 </CardContent>
@@ -219,13 +219,18 @@ export function DraftList({
                   <PlaceMark place={place} />
                 </span>
                 <span className="flex min-w-0 flex-1 items-baseline gap-2">
-                  <span className="shrink-0 truncate text-sm text-fg">{title}</span>
-                  <span title={draft.text} className="min-w-0 truncate text-sm text-fg-muted">
+                  <span className="shrink-0 truncate text-sm text-foreground">{title}</span>
+                  <span
+                    title={draft.text}
+                    className="min-w-0 truncate text-sm text-muted-foreground"
+                  >
                     {summary(draft)}
                   </span>
                 </span>
                 <span {...itemControlProps} className="relative flex shrink-0 items-center gap-2">
-                  <span className="text-xs text-fg-subtle">{formatRelativeTime(draft.at)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {formatRelativeTime(draft.at)}
+                  </span>
                   {menuOf(key, title, true)}
                 </span>
               </GridListItem>

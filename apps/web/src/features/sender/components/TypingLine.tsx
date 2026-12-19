@@ -5,7 +5,10 @@ import { UserAvatar } from '@/components/user-avatar';
 export function TypingLine({ people }: { people: readonly Author[] }) {
   const [first, ...more] = people;
   return (
-    <p aria-live="polite" className="flex h-4 shrink-0 items-center gap-2 text-xs text-fg-subtle">
+    <p
+      aria-live="polite"
+      className="flex h-4 shrink-0 items-center gap-2 text-xs text-muted-foreground"
+    >
       {first && (
         <>
           <UserAvatar author={first} size={16} nativeTitle={false} />

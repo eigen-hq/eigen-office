@@ -52,7 +52,7 @@ export function RichField({ ref, ...props }: ComponentProps<typeof Field>) {
           className={cn(
             'relative break-words whitespace-pre-wrap',
             TEXTAREA_CONTROL,
-            !props.value && 'text-fg-subtle',
+            !props.value && 'text-muted-foreground',
             props.className,
           )}
         >

@@ -652,7 +652,7 @@ export function Composer({
             }
           }}
         >
-          <Icon name="schedule" size={16} className="shrink-0 text-fg-subtle" />
+          <Icon name="schedule" size={16} className="shrink-0 text-muted-foreground" />
           <DatePicker
             aria-label="Tag"
             autoFocus
@@ -807,18 +807,20 @@ export function Composer({
                             ) : named.id ? (
                               <AgentAvatar id={named.id} size={20} />
                             ) : (
-                              <span className="flex size-5 shrink-0 items-center justify-center rounded-mark bg-selected">
+                              <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-accent">
                                 <Icon name="autoAwesome" size={14} />
                               </span>
                             )}
                             <span className="truncate">{nameOf(named)}</span>
                             {named.kind === 'everyone' && (
-                              <span className="ml-auto shrink-0 text-xs text-fg-subtle">
+                              <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                                 Alle hier
                               </span>
                             )}
                             {named.kind === 'agent' && named.name !== 'Agent' && (
-                              <span className="ml-auto shrink-0 text-xs text-fg-subtle">Agent</span>
+                              <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                Agent
+                              </span>
                             )}
                           </ListBoxItem>
                         </Fragment>

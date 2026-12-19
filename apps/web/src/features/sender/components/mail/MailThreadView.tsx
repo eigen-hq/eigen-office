@@ -138,7 +138,7 @@ function Attachments({
     // One row however many, scrolled sideways – room above and below for its focus rings.
     <ul
       aria-label="Anhänge"
-      className="scrollbar-none flex min-w-0 shrink-0 items-center gap-2 overflow-x-auto py-1"
+      className="flex min-w-0 shrink-0 items-center gap-2 overflow-x-auto py-1"
     >
       {attachments.map((attachment) => (
         <li key={attachment.id} className="shrink-0">
@@ -150,9 +150,11 @@ function Attachments({
             // A button as „Neue Mail“ is: its look.
             className={buttonVariants({ variant: 'outline' })}
           >
-            <Icon name="attachFile" size={18} className="shrink-0 text-fg-muted" />
+            <Icon name="attachFile" size={18} className="shrink-0 text-muted-foreground" />
             <MiddleName name={attachment.name} />
-            <span className="shrink-0 text-fg-subtle">{formatFileSize(attachment.size)}</span>
+            <span className="shrink-0 text-muted-foreground">
+              {formatFileSize(attachment.size)}
+            </span>
           </a>
         </li>
       ))}
@@ -169,7 +171,7 @@ function MailText({ text }: { text: string }) {
   const { fresh, quoted } = splitQuoted(text);
   return (
     <div className="flex flex-col items-start gap-1">
-      <p className="w-full text-sm wrap-anywhere whitespace-pre-wrap text-fg select-text">
+      <p className="w-full text-sm wrap-anywhere whitespace-pre-wrap text-foreground select-text">
         <LinkedText text={fresh || quoted} />
       </p>
       {fresh && quoted && (
@@ -178,7 +180,7 @@ function MailText({ text }: { text: string }) {
             {open ? 'Zitat ausblenden' : 'Zitat zeigen'}
           </InlineButton>
           {open && (
-            <p className="w-full border-l-2 border-hairline-strong pl-3 text-xs wrap-anywhere whitespace-pre-wrap text-fg-muted select-text">
+            <p className="w-full border-l-2 border-border pl-3 text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground select-text">
               <LinkedText text={quoted} />
             </p>
           )}
@@ -365,7 +367,7 @@ function MailCards({
                   }}
                   className={cn(
                     'flex flex-col gap-2 pb-4',
-                    index > 0 && 'border-t border-hairline',
+                    index > 0 && 'border-t border-border',
                     message === last && 'grow',
                     message.html && 'pb-0',
                     isPendingMail(message) && 'opacity-60',
@@ -388,17 +390,20 @@ function MailCards({
                     {/* Who and from where a row, as a mail in the list; to whom under it. */}
                     <div className="flex min-w-0 flex-1 flex-col">
                       <span className="flex h-8 min-w-0 items-center gap-2">
-                        <span className="min-w-0 truncate text-sm font-semibold text-fg">
+                        <span className="min-w-0 truncate text-sm font-semibold text-foreground">
                           {nameOf(message)}
                         </span>
                         {!message.outgoing && (
-                          <span className="min-w-0 truncate text-xs text-fg-subtle">
+                          <span className="min-w-0 truncate text-xs text-muted-foreground">
                             {message.from.address}
                           </span>
                         )}
                       </span>
                       {toLines.length > 0 && (
-                        <span title={to} className="flex min-w-0 flex-col text-xs text-fg-muted">
+                        <span
+                          title={to}
+                          className="flex min-w-0 flex-col text-xs text-muted-foreground"
+                        >
                           {ccLine && <span className="truncate">{ccLine}</span>}
                           {toLine && <span className="truncate">{toLine}</span>}
                         </span>
@@ -413,14 +418,14 @@ function MailCards({
                     </div>
                     {unverifiedMail(message, thread) && (
                       <span title={UNVERIFIED} className="flex h-8 items-center">
-                        <Icon name="report" size={16} className="text-danger" />
+                        <Icon name="report" size={16} className="text-destructive" />
                       </span>
                     )}
                     {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
                     <time
                       dateTime={message.sentAt}
                       title={formatDateTime(message.sentAt)}
-                      className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-fg-subtle tabular-nums"
+                      className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
                     >
                       {isPendingMail(message) ? (
                         'Wird gesendet …'
@@ -507,7 +512,7 @@ function MailChat({ thread }: { thread: MailThread }) {
       editing={null}
       older={{ more: false, loading: false, load: () => {} }}
       intro={
-        <p className="px-3 pt-6 pb-4 text-sm text-fg-muted">
+        <p className="px-3 pt-6 pb-4 text-sm text-muted-foreground">
           Eine Mail mit Leuten von außerhalb. Was du hier schreibst, geht als Mail an alle darauf.
         </p>
       }
@@ -520,7 +525,7 @@ function MailChat({ thread }: { thread: MailThread }) {
         return (
           <>
             {mail && unverifiedMail(mail, thread) && (
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-danger">
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-destructive">
                 <Icon name="report" size={14} className="shrink-0" />
                 {UNVERIFIED} ({mail.from.address})
               </p>

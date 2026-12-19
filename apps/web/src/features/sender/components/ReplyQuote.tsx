@@ -19,7 +19,7 @@ export function ReplyQuote({
 }) {
   const body = (
     <>
-      <span className="block truncate font-medium text-fg-muted">
+      <span className="block truncate font-medium text-muted-foreground">
         {quote.name ?? DELETED_ACCOUNT_NAME}
       </span>
       <span className={cn('line-clamp-2 break-words', quote.deleted && 'italic')}>
@@ -28,7 +28,7 @@ export function ReplyQuote({
     </>
   );
   const look = cn(
-    'block min-w-0 border-l-2 border-hairline-strong pl-2 text-left text-xs text-fg-subtle',
+    'block min-w-0 border-l-2 border-border pl-2 text-left text-xs text-muted-foreground',
     className,
   );
   return onShow ? (

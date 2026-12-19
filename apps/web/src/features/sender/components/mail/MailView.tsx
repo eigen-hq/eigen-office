@@ -13,13 +13,12 @@ import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount }
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { readString, writeString } from '@/lib/storage';
 import { FIELD_AT_FOOT, useKeptWidth } from '@/features/cloud';
-import { onSidePanelMoved, stillToSlide } from '@/lib/page-give';
+import { onSidePanelMoved } from '@/lib/page-give';
 import { BarHandle } from '@/shell/BarHandle';
 import {
   startViewSwitch,
   useViewSwitchTop,
   VIEW_LINK_CLASS,
-  VIEW_TITLE_CLASS,
   ViewSearch,
 } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -56,8 +55,7 @@ function toListTop() {
 
 /**
  * The mailboxes as the page's title, side by side – the open one large, the others smaller links,
- * as a workspace's views (`ViewTitles`): switching morphs the names into each other and the mail
- * list flips like a departure board (`styles/index.css`). Its own name or its default
+ * as a workspace's views (`ViewTitles`). Its own name or its default
  * (`mailboxLabels`); without a mailbox, „Post“. From two on „Alle“ leads them – every mailbox at
  * once, the default. A double click on the open one or „Umbenennen“ on any (right click) makes the
  * name a field where it stands. Too many for a phone: the row scrolls.
@@ -69,7 +67,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
   const [menu, setMenu] = useState<{ id: string; at: { x: number; y: number } } | null>(null);
   const accounts = view.accounts ?? [];
   const current = view.all ? ALL_MAILBOXES : (view.account?.id ?? '');
-  // „Alle“ first, from two mailboxes on: the names after it morph by their place one further.
+  // „Alle“ first, from two mailboxes on.
   const lead = accounts.length > 1 ? 1 : 0;
   useViewSwitchTop(current);
   // The others' Posteingang ahead: switched to, the list flips straight to their mails.
@@ -87,15 +85,10 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
   const named = accounts.find((account) => account.id === menu?.id);
   return (
     // On a phone the row fades out at its end: there is more to scroll to.
-    <span className="scrollbar-none flex min-w-0 items-baseline gap-5 overflow-x-auto max-sm:pr-8 max-sm:mask-r-from-80%">
+    <span className="flex min-w-0 items-baseline gap-5 overflow-x-auto max-sm:pr-8 max-sm:mask-r-from-80%">
       {lead > 0 &&
         (view.all ? (
-          <span
-            aria-current="page"
-            title="Alle Postfächer"
-            data-label="Alle"
-            className={cn('shrink-0', VIEW_TITLE_CLASS)}
-          >
+          <span aria-current="page" title="Alle Postfächer" className="shrink-0">
             Alle
           </span>
         ) : (
@@ -106,12 +99,10 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
               startViewSwitch();
             }}
             title="Alle Postfächer"
-            data-label="Alle"
             className={cn(
               VIEW_LINK_CLASS,
-              VIEW_TITLE_CLASS,
               // As ChatTitle's links – inset: the row scrolls sideways and would cut it.
-              'shrink-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset',
+              'shrink-0 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset',
             )}
           >
             Alle
@@ -134,8 +125,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             key={account.id}
             aria-current="page"
             title={account.address}
-            data-label={label}
-            className={cn('shrink-0', VIEW_TITLE_CLASS)}
+            className="shrink-0"
             onDoubleClick={() => setRenaming(account.id)}
             onContextMenu={menuFor(account.id)}
           >
@@ -151,12 +141,10 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
             }}
             onContextMenu={menuFor(account.id)}
             title={account.address}
-            data-label={label}
             className={cn(
               VIEW_LINK_CLASS,
-              VIEW_TITLE_CLASS,
               // As ChatTitle's links – inset: the row scrolls sideways and would cut it.
-              'shrink-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset',
+              'shrink-0 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset',
             )}
           >
             {label}
@@ -373,7 +361,7 @@ function PullSign({ pull, busy }: { pull: number; busy: boolean }) {
     <div
       aria-hidden
       className={cn(
-        'flex shrink-0 items-end justify-center overflow-hidden text-fg-subtle',
+        'flex shrink-0 items-end justify-center overflow-hidden text-muted-foreground',
         // Following the finger at once; let go, it goes as the rows come up.
       )}
       style={{ height: shown }}
@@ -385,7 +373,7 @@ function PullSign({ pull, busy }: { pull: number; busy: boolean }) {
           transform: busy ? undefined : `rotate(${(pull / PULL_AT) * 270}deg)`,
         }}
       >
-        <Icon name="sync" size={20} className={cn(pull >= PULL_AT && 'text-fg-muted')} />
+        <Icon name="sync" size={20} className={cn(pull >= PULL_AT && 'text-muted-foreground')} />
       </span>
     </div>
   );
@@ -485,7 +473,7 @@ function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolea
     const fit = () => {
       const column = columnRef.current;
       if (!column) return;
-      const left = column.getBoundingClientRect().left + stillToSlide(column);
+      const left = column.getBoundingClientRect().left;
       setWidth(Math.max(LIST_MIN, Math.round(window.innerWidth / 2 - GRIP_FROM_LIST - left)));
     };
     fit();

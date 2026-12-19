@@ -197,7 +197,7 @@ export function AddressField({
         {fitting.length > 0 && (
           <PopoverInline
             className={cn(
-              'absolute left-0 z-(--z-raised) w-full max-w-sm',
+              'absolute left-0 z-10 w-full max-w-sm',
               listAbove ? 'bottom-full mb-1' : 'top-full mt-1',
             )}
           >
@@ -220,7 +220,7 @@ export function AddressField({
                 >
                   <span className="min-w-0 truncate">{person.name || person.address}</span>
                   {person.name && (
-                    <span className="min-w-0 shrink truncate text-xs text-fg-subtle">
+                    <span className="min-w-0 shrink truncate text-xs text-muted-foreground">
                       {person.address}
                     </span>
                   )}

@@ -36,20 +36,20 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
       <div className="flex flex-col gap-3">
         <UserAvatar author={person} size={32} nativeTitle={false} />
         {profile && (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <Badge variant="secondary">{ROLE_LABELS[profile.role]}</Badge>
             <span>
               Seit {longDay.format(new Date(profile.joinedAt))} in {ui.workspace.name}
             </span>
           </p>
         )}
-        {query.isError && <p className="text-xs text-fg-muted">{query.error.message}</p>}
+        {query.isError && <p className="text-xs text-muted-foreground">{query.error.message}</p>}
       </div>
 
       {profile && (
         <AsidePart label="Bereiche" icon="workspaces">
           {profile.areas.length === 0 ? (
-            <p className="text-xs text-fg-muted">
+            <p className="text-xs text-muted-foreground">
               {own ? 'Du bist in keinem Bereich.' : 'In keinem Bereich, den du siehst.'}
             </p>
           ) : (
@@ -83,7 +83,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
           <dl className="flex flex-col gap-2.5">
             <ContactRow icon="mail" label="E-Mail">
               {profile.email.includes('…') ? (
-                <span className="text-fg">{profile.email}</span>
+                <span className="text-foreground">{profile.email}</span>
               ) : (
                 <TextLink variant="inline" href={`mailto:${profile.email}`}>
                   {profile.email}
@@ -99,15 +99,15 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
             )}
             {profile.birthday && (
               <ContactRow icon="calendar" label="Geburtstag">
-                <span className="text-fg">
+                <span className="text-foreground">
                   {birthdayText(profile.birthday)}
-                  {birthdayToday && <span className="text-fg-muted"> | heute</span>}
+                  {birthdayToday && <span className="text-muted-foreground"> | heute</span>}
                 </span>
               </ContactRow>
             )}
           </dl>
           {own && (!profile.phone || !profile.birthday) && (
-            <p className="mt-3 text-xs text-fg-muted">
+            <p className="mt-3 text-xs text-muted-foreground">
               Telefon und Geburtstag trägst du unter{' '}
               <TextLink href={routes.account()}>Konto & Anmeldung</TextLink> ein.
             </p>
@@ -129,7 +129,7 @@ export function Portrait({ person, className }: { person: AccountAuthor; classNa
       src={own ?? generatedAvatar(person.name)}
       alt=""
       draggable={false}
-      className={cn('aspect-square w-full rounded-xl bg-placeholder object-cover', className)}
+      className={cn('aspect-square w-full rounded-xl bg-muted object-cover', className)}
     />
   );
 }
@@ -146,7 +146,7 @@ function ContactRow({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <dt title={label} className="shrink-0 text-fg-subtle">
+      <dt title={label} className="shrink-0 text-muted-foreground">
         <Icon name={icon} size={18} />
         <span className="sr-only">{label}</span>
       </dt>

@@ -158,7 +158,7 @@ function CheckSteps({ check }: { check: MailCheckFailure }) {
     <div className="flex flex-col gap-1.5 pl-6.5 text-xs">
       {SERVER_ROWS.map(({ label, steps }) => (
         <div key={label} className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="w-36 shrink-0 text-fg-muted max-sm:w-full">{label}</span>
+          <span className="w-36 shrink-0 text-muted-foreground max-sm:w-full">{label}</span>
           {steps.map(({ step, ok, failed: failedLabel }) => {
             const at = MAIL_CHECK_STEPS.indexOf(step);
             const state = at < failed ? 'ok' : at === failed ? 'failed' : 'open';
@@ -167,9 +167,9 @@ function CheckSteps({ check }: { check: MailCheckFailure }) {
                 key={step}
                 className={cn(
                   'flex items-center gap-1',
-                  state === 'ok' && 'text-fg-muted',
-                  state === 'failed' && 'font-medium text-danger',
-                  state === 'open' && 'text-fg-faint',
+                  state === 'ok' && 'text-muted-foreground',
+                  state === 'failed' && 'font-medium text-destructive',
+                  state === 'open' && 'text-muted-foreground',
                 )}
               >
                 <Icon
@@ -181,7 +181,6 @@ function CheckSteps({ check }: { check: MailCheckFailure }) {
                         : 'radioButtonUnchecked'
                   }
                   size={14}
-                  className={state === 'ok' ? 'text-success' : undefined}
                 />
                 {state === 'failed' ? failedLabel : ok}
               </span>
@@ -190,8 +189,8 @@ function CheckSteps({ check }: { check: MailCheckFailure }) {
         </div>
       ))}
       {check.serverSays && (
-        <p className="text-fg-muted">
-          Server sagt: <q className="font-mono text-fg">{check.serverSays}</q>
+        <p className="text-muted-foreground">
+          Server sagt: <q className="font-mono text-foreground">{check.serverSays}</q>
         </p>
       )}
     </div>
@@ -364,14 +363,14 @@ function AccountForm({
       }}
     >
       {titled && (
-        <h2 className="text-base font-semibold text-fg">
+        <h2 className="text-base font-semibold text-foreground">
           {account ? account.address : 'Postfach hinzufügen'}
         </h2>
       )}
       {/* What the agent put in: said first, above what it filled – servers not of the address's
           domain as a warning, before the password field. */}
       {foreign.length > 0 ? (
-        <Alert variant="warning">
+        <Alert>
           <Icon name="warning" />
           <AlertTitle>Server prüfen</AlertTitle>
           <AlertDescription>
@@ -380,7 +379,7 @@ function AccountForm({
         </Alert>
       ) : (
         taken && (
-          <Alert variant="info">
+          <Alert>
             <Icon name="autoAwesome" />
             <AlertDescription>
               Vom Agenten eingetragen – prüf die Angaben, gib dein Passwort ein und füge das
@@ -436,7 +435,7 @@ function AccountForm({
           <SignatureField value={draft.signature} onChange={(text) => set('signature', text)} />
         )}
         {noPassword && error?.text !== noPassword && (
-          <Alert variant="warning" className="@xl:col-span-2 @4xl:col-span-3">
+          <Alert className="@xl:col-span-2 @4xl:col-span-3">
             <Icon name="warning" />
             <AlertTitle>{`${provider!.name} geht hier noch nicht`}</AlertTitle>
             <AlertDescription>{noPassword}</AlertDescription>
@@ -468,7 +467,7 @@ function AccountForm({
             ] as const
           ).map(([kind, label, placeholder]) => (
             <fieldset key={kind} className="flex min-w-0 flex-col gap-2">
-              <legend className="mb-2 text-sm font-medium text-fg">{label}</legend>
+              <legend className="mb-2 text-sm font-medium text-foreground">{label}</legend>
               <div className="flex gap-3">
                 <TextField
                   isRequired
@@ -645,8 +644,8 @@ function SignedInForm({ account, onDone }: { account: MailAccount; onDone: () =>
       }}
     >
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold text-fg">{account.address}</h2>
-        <p className="text-sm text-fg-muted">
+        <h2 className="text-base font-semibold text-foreground">{account.address}</h2>
+        <p className="text-sm text-muted-foreground">
           {account.signIn === 'cell'
             ? `Dein Postfach der Firma – es meldet sich mit deiner Anmeldung bei ${PRODUCT_NAME} an.`
             : 'Adresse und Server kommen von seiner Anmeldung.'}
@@ -897,7 +896,7 @@ export function MailAccounts() {
                     {account.state === 'error' ? (
                       <Badge variant="destructive">Fehler</Badge>
                     ) : account.state === 'signin' ? (
-                      <Badge variant="warning">Nicht verbunden</Badge>
+                      <Badge variant="outline">Nicht verbunden</Badge>
                     ) : null}
                   </ItemTitle>
                   <ItemDescription

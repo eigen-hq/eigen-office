@@ -24,7 +24,7 @@ import { UserAvatar } from '@/components/user-avatar';
 function Frame({ label, children }: { label: string; children: ReactNode }) {
   return (
     // shadcn's card as it ships.
-    <Card role="region" aria-label={label} className="w-full max-w-[560px]">
+    <Card role="region" aria-label={label} className="w-full max-w-xl">
       <CardContent className="flex flex-col gap-5">{children}</CardContent>
     </Card>
   );

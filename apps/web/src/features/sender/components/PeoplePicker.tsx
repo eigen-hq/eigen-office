@@ -69,7 +69,7 @@ export function PeoplePicker({
             if (person) onPick(person);
           }}
           renderEmptyState={() => (
-            <p className="px-2.5 py-2 text-xs text-fg-subtle">
+            <p className="px-2.5 py-2 text-xs text-muted-foreground">
               {people.length === 0
                 ? 'Außer dir ist noch niemand im Workspace.'
                 : 'Niemand mit diesem Namen.'}

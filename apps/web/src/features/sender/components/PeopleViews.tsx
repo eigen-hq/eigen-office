@@ -35,7 +35,7 @@ function OpenName({
   const label = (
     <>
       {person.name}
-      {me && <span className="font-normal text-fg-muted"> (du)</span>}
+      {me && <span className="font-normal text-muted-foreground"> (du)</span>}
     </>
   );
   if (!opens) return <span className={cn('truncate', className)}>{label}</span>;
@@ -44,7 +44,7 @@ function OpenName({
       onPress={onOpen}
       title={me ? 'Dein Konto' : `Chat mit ${person.name}`}
       className={cn(
-        'truncate text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-focus',
+        'truncate text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring/50',
         className,
       )}
     >
@@ -68,16 +68,16 @@ export function PersonTile({
   // (5 : 3), under it name, then role and since when – the rest is in the list.
   return (
     <li className="group relative flex flex-col gap-2.5">
-      <Portrait person={authorOf(person)} className="aspect-[5/3]! ring-hairline" />
+      <Portrait person={authorOf(person)} className="aspect-5/3" />
       <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
         <OpenName
           person={person}
           me={me}
           opens={opens}
           onOpen={onOpen}
-          className="text-body font-medium text-fg"
+          className="text-sm font-medium text-foreground"
         />
-        <p className="truncate text-xs text-fg-muted">
+        <p className="truncate text-xs text-muted-foreground">
           {ROLE_LABELS[person.role]} | seit {longDay.format(new Date(person.joinedAt))}
         </p>
       </div>
@@ -88,14 +88,14 @@ export function PersonTile({
 function BirthdayText({ birthday }: { birthday: string }) {
   const days = daysToBirthday(birthday);
   return (
-    <span className="text-fg">
+    <span className="text-foreground">
       {birthdayText(birthday)}
       {days === 0 ? (
-        <span className="text-fg-muted"> | heute</span>
+        <span className="text-muted-foreground"> | heute</span>
       ) : days === 1 ? (
-        <span className="text-fg-muted"> | morgen</span>
+        <span className="text-muted-foreground"> | morgen</span>
       ) : days <= BIRTHDAY_DAYS ? (
-        <span className="text-fg-muted"> | in {days} Tagen</span>
+        <span className="text-muted-foreground"> | in {days} Tagen</span>
       ) : null}
     </span>
   );
@@ -157,7 +157,7 @@ export function PeopleList({
                       />
                       <span className="relative z-10 truncate">
                         {person.email.includes('…') ? (
-                          <span className="text-fg-muted">{person.email}</span>
+                          <span className="text-muted-foreground">{person.email}</span>
                         ) : (
                           <Link size="sm" href={`mailto:${person.email}`}>
                             {person.email}
@@ -176,7 +176,7 @@ export function PeopleList({
                         className="flex min-w-0 items-center gap-1.5"
                       >
                         <AreaDot color={area.color} size="sm" />
-                        <span className="truncate text-fg">{area.name}</span>
+                        <span className="truncate text-foreground">{area.name}</span>
                       </span>
                     ))}
                   </span>

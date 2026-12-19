@@ -132,7 +132,7 @@ function Helper({ agentId, onClose }: { agentId: string; onClose: () => void }) 
       <CardContent className="flex flex-col gap-3">
         <div className="flex h-110 min-h-0 flex-col">
           {found.isPending ? (
-            <div aria-hidden className="bg-surface-1 min-h-0 flex-1 rounded-xl" />
+            <div aria-hidden className="bg-muted min-h-0 flex-1 rounded-xl" />
           ) : !agent ? (
             <LoadFailed
               message={found.error?.message ?? 'Diesen Agenten gibt es nicht.'}

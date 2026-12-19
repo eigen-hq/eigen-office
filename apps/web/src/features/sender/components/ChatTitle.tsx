@@ -1,11 +1,5 @@
 import { Link, useLocation } from 'react-router';
-import {
-  startViewSwitch,
-  useViewSwitchTop,
-  VIEW_LINK_CLASS,
-  VIEW_NAMES,
-  VIEW_TITLE_CLASS,
-} from '@/features/workspaces';
+import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { PAGE_TITLE } from '../lib/title';
 
@@ -39,7 +33,7 @@ export const chatViewPath = (path: string, to: Exclude<ChatView, 'areas'>) =>
 
 /**
  * A chat's title, as an area's (`AreaViews`): its name is the chat, „Dateien“ beside it – the
- * open one large, the other smaller and lighter, a link to it; switching morphs the two. The same
+ * open one large, the other smaller and lighter, a link to it. The same
  * for a group, a person and an agent, in Sender and in Cloud (the user, 2026-11-23: „der name
  * selbst ist chat. und dann steht da rechts noch dateien“). A long name shortens, „Dateien“
  * stays whole. The words alone – inside a page's own heading (Cloud's `CloudPage`). The
@@ -58,15 +52,14 @@ export function ChatViews({
   areas?: string;
 }) {
   useViewSwitchTop(view);
-  const views: { key: ChatView; label: string; morph: string; grow: boolean; to: string }[] = [
-    { key: 'chat', label: name, morph: VIEW_NAMES.first, grow: true, to: href('chat') },
-    { key: 'files', label: 'Dateien', morph: VIEW_NAMES.second, grow: false, to: href('files') },
+  const views: { key: ChatView; label: string; grow: boolean; to: string }[] = [
+    { key: 'chat', label: name, grow: true, to: href('chat') },
+    { key: 'files', label: 'Dateien', grow: false, to: href('files') },
     ...(areas
       ? [
           {
             key: 'areas' as const,
             label: 'Bereiche',
-            morph: VIEW_NAMES.areas,
             grow: false,
             to: areas,
           },
@@ -80,12 +73,7 @@ export function ChatViews({
           <span
             key={each.key}
             aria-current="page"
-            data-label={each.label}
-            className={cn(
-              each.morph,
-              VIEW_TITLE_CLASS,
-              each.grow ? 'min-w-0 truncate' : 'shrink-0',
-            )}
+            className={each.grow ? 'min-w-0 truncate' : 'shrink-0'}
           >
             {each.label}
           </span>
@@ -94,13 +82,10 @@ export function ChatViews({
             key={each.key}
             to={each.to}
             onClick={startViewSwitch}
-            data-label={each.label}
             className={cn(
-              each.morph,
-              VIEW_TITLE_CLASS,
               VIEW_LINK_CLASS,
               each.grow ? 'min-w-0 truncate' : 'shrink-0',
-              'focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
+              'focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
             )}
           >
             {each.label}

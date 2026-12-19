@@ -164,13 +164,12 @@ export function markupPlain(text: string): string {
 
 /** How the formatting looks – the same in a message and in the field it is typed in. */
 export const MARKUP_LOOK = {
-  code: 'rounded-mark bg-surface-2 px-1 font-mono text-[0.9em]',
-  codeBlock:
-    'my-1 overflow-x-auto rounded-control bg-surface-2 px-2.5 py-2 font-mono text-[0.9em] whitespace-pre',
-  h1: 'text-[1.3em] leading-tight font-semibold',
-  h2: 'text-[1.1em] font-semibold',
-  quote: 'border-l-2 border-hairline-strong pl-2 text-fg-muted',
+  code: 'rounded-sm bg-muted px-1 font-mono',
+  codeBlock: 'my-1 overflow-x-auto rounded-lg bg-muted px-2.5 py-2 font-mono whitespace-pre',
+  h1: 'text-lg font-semibold',
+  h2: 'text-base font-semibold',
+  quote: 'border-l-2 border-border pl-2 text-muted-foreground',
   ul: 'my-0.5 list-disc pl-5',
   ol: 'my-0.5 list-decimal pl-5',
-  link: 'text-info underline decoration-info/40 underline-offset-2',
+  link: 'text-foreground underline underline-offset-2',
 };

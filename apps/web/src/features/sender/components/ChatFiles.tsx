@@ -85,7 +85,7 @@ export function ChatFiles({
   // Read in a moment: nothing turns meanwhile.
   if (!given && query.isPending) return <div className="flex-1" />;
   if (!given && query.isError) {
-    return <p className="m-auto text-body text-fg-muted">{query.error.message}</p>;
+    return <p className="m-auto text-sm text-muted-foreground">{query.error.message}</p>;
   }
   if (files.length === 0) {
     return (
@@ -160,7 +160,7 @@ export function ChatFiles({
                     rel="noreferrer"
                     tabIndex={-1}
                     aria-hidden
-                    className="flex size-full items-center justify-center bg-surface-2"
+                    className="flex size-full items-center justify-center bg-muted"
                   >
                     {picture ? (
                       <img
@@ -179,7 +179,7 @@ export function ChatFiles({
                               : 'description'
                         }
                         size={20}
-                        className="text-fg-muted"
+                        className="text-muted-foreground"
                       />
                     )}
                   </a>
@@ -190,7 +190,7 @@ export function ChatFiles({
                       href={open}
                       target={pointed ? undefined : '_blank'}
                       rel="noreferrer"
-                      className="truncate rounded-md focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                      className="truncate rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       {one.attachment.name}
                     </a>
@@ -233,7 +233,7 @@ export function ChatFiles({
                   // On a phone in a line of its own under the file (the item wraps).
                   <span className="flex min-w-0 shrink items-center gap-2 max-sm:order-last max-sm:basis-full">
                     <span
-                      className="truncate text-xs text-fg-muted"
+                      className="truncate text-xs text-muted-foreground"
                       title={[`nach ${one.filing.place}`, one.filing.why]
                         .filter(Boolean)
                         .join(' | ')}

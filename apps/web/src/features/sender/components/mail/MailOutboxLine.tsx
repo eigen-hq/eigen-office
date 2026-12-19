@@ -34,7 +34,7 @@ export function MailOutboxLine({
     return (
       <p
         role="alert"
-        className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-danger"
+        className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-destructive"
       >
         <Icon name="error" size={16} className="shrink-0" />
         <span className="min-w-0">Nicht gesendet{outbox.error ? `: ${outbox.error}` : ''}</span>
@@ -44,8 +44,8 @@ export function MailOutboxLine({
     );
   }
   return (
-    <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted">
-      <Icon name="schedule" size={16} className="shrink-0 text-fg-subtle" />
+    <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+      <Icon name="schedule" size={16} className="shrink-0 text-muted-foreground" />
       {outbox.state === 'sending' ? (
         <span>Wird gesendet …</span>
       ) : (

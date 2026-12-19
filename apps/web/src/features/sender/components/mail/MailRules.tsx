@@ -42,7 +42,7 @@ export function MailRules() {
   ];
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="px-2 text-base font-semibold text-fg">Absender</h2>
+      <h2 className="px-2 text-base font-semibold text-foreground">Absender</h2>
       <ItemGroup aria-label="Absender">
         {rules.map((rule) => (
           <Item

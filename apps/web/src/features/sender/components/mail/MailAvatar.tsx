@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { API_PREFIX, emailDomain, FREEMAIL_DOMAINS, type MailPerson } from '@slider/shared';
 import { generatedInitials } from '@/lib/generated-avatar';
-import { markRadius } from '@/lib/mark-radius';
 import { useSender } from '../../hooks/useSender';
 import { mailAuthor } from '../../lib/mail';
 import { UserAvatar, type AvatarSize } from '@/components/user-avatar';
@@ -46,21 +45,7 @@ export function MailAvatar({
     ? `${API_PREFIX}/workspaces/${ui.workspace.id}/mail/logos/${encodeURIComponent(firm)}`
     : null;
   if (src && logo === 'shown')
-    return (
-      <span
-        className="relative inline-flex shrink-0"
-        style={{ width: size, height: size, borderRadius: markRadius(size) }}
-        title={nativeTitle === false ? undefined : author.name}
-      >
-        <img
-          src={src}
-          alt=""
-          decoding="async"
-          draggable={false}
-          className="size-full rounded-[inherit] bg-white object-cover"
-        />
-      </span>
-    );
+    return <UserAvatar author={author} size={size} nativeTitle={nativeTitle} picture={src} />;
   return (
     <UserAvatar
       author={author}

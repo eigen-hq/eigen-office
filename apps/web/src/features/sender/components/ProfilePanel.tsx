@@ -91,8 +91,8 @@ export function ProfileButton({
 /** The panel's head: whose profile, and ✕ – padded as shadcn's sheet header (`p-4`). */
 function Head({ name, onClose }: { name: string; onClose: () => void }) {
   return (
-    <header className="flex shrink-0 items-center gap-2 border-b border-hairline p-4">
-      <h2 className="min-w-0 flex-1 truncate text-body font-semibold text-fg">{name}</h2>
+    <header className="flex shrink-0 items-center gap-2 border-b border-border p-4">
+      <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{name}</h2>
       <Button
         aria-label="Profil schließen (Esc)"
         size="icon"
@@ -135,7 +135,7 @@ function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }
             </EmptyHeader>
           </Empty>
         ) : (
-          <div aria-hidden className="bg-surface-1 aspect-square w-full rounded-xl" />
+          <div aria-hidden className="bg-muted aspect-square w-full rounded-xl" />
         )}
       </div>
     </>
@@ -168,7 +168,7 @@ function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void 
             </EmptyHeader>
           </Empty>
         ) : (
-          <div aria-hidden className="bg-surface-1 aspect-square w-full rounded-xl" />
+          <div aria-hidden className="bg-muted aspect-square w-full rounded-xl" />
         )}
       </div>
     </>

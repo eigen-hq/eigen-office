@@ -65,15 +65,15 @@ export function ScheduledLines({
               role={failed ? 'alert' : undefined}
               className={
                 failed
-                  ? 'flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-danger'
-                  : 'flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-fg-muted'
+                  ? 'flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-destructive'
+                  : 'flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground'
               }
             >
               <span className="flex max-w-full min-w-0 items-center gap-1">
                 <Icon
                   name={failed ? 'error' : 'schedule'}
                   size={16}
-                  className={failed ? 'shrink-0' : 'shrink-0 text-fg-subtle'}
+                  className={failed ? 'shrink-0' : 'shrink-0 text-muted-foreground'}
                 />
                 <span className="shrink-0 tabular-nums">
                   {failed
@@ -82,7 +82,7 @@ export function ScheduledLines({
                       ? 'Wird gesendet …'
                       : `${one.agent ? `${one.agent.title} sendet` : 'Geht'} ${whenPlanned(one.sendAt, now)}`}
                 </span>
-                <span className="max-w-80 min-w-0 truncate text-fg-subtle" title={what}>
+                <span className="max-w-80 min-w-0 truncate text-muted-foreground" title={what}>
                   {' | '}
                   {what}
                 </span>

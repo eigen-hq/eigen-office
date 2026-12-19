@@ -35,7 +35,7 @@ export function reactionMenuActions({ mine, canReact, toggle }: ReactionState): 
   if (!canReact) return [];
   return COMMENT_REACTIONS.map((kind) => ({
     label: mine === kind ? `${REACTION_LABELS[kind]} zurücknehmen` : REACTION_LABELS[kind],
-    icon: <ReactionGlyph kind={kind} active={mine === kind} size={18} className="text-fg-subtle" />,
+    icon: <ReactionGlyph kind={kind} />,
     onSelect: () => toggle(kind),
   }));
 }

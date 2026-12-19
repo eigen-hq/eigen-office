@@ -178,9 +178,9 @@ function ListEnd({
   }, [near, waiting, asking, done, failed, count, limit, grows, accountId, folder]);
   return (
     <div ref={endRef}>
-      {asking && <p className="py-3 text-center text-xs text-fg-subtle">Ältere laden …</p>}
+      {asking && <p className="py-3 text-center text-xs text-muted-foreground">Ältere laden …</p>}
       {failed && (
-        <p className="py-3 text-center text-xs text-fg-subtle">
+        <p className="py-3 text-center text-xs text-muted-foreground">
           Ältere Mails ließen sich nicht laden.{' '}
           <InlineButton onPress={() => setFailed(false)}>Erneut versuchen</InlineButton>
         </p>
@@ -254,7 +254,9 @@ export function MailInbox({
     onServer.variables?.query === query &&
     onServer.variables.accountId === accountId;
   const searchingLine = searchingServer && (
-    <p className="py-3 text-center text-xs text-fg-subtle">Ältere Mails werden durchsucht …</p>
+    <p className="py-3 text-center text-xs text-muted-foreground">
+      Ältere Mails werden durchsucht …
+    </p>
   );
   const spam = useMailSpam(ui.workspace.id);
   const read = useReadMailThread(ui.workspace.id);
@@ -505,7 +507,7 @@ export function MailInbox({
                   the picture faded – only the unread ones stand out. */}
               <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
                 {group ? (
-                  <Icon name="groups" size={20} className="text-fg-muted" />
+                  <Icon name="groups" size={20} className="text-muted-foreground" />
                 ) : (
                   <MailAvatar
                     person={{ ...thread.person, userId: on?.userId }}
@@ -523,7 +525,7 @@ export function MailInbox({
                 <span
                   className={cn(
                     'min-w-0 truncate text-sm font-medium',
-                    unread ? 'text-fg' : 'text-muted-foreground',
+                    unread ? 'text-foreground' : 'text-muted-foreground',
                   )}
                 >
                   {name}
@@ -535,7 +537,7 @@ export function MailInbox({
                   <span
                     className={cn(
                       'min-w-0 truncate text-sm font-semibold',
-                      unread ? 'text-fg' : 'text-fg-subtle',
+                      unread ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
                     {thread.subject}
@@ -544,7 +546,7 @@ export function MailInbox({
                 <span
                   className={cn(
                     'min-w-0 flex-1 truncate text-sm @max-xl:hidden',
-                    unread ? 'text-fg' : 'text-fg-subtle',
+                    unread ? 'text-foreground' : 'text-muted-foreground',
                   )}
                 >
                   {thread.snippet}
@@ -554,7 +556,7 @@ export function MailInbox({
                 <span
                   className={cn(
                     'text-xs whitespace-nowrap tabular-nums',
-                    unread ? 'font-medium text-fg' : 'text-fg-subtle',
+                    unread ? 'font-medium text-foreground' : 'text-muted-foreground',
                   )}
                 >
                   {dateTimeOf(thread.updatedAt)}

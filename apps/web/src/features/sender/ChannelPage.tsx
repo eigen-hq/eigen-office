@@ -131,7 +131,7 @@ export function ChatMark({
     ) : (
       <span
         className={cn(
-          'flex items-center justify-center rounded-chip bg-surface-2',
+          'flex items-center justify-center rounded-md bg-muted',
           size === 28 ? 'size-7' : 'size-8',
         )}
       >
@@ -142,7 +142,7 @@ export function ChatMark({
   return (
     <span
       className={cn(
-        'flex items-center justify-center rounded-chip bg-surface-2 text-fg-muted',
+        'flex items-center justify-center rounded-md bg-muted text-muted-foreground',
         size === 28 ? 'size-7' : 'size-8',
       )}
     >
@@ -172,8 +172,8 @@ function Intro({ channel }: { channel: SenderChannel }) {
   return (
     <div className="flex flex-col items-start gap-3 px-3 pt-6 pb-4">
       <ChatMark channel={channel} />
-      <p className="text-base font-semibold text-fg">{channel.name}</p>
-      <p className="max-w-[520px] text-body text-fg-muted">
+      <p className="text-base font-semibold text-foreground">{channel.name}</p>
+      <p className="max-w-lg text-sm text-muted-foreground">
         {text}
         {agent}
       </p>
@@ -533,7 +533,7 @@ export function Conversation({
               />
             ) : (
               channel.topic && (
-                <p className="truncate text-xs text-fg-subtle" title={channel.topic}>
+                <p className="truncate text-xs text-muted-foreground" title={channel.topic}>
                   {channel.topic}
                 </p>
               )
@@ -635,7 +635,7 @@ export function Conversation({
                   />
                   {replying && (
                     <div className="flex items-center gap-2 px-1">
-                      <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
+                      <Icon name="reply" size={16} className="shrink-0 text-muted-foreground" />
                       <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
                       <Button
                         aria-label="Nicht antworten"
@@ -670,7 +670,9 @@ export function Conversation({
                   />
                 </div>
               ) : (
-                <p className="shrink-0 text-xs text-fg-subtle">Du liest in diesem Bereich mit.</p>
+                <p className="shrink-0 text-xs text-muted-foreground">
+                  Du liest in diesem Bereich mit.
+                </p>
               )}
             </>
           )}
@@ -772,14 +774,14 @@ function AgentsHere({ channel }: { channel: SenderChannel }) {
   const ui = useSender();
   if (channel.agents.length === 0) return null;
   return (
-    <div className="flex items-center -space-x-1.5">
+    <div className="flex items-center -space-x-2">
       {channel.agents.slice(0, 4).map((agent) => (
         <Link
           key={agent.id}
           to={ui.agentPath(agent.id)}
           title={agent.title}
           aria-label={agent.title}
-          className="rounded-mark ring-2 ring-bg focus-visible:outline-none focus-visible:ring-focus"
+          className="rounded-sm ring-2 ring-background focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <AgentAvatar id={agent.id} size={24} />
         </Link>
