@@ -103,10 +103,7 @@ export function HeaderPopover({
               id={panelId}
               ref={panelRef as Ref<HTMLDivElement>}
               variant={panelTone === 'bare' ? 'bare' : 'default'}
-              className={cn(
-                panelTone !== 'bare' && 'p-1.5',
-                panelClassName ?? 'w-[min(320px,calc(100vw-32px))]',
-              )}
+              className={cn(panelTone !== 'bare' && 'p-1.5', panelClassName)}
             >
               {children(closeAndRefocus)}
             </PopoverInline>
@@ -116,12 +113,8 @@ export function HeaderPopover({
             {...popoverProps}
             placement={`${side} ${align === 'left' ? 'start' : 'end'}` as const}
             offset={panelTone ? 4 : 8}
-            // A width of its own replaces the default.
-            className={cn(
-              'gap-0 overflow-y-auto',
-              panelTone ? 'p-0' : 'p-1.5',
-              panelClassName ?? 'w-[min(320px,calc(100vw-32px))]',
-            )}
+            // shadcn's popover width unless `panelClassName` gives one.
+            className={cn('gap-0 overflow-y-auto', panelTone ? 'p-0' : 'p-1.5', panelClassName)}
           >
             {children(closeAndRefocus)}
           </Popover>

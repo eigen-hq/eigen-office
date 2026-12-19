@@ -67,14 +67,13 @@ export function WorkspaceMenu({
               ...(column && { panelTone: 'bare' as const }),
               panelClassName: column
                 ? 'absolute bottom-0 left-full ml-2 w-8 origin-bottom-left items-center'
-                : 'absolute -bottom-1 left-full ml-2 w-[260px] origin-bottom-left',
+                : 'absolute bottom-0 left-full ml-2 origin-bottom-left',
             }
           : {
-              // Rows of the bar over its foot, as wide as the bar (the user, 2026-12-16).
+              // Rows of the bar over its foot, shadcn's popover wide.
               side: 'top' as const,
               align: footAlign,
               panelTone: 'bare' as const,
-              panelClassName: 'w-[228px]',
             }))}
       triggerSize={row ? 'icon' : 'lg'}
       trigger={() => (
