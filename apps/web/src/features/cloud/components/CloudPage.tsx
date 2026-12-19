@@ -307,6 +307,12 @@ export const FIELD_AT_FOOT = '-mb-4';
  */
 export const LIST_AT_FOOT = '-mb-6';
 
+/**
+ * Its scroller's end: the same room again below the last row – scrolled down, it stands as far
+ * from the window's foot as the side bar's last does (the user, 2026-12-19).
+ */
+export const LIST_FOOT_ROOM = 'pb-6';
+
 export function CloudPage({
   docTitle,
   title,

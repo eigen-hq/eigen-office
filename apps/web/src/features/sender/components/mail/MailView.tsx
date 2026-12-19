@@ -12,7 +12,7 @@ import { ALL_MAILBOXES, MAIL_OUTBOX, mailThreadKind, type MailFolderRole } from 
 import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount } from '@/lib/api';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { readString, writeString } from '@/lib/storage';
-import { FIELD_AT_FOOT, LIST_AT_FOOT, useKeptWidth } from '@/features/cloud';
+import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved } from '@/lib/page-give';
 import { BarHandle } from '@/shell/BarHandle';
 import {
@@ -573,7 +573,10 @@ export function MailBody({ view }: { view: MailViewState }) {
               data-mail-scroll
               // As high as the page leaves in both apps: an empty state stands in the middle of
               // it. A focused row's ring inside the row (`ring-inset`).
-              className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+              className={cn(
+                'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain',
+                LIST_FOOT_ROOM,
+              )}
             >
               {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
               <MailInbox view={view} headSlot={headSlot} />
