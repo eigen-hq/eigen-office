@@ -2,8 +2,9 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { prefersReducedMotion } from './motion';
 
 /**
- * How long a morph runs where `element` stands: as long as its column moves beside a panel
- * coming or going (`--morph-duration`, `index.css`); elsewhere 0 – nothing moves.
+ * How long a morph runs where `element` stands: `--morph-duration`, which nothing sets any more
+ * (the page's column no longer eases) – 0, nothing moves. TEMP until workspaces is swept (its
+ * `ViewToolbar` still calls `useWidthMorph`); then this file goes.
  */
 function morphMs(element: Element) {
   const value = getComputedStyle(element).getPropertyValue('--morph-duration').trim();
