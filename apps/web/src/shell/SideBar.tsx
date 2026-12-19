@@ -23,9 +23,16 @@ export const sideBarHide = 'bar-beside:hidden';
  * it stood open, only its words go.
  */
 export const sideBarFoldedRow = 'bar-beside:w-8';
-/** The bar itself: its width, open and folded. */
+/**
+ * The bar itself: its width, open and folded – gliding between them as shadcn's sidebar does
+ * (its `transition-[width] duration-200 ease-linear`); it jumped at once before (the user,
+ * 2026-12-19: „schneller als der Default“).
+ */
 export const sideBarNav = (folded: boolean) =>
-  cn('relative flex w-57 shrink-0 flex-col gap-1', folded && 'bar-beside:w-8');
+  cn(
+    'relative flex w-57 shrink-0 flex-col gap-1 transition-[width] duration-200 ease-linear',
+    folded && 'bar-beside:w-8',
+  );
 
 /**
  * The bar is rows of shadcn's sidebar (`components/ui/sidebar`): each row its menu button as it
