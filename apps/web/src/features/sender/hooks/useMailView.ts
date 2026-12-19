@@ -135,18 +135,6 @@ export const useMailSplit = () => useOutletContext<MailOutlet | undefined>()?.sp
 /** Beside the list: its pane's width („Vergrößern“ / „Verkleinern“); as the page: none. */
 export const useMailPane = () => useOutletContext<MailOutlet | undefined>();
 
-/** The AI beside an open mail, opened or closed: remembered in this browser, for the next mail too. */
-const asideStore = createStoredStore<boolean>({
-  key: 'slider.mail.aside',
-  parse: (value) => value === true,
-  fallback: false,
-});
-
-/** Whether the AI stands beside the open mail, and its switch (the folders' row, or the mail's head). */
-export function useMailAside() {
-  const open = useSyncExternalStore(asideStore.subscribe, asideStore.getSnapshot);
-  return [open, asideStore.set] as const;
-}
 
 /** A conversation open – not the new mail's form. */
 export const isMailThreadOpen = (threadId: string | undefined) =>

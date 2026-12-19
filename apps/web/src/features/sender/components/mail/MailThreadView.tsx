@@ -1,11 +1,9 @@
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
   useId,
 } from 'react';
@@ -41,12 +39,12 @@ import { draftFor, draftKeys, hasWords, setDraft, useDrafts, type DraftTarget } 
 import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { rowMarkClass } from '@/lib/page-row';
-import { GIVE_WAY_TO_PANEL, useAgentAside } from '@/features/cloud';
+import { GIVE_WAY_TO_PANEL } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { usePinAction } from '../../hooks/usePinAction';
-import { useMailAside, useMailPane } from '../../hooks/useMailView';
+import { useMailPane } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
 import {
   mailAuthor,
@@ -64,7 +62,6 @@ import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { Composer } from '../Composer';
 import { MenuButton } from '../MenuButton';
 import { MessageList } from '../MessageList';
-import { MailAside, MailAsideButton } from './MailAside';
 import { LinkedText } from '../LinkedText';
 import { MailAvatar } from './MailAvatar';
 import { dateAndTimeOf } from '../../lib/time';
@@ -101,9 +98,6 @@ import {
 } from 'lucide-react';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
-/** The AI's column beside the mail; from this width of the mail's body both stand side by side. */
-const ASIDE_WIDTH = 320;
-const ASIDE_BESIDE = 700;
 
 /** Who wrote a mail – as the colleague the conversation knows only where their domain signed it. */
 const signedPerson = (thread: MailThread, message: MailMessage) => ({
@@ -625,42 +619,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // A refused answer comes back into the field: the field starts anew with it as its draft.
   const [round, setRound] = useState(0);
 
-  // The AI beside the mail (`MailAside`), with a handle as beside an agent's chat – where both do
-  // not fit side by side, over the mail.
-  const [asideOpen, setAsideOpen] = useMailAside();
-  const asideRef = useRef<HTMLDivElement>(null);
-  const [bodyWidth, setBodyWidth] = useState(0);
-  const watched = useRef<ResizeObserver | null>(null);
-  const bodyRef = useCallback((element: HTMLDivElement | null) => {
-    watched.current?.disconnect();
-    watched.current = null;
-    if (!element) return;
-    setBodyWidth(element.clientWidth);
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setBodyWidth(entry.contentRect.width);
-    });
-    observer.observe(element);
-    watched.current = observer;
-  }, []);
-  const beside = bodyWidth >= ASIDE_BESIDE;
-  const aside = useAgentAside(beside, ASIDE_WIDTH, asideRef, {
-    key: 'slider.mail.asideWidth',
-    label: 'Größe von Mail und KI',
-    // The mail's card has its own edge: no extra room before the handle, as after it.
-    even: true,
-  });
-  const covers = asideOpen && !beside;
-  // A panel of Cloud's (`data-cloud-panel`, 400 + 12 from the edge) lies over the column beside
-  // (`data-page-aside`, `CloudLayout`): the mail gives way as far as it reaches past column and
-  // handle (32), plus the 16px every page keeps beside a panel (as from the window's edge).
-  const asideRoom =
-    asideOpen && beside
-      ? ({
-          '--aside-room': `${(typeof aside.style?.width === 'number' ? aside.style.width : ASIDE_WIDTH) + 32}px`,
-        } as CSSProperties)
-      : undefined;
 
-  // Esc closes it, back to the list – beside the list and where it is the page; the AI over it first.
+  // Esc closes it, back to the list – beside the list and where it is the page.
   const closeHref = `${ui.mailPath}${search}`;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -668,12 +628,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       if (isTextTarget(event.target)) return;
       if (overlayOpen()) return;
       event.preventDefault();
-      if (covers) setAsideOpen(false);
-      else void navigate(closeHref);
+      void navigate(closeHref);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [navigate, closeHref, covers, setAsideOpen]);
+  }, [navigate, closeHref]);
 
   const count = thread?.messages.length ?? 0;
   const { mutate: markRead } = read;
@@ -916,7 +875,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             label: 'Neu einschätzen',
             icon: <SparklesIcon />,
             onSelect: () => {
-              setAsideOpen(true);
               assess.mutate(undefined, { onError: fail });
               if (summarized) summarize.mutate(true, { onError: fail });
             },
@@ -1020,8 +978,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         {group && peopleAuthors.length > 0 && (
           <AvatarStack authors={peopleAuthors} max={4} size="sm" interactive />
         )}
-        {/* Where the mail is the page: the AI's switch here (beside the list: in the folders' row). */}
-        {!pane && <MailAsideButton bare />}
         <ActionMenu
           label={`Aktionen für „${title}“`}
           actions={actions}
@@ -1051,20 +1007,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           <XIcon />
         </Button>
       </header>
-      <div ref={bodyRef} className={cn('relative flex min-h-0 flex-1', !aside.handle && 'gap-5')}>
-        <div
-          inert={covers}
-          style={asideRoom}
-          className={cn(
-            'relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 motion-give',
-            covers && 'invisible',
-            asideRoom &&
-              '[body:has([data-cloud-panel])_&]:mr-[max(0px,calc(--spacing(98)_-_var(--aside-room)))]',
-          )}
-        >
+      <div className="relative flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 motion-give">
           {dropping && <FileDropHint />}
-          {/* The AI's warning (phishing, spam) stands over the mail while its panel is closed. */}
-          {!asideOpen && thread.context?.warning && (
+          {/* The AI's warning (phishing, spam) stands over the mail. */}
+          {thread.context?.warning && (
             <Alert variant="destructive" className="shrink-0">
               <OctagonExclamationPointIcon />
               <AlertDescription>{thread.context.warning}</AlertDescription>
@@ -1135,27 +1082,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             />
           )}
         </div>
-        {asideOpen && (
-          <>
-            {aside.handle}
-            <div
-              ref={asideRef}
-              data-page-aside={beside || undefined}
-              style={aside.style}
-              className={cn(
-                'flex min-h-0 flex-col',
-                beside ? 'w-80 shrink-0' : 'absolute inset-0 z-10',
-              )}
-            >
-              <MailAside
-                key={thread.id}
-                thread={thread}
-                workspaceId={workspaceId}
-                notify={ui.notify}
-              />
-            </div>
-          </>
-        )}
       </div>
       {replacing && (
         <ConfirmDialog

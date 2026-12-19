@@ -1996,7 +1996,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   (`people[].userId` on all – e.g. one's own mail to colleagues) is `mailThreadKind` 'group': it
   stands among the chats in both side bars (`withMailChats`) and shows as a read-only
   `MessageList`; anyone from outside on it, colleagues with them or not: „Post“ (the place is „Post“ in both side bars, page titles and settings; one message stays „Mail“ – „Neue Mail“, „Mail gelöscht“, „KI zur Mail“; the addresses stay `/mail`) (`?postfach=<id>&ordner=<key>`, see below; „Ungelesen“ in the page head beside „Postfächer“ is one switch for every mailbox and folder, `slider.mail.unread`, not in the address – it keeps a mail read while it is on in the list until filter, folder or mailbox change), each mail a card. The AI's
-  column (`MailAside`, „KI zur Mail“) is switched, see below. Same
+  column („KI zur Mail“) is gone, see below. Same
   components in Sender and Cloud (paths from `SenderProvider`: `mailPath`, `mailThreadPath`,
   `mailAccountsPath`). Looking at it: mail rows are encrypted, so seed nothing – a scratch API +
   Vite (dev login) and Playwright `page.route(/\/api\/(workspaces\/[^/]+\/)?mail\//)` with
@@ -2182,7 +2182,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   j/k step and open; below 1280px the thread takes the page. In the pane the composer does not take
   the focus (`focusOnOpen`), or ↑/↓ would stop. Mail text is plain text: `[overflow-wrap:anywhere]`
   (`break-words` leaves a long link as wide as it is – the card scrolled sideways).
-- „KI zur Mail“ (`services/mail-insights.ts`, `MailAside`, GET `/mail/threads/:id/insights`,
+- „KI zur Mail“ – its column (`MailAside`) and switch are off the web app since 2026-12-19 (the user: „will den nicht“); the server parts below stay, the AI's warning still stands over the mail (`services/mail-insights.ts`, GET `/mail/threads/:id/insights`,
   POST `…/insights/summary`): switched with the sparkle at the end of the folders' row (thread as
   the page: in its head), open state `slider.mail.aside`; beside the mail with `useAgentAside`
   (own key `slider.mail.asideWidth`) when the mail's body is ≥ 700px, else over the mail (Esc

@@ -27,7 +27,6 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
 import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
-import { MailAsideButton } from './MailAside';
 import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailInbox } from './MailInbox';
@@ -295,7 +294,6 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         // On a phone on a line of its own, under the folders – as a chat's search.
         className="ml-auto max-sm:order-last max-sm:ml-0"
       />
-      {view.wide && <MailAsideButton disabled={!isMailThreadOpen(view.threadId)} />}
     </div>
   );
 }
