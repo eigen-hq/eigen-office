@@ -38,15 +38,16 @@ export function SidePanel({
       className={cn(
         'fixed z-40 flex flex-col overflow-hidden bg-background text-foreground shadow-lg ring-1 ring-foreground/10 outline-none',
         side === 'left'
-          ? 'inset-y-3 left-3 w-[min(320px,calc(100vw-24px))] rounded-xl'
+          ? 'inset-y-2 left-2 w-3/4 rounded-xl sm:max-w-sm'
           : side === 'bottom'
             ? 'inset-x-0 bottom-0 mx-auto max-h-[50dvh] w-full max-w-[720px] rounded-t-xl'
             : cn(
                 // Phone: bottom sheet.
                 'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-xl',
-                // Tablet and up: a card at the right edge – 8px from the window all round, as the
-                // side bar on the left; its left edge where the page gives way (`mr-[412px]`).
-                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-[404px] md:rounded-xl',
+                // Tablet and up: a card at the right edge as wide as shadcn's sheet (`w-3/4`,
+                // `max-w-sm`), 8px from the window all round, as the side bar on the left; its
+                // left edge where the page gives way (`mr-98`: the sheet's 24rem and its 8px).
+                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-3/4 md:max-w-sm md:rounded-xl',
               ),
         className,
       )}
@@ -55,12 +56,6 @@ export function SidePanel({
 }
 
 /** The panel's header: title row and meta lines, as shadcn's sheet header. */
-export function SidePanelHeader({
-  children,
-}: {
-  /** No longer used: the header has shadcn's gap. */
-  gap?: 'sm' | 'md';
-  children: ReactNode;
-}) {
+export function SidePanelHeader({ children }: { children: ReactNode }) {
   return <header className="flex flex-col gap-0.5 p-4">{children}</header>;
 }

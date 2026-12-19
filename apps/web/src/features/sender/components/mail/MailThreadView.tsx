@@ -1046,7 +1046,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             'relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 motion-give',
             covers && 'invisible',
             asideRoom &&
-              '[body:has([data-cloud-panel])_&]:mr-[max(0px,calc(412px_-_var(--aside-room)))]',
+              '[body:has([data-cloud-panel])_&]:mr-[max(0px,calc(--spacing(98)_-_var(--aside-room)))]',
           )}
         >
           {dropping && <FileDropHint />}
