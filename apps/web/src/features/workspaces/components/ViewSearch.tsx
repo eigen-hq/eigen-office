@@ -77,6 +77,7 @@ export function ViewSearch({
   useSearchShortcut(unfold, true, 'page');
   // Wide, in its page's path row, right of the breadcrumbs (`CloudPage`); on a phone in its own.
   const pathEnd = usePathEnd();
+  const inPath = !!pathEnd && !narrow;
 
   const field = (
     <search
@@ -88,7 +89,12 @@ export function ViewSearch({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
       }}
       className={cn(
-        open ? 'block w-full max-w-full sm:w-[var(--view-search-width,22rem)]' : 'shrink-0',
+        // In the path row open it takes all the room left of the breadcrumbs (the user).
+        open
+          ? inPath
+            ? 'block w-full'
+            : 'block w-full max-w-full sm:w-[var(--view-search-width,22rem)]'
+          : 'shrink-0',
         className,
       )}
     >
@@ -168,5 +174,5 @@ export function ViewSearch({
       )}
     </search>
   );
-  return pathEnd && !narrow ? createPortal(field, pathEnd) : field;
+  return inPath ? createPortal(field, pathEnd) : field;
 }
