@@ -106,8 +106,9 @@ export function ViewSearch({
           <SearchIcon />
         </Button>
       ) : (
-        // Right-aligned, its icon at the right end: where the search's button stood (the user).
-        <InputGroup>
+        // Right-aligned, its icon at the right end, no frame: where the search's button stood
+        // (the user, 2026-12-19).
+        <InputGroup className="border-0">
           <InputGroupInput
             className="text-right"
             ref={inputRef}
