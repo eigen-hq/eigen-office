@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
 import { usePerson } from '@/lib/api';
 import { generatedAvatar } from '@/lib/generated-avatar';
@@ -13,6 +12,7 @@ import { useSender } from '../hooks/useSender';
 import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
 import { Link as TextLink } from '@/components/ui/link';
 import { Badge } from '@/components/ui/badge';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 
 /**
  * The other person of a direct chat, at the top of the column beside it (the user, 2026-12-01 –
@@ -55,30 +55,20 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
             <ul aria-label="Bereiche" className="flex flex-col">
               {profile.areas.map((area) => {
                 const channel = channelOf(area.id);
-                const inner = (
-                  <>
-                    <AreaDot color={area.color} size="md" />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-body text-fg">{area.name}</span>
-                      {area.title && (
-                        <span className="truncate text-caption text-fg-muted">{area.title}</span>
-                      )}
-                    </span>
-                  </>
-                );
-                const row = 'flex items-center gap-3 rounded-control px-1 py-1.5';
+                // shadcn's item – a link to the area's chat where one sees it.
                 return (
                   <li key={area.id}>
-                    {channel ? (
-                      <Link
-                        to={ui.pathOf(channel)}
-                        className={`${row} focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none`}
-                      >
-                        {inner}
-                      </Link>
-                    ) : (
-                      <span className={row}>{inner}</span>
-                    )}
+                    <Item size="xs" {...(channel ? { href: ui.pathOf(channel) } : {})}>
+                      <ItemMedia>
+                        <AreaDot color={area.color} size="md" />
+                      </ItemMedia>
+                      <ItemContent className="min-w-0">
+                        <ItemTitle className="max-w-full truncate">{area.name}</ItemTitle>
+                        {area.title && (
+                          <ItemDescription className="truncate">{area.title}</ItemDescription>
+                        )}
+                      </ItemContent>
+                    </Item>
                   </li>
                 );
               })}
@@ -141,7 +131,7 @@ export function Portrait({ person, className }: { person: AccountAuthor; classNa
       src={own ?? generatedAvatar(person.name)}
       alt=""
       draggable={false}
-      className={cn('aspect-square w-full rounded-panel bg-placeholder object-cover', className)}
+      className={cn('aspect-square w-full rounded-xl bg-placeholder object-cover', className)}
     />
   );
 }
@@ -157,7 +147,7 @@ function ContactRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3 px-1">
+    <div className="flex items-center gap-3">
       <dt title={label} className="shrink-0 text-fg-subtle">
         <Icon name={icon} size={18} />
         <span className="sr-only">{label}</span>

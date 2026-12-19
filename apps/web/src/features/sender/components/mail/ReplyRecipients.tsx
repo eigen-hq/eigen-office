@@ -4,7 +4,7 @@ import type { MailRecipients } from '@/lib/api';
 import { Icon } from '@/components/icon';
 import { AddressField } from './AddressField';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Field, FieldLabel } from '@/components/ui/field';
 
 const named = (addresses: string[], names: ReadonlyMap<string, string>) =>
   addresses.map((one) => names.get(one.toLowerCase()) || one).join(', ');
@@ -38,7 +38,7 @@ export function ReplyRecipients({
   if (!open) {
     const { to, cc, bcc } = recipients;
     return (
-      <div className="flex min-w-0 items-center gap-3 px-1">
+      <div className="flex min-w-0 items-center gap-3">
         <Button
           variant="ghost"
           aria-expanded={false}
@@ -81,10 +81,8 @@ export function ReplyRecipients({
     );
   }
   const row = (key: keyof MailRecipients, label: string) => (
-    <div className="flex items-start gap-3">
-      <Label htmlFor={ids[key]} className="h-8 w-8 shrink-0">
-        {label}
-      </Label>
+    <Field>
+      <FieldLabel htmlFor={ids[key]}>{label}</FieldLabel>
       <AddressField
         id={ids[key]}
         label={label}
@@ -96,11 +94,11 @@ export function ReplyRecipients({
         autoFocus={key === 'to'}
         onKeyDown={onKeyDown}
       />
-    </div>
+    </Field>
   );
   return (
     <div className="flex flex-col gap-0.5">
-      <div className="flex min-w-0 items-center gap-3 px-1">
+      <div className="flex min-w-0 items-center gap-3">
         <Button
           variant="ghost"
           aria-expanded

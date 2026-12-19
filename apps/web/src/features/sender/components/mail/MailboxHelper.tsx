@@ -6,7 +6,14 @@ import { AgentAvatar, AgentChat, AgentComposer, LoadFailed } from '@/features/cl
 import { Icon } from '@/components/icon';
 import { useSender } from '../../hooks/useSender';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 
 /** The order the helping agent starts with – the person's words, in the chat as theirs. */
 const helpOrder = (said: string) =>
@@ -25,18 +32,19 @@ export function MailboxHelper() {
   const agentId = params.get('agent');
   if (!agentId) {
     return (
+      // shadcn's card as it ships: its title and description in its head, the field under them.
       <Card role="region" aria-label="Agent hilft beim Einrichten" size="sm">
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2} className="flex items-center gap-2">
+            <Icon name="autoAwesome" size={20} className="text-muted-foreground" />
+            Mit einem Agenten einrichten
+          </CardTitle>
+          <CardDescription>
+            Sag, wo dein Postfach liegt – er sucht die Server heraus und trägt sie ins Formular ein.
+            Dein Passwort trägst du selbst ins Formular ein.
+          </CardDescription>
+        </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <div className="flex items-start gap-3">
-            <Icon name="autoAwesome" size={20} className="mt-0.5 shrink-0 text-fg-muted" />
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <h2 className="text-sm font-medium text-fg">Mit einem Agenten einrichten</h2>
-              <p className="text-xs text-fg-muted">
-                Sag, wo dein Postfach liegt – er sucht die Server heraus und trägt sie ins Formular
-                ein. Dein Passwort trägst du selbst ins Formular ein.
-              </p>
-            </div>
-          </div>
           <AgentComposer
             top
             placeholder="Wo liegt dein Postfach? Etwa: bei Strato, info@firma.de"
@@ -94,20 +102,19 @@ function Helper({ agentId, onClose }: { agentId: string; onClose: () => void }) 
     void queryClient.invalidateQueries({ queryKey: mailKeys.prepared(ui.workspace.id) });
   }, [queryClient, ui.workspace.id, updated, running]);
   return (
+    // shadcn's card: the agent in its head (title, description, its buttons as the card's action).
     <Card role="region" aria-label="Agent hilft beim Einrichten" size="sm">
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
+      <CardHeader>
+        <CardTitle className="flex min-w-0 items-center gap-2">
           {agent ? (
-            <AgentAvatar id={agent.id} size={28} />
+            <AgentAvatar id={agent.id} size={24} />
           ) : (
-            <Icon name="autoAwesome" size={20} className="text-fg-muted" />
+            <Icon name="autoAwesome" size={20} className="text-muted-foreground" />
           )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-fg">
-              {agent?.title ?? 'Agent hilft beim Einrichten'}
-            </p>
-            <p className="truncate text-xs text-fg-muted">Passwort nur ins Formular</p>
-          </div>
+          <span className="truncate">{agent?.title ?? 'Agent hilft beim Einrichten'}</span>
+        </CardTitle>
+        <CardDescription>Passwort nur ins Formular</CardDescription>
+        <CardAction className="flex items-center gap-2">
           <LinkButton href={ui.agentPath(agentId)} variant="ghost" className="max-sm:hidden">
             Als Agent öffnen
           </LinkButton>
@@ -120,10 +127,12 @@ function Helper({ agentId, onClose }: { agentId: string; onClose: () => void }) 
           >
             <Icon name="close" />
           </Button>
-        </div>
-        <div className="flex h-[440px] min-h-0 flex-col">
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <div className="flex h-110 min-h-0 flex-col">
           {found.isPending ? (
-            <div aria-hidden className="bg-surface-1 min-h-0 flex-1 rounded-panel" />
+            <div aria-hidden className="bg-surface-1 min-h-0 flex-1 rounded-xl" />
           ) : !agent ? (
             <LoadFailed
               message={found.error?.message ?? 'Diesen Agenten gibt es nicht.'}

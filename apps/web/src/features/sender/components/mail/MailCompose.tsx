@@ -43,7 +43,7 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Kbd, ReturnKey } from '@/components/ui/kbd';
@@ -94,7 +94,7 @@ export function NewMailButton({ className }: { className?: string }) {
   );
 }
 
-/** One line of the form: its word on the left, the field filling the rest. */
+/** One field of the form as shadcn's: its word over it, the field (and what goes with it) under it. */
 function Row({
   label,
   htmlFor,
@@ -105,12 +105,10 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <Label htmlFor={htmlFor} className="h-8 w-14 shrink-0">
-        {label}
-      </Label>
-      <div className="flex min-w-0 flex-1 items-start gap-2">{children}</div>
-    </div>
+    <Field>
+      <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
+      <div className="flex min-w-0 items-center gap-2">{children}</div>
+    </Field>
   );
 }
 
@@ -377,7 +375,7 @@ export function MailCompose() {
   const header = (
     <header className={PAGE_HEADER}>
       <MenuButton />
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-chip bg-surface-2 text-fg-muted">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 text-fg-muted">
         <Icon name="edit" size={18} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -564,9 +562,9 @@ export function MailCompose() {
         </Row>
         {((forward && forwarded && forwarded.attachments.length > 0) ||
           uploads.length + files.pending.length > 0) && (
-          <div className="flex items-center gap-3">
-            <span className="w-14 shrink-0 text-sm text-muted-foreground">Anhänge</span>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          <Field>
+            <FieldTitle>Anhänge</FieldTitle>
+            <div className="flex min-w-0 flex-wrap items-center gap-1">
               {forward && forwarded && forwarded.attachments.length > 0 && (
                 <span className="inline-flex max-w-full min-w-0 items-center gap-1">
                   {forwarded.attachments.map((attachment) => (
@@ -591,7 +589,7 @@ export function MailCompose() {
               )}
               <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
             </div>
-          </div>
+          </Field>
         )}
         <div
           className="flex min-h-0 flex-1 cursor-text flex-col overflow-y-auto"
@@ -625,7 +623,7 @@ export function MailCompose() {
             // Added on sending (`withSignature`) – shown where it will stand, not typed into.
             <p
               aria-label="Signatur"
-              className="pt-3 text-body leading-[1.5] whitespace-pre-wrap text-fg-subtle select-none"
+              className="pt-3 text-body leading-normal whitespace-pre-wrap text-fg-subtle select-none"
             >
               {from.signature}
             </p>
