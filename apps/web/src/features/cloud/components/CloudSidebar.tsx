@@ -194,6 +194,12 @@ const barItemClass =
 // both sides alike, as it does top and bottom.
 const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
 
+/**
+ * A row's icon: dark, picked or not, its name grey at rest (the user, 2026-12-19) – the fold button
+ * the only grey icon of the bar.
+ */
+const sideBarIcon = 'size-4 shrink-0 text-foreground';
+
 /** shadcn's sidebar menu button's padding, on what fills the row: room for its action at the end. */
 const barPadClass = 'p-2 group-has-data-[sidebar=menu-action]/menu-item:pr-8';
 
@@ -286,7 +292,7 @@ function NavRowBody({
         className={barLinkClass}
         aria-label={folded ? label : undefined}
       >
-        <Icon className="size-4 shrink-0" />
+        <Icon className={sideBarIcon} />
         <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
         <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
       </TreeLink>
@@ -336,7 +342,7 @@ function PinRow({ pin }: { pin: CloudPin }) {
           aria-label={folded ? pin.name : undefined}
         >
           <FolderIcon
-            className="size-4 shrink-0"
+            className={sideBarIcon}
             style={pin.color ? { color: areaColor(pin.color) } : undefined}
           />
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{pin.name}</span>
@@ -736,13 +742,13 @@ function ChatRow({
   });
   // A mail a colleague is on: as a group.
   const mark = isMailChat(chat) ? (
-    <UsersIcon className="size-4 shrink-0" />
+    <UsersIcon className={sideBarIcon} />
   ) : 'title' in chat ? (
     <AgentAvatar id={chat.id} />
   ) : chat.person ? (
     <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />
   ) : (
-    <UsersIcon className="size-4 shrink-0" />
+    <UsersIcon className={sideBarIcon} />
   );
   const name = isMailChat(chat) ? mailGroupName(chat) : 'title' in chat ? chat.title : chat.name;
   const conversation = !isMailChat(chat) && !('title' in chat) ? chat : null;
