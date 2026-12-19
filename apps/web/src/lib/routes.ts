@@ -22,8 +22,6 @@ export const routes = {
   home: () => '/',
   workspace: (workspaceId: string) => `/w/${workspaceId}`,
   workspaceSettings: (workspaceId: string) => `/w/${workspaceId}/einstellungen`,
-  /** The settings' second tab, „Integrationen“: the workspace's AI – keys, model, its name (admins). */
-  workspaceIntegrations: (workspaceId: string) => `/w/${workspaceId}/einstellungen/integrationen`,
   login: (returnTo?: string | null) => loginPath(returnTo),
   /** "Konto & Anmeldung": who one is, how one signs in, linked accounts, KI-Apps, one's data. */
   account: () => '/konto',

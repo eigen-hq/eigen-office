@@ -18,12 +18,8 @@ export const workspaceKeys = {
   usage: (workspaceId: string) => ['workspaces', workspaceId, 'usage'] as const,
   /** The other members online right now (the header's avatars). */
   online: (workspaceId: string) => ['workspaces', workspaceId, 'online'] as const,
-  /**
-   * A workspace's integrations – or the instance's (`null`) – admins only. All under one root:
-   * the instance's change what every workspace sees.
-   */
-  integrations: (workspaceId: string | null) =>
-    ['integrations', workspaceId ?? 'instance'] as const,
+  /** What its AI is called, whether an agent writes along in calls. */
+  ai: (workspaceId: string) => ['workspaces', workspaceId, 'ai'] as const,
   /** „KI-Apps“: AI apps let into the account over MCP. */
   appConnections: ['account', 'app-connections'] as const,
 };

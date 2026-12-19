@@ -6,7 +6,6 @@ export * from './call-records';
 export * from './cloud-agents';
 export * from './desktop';
 export * from './instance';
-export * from './integrations';
 export * from './keys';
 export * from './kept';
 export * from './app-connections';

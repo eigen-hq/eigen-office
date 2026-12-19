@@ -29,7 +29,6 @@ export const atLeast = (role: WorkspaceRole, min: WorkspaceRole) => rank(role) <
 export const canCreateDecks = (role: WorkspaceRole) => atLeast(role, 'member');
 export const canRenameWorkspace = (role: WorkspaceRole) => atLeast(role, 'admin');
 export const canManageMembers = (role: WorkspaceRole) => atLeast(role, 'admin');
-export const canManageIntegrations = (role: WorkspaceRole) => atLeast(role, 'admin');
 
 /** Roles the actor may give anyone: all of them for admins, none below. Includes the current one. */
 export const assignableRoles = (actor: WorkspaceRole): WorkspaceRole[] =>

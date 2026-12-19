@@ -164,7 +164,7 @@ export const router = createBrowserRouter([
                 ],
               },
               {
-                // `integrationen`: the integrations tab – one route, so switching tabs keeps the page.
+                // `:tab`: tabs there were once (`office`, `integrationen`, …) – sent to the page.
                 path: 'einstellungen/:tab?',
                 lazy: () => import('@/features/workspaces/SettingsPage'),
               },
