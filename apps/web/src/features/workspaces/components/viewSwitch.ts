@@ -9,9 +9,6 @@ import { useLayoutEffect } from 'react';
 /** Set by a click on another view, taken by the view that shows next (`useViewSwitchTop`). */
 let switching = false;
 
-/** TEMP until Cloud's `ScopeTabs` and `CalendarSourceTabs` stop passing it: no class any more. */
-export const VIEW_TITLE_CLASS = '';
-
 /** The other views' labels: as big as the open one, not bold and lighter. */
 export const VIEW_LINK_CLASS = 'font-normal text-muted-foreground';
 

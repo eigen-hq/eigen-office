@@ -1,16 +1,11 @@
 import { Link, useSearchParams } from 'react-router';
-import {
-  startViewSwitch,
-  useViewSwitchTop,
-  VIEW_LINK_CLASS,
-  VIEW_TITLE_CLASS,
-} from '@/features/workspaces';
+import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { DEFAULT_SCOPE, SCOPE_PARAM, type ScopeTab } from '../lib/scopes';
 
 /**
  * Tabs as the page's title, as the mailboxes on „Post“ (`MailboxTabs`): the open one large, the
- * others smaller links beside it; switching morphs the names into each other. Too many for a
+ * others smaller links beside it. Too many for a
  * phone: the row scrolls.
  */
 export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; current: string }) {
@@ -30,13 +25,7 @@ export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; curren
       {tabs.map((tab) => {
         const title = tab.hint ? `${tab.label} | ${tab.hint}` : undefined;
         return tab.key === current ? (
-          <span
-            key={tab.key}
-            aria-current="page"
-            title={title}
-            data-label={tab.label}
-            className={cn('shrink-0', VIEW_TITLE_CLASS)}
-          >
+          <span key={tab.key} aria-current="page" title={title} className="shrink-0">
             {tab.label}
           </span>
         ) : (
@@ -45,10 +34,8 @@ export function ScopeTabs({ tabs, current }: { tabs: readonly ScopeTab[]; curren
             to={{ search: searchFor(tab.key) }}
             onClick={startViewSwitch}
             title={title}
-            data-label={tab.label}
             className={cn(
               VIEW_LINK_CLASS,
-              VIEW_TITLE_CLASS,
               'shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
             )}
           >

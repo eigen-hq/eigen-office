@@ -13,18 +13,7 @@ interface ViewTitle {
   key: string;
   label: string;
   to: string;
-  /** TEMP until Cloud's `AreaViews` stops passing `VIEW_NAMES`: no longer used. */
-  name?: string;
 }
-/** TEMP until Cloud's `AreaViews` stops passing them: the labels no longer morph (no names). */
-export const VIEW_NAMES = {
-  first: '',
-  second: '',
-  agents: '',
-  files: '',
-  todos: '',
-  areas: '',
-} as const;
 
 /**
  * Views as a page's title – the open one large, the others links beside it. An area's in Cloud: its files and its agents. With `kept`, in one's own
