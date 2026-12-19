@@ -123,6 +123,6 @@
      between the page's head and its content (below its row of tabs – a fixed height, as Post's). */
   mask-image:
     linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent),
-    linear-gradient(to bottom, transparent 140px, black 156px, black calc(100% - 16px), transparent);
+    linear-gradient(to bottom, transparent 144px, black 160px, black calc(100% - 16px), transparent);
   mask-composite: intersect;
 }
