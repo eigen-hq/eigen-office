@@ -1,5 +1,6 @@
 import { deleteEach } from './delete-each';
 import type {
+  MailboxCovers,
   LinkedMailAccount,
   MailAccount,
   MailAccountInput,
@@ -37,6 +38,7 @@ const THREADS_MS = 60_000;
 export const mailKeys = {
   all: (workspaceId: string) => ['sender', workspaceId, 'mail'] as const,
   accounts: (workspaceId: string) => ['sender', workspaceId, 'mail', 'accounts'] as const,
+  covers: (workspaceId: string) => ['sender', workspaceId, 'mail', 'covers'] as const,
   threads: (workspaceId: string) => ['sender', workspaceId, 'mail', 'threads'] as const,
   /** One mailbox's folder – under `threads`, so whatever tells the list tells these too. */
   folder: (workspaceId: string, accountId: string, folder: string) =>
@@ -719,5 +721,57 @@ export function useDeleteMailRule(workspaceId: string) {
       );
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
+  });
+}
+
+/** One's mailboxes' pictures over their page's head, by the mailbox's id. */
+export const useMailboxCovers = (workspaceId: string) =>
+  useQuery({
+    queryKey: mailKeys.covers(workspaceId),
+    queryFn: () => api.get<MailboxCovers>(`/workspaces/${workspaceId}/mail/covers`),
+    enabled: workspaceId !== '',
+    staleTime: 5 * 60_000,
+  });
+
+/**
+ * A mailbox's picture picked (a file) or dropped (`null`): there at once – the picked file shown
+ * from the browser till the server's drawing of it comes; refused, as it was.
+ */
+export function useSetMailboxCover(workspaceId: string) {
+  const queryClient = useQueryClient();
+  const key = mailKeys.covers(workspaceId);
+  return useMutation({
+    mutationFn: ({ accountId, file }: { accountId: string; file: File | null }) => {
+      if (!file)
+        return apiRequest<void>(`/mail/accounts/${accountId}/cover`, { method: 'DELETE' }).then(
+          () => null,
+        );
+      const form = new FormData();
+      form.append('file', file);
+      return apiRequest<{ url: string }>(`/mail/accounts/${accountId}/cover`, {
+        method: 'PUT',
+        body: form,
+      }).then((sent) => sent.url);
+    },
+    onMutate: async ({ accountId, file }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<MailboxCovers>(key);
+      const shown = file ? URL.createObjectURL(file) : null;
+      queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => {
+        const { [accountId]: _was, ...rest } = covers;
+        return shown ? { ...rest, [accountId]: shown } : rest;
+      });
+      return { before, shown };
+    },
+    onSuccess: (url, { accountId }) =>
+      queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => {
+        const { [accountId]: _was, ...rest } = covers;
+        return url ? { ...rest, [accountId]: url } : rest;
+      }),
+    onError: (_error, _input, context) => queryClient.setQueryData(key, context?.before),
+    onSettled: (_data, _error, _input, context) => {
+      // The server's picture has loaded by then or will from its own link.
+      if (context?.shown) setTimeout(() => URL.revokeObjectURL(context.shown!), 60_000);
+    },
   });
 }

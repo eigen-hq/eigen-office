@@ -2,9 +2,11 @@ import { Outlet } from 'react-router';
 import {
   FetchMailButton,
   MailBody,
+  MailboxCoverButton,
   MailboxTabs,
   MailToolbar,
   UnreadFilter,
+  useMailboxCover,
   useMailView,
 } from '@/features/sender';
 import { routes } from '@/lib/routes';
@@ -20,11 +22,19 @@ import { IconSettings } from '@tabler/icons-react';
 export function Component() {
   const ui = useCloud();
   const view = useMailView();
+  const cover = useMailboxCover(view);
   if (view.threadId && !view.wide) return <Outlet />;
   return (
     <CloudPage
       docTitle="Post"
-      title={<MailboxTabs view={view} />}
+      // Right of the mailbox's name: its picture over the head's rows (`cover`).
+      title={
+        <span className="flex min-w-0 items-center gap-2">
+          <MailboxTabs view={view} />
+          <MailboxCoverButton view={view} />
+        </span>
+      }
+      cover={cover}
       crumbs={[{ label: 'Post' }]}
       // „Ungelesen“, „Aktualisieren“ and „Postfächer“: each for every mailbox at once.
       actions={
