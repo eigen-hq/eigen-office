@@ -417,7 +417,7 @@ function PullSign({ pull, busy }: { pull: number; busy: boolean }) {
 
 /**
  * Wide: ↑/↓ and j/k step through the list and open the next or previous mail (while the focus is
- * in the list, or on nothing with a mail open). Never while typing, with a menu or dialog open,
+ * in the list, or on nothing with a mail open or just closed). Never while typing, with a menu or dialog open,
  * nor over „Neue Mail“. (Esc closes the open mail: `MailThreadView`, also where it is the page.)
  */
 function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>) {
@@ -448,7 +448,11 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
       const list = listRef.current;
       if (!step || !list) return;
       const target = event.target as Node;
-      if (!list.contains(target) && !(now.threadId && target === document.body)) return;
+      // On nothing: from the open mail, or the one just closed (its row still lit) – the page
+      // never scrolls under the keys instead (the user, 2026-12-19).
+      const closedRow = list.querySelector<HTMLElement>('[data-mail-closed]');
+      const fromNothing = target === document.body && (!!now.threadId || !!closedRow);
+      if (!list.contains(target) && !fromNothing) return;
       const rows = [...list.querySelectorAll<HTMLElement>('[data-mail-thread]')];
       const ids = rows.map((row) => row.dataset.mailThread ?? '');
       if (ids.length === 0) return;
@@ -456,6 +460,7 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
       const from = ids.indexOf(
         aimed.current ??
           now.threadId ??
+          closedRow?.dataset.mailThread ??
           (document.activeElement as HTMLElement | null)?.dataset.mailThread ??
           '',
       );
@@ -463,7 +468,7 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
       if (!next || next === (aimed.current ?? now.threadId)) return;
       stepped.current = true;
       aimed.current = next;
-      void navigate(now.threadHref(next), { replace: !!now.threadId });
+      void navigate(now.threadHref(next), { replace: !!now.threadId, flushSync: true });
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -559,56 +564,56 @@ export function MailBody({ view }: { view: MailViewState }) {
     // `relative` for the closing mail's place (`popLayout`), clipped: it slides out of the window.
     <div className="relative flex min-h-0 flex-1 overflow-x-clip">
       <>
+        <div
+          ref={columnRef}
+          style={
+            open
+              ? {
+                  width: listWidth ?? half ?? LIST_WIDTH,
+                  maxWidth: `calc(100% - ${MAIL_MIN}px)`,
+                }
+              : undefined
+          }
+          className={cn(
+            // `@container`: its head and rows drop columns by its width (`MailInbox`).
+            '@container flex min-h-0 flex-col',
+            LIST_AT_FOOT,
+            open ? 'shrink-0' : 'min-w-0 flex-1',
+          )}
+        >
+          {/* The column names (one line): they stay, the rows roll away under them. */}
+          <div ref={setHeadSlot} className="shrink-0" />
           <div
-            ref={columnRef}
-            style={
-              open
-                ? {
-                    width: listWidth ?? half ?? LIST_WIDTH,
-                    maxWidth: `calc(100% - ${MAIL_MIN}px)`,
-                  }
-                : undefined
-            }
+            ref={listRef}
+            data-mail-scroll
+            // As high as the page leaves in both apps: an empty state stands in the middle of
+            // it. A focused row's ring inside the row (`ring-inset`).
             className={cn(
-              // `@container`: its head and rows drop columns by its width (`MailInbox`).
-              '@container flex min-h-0 flex-col',
-              LIST_AT_FOOT,
-              open ? 'shrink-0' : 'min-w-0 flex-1',
+              // `relative`: the old folder's list wipes out over it (`MailInbox`).
+              'relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain',
+              LIST_FOOT_ROOM,
             )}
           >
-            {/* The column names (one line): they stay, the rows roll away under them. */}
-            <div ref={setHeadSlot} className="shrink-0" />
-            <div
-              ref={listRef}
-              data-mail-scroll
-              // As high as the page leaves in both apps: an empty state stands in the middle of
-              // it. A focused row's ring inside the row (`ring-inset`).
-              className={cn(
-                // `relative`: the old folder's list wipes out over it (`MailInbox`).
-                'relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain',
-                LIST_FOOT_ROOM,
-              )}
-            >
-              {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
-              <MailInbox view={view} headSlot={headSlot} />
-            </div>
+            {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
+            <MailInbox view={view} headSlot={headSlot} />
           </div>
-          {open && (
-            // Between list and mail as beside every card (`even`), the grip in its middle.
-            <BarHandle
-              axis="x"
-              before
-              even
-              label="Breite der Mail-Liste"
-              target={columnRef}
-              min={LIST_MIN}
-              max={() =>
-                Math.max(LIST_MIN, (columnRef.current?.parentElement?.clientWidth ?? 0) - MAIL_MIN)
-              }
-              onSize={setListWidth}
-              onReset={() => setListWidth(null)}
-            />
-          )}
+        </div>
+        {open && (
+          // Between list and mail as beside every card (`even`), the grip in its middle.
+          <BarHandle
+            axis="x"
+            before
+            even
+            label="Breite der Mail-Liste"
+            target={columnRef}
+            min={LIST_MIN}
+            max={() =>
+              Math.max(LIST_MIN, (columnRef.current?.parentElement?.clientWidth ?? 0) - MAIL_MIN)
+            }
+            onSize={setListWidth}
+            onReset={() => setListWidth(null)}
+          />
+        )}
       </>
       {/* Closing, the mail leaves the layout at once (`popLayout`): the list takes its width back
           while the mail slides out over the page's right edge. */}

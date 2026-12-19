@@ -82,6 +82,7 @@ function MailItem({
   several,
   onSelectionMenu,
   onFetch,
+  justClosed,
   className,
   children,
 }: {
@@ -94,6 +95,8 @@ function MailItem({
   onSelectionMenu: ((at: { x: number; y: number }) => void) | undefined;
   /** Fetched ahead under the pointer or the focus: opened, it is there at once. */
   onFetch: () => void;
+  /** The mail just closed: ↑/↓ go on from it (`useMailKeys`). */
+  justClosed?: boolean;
   className: string;
   children: ReactNode;
 }) {
@@ -102,7 +105,11 @@ function MailItem({
     <GridListItem
       id={id}
       textValue={textValue}
-      {...{ [SELECT_ID]: id, 'data-mail-thread': id }}
+      {...{
+        [SELECT_ID]: id,
+        'data-mail-thread': id,
+        'data-mail-closed': justClosed || undefined,
+      }}
       {...menu.props}
       onContextMenu={(event: MouseEvent<HTMLElement>) => {
         if (several && onSelectionMenu && !event.shiftKey) {
@@ -552,7 +559,10 @@ export function MailInbox({
     );
   }
   // Opened beside the list – stepping from one open mail to the next, back still leads to the list.
-  const open = (id: string) => void navigate(view.threadHref(id), { replace: !!view.threadId });
+  // At once (`flushSync`, not React Router's transition): the row is black and the mail there in
+  // the same frame as the key or click picks it – no lit step between (the user, 2026-12-19).
+  const open = (id: string) =>
+    void navigate(view.threadHref(id), { replace: !!view.threadId, flushSync: true });
   const ids = shown.map((each) => each.id);
   // As the Finder and Mail: a click picks – one alone opens beside –, ⌘/⇧ pick more, a double
   // click or Enter opens. Outside a page that picks, a click opens.
@@ -656,6 +666,7 @@ export function MailInbox({
                   actions={actions}
                   several={picked && (selection?.selected.size ?? 0) > 1}
                   onSelectionMenu={selection?.onSelectionMenu}
+                  justClosed={!view.threadId && closed?.id === thread.id}
                   onFetch={() => {
                     prefetchMailThread(queryClient, ui.workspace.id, thread.id);
                     if (closed?.lit && closed.id !== thread.id)
