@@ -20,7 +20,7 @@ const plainClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /**
- * A person on an open mail: shadcn's button (`secondary`, `xs`) as a link to write to them – seen
+ * A person on an open mail: shadcn's button (`secondary`, `sm`) as a link to write to them – seen
  * at rest, its hover shadcn's (the user, 2026-12-19). A click: „Neue Mail“ to them, as an
  * address in a text (`LinkedText`); ⌘ or a middle click, `mailto:` (the user, 2026-12-19).
  */
@@ -33,7 +33,7 @@ export function MailPersonChip({ person }: { person: Person }) {
       onClick={(event) => {
         if (plainClick(event) && writeMailTo(person.address)) event.preventDefault();
       }}
-      className={buttonVariants({ variant: 'secondary', size: 'xs' })}
+      className={buttonVariants({ variant: 'secondary', size: 'sm' })}
     >
       {mailName(person)}
     </a>

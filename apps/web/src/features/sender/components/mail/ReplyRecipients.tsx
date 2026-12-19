@@ -89,7 +89,7 @@ export function ReplyRecipients({
                     <span
                       key={address}
                       title={address}
-                      className={buttonVariants({ variant: 'secondary', size: 'xs' })}
+                      className={buttonVariants({ variant: 'secondary', size: 'sm' })}
                     >
                       {names.get(address.toLowerCase()) || address}
                     </span>
