@@ -429,8 +429,9 @@ export function MailInbox({
       {/* `data-mail-list`: its rows flip on a switch of mailbox (`styles/index.css`). */}
       <GridList
         {...listProps}
-        // As a page's rows (`pageRowClass`, `pageRowsClass`).
-        className={cn('w-full', pageRowsClass)}
+        // As a page's rows (`pageRowClass`, `pageRowsClass`); narrow, the preview goes (as Cloud's
+        // file rows drop a column).
+        className={cn('@container w-full', pageRowsClass)}
         aria-label={query ? 'Treffer' : folderName}
         data-mail-list
       >
@@ -542,7 +543,7 @@ export function MailInbox({
                 )}
                 <span
                   className={cn(
-                    'min-w-0 flex-1 truncate text-sm',
+                    'min-w-0 flex-1 truncate text-sm @max-xl:hidden',
                     unread ? 'text-fg' : 'text-fg-subtle',
                   )}
                 >
