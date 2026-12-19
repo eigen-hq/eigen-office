@@ -2017,7 +2017,7 @@ async function generatePicture(
     throw new ApiError(
       400,
       'bad_request',
-      `Das Bildmodell „${connection.model}“ nimmt keine Bilder als Vorlage – ohne sie beschreiben oder in den Integrationen ein anderes wählen.`,
+      `Das Bildmodell „${connection.model}“ nimmt keine Bilder als Vorlage – bitte ohne sie beschreiben.`,
     );
   }
   if (connection.provider === 'black-forest-labs') {

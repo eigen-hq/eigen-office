@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import {
   updateAgentAvatarsInputSchema,
   updateMemberInputSchema,
+  updateWorkspaceAiInputSchema,
   updateWorkspaceInputSchema,
   WORKSPACE_LOGO_MAX_BYTES,
   type Author,
@@ -25,6 +26,7 @@ import {
   deleteWorkspace,
   getUsageDetails,
   getWorkspace,
+  getWorkspaceAi,
   listMembers,
   listWorkspaces,
   personProfile,
@@ -36,6 +38,7 @@ import {
   setAgentAvatars,
   setWorkspaceLogo,
   updateMemberRole,
+  updateWorkspaceAi,
 } from '../services/workspaces';
 
 /**
@@ -66,6 +69,16 @@ export function workspacesRoutes(deps: AppDeps, presence: WorkspacePresence) {
         const { name } = await readJson(c, updateWorkspaceInputSchema);
         await assertCompanyRename(deps, c.req.param('id'));
         return c.json(await renameWorkspace(deps, userId(c.var.viewer), c.req.param('id'), name));
+      })
+      /** What its AI is called, whether an agent writes along in calls (changed by admins). */
+      .get('/workspaces/:id/ai', viewer, async (c) =>
+        c.json(await getWorkspaceAi(deps, userId(c.var.viewer), c.req.param('id'))),
+      )
+      .patch('/workspaces/:id/ai', viewer, async (c) => {
+        const input = await readJson(c, updateWorkspaceAiInputSchema);
+        return c.json(
+          await updateWorkspaceAi(deps, userId(c.var.viewer), c.req.param('id'), input),
+        );
       })
       /** How the workspace's agents look (admins). */
       .put('/workspaces/:id/agent-avatars', viewer, async (c) => {

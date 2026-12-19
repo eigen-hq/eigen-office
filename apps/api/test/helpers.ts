@@ -22,6 +22,7 @@ import {
 } from '../src/db/client';
 import {
   decks,
+  integrationKeys,
   revisions,
   sessions,
   slides,
@@ -248,6 +249,24 @@ export async function createTestContext(
       await rm(blobsDir, { recursive: true, force: true });
     },
   };
+}
+
+/**
+ * An AI key of the instance, active – as the platform (in dev the `.env`) gives one: every
+ * workspace's AI runs on it. Straight into the database, nothing asks its service.
+ */
+export async function addInstanceAiKey(deps: Pick<AppDeps, 'db' | 'clock'>, apiKey: string) {
+  await deps.db.insert(integrationKeys).values({
+    id: crypto.randomUUID(),
+    workspaceId: null,
+    kind: 'ai',
+    provider: 'anthropic',
+    apiKey,
+    hint: `sk-ant-…${apiKey.slice(-4)}`,
+    model: 'claude-sonnet-5-5',
+    active: true,
+    setAt: deps.clock.now(),
+  });
 }
 
 export interface DeckFixture {

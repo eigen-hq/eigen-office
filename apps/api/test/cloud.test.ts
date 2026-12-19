@@ -71,6 +71,7 @@ import { workspaceStorageUsage } from '../src/services/workspace-storage';
 import { sendDueScheduled } from '../src/services/sender-scheduled';
 import type { FetchLike } from '../src/sources/safe-fetch';
 import {
+  addInstanceAiKey,
   createReadyDeck,
   createTestContext,
   offlineFetch,
@@ -656,15 +657,7 @@ describe('Cloud – the workspace’s files', () => {
 
     // The AI in Cloud works with the person's rights. Without the workspace's AI: refused.
     expect((await chat('Räum auf', {}, anna.cookie)).status).toBe(409);
-    expect(
-      (
-        await post(`/workspaces/${ctx.workspaceId}/integrations/keys`, {
-          kind: 'ai',
-          provider: 'anthropic',
-          apiKey: 'sk-ant-api03-cloud-test-key-0000000000',
-        })
-      ).status,
-    ).toBeLessThan(300);
+    await addInstanceAiKey(ctx.deps, 'sk-ant-api03-cloud-test-key-0000000000');
     const note = await uploaded('scan0001.txt', 'Rechnung Müller GmbH, März', {}, anna.cookie);
     let seen: string[] = [];
     let made = '';

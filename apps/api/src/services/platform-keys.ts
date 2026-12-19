@@ -10,7 +10,7 @@ import { DEFAULT_ANTHROPIC_MODEL, keyHint } from './ai-providers';
  * its model gateway with the office's own key, the keys of other services come in the
  * environment it gives (its console keeps them). They are the instance's keys `platform-<kind>`,
  * written anew at each start from the environment; no other key runs, and nobody enters one
- * (`integrations` refuses). A kind the environment does not give is not there.
+ * (Office has no settings for keys). A kind the environment does not give is not there.
  */
 
 export const PLATFORM_KEY_PREFIX = 'platform-';
@@ -163,20 +163,4 @@ export async function platformKey(
     .from(integrationKeys)
     .where(and(eq(integrationKeys.id, platformKeyId(kind)), eq(integrationKeys.active, true)));
   return row ?? null;
-}
-
-/** The platform's keys, of one kind or all – what the instance's settings list on a platform. */
-export async function platformKeyRows(
-  deps: Pick<AppDeps, 'db'>,
-  kind?: IntegrationKind,
-): Promise<IntegrationKeyRow[]> {
-  return deps.db
-    .select()
-    .from(integrationKeys)
-    .where(
-      and(
-        like(integrationKeys.id, `${PREFIX}%`),
-        kind ? eq(integrationKeys.kind, kind) : undefined,
-      ),
-    );
 }

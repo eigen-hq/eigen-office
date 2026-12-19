@@ -24,7 +24,7 @@ import { askText } from '../src/services/cloud-agent-asks';
 import { runCalendarTool } from '../src/services/calendar/agent-tools';
 import { runAppTool } from '../src/services/mcp-cloud';
 import { senderLive } from '../src/services/sender';
-import { createTestContext, signedInUser, type TestContext } from './helpers';
+import { addInstanceAiKey, createTestContext, signedInUser, type TestContext } from './helpers';
 
 let ctx: TestContext;
 /** What mail accounts' calendars answer (`deps.mailCalendars`). */
@@ -1004,13 +1004,7 @@ describe('Calendars', () => {
       201,
     );
     expect(await ok(overview([]))).toEqual({ state: 'off' });
-    await ok(
-      send('POST', `/workspaces/${ctx.workspaceId}/integrations/keys`, {
-        kind: 'ai',
-        provider: 'anthropic',
-        apiKey: 'sk-ant-api03-calendar-test-key-00000000000',
-      }),
-    );
+    await addInstanceAiKey(ctx.deps, 'sk-ant-api03-calendar-test-key-00000000000');
     const overviewMade = {
       state: 'ready',
       bullets: ['Morgen Kundentermin'],

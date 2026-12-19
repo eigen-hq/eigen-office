@@ -134,7 +134,13 @@ import { keptMailHtml, MAX_MAIL_HTML } from '../src/services/mail-html';
 import { senderLive } from '../src/services/sender';
 import { sendDueScheduled } from '../src/services/sender-scheduled';
 import { sweepAttachments } from '../src/services/attachments';
-import { createTestContext, signedInUser, type TestClock, type TestContext } from './helpers';
+import {
+  addInstanceAiKey,
+  createTestContext,
+  signedInUser,
+  type TestClock,
+  type TestContext,
+} from './helpers';
 import { makePdf } from './pdf';
 
 let ctx: TestContext;
@@ -790,13 +796,7 @@ describe('Sender – the workspace’s messages', () => {
     ]);
     // Set to work it says so at once – „läuft“ – and again once it answered (the workspace's AI
     // only for this; the rest of the test runs without).
-    await ok(
-      send('POST', `/workspaces/${ctx.workspaceId}/integrations/keys`, {
-        kind: 'ai',
-        provider: 'anthropic',
-        apiKey: 'sk-ant-api03-sender-test-key-0000000000',
-      }),
-    );
+    await addInstanceAiKey(ctx.deps, 'sk-ant-api03-sender-test-key-0000000000');
     await ok(
       send('POST', `/cloud/agents/${offers}/messages`, { text: 'Fasse zusammen', chatId: offers }),
     );
@@ -900,9 +900,7 @@ describe('Sender – the workspace’s messages', () => {
     expect(toolsSaid[4]).toContain('4.200 Euro');
     expect(toolsSaid[5]).toMatch(/^ERROR/);
     expect(toolsSaid.join('\n')).not.toMatch(/Matte|Geheime Zahlen/);
-    await ctx.deps.db
-      .delete(integrationKeys)
-      .where(eq(integrationKeys.workspaceId, ctx.workspaceId));
+    await ctx.deps.db.delete(integrationKeys);
     expect((await home()).aiReady).toBe(false);
     // No AI set up: refused before it goes – the words stay in the field.
     const aiBefore = (await page(salesChannel.id)).messages.length;
@@ -2860,13 +2858,7 @@ describe('Sender – the workspace’s messages', () => {
     ).toBe(404);
     // With it: made once per latest mail and kept – opened again, the model is not asked.
     await ok(send('PATCH', `/mail/accounts/${account.id}`, { aiReads: false }));
-    await ok(
-      send('POST', `/workspaces/${ctx.workspaceId}/integrations/keys`, {
-        kind: 'ai',
-        provider: 'anthropic',
-        apiKey: 'sk-ant-api03-sender-test-key-0000000000',
-      }),
-    );
+    await addInstanceAiKey(ctx.deps, 'sk-ant-api03-sender-test-key-0000000000');
     expect(
       (await ok<MailInsights>(send('GET', `/mail/threads/${offer.id}/insights`))).summary,
     ).toEqual({ state: 'ask', auto: false });
@@ -2929,9 +2921,7 @@ describe('Sender – the workspace’s messages', () => {
       .set({ createdAt: new Date(ctx.deps.clock.now().getTime() - 15 * 86_400_000) });
     await sweepMailInsights(ctx.deps);
     expect(await ctx.deps.db.select().from(mailInsights)).toEqual([]);
-    await ctx.deps.db
-      .delete(integrationKeys)
-      .where(eq(integrationKeys.workspaceId, ctx.workspaceId));
+    await ctx.deps.db.delete(integrationKeys);
     await ok(send('PATCH', `/mail/accounts/${account.id}`, { aiReads: true }));
     await ok(send('POST', `/mail/threads/${threads[1]?.id}/spam`, { spam: true }), 204);
     const byHand = (

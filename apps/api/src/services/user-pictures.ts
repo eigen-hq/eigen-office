@@ -171,7 +171,7 @@ export async function professionalPicture(
     throw new ApiError(
       400,
       'bad_request',
-      'Für ein Profibild braucht ein Workspace eine Bildgenerierung, die Fotos als Vorlage nimmt (Integrationen).',
+      'Ein Profibild gibt es hier nicht – dafür fehlt eine Bildgenerierung, die Fotos als Vorlage nimmt.',
     );
   }
   // Sent as we drew it: a square JPEG, without what the camera or phone wrote into it.

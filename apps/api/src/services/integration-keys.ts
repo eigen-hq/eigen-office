@@ -1,22 +1,11 @@
-import { and, desc, eq, isNotNull, isNull, ne, or } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, or } from 'drizzle-orm';
 import {
-  DEFAULT_INTEGRATION_RULE,
-  INTEGRATION_INHERITS,
-  INTEGRATION_KINDS,
   isSpeechKind,
-  PRODUCT_NAME,
   SERVER_PROVIDER,
   type CallModel,
   type IntegrationKind,
-  type IntegrationRule,
 } from '@slider/shared';
-import {
-  instanceSettings,
-  integrationKeys,
-  workspaces,
-  type IntegrationKeyRow,
-} from '../db/schema';
-import type { Executor } from '../db/client';
+import { instanceSettings, integrationKeys, type IntegrationKeyRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { sha256Hex } from '../import/common';
 import {
@@ -29,370 +18,49 @@ import {
   type AiUsageReport,
 } from './ai-providers';
 import { usageMeter } from './ai-usage';
-import { PLATFORM_KEY_PREFIX, platformKey, platformKeyRows } from './platform-keys';
+import { PLATFORM_KEY_PREFIX, platformKey } from './platform-keys';
 
 /*
- * Which key an integration runs on. Per kind, the instance and each workspace keep several keys
- * with one active. The instance's rule (the policy) – for all workspaces, or for one apart – says
- * whether a workspace may use keys of its own and what it takes over of the instance's: its own
- * active key comes first, else the instance's, as far as the rule lets it.
+ * Which key an integration runs on – the same for every workspace, nobody picks one in Office: on
+ * eigen-platform its keys (`platform-keys`), off it (dev) the keys the server's environment names
+ * (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `BFL_API_KEY`, `SPEECH_URL`), taken over as the
+ * instance's. Keys a workspace stored once, and the instance's rules for them, rest unread in
+ * `integration_keys` and `instance_settings`.
  */
 
-/** Where the policy is kept: beside the instance's other settings, read live – no restart. */
-const POLICY_KEY = 'INTEGRATION_POLICY';
-
-/**
- * The models the instance runs its key on in one workspace – for that key only: `model` for
- * everything, `createModel` (AI) to create decks on, `quickModel` (AI) for quick requests; each
- * left out: the key's own.
- */
-export interface AssignedModel {
-  keyId: string;
-  model?: string;
-  createModel?: string;
-  quickModel?: string;
-}
-
-/**
- * Which of a key's models: the one for everything, or (AI) the one decks are created on, or the
- * one of quick requests.
- */
-export const MODEL_FIELDS = ['model', 'createModel', 'quickModel'] as const;
-export type ModelField = (typeof MODEL_FIELDS)[number];
-
-/** One value per model of a key. */
-export const perModel = <T>(value: (field: ModelField) => T): Record<ModelField, T> => ({
-  model: value('model'),
-  createModel: value('createModel'),
-  quickModel: value('quickModel'),
-});
-
-/** The models named for key `keyId` (empty ones left out) – `null` when none is. */
-export function assignedTo(
-  keyId: string,
-  models: Partial<Record<ModelField, string | null | undefined>>,
-): AssignedModel | null {
-  const assigned: AssignedModel = { keyId };
-  for (const field of MODEL_FIELDS) {
-    const name = models[field];
-    if (name) assigned[field] = name;
-  }
-  return MODEL_FIELDS.some((field) => assigned[field]) ? assigned : null;
-}
-
-/**
- * Per kind, the rule for all workspaces and those for single ones apart – each of those with the
- * model of the instance's key there, where the instance set one.
- */
-type IntegrationPolicy = Record<
-  IntegrationKind,
-  {
-    rule: IntegrationRule;
-    exceptions: Record<string, IntegrationRule>;
-    models: Record<string, AssignedModel>;
-  }
->;
-
-function parseModel(stored: unknown): AssignedModel | null {
-  if (!stored || typeof stored !== 'object' || !('model' in stored)) return null;
-  const { model } = stored;
-  if (!model || typeof model !== 'object') return null;
-  const fields = model as Partial<Record<string, unknown>>;
-  if (typeof fields.keyId !== 'string') return null;
-  return assignedTo(
-    fields.keyId,
-    perModel((field) => {
-      const name = fields[field];
-      return typeof name === 'string' ? name : undefined;
-    }),
-  );
-}
-
-/** A stored rule; once only `true`/`false` – whether workspaces may set their own. */
-function parseRule(stored: unknown): IntegrationRule | null {
-  if (typeof stored === 'boolean') return { ownKeys: stored, inherit: 'all' };
-  if (!stored || typeof stored !== 'object') return null;
-  const { ownKeys, inherit } = stored as Partial<Record<string, unknown>>;
-  if (typeof ownKeys !== 'boolean') return null;
-  const known = INTEGRATION_INHERITS.find((value) => value === inherit) ?? 'all';
-  // Neither its own nor the instance's would leave it nothing: the instance's, then.
-  return { ownKeys, inherit: !ownKeys && known === 'none' ? 'all' : known };
-}
-
-export async function readPolicy(deps: { db: Executor }): Promise<IntegrationPolicy> {
-  const [row] = await deps.db
-    .select({ value: instanceSettings.value })
-    .from(instanceSettings)
-    .where(eq(instanceSettings.key, POLICY_KEY));
-  let stored: Partial<Record<string, unknown>> = {};
-  try {
-    stored = row ? (JSON.parse(row.value) as Partial<Record<string, unknown>>) : {};
-  } catch {
-    // Unreadable: as if nothing was said – workspaces may.
-  }
-  return Object.fromEntries(
-    INTEGRATION_KINDS.map((kind) => {
-      const entry = stored[kind];
-      const apart =
-        entry && typeof entry === 'object' && 'workspaces' in entry ? entry.workspaces : null;
-      const entries = Object.entries(apart && typeof apart === 'object' ? apart : {});
-      const exceptions = Object.fromEntries(
-        entries.flatMap(([id, rule]) => {
-          const parsed = parseRule(rule);
-          return parsed ? [[id, parsed]] : [];
-        }),
-      );
-      const models = Object.fromEntries(
-        entries.flatMap(([id, rule]) => {
-          const model = id in exceptions ? parseModel(rule) : null;
-          return model ? [[id, model]] : [];
-        }),
-      );
-      return [kind, { rule: parseRule(entry) ?? DEFAULT_INTEGRATION_RULE, exceptions, models }];
-    }),
-  ) as IntegrationPolicy;
-}
-
-/** The rule that applies to a workspace – its own apart, else the one for all. */
-export const ruleFor = (
-  policy: IntegrationPolicy,
-  kind: IntegrationKind,
-  workspaceId: string,
-): IntegrationRule => policy[kind].exceptions[workspaceId] ?? policy[kind].rule;
-
-/**
- * Sets the rule for all workspaces (`workspaceId` `null`), or one's apart – `null` ends it, its
- * model with it. `model`: for one apart, the model of the instance's key there (`null` none);
- * left out, it stays as it is.
- */
-export async function savePolicy(
-  deps: Pick<AppDeps, 'db' | 'clock'>,
-  kind: IntegrationKind,
-  workspaceId: string | null,
-  rule: IntegrationRule | null,
-  model?: AssignedModel | null,
-): Promise<void> {
-  const policy = await readPolicy(deps);
-  const entry = policy[kind];
-  if (!workspaceId) entry.rule = rule ?? DEFAULT_INTEGRATION_RULE;
-  else if (rule) {
-    entry.exceptions[workspaceId] = rule;
-    if (model) entry.models[workspaceId] = model;
-    else if (model === null) delete entry.models[workspaceId];
-  } else {
-    delete entry.exceptions[workspaceId];
-    delete entry.models[workspaceId];
-  }
-  const value = JSON.stringify(
-    Object.fromEntries(
-      INTEGRATION_KINDS.map((each) => [
-        each,
-        {
-          ...policy[each].rule,
-          workspaces: Object.fromEntries(
-            Object.entries(policy[each].exceptions).map(([id, apart]) => {
-              const assigned = policy[each].models[id];
-              return [id, assigned ? { ...apart, model: assigned } : apart];
-            }),
-          ),
-        },
-      ]),
-    ),
-  );
-  const now = deps.clock.now();
-  await deps.db
-    .insert(instanceSettings)
-    .values({ key: POLICY_KEY, value, updatedAt: now })
-    .onConflictDoUpdate({ target: instanceSettings.key, set: { value, updatedAt: now } });
-}
-
-/**
- * The model the instance set for its key `keyId` in a workspace apart – `null`: none. `field`:
- * the one for everything, the one decks are created on, or the one of quick requests.
- */
-export const assignedModel = (
-  policy: IntegrationPolicy,
-  kind: IntegrationKind,
-  workspaceId: string,
-  keyId: string,
-  field: ModelField = 'model',
-): string | null => {
-  const assigned = policy[kind].models[workspaceId];
-  return assigned && assigned.keyId === keyId && workspaceId in policy[kind].exceptions
-    ? (assigned[field] ?? null)
-    : null;
-};
-
-/** `row` with each model `name` gives in its place – the others as they are. */
-function withModels(
-  row: IntegrationKeyRow,
-  name: (field: ModelField) => string | null | undefined,
-): IntegrationKeyRow {
-  const next = { ...row };
-  for (const field of MODEL_FIELDS) {
-    const named = name(field);
-    if (named) next[field] = named;
-  }
-  return next;
-}
-
-/**
- * The instance's key with the models the instance set for it in a workspace apart – each not
- * set: the key's own. What the workspace runs on without a pick of its own.
- */
-export const assignedRow = (
-  policy: IntegrationPolicy,
-  workspaceId: string,
-  instance: IntegrationKeyRow,
-): IntegrationKeyRow =>
-  withModels(instance, (field) =>
-    assignedModel(policy, instance.kind, workspaceId, instance.id, field),
-  );
-
-/**
- * The instance's key as a workspace runs on it: on the model the instance set for it there, or
- * the key's own – and where the rule lets the workspace pick, on its pick, made for this key.
- * The same for the models decks are created on and quick requests run on, each apart.
- */
-export async function inheritedRow(
-  deps: { db: Executor },
-  policy: IntegrationPolicy,
-  workspaceId: string,
-  instance: IntegrationKeyRow,
-): Promise<IntegrationKeyRow> {
-  const base = assignedRow(policy, workspaceId, instance);
-  if (ruleFor(policy, instance.kind, workspaceId).inherit !== 'key') return base;
-  const [found] = await deps.db
-    .select({ models: workspaces.integrationModels })
-    .from(workspaces)
-    .where(eq(workspaces.id, workspaceId));
-  const pick = found?.models[instance.kind];
-  if (!pick || pick.keyId !== instance.id) return base;
-  return withModels(base, (field) => pick[field]);
-}
-
-/** The keys of one place – a workspace, or the instance (`null`) – newest first. */
-export async function keyRows(
-  deps: AppDeps,
-  workspaceId: string | null,
-  kind?: IntegrationKind,
-): Promise<IntegrationKeyRow[]> {
-  // On a platform: its keys, the instance's only (`platform-keys`).
-  if (deps.config.platform) return workspaceId ? [] : platformKeyRows(deps, kind);
-  if (workspaceId) await moveOldKey(deps, workspaceId);
-  else await importEnvKeys(deps);
-  if (!kind || kind === 'live') await adoptLiveKey(deps, workspaceId);
-  return deps.db
-    .select()
-    .from(integrationKeys)
-    .where(
-      and(
-        workspaceId
-          ? eq(integrationKeys.workspaceId, workspaceId)
-          : isNull(integrationKeys.workspaceId),
-        kind ? eq(integrationKeys.kind, kind) : undefined,
-      ),
-    )
-    .orderBy(desc(integrationKeys.setAt));
-}
-
-type EffectiveKey =
-  | { row: IntegrationKeyRow; from: 'workspace' | 'instance' }
-  | {
-      row: null;
-      /** `locked`: the workspace may not use its own, and the instance has no key active. */
-      why: 'locked' | 'none' | 'inactive';
-    };
-
-/** The key a workspace's requests of a kind run on – its own, or the instance's. */
+/** The instance's active key of a kind – the one every workspace's requests of it run on. */
 export async function effectiveKey(
   deps: AppDeps,
-  workspaceId: string,
   kind: IntegrationKind,
-): Promise<EffectiveKey> {
-  if (deps.config.platform) {
-    // The platform's key for everyone, or none: nobody else's runs.
-    const row = await platformKey(deps, kind);
-    return row ? { row, from: 'instance' } : { row: null, why: 'locked' };
-  }
-  if (kind === 'ai') await moveOldKey(deps, workspaceId);
+): Promise<IntegrationKeyRow | null> {
+  // The platform's key for everyone, or none: nobody else's runs.
+  if (deps.config.platform) return platformKey(deps, kind);
   await importEnvKeys(deps, kind);
   if (kind === 'live') {
     // The environment names no live key: it is adopted from its Mistral voice/speech ones.
     await importEnvKeys(deps, 'voice');
     await importEnvKeys(deps, 'speech');
-    await adoptLiveKey(deps, null);
-    await adoptLiveKey(deps, workspaceId);
+    await adoptLiveKey(deps);
   }
-  const [policy, rows] = await Promise.all([
-    readPolicy(deps),
-    deps.db
-      .select()
-      .from(integrationKeys)
-      .where(
-        and(
-          eq(integrationKeys.kind, kind),
-          or(eq(integrationKeys.workspaceId, workspaceId), isNull(integrationKeys.workspaceId)),
-        ),
+  const [row] = await deps.db
+    .select()
+    .from(integrationKeys)
+    .where(
+      and(
+        isNull(integrationKeys.workspaceId),
+        eq(integrationKeys.kind, kind),
+        eq(integrationKeys.active, true),
       ),
-  ]);
-  const rule = ruleFor(policy, kind, workspaceId);
-  const active = rows.find((row) => row.workspaceId === null && row.active);
-  const instance =
-    active && rule.inherit !== 'none'
-      ? await inheritedRow(deps, policy, workspaceId, active)
-      : undefined;
-  if (!rule.ownKeys)
-    return instance ? { row: instance, from: 'instance' } : { row: null, why: 'locked' };
-  const own = rows.find((row) => row.workspaceId === workspaceId && row.active);
-  if (own) return { row: own, from: 'workspace' };
-  if (instance) return { row: instance, from: 'instance' };
-  return {
-    row: null,
-    why: rows.some((row) => row.workspaceId === workspaceId) ? 'inactive' : 'none',
-  };
+    );
+  return row ?? null;
 }
 
-/** Why a workspace has nothing of a kind to run on, per kind (German). */
+/** Why a workspace has nothing of a kind to run on (German) – a statement, nothing to set up here. */
 const MISSING = {
-  ai: {
-    locked:
-      'Auf dieser Instanz ist keine KI eingerichtet – der Instanz-Admin hinterlegt dafür unter „Integrationen“ einen API-Key.',
-    none: 'In diesem Workspace ist keine KI eingerichtet – ein Admin hinterlegt dafür in den Einstellungen unter „Integrationen“ einen API-Key.',
-    inactive:
-      'In diesem Workspace ist kein API-Key aktiv – ein Admin setzt in den Einstellungen unter „Integrationen“ einen aktiv.',
-  },
-  speech: {
-    locked:
-      'Auf dieser Instanz ist Sprache zu Text nicht eingerichtet – der Instanz-Admin hinterlegt dafür unter „Integrationen“ einen API-Key.',
-    none: 'In diesem Workspace ist Sprache zu Text nicht eingerichtet – ein Admin hinterlegt dafür in den Einstellungen unter „Integrationen“ einen API-Key.',
-    inactive:
-      'In diesem Workspace ist kein Key für Sprache zu Text aktiv – ein Admin setzt in den Einstellungen unter „Integrationen“ einen aktiv.',
-  },
-  images: {
-    locked:
-      'Auf dieser Instanz ist keine Bildgenerierung eingerichtet – der Instanz-Admin hinterlegt dafür unter „Integrationen“ einen API-Key.',
-    none: 'In diesem Workspace ist keine Bildgenerierung eingerichtet – ein Admin hinterlegt dafür in den Einstellungen unter „Integrationen“ einen API-Key.',
-    inactive:
-      'In diesem Workspace ist kein Key für Bildgenerierung aktiv – ein Admin setzt in den Einstellungen unter „Integrationen“ einen aktiv.',
-  },
+  ai: 'In diesem Workspace gibt es keine KI.',
+  speech: 'Sprache zu Text gibt es in diesem Workspace nicht.',
+  images: 'Bildgenerierung gibt es in diesem Workspace nicht.',
 } as const;
-
-/** On a platform: what it does not give yet, per kind (German). */
-const MISSING_ON_PLATFORM = {
-  ai: `In dieser Zelle ist keine KI eingerichtet – die Plattform gibt ${PRODUCT_NAME} noch kein Modell.`,
-  speech:
-    'Sprache zu Text gibt es in dieser Zelle noch nicht – die Plattform liefert sie noch nicht.',
-  images:
-    'Bildgenerierung gibt es in dieser Zelle noch nicht – ihren Key trägt der Admin in der Konsole der Plattform ein.',
-} as const;
-
-/** Why a workspace has nothing of a kind to run on (German). */
-const missing = (
-  deps: Pick<AppDeps, 'config'>,
-  kind: keyof typeof MISSING,
-  why: 'locked' | 'none' | 'inactive',
-) => (deps.config.platform ? MISSING_ON_PLATFORM[kind] : MISSING[kind][why]);
 
 /** `keyId`: the key it runs on. */
 type WorkspaceConnection =
@@ -407,9 +75,9 @@ async function workspaceConnection(
   workspaceId: string,
   kind: 'ai' | 'speech' | 'images',
 ): Promise<WorkspaceConnection> {
-  const found = await effectiveKey(deps, workspaceId, kind);
-  if (!found.row) return { connection: null, error: missing(deps, kind, found.why) };
-  return usableConnection(deps, workspaceId, found.row);
+  const row = await effectiveKey(deps, kind);
+  if (!row) return { connection: null, error: MISSING[kind] };
+  return usableConnection(deps, workspaceId, row);
 }
 
 /** The key as the workspace's connection – or why it may not run: the service refused it. */
@@ -454,13 +122,13 @@ function connectionOf(
 }
 
 /**
- * What the AI does for a workspace, each on its own model of the same key (AI settings):
+ * What the AI does for a workspace, each on its own model of the same key (on the platform: a
+ * name per role, `AI_GATEWAY_*_MODEL`):
  * `review` – reviews, comments, changes asked of it, everything until now; `create` – creating a
  * deck („Präsentation erstellen“).
  *
  * Quick requests („Schnelle Aufträge“: the voice router, plain changes from comments, thread
- * summaries) are no purpose of their own: either connection carries the key's `quickModel` (as
- * the workspace's rules set it, like the other two), and `runToolCall` asks it through
+ * summaries) are no purpose of their own: either connection carries the key's `quickModel`, and `runToolCall` asks it through
  * `quickModelOf` – unset, Haiku on an Anthropic key, else the connection's `model` (no quicker one).
  */
 type AiPurpose = 'review' | 'create';
@@ -475,16 +143,16 @@ export async function aiConnectionFor(
   workspaceId: string,
   purpose: AiPurpose = 'review',
 ): Promise<WorkspaceConnection> {
-  const found = await effectiveKey(deps, workspaceId, 'ai');
-  if (!found.row) return { connection: null, error: missing(deps, 'ai', found.why) };
-  const usable = usableConnection(deps, workspaceId, found.row);
+  const row = await effectiveKey(deps, 'ai');
+  if (!row) return { connection: null, error: MISSING.ai };
+  const usable = usableConnection(deps, workspaceId, row);
   if (purpose === 'review' || !usable.connection) return usable;
   const { meter } = usable.connection;
   return {
     ...usable,
     connection: {
       ...usable.connection,
-      model: found.row.createModel || found.row.model,
+      model: row.createModel || row.model,
       ...(meter && {
         meter: (report: AiUsageReport) => meter({ ...report, feature: 'create' }),
       }),
@@ -502,12 +170,11 @@ export async function callModelConnection(
   workspaceId: string,
   role: CallModel = 'review',
 ): Promise<WorkspaceConnection> {
-  const found = await effectiveKey(deps, workspaceId, 'ai');
-  if (!found.row) return { connection: null, error: missing(deps, 'ai', found.why) };
-  const usable = usableConnection(deps, workspaceId, found.row);
+  const row = await effectiveKey(deps, 'ai');
+  if (!row) return { connection: null, error: MISSING.ai };
+  const usable = usableConnection(deps, workspaceId, row);
   if (role === 'review' || !usable.connection) return usable;
-  const model =
-    role === 'create' ? found.row.createModel || found.row.model : quickModelOf(usable.connection);
+  const model = role === 'create' ? row.createModel || row.model : quickModelOf(usable.connection);
   return { ...usable, connection: { ...usable.connection, model } };
 }
 
@@ -528,9 +195,9 @@ export async function workspaceVoiceConnection(
   deps: AppDeps,
   workspaceId: string,
 ): Promise<WorkspaceConnection> {
-  const found = await effectiveKey(deps, workspaceId, 'voice');
-  if (!found.row) return workspaceSpeechConnection(deps, workspaceId);
-  return usableConnection(deps, workspaceId, found.row);
+  const row = await effectiveKey(deps, 'voice');
+  if (!row) return workspaceSpeechConnection(deps, workspaceId);
+  return usableConnection(deps, workspaceId, row);
 }
 
 /**
@@ -541,9 +208,9 @@ export async function workspaceLiveConnection(
   deps: AppDeps,
   workspaceId: string,
 ): Promise<{ connection: AiConnection; keyId: string } | null> {
-  const found = await effectiveKey(deps, workspaceId, 'live');
-  if (!found.row) return null;
-  const usable = usableConnection(deps, workspaceId, found.row);
+  const row = await effectiveKey(deps, 'live');
+  if (!row) return null;
+  const usable = usableConnection(deps, workspaceId, row);
   return usable.connection ? { connection: usable.connection, keyId: usable.keyId } : null;
 }
 
@@ -551,7 +218,7 @@ export async function workspaceLiveConnection(
 export const workspaceImageConnection = (deps: AppDeps, workspaceId: string) =>
   workspaceConnection(deps, workspaceId, 'images');
 
-/** Remembers that the service refused the key, so the settings show why it stopped. */
+/** Remembers that the service refused the key: its requests answer with why, not quietly another. */
 export async function markKeyRefused(deps: AppDeps, keyId: string, problem: string): Promise<void> {
   // The platform's keys stay: nothing here could set them right again, it keeps them.
   if (keyId.startsWith(PLATFORM_KEY_PREFIX)) return;
@@ -560,72 +227,6 @@ export async function markKeyRefused(deps: AppDeps, keyId: string, problem: stri
     .set({ error: problem })
     .where(eq(integrationKeys.id, keyId));
 }
-
-/**
- * A key stored before workspaces had several (one Anthropic key on the workspace itself) moves
- * over on first use – re-sealed for its new column, so this cannot be done in SQL.
- */
-async function moveOldKey(deps: AppDeps, workspaceId: string): Promise<void> {
-  // Nothing writes the old column any more: a workspace checked once stays without one.
-  if (movedOldKeys.has(workspaceId)) return;
-  const [found] = await deps.db
-    .select({ id: workspaces.id })
-    .from(workspaces)
-    .where(and(eq(workspaces.id, workspaceId), isNotNull(workspaces.aiApiKey)));
-  if (!found) {
-    movedOldKeys.add(workspaceId);
-    return;
-  }
-  await deps.db.transaction(async (tx) => {
-    // Locked and read again: two requests at once move it once.
-    const [old] = await tx
-      .select()
-      .from(workspaces)
-      .where(and(eq(workspaces.id, workspaceId), isNotNull(workspaces.aiApiKey)))
-      .for('update');
-    if (!old?.aiApiKey) return;
-    const [active] = await tx
-      .select({ id: integrationKeys.id })
-      .from(integrationKeys)
-      .where(
-        and(
-          eq(integrationKeys.workspaceId, workspaceId),
-          eq(integrationKeys.kind, 'ai'),
-          eq(integrationKeys.active, true),
-        ),
-      );
-    await tx.insert(integrationKeys).values({
-      id: crypto.randomUUID(),
-      workspaceId,
-      kind: 'ai',
-      provider: 'anthropic',
-      baseUrl: null,
-      apiKey: old.aiApiKey,
-      hint: keyHint(old.aiApiKey),
-      model: DEFAULT_ANTHROPIC_MODEL,
-      active: !active,
-      setById: old.aiKeySetById,
-      setByName: old.aiKeySetByName,
-      setAt: old.aiKeySetAt ?? deps.clock.now(),
-      error: old.aiKeyError,
-    });
-    await tx
-      .update(workspaces)
-      .set({
-        aiApiKey: null,
-        aiKeyHint: null,
-        aiKeySetById: null,
-        aiKeySetByName: null,
-        aiKeySetAt: null,
-        aiKeyError: null,
-      })
-      .where(eq(workspaces.id, workspaceId));
-  });
-  movedOldKeys.add(workspaceId);
-}
-
-/** Workspaces whose old key was moved (or that had none), in this process. */
-const movedOldKeys = new Set<string>();
 
 /** What the environment names of a key: the key, where the service answers, its model. */
 interface EnvKey {
@@ -690,9 +291,9 @@ const ENV_KEY_NAME = 'Umgebung des Servers (.env)';
 
 /**
  * The keys of the server's environment (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `BFL_API_KEY`,
- * `SPEECH_URL`) become keys of the instance – active unless another of their kind is – and from
- * then on are keys like any other: shown, replaced, removed. Each value is taken over once: a key
- * removed stays removed until the environment names another. Another value replaces the key the
+ * `SPEECH_URL`) become keys of the instance – active unless another of their kind is. Each value
+ * is taken over once: a key removed (by hand, in the database) stays removed until the environment
+ * names another. Another value replaces the key the
  * environment named before (active where that one was), and the `live` key taken over from it
  * follows – an old key the service refuses never stays in the way of the new one.
  */
@@ -803,31 +404,28 @@ async function importEnvKeys(deps: AppDeps, kind?: IntegrationKind): Promise<voi
 /** Mistral's realtime model – what a key taken over for `live` runs on, unless it offers a newer one. */
 const DEFAULT_LIVE_MODEL = 'voxtral-mini-transcribe-realtime-3';
 
-/** Per database, the places whose `live` key is settled in this process. */
-const adoptedLiveKeys = new WeakMap<object, Set<string>>();
+/** The databases whose `live` key is settled in this process. */
+const adoptedLiveKeys = new WeakSet<object>();
 
 /**
- * A place (the instance, a workspace) that speaks to the AI on Mistral already gets that key for
- * the live words too, once: its `voice` key (else `speech`'s), on Mistral's realtime model. From
- * then on it is a key like any other – removed, it stays removed.
+ * The instance, speaking to the AI on Mistral already, gets that key for the live words too, once:
+ * its `voice` key (else `speech`'s), on Mistral's realtime model. From then on it is a key like
+ * any other – removed, it stays removed.
  */
-async function adoptLiveKey(deps: AppDeps, workspaceId: string | null): Promise<void> {
-  const place = workspaceId ?? 'instance';
-  const settled = adoptedLiveKeys.get(deps.db) ?? new Set<string>();
-  adoptedLiveKeys.set(deps.db, settled);
-  if (settled.has(place)) return;
-  const ofPlace = workspaceId
-    ? eq(integrationKeys.workspaceId, workspaceId)
-    : isNull(integrationKeys.workspaceId);
+async function adoptLiveKey(deps: AppDeps): Promise<void> {
+  if (adoptedLiveKeys.has(deps.db)) return;
   const rows = await deps.db
     .select()
     .from(integrationKeys)
     .where(
-      and(ofPlace, or(eq(integrationKeys.kind, 'live'), eq(integrationKeys.provider, 'mistral'))),
+      and(
+        isNull(integrationKeys.workspaceId),
+        or(eq(integrationKeys.kind, 'live'), eq(integrationKeys.provider, 'mistral')),
+      ),
     )
     .orderBy(desc(integrationKeys.setAt));
   if (rows.some((row) => row.kind === 'live')) {
-    settled.add(place);
+    adoptedLiveKeys.add(deps.db);
     return;
   }
   const rank = (row: IntegrationKeyRow) => (row.kind === 'voice' ? 0 : 2) + (row.active ? 0 : 1);
@@ -842,14 +440,14 @@ async function adoptLiveKey(deps: AppDeps, workspaceId: string | null): Promise<
     const connection = { provider: 'mistral' as const, apiKey: from.apiKey, baseUrl: from.baseUrl };
     model = recommendedModel('mistral', await listLiveModels(deps, connection), 'live') ?? model;
   } catch {
-    // Out of reach just now: the known one, changeable in the settings.
+    // Out of reach just now: the known one.
   }
   await deps.db.transaction(async (tx) => {
     // Claimed first: two requests at once take it over once – and once only, ever.
     const claimed = await tx
       .insert(instanceSettings)
       .values({
-        key: `INTEGRATION_LIVE_ADOPTED:${place}`,
+        key: 'INTEGRATION_LIVE_ADOPTED:instance',
         value: from.id,
         updatedAt: deps.clock.now(),
       })
@@ -858,7 +456,7 @@ async function adoptLiveKey(deps: AppDeps, workspaceId: string | null): Promise<
     if (claimed.length === 0) return;
     await tx.insert(integrationKeys).values({
       id: crypto.randomUUID(),
-      workspaceId,
+      workspaceId: null,
       kind: 'live',
       provider: 'mistral',
       baseUrl: from.baseUrl,
@@ -872,7 +470,7 @@ async function adoptLiveKey(deps: AppDeps, workspaceId: string | null): Promise<
       error: null,
     });
   });
-  settled.add(place);
+  adoptedLiveKeys.add(deps.db);
 }
 
 /** Environment keys taken over (or found taken over) in this process. */

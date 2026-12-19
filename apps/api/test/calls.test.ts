@@ -737,15 +737,7 @@ describe('Calls – in a conversation, heard on every page', () => {
       admin.cookie,
     );
     expect(off.status, await off.clone().text()).toBe(200);
-    // Its agent thinks on the review model until they pick another of the key's three.
-    expect(await off.json()).toMatchObject({ callNotes: false, callModel: 'review' });
-    const pickModel = (callModel: string) =>
-      send('PATCH', `/workspaces/${ctx.workspaceId}/ai`, { callModel }, admin.cookie);
-    expect((await pickModel('opus')).status).toBe(400);
-    expect(await (await pickModel('create')).json()).toMatchObject({
-      callModel: 'create',
-      callNotes: false,
-    });
+    expect(await off.json()).toMatchObject({ callNotes: false });
 
     // With live writing (Mistral) – the quick voice answers who spoke, as them.
     await ctx.cleanup();
@@ -884,7 +876,7 @@ describe('Calls – in a conversation, heard on every page', () => {
       },
     });
     // The voice key from the environment first: the live words are taken over from it.
-    await effectiveKey(ctx.deps, ctx.workspaceId, 'voice');
+    await effectiveKey(ctx.deps, 'voice');
     const vera = await member('Vera Voss', 'member');
     // Each person picks the voice agents speak with where they call them or bring them in –
     // from a workspace's live key, German first; a sample reads it before; one not offered is

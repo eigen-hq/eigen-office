@@ -14,8 +14,8 @@ import {
 import { markKeyRefused, workspaceImageConnection } from './integration-keys';
 
 /*
- * Pictures generated for the editor from a description, with the workspace's key for it
- * (Integrationen → Bildgenerierung) – kept as an edit picture of the deck, ready for
+ * Pictures generated for the editor from a description, on the key for pictures (the platform's,
+ * in dev `BFL_API_KEY`) – kept as an edit picture of the deck, ready for
  * `replaceImage`, like an uploaded one.
  */
 

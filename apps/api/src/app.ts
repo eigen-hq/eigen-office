@@ -29,7 +29,6 @@ import { cspReportRoutes } from './routes/csp-report';
 import { instanceAdminRoutes } from './routes/instance-admin';
 import { meRoutes } from './routes/me';
 import { userPicturesRoutes } from './routes/user-pictures';
-import { integrationsRoutes } from './routes/integrations';
 import { workspacesRoutes } from './routes/workspaces';
 import { foldersRoutes } from './routes/folders';
 import { cloudRoutes } from './routes/cloud';
@@ -136,7 +135,6 @@ export function createApp(appDeps: AppDeps) {
     .route('/', contactRoutes(deps))
     .route('/', instanceAdminRoutes(deps))
     .route('/', scimRoutes(deps))
-    .route('/', integrationsRoutes(deps))
     .route('/', appConnectionsRoutes(deps, documentLive))
     .route('/', workspacesRoutes(deps, presence))
     .route('/', foldersRoutes(deps))

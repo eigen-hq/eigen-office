@@ -32,7 +32,7 @@ import { APP_TOOLS, runAppTool } from '../src/services/mcp-cloud';
 import { changeAppTaskIn, collectAppTasks } from '../src/services/app-tasks';
 import { AppToolsError } from '../src/services/app-tools';
 import { senderLive } from '../src/services/sender';
-import { createTestContext, signedInUser, type TestContext } from './helpers';
+import { addInstanceAiKey, createTestContext, signedInUser, type TestContext } from './helpers';
 
 let ctx: TestContext;
 /** What the agent sent on a to-do was told, and the tool calls it makes (one per turn). */
@@ -264,13 +264,7 @@ describe('To-dos', () => {
     expect((await send('POST', `/todos/${mine.id}/agent`)).status).toBe(409);
     expect((await ok<Todo>(send('GET', `/todos/${mine.id}`))).assigneeAgent?.id).toBe(own);
     expect(told).toHaveLength(0);
-    await ok(
-      send('POST', `/workspaces/${ctx.workspaceId}/integrations/keys`, {
-        kind: 'ai',
-        provider: 'anthropic',
-        apiKey: 'sk-ant-api03-todos-test-key-00000000000',
-      }),
-    );
+    await addInstanceAiKey(ctx.deps, 'sk-ant-api03-todos-test-key-00000000000');
     await ok(send('POST', `/todos/${mine.id}/send`));
     await expect.poll(() => told.length).toBe(1);
     // Sent on an area's to-do, the agent is told it and, with its tools, sets it done.
