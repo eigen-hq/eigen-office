@@ -27,7 +27,6 @@ import { cn } from '@/lib/utils';
 import { Icon, type IconName } from '@/components/icon';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
-import { useMailListLook, type MailLines } from '../../hooks/useMailListLook';
 import { useSender } from '../../hooks/useSender';
 import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { MailAsideButton } from './MailAside';
@@ -275,31 +274,9 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   );
 }
 
-const LINE_SEGMENTS = [
-  // The other pages' „Ansicht“ (`AgentViewToggle`): two rows as their tiles, one as their list.
-  { value: '2', label: 'Kachelansicht', icon: 'gridView' },
-  { value: '1', label: 'Listenansicht', icon: 'viewList' },
-] as const satisfies readonly { value: `${MailLines}`; label: string; icon: IconName }[];
-
-/** How many of the page's rows a mail takes in the list – as a page's „Ansicht“, icons only. */
-function MailLinesPicker() {
-  const [look, setLook] = useMailListLook();
-  return (
-    <SegmentedControl
-      label="Ansicht"
-      iconOnly
-      segments={LINE_SEGMENTS}
-      value={String(look.lines) as `${MailLines}`}
-      onChange={(lines) => setLook({ lines: Number(lines) as MailLines })}
-      className="shrink-0"
-    />
-  );
-}
-
 /**
  * The row under the mailboxes: the folders, „Neue Mail“, on the right the search (⌘F; Esc in it
- * keeps the open mail), how many rows a mail takes – and wide, at its
- * end, the switch for the AI beside the open mail (where the mail is the page, it is in the mail's
+ * keeps the open mail) – and wide, at its end, the switch for the AI beside the open mail (where the mail is the page, it is in the mail's
  * head).
  */
 export function MailToolbar({ view }: { view: MailViewState }) {
@@ -314,7 +291,6 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         // On a phone on a line of its own, under the folders – as a chat's search.
         className="ml-auto max-sm:order-last max-sm:ml-0"
       />
-      <MailLinesPicker />
       {view.wide && <MailAsideButton disabled={!isMailThreadOpen(view.threadId)} />}
     </div>
   );
@@ -485,11 +461,8 @@ const EXPANDED_KEY = 'slider.mail.expanded';
 const LIST_WIDTH_KEY = 'slider.mail.listWidth';
 /** Before it is measured: the list's width till the handle stands in the window's middle. */
 const LIST_WIDTH = 396;
-/**
- * From the list's right edge to the handle's grip: the list's -8px and the handle's -8px (its
- * ring room) under the handle's 36px, the grip in their middle.
- */
-const GRIP_FROM_LIST = 2;
+/** From the list's right edge to the handle's grip: the middle of the handle's 32px. */
+const GRIP_FROM_LIST = 16;
 /**
  * Pulled in as far as it goes: the picture and the time alone, the date over every column (the
  * row's 6px, picture 24, a gap of 12, time 96, 8, menu 28, 4 – and the 8px of ring room each side).
@@ -536,7 +509,7 @@ function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolea
 export function MailBody({ view }: { view: MailViewState }) {
   const listRef = useRef<HTMLDivElement>(null);
   // The list's column (its width, what the handle sizes) and the place over its scroller where
-  // the one-line view's column names stand still (`MailInbox`).
+  // the column names stand still (`MailInbox`).
   const columnRef = useRef<HTMLDivElement>(null);
   const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
   const [expanded, setExpandedState] = useState(() => readString(EXPANDED_KEY) === '1');
@@ -571,37 +544,27 @@ export function MailBody({ view }: { view: MailViewState }) {
                   }
                 : undefined
             }
-            // Down to the page's foot, over its 24px (`-mb-6`), its last row scrolled up into
-            // view by its own. Up: the rows end 20px under the toolbar (`-mt-5` and the slot's
-            // `pt-5`), under the column names where they stand – never under the toolbar, in
-            // either view (the user, 2026-12-17).
-            className={cn(
-              '-mx-2 -mt-5 -mb-6 flex min-h-0 flex-col',
-              open ? 'shrink-0' : 'min-w-0 flex-1',
-            )}
+            className={cn('flex min-h-0 flex-col', open ? 'shrink-0' : 'min-w-0 flex-1')}
           >
             {/* The column names (one line): they stay, the rows roll away under them. */}
-            <div ref={setHeadSlot} className="shrink-0 px-2 pt-5" />
+            <div ref={setHeadSlot} className="shrink-0" />
             <div
               ref={listRef}
               data-mail-scroll
               // As high as the page leaves in both apps: an empty state stands in the middle of
-              // it. Room for a focused row's ring at the sides: as much padding, so nothing is cut
-              // and nothing scrolls sideways; the rows themselves stand at the page's edge.
-              className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pb-6"
+              // it. A focused row's ring inside the row (`ring-inset`).
+              className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
             >
               {fetching.can && <PullSign pull={pull} busy={fetching.busy} />}
               <MailInbox view={view} headSlot={headSlot} />
             </div>
           </div>
           {open && (
-            // Between list and mail exactly a row's height (36px), the grip in its middle: from
-            // the rows' edge (over the list's 8px of ring room), no more for being a handle.
+            // Between list and mail as beside every card (`even`), the grip in its middle.
             <BarHandle
               axis="x"
               before
               even
-              className="-ml-2 w-9!"
               label="Breite der Mail-Liste"
               target={columnRef}
               min={LIST_MIN}

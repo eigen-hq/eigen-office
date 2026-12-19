@@ -17,15 +17,13 @@ import {
   useUnreadMailThread,
 } from '@/lib/api';
 import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
-import { formatRelativeTime } from '@/lib/format';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { Icon } from '@/components/icon';
-import { rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { useDebounced } from '@/hooks/use-debounced';
-import { useMailListLook, type MailLines } from '../../hooks/useMailListLook';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { usePinAction } from '../../hooks/usePinAction';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
@@ -44,29 +42,10 @@ import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
-import {
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemMedia,
-  ItemDescription,
-  ItemActions,
-} from '@/components/ui/item';
 
 /**
- * „Ansicht“ (`MailLinesPicker`): a mail's height in the page's rows – 32px each, 4px between
- * (as a note's two, `FileBrowser`). The first holds the picture (24px, as every row's mark) with
- * the name beside it in its middle, as time and menu; the rows under it subject and words, as many
- * lines as fit. `!` because `cn` merges nothing (design-system §1.4).
- */
-const LINE_HEIGHTS: Record<MailLines, string> = {
-  1: 'h-8! py-0!',
-  2: 'h-[4.25rem]! py-0! items-start!',
-};
-/**
- * „Listenansicht“: only „Datum“ sorts it – newest first, clicked the oldest first (the user,
- * 2026-12-17: by sender or subject is what the search is for). Pinned ones stay on top. The tiles
- * keep the newest first (they show no column to sort by).
+ * Only „Datum“ sorts it – newest first, clicked the oldest first (by sender or subject is what the
+ * search is for). Pinned ones stay on top.
  */
 const MAIL_TURNS = ['as-is', 'reversed'] as const;
 type MailTurn = (typeof MAIL_TURNS)[number];
@@ -74,39 +53,6 @@ const byDateOf = (list: readonly MailThreadSummary[], oldestFirst: boolean) =>
   [...list].sort((a, b) =>
     oldestFirst ? a.updatedAt.localeCompare(b.updatedAt) : b.updatedAt.localeCompare(a.updatedAt),
   );
-
-/**
- * One line (the user, 2026-12-17): columns as a table's, under their names (`ListHeader`) – the
- * sender and the subject each a width of their own, so a long one never pushes the rest; past it
- * „…“. The words take what is left. Narrowed (pulled beside an open mail), the date goes over
- * them from the right, one after the other – the words, then the subject, then the sender, till the
- * picture and the time are all (the user, 2026-12-17: „keine Sondertreatments … man schiebt das
- * einfach so“). Each column holds the 12px before it (`pl-3`; the row's own gaps off, `gap-0!`)
- * and stands in a box that cuts it (`rest`): gone, it takes its gap along – all of them gone, the
- * picture and the time one gap apart (the user, 2026-12-17: „der Umfang davon soll die
- * Minimum-Breite sein“).
- */
-const ONE_LINE = {
-  row: 'gap-0!',
-  sender: 'min-w-0 flex-[0_1_204px] overflow-hidden pl-3',
-  /** What follows a column: takes what is left, nothing before the column before it is whole. */
-  rest: 'flex min-w-0 flex-1 overflow-hidden',
-  subject: 'min-w-0 flex-[0_1_268px] truncate pl-3',
-  words: 'min-w-0 flex-1 truncate pl-3',
-  // „17. Dez 26 14:32“ (`dateTimeOf`): date and time, not „vor 3 Std.“ – at the column's start
-  // under its name, as every column's; as wide as it (about 93px) (the user, 2026-12-17).
-  time: 'w-24 shrink-0 tabular-nums',
-  /** Before the time: the gap the row no longer has. */
-  end: 'pl-3',
-} as const;
-/** „Absender“ over the picture too – it is the sender's: the picture's 24px, at least, then its. */
-const SENDER_HEAD = 'min-w-6 flex-[0_1_228px]';
-
-/** The words under the subject: one line in two rows; in one, beside it in their column. */
-const WORD_LINES: Record<MailLines, string> = {
-  1: '',
-  2: 'line-clamp-1',
-};
 
 /**
  * A mail in the list (its GridList's item): its menu also at the pointer – right click, long
@@ -249,9 +195,8 @@ function ListEnd({
  * in full ink, the count), the subject in ink too, read ones quiet (name muted, subject and words
  * subtle). A click opens it; its menu („…“, right click, long press) pins it, marks it spam (or
  * not) and deletes it. Beside an open mail it is the same list, only narrower (each line cut
- * short where it ends) – the open one picked. Without a mailbox: the way to add one. How many of
- * the page's rows a mail takes is the person's (`useMailListLook`, two unless chosen): two –
- * subject and words under the sender; one – a table, sender, subject and words in columns.
+ * short where it ends) – the open one picked. Without a mailbox: the way to add one. Each mail
+ * one of the page's rows (`pageRowClass`): its picture, sender, subject and words, the time.
  */
 export function MailInbox({
   view,
@@ -265,7 +210,6 @@ export function MailInbox({
   const noMailbox = useNoMailboxMessage(
     'Trag dein Postfach ein – Gmail, iCloud oder jeden anderen Mail-Server. Mails von Kollegen landen dann im Chat mit ihnen, alle anderen hier.',
   );
-  const [look] = useMailListLook();
   const queryClient = useQueryClient();
   const { account, folder } = view;
   // One mailbox's, or every one's („Alle“) – what the list, its search and its end ask for.
@@ -276,7 +220,7 @@ export function MailInbox({
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
   // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
   const [turn, setTurn] = useStoredChoice<MailTurn>('slider.mail.sort-turn', MAIL_TURNS, 'as-is');
-  const oldestFirst = look.lines === 1 && turn === 'reversed';
+  const oldestFirst = turn === 'reversed';
   const threads = useMailFolder(ui.workspace.id, scope, folder, limit, oldestFirst);
   // Searched (the toolbar's field): what the words find in this mailbox (in „Alle“ in every one),
   // whatever its folder – in what the mails say too.
@@ -470,36 +414,23 @@ export function MailInbox({
     // j/k step through the mails (`useMailKeys`): no jumping to a sender by its first letter.
     disallowTypeAhead: true,
   };
-  // One line: the columns' names – over the scroller where it has a place for them, so they
-  // stay as the rows scroll.
-  const columnNames = look.lines === 1 && shown.length > 0 && (
-    // Over the rows' columns, as wide as they are: the sender's with its picture, then theirs.
-    <ListHeader className="flex gap-3">
-      <span className="flex min-w-0 flex-1">
-        <ColumnLabel label="Absender" className={SENDER_HEAD} />
-        <span className={ONE_LINE.rest}>
-          <ColumnLabel label="Betreff" className={ONE_LINE.subject} />
-          <span className={ONE_LINE.rest}>
-            <ColumnLabel label="Inhalt" className={ONE_LINE.words} />
-          </span>
-        </span>
-      </span>
-      <span className="flex shrink-0 gap-2">
-        <ColumnLabel label="Datum" sort={byDate} className={ONE_LINE.time} />
-        <span aria-hidden className="w-7" />
-      </span>
+  // The columns' names – over the scroller where it has a place for them, so they stay as the
+  // rows scroll. As every page's list head (`DraftList`): the name after the rows' mark, the date.
+  const columnNames = (
+    <ListHeader className="flex gap-2">
+      <ColumnLabel label="Absender" afterMark className="flex-1" />
+      <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
+      <span aria-hidden className="w-7 shrink-0" />
     </ListHeader>
   );
   return (
     <>
-      {columnNames && (headSlot ? createPortal(columnNames, headSlot) : columnNames)}
+      {headSlot ? createPortal(columnNames, headSlot) : columnNames}
       {/* `data-mail-list`: its rows flip on a switch of mailbox (`styles/index.css`). */}
       <GridList
         {...listProps}
-        // As a page's rows (`pageRowClass`, `pageRowsClass`): the picked look at the page's edge,
-        // its 12px inset inside; 4px apart, so each row of a mail stands level with one of the
-        // side bar's.
-        className="flex w-full flex-col gap-1"
+        // As a page's rows (`pageRowClass`, `pageRowsClass`).
+        className={cn('w-full', pageRowsClass)}
         aria-label={query ? 'Treffer' : folderName}
         data-mail-list
       >
@@ -511,10 +442,8 @@ export function MailInbox({
           const picked = selection?.selected.has(thread.id) ?? false;
           // Who it is with, as the conversation knows them: a colleague's id, signed or not.
           const on = thread.people.find((each) => each.address === thread.person.address);
-          // Unread: all its words in `fg` (the user, 2026-12-17) – read, a step back each. The
-          // subject bold and the name medium either way.
-          const subjectClass = cn('font-semibold', unread && 'text-fg');
-          const snippetClass = unread ? 'text-fg' : '';
+          // Unread: all its words in `fg` – read, a step back each. The subject bold and the name
+          // medium either way.
           const marks =
             thread.pinnedAt || spamMarkOf(thread) ? (
               <>
@@ -564,159 +493,82 @@ export function MailInbox({
               onFetch={() => prefetchMailThread(queryClient, ui.workspace.id, thread.id)}
               // The open one: shadcn's muted ground; picked alone, lit as a file.
               className={cn(
-                'relative flex data-focus-visible:ring-inset',
+                pageRowClass,
+                'flex gap-3 data-focus-visible:ring-inset',
                 isOpen && 'bg-muted',
                 picked &&
                   ((selection?.selected.size ?? 0) === 1 ? highlightedRowClass : selectedRowClass),
               )}
             >
-              <Item
-                size="sm"
-                className={cn(
-                  'flex-nowrap',
-                  cn(
-                    // The picture as near the edge as a mark in the side bar, the menu as near the
-                    // other (the user, 2026-12-17).
-                    'pr-1! pl-1!',
-                    // Several lines: avatar, time and menu stand in the first, by the name.
-                    LINE_HEIGHTS[look.lines],
-                    look.lines === 1 && ONE_LINE.row,
-                  ),
+              {/* Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
+                  the picture faded – only the unread ones stand out. */}
+              <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
+                {group ? (
+                  <Icon name="groups" size={20} className="text-fg-muted" />
+                ) : (
+                  <MailAvatar
+                    person={{ ...thread.person, userId: on?.userId }}
+                    vouched={!!on?.vouched}
+                    size={24}
+                  />
                 )}
+              </span>
+              {/* One line, as a draft's (`DraftList`): sender, subject, its words – what does not
+                  fit cut short, the words first. */}
+              <span
+                className="flex min-w-0 flex-1 items-baseline gap-2"
+                title={`${thread.subject}\n${thread.snippet}`}
               >
-                <ItemMedia>
-                  {/* 24px as every row's mark (an area's, an agent's, a person's – `SIDEBAR_MARK`), its
-                     corners a quarter of it (`markRadius`) – in the middle of the first row, however
-                     many a mail takes; a group's sign in the same 24px, so names stand in one line.
-                     Read: the picture faded (the user, 2026-12-17) – only the unread ones stand out. */}
-                  <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
-                    {group ? (
-                      <Icon name="groups" size={20} className="text-fg-muted" />
-                    ) : (
-                      <MailAvatar
-                        person={{ ...thread.person, userId: on?.userId }}
-                        vouched={!!on?.vouched}
-                        size={24}
-                      />
-                    )}
-                  </span>
-                </ItemMedia>
-                <ItemContent className="min-w-0 gap-0">
-                  <ItemTitle
-                    className={cn('max-w-full min-w-0', !unread && 'text-muted-foreground')}
-                  >
-                    <span className="truncate">
-                      {/* In one line sender, subject and words each in their column (`ONE_LINE`). */}
-                      <span className={cn(look.lines === 1 && 'flex min-w-0')}>
-                        <span
-                          className={cn(
-                            look.lines === 1 && cn('flex items-center gap-2', ONE_LINE.sender),
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              look.lines === 1
-                                ? 'min-w-0 truncate'
-                                : 'inline-block h-[27px] max-w-full truncate align-top leading-8',
-                            )}
-                          >
-                            {name}
-                          </span>
-                          {/* In one line its marks in its own column, after the name. */}
-                          {look.lines === 1 && marks}
-                        </span>
-                        {look.lines === 1 && (
-                          <span className={ONE_LINE.rest}>
-                            <span
-                              className={cn(
-                                'text-body',
-                                ONE_LINE.subject,
-                                subjectClass,
-                                !unread && 'text-fg-subtle',
-                              )}
-                            >
-                              {group ? '' : thread.subject}
-                            </span>
-                            <span className={ONE_LINE.rest}>
-                              <span
-                                className={cn(
-                                  'text-body font-normal',
-                                  ONE_LINE.words,
-                                  unread ? snippetClass : 'text-fg-subtle',
-                                )}
-                              >
-                                {thread.snippet}
-                              </span>
-                            </span>
-                          </span>
-                        )}
-                      </span>
-                    </span>
-                    {look.lines === 1 ? undefined : marks}
-                  </ItemTitle>
-                  {look.lines !== 1 && (
-                    <ItemDescription
-                      className="line-clamp-none truncate"
-                      title={`${thread.subject}\n${thread.snippet}`}
-                    >
-                      <>
-                        {/* Rows 32px, 4px apart: the name in the first's middle (16px), the words'
-                        first line in the second's (52px), the subject between them (35px) and a
-                        little bigger – 13px over the words' 12px. The name's box ends at 27px (its
-                        line 32px high, so its middle stays): the subject's 16px line comes right
-                        under it, nothing pulled up and cut. A group's subject is its name. */}
-                        {!group && (
-                          <span className={cn('block truncate text-body leading-4', subjectClass)}>
-                            {thread.subject}
-                          </span>
-                        )}
-                        <span
-                          className={cn(
-                            // `line-clamp-*` is its display: no `block` beside it.
-                            'leading-4 whitespace-normal',
-                            group ? 'mt-[17px]' : 'mt-[1px]',
-                            WORD_LINES[look.lines],
-                            snippetClass,
-                          )}
-                        >
-                          {thread.snippet}
-                        </span>
-                      </>
-                    </ItemDescription>
+                <span
+                  className={cn(
+                    'min-w-0 truncate text-sm font-medium',
+                    unread ? 'text-fg' : 'text-muted-foreground',
                   )}
-                </ItemContent>
-                <ItemActions>
+                >
+                  {name}
+                </span>
+                {marks && (
+                  <span className="flex shrink-0 items-center gap-1 self-center">{marks}</span>
+                )}
+                {!group && (
                   <span
-                    {...itemControlProps}
                     className={cn(
-                      'relative flex h-8 items-center gap-2',
-                      look.lines === 1 && ONE_LINE.end,
+                      'min-w-0 truncate text-sm font-semibold',
+                      unread ? 'text-fg' : 'text-fg-subtle',
                     )}
                   >
-                    <span
-                      className={cn(
-                        'text-xs whitespace-nowrap',
-                        look.lines === 1 && ONE_LINE.time,
-                        unread ? 'font-medium text-fg' : 'text-fg-subtle',
-                      )}
-                    >
-                      {look.lines === 1
-                        ? dateTimeOf(thread.updatedAt)
-                        : formatRelativeTime(thread.updatedAt)}
-                    </span>
-                    {/* No count to see (the user, 2026-12-17): its words in `fg` say it's unread;
-                      said only to screen readers. */}
-                    <span className="sr-only">
-                      <Unread count={thread.unread} />
-                    </span>
-                    <ActionMenu
-                      label={`Aktionen für „${name}“`}
-                      actions={actions}
-                      triggerSize="icon-sm"
-                    />
+                    {thread.subject}
                   </span>
-                </ItemActions>
-              </Item>
+                )}
+                <span
+                  className={cn(
+                    'min-w-0 flex-1 truncate text-sm',
+                    unread ? 'text-fg' : 'text-fg-subtle',
+                  )}
+                >
+                  {thread.snippet}
+                </span>
+              </span>
+              <span {...itemControlProps} className="relative flex shrink-0 items-center gap-2">
+                <span
+                  className={cn(
+                    'text-xs whitespace-nowrap tabular-nums',
+                    unread ? 'font-medium text-fg' : 'text-fg-subtle',
+                  )}
+                >
+                  {dateTimeOf(thread.updatedAt)}
+                </span>
+                {/* No count to see: its words in `fg` say it's unread; said only to screen
+                    readers. */}
+                <span className="sr-only">
+                  <Unread count={thread.unread} />
+                </span>
+                <ActionMenu
+                  label={`Aktionen für „${name}“`}
+                  actions={actions}
+                  triggerSize="icon-sm"
+                />
+              </span>
             </MailItem>
           );
         })}
