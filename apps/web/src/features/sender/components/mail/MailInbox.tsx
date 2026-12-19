@@ -30,7 +30,7 @@ import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
 import { mailGroupName, mailName, spamActions, spamMarkOf } from '../../lib/mail';
 import { pinnedFirst } from '../../lib/pins';
-import { dateTimeOf } from '../../lib/time';
+import { dateAndTimeOf } from '../../lib/time';
 import { PinnedMark } from '../PinnedMark';
 import { Unread } from '../Unread';
 import { MailAvatar } from './MailAvatar';
@@ -564,13 +564,15 @@ export function MailInbox({
                 {thread.snippet}
               </span>
               <span {...itemControlProps} className="relative flex shrink-0 items-center gap-2">
+                {/* The day over its time, two lines of 16px in the row's 32 (the user, 2026-12-19). */}
                 <span
                   className={cn(
-                    'text-xs whitespace-nowrap tabular-nums',
+                    'flex flex-col items-end text-xs whitespace-nowrap tabular-nums',
                     unread ? 'font-medium text-foreground' : 'text-muted-foreground',
                   )}
                 >
-                  {dateTimeOf(thread.updatedAt)}
+                  <span>{dateAndTimeOf(thread.updatedAt).day}</span>
+                  <span>{dateAndTimeOf(thread.updatedAt).time}</span>
                 </span>
                 {/* No count to see: its words in `fg` say it's unread; said only to screen
                     readers. */}
