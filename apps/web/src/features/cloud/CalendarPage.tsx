@@ -50,7 +50,12 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty } from '@/components/ui/empty';
-import { ChevronLeftIcon, ChevronRightIcon, PanelRightIcon, SettingsIcon } from 'lucide-react';
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconLayoutSidebarRight,
+  IconSettings,
+} from '@tabler/icons-react';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -232,7 +237,7 @@ export function Component() {
       // As „Postfächer“ beside Post: the accounts whose calendars stand here.
       actions={
         <LinkButton href={routes.cloudCalendarAccounts(workspaceId)} variant="ghost">
-          <SettingsIcon data-icon="inline-start" />
+          <IconSettings data-icon="inline-start" />
           Konten
         </LinkButton>
       }
@@ -287,7 +292,7 @@ export function Component() {
                       variant="ghost"
                       title="Zurück (←)"
                     >
-                      <ChevronLeftIcon />
+                      <IconChevronLeft />
                     </Button>
                     <Button
                       aria-label="Weiter (→)"
@@ -296,7 +301,7 @@ export function Component() {
                       variant="ghost"
                       title="Weiter (→)"
                     >
-                      <ChevronRightIcon />
+                      <IconChevronRight />
                     </Button>
                   </div>
                 </div>
@@ -466,7 +471,7 @@ function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void
       onPress={onToggle}
       variant="ghost"
     >
-      <PanelRightIcon data-icon="inline-start" />
+      <IconLayoutSidebarRight data-icon="inline-start" />
       KI
     </Button>
   );

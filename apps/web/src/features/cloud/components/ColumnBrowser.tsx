@@ -17,7 +17,7 @@ import {
   type CloudItems,
 } from './FileBrowser';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ChevronRightIcon } from 'lucide-react';
+import { IconChevronRight } from '@tabler/icons-react';
 
 /** One column: what lies in a place; `null` while it loads, a message when it could not. */
 export interface BrowserColumn {
@@ -55,7 +55,7 @@ function ColumnRow({
       </span>
       <Marks node={node} />
       {node.kind === 'folder' && (
-        <ChevronRightIcon
+        <IconChevronRight
           className={cn(
             'size-4 shrink-0',
             'shrink-0',

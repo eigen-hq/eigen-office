@@ -21,21 +21,21 @@ import { Spinner } from '@/components/ui/spinner';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { InlineButton } from '@/components/ui/link';
 import {
-  BellIcon,
-  LogOutIcon,
-  MonitorIcon,
-  MoonIcon,
-  SettingsIcon,
-  SunIcon,
-  TrashIcon,
-  UserIcon,
-  XIcon,
-} from 'lucide-react';
+  IconBell,
+  IconDeviceDesktop,
+  IconLogout,
+  IconMoon,
+  IconSettings,
+  IconSun,
+  IconTrash,
+  IconUser,
+  IconX,
+} from '@tabler/icons-react';
 
 const THEMES: readonly Segment<ThemePreference>[] = [
-  { value: 'light', label: 'Hell', icon: SunIcon },
-  { value: 'system', label: 'System', icon: MonitorIcon },
-  { value: 'dark', label: 'Dunkel', icon: MoonIcon },
+  { value: 'light', label: 'Hell', icon: IconSun },
+  { value: 'system', label: 'System', icon: IconDeviceDesktop },
+  { value: 'dark', label: 'Dunkel', icon: IconMoon },
 ];
 
 /**
@@ -118,7 +118,7 @@ export function AccountMenu({
           {notifyHint && (
             // Allowed at a click only – the browser asks; once answered the card goes.
             <AccountHint
-              mark={<BellIcon />}
+              mark={<IconBell />}
               title="Nichts verpassen"
               detail="Benachrichtigungen einschalten"
               about={NOTIFY_ABOUT}
@@ -140,17 +140,17 @@ export function AccountMenu({
             }}
           >
             <DropdownMenuItem id="account" textValue="Konto & Anmeldung">
-              <UserIcon />
+              <IconUser />
               Konto & Anmeldung
             </DropdownMenuItem>
             {trash && (
               <DropdownMenuItem id="trash" textValue="Papierkorb">
-                <TrashIcon />
+                <IconTrash />
                 Papierkorb
               </DropdownMenuItem>
             )}
             <DropdownMenuItem id="preferences" textValue="Einstellungen">
-              <SettingsIcon />
+              <IconSettings />
               Einstellungen
             </DropdownMenuItem>
           </Menu>
@@ -184,7 +184,7 @@ export function AccountMenu({
                       }}
                     >
                       <DropdownMenuItem id="out" textValue="Abmelden">
-                        <LogOutIcon />
+                        <IconLogout />
                         Abmelden
                       </DropdownMenuItem>
                     </Menu>
@@ -196,7 +196,7 @@ export function AccountMenu({
                     onAction={() => startCloud.mutate(undefined, { onSuccess: close })}
                   >
                     <DropdownMenuItem id="in" textValue="Anmelden">
-                      <UserIcon />
+                      <IconUser />
                       {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
                       <span className="flex min-w-0 flex-col">
                         <span>Anmelden</span>
@@ -221,7 +221,7 @@ export function AccountMenu({
                   onAction={() => signOutAll(close)}
                 >
                   <DropdownMenuItem id="out" textValue="Abmelden">
-                    {signingOut ? <Spinner /> : <LogOutIcon />}
+                    {signingOut ? <Spinner /> : <IconLogout />}
                     Abmelden
                   </DropdownMenuItem>
                 </Menu>
@@ -293,7 +293,7 @@ function AccountHint({
           variant="ghost"
           title="Hinweis ausblenden"
         >
-          <XIcon />
+          <IconX />
         </Button>
       </AlertAction>
     </Alert>

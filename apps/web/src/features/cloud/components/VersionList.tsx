@@ -18,13 +18,13 @@ import { UserAvatar } from '@/components/user-avatar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
-  DownloadIcon,
-  PencilIcon,
-  RotateCcwClockIcon,
-  StarIcon,
-  TrashIcon,
-  XIcon,
-} from 'lucide-react';
+  IconDownload,
+  IconHistory,
+  IconPencil,
+  IconStar,
+  IconTrash,
+  IconX,
+} from '@tabler/icons-react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /**
@@ -70,21 +70,21 @@ export function VersionList({
           const actions: MenuAction[] = [
             {
               label: 'Herunterladen',
-              icon: <DownloadIcon />,
+              icon: <IconDownload />,
               onSelect: () => download(version),
             },
             ...(editable
               ? [
                   {
                     label: version.label ? 'Namen ändern' : 'Fassung benennen',
-                    icon: <PencilIcon />,
+                    icon: <IconPencil />,
                     onSelect: () => setNaming(version),
                   } satisfies MenuAction,
                   ...(version.label
                     ? [
                         {
                           label: 'Namen löschen',
-                          icon: <XIcon />,
+                          icon: <IconX />,
                           onSelect: () =>
                             label.mutate({ id: version.id, label: null }, { onError: failed }),
                         } satisfies MenuAction,
@@ -95,7 +95,7 @@ export function VersionList({
                     : [
                         {
                           label: 'Wiederherstellen',
-                          icon: <RotateCcwClockIcon />,
+                          icon: <IconHistory />,
                           onSelect: () =>
                             restore.mutate(version.id, {
                               onSuccess: () => {
@@ -107,7 +107,7 @@ export function VersionList({
                         } satisfies MenuAction,
                         {
                           label: 'Löschen',
-                          icon: <TrashIcon />,
+                          icon: <IconTrash />,
                           tone: 'danger',
                           onSelect: () => setRemoving(version),
                         } satisfies MenuAction,
@@ -127,7 +127,7 @@ export function VersionList({
                 {version.label ? (
                   <Avatar className={SQUARE_AVATAR}>
                     <AvatarFallback>
-                      <StarIcon />
+                      <IconStar />
                     </AvatarFallback>
                   </Avatar>
                 ) : (
@@ -180,7 +180,7 @@ export function VersionList({
           title={`Fassung ${removing.number} löschen?`}
           description="Das lässt sich nicht rückgängig machen."
           confirmLabel="Löschen"
-          confirmIcon={TrashIcon}
+          confirmIcon={IconTrash}
           pending={remove.isPending}
           error={remove.error?.message}
           onConfirm={() =>
@@ -200,7 +200,7 @@ export function VersionList({
           placeholder="z. B. An den Vorstand"
           initialName={naming.label ?? ''}
           submitLabel="Benennen"
-          icon={StarIcon}
+          icon={IconStar}
           pending={label.isPending}
           error={label.error?.message}
           onClose={() => setNaming(null)}

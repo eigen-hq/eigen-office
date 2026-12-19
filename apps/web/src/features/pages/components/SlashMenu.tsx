@@ -15,22 +15,22 @@ import { Popover } from '@/components/ui/popover';
 import { keepPos, placeBlock } from '../lib/blocks';
 import { usePageHost, type PageHost } from './PageHost';
 import {
-  CalendarIcon,
-  CircleCheckIcon,
-  CodeIcon,
-  FileTextIcon,
-  FolderOpenIcon,
-  InfoIcon,
-  LetterHIcon,
-  ListChecksIcon,
-  ListIcon,
-  ListOrderedIcon,
-  type LucideIcon,
-  MinusIcon,
-  QuoteIcon,
-  TypeIcon,
-  UsersIcon,
-} from 'lucide-react';
+  IconCalendar,
+  IconCircleCheck,
+  IconCode,
+  IconFileText,
+  IconFolderOpen,
+  IconInfoCircle,
+  IconLetterH,
+  IconList,
+  IconListCheck,
+  IconListNumbers,
+  IconMinus,
+  IconQuote,
+  IconTypography,
+  IconUsers,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
 /*
  * „/“ at the start of a line or after a space, on a page one may change: the blocks a page has, filtered by
@@ -52,7 +52,7 @@ interface Ctx {
 
 interface SlashOption {
   label: string;
-  glyph: LucideIcon;
+  glyph: TablerIcon;
   words: string;
   run: (ctx: Ctx) => void;
 }
@@ -71,58 +71,58 @@ function placeLater(editor: Editor, at: () => number, node: PMNode) {
   editor.view.dispatch(placeBlock(editor.state.tr, at(), node, true));
 }
 
-const LIVE: { kind: LiveKind; label: string; icon: LucideIcon; words: string }[] = [
+const LIVE: { kind: LiveKind; label: string; icon: TablerIcon; words: string }[] = [
   {
     kind: 'unterseiten',
     label: 'Seitenübersicht',
-    icon: FileTextIcon,
+    icon: IconFileText,
     words: 'seiten unterseiten pages liste inhalt',
   },
-  { kind: 'dateien', label: 'Dateien', icon: FolderOpenIcon, words: 'files ordner' },
-  { kind: 'aufgaben', label: 'Aufgaben', icon: CircleCheckIcon, words: 'todos tasks' },
-  { kind: 'personen', label: 'Personen', icon: UsersIcon, words: 'people team mitglieder' },
-  { kind: 'termine', label: 'Termine', icon: CalendarIcon, words: 'kalender calendar events' },
+  { kind: 'dateien', label: 'Dateien', icon: IconFolderOpen, words: 'files ordner' },
+  { kind: 'aufgaben', label: 'Aufgaben', icon: IconCircleCheck, words: 'todos tasks' },
+  { kind: 'personen', label: 'Personen', icon: IconUsers, words: 'people team mitglieder' },
+  { kind: 'termine', label: 'Termine', icon: IconCalendar, words: 'kalender calendar events' },
 ];
 
 function options(withPages: boolean): SlashOption[] {
-  const run = (label: string, glyph: LucideIcon, words: string, act: (ctx: Ctx) => void) => ({
+  const run = (label: string, glyph: TablerIcon, words: string, act: (ctx: Ctx) => void) => ({
     label,
     glyph,
     words,
     run: act,
   });
   return [
-    run('Text', TypeIcon, 'absatz paragraph', ({ editor }) =>
+    run('Text', IconTypography, 'absatz paragraph', ({ editor }) =>
       editor.chain().focus().setParagraph().run(),
     ),
-    run('Überschrift 1', LetterHIcon, 'h1 heading titel', ({ editor }) =>
+    run('Überschrift 1', IconLetterH, 'h1 heading titel', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 1 }).run(),
     ),
-    run('Überschrift 2', LetterHIcon, 'h2 heading', ({ editor }) =>
+    run('Überschrift 2', IconLetterH, 'h2 heading', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 2 }).run(),
     ),
-    run('Überschrift 3', LetterHIcon, 'h3 heading', ({ editor }) =>
+    run('Überschrift 3', IconLetterH, 'h3 heading', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 3 }).run(),
     ),
-    run('Aufzählung', ListIcon, 'liste bullet ul', ({ editor }) =>
+    run('Aufzählung', IconList, 'liste bullet ul', ({ editor }) =>
       editor.chain().focus().toggleBulletList().run(),
     ),
-    run('Nummerierung', ListOrderedIcon, 'liste numbered ol', ({ editor }) =>
+    run('Nummerierung', IconListNumbers, 'liste numbered ol', ({ editor }) =>
       editor.chain().focus().toggleOrderedList().run(),
     ),
-    run('Checkliste', ListChecksIcon, 'todo aufgabe check', ({ editor }) =>
+    run('Checkliste', IconListCheck, 'todo aufgabe check', ({ editor }) =>
       editor.chain().focus().toggleTaskList().run(),
     ),
-    run('Zitat', QuoteIcon, 'quote', ({ editor }) =>
+    run('Zitat', IconQuote, 'quote', ({ editor }) =>
       editor.chain().focus().toggleBlockquote().run(),
     ),
-    run('Hinweis', InfoIcon, 'callout note box', ({ editor }) =>
+    run('Hinweis', IconInfoCircle, 'callout note box', ({ editor }) =>
       editor.chain().focus().setNode('callout', { tone: 'NOTE' }).run(),
     ),
-    run('Code', CodeIcon, 'codeblock', ({ editor }) => editor.chain().focus().setCodeBlock().run()),
+    run('Code', IconCode, 'codeblock', ({ editor }) => editor.chain().focus().setCodeBlock().run()),
     run(
       'Trennlinie',
-      MinusIcon,
+      IconMinus,
       'divider linie hr',
       block((nodes) => nodes.horizontalRule!.create()),
     ),
@@ -136,7 +136,7 @@ function options(withPages: boolean): SlashOption[] {
     ),
     ...(withPages
       ? [
-          run('Seite', FileTextIcon, 'page unterseite neu', ({ editor, host, at, open }) => {
+          run('Seite', IconFileText, 'page unterseite neu', ({ editor, host, at, open }) => {
             const place = keepPos(editor, at);
             const { nodes } = editor.schema;
             void host.createPage?.('Neue Seite').then((page) => {

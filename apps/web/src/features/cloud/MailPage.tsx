@@ -11,7 +11,7 @@ import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { LinkButton } from '@/components/ui/button';
-import { SettingsIcon } from 'lucide-react';
+import { IconSettings } from '@tabler/icons-react';
 
 /**
  * Cloud's „Post“, as in Sender: the mailboxes as the title, the open one's folders, its mail
@@ -32,7 +32,7 @@ export function Component() {
           <UnreadFilter view={view} />
           <FetchMailButton view={view} />
           <LinkButton href={routes.cloudMailAccounts(ui.workspace.id)} variant="secondary">
-            <SettingsIcon data-icon="inline-start" />
+            <IconSettings data-icon="inline-start" />
             Postfächer
           </LinkButton>
         </div>

@@ -2,13 +2,7 @@ import type { CallOrder } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
-import {
-  CheckIcon,
-  CircleCheckIcon,
-  CircleExclamationPointIcon,
-  ClockIcon,
-  XIcon,
-} from 'lucide-react';
+import { IconAlertCircle, IconCheck, IconCircleCheck, IconClock, IconX } from '@tabler/icons-react';
 
 /**
  * What the agent in the call noted for agents of their own and what was sent: a noted one waits,
@@ -67,7 +61,7 @@ export function CallOrders({
                   onPress={() => onAnswer(order.id, true)}
                   title="Losschicken"
                 >
-                  <CheckIcon />
+                  <IconCheck />
                 </Button>
                 <Button
                   size="icon-xs"
@@ -76,7 +70,7 @@ export function CallOrders({
                   variant="ghost"
                   title="Verwerfen"
                 >
-                  <XIcon />
+                  <IconX />
                 </Button>
               </>
             )}
@@ -97,11 +91,7 @@ function Mark({ state }: { state: CallOrder['state'] }) {
       </span>
     );
   const Glyph =
-    state === 'proposed'
-      ? ClockIcon
-      : state === 'done'
-        ? CircleCheckIcon
-        : CircleExclamationPointIcon;
+    state === 'proposed' ? IconClock : state === 'done' ? IconCircleCheck : IconAlertCircle;
   return (
     <Glyph
       role="img"

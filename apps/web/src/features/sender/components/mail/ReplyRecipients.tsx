@@ -4,7 +4,7 @@ import type { MailRecipients } from '@/lib/api';
 import { AddressField } from './AddressField';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { ChevronDownIcon, ChevronUpIcon, ReplyIcon } from 'lucide-react';
+import { IconArrowBackUp, IconChevronDown, IconChevronUp } from '@tabler/icons-react';
 
 const named = (addresses: string[], names: ReadonlyMap<string, string>) =>
   addresses.map((one) => names.get(one.toLowerCase()) || one).join(', ');
@@ -47,7 +47,7 @@ export function ReplyRecipients({
           size="lg"
           className="group min-w-0 flex-1 justify-start"
         >
-          <ReplyIcon data-icon="inline-start" />
+          <IconArrowBackUp data-icon="inline-start" />
           <span className="min-w-0 truncate">
             {to.length > 0 ? (
               <>
@@ -70,7 +70,7 @@ export function ReplyRecipients({
               </>
             )}
           </span>
-          <ChevronDownIcon
+          <IconChevronDown
             className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
             data-icon="inline-end"
           />
@@ -105,9 +105,9 @@ export function ReplyRecipients({
           size="lg"
           className="min-w-0 flex-1 justify-start"
         >
-          <ReplyIcon data-icon="inline-start" />
+          <IconArrowBackUp data-icon="inline-start" />
           Empfänger
-          <ChevronUpIcon data-icon="inline-end" />
+          <IconChevronUp data-icon="inline-end" />
         </Button>
         {aside}
       </div>

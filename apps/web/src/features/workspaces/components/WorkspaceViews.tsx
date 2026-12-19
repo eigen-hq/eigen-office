@@ -7,7 +7,7 @@ import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { useDragSort } from '@/hooks/use-drag-sort';
 import { startViewSwitch, useViewSwitchTop, VIEW_LINK_CLASS } from './viewSwitch';
 import { ActionContextMenu } from '@/components/action-menu';
-import { ArrowLeftIcon, ArrowRightIcon, Undo2Icon } from 'lucide-react';
+import { IconArrowBackUp, IconArrowLeft, IconArrowRight } from '@tabler/icons-react';
 
 /** A view's name in the title and where it leads. */
 interface ViewTitle {
@@ -182,10 +182,10 @@ function KeptViewLabel({
         <ActionContextMenu
           label={view.label}
           actions={[
-            ...(left ? [{ label: 'Nach links', icon: <ArrowLeftIcon />, onSelect: left }] : []),
-            ...(right ? [{ label: 'Nach rechts', icon: <ArrowRightIcon />, onSelect: right }] : []),
+            ...(left ? [{ label: 'Nach links', icon: <IconArrowLeft />, onSelect: left }] : []),
+            ...(right ? [{ label: 'Nach rechts', icon: <IconArrowRight />, onSelect: right }] : []),
             ...(reset
-              ? [{ label: 'Reihenfolge zurücksetzen', icon: <Undo2Icon />, onSelect: reset }]
+              ? [{ label: 'Reihenfolge zurücksetzen', icon: <IconArrowBackUp />, onSelect: reset }]
               : []),
           ]}
           at={menu.at}

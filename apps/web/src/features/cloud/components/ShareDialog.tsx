@@ -42,7 +42,14 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { GlobeIcon, LinkBrokenIcon, LinkIcon, LockIcon, UserPlusIcon, XIcon } from 'lucide-react';
+import {
+  IconGlobe,
+  IconLink,
+  IconLock,
+  IconUnlink,
+  IconUserPlus,
+  IconX,
+} from '@tabler/icons-react';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -192,7 +199,7 @@ export function ShareDialog({
             <TextField aria-label="Person aus dem Workspace">
               <InputGroup>
                 <InputGroupAddon>
-                  <UserPlusIcon />
+                  <IconUserPlus />
                 </InputGroupAddon>
                 <InputGroupInput
                   placeholder="Name oder E-Mail"
@@ -285,9 +292,7 @@ export function ShareDialog({
         </div>
 
         <section aria-label="Zugriff" className="flex flex-col gap-1">
-          <h3 className="pb-1 text-xs font-medium text-muted-foreground">
-            Zugriff
-          </h3>
+          <h3 className="pb-1 text-xs font-medium text-muted-foreground">Zugriff</h3>
           <Row
             leading={<UserAvatar author={node.owner} size="default" nativeTitle={false} />}
             title={node.owner.id === userId ? 'Du' : node.owner.name}
@@ -345,9 +350,9 @@ export function ShareDialog({
               <div className="flex items-center gap-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
                   {link ? (
-                    <GlobeIcon className="size-4 shrink-0" />
+                    <IconGlobe className="size-4 shrink-0" />
                   ) : (
-                    <LockIcon className="size-4 shrink-0" />
+                    <IconLock className="size-4 shrink-0" />
                   )}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -364,12 +369,12 @@ export function ShareDialog({
                 </div>
                 {link?.url ? (
                   <Button variant="secondary" onPress={() => link.url && copy(link.url)}>
-                    <LinkIcon data-icon="inline-start" />
+                    <IconLink data-icon="inline-start" />
                     {clipboard.state === 'copied' ? 'Kopiert' : 'Link kopieren'}
                   </Button>
                 ) : (
                   <Button variant="secondary" isDisabled={create.isPending} onPress={openLink}>
-                    <LinkIcon data-icon="inline-start" />
+                    <IconLink data-icon="inline-start" />
                     Link erstellen
                   </Button>
                 )}
@@ -426,7 +431,7 @@ export function ShareDialog({
                     })
                   }
                 >
-                  <LinkBrokenIcon data-icon="inline-start" />
+                  <IconUnlink data-icon="inline-start" />
                   Link entfernen
                 </Button>
               </div>
@@ -508,7 +513,7 @@ function PersonShare({
             variant="ghost"
             title={`Freigabe für ${share.user.name} entfernen`}
           >
-            <XIcon />
+            <IconX />
           </Button>
         </span>
       }

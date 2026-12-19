@@ -20,7 +20,7 @@ import { Empty, LoadFailed } from './components/Empty';
 import { ScopeTabs } from './components/ScopeTabs';
 import { useCloud } from './hooks/useCloud';
 import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
-import { SparklesIcon } from 'lucide-react';
+import { IconSparkles } from '@tabler/icons-react';
 
 /**
  * „Agenten“: orders to the AI that it works on in the server, across as many files as it takes.
@@ -148,7 +148,7 @@ export function Component() {
             <LoadFailed message={agents.error.message} onRetry={() => void agents.refetch()} />
           ) : list.length === 0 ? (
             <Empty
-              icon={SparklesIcon}
+              icon={IconSparkles}
               title="Noch kein Agent"
               message={
                 orders
@@ -163,7 +163,7 @@ export function Component() {
               className="flex flex-col gap-3"
             >
               {shown.length === 0 ? (
-                <Empty icon={SparklesIcon} title="Noch kein Agent" message={none} />
+                <Empty icon={IconSparkles} title="Noch kein Agent" message={none} />
               ) : found.length === 0 ? (
                 <AgentsNoHits query={query} />
               ) : (

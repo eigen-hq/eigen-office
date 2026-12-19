@@ -1,7 +1,7 @@
 import type { SenderChannel } from '@slider/shared';
 import { useMuteSenderChannel } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
-import { BellIcon, BellOffIcon } from 'lucide-react';
+import { IconBell, IconBellOff } from '@tabler/icons-react';
 
 /**
  * The menu's „Stummschalten“ / „Laut schalten“ for a conversation, beside „Anpinnen“: no count
@@ -15,7 +15,7 @@ export function useMuteAction(
   return (channel: Pick<SenderChannel, 'id' | 'muted'>): MenuAction => ({
     label: channel.muted ? 'Laut schalten' : 'Stummschalten',
     key: 'mute',
-    icon: channel.muted ? <BellIcon /> : <BellOffIcon />,
+    icon: channel.muted ? <IconBell /> : <IconBellOff />,
     onSelect: () =>
       mute.mutate(
         { id: channel.id, muted: !channel.muted },

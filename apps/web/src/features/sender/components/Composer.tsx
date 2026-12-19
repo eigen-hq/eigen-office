@@ -62,19 +62,19 @@ import { UserAvatar } from '@/components/user-avatar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Spinner } from '@/components/ui/spinner';
 import {
-  ArrowUpIcon,
-  AtSignIcon,
-  ClockIcon,
-  MicIcon,
-  PaperclipIcon,
-  SparklesIcon,
-  SquareIcon,
-  TypeIcon,
-  UsersIcon,
-  VideoIcon,
-  XIcon,
-  CalendarIcon,
-} from 'lucide-react';
+  IconArrowUp,
+  IconAt,
+  IconCalendar,
+  IconClock,
+  IconMicrophone,
+  IconPaperclip,
+  IconSparkles,
+  IconSquare,
+  IconTypography,
+  IconUsers,
+  IconVideo,
+  IconX,
+} from '@tabler/icons-react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 const SUGGESTIONS = 8;
 
@@ -525,17 +525,17 @@ export function Composer({
       ? [
           {
             label: attach.accept === 'pictures' ? 'Bilder anhängen' : 'Datei anhängen',
-            icon: <PaperclipIcon />,
+            icon: <IconPaperclip />,
             onSelect: () => attachRef.current?.click(),
           },
         ]
       : []),
     ...(attach?.enabled && canFilm
       ? [
-          { label: 'Video aufnehmen', icon: <VideoIcon />, onSelect: () => setFilming(true) },
+          { label: 'Video aufnehmen', icon: <IconVideo />, onSelect: () => setFilming(true) },
           {
             label: 'Sprachnachricht aufnehmen',
-            icon: <MicIcon />,
+            icon: <IconMicrophone />,
             onSelect: () => setVoice(true),
           },
         ]
@@ -544,7 +544,7 @@ export function Composer({
       ? [
           {
             label: 'Datei anhängen',
-            icon: <PaperclipIcon />,
+            icon: <IconPaperclip />,
             onSelect: () => pickerRef.current?.click(),
           },
         ]
@@ -553,7 +553,7 @@ export function Composer({
       ? [
           {
             label: body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen',
-            icon: <SparklesIcon />,
+            icon: <IconSparkles />,
             disabled: assisting,
             onSelect: () => void write(),
           },
@@ -563,7 +563,7 @@ export function Composer({
       ? [
           {
             label: 'Formatieren',
-            icon: <TypeIcon />,
+            icon: <IconTypography />,
             onSelect: () => {
               setFormatting((on) => !on);
               focusField();
@@ -572,13 +572,13 @@ export function Composer({
         ]
       : []),
     ...(agents.length > 0 || people.length > 0
-      ? [{ label: 'Jemanden erwähnen', icon: <AtSignIcon />, onSelect: atSign }]
+      ? [{ label: 'Jemanden erwähnen', icon: <IconAt />, onSelect: atSign }]
       : []),
     ...(onAsk
       ? [
           {
             label: askLabel ?? 'Senden und die KI fragen',
-            icon: <SparklesIcon />,
+            icon: <IconSparkles />,
             disabled: !canSend,
             onSelect: () => {
               deliver(onAsk);
@@ -665,7 +665,7 @@ export function Composer({
             }
           }}
         >
-          <ClockIcon className="size-4 shrink-0 text-muted-foreground" />
+          <IconClock className="size-4 shrink-0 text-muted-foreground" />
           <DatePicker
             aria-label="Tag"
             autoFocus
@@ -710,7 +710,7 @@ export function Composer({
             }}
             title="Nicht planen"
           >
-            <XIcon />
+            <IconX />
           </Button>
         </div>
       )}
@@ -821,7 +821,7 @@ export function Composer({
                           ) : named.kind === 'everyone' ? (
                             <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
                               <AvatarFallback>
-                                <UsersIcon />
+                                <IconUsers />
                               </AvatarFallback>
                             </Avatar>
                           ) : named.id ? (
@@ -829,7 +829,7 @@ export function Composer({
                           ) : (
                             <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
                               <AvatarFallback>
-                                <SparklesIcon />
+                                <IconSparkles />
                               </AvatarFallback>
                             </Avatar>
                           )}
@@ -970,7 +970,7 @@ export function Composer({
                 variant="ghost"
                 className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
-                <VideoIcon />
+                <IconVideo />
               </Button>
             )}
             {attach?.enabled && canFilm && !filming && !crowded && (
@@ -989,7 +989,7 @@ export function Composer({
                 aria-pressed={voice}
                 className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
-                <MicIcon />
+                <IconMicrophone />
               </Button>
             )}
             {onFiles && !voice && (
@@ -1003,7 +1003,7 @@ export function Composer({
                     variant="ghost"
                     title="Datei anhängen"
                   >
-                    <PaperclipIcon />
+                    <IconPaperclip />
                   </Button>
                 )}
               </FileTrigger>
@@ -1026,7 +1026,7 @@ export function Composer({
                     body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
                   }
                 >
-                  <SparklesIcon />
+                  <IconSparkles />
                 </Button>
               ))}
             {rich && !voice && !crowded && (
@@ -1043,7 +1043,7 @@ export function Composer({
                 title="Formatieren"
                 className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
-                <TypeIcon />
+                <IconTypography />
               </Button>
             )}
             {/* Only where someone can be named (a mail's reply has no one). */}
@@ -1056,7 +1056,7 @@ export function Composer({
                 variant="ghost"
                 title="Jemanden erwähnen"
               >
-                <AtSignIcon />
+                <IconAt />
               </Button>
             )}
             {working && onStop && (
@@ -1067,7 +1067,7 @@ export function Composer({
                 variant="ghost"
                 title="Stoppen"
               >
-                <SquareIcon />
+                <IconSquare />
               </Button>
             )}
             {onAsk && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
@@ -1082,7 +1082,7 @@ export function Composer({
                 }}
                 variant="ghost"
               >
-                <SparklesIcon />
+                <IconSparkles />
               </Button>
             )}
             {/* While the memo records, its bar has its own. */}
@@ -1109,7 +1109,7 @@ export function Composer({
                   size="icon-sm"
                   variant="ghost"
                 >
-                  <ArrowUpIcon />
+                  <IconArrowUp />
                 </Button>
               </span>
             )}
@@ -1122,12 +1122,12 @@ export function Composer({
               actions={[
                 ...laterChoices().map(({ label, at }) => ({
                   label,
-                  icon: <ClockIcon />,
+                  icon: <IconClock />,
                   onSelect: () => later(at),
                 })),
                 {
                   label: 'Zeit wählen …',
-                  icon: <CalendarIcon />,
+                  icon: <IconCalendar />,
                   divider: true,
                   onSelect: () => {
                     const tomorrow = laterChoices()[1]!.at;

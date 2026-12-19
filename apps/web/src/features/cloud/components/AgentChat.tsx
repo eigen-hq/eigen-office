@@ -37,7 +37,13 @@ import { useShownCall } from './CallPanel';
 import { WithNamed } from './Named';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon, ReplyIcon, XIcon } from 'lucide-react';
+import {
+  IconArrowBackUp,
+  IconCheck,
+  IconChevronDown,
+  IconChevronUp,
+  IconX,
+} from '@tabler/icons-react';
 
 /** Opens what an answer named in Cloud: a file shows its details beside, the rest is gone to. */
 function useOpenNamed(cloud: CloudUi | null) {
@@ -338,7 +344,7 @@ export function AgentChat({
         >
           {replying && (
             <div className="flex items-center gap-2 px-1">
-              <ReplyIcon className="size-4 shrink-0 text-muted-foreground" />
+              <IconArrowBackUp className="size-4 shrink-0 text-muted-foreground" />
               <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
               <Button
                 aria-label="Nicht antworten"
@@ -347,7 +353,7 @@ export function AgentChat({
                 onPress={() => setReplying(null)}
                 title="Nicht antworten"
               >
-                <XIcon />
+                <IconX />
               </Button>
             </div>
           )}
@@ -423,9 +429,9 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
         className="w-fit"
       >
         {open ? (
-          <ChevronUpIcon data-icon="inline-start" />
+          <IconChevronUp data-icon="inline-start" />
         ) : (
-          <ChevronDownIcon data-icon="inline-start" />
+          <IconChevronDown data-icon="inline-start" />
         )}
         {pluralize(steps.length, 'Schritt', 'Schritte')}
         {failed > 0 && ` | ${failed} nicht möglich`}
@@ -439,11 +445,11 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
               className="flex items-center gap-1.5 text-xs text-muted-foreground"
             >
               {step.failed ? (
-                <XIcon
+                <IconX
                   className={step.failed ? 'text-muted-foreground' : 'text-muted-foreground'}
                 />
               ) : (
-                <CheckIcon
+                <IconCheck
                   className={step.failed ? 'text-muted-foreground' : 'text-muted-foreground'}
                 />
               )}

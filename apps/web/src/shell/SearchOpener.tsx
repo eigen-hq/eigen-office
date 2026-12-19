@@ -4,7 +4,7 @@ import { searchKeyLabel } from '@/lib/platform';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
-import { SearchIcon } from 'lucide-react';
+import { IconSearch } from '@tabler/icons-react';
 
 const SEARCH_LABEL = 'Dateien, Bereiche, Chats, Personen und Mails suchen';
 
@@ -33,7 +33,7 @@ export function SearchOpener({
         size="icon-lg"
         onPress={onOpen}
       >
-        <SearchIcon />
+        <IconSearch />
       </Button>
     );
   return (
@@ -47,7 +47,7 @@ export function SearchOpener({
       className="ml-auto"
     >
       <Kbd>{searchKeyLabel('main')}</Kbd>
-      <SearchIcon data-icon="inline-end" />
+      <IconSearch data-icon="inline-end" />
     </Button>
   );
 }

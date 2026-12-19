@@ -21,19 +21,19 @@ import { FieldError } from '@/components/ui/field';
 import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
 import {
-  type LucideIcon,
-  MicIcon,
-  PauseIcon,
-  PictureInPicture2Icon,
-  PlayIcon,
-  RotateCcwIcon,
-  ScreenShareIcon,
-  SendIcon,
-  SparklesIcon,
-  SquareIcon,
-  TrashIcon,
-  VideoIcon,
-} from 'lucide-react';
+  IconMicrophone,
+  IconPictureInPicture,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconRotate,
+  IconScreenShare,
+  IconSend,
+  IconSparkles,
+  IconSquare,
+  IconTrash,
+  IconVideo,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
 interface RecorderPanelProps {
   kind: MediaKind;
@@ -74,26 +74,26 @@ const VIDEO_SOURCES = (screen: boolean): readonly Segment<VideoSource>[] => [
   {
     value: 'screen',
     label: 'Bildschirm',
-    icon: ScreenShareIcon,
+    icon: IconScreenShare,
     disabled: !screen,
     title: screen ? undefined : NO_SCREEN,
   },
   {
     value: 'both',
     label: 'Beides',
-    icon: PictureInPicture2Icon,
+    icon: IconPictureInPicture,
     disabled: !screen,
     title: screen ? 'Bildschirm mit Kamera in der Ecke' : NO_SCREEN,
   },
-  { value: 'camera', label: 'Kamera', icon: VideoIcon },
+  { value: 'camera', label: 'Kamera', icon: IconVideo },
 ];
 
 /** What the start button records – told by its icon alone, the label is always „Aufnahme starten“. */
 const IDLE_ICONS = {
-  camera: VideoIcon,
-  screen: ScreenShareIcon,
-  both: PictureInPicture2Icon,
-} as const satisfies Record<VideoSource, LucideIcon>;
+  camera: IconVideo,
+  screen: IconScreenShare,
+  both: IconPictureInPicture,
+} as const satisfies Record<VideoSource, TablerIcon>;
 
 /**
  * Records a voice or video comment (BER-116): record → stop → listen/watch → send or record
@@ -192,7 +192,7 @@ function RecorderBody({
       size="icon-sm"
       onPress={onDiscard}
     >
-      <TrashIcon />
+      <IconTrash />
     </Button>
   );
   // Recording again keeps the place: the take goes, the start comes back.
@@ -204,12 +204,12 @@ function RecorderBody({
       onPress={reset}
       title="Neu aufnehmen"
     >
-      <RotateCcwIcon />
+      <IconRotate />
     </Button>
   );
 
   // A bar of its own, as wide as the panel – under the preview for video, as the panels' buttons.
-  const IdleIcon = kind === 'audio' ? MicIcon : IDLE_ICONS[source];
+  const IdleIcon = kind === 'audio' ? IconMicrophone : IDLE_ICONS[source];
   const startButton = (
     <Button
       ref={recordButtonRef}
@@ -336,7 +336,7 @@ function RecorderBody({
             title={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'}
             onPress={paused ? resume : pause}
           >
-            {paused ? <PlayIcon /> : <PauseIcon />}
+            {paused ? <IconPlayerPlay /> : <IconPlayerPause />}
           </Button>
           <LiveLevels levels={levels} paused={paused} />
           <span
@@ -360,7 +360,7 @@ function RecorderBody({
                   title="Beenden und schneiden"
                   onPress={stop}
                 >
-                  <SquareIcon />
+                  <IconSquare />
                 </Button>
               )}
               {onSend.ai && (
@@ -374,7 +374,7 @@ function RecorderBody({
                   }}
                   variant="ghost"
                 >
-                  <SparklesIcon />
+                  <IconSparkles />
                 </Button>
               )}
               <Button
@@ -386,7 +386,7 @@ function RecorderBody({
                   onSend.run(false);
                 }}
               >
-                <SendIcon />
+                <IconSend />
               </Button>
             </span>
           ) : (
@@ -397,7 +397,7 @@ function RecorderBody({
               title="Aufnahme beenden (↵)"
               onPress={stop}
             >
-              <SquareIcon />
+              <IconSquare />
             </Button>
           )}
         </div>
@@ -486,7 +486,7 @@ function CameraPreview({
           {stream ? (
             <video ref={videoRef} autoPlay muted playsInline className="size-full object-cover" />
           ) : (
-            <VideoIcon className="size-4 shrink-0" />
+            <IconVideo className="size-4 shrink-0" />
           )}
         </div>
       )}
@@ -498,7 +498,7 @@ function CameraPreview({
             bubbleOnly ? 'justify-start pt-[12%]' : 'justify-center',
           )}
         >
-          <ScreenShareIcon className="size-4 shrink-0" />
+          <IconScreenShare className="size-4 shrink-0" />
           <span className="text-xs">Bildschirm wählst du beim Start</span>
         </div>
       )}

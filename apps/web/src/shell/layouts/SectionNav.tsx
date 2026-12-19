@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useActiveSection } from './useActiveSection';
 import { Button } from '@/components/ui/button';
-import { type LucideIcon } from 'lucide-react';
+import { type TablerIcon } from '@tabler/icons-react';
 
 /**
  * The page's groups at its side, each with its icon, the one being read picked (shadcn's
@@ -14,7 +14,7 @@ export function SectionNav({
   sections,
   className,
 }: {
-  sections: readonly { id: string; title: string; icon: LucideIcon }[];
+  sections: readonly { id: string; title: string; icon: TablerIcon }[];
   className?: string;
 }) {
   const shown = useShownSections(sections);

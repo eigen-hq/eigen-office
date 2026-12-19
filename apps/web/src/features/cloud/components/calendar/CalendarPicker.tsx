@@ -5,7 +5,7 @@ import { AreaMark } from '../AreaMark';
 import { MeAvatar, Picker, PickItem, PickList } from '../todos/TodoList';
 import { useCalendarAccounts } from './CalendarAccounts';
 import { colorOf } from './entries';
-import { MailIcon } from 'lucide-react';
+import { IconMail } from '@tabler/icons-react';
 
 /**
  * What stands before a calendar's name, as everywhere its place is named: an area's own calendar
@@ -17,7 +17,7 @@ function CalendarMark({ calendar }: { calendar: Calendar }) {
   const area = calendar.areaId ? ui.home?.areas.find((each) => each.id === calendar.areaId) : null;
   let mark;
   if (calendar.kind === 'mail') {
-    mark = <MailIcon className="size-3.5 shrink-0 text-muted-foreground" />;
+    mark = <IconMail className="size-3.5 shrink-0 text-muted-foreground" />;
   } else if (calendar.parentId) {
     mark = (
       <span

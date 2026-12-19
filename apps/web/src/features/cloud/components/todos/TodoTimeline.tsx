@@ -47,14 +47,14 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import {
-  CalendarIcon,
-  ChevronRightIcon,
-  FilePenIcon,
-  FlagIcon,
-  PlusIcon,
-  TrashIcon,
-  TriangleExclamationPointIcon,
-} from 'lucide-react';
+  IconAlertTriangle,
+  IconCalendar,
+  IconChevronRight,
+  IconFilePencil,
+  IconFlag,
+  IconPlus,
+  IconTrash,
+} from '@tabler/icons-react';
 
 /** One day's width, one line's height (px). */
 const DAY = 28;
@@ -883,7 +883,7 @@ export function TodoTimeline({
                               {todo.title}
                             </span>
                             {tooEarly && (
-                              <TriangleExclamationPointIcon
+                              <IconAlertTriangle
                                 className="shrink-0 text-destructive"
                                 aria-label={`Beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`}
                                 role="img"
@@ -1074,10 +1074,10 @@ function MilestoneLine({
           variant="ghost"
           title={folded ? 'Aufklappen' : 'Zuklappen'}
         >
-          <ChevronRightIcon className={cn(!folded && 'rotate-90')} />
+          <IconChevronRight className={cn(!folded && 'rotate-90')} />
         </Button>
         {lead}
-        <FlagIcon
+        <IconFlag
           className={cn(
             'size-3.5 shrink-0',
             'shrink-0',
@@ -1147,7 +1147,7 @@ function MilestoneLine({
             title={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
             className="shrink-0"
           >
-            <PlusIcon />
+            <IconPlus />
           </Button>
         )}
         {milestone?.canEdit && (
@@ -1156,12 +1156,12 @@ function MilestoneLine({
             triggerSize="icon-xs"
             triggerClassName="opacity-0 group-hover/milestone:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
             actions={[
-              { label: 'Umbenennen', icon: <FilePenIcon />, onSelect: startNaming },
+              { label: 'Umbenennen', icon: <IconFilePencil />, onSelect: startNaming },
               ...(milestone.dueOn
                 ? [
                     {
                       label: 'Datum entfernen',
-                      icon: <CalendarIcon />,
+                      icon: <IconCalendar />,
                       onSelect: () =>
                         rename.mutate(
                           { id: milestone.id, change: { dueOn: null } },
@@ -1172,7 +1172,7 @@ function MilestoneLine({
                 : []),
               {
                 label: 'Löschen',
-                icon: <TrashIcon />,
+                icon: <IconTrash />,
                 tone: 'danger' as const,
                 onSelect: () => setDeleting(true),
               },
@@ -1189,7 +1189,7 @@ function MilestoneLine({
           title={`„${milestone.name}“ löschen?`}
           description="Seine Aufgaben bleiben, nur ohne Meilenstein."
           confirmLabel="Löschen"
-          confirmIcon={TrashIcon}
+          confirmIcon={IconTrash}
           onConfirm={() => {
             setDeleting(false);
             remove.mutateAsync(milestone.id).then(
@@ -1224,7 +1224,7 @@ function NewMilestone({
       >
         <InputGroup className="min-w-0 flex-1">
           <InputGroupAddon>
-            <PlusIcon />
+            <IconPlus />
           </InputGroupAddon>
           <InputGroupInput
             value={name}

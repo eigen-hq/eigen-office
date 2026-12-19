@@ -9,7 +9,7 @@ import { InstallationRows } from './InstallationRows';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { SidebarMenuAction, SidebarMenuButton } from '@/components/ui/sidebar';
-import { ChevronDownIcon, SettingsIcon } from 'lucide-react';
+import { IconChevronDown, IconSettings } from '@tabler/icons-react';
 
 /**
  * Header: the workspace one is in, by its logo alone (its name stands in the menu, the user
@@ -56,7 +56,7 @@ export function WorkspaceMenu({
       trigger={() => (
         <>
           <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
-          {!row && <ChevronDownIcon data-icon="inline-end" />}
+          {!row && <IconChevronDown data-icon="inline-end" />}
         </>
       )}
     >
@@ -85,7 +85,7 @@ export function WorkspaceMenu({
                 }}
                 title="Workspace-Einstellungen"
               >
-                <SettingsIcon />
+                <IconSettings />
               </SidebarMenuAction>
             </div>
           ) : (

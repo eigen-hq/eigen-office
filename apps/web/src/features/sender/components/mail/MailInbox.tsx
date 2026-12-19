@@ -41,7 +41,14 @@ import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
-import { MailDotIcon, MailIcon, PlusIcon, SearchIcon, TrashIcon, UsersIcon } from 'lucide-react';
+import {
+  IconMail,
+  IconMailExclamation,
+  IconPlus,
+  IconSearch,
+  IconTrash,
+  IconUsers,
+} from '@tabler/icons-react';
 
 /**
  * Only „Datum“ sorts it – newest first, clicked the oldest first (by sender or subject is what the
@@ -314,21 +321,21 @@ export function MailInbox({
         unreadOnes.length > 0
           ? {
               label: 'Als gelesen markieren',
-              icon: <MailIcon />,
+              icon: <IconMail />,
               onSelect: () => {
                 for (const each of unreadOnes) read.mutate(each.id, { onError: fail });
               },
             }
           : {
               label: 'Als ungelesen markieren',
-              icon: <MailDotIcon />,
+              icon: <IconMailExclamation />,
               onSelect: () => {
                 for (const each of picked) unreadAgain.mutate(each.id, { onError: fail });
               },
             },
         {
           label: 'Löschen',
-          icon: <TrashIcon />,
+          icon: <IconTrash />,
           tone: 'danger',
           onSelect: () => setDeleting(picked),
         },
@@ -355,12 +362,12 @@ export function MailInbox({
       // In the middle in Sender; on a Cloud page at the height of every empty list there.
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
-          icon={MailIcon}
+          icon={IconMail}
           title="Noch kein Postfach"
           message={noMailbox}
           action={
             <LinkButton href={ui.newMailboxPath} size="lg">
-              <PlusIcon data-icon="inline-start" />
+              <IconPlus data-icon="inline-start" />
               Postfach hinzufügen
             </LinkButton>
           }
@@ -375,7 +382,7 @@ export function MailInbox({
     return (
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
-          icon={query ? SearchIcon : MailIcon}
+          icon={query ? IconSearch : IconMail}
           title={
             query
               ? 'Nichts gefunden'
@@ -472,12 +479,12 @@ export function MailInbox({
             unread
               ? {
                   label: 'Als gelesen markieren',
-                  icon: <MailIcon />,
+                  icon: <IconMail />,
                   onSelect: () => read.mutate(thread.id, { onError: fail }),
                 }
               : {
                   label: 'Als ungelesen markieren',
-                  icon: <MailDotIcon />,
+                  icon: <IconMailExclamation />,
                   onSelect: () => unreadAgain.mutate(thread.id, { onError: fail }),
                 },
             ...spamActions(thread, (isSpam, toast) =>
@@ -490,7 +497,7 @@ export function MailInbox({
             ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
             {
               label: 'Löschen',
-              icon: <TrashIcon />,
+              icon: <IconTrash />,
               tone: 'danger',
               onSelect: () => setDeleting([thread]),
             },
@@ -518,7 +525,7 @@ export function MailInbox({
                   the picture faded – only the unread ones stand out. */}
               <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
                 {group ? (
-                  <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+                  <IconUsers className="size-4 shrink-0 text-muted-foreground" />
                 ) : (
                   <MailAvatar
                     person={{ ...thread.person, userId: on?.userId }}
@@ -604,7 +611,7 @@ export function MailInbox({
               : 'Sie verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
           }
           confirmLabel="Löschen"
-          confirmIcon={TrashIcon}
+          confirmIcon={IconTrash}
           onConfirm={() => {
             const gone = deleting;
             setDeleting(null);

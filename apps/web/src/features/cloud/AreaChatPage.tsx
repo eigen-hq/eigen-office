@@ -15,7 +15,7 @@ import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { useShownCall } from './components/CallPanel';
 import { useCloud } from './hooks/useCloud';
 import { areaTrail } from './lib/areas';
-import { MessageCircleIcon } from 'lucide-react';
+import { IconMessageCircle } from '@tabler/icons-react';
 
 /**
  * An area's chat: the view beside its files and agents, under the same title – the area is its one
@@ -74,7 +74,7 @@ export function Component() {
             segments={channels.map((channel, index) => ({
               value: channel.id,
               label: index === 0 ? 'Allgemein' : channel.name,
-              icon: MessageCircleIcon,
+              icon: IconMessageCircle,
               count: channel.unread || undefined,
             }))}
           />

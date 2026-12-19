@@ -8,21 +8,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover } from 'react-aria-components';
 import {
-  ALargeSmallIcon,
-  CheckIcon,
-  CodeIcon,
-  ItalicIcon,
-  LetterBIcon,
-  LetterHIcon,
-  LinkIcon,
-  ListIcon,
-  ListOrderedIcon,
-  type LucideIcon,
-  QuoteIcon,
-  StrikethroughIcon,
-  TypeIcon,
-  UnderlineIcon,
-} from 'lucide-react';
+  IconCheck,
+  IconCode,
+  IconItalic,
+  IconLetterB,
+  IconLetterH,
+  IconLink,
+  IconList,
+  IconListNumbers,
+  IconQuote,
+  IconStrikethrough,
+  IconTextSize,
+  IconTypography,
+  IconUnderline,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
 type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote' | 'other';
 
@@ -141,7 +141,7 @@ function PageFormatToolbar({
     onLinking(next !== null);
   };
   const chain = () => editor.chain().focus();
-  const button = (Icon: LucideIcon, label: string, on: boolean, run: () => void) => (
+  const button = (Icon: TablerIcon, label: string, on: boolean, run: () => void) => (
     <Button
       key={label}
       aria-label={label}
@@ -201,7 +201,7 @@ function PageFormatToolbar({
           variant="ghost"
           title="Link setzen"
         >
-          <CheckIcon />
+          <IconCheck />
         </Button>
       </form>
     );
@@ -215,31 +215,31 @@ function PageFormatToolbar({
           .run();
   return (
     <Toolbar aria-label="Text formatieren">
-      {button(LetterBIcon, 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}
-      {button(ItalicIcon, 'Kursiv (⌘I)', state.italic, () => chain().toggleItalic().run())}
-      {button(UnderlineIcon, 'Unterstrichen (⌘U)', state.underline, () =>
+      {button(IconLetterB, 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}
+      {button(IconItalic, 'Kursiv (⌘I)', state.italic, () => chain().toggleItalic().run())}
+      {button(IconUnderline, 'Unterstrichen (⌘U)', state.underline, () =>
         chain().toggleUnderline().run(),
       )}
-      {button(StrikethroughIcon, 'Durchgestrichen', state.strike, () =>
+      {button(IconStrikethrough, 'Durchgestrichen', state.strike, () =>
         chain().toggleStrike().run(),
       )}
-      {button(CodeIcon, 'Code (`)', state.code, () => chain().toggleCode().run())}
+      {button(IconCode, 'Code (`)', state.code, () => chain().toggleCode().run())}
       <ToolbarSeparator />
-      {button(ListIcon, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
-      {button(ListOrderedIcon, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
-      {button(QuoteIcon, 'Zitat (> )', state.block === 'quote', () =>
+      {button(IconList, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
+      {button(IconListNumbers, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
+      {button(IconQuote, 'Zitat (> )', state.block === 'quote', () =>
         chain().toggleBlockquote().run(),
       )}
       <ToolbarSeparator />
       {(
         [
-          ['paragraph', 'Text', TypeIcon],
-          ['h2', 'Groß (## )', ALargeSmallIcon],
-          ['h1', 'Überschrift (# )', LetterHIcon],
+          ['paragraph', 'Text', IconTypography],
+          ['h2', 'Groß (## )', IconTextSize],
+          ['h1', 'Überschrift (# )', IconLetterH],
         ] as const
       ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
       <ToolbarSeparator />
-      {button(LinkIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
+      {button(IconLink, state.link ? 'Link entfernen' : 'Link', state.link, () =>
         state.link ? chain().extendMarkRange('link').unsetLink().run() : setLinking(''),
       )}
     </Toolbar>

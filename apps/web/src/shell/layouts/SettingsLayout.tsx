@@ -7,7 +7,7 @@ import { useActiveWorkspace } from '@/features/workspaces';
 import { AppHeader } from '../AppHeader';
 import { LogoHeader } from './LogoHeader';
 import { SectionNav } from './SectionNav';
-import { type LucideIcon } from 'lucide-react';
+import { type TablerIcon } from '@tabler/icons-react';
 
 interface SettingsLayoutProps {
   /** Document title (`<title>`), e.g. "Einstellungen | Slider" – „Slider“ becomes the app's name. */
@@ -35,7 +35,7 @@ interface SettingsLayoutProps {
    * Its sections at the side (from `xl` on), each to jump to – every `id` that of an element
    * wrapping the section (`SectionNav`).
    */
-  nav?: readonly { id: string; title: string; icon: LucideIcon }[];
+  nav?: readonly { id: string; title: string; icon: TablerIcon }[];
   /** Where the logo in the `app` header leads; the start page by default. */
   logoLink?: { to: string; label: string };
   /** The sections, stacked with 24px gaps in a 720px column. */

@@ -3,7 +3,7 @@ import { useCloudAgents, useOrderCloudAgent } from '@/lib/api';
 import { draftKeys } from '@/lib/drafts';
 import { AgentComposer, AgentList, AgentListSkeleton, Empty, LoadFailed } from '@/features/cloud';
 import { useSender } from '../hooks/useSender';
-import { SparklesIcon } from 'lucide-react';
+import { IconSparkles } from '@tabler/icons-react';
 
 /**
  * „Neu“ › Agent: Cloud's „Agenten“ – the order's field on top, one's own agents below as the same
@@ -52,7 +52,7 @@ export function NewAgent() {
           <LoadFailed message={agents.error.message} onRetry={() => void agents.refetch()} />
         ) : own.length === 0 ? (
           <Empty
-            icon={SparklesIcon}
+            icon={IconSparkles}
             title="Noch kein Agent"
             message="Schreib oben, was erledigt werden soll."
           />

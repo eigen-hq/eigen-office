@@ -20,7 +20,7 @@ import { GUIDE_COLORS } from '@/lib/palette';
 import { Slider } from '@/components/ui/slider';
 import { Sheet, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { CheckIcon } from 'lucide-react';
+import { IconCheck } from '@tabler/icons-react';
 
 /** The picture as `crop` shows it, filling its (clipping) frame – the stage's and every preview's. */
 function CropView({ image, crop }: { image: HTMLImageElement; crop: Crop }) {
@@ -236,7 +236,7 @@ export function CropPanel({
               onApply(crop);
             }}
           >
-            <CheckIcon data-icon="inline-start" />
+            <IconCheck data-icon="inline-start" />
             Übernehmen
           </Button>
         </div>

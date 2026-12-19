@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { cloudFileType, type CloudAgentFile, type CloudFileType } from '@slider/shared';
 import { cn } from '@/lib/utils';
-import { FolderIcon } from 'lucide-react';
+import { IconFolder } from '@tabler/icons-react';
 import { FILE_KINDS } from '../lib/kinds';
 import { FileIcon } from './FileIcon';
 
@@ -36,7 +36,7 @@ export function DeskSheet({ file, className }: { file: DeskThing; className?: st
   const [failed, setFailed] = useState(false);
   const src = failed ? null : pictureOf(file);
   const look = FILE_KINDS[deskFileType(file)];
-  const Glyph = file.kind === 'folder' ? FolderIcon : look.icon;
+  const Glyph = file.kind === 'folder' ? IconFolder : look.icon;
   return (
     <span
       className={cn(

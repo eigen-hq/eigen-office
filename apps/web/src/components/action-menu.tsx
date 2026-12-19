@@ -17,7 +17,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { ChevronDownIcon, EllipsisVerticalIcon, type LucideIcon } from 'lucide-react';
+import { IconChevronDown, IconDotsVertical, type TablerIcon } from '@tabler/icons-react';
 
 export interface MenuAction {
   label: string;
@@ -56,7 +56,7 @@ interface MenuProps {
    */
   triggerText?: ReactNode;
   /** The text trigger's leading icon, e.g. `add` for "Hinzufügen" – the icon trigger's in place of "…". */
-  triggerIcon?: LucideIcon;
+  triggerIcon?: TablerIcon;
   /** The first item is marked on open by a click too – the one meant most often (↵ picks it). */
   pickFirst?: boolean;
 }
@@ -91,7 +91,7 @@ export function ActionMenu({
           <Button ref={triggerRef} variant="outline" className={triggerClassName}>
             {TriggerIcon && <TriggerIcon data-icon="inline-start" />}
             {triggerText}
-            <ChevronDownIcon data-icon="inline-end" />
+            <IconChevronDown data-icon="inline-end" />
           </Button>
         ) : (
           <Button
@@ -102,7 +102,7 @@ export function ActionMenu({
             title={label}
             className={triggerClassName}
           >
-            {TriggerIcon ? <TriggerIcon /> : <EllipsisVerticalIcon />}
+            {TriggerIcon ? <TriggerIcon /> : <IconDotsVertical />}
           </Button>
         )}
         <DropdownMenu

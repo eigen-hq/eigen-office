@@ -10,12 +10,10 @@ import {
   type LinkProps,
 } from 'react-aria-components';
 
-import { ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react';
+import { IconChevronRight, IconDots } from '@tabler/icons-react';
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<'nav'>) {
-  return (
-    <nav aria-label="Pfad" data-slot="breadcrumb" className={cn(className)} {...props} />
-  );
+  return <nav aria-label="Pfad" data-slot="breadcrumb" className={cn(className)} {...props} />;
 }
 
 function BreadcrumbList<T extends object>({ className, ...props }: BreadcrumbsProps<T>) {
@@ -53,7 +51,7 @@ function BreadcrumbItem({
               aria-hidden="true"
               className={cn('[&>svg]:size-3.5', separatorClassName)}
             >
-              <ChevronRightIcon />
+              <IconChevronRight />
             </span>
           )}
         </>
@@ -95,7 +93,7 @@ function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<'span'
       className={cn('flex size-5 items-center justify-center [&>svg]:size-4', className)}
       {...props}
     >
-      <MoreHorizontalIcon />
+      <IconDots />
       <span className="sr-only">Mehr</span>
     </span>
   );

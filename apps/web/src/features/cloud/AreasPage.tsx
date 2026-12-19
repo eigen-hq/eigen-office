@@ -28,23 +28,23 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  BoxesIcon,
-  ChevronDownIcon,
-  FolderIcon,
-  LockIcon,
-  PencilIcon,
-  PlusIcon,
-  TrashIcon,
-  UsersIcon,
-} from 'lucide-react';
+  IconBoxMultiple,
+  IconChevronDown,
+  IconFolder,
+  IconLock,
+  IconPencil,
+  IconPlus,
+  IconTrash,
+  IconUsers,
+} from '@tabler/icons-react';
 
 /** How many of an area's people its card names before „+ n weitere“. */
 const SHOWN_PEOPLE = 5;
 
 /** The two ways to look at the same tree: what lies in the areas, or who works in them. */
 const VIEWS = [
-  { value: 'folders', label: 'Ordner', icon: FolderIcon },
-  { value: 'people', label: 'Personen', icon: UsersIcon },
+  { value: 'folders', label: 'Ordner', icon: IconFolder },
+  { value: 'people', label: 'Personen', icon: IconUsers },
 ] as const;
 type View = (typeof VIEWS)[number]['value'];
 const VIEW_KEY = 'slider.cloud.areasView';
@@ -70,7 +70,7 @@ function areaActions(
           ? [
               {
                 label: 'Neuer Unterbereich',
-                icon: <BoxesIcon />,
+                icon: <IconBoxMultiple />,
                 onSelect: () => ui.newArea(area),
               } satisfies MenuAction,
             ]
@@ -81,17 +81,17 @@ function areaActions(
           : [
               {
                 label: 'Personen …',
-                icon: <UsersIcon />,
+                icon: <IconUsers />,
                 onSelect: () => ui.areaPeople(area),
               } satisfies MenuAction,
             ]),
-        { label: 'Bereich bearbeiten', icon: <PencilIcon />, onSelect: () => ui.editArea(area) },
+        { label: 'Bereich bearbeiten', icon: <IconPencil />, onSelect: () => ui.editArea(area) },
         ...(isWorkspaceOwn(area)
           ? []
           : [
               {
                 label: 'Löschen',
-                icon: <TrashIcon />,
+                icon: <IconTrash />,
                 tone: 'danger',
                 onSelect: () => ui.deleteArea(area),
               } satisfies MenuAction,
@@ -128,7 +128,7 @@ function AreaCard({
                 {area.name}
               </Link>
               {area.visibility === 'members' && (
-                <LockIcon
+                <IconLock
                   className="size-3.5 shrink-0 text-muted-foreground"
                   aria-label="Nur für seine Personen"
                   role="img"
@@ -288,7 +288,7 @@ function NewAreaField() {
           >
             <AreaDot color={color} size="md" />
             <span className="text-muted-foreground">{colorName}</span>
-            <ChevronDownIcon data-icon="inline-end" />
+            <IconChevronDown data-icon="inline-end" />
           </Button>
           {open && (
             <Popover
@@ -413,13 +413,13 @@ export function Component() {
             </div>
           ) : !shows ? (
             <Empty
-              icon={BoxesIcon}
+              icon={IconBoxMultiple}
               title="Noch kein Bereich"
               message="Ein Bereich ist der Ort eines Teams: mit Farbe, Leuten und allem, woran es arbeitet."
               action={
                 ui.home.canCreateAreas && (
                   <Button onPress={() => ui.newArea()} size="lg">
-                    <PlusIcon data-icon="inline-start" />
+                    <IconPlus data-icon="inline-start" />
                     Neuer Bereich
                   </Button>
                 )
@@ -448,7 +448,7 @@ export function Component() {
                   ) : (
                     <Card size="sm">
                       <CardContent className="flex items-center gap-(--card-spacing)">
-                        <BoxesIcon className="size-4 shrink-0 text-muted-foreground" />
+                        <IconBoxMultiple className="size-4 shrink-0 text-muted-foreground" />
                         <span className="flex flex-col">
                           <span className="text-base font-semibold text-foreground">
                             {ui.workspace.name}

@@ -17,13 +17,13 @@ loud. Buttons, menus, tabs and `select`'s trigger keep shadcn's ring (keyboard o
 of an invalid field stays. Re-adding one of these files with `npx shadcn add` brings the ring back:
 take it out again.
 
-**Icons are shadcn's: lucide** (`components.json` `iconLibrary`), imported straight from
-`lucide-react` as shadcn's examples do (`import { XIcon } from 'lucide-react'`), lucide's own names.
+**Icons are shadcn's: Tabler** (`components.json` `iconLibrary`), imported straight from
+`@tabler/icons-react` as shadcn's examples do (`import { IconX } from '@tabler/icons-react'`), Tabler's own names.
 Inside a shadcn part the part sizes them (`[&_svg:not([class*='size-'])]:size-4`, a button's
 `data-icon="inline-start"`); outside one only where placement needs it, with shadcn's sizes
 (`size-4`, `size-3.5`/`size-3` where upstream has them) and `shrink-0` in a flex row. Data that
-names an icon holds the component (`icon: LucideIcon`, drawn as `<item.icon />`); `MenuAction.icon`
-is a node (`<TrashIcon />`). No own icon component, no name table, no own drawings.
+names an icon holds the component (`icon: TablerIcon`, drawn as `<item.icon />`); `MenuAction.icon`
+is a node (`<IconTrash />`). No own icon component, no name table, no own drawings.
 
 ## File structure (`apps/web/src`)
 

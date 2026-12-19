@@ -17,7 +17,7 @@ import {
   type TypeFilter,
 } from '../lib/kinds';
 import { onSidePanelMoved } from '@/lib/page-give';
-import { LayoutGridIcon, ListIcon, Columns3Icon } from 'lucide-react';
+import { IconColumns3, IconLayoutGrid, IconList } from '@tabler/icons-react';
 
 /** The row's gap (`gap-x-4`). */
 const GAP = 16;
@@ -216,14 +216,14 @@ export function ListToolbar({
             value={view === 'columns' && !columns ? 'list' : view}
             onChange={onViewChange}
             segments={[
-              { value: 'tiles', label: 'Kachelansicht', icon: LayoutGridIcon },
-              { value: 'list', label: 'Listenansicht', icon: ListIcon },
+              { value: 'tiles', label: 'Kachelansicht', icon: IconLayoutGrid },
+              { value: 'list', label: 'Listenansicht', icon: IconList },
               ...(columns
                 ? [
                     {
                       value: 'columns' as const,
                       label: 'Spaltenansicht',
-                      icon: Columns3Icon,
+                      icon: IconColumns3,
                     },
                   ]
                 : []),

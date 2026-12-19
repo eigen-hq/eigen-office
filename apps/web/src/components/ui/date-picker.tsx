@@ -6,7 +6,7 @@ import {
   type DatePickerProps,
   type DateValue,
 } from 'react-aria-components';
-import { CalendarIcon } from 'lucide-react';
+import { IconCalendar } from '@tabler/icons-react';
 
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -36,7 +36,7 @@ function DatePicker<T extends DateValue>({ className, ...props }: DatePickerProp
 function DatePickerButton(props: React.ComponentProps<typeof Button>) {
   return (
     <Button variant="ghost" size="icon-xs" {...props}>
-      <CalendarIcon />
+      <IconCalendar />
     </Button>
   );
 }

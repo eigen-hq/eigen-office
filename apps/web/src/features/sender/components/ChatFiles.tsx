@@ -19,13 +19,13 @@ import { type ShowToast } from '@/lib/toast';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import {
-  DownloadIcon,
-  ExternalLinkIcon,
-  FilesIcon,
-  FolderIcon,
-  FolderInputIcon,
-  PaperclipIcon,
-} from 'lucide-react';
+  IconDownload,
+  IconExternalLink,
+  IconFiles,
+  IconFolder,
+  IconFolderShare,
+  IconPaperclip,
+} from '@tabler/icons-react';
 
 /** A file in the list: a conversation's, or one put on an agent's chat (no time, not in Cloud). */
 type ChatFile = Omit<SenderFile, 'createdAt'> & { createdAt: string | null };
@@ -123,15 +123,15 @@ export function ChatFiles({
             : attachmentUrl(one.attachment.id);
           const picture = !pointed && isPictureAttachment(one.attachment.type);
           const Glyph = !pointed
-            ? PaperclipIcon
+            ? IconPaperclip
             : one.attachment.type === CLOUD_FOLDER_TYPE
-              ? FolderIcon
-              : FilesIcon;
+              ? IconFolder
+              : IconFiles;
           const actions: MenuAction[] = pointed
             ? [
                 {
                   label: 'In Cloud öffnen',
-                  icon: <ExternalLinkIcon />,
+                  icon: <IconExternalLink />,
                   onSelect: () => window.open(routes.inCloud(open)),
                 },
               ]
@@ -140,7 +140,7 @@ export function ChatFiles({
                   ? [
                       {
                         label: 'In Cloud öffnen',
-                        icon: <ExternalLinkIcon />,
+                        icon: <IconExternalLink />,
                         onSelect: () =>
                           window.open(routes.inCloud(routes.cloudFile(workspaceId, one.node!.id))),
                       } satisfies MenuAction,
@@ -150,14 +150,14 @@ export function ChatFiles({
                   ? [
                       {
                         label: one.node ? 'Verschieben …' : 'In Cloud ablegen …',
-                        icon: <FolderInputIcon />,
+                        icon: <IconFolderShare />,
                         onSelect: () => setPicking(one),
                       } satisfies MenuAction,
                     ]
                   : []),
                 {
                   label: 'Laden',
-                  icon: <DownloadIcon />,
+                  icon: <IconDownload />,
                   onSelect: () => window.open(attachmentUrl(one.attachment.id, true)),
                 },
               ];

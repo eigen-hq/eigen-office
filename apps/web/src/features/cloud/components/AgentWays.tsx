@@ -14,7 +14,7 @@ import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/comp
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { FilesIcon, TrashIcon } from 'lucide-react';
+import { IconFiles, IconTrash } from '@tabler/icons-react';
 
 const tokens = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -186,7 +186,7 @@ function MemoryFile({
       <div className="group flex items-center gap-2">
         <Item size="xs" aria-expanded={open} onPress={onToggle} className="min-w-0 flex-1">
           <ItemMedia variant="icon">
-            <FilesIcon />
+            <IconFiles />
           </ItemMedia>
           <ItemContent className="min-w-0">
             <ItemTitle className="max-w-full truncate">{fileName(file.path)}</ItemTitle>
@@ -204,7 +204,7 @@ function MemoryFile({
             variant="ghost"
             title={`„${fileName(file.path)}“ löschen`}
           >
-            <TrashIcon />
+            <IconTrash />
           </Button>
         )}
       </div>

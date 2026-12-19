@@ -37,15 +37,15 @@ import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import {
-  CheckIcon,
-  ChevronDownIcon,
-  CircleExclamationPointIcon,
-  CopyIcon,
-  MailIcon,
-  PencilIcon,
-  ReplyIcon,
-  TrashIcon,
-} from 'lucide-react';
+  IconAlertCircle,
+  IconArrowBackUp,
+  IconCheck,
+  IconChevronDown,
+  IconCopy,
+  IconMail,
+  IconPencil,
+  IconTrash,
+} from '@tabler/icons-react';
 
 /** Messages of one author this close together stand as one block, under one name. */
 const BLOCK_MS = 5 * 60_000;
@@ -208,7 +208,7 @@ function Tools({
           onPress={onReply}
           title="Antworten"
         >
-          <ReplyIcon />
+          <IconArrowBackUp />
         </Button>
       )}
       <Button
@@ -218,7 +218,7 @@ function Tools({
         onPress={() => void copy(copyText)}
         title={copied ? 'Kopiert' : 'Kopieren'}
       >
-        {copied ? <CheckIcon /> : <CopyIcon />}
+        {copied ? <IconCheck /> : <IconCopy />}
       </Button>
       {mine && (
         <Button
@@ -228,7 +228,7 @@ function Tools({
           onPress={onEdit}
           title="Bearbeiten"
         >
-          <PencilIcon />
+          <IconPencil />
         </Button>
       )}
       {deletable && (
@@ -239,7 +239,7 @@ function Tools({
           onPress={onDelete}
           title="Löschen"
         >
-          <TrashIcon />
+          <IconTrash />
         </Button>
       )}
     </div>
@@ -523,7 +523,7 @@ export function MessageList({
             {/* It came as a mail: its subject, so one knows (a colleague's mail in the chat). */}
             {message.mail && !message.deleted && (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <MailIcon className="size-3.5 shrink-0" />
+                <IconMail className="size-3.5 shrink-0" />
                 <span className="truncate">{message.mail.subject || '(ohne Betreff)'}</span>
               </p>
             )}
@@ -589,7 +589,7 @@ export function MessageList({
               role="alert"
               className="flex flex-wrap items-center gap-x-2 text-xs text-destructive"
             >
-              <CircleExclamationPointIcon className="size-3.5 shrink-0" />
+              <IconAlertCircle className="size-3.5 shrink-0" />
               <span>{notSent ? `Nicht gesendet: ${notSent}` : 'Nicht gesendet'}</span>
               <InlineButton onPress={() => onRetry?.(message)}>Erneut senden</InlineButton>
               <span aria-hidden className="text-muted-foreground">
@@ -639,7 +639,7 @@ export function MessageList({
           }}
           className="absolute bottom-3 left-1/2 -translate-x-1/2"
         >
-          <ChevronDownIcon data-icon="inline-start" />
+          <IconChevronDown data-icon="inline-start" />
           Zu den neuesten
         </Button>
       )}

@@ -17,29 +17,29 @@ import { showToast } from '@/lib/toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { FieldGroup, FieldSeparator } from '@/components/ui/field';
 import {
-  BellIcon,
-  FolderIcon,
-  InfoIcon,
-  MailIcon,
-  PaletteIcon,
-  PhoneIcon,
-  RotateCwIcon,
-  SettingsIcon,
-  type LucideIcon,
-  GripIcon,
-} from 'lucide-react';
+  IconBell,
+  IconFolder,
+  IconGripHorizontal,
+  IconInfoCircle,
+  IconMail,
+  IconPalette,
+  IconPhone,
+  IconRotateClockwise,
+  IconSettings,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
 /** The page's sections, in order, for the nav at the side. */
 const NAV = [
-  { id: 'darstellung', title: 'Darstellung', icon: PaletteIcon },
-  { id: 'anrufe', title: 'Anrufe', icon: PhoneIcon },
-  { id: 'benachrichtigungen', title: 'Benachrichtigungen', icon: BellIcon },
+  { id: 'darstellung', title: 'Darstellung', icon: IconPalette },
+  { id: 'anrufe', title: 'Anrufe', icon: IconPhone },
+  { id: 'benachrichtigungen', title: 'Benachrichtigungen', icon: IconBell },
   // Cloud's app only: where each app's pages open.
-  ...(canPlaceApps() ? ([{ id: 'apps', title: 'Apps', icon: GripIcon }] as const) : []),
-  { id: 'dateien', title: 'Dateien', icon: FolderIcon },
-  { id: 'mail', title: 'Post', icon: MailIcon },
-  { id: 'version', title: 'Version', icon: InfoIcon },
-] as const satisfies readonly { id: string; title: string; icon: LucideIcon }[];
+  ...(canPlaceApps() ? ([{ id: 'apps', title: 'Apps', icon: IconGripHorizontal }] as const) : []),
+  { id: 'dateien', title: 'Dateien', icon: IconFolder },
+  { id: 'mail', title: 'Post', icon: IconMail },
+  { id: 'version', title: 'Version', icon: IconInfoCircle },
+] as const satisfies readonly { id: string; title: string; icon: TablerIcon }[];
 
 /**
  * `/einstellungen` – "Einstellungen": one page for all your own, whichever app you came from –
@@ -59,7 +59,7 @@ export function Component() {
     <SettingsLayout
       docTitle="Einstellungen | Slider"
       title="Einstellungen"
-      leading={<SettingsIcon className="text-muted-foreground" />}
+      leading={<IconSettings className="text-muted-foreground" />}
       back="app"
       nav={NAV}
     >
@@ -104,7 +104,7 @@ export function Component() {
             </p>
             {newer && (
               <Button onPress={() => window.location.reload()}>
-                <RotateCwIcon data-icon="inline-start" />
+                <IconRotateClockwise data-icon="inline-start" />
                 Neu laden
               </Button>
             )}

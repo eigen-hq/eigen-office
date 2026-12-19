@@ -14,7 +14,7 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
-import { CheckIcon, CopyIcon, RefreshCwIcon, RotateCwIcon } from 'lucide-react';
+import { IconCheck, IconCopy, IconRefresh, IconRotateClockwise } from '@tabler/icons-react';
 
 const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
 
@@ -37,7 +37,7 @@ export function CalendarFeed() {
         <Item role="listitem" size="sm" className="flex-nowrap">
           <ItemMedia>
             <span className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
-              <RefreshCwIcon className="size-4 shrink-0" />
+              <IconRefresh className="size-4 shrink-0" />
             </span>
           </ItemMedia>
           <ItemContent className="min-w-0">
@@ -66,9 +66,9 @@ export function CalendarFeed() {
                 // On a phone the icon alone – a tick once copied – so the name keeps its room.
               >
                 {state === 'copied' ? (
-                  <CheckIcon data-icon="inline-start" />
+                  <IconCheck data-icon="inline-start" />
                 ) : (
-                  <CopyIcon data-icon="inline-start" />
+                  <IconCopy data-icon="inline-start" />
                 )}
                 <span className="max-sm:sr-only">{COPY_LABELS[state]}</span>
               </Button>
@@ -77,7 +77,7 @@ export function CalendarFeed() {
                 actions={[
                   {
                     label: 'Neuer Link',
-                    icon: <RotateCwIcon />,
+                    icon: <IconRotateClockwise />,
                     onSelect: () => setRenewing(true),
                   },
                 ]}
@@ -95,7 +95,7 @@ export function CalendarFeed() {
           title="Neuen Link erstellen?"
           description="Wo der bisherige Link abonniert ist, kommen dann keine Termine mehr an."
           confirmLabel="Neuer Link"
-          confirmIcon={RotateCwIcon}
+          confirmIcon={IconRotateClockwise}
           pending={renew.isPending}
           onConfirm={() =>
             renew.mutate(undefined, {

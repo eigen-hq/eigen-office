@@ -9,14 +9,14 @@ import { AgentRepeat } from './AgentRepeat';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  EyeIcon,
-  PauseIcon,
-  PlayIcon,
-  RotateCcwIcon,
-  UsersIcon,
-  XIcon,
-  type LucideIcon,
-} from 'lucide-react';
+  IconEye,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconRotate,
+  IconUsers,
+  IconX,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
 /** One thing the agent does by itself: when, what then, and its owner's ways to change it. */
 function Row({
@@ -27,7 +27,7 @@ function Row({
   off,
   children,
 }: {
-  icon: LucideIcon;
+  icon: TablerIcon;
   when: string;
   text: string;
   note?: string;
@@ -80,7 +80,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
               variant="ghost"
               title={agent.paused ? 'Weiterarbeiten lassen' : 'Pausieren'}
             >
-              {agent.paused ? <PlayIcon /> : <PauseIcon />}
+              {agent.paused ? <IconPlayerPlay /> : <IconPlayerPause />}
             </Button>
           </CardAction>
         )}
@@ -90,7 +90,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
           <ul className="flex flex-col gap-2">
             {agent.repeat && (
               <Row
-                icon={RotateCcwIcon}
+                icon={IconRotate}
                 when={repeatWords(agent.repeat)}
                 text={agent.repeat.text}
                 note={
@@ -110,7 +110,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
                       variant="ghost"
                       title="Nicht mehr wiederholen"
                     >
-                      <XIcon />
+                      <IconX />
                     </Button>
                   </>
                 )}
@@ -119,7 +119,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
             {agent.watches.map((watch) => (
               <Row
                 key={watch.id}
-                icon={watch.on === 'people' ? UsersIcon : EyeIcon}
+                icon={watch.on === 'people' ? IconUsers : IconEye}
                 when={watchWords(watch)}
                 text={watch.text}
                 note={watch.until ? `Sammelt bis ${formatDateTime(watch.until)}` : undefined}
@@ -133,7 +133,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
                     variant="ghost"
                     title="Nicht mehr im Blick behalten"
                   >
-                    <XIcon />
+                    <IconX />
                   </Button>
                 )}
               </Row>

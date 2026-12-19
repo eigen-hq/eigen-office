@@ -76,23 +76,23 @@ import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { type MenuAction } from '@/components/action-menu';
 import {
-  CloudIcon,
-  CopyIcon,
-  DownloadIcon,
-  ExternalLinkIcon,
-  FileTextIcon,
-  FolderIcon,
-  FolderOpenIcon,
-  InfoIcon,
-  MailIcon,
-  PaletteIcon,
-  PencilIcon,
-  PinIcon,
-  RotateCcwClockIcon,
-  ShareIcon,
-  SparklesIcon,
-  TrashIcon,
-} from 'lucide-react';
+  IconCloud,
+  IconCopy,
+  IconDownload,
+  IconExternalLink,
+  IconFileText,
+  IconFolder,
+  IconFolderOpen,
+  IconHistory,
+  IconInfoCircle,
+  IconMail,
+  IconPalette,
+  IconPencil,
+  IconPin,
+  IconShare2,
+  IconSparkles,
+  IconTrash,
+} from '@tabler/icons-react';
 
 /** Where something new goes; `name` is what the place is called, for messages. */
 export interface CloudTarget extends UploadTarget {
@@ -764,14 +764,14 @@ export function CloudProvider({
         if (nodes.length > 1) return null;
         return {
           label: `Im ${fileManagerName()} zeigen`,
-          icon: <FolderOpenIcon />,
+          icon: <IconFolderOpen />,
           onSelect: () =>
             void bridge.reveal?.(workspace.id, first.id).then((shown) => {
               if (!shown) showToast('Auf diesem Computer nicht zu finden', 'danger');
             }),
         };
       }
-      return { label: 'Herunterladen', icon: <DownloadIcon />, onSelect: () => download(nodes) };
+      return { label: 'Herunterladen', icon: <IconDownload />, onSelect: () => download(nodes) };
     },
     [download, workspace.id],
   );
@@ -786,12 +786,12 @@ export function CloudProvider({
         return [
           {
             label: 'Wiederherstellen',
-            icon: <RotateCcwClockIcon />,
+            icon: <IconHistory />,
             onSelect: () => restore(nodes),
           },
           {
             label: 'Endgültig löschen',
-            icon: <TrashIcon />,
+            icon: <IconTrash />,
             tone: 'danger',
             onSelect: () => setDialog({ kind: 'purge', nodes: [...nodes] }),
           },
@@ -802,11 +802,15 @@ export function CloudProvider({
         const why = cannotOpen(first);
         actions.push({
           label: 'Öffnen',
-          icon: first.kind === 'folder' ? <FolderOpenIcon /> : <ExternalLinkIcon />,
+          icon: first.kind === 'folder' ? <IconFolderOpen /> : <IconExternalLink />,
           onSelect: () => open(first),
           ...(why && { disabled: true, title: why }),
         });
-        actions.push({ label: 'Details', icon: <InfoIcon />, onSelect: () => openFile(first.id) });
+        actions.push({
+          label: 'Details',
+          icon: <IconInfoCircle />,
+          onSelect: () => openFile(first.id),
+        });
       }
       const way = toComputer(nodes);
       if (way) actions.push(way);
@@ -814,7 +818,7 @@ export function CloudProvider({
       if (hasMailbox && nodes.every((node) => node.kind === 'file')) {
         actions.push({
           label: 'Per Mail senden',
-          icon: <MailIcon />,
+          icon: <IconMail />,
           onSelect: () => {
             handToNewMail(
               nodes.map((node) =>
@@ -839,7 +843,7 @@ export function CloudProvider({
         if (here.free) {
           actions.push({
             label: 'Speicherplatz freigeben',
-            icon: <CloudIcon />,
+            icon: <IconCloud />,
             onSelect: () =>
               void here.free?.(workspace.id, first.id).then((freed) => {
                 if (freed) showToast(`${first.name} liegt nur noch in der Cloud`);
@@ -858,7 +862,7 @@ export function CloudProvider({
         if (editable && home?.sharing) {
           actions.push({
             label: 'Teilen …',
-            icon: <ShareIcon />,
+            icon: <IconShare2 />,
             onSelect: () => setDialog({ kind: 'share', node: first }),
           });
         }
@@ -866,7 +870,7 @@ export function CloudProvider({
         if (first.kind === 'folder') {
           actions.push({
             label: first.pinned ? 'Lösen' : 'Anpinnen',
-            icon: <PinIcon />,
+            icon: <IconPin />,
             onSelect: () =>
               pinNow(
                 { id: first.id, pinned: !first.pinned },
@@ -879,14 +883,14 @@ export function CloudProvider({
         if (!many) {
           actions.push({
             label: 'Umbenennen',
-            icon: <PencilIcon />,
+            icon: <IconPencil />,
             onSelect: () => rename(first),
           });
           if (first.kind === 'folder') {
             if (canCreateDecks(workspace.role)) {
               actions.push({
                 label: 'Aufräumen',
-                icon: <SparklesIcon />,
+                icon: <IconSparkles />,
                 onSelect: () =>
                   tidy({
                     name: first.name,
@@ -897,14 +901,14 @@ export function CloudProvider({
             }
             actions.push({
               label: 'Farbe …',
-              icon: <PaletteIcon />,
+              icon: <IconPalette />,
               onSelect: () => setDialog({ kind: 'color', node: first }),
             });
           }
         }
         actions.push({
           label: 'Verschieben …',
-          icon: <FolderIcon />,
+          icon: <IconFolder />,
           onSelect: () => setDialog({ kind: 'place', nodes: [...nodes], copy: false }),
         });
       }
@@ -912,7 +916,7 @@ export function CloudProvider({
       if (home?.ownFiles !== false) {
         actions.push({
           label: 'Kopieren nach …',
-          icon: <CopyIcon />,
+          icon: <IconCopy />,
           onSelect: () => setDialog({ kind: 'place', nodes: [...nodes], copy: true }),
         });
       }
@@ -921,14 +925,14 @@ export function CloudProvider({
       if (editable && nodes.every((node) => node.kind === 'file' && pdfAble(node))) {
         actions.push({
           label: 'Als PDF ablegen',
-          icon: <FileTextIcon />,
+          icon: <IconFileText />,
           onSelect: () => void uploads.makePdfs(nodes),
         });
       }
       if (editable) {
         actions.push({
           label: 'Löschen',
-          icon: <TrashIcon />,
+          icon: <IconTrash />,
           tone: 'danger',
           onSelect: () => trash(nodes),
         });
@@ -1120,7 +1124,7 @@ export function CloudProvider({
             </div>
           }
           confirmLabel="Löschen"
-          confirmIcon={TrashIcon}
+          confirmIcon={IconTrash}
           onConfirm={() => {
             // Gone at once, as every delete here: a refusal toasts and brings it back.
             trashNow(dialog.nodes);
@@ -1135,7 +1139,7 @@ export function CloudProvider({
           title={`${named(dialog.nodes, 'endgültig', 'endgültig')} löschen?`}
           description="Das lässt sich nicht rückgängig machen, auch alle Fassungen gehen."
           confirmLabel="Endgültig löschen"
-          confirmIcon={TrashIcon}
+          confirmIcon={IconTrash}
           onConfirm={() => {
             // Gone at once, as every delete here: what the server refuses comes back with its
             // reason beside its name (`settle`).
@@ -1150,7 +1154,7 @@ export function CloudProvider({
           title="Alles endgültig löschen?"
           description="Alle Dateien und Ordner im Papierkorb, die du endgültig löschen darfst, gehen für immer, mit allen Fassungen."
           confirmLabel="Endgültig löschen"
-          confirmIcon={TrashIcon}
+          confirmIcon={IconTrash}
           pending={emptyTrashNow.isPending}
           error={emptyTrashNow.error?.message}
           onConfirm={() => {
@@ -1219,7 +1223,7 @@ export function CloudProvider({
                 : 'In diesem Bereich liegt nichts.'
           }
           confirmLabel="Löschen"
-          confirmIcon={TrashIcon}
+          confirmIcon={IconTrash}
           pending={deleteAreaNow.isPending}
           error={
             (home?.areas ?? []).some((area) => area.parentId === dialog.area.id)

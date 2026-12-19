@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { InfoIcon, PlayIcon, SquareIcon } from 'lucide-react';
+import { IconInfoCircle, IconPlayerPlay, IconSquare } from '@tabler/icons-react';
 
 /**
  * „Anrufe“ in `/einstellungen`: the voice agents speak with where you call them or bring them into
@@ -69,7 +69,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   else if (voices.data && languages.length === 0)
     rows = (
       <p className="flex gap-1.5 text-xs text-muted-foreground">
-        <InfoIcon className="size-3.5 shrink-0" />
+        <IconInfoCircle className="size-3.5 shrink-0" />
         Stimmen zum Aussuchen gibt es hier nicht – der Browser liest die Antworten vor.
       </p>
     );
@@ -160,9 +160,9 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
               {sample.loading ? (
                 <Spinner data-icon="inline-start" />
               ) : sample.playing ? (
-                <SquareIcon data-icon="inline-start" />
+                <IconSquare data-icon="inline-start" />
               ) : (
-                <PlayIcon data-icon="inline-start" />
+                <IconPlayerPlay data-icon="inline-start" />
               )}
               {sample.playing ? 'Stopp' : 'Anhören'}
             </Button>

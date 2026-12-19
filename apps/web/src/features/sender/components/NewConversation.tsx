@@ -18,7 +18,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { UserAvatar } from '@/components/user-avatar';
-import { BotIcon, UsersIcon, type LucideIcon } from 'lucide-react';
+import { IconRobot, IconUsers, type TablerIcon } from '@tabler/icons-react';
 
 /** A form under the page's choice: what it is says the choice above, nothing more. */
 function Frame({ label, children }: { label: string; children: ReactNode }) {
@@ -120,9 +120,9 @@ function NewDirect() {
   );
 }
 
-const KIND_WORDS: Record<PickedKind, { label: string; icon: LucideIcon }> = {
-  agent: { label: 'Agent', icon: BotIcon },
-  gruppe: { label: 'Gruppe', icon: UsersIcon },
+const KIND_WORDS: Record<PickedKind, { label: string; icon: TablerIcon }> = {
+  agent: { label: 'Agent', icon: IconRobot },
+  gruppe: { label: 'Gruppe', icon: IconUsers },
 };
 
 /**

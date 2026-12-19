@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
-import { SparklesIcon, UserIcon } from 'lucide-react';
+import { IconSparkles, IconUser } from '@tabler/icons-react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /** shadcn's three avatar sizes. */
@@ -69,11 +69,11 @@ export function UserAvatar({
     >
       {author.type === 'ai' ? (
         <AvatarFallback>
-          <SparklesIcon className="size-3/5" />
+          <IconSparkles className="size-3/5" />
         </AvatarFallback>
       ) : author.type === 'deleted' ? (
         <AvatarFallback>
-          <UserIcon className="size-3/5" />
+          <IconUser className="size-3/5" />
         </AvatarFallback>
       ) : (
         <>

@@ -17,21 +17,21 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  Maximize2Icon,
-  MicIcon,
-  MicOffIcon,
-  Minimize2Icon,
-  PhoneOffIcon,
-  ScreenShareIcon,
-  ScreenShareOffIcon,
-  UserPlusIcon,
-  UsersIcon,
-  VideoIcon,
-  VideoOffIcon,
-  SparklesIcon,
-} from 'lucide-react';
+  IconArrowsMaximize,
+  IconArrowsMinimize,
+  IconChevronLeft,
+  IconChevronRight,
+  IconMicrophone,
+  IconMicrophoneOff,
+  IconPhoneOff,
+  IconScreenShare,
+  IconScreenShareOff,
+  IconSparkles,
+  IconUserPlus,
+  IconUsers,
+  IconVideo,
+  IconVideoOff,
+} from '@tabler/icons-react';
 
 /** Ticks once a second while shown – the call's clock. */
 function useNow(): number {
@@ -238,7 +238,7 @@ export function CallDock({ call }: { call: CallState }) {
       title="Alle zeigen"
       className={className}
     >
-      <UsersIcon data-icon="inline-start" />
+      <IconUsers data-icon="inline-start" />
       {entries.length} im Anruf
     </Button>
   );
@@ -276,7 +276,7 @@ export function CallDock({ call }: { call: CallState }) {
             variant="ghost"
             title={expanded ? 'Verkleinern' : 'Vergrößern'}
           >
-            {expanded ? <Minimize2Icon /> : <Maximize2Icon />}
+            {expanded ? <IconArrowsMinimize /> : <IconArrowsMaximize />}
           </Button>
         </header>
 
@@ -346,7 +346,7 @@ export function CallDock({ call }: { call: CallState }) {
               variant="ghost"
               title="Vorherige Seite"
             >
-              <ChevronLeftIcon />
+              <IconChevronLeft />
             </Button>
             <span role="status" className="px-1 text-xs text-muted-foreground tabular-nums">
               {at + 1} / {pages.length}
@@ -359,7 +359,7 @@ export function CallDock({ call }: { call: CallState }) {
               variant="ghost"
               title="Nächste Seite"
             >
-              <ChevronRightIcon />
+              <IconChevronRight />
             </Button>
           </div>
         )}
@@ -380,7 +380,7 @@ export function CallDock({ call }: { call: CallState }) {
             onPress={() => client.toggleMic()}
             title={snap.local.mic ? 'Stummschalten' : 'Mikrofon an'}
           >
-            {snap.local.mic ? <MicIcon /> : <MicOffIcon />}
+            {snap.local.mic ? <IconMicrophone /> : <IconMicrophoneOff />}
           </Button>
           <Button
             size="icon-lg"
@@ -389,7 +389,7 @@ export function CallDock({ call }: { call: CallState }) {
             onPress={() => void client.toggleCamera()}
             title={snap.local.camera ? 'Kamera aus' : 'Kamera an'}
           >
-            {snap.local.camera ? <VideoIcon /> : <VideoOffIcon />}
+            {snap.local.camera ? <IconVideo /> : <IconVideoOff />}
           </Button>
           <Button
             size="icon-lg"
@@ -398,11 +398,11 @@ export function CallDock({ call }: { call: CallState }) {
             onPress={() => void client.toggleScreen()}
             title={snap.local.screen ? 'Teilen beenden' : 'Bildschirm teilen'}
           >
-            {snap.local.screen ? <ScreenShareOffIcon /> : <ScreenShareIcon />}
+            {snap.local.screen ? <IconScreenShareOff /> : <IconScreenShare />}
           </Button>
           <AddToCall call={call} me={snap.me} />
           <Button variant="destructive" size="lg" onPress={() => void client.leave()}>
-            <PhoneOffIcon data-icon="inline-start" />
+            <IconPhoneOff data-icon="inline-start" />
             Auflegen
           </Button>
         </div>
@@ -433,7 +433,7 @@ function AddToCall({ call, me }: { call: CallState; me: string | null }) {
         {
           label: 'Neuer Agent',
           key: 'new-agent',
-          icon: <SparklesIcon />,
+          icon: <IconSparkles />,
           onSelect: () => bring(null),
         },
         ...(agents.data ?? [])
@@ -474,7 +474,7 @@ function AddToCall({ call, me }: { call: CallState; me: string | null }) {
   return (
     <ActionMenu
       label={call.agent ? 'Person dazuholen' : 'Hinzufügen'}
-      triggerIcon={UserPlusIcon}
+      triggerIcon={IconUserPlus}
       triggerVariant="outline"
       triggerSize="icon-lg"
       triggerClassName="rounded-full"

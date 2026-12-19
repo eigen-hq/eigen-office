@@ -24,19 +24,19 @@ import { Button } from '@/components/ui/button';
 import { Toggle } from '@/components/ui/toggle';
 import { ColorSwatches } from '@/components/color-swatches';
 import {
-  CopyIcon,
-  EraserIcon,
-  EyeIcon,
-  FileTypeIcon,
-  HighlighterIcon,
-  LassoIcon,
-  type LucideIcon,
-  PencilIcon,
-  PenLineIcon,
-  Redo2Icon,
-  TrashIcon,
-  Undo2Icon,
-} from 'lucide-react';
+  IconArrowBackUp,
+  IconArrowForwardUp,
+  IconCopy,
+  IconEraser,
+  IconEye,
+  IconFileTypography,
+  IconHighlight,
+  IconLasso,
+  IconPencil,
+  IconSignature,
+  IconTrash,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
 /*
  * The tools of a page, always there for who may change it – first in the row under its title (as
@@ -47,13 +47,13 @@ import {
  * (`lib/pen.ts`).
  */
 
-const TOOL_LOOK: Record<PenTool, { icon: LucideIcon; label: string; key?: string }> = {
-  view: { icon: EyeIcon, label: 'Ansehen', key: 'V' },
-  select: { icon: PencilIcon, label: 'Schreiben', key: 'T' },
-  pen: { icon: PenLineIcon, label: 'Stift' },
-  marker: { icon: HighlighterIcon, label: 'Marker' },
-  eraser: { icon: EraserIcon, label: 'Radierer' },
-  lasso: { icon: LassoIcon, label: 'Lasso' },
+const TOOL_LOOK: Record<PenTool, { icon: TablerIcon; label: string; key?: string }> = {
+  view: { icon: IconEye, label: 'Ansehen', key: 'V' },
+  select: { icon: IconPencil, label: 'Schreiben', key: 'T' },
+  pen: { icon: IconSignature, label: 'Stift' },
+  marker: { icon: IconHighlight, label: 'Marker' },
+  eraser: { icon: IconEraser, label: 'Radierer' },
+  lasso: { icon: IconLasso, label: 'Lasso' },
 };
 /** The tools as a row of choices – the one look every such row has (`SegmentedControl`). */
 const TOOLS = PEN_TOOLS.map((tool) => {
@@ -208,7 +208,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
         variant="ghost"
         title="Rückgängig"
       >
-        <Undo2Icon />
+        <IconArrowBackUp />
       </Button>
       <Button
         aria-label="Wiederholen"
@@ -218,7 +218,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
         variant="ghost"
         title="Wiederholen"
       >
-        <Redo2Icon />
+        <IconArrowForwardUp />
       </Button>
       {colorShown && (
         <>
@@ -287,7 +287,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
             variant="ghost"
             title="Löschen"
           >
-            <TrashIcon />
+            <IconTrash />
           </Button>
           {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
           {readable && (
@@ -300,7 +300,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
                 variant="ghost"
                 title="Als Text kopieren"
               >
-                <CopyIcon />
+                <IconCopy />
               </Button>
               <Button
                 size="icon-sm"
@@ -310,7 +310,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
                 variant="ghost"
                 title="In Text umwandeln"
               >
-                <FileTypeIcon />
+                <IconFileTypography />
               </Button>
             </>
           )}

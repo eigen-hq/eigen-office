@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/format';
 import { Waveform } from './Waveform';
 import { Button } from '@/components/ui/button';
-import { PauseIcon, PlayIcon } from 'lucide-react';
+import { IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
 
 /**
  * Voice note with play/pause, waveform scrubber and time. Uses the stored duration – a stream's
@@ -71,7 +71,7 @@ export function AudioPlayer({
         }}
       />
       <Button size="icon-sm" aria-label={playing ? 'Pause' : 'Abspielen'} onPress={toggle}>
-        {playing ? <PauseIcon /> : <PlayIcon />}
+        {playing ? <IconPlayerPause /> : <IconPlayerPlay />}
       </Button>
       <Waveform peaks={peaks} progress={progress} onSeek={seek} label="Position in der Aufnahme" />
       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">

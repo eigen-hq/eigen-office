@@ -680,21 +680,24 @@ there last; „Liste“/„Kacheln“ open every page so, and a switch holds onl
 (`tiles` or `grid`); a page without rows/tiles (Bereiche' Ordner/Personen, Kalender) keeps its own.
 Cloud's own „Darstellung“ row is gone – one setting for all.
 
-## Icons – lucide (2026-12-19, the user: „wirklich alles komplett clean“)
+## Icons – Tabler (2026-12-19, the user: „nimm mal überall tabler icons“)
 
-- shadcn's icon library, `lucide-react`, imported directly per file; the Material Symbols `Icon`
-  (`components/icon.tsx`, `icon-paths.ts`, `icon-symbols.ts`, `AI_ICON`) is gone. The AI's sign is
-  `SparklesIcon`, the side bar's fold `PanelLeftIcon`, the AI panel's `PanelRightIcon`.
-- Data with an icon holds the component (`LucideIcon`: `FILE_KINDS`, `Segment.icon`, `Empty`,
+- shadcn's icon library set to `tabler` (`components.json`), `@tabler/icons-react` imported
+  directly per file (`IconTrash`, `IconX` …); lucide is gone (it came before, the Material Symbols
+  `Icon` before that). Tried in the side bar first: Phosphor Fill (too angular for the user).
+  The AI's sign `IconSparkles`, the agents' place `IconMessageChatbot`, the side bar's fold
+  `IconLayoutSidebar`, Post `IconMailbox`.
+- Moved by a table lucide → Tabler (most by name: `XIcon` → `IconX`; the rest by hand, e.g.
+  `EllipsisVerticalIcon` → `IconDotsVertical`, `MoreHorizontalIcon` → `IconDots`,
+  `TriangleAlertIcon` → `IconAlertTriangle`, `ReplyIcon`/`Undo2Icon` → `IconArrowBackUp`,
+  `RefreshCwIcon` → `IconRefresh`, `ImageIcon` → `IconPhoto`, `InfoIcon` → `IconInfoCircle`).
+- Data with an icon holds the component (`TablerIcon`: `FILE_KINDS`, `Segment.icon`, `Empty`,
   `AsidePart`, `ConfirmDialog.confirmIcon`, `ActionMenu.triggerIcon`); `MenuAction.icon` is a
-  `ReactNode` (`<TrashIcon />`), so files building menu actions are `.tsx`. A string where an
+  `ReactNode` (`<IconTrash />`), so files building menu actions are `.tsx`. A string where an
   icon belongs type-checks as a `ReactNode` and shows as text – pass the element.
-- lucide draws 24 px unless a shadcn part sizes it; outside one give `size-4 shrink-0`.
-- Import lucide's current names, not its aliases (lucide 1.x renamed some: `TrashIcon` not
-  `Trash2Icon`, `EllipsisVerticalIcon` not `MoreVerticalIcon`, `CircleExclamationPointIcon`,
-  `TriangleExclamationPointIcon`, `LinkBrokenIcon`, `LetterBIcon`/`LetterHIcon`,
-  `RotateCcwClockIcon`, `EighthNotesIcon`). shadcn's own files in `components/ui/` keep the names
-  they ship with.
+- Tabler draws 24 px unless a shadcn part sizes it; outside one give `size-4 shrink-0`. Its
+  stroke is the `stroke` prop (2), not `strokeWidth`. Filled variants (`…Filled`) exist for about
+  1,400 of its ~7,000 icons only – lines everywhere, not mixed.
 
 ## Cloud – the workspace's files (`services/cloud/`, `features/cloud/`)
 

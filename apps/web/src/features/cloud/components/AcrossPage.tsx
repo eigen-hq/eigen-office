@@ -19,7 +19,7 @@ import { CloudPage } from './CloudPage';
 import { Empty, LoadFailed } from './Empty';
 import { FileBrowser, FileBrowserSkeleton, type BrowserMode } from './FileBrowser';
 import { ListToolbar } from './ListToolbar';
-import { ListFilterIcon, SearchIcon, type LucideIcon } from 'lucide-react';
+import { IconFilter, IconSearch, type TablerIcon } from '@tabler/icons-react';
 
 /** A list across folders – „Papierkorb“: where each thing lies beside it. */
 export function AcrossPage({
@@ -39,7 +39,7 @@ export function AcrossPage({
   scope: CloudScope;
   title: string;
   mode?: BrowserMode;
-  empty: { icon: LucideIcon; title: string; message: string };
+  empty: { icon: TablerIcon; title: string; message: string };
   actions?: (nodes: readonly CloudNode[]) => ReactNode;
   /** The page's search field (`ViewSearch`), right in the toolbar. */
   search?: ReactNode;
@@ -104,14 +104,14 @@ export function AcrossPage({
           ) : nodes.length === 0 && !filled ? (
             needle ? (
               <Empty
-                icon={SearchIcon}
+                icon={IconSearch}
                 title={`Keine Treffer für „${query.trim()}“`}
                 message="Gesucht wird in den Namen."
               />
             ) : filter && filter !== 'all' ? (
               // As in a place (`FilesPage`).
               <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-                <ListFilterIcon className="size-4 shrink-0" />
+                <IconFilter className="size-4 shrink-0" />
                 Hier liegt nichts von dieser Art.
               </p>
             ) : (

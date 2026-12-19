@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { SparklesIcon, XIcon } from 'lucide-react';
+import { IconSparkles, IconX } from '@tabler/icons-react';
 
 /** The order the helping agent starts with – the person's words, in the chat as theirs. */
 const helpOrder = (said: string) =>
@@ -108,7 +108,7 @@ function Helper({ agentId, onClose }: { agentId: string; onClose: () => void }) 
           {agent ? (
             <AgentAvatar id={agent.id} />
           ) : (
-            <SparklesIcon className="size-4 shrink-0 text-muted-foreground" />
+            <IconSparkles className="size-4 shrink-0 text-muted-foreground" />
           )}
           <span className="truncate">{agent?.title ?? 'Agent hilft beim Einrichten'}</span>
         </CardTitle>
@@ -124,7 +124,7 @@ function Helper({ agentId, onClose }: { agentId: string; onClose: () => void }) 
             variant="ghost"
             title="Schließen"
           >
-            <XIcon />
+            <IconX />
           </Button>
         </CardAction>
       </CardHeader>

@@ -15,7 +15,7 @@ import {
   type MenuSectionProps as MenuSectionPrimitiveProps,
 } from 'react-aria-components';
 
-import { CheckIcon, ChevronRightIcon } from 'lucide-react';
+import { IconCheck, IconChevronRight } from '@tabler/icons-react';
 
 function ContextMenu({
   'data-slot': dataSlot = 'context-menu-content',
@@ -133,7 +133,7 @@ function ContextMenuItem({
                   : 'context-menu-checkbox-item-indicator'
               }
             >
-              {isSelected ? <CheckIcon /> : null}
+              {isSelected ? <IconCheck /> : null}
             </span>
           ) : null}
           {children}
@@ -169,7 +169,7 @@ function ContextMenuSubTrigger({
       {composeRenderProps(children, (children) => (
         <>
           {children}
-          <ChevronRightIcon className="ml-auto" />
+          <IconChevronRight className="ml-auto" />
         </>
       ))}
     </MenuItemPrimitive>

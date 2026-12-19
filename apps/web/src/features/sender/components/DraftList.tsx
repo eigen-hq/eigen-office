@@ -30,15 +30,15 @@ import { ConversationMark } from './ConversationSearch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
-import { MailIcon, PencilIcon, SearchIcon, SparklesIcon, TrashIcon } from 'lucide-react';
+import { IconMail, IconPencil, IconSearch, IconSparkles, IconTrash } from '@tabler/icons-react';
 
 /** A draft's mark: the conversation's, the agent's picture, a mail's or a new agent's sign. */
 function PlaceMark({ place }: { place: DraftPlace }) {
   if (place.kind === 'conversation') return <ConversationMark conversation={place.channel} />;
   if (place.kind === 'agent') return <AgentAvatar id={place.agentId} />;
   if (place.kind === 'mail' || place.kind === 'mail-new')
-    return <MailIcon className="size-4 shrink-0" />;
-  return <SparklesIcon className="size-4 shrink-0" />;
+    return <IconMail className="size-4 shrink-0" />;
+  return <IconSparkles className="size-4 shrink-0" />;
 }
 
 /**
@@ -65,7 +65,7 @@ export function DraftList({
     ids: entries.map((entry) => entry.key),
     label: 'Ausgewählte Entwürfe',
     actions: (keys) => [
-      { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting(keys) },
+      { label: 'Löschen', icon: <IconTrash />, tone: 'danger', onSelect: () => setDeleting(keys) },
     ],
     remove: (keys) => (keys.length > 0 ? () => setDeleting(keys) : undefined),
   });
@@ -91,7 +91,7 @@ export function DraftList({
       // In the middle in Sender; on a Cloud page at the height of every empty list there.
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
-          icon={PencilIcon}
+          icon={IconPencil}
           title="Keine Entwürfe"
           message="Was du in einem Chat, an einen Agenten oder als Mail schreibst und nicht abschickst, steht hier."
         />
@@ -103,7 +103,7 @@ export function DraftList({
     return (
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
-          icon={query.trim() ? SearchIcon : PencilIcon}
+          icon={query.trim() ? IconSearch : IconPencil}
           title={
             query.trim() ? `Keine Treffer für „${query.trim()}“` : `Keine Entwürfe unter „${label}“`
           }
@@ -145,7 +145,7 @@ export function DraftList({
       actions={[
         {
           label: 'Löschen',
-          icon: <TrashIcon />,
+          icon: <IconTrash />,
           tone: 'danger',
           onSelect: () => setDeleting([key]),
         },
@@ -255,7 +255,7 @@ export function DraftList({
               : 'Was du dort geschrieben hast, ist dann weg.'
           }
           confirmLabel="Löschen"
-          confirmIcon={TrashIcon}
+          confirmIcon={IconTrash}
           onConfirm={() => {
             for (const key of deleting) dropDraft(key);
             ui.notify(

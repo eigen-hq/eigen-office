@@ -12,7 +12,7 @@ import { usePickAgain } from '@/hooks/use-pick-again';
 import { areaColor } from './AreaDot';
 import { Button } from '@/components/ui/button';
 import { ColorMixer } from '@/components/color-mixer';
-import { CheckIcon, PlusIcon } from 'lucide-react';
+import { IconCheck, IconPlus } from '@tabler/icons-react';
 
 /** The colours on offer: the brand's four (`BRAND_COLORS`), then one's own. */
 export const AREA_COLORS: readonly { color: CloudAreaColor; name: string }[] = BRAND_COLORS.map(
@@ -121,7 +121,7 @@ export function AreaColorPicker({
             >
               <span title={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'} className={SWATCH_FACE}>
                 {value === null && (
-                  <CheckIcon className={noneColor ? onFill(noneColor) : undefined} />
+                  <IconCheck className={noneColor ? onFill(noneColor) : undefined} />
                 )}
               </span>
             </Radio>
@@ -136,7 +136,7 @@ export function AreaColorPicker({
               style={{ backgroundColor: areaColor(color) }}
             >
               <span title={name} className={SWATCH_FACE}>
-                {color === value && <CheckIcon className={onFill(color)} />}
+                {color === value && <IconCheck className={onFill(color)} />}
               </span>
             </Radio>
           ))}
@@ -155,9 +155,9 @@ export function AreaColorPicker({
           >
             <span title={own ? `Eigene Farbe ${value}` : 'Eigene Farbe'} className={SWATCH_FACE}>
               {own && value ? (
-                <CheckIcon className={onFill(value)} />
+                <IconCheck className={onFill(value)} />
               ) : (
-                <PlusIcon className="size-4 shrink-0 text-white" />
+                <IconPlus className="size-4 shrink-0 text-white" />
               )}
             </span>
           </Radio>
@@ -176,7 +176,7 @@ export function AreaColorPicker({
                   onPress={onDone}
                   title="Farbe übernehmen"
                 >
-                  <CheckIcon />
+                  <IconCheck />
                 </Button>
               )
             }

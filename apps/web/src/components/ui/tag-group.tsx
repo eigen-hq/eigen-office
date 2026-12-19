@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 
 import { Button } from '@/components/ui/button';
-import { XIcon } from 'lucide-react';
+import { IconX } from '@tabler/icons-react';
 
 /*
  * Chips in a row (whom a mail goes to): React Aria's TagGroup in shadcn's way – shadcn has no tag
@@ -62,7 +62,7 @@ function Tag({
         className="-ml-1 opacity-50 hover:opacity-100"
         data-slot="combobox-chip-remove"
       >
-        <XIcon className="pointer-events-none" />
+        <IconX className="pointer-events-none" />
       </Button>
     </TagPrimitive>
   );

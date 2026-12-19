@@ -4,7 +4,7 @@ import { TextField } from '@/components/ui/text-field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { FieldError } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { FolderIcon, type LucideIcon } from 'lucide-react';
+import { IconFolder, type TablerIcon } from '@tabler/icons-react';
 
 /**
  * A version's name: one name field. (Files and folders are named where they stand,
@@ -16,7 +16,7 @@ export function NameDialog({
   initialName = '',
   placeholder,
   submitLabel,
-  icon: Icon = FolderIcon,
+  icon: Icon = IconFolder,
   pending,
   error,
   onSubmit,
@@ -28,7 +28,7 @@ export function NameDialog({
   initialName?: string;
   placeholder?: string;
   submitLabel: string;
-  icon?: LucideIcon;
+  icon?: TablerIcon;
   pending: boolean;
   error?: string | null;
   onSubmit: (name: string) => void;

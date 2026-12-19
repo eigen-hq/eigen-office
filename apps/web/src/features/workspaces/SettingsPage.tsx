@@ -14,24 +14,24 @@ import { WorkspaceMark } from './components/WorkspaceMark';
 import { useWorkspace } from './hooks/useWorkspace';
 import { showToast } from '@/lib/toast';
 import {
-  BotIcon,
-  CloudIcon,
-  FolderIcon,
-  SettingsIcon,
-  SparklesIcon,
-  UserCogIcon,
-  type LucideIcon,
-} from 'lucide-react';
+  IconCloud,
+  IconFolder,
+  IconRobot,
+  IconSettings,
+  IconSparkles,
+  IconUserCog,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
 /** The page's sections, in order – each wrapped by `Part`, listed in the nav at the side. */
 const SECTIONS = {
-  usage: { id: 'nutzung', title: 'Nutzung', icon: CloudIcon },
-  general: { id: 'allgemein', title: 'Allgemein', icon: SettingsIcon },
-  files: { id: 'dateien', title: 'Dateien', icon: FolderIcon },
-  agents: { id: 'agenten', title: 'Agenten', icon: BotIcon },
-  ai: { id: 'ki', title: 'KI', icon: SparklesIcon },
-  members: { id: 'mitglieder', title: 'Mitglieder', icon: UserCogIcon },
-} as const satisfies Record<string, { id: string; title: string; icon: LucideIcon }>;
+  usage: { id: 'nutzung', title: 'Nutzung', icon: IconCloud },
+  general: { id: 'allgemein', title: 'Allgemein', icon: IconSettings },
+  files: { id: 'dateien', title: 'Dateien', icon: IconFolder },
+  agents: { id: 'agenten', title: 'Agenten', icon: IconRobot },
+  ai: { id: 'ki', title: 'KI', icon: IconSparkles },
+  members: { id: 'mitglieder', title: 'Mitglieder', icon: IconUserCog },
+} as const satisfies Record<string, { id: string; title: string; icon: TablerIcon }>;
 type SectionKey = keyof typeof SECTIONS;
 /**
  * On eigen-platform the cell gives what these are about – its usage – and its one workspace's

@@ -5,7 +5,7 @@ import {
   type CheckboxProps,
 } from 'react-aria-components';
 
-import { CheckIcon } from 'lucide-react';
+import { IconCheck } from '@tabler/icons-react';
 
 function Checkbox({ className, children, ...props }: CheckboxProps) {
   return (
@@ -23,7 +23,7 @@ function Checkbox({ className, children, ...props }: CheckboxProps) {
             data-slot="checkbox-indicator"
             className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
           >
-            {(isSelected || isIndeterminate) && <CheckIcon />}
+            {(isSelected || isIndeterminate) && <IconCheck />}
           </span>
           {children}
         </>

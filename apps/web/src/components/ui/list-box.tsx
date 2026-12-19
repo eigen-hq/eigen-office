@@ -14,7 +14,7 @@ import {
   type SeparatorProps,
 } from 'react-aria-components';
 
-import { CheckIcon } from 'lucide-react';
+import { IconCheck } from '@tabler/icons-react';
 
 /*
  * A list to pick from (people pickers, address suggestions, a page's „/“ list): React Aria's
@@ -55,7 +55,7 @@ function ListBoxItem<T extends object>({ className, children, ...props }: ListBo
         <>
           {children}
           <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
-            {isSelected ? <CheckIcon className="pointer-events-none" /> : null}
+            {isSelected ? <IconCheck className="pointer-events-none" /> : null}
           </span>
         </>
       ))}

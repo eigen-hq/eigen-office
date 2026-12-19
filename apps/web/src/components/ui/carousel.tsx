@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-react';
 
 import { Button } from '@/components/ui/button';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 
 type CarouselApi = UseEmblaCarouselType[1];
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>;
@@ -183,7 +183,7 @@ function CarouselPrevious({
       onPress={scrollPrev}
       {...props}
     >
-      <ChevronLeftIcon />
+      <IconChevronLeft />
       <span className="sr-only">Zurück</span>
     </Button>
   );
@@ -213,7 +213,7 @@ function CarouselNext({
       onPress={scrollNext}
       {...props}
     >
-      <ChevronRightIcon />
+      <IconChevronRight />
       <span className="sr-only">Weiter</span>
     </Button>
   );

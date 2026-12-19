@@ -84,30 +84,25 @@ import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import {
+  IconBoxMultiple,
   IconCalendar,
+  IconCheck,
   IconFolder,
   IconListCheck,
+  IconLock,
   IconMailbox,
+  IconMessageChatbot,
   IconNote,
   IconPencil,
-  IconMessageChatbot,
+  IconPin,
+  IconPlus,
+  IconTrash,
+  IconUpload,
   IconUser,
   IconUsers,
 } from '@tabler/icons-react';
 import type { BarIcon } from '@/shell/SideBarPlaces';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
-import {
-  BoxesIcon,
-  CheckIcon,
-  FolderIcon,
-  LockIcon,
-  PencilIcon,
-  PinIcon,
-  PlusIcon,
-  TrashIcon,
-  UploadIcon,
-  UsersIcon,
-} from 'lucide-react';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
 const FOOT_BOX = 'h-[46px] px-2.5 py-1.5';
@@ -358,7 +353,7 @@ function PinRow({ pin }: { pin: CloudPin }) {
           actions={[
             {
               label: 'Lösen',
-              icon: <PinIcon />,
+              icon: <IconPin />,
               onSelect: () =>
                 unpin.mutate(
                   { id: pin.id, pinned: false },
@@ -425,12 +420,12 @@ function AreaRow({
       ? [
           {
             label: 'Dateien hochladen …',
-            icon: <UploadIcon />,
+            icon: <IconUpload />,
             onSelect: () => ui.pickAndUpload(target),
           } satisfies MenuAction,
           {
             label: 'Neuer Ordner',
-            icon: <FolderIcon />,
+            icon: <IconFolder />,
             onSelect: () => ui.newFolder(target),
           } satisfies MenuAction,
         ]
@@ -439,7 +434,7 @@ function AreaRow({
       ? [
           {
             label: 'Neuer Unterbereich',
-            icon: <BoxesIcon />,
+            icon: <IconBoxMultiple />,
             onSelect: () => ui.newArea(area),
           } satisfies MenuAction,
         ]
@@ -452,13 +447,13 @@ function AreaRow({
             : [
                 {
                   label: 'Personen …',
-                  icon: <UsersIcon />,
+                  icon: <IconUsers />,
                   onSelect: () => ui.areaPeople(area),
                 } satisfies MenuAction,
               ]),
           {
             label: 'Bereich bearbeiten',
-            icon: <PencilIcon />,
+            icon: <IconPencil />,
             onSelect: () => ui.editArea(area),
           } satisfies MenuAction,
           ...(isWorkspaceOwn(area)
@@ -466,7 +461,7 @@ function AreaRow({
             : [
                 {
                   label: 'Löschen',
-                  icon: <TrashIcon />,
+                  icon: <IconTrash />,
                   tone: 'danger',
                   onSelect: () => ui.deleteArea(area),
                 } satisfies MenuAction,
@@ -494,7 +489,7 @@ function AreaRow({
           </SideBarMark>
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
           {area.visibility === 'members' && (
-            <LockIcon
+            <IconLock
               className={cn('size-4 shrink-0', 'text-muted-foreground', folded && foldedHide)}
               aria-label="Nur für seine Personen"
               role="img"
@@ -509,7 +504,7 @@ function AreaRow({
           {...itemControlProps}
           title="Neuer Bereich"
         >
-          <PlusIcon />
+          <IconPlus />
         </SidebarMenuAction>
       )}
       {toggles && (
@@ -648,7 +643,7 @@ function NewAreaRow({ parentId }: { parentId: string | null }) {
         {...itemControlProps}
         title="Anlegen (Enter)"
       >
-        <CheckIcon />
+        <IconCheck />
       </SidebarMenuAction>
       {open && (
         <Popover
@@ -834,7 +829,7 @@ function NewButton() {
           index === 0 ? { ...action, heading: `Nach „${ui.place.name}“` } : action,
         )
       : actions;
-  return <ActionMenu label="Neu" actions={shown} triggerIcon={PlusIcon} />;
+  return <ActionMenu label="Neu" actions={shown} triggerIcon={IconPlus} />;
 }
 
 /**

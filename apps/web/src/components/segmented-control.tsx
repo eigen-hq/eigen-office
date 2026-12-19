@@ -2,14 +2,14 @@ import type { JSX, ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { type LucideIcon } from 'lucide-react';
+import { type TablerIcon } from '@tabler/icons-react';
 
 export interface Segment<T extends string> {
   value: T;
   label: string;
   count?: number;
   /** Shown before the label. */
-  icon?: LucideIcon;
+  icon?: TablerIcon;
   /** A picture of its own before the label instead of an icon (a workspace's mark, an area's dot). */
   lead?: ReactNode;
   /** Only its icon or picture shows; the label names it for screen readers and on hover. */

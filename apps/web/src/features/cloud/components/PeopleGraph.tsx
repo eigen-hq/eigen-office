@@ -20,7 +20,7 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { LockIcon, MinusIcon, PlusIcon } from 'lucide-react';
+import { IconLock, IconMinus, IconPlus } from '@tabler/icons-react';
 
 /** Where the graph stands in its frame: moved by `x`, `y` (px), `k` times as large. */
 interface Camera {
@@ -420,7 +420,7 @@ export function PeopleGraph({
                   {pickedArea.name}
                 </UiLink>
                 {pickedArea.visibility === 'members' && (
-                  <LockIcon
+                  <IconLock
                     className="size-3.5 shrink-0 text-muted-foreground"
                     aria-label="Nur für seine Personen"
                     role="img"
@@ -451,7 +451,7 @@ export function PeopleGraph({
             onPress={() => zoomBy(1 / 1.3)}
             title="Verkleinern"
           >
-            <MinusIcon />
+            <IconMinus />
           </Button>
           <span className="w-10 text-center text-xs text-muted-foreground tabular-nums">
             {Math.round(camera.k * 100)} %
@@ -464,7 +464,7 @@ export function PeopleGraph({
             onPress={() => zoomBy(1.3)}
             title="Vergrößern"
           >
-            <PlusIcon />
+            <IconPlus />
           </Button>
           <Button variant="ghost" isDisabled={moved === null} onPress={() => setMoved(null)}>
             Alles zeigen

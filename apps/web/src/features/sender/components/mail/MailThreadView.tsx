@@ -80,18 +80,18 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { FileDropHint } from '@/features/attachments';
 import {
-  ForwardIcon,
-  MailDotIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-  OctagonExclamationPointIcon,
-  PaperclipIcon,
-  ReplyAllIcon,
-  ReplyIcon,
-  TrashIcon,
-  UsersIcon,
-  XIcon,
-} from 'lucide-react';
+  IconAlertOctagon,
+  IconArrowBackUp,
+  IconArrowBackUpDouble,
+  IconArrowForwardUp,
+  IconArrowsMaximize,
+  IconArrowsMinimize,
+  IconMailExclamation,
+  IconPaperclip,
+  IconTrash,
+  IconUsers,
+  IconX,
+} from '@tabler/icons-react';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 
@@ -153,7 +153,7 @@ function Attachments({
             // A button as „Neue Mail“ is: its look.
             className={buttonVariants({ variant: 'outline' })}
           >
-            <PaperclipIcon className="size-4 shrink-0 text-muted-foreground" />
+            <IconPaperclip className="size-4 shrink-0 text-muted-foreground" />
             <MiddleName name={attachment.name} />
             <span className="shrink-0 text-muted-foreground">
               {formatFileSize(attachment.size)}
@@ -421,7 +421,7 @@ function MailCards({
                     </div>
                     {unverifiedMail(message, thread) && (
                       <span title={UNVERIFIED} className="flex h-8 items-center">
-                        <OctagonExclamationPointIcon className="size-4 shrink-0 text-destructive" />
+                        <IconAlertOctagon className="size-4 shrink-0 text-destructive" />
                       </span>
                     )}
                     {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
@@ -529,7 +529,7 @@ function MailChat({ thread }: { thread: MailThread }) {
           <>
             {mail && unverifiedMail(mail, thread) && (
               <p className="mt-1 flex items-center gap-1.5 text-xs text-destructive">
-                <OctagonExclamationPointIcon className="size-3.5 shrink-0" />
+                <IconAlertOctagon className="size-3.5 shrink-0" />
                 {UNVERIFIED} ({mail.from.address})
               </p>
             )}
@@ -610,7 +610,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const [dropping, setDropping] = useState(false);
   // A refused answer comes back into the field: the field starts anew with it as its draft.
   const [round, setRound] = useState(0);
-
 
   // Esc closes it, back to the list – beside the list and where it is the page.
   const closeHref = `${ui.mailPath}${search}`;
@@ -774,20 +773,24 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             : [
                 {
                   label: 'Antworten',
-                  icon: <ReplyIcon />,
+                  icon: <IconArrowBackUp />,
                   onSelect: () => replyTo(message, false),
                 },
                 ...(othersOn(message).length > 0
                   ? [
                       {
                         label: 'Allen antworten',
-                        icon: <ReplyAllIcon />,
+                        icon: <IconArrowBackUpDouble />,
                         onSelect: () => replyTo(message, true),
                       },
                     ]
                   : []),
               ]),
-          { label: 'Weiterleiten', icon: <ForwardIcon />, onSelect: () => forwardMail(message) },
+          {
+            label: 'Weiterleiten',
+            icon: <IconArrowForwardUp />,
+            onSelect: () => forwardMail(message),
+          },
         ];
   // The menu's and the keys' mail: the latest that came in, else the latest.
   const latestMail = lastIn ?? thread.messages.at(-1);
@@ -852,7 +855,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     // bold in the list.
     {
       label: 'Als ungelesen markieren',
-      icon: <MailDotIcon />,
+      icon: <IconMailExclamation />,
       onSelect: () => {
         unreadAgain.mutate(threadId, { onError: fail });
         void navigate(closeHref);
@@ -862,7 +865,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       spam.mutate({ threadId, spam: isSpam }, { onSuccess: () => ui.notify(toast), onError: fail }),
     ),
     ...ruleActions(threadId, thread.ruleSender, thread.spam),
-    { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting(true) },
+    { label: 'Löschen', icon: <IconTrash />, tone: 'danger', onSelect: () => setDeleting(true) },
   ];
   const peopleAuthors = thread.people.map((each) => mailAuthor(each, ui.home?.people ?? []));
   const composer = (
@@ -937,7 +940,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <header className={cn(PAGE_HEADER, GIVE_WAY_TO_PANEL)}>
         <MenuButton />
         {/* The subject alone over mails: who wrote stands once, at each mail (`MailCards`). */}
-        {group && <UsersIcon className="size-4 shrink-0 text-muted-foreground" />}
+        {group && <IconUsers className="size-4 shrink-0 text-muted-foreground" />}
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className={MAIL_SUBJECT}>{title}</h1>
         </div>
@@ -947,7 +950,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         ) : (
           thread.spam && (
             <Badge variant="destructive">
-              <OctagonExclamationPointIcon />
+              <IconAlertOctagon />
               Spam
             </Badge>
           )
@@ -971,7 +974,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             aria-pressed={pane.expanded}
             className="aria-pressed:bg-muted aria-pressed:text-foreground"
           >
-            {pane.expanded ? <Minimize2Icon /> : <Maximize2Icon />}
+            {pane.expanded ? <IconArrowsMinimize /> : <IconArrowsMaximize />}
           </Button>
         )}
         <Button
@@ -981,7 +984,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           onPress={() => void navigate(closeHref)}
           variant="ghost"
         >
-          <XIcon />
+          <IconX />
         </Button>
       </header>
       <div className="relative flex min-h-0 flex-1">
@@ -990,7 +993,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           {/* The AI's warning (phishing, spam) stands over the mail. */}
           {thread.context?.warning && (
             <Alert variant="destructive" className="shrink-0">
-              <OctagonExclamationPointIcon />
+              <IconAlertOctagon />
               <AlertDescription>{thread.context.warning}</AlertDescription>
             </Alert>
           )}

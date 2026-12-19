@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { PAGE_ROW_INSET } from '@/lib/page-row';
-import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
 
 /**
  * Over a page's rows (`pageRowClass`): what each column is – a plain header, no icons, 32px as a
@@ -67,9 +67,9 @@ export function ColumnLabel({
           <span className="truncate">{label}</span>
           {sort.on &&
             (sort.reversed ? (
-              <ChevronDownIcon data-icon="inline-end" />
+              <IconChevronDown data-icon="inline-end" />
             ) : (
-              <ChevronUpIcon data-icon="inline-end" />
+              <IconChevronUp data-icon="inline-end" />
             ))}
         </Button>
       ) : (

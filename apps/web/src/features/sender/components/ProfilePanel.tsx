@@ -19,7 +19,7 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
-import { XIcon } from 'lucide-react';
+import { IconX } from '@tabler/icons-react';
 
 type ProfileKind = 'person' | 'agent';
 
@@ -97,7 +97,7 @@ function Head({ name, onClose }: { name: string; onClose: () => void }) {
         variant="ghost"
         title="Profil schließen (Esc)"
       >
-        <XIcon />
+        <IconX />
       </Button>
     </header>
   );

@@ -5,33 +5,33 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent } from '@/components/ui/item';
 import {
-  CheckIcon,
-  CircleExclamationPointIcon,
-  CopyIcon,
-  LinkIcon,
-  LogOutIcon,
-  type LucideIcon,
-  MailXIcon,
-  SendIcon,
-  TrashIcon,
-  UserPlusIcon,
-  XIcon,
-} from 'lucide-react';
+  IconAlertCircle,
+  IconCheck,
+  IconCopy,
+  IconLink,
+  IconLogout,
+  IconMailX,
+  IconSend,
+  IconTrash,
+  IconUserPlus,
+  IconX,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
 /** The button's icon for what it does. */
-const VERB_ICONS: Record<string, LucideIcon> = {
-  Löschen: TrashIcon,
-  Senden: SendIcon,
-  Entfernen: XIcon,
-  Verlassen: LogOutIcon,
-  Abbestellen: MailXIcon,
-  Freigeben: LinkIcon,
-  Hinzufügen: UserPlusIcon,
-  Kopieren: CopyIcon,
+const VERB_ICONS: Record<string, TablerIcon> = {
+  Löschen: IconTrash,
+  Senden: IconSend,
+  Entfernen: IconX,
+  Verlassen: IconLogout,
+  Abbestellen: IconMailX,
+  Freigeben: IconLink,
+  Hinzufügen: IconUserPlus,
+  Kopieren: IconCopy,
 };
 
 function VerbIcon({ verb }: { verb: string }) {
-  const Glyph = VERB_ICONS[verb] ?? CheckIcon;
+  const Glyph = VERB_ICONS[verb] ?? IconCheck;
   return <Glyph data-icon="inline-start" />;
 }
 
@@ -96,11 +96,11 @@ export function AgentAsks({
                   )}
                 >
                   {ask.state === 'done' ? (
-                    <CheckIcon className="size-4 shrink-0" />
+                    <IconCheck className="size-4 shrink-0" />
                   ) : ask.state === 'failed' ? (
-                    <CircleExclamationPointIcon className="size-4 shrink-0" />
+                    <IconAlertCircle className="size-4 shrink-0" />
                   ) : (
-                    <XIcon className="size-4 shrink-0" />
+                    <IconX className="size-4 shrink-0" />
                   )}
                   {ask.state === 'done'
                     ? ask.doneWord

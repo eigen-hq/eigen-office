@@ -3,7 +3,7 @@ import { parseColor, type Color } from 'react-aria-components';
 import { hexToHsv, hsvToHex, type Hsv } from '@/lib/hsv';
 import { ColorArea, ColorField as ColorFieldPrimitive, ColorSlider } from '@/components/ui/color';
 import { Button } from '@/components/ui/button';
-import { PipetteIcon } from 'lucide-react';
+import { IconColorPicker } from '@tabler/icons-react';
 
 /*
  * Cloud's colour mixer (an area's „Eigene“ colour): a field to pick from (saturation ×
@@ -139,7 +139,7 @@ export function ColorMixer({
             variant="ghost"
             title="Farbe vom Bildschirm nehmen"
           >
-            <PipetteIcon />
+            <IconColorPicker />
           </Button>
         )}
         <div className="min-w-0 flex-1 px-1.5">

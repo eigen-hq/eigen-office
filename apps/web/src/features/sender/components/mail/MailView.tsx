@@ -42,18 +42,18 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  ArchiveIcon,
-  ClockIcon,
-  FolderIcon,
-  type LucideIcon,
-  MailDotIcon,
-  MailIcon,
-  OctagonExclamationPointIcon,
-  PencilIcon,
-  RefreshCwIcon,
-  SendIcon,
-  TrashIcon,
-} from 'lucide-react';
+  IconAlertOctagon,
+  IconArchive,
+  IconClock,
+  IconFolder,
+  IconMail,
+  IconMailExclamation,
+  IconPencil,
+  IconRefresh,
+  IconSend,
+  IconTrash,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
 /**
  * Before the switch's snapshot: the list at its top (Cloud's page, or Sender's list scrolling in
@@ -168,7 +168,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
           at={menu.at}
           onClose={() => setMenu(null)}
           actions={[
-            { label: 'Umbenennen', icon: <PencilIcon />, onSelect: () => setRenaming(named.id) },
+            { label: 'Umbenennen', icon: <IconPencil />, onSelect: () => setRenaming(named.id) },
           ]}
         />
       )}
@@ -176,12 +176,12 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
   );
 }
 
-const ROLE_ICONS: Record<MailFolderRole, LucideIcon> = {
-  inbox: MailIcon,
-  sent: SendIcon,
-  archive: ArchiveIcon,
-  spam: OctagonExclamationPointIcon,
-  trash: TrashIcon,
+const ROLE_ICONS: Record<MailFolderRole, TablerIcon> = {
+  inbox: IconMail,
+  sent: IconSend,
+  archive: IconArchive,
+  spam: IconAlertOctagon,
+  trash: IconTrash,
 };
 
 /**
@@ -244,7 +244,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
         segments={special.map((each) => ({
           value: each.key,
           label: each.name,
-          icon: each.key === MAIL_OUTBOX ? ClockIcon : ROLE_ICONS[each.role ?? 'inbox'],
+          icon: each.key === MAIL_OUTBOX ? IconClock : ROLE_ICONS[each.role ?? 'inbox'],
           count: countOf(each.key),
           iconOnly: narrow,
         }))}
@@ -259,7 +259,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
           }}
         >
           <SelectTrigger>
-            <FolderIcon />
+            <IconFolder />
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -318,7 +318,7 @@ export function UnreadFilter({ view }: { view: MailViewState }) {
       title={view.unread ? 'Nur Ungelesene – alle zeigen' : 'Nur Ungelesene zeigen'}
       onPress={() => view.setUnread(!view.unread)}
     >
-      <MailDotIcon data-icon="inline-start" />
+      <IconMailExclamation data-icon="inline-start" />
       <span className={cn(narrow && 'sr-only')}>Ungelesen</span>
     </Button>
   );
@@ -363,7 +363,7 @@ export function FetchMailButton({ view }: { view: MailViewState }) {
       onPress={fetching.fetch}
       className={cn('shrink-0')}
     >
-      <RefreshCwIcon data-icon="inline-start" />
+      <IconRefresh data-icon="inline-start" />
       Aktualisieren
     </Button>
   );
@@ -388,7 +388,7 @@ function PullSign({ pull, busy }: { pull: number; busy: boolean }) {
           transform: busy ? undefined : `rotate(${(pull / PULL_AT) * 270}deg)`,
         }}
       >
-        <RefreshCwIcon
+        <IconRefresh
           className={cn('size-4 shrink-0', pull >= PULL_AT && 'text-muted-foreground')}
         />
       </span>

@@ -14,13 +14,13 @@ import { Link as TextLink } from '@/components/ui/link';
 import { Badge } from '@/components/ui/badge';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import {
-  BoxesIcon,
-  CalendarIcon,
-  MailIcon,
-  PhoneIcon,
-  UserIcon,
-  type LucideIcon,
-} from 'lucide-react';
+  IconBoxMultiple,
+  IconCalendar,
+  IconMail,
+  IconPhone,
+  IconUser,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
 /**
  * The other person of a direct chat, at the top of the column beside it (no tab of its own):
@@ -54,7 +54,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
       </div>
 
       {profile && (
-        <AsidePart label="Bereiche" icon={BoxesIcon}>
+        <AsidePart label="Bereiche" icon={IconBoxMultiple}>
           {profile.areas.length === 0 ? (
             <p className="text-xs text-muted-foreground">
               {own ? 'Du bist in keinem Bereich.' : 'In keinem Bereich, den du siehst.'}
@@ -86,9 +86,9 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
       )}
 
       {profile && (
-        <AsidePart label="Kontakt" icon={UserIcon}>
+        <AsidePart label="Kontakt" icon={IconUser}>
           <dl className="flex flex-col gap-2.5">
-            <ContactRow icon={MailIcon} label="E-Mail">
+            <ContactRow icon={IconMail} label="E-Mail">
               {profile.email.includes('…') ? (
                 <span className="text-foreground">{profile.email}</span>
               ) : (
@@ -96,12 +96,12 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
               )}
             </ContactRow>
             {profile.phone && (
-              <ContactRow icon={PhoneIcon} label="Telefon">
+              <ContactRow icon={IconPhone} label="Telefon">
                 <TextLink href={telHref(profile.phone)}>{profile.phone}</TextLink>
               </ContactRow>
             )}
             {profile.birthday && (
-              <ContactRow icon={CalendarIcon} label="Geburtstag">
+              <ContactRow icon={IconCalendar} label="Geburtstag">
                 <span className="text-foreground">
                   {birthdayText(profile.birthday)}
                   {birthdayToday && <span className="text-muted-foreground"> | heute</span>}
@@ -143,7 +143,7 @@ function ContactRow({
   label,
   children,
 }: {
-  icon: LucideIcon;
+  icon: TablerIcon;
   label: string;
   children: ReactNode;
 }) {

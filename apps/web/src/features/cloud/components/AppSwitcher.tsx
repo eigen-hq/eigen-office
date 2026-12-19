@@ -11,7 +11,7 @@ import { AppMark } from './AppMark';
 import { Badge } from '@/components/ui/badge';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import type { Key } from 'react-aria-components';
-import { ChevronDownIcon } from 'lucide-react';
+import { IconChevronDown } from '@tabler/icons-react';
 
 /**
  * A side bar's first row, as the console's (the user, 2026-12-16): Eigen's mark, „Eigen“, a stroke
@@ -142,17 +142,17 @@ export function AppSwitcher({
         row ? (
           <>
             {logo}
-            <ChevronDownIcon className="ml-auto" />
+            <IconChevronDown className="ml-auto" />
           </>
         ) : compact ? (
           logo
         ) : logo ? (
           <>
             {logo}
-            <ChevronDownIcon />
+            <IconChevronDown />
           </>
         ) : (
-          <ChevronDownIcon />
+          <IconChevronDown />
         )
       }
     >

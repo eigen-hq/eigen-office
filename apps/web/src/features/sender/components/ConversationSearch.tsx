@@ -3,7 +3,7 @@ import { AgentAvatar, AreaAvatar, AreaDot } from '@/features/cloud';
 import { WorkspaceMark } from '@/features/workspaces';
 import { useSender } from '../hooks/useSender';
 import { UserAvatar } from '@/components/user-avatar';
-import { MessageCircleIcon, UsersIcon } from 'lucide-react';
+import { IconMessageCircle, IconUsers } from '@tabler/icons-react';
 
 /** A hit of the search's page – ↑↓ step through them all, files and chats alike. */
 export const HIT = 'data-bar-hit';
@@ -26,8 +26,8 @@ export function ConversationMark({ conversation }: { conversation: SenderChannel
   const ui = useSender();
   if ('title' in conversation) return <AgentAvatar id={conversation.id} />;
   if (conversation.person) return <UserAvatar author={conversation.person} size="sm" />;
-  if (conversation.kind === 'group') return <UsersIcon className="size-4 shrink-0" />;
-  if (conversation.kind === 'channel') return <MessageCircleIcon className="size-4 shrink-0" />;
+  if (conversation.kind === 'group') return <IconUsers className="size-4 shrink-0" />;
+  if (conversation.kind === 'channel') return <IconMessageCircle className="size-4 shrink-0" />;
   const area = ui.home?.areas.find((each) => each.id === conversation.areaId);
   if (!area) return <AreaDot color="blue" />;
   return area.root ? (

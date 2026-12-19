@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
-import { ChevronDownIcon, ChevronUpIcon, SearchIcon } from 'lucide-react';
+import { IconChevronDown, IconChevronUp, IconSearch } from '@tabler/icons-react';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
@@ -119,7 +119,7 @@ export function SideBarFoot({
       size="icon"
       {...triggerProps}
     >
-      {open ? <ChevronDownIcon /> : <ChevronUpIcon />}
+      {open ? <IconChevronDown /> : <IconChevronUp />}
     </Button>
   );
   return (
@@ -149,7 +149,7 @@ export function SideBarFoot({
                     onSearch();
                   }}
                 >
-                  <SearchIcon />
+                  <IconSearch />
                 </Button>
                 <Tooltip placement="top start">Suchen</Tooltip>
               </TooltipTrigger>

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeftIcon, ChevronRightIcon, FolderIcon, HouseIcon } from 'lucide-react';
+import { IconArrowLeft, IconChevronRight, IconFolder, IconHome } from '@tabler/icons-react';
 
 /** A folder, an area's top, or one's own files' top. */
 export interface Destination {
@@ -109,7 +109,7 @@ export function DestinationDialog({
           {
             id: 'own',
             label: 'Meine Dateien',
-            icon: <HouseIcon className="size-4 shrink-0" />,
+            icon: <IconHome className="size-4 shrink-0" />,
             go: () => setStep({ at: 'own' }),
           },
           ...areas.map(({ area, depth }) => ({
@@ -127,7 +127,7 @@ export function DestinationDialog({
       : folders.map((folder) => ({
           id: folder.id,
           label: folder.name,
-          icon: <FolderIcon className="size-4 shrink-0" />,
+          icon: <IconFolder className="size-4 shrink-0" />,
           into: true,
           go: () => setStep({ at: 'folder', folderId: folder.id }),
         }));
@@ -158,10 +158,10 @@ export function DestinationDialog({
           ) : (
             <>
               <Button variant="link" onPress={up}>
-                <ArrowLeftIcon data-icon="inline-start" />
+                <IconArrowLeft data-icon="inline-start" />
                 Zurück
               </Button>
-              <ChevronRightIcon className="size-4 shrink-0" />
+              <IconChevronRight className="size-4 shrink-0" />
               <span className="truncate font-medium text-foreground">{here?.name}</span>
             </>
           )}
@@ -204,7 +204,7 @@ export function DestinationDialog({
               >
                 {row.icon}
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
-                {row.into && <ChevronRightIcon className="text-muted-foreground" />}
+                {row.into && <IconChevronRight className="text-muted-foreground" />}
               </ListBoxItem>
             )}
           </ListBox>

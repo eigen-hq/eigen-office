@@ -16,7 +16,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
-import { type LucideIcon } from 'lucide-react';
+import { type TablerIcon } from '@tabler/icons-react';
 
 interface ConfirmDialogProps {
   /** Defaults to `true` for dialogs that are mounted only while they show. */
@@ -26,7 +26,7 @@ interface ConfirmDialogProps {
   description?: ReactNode;
   /** The action, e.g. "Endgültig löschen". */
   confirmLabel: string;
-  confirmIcon?: LucideIcon;
+  confirmIcon?: TablerIcon;
   /** `danger` (default) for destructive actions, `primary` for e.g. "Speichern". */
   tone?: 'danger' | 'primary';
   /** Runs on the confirm button; optional when `form` submits instead. */

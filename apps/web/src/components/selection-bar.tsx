@@ -2,7 +2,7 @@ import { cloneElement, Fragment, isValidElement, useLayoutEffect, useRef, useSta
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Toolbar, type ToolbarProps } from '@/components/ui/toolbar';
 import { Button } from '@/components/ui/button';
-import { EllipsisVerticalIcon, XIcon } from 'lucide-react';
+import { IconDotsVertical, IconX } from '@tabler/icons-react';
 
 interface SelectionBarProps extends Omit<ToolbarProps, 'aria-label' | 'role' | 'children'> {
   count: number;
@@ -123,7 +123,7 @@ export function SelectionBar({
         variant="ghost"
         title="Auswahl aufheben (Esc)"
       >
-        <XIcon />
+        <IconX />
       </Button>
       <span
         ref={countRef}
@@ -163,7 +163,7 @@ export function SelectionBar({
               variant="ghost"
               title="Weitere Aktionen"
             >
-              <EllipsisVerticalIcon />
+              <IconDotsVertical />
             </Button>
           </div>
         </div>

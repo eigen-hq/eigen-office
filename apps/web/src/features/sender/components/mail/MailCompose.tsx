@@ -48,17 +48,17 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Kbd } from '@/components/ui/kbd';
 import {
-  CornerDownLeftIcon,
-  ForwardIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-  PaperclipIcon,
-  PencilIcon,
-  PlusIcon,
-  SendIcon,
-  SquarePenIcon,
-  XIcon,
-} from 'lucide-react';
+  IconArrowForwardUp,
+  IconArrowsMaximize,
+  IconArrowsMinimize,
+  IconCornerDownLeft,
+  IconEdit,
+  IconPaperclip,
+  IconPencil,
+  IconPlus,
+  IconSend,
+  IconX,
+} from '@tabler/icons-react';
 import {
   Empty,
   EmptyHeader,
@@ -99,7 +99,7 @@ export function NewMailButton({ className }: { className?: string }) {
       variant="secondary"
       className={className}
     >
-      <SquarePenIcon data-icon="inline-start" />
+      <IconEdit data-icon="inline-start" />
       <span className="max-sm:sr-only">Neue Mail</span>
     </LinkButton>
   );
@@ -386,7 +386,7 @@ export function MailCompose() {
   const header = (
     <header className={PAGE_HEADER}>
       <MenuButton />
-      <PencilIcon className="size-4 shrink-0 text-muted-foreground" />
+      <IconPencil className="size-4 shrink-0 text-muted-foreground" />
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
       </div>
@@ -400,7 +400,7 @@ export function MailCompose() {
           aria-pressed={pane.expanded}
           className="aria-pressed:bg-muted aria-pressed:text-foreground"
         >
-          {pane.expanded ? <Minimize2Icon /> : <Maximize2Icon />}
+          {pane.expanded ? <IconArrowsMinimize /> : <IconArrowsMaximize />}
         </Button>
       )}
       <Button
@@ -410,7 +410,7 @@ export function MailCompose() {
         onPress={() => void navigate(closeHref)}
         variant="ghost"
       >
-        <XIcon />
+        <IconX />
       </Button>
     </header>
   );
@@ -432,7 +432,7 @@ export function MailCompose() {
             </EmptyHeader>
             <EmptyContent>
               <LinkButton href={ui.newMailboxPath} variant="outline" size="lg">
-                <PlusIcon data-icon="inline-start" />
+                <IconPlus data-icon="inline-start" />
                 Neues Postfach
               </LinkButton>
             </EmptyContent>
@@ -571,7 +571,7 @@ export function MailCompose() {
                 <span className="inline-flex max-w-full min-w-0 items-center gap-1">
                   {forwarded.attachments.map((attachment) => (
                     <Badge key={attachment.id} variant="secondary" className="max-w-full min-w-0">
-                      <ForwardIcon data-icon="inline-start" />
+                      <IconArrowForwardUp data-icon="inline-start" />
                       <span className="truncate">{attachment.name}</span>
                     </Badge>
                   ))}
@@ -585,7 +585,7 @@ export function MailCompose() {
                     variant="ghost"
                     title="Ohne weitergeleitete Anhänge senden"
                   >
-                    <XIcon />
+                    <IconX />
                   </Button>
                 </span>
               )}
@@ -640,7 +640,7 @@ export function MailCompose() {
               title="Datei anhängen"
               className="mr-auto"
             >
-              <PaperclipIcon />
+              <IconPaperclip />
             </Button>
           </FileTrigger>
           {refusal && (
@@ -649,11 +649,11 @@ export function MailCompose() {
             </p>
           )}
           <Button type="submit" title={`Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}>
-            <SendIcon data-icon="inline-start" />
+            <IconSend data-icon="inline-start" />
             Senden
             <Kbd className="max-sm:hidden max-sm:in-data-hovered:hidden">
               {isApplePlatform() ? '⌘' : 'Strg'}
-              <CornerDownLeftIcon />
+              <IconCornerDownLeft />
             </Kbd>
           </Button>
         </footer>

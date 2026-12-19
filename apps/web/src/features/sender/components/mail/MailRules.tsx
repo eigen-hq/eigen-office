@@ -13,7 +13,7 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
-import { ShieldIcon, UserXIcon, Undo2Icon } from 'lucide-react';
+import { IconArrowBackUp, IconShield, IconUserX } from '@tabler/icons-react';
 
 /**
  * One's rules for senders under „Postfächer“ – set in a mail's menu („Absender blockieren“,
@@ -29,7 +29,7 @@ export function MailRules() {
   const actionsFor = (rule: MailRule): MenuAction[] => [
     {
       label: rule.kind === 'block' ? 'Nicht mehr blockieren' : 'Nicht mehr vertrauen',
-      icon: <Undo2Icon />,
+      icon: <IconArrowBackUp />,
       onSelect: () =>
         remove.mutate(rule.id, {
           onSuccess: () =>
@@ -57,7 +57,7 @@ export function MailRules() {
             className="flex-nowrap"
           >
             <ItemMedia variant="icon">
-              {rule.kind === 'block' ? <UserXIcon /> : <ShieldIcon />}
+              {rule.kind === 'block' ? <IconUserX /> : <IconShield />}
             </ItemMedia>
             <ItemContent className="min-w-0">
               <ItemTitle className="max-w-full min-w-0">

@@ -6,7 +6,7 @@ import { PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
-import { CircleCheckIcon, CircleExclamationPointIcon, SparklesIcon, XIcon } from 'lucide-react';
+import { IconAlertCircle, IconCircleCheck, IconSparkles, IconX } from '@tabler/icons-react';
 
 /**
  * The connection is to all the apps (the MCP server „Eigen Office“): the page says Eigen Office, its head
@@ -34,7 +34,7 @@ export function Component() {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
         <CenteredCard
-          icon={<CircleExclamationPointIcon />}
+          icon={<IconAlertCircle />}
           title="Diese Anfrage gilt nicht mehr"
           message={asked.error?.message ?? 'Starte die Verbindung in der KI-App noch einmal.'}
         />
@@ -44,7 +44,7 @@ export function Component() {
   if (!asked.data) {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
-        <CenteredCard icon={<SparklesIcon />} title="KI-App verbinden" message="Einen Moment …" />
+        <CenteredCard icon={<IconSparkles />} title="KI-App verbinden" message="Einen Moment …" />
       </CenteredLayout>
     );
   }
@@ -72,7 +72,7 @@ export function Component() {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
         <CenteredCard
-          icon={done === 'approve' ? <CircleCheckIcon /> : <XIcon />}
+          icon={done === 'approve' ? <IconCircleCheck /> : <IconX />}
           title={done === 'approve' ? `${clientName} ist verbunden` : 'Abgelehnt'}
           message="Zurück zur App … Du kannst dieses Fenster schließen."
         />
@@ -83,7 +83,7 @@ export function Component() {
   return (
     <CenteredLayout docTitle={DOC_TITLE}>
       <CenteredCard
-        icon={<SparklesIcon />}
+        icon={<IconSparkles />}
         title={`${clientName} mit ${PRODUCT_NAME} verbinden?`}
         message={
           <>

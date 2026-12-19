@@ -4,12 +4,17 @@ import { NAMED, namedHref, type Named, type NamedKind } from '../lib/named';
 import { FileIcon } from './FileIcon';
 import { InlineButton, Link } from '@/components/ui/link';
 import { cn } from '@/lib/utils';
-import { BoxesIcon, FolderIcon, PresentationIcon, type LucideIcon } from 'lucide-react';
+import {
+  IconBoxMultiple,
+  IconFolder,
+  IconPresentation,
+  type TablerIcon,
+} from '@tabler/icons-react';
 
-const NAMED_ICONS: Record<Exclude<NamedKind, 'file'>, LucideIcon> = {
-  folder: FolderIcon,
-  area: BoxesIcon,
-  presentation: PresentationIcon,
+const NAMED_ICONS: Record<Exclude<NamedKind, 'file'>, TablerIcon> = {
+  folder: IconFolder,
+  area: IconBoxMultiple,
+  presentation: IconPresentation,
 };
 
 export function NamedIcon({ named, size = 20 }: { named: Named; size?: 20 | 32 }) {

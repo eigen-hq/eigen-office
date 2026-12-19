@@ -27,7 +27,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckIcon, LayoutGridIcon, ListIcon, Undo2Icon, XIcon } from 'lucide-react';
+import { IconArrowBackUp, IconCheck, IconLayoutGrid, IconList, IconX } from '@tabler/icons-react';
 
 /** Where the desk stands: Cloud's agent page or Sender's chat with the agent. */
 type DeskNotify = (text: string, tone?: 'danger') => void;
@@ -192,7 +192,7 @@ function DeskItem({
             }
             variant="ghost"
           >
-            <CheckIcon />
+            <IconCheck />
           </Button>
           <Button
             aria-label={`„${file.name}“ verwerfen`}
@@ -201,7 +201,7 @@ function DeskItem({
             onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
             variant="ghost"
           >
-            <XIcon />
+            <IconX />
           </Button>
         </>
       ) : (
@@ -218,7 +218,7 @@ function DeskItem({
           }
           variant="ghost"
         >
-          <Undo2Icon />
+          <IconArrowBackUp />
         </Button>
       )}
     </span>
@@ -390,8 +390,8 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
               value={view}
               onChange={setView}
               segments={[
-                { value: 'tiles', label: 'Kachelansicht', icon: LayoutGridIcon },
-                { value: 'list', label: 'Listenansicht', icon: ListIcon },
+                { value: 'tiles', label: 'Kachelansicht', icon: IconLayoutGrid },
+                { value: 'list', label: 'Listenansicht', icon: IconList },
               ]}
             />
           )}
