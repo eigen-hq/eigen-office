@@ -154,6 +154,9 @@ const SEARCHED_MS = 10 * 60_000;
  * ones, as the chats bring older messages („Ältere laden …“). Refused: said so, tried again on a
  * click.
  */
+/** How long asking for older mails runs before the list's end says so. */
+const SAY_ASKING_MS = 600;
+
 function ListEnd({
   accountId,
   folder,
@@ -191,6 +194,9 @@ function ListEnd({
     return () => observer.disconnect();
   }, []);
   const asking = older.isPending;
+  // Said only once it takes a while: a short folder's quick ask (a tab switched to, its end in
+  // view at once) shows nothing – no line flashing up and away (the user, 2026-12-19).
+  const askingLong = useDebounced(asking, SAY_ASKING_MS) && asking;
   useEffect(() => {
     if (!near || waiting || asking || done || failed || !grows) return;
     // As many as asked for came: more may be kept here – up to the longest a list gets.
@@ -210,7 +216,9 @@ function ListEnd({
   }, [near, waiting, asking, done, failed, count, limit, grows, accountId, folder]);
   return (
     <div ref={endRef}>
-      {asking && <p className="py-3 text-center text-xs text-muted-foreground">Ältere laden …</p>}
+      {askingLong && (
+        <p className="py-3 text-center text-xs text-muted-foreground">Ältere laden …</p>
+      )}
       {failed && (
         <p className="py-3 text-center text-xs text-muted-foreground">
           Ältere Mails ließen sich nicht laden.{' '}
