@@ -25,6 +25,7 @@ import {
   TrashIcon,
   XIcon,
 } from 'lucide-react';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /**
  * A file's versions („Fassungen“): who saved each and when, named ones starred – downloaded,
@@ -124,7 +125,7 @@ export function VersionList({
             >
               <div className="flex items-start gap-3">
                 {version.label ? (
-                  <Avatar>
+                  <Avatar className={SQUARE_AVATAR}>
                     <AvatarFallback>
                       <StarIcon />
                     </AvatarFallback>

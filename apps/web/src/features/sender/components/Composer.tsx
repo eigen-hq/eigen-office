@@ -75,6 +75,7 @@ import {
   XIcon,
   CalendarIcon,
 } from 'lucide-react';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 const SUGGESTIONS = 8;
 
 /**
@@ -818,7 +819,7 @@ export function Composer({
                           {named.kind === 'person' ? (
                             <UserAvatar author={named.person} size="sm" nativeTitle={false} />
                           ) : named.kind === 'everyone' ? (
-                            <Avatar size="sm" aria-hidden>
+                            <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
                               <AvatarFallback>
                                 <UsersIcon />
                               </AvatarFallback>
@@ -826,7 +827,7 @@ export function Composer({
                           ) : named.id ? (
                             <AgentAvatar id={named.id} />
                           ) : (
-                            <Avatar size="sm" aria-hidden>
+                            <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
                               <AvatarFallback>
                                 <SparklesIcon />
                               </AvatarFallback>

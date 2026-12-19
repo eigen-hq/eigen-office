@@ -13,6 +13,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { SparklesIcon, UserIcon } from 'lucide-react';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /** shadcn's three avatar sizes. */
 export type AvatarSize = 'sm' | 'default' | 'lg';
@@ -62,7 +63,8 @@ export function UserAvatar({
   return (
     <Avatar
       size={size}
-      className={cn('inline-flex', className)}
+      // Square with round corners, as every mark (`SQUARE_AVATAR`; the user, 2026-12-19).
+      className={cn('inline-flex', SQUARE_AVATAR, className)}
       title={nativeTitle ? author.name : undefined}
     >
       {author.type === 'ai' ? (
@@ -157,7 +159,7 @@ interface AvatarOverflowProps {
 /** The "+n" chip at the end of an avatar row: shadcn's avatar group count. */
 function AvatarOverflow({ count, title, className }: AvatarOverflowProps) {
   return (
-    <AvatarGroupCount className={className} title={title}>
+    <AvatarGroupCount className={cn('rounded-[25%]', className)} title={title}>
       +{count}
     </AvatarGroupCount>
   );

@@ -4,7 +4,6 @@ import { generatedInitials } from '@/lib/generated-avatar';
 import { useSender } from '../../hooks/useSender';
 import { mailAuthor } from '../../lib/mail';
 import { UserAvatar, type AvatarSize } from '@/components/user-avatar';
-import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /** What each firm's picture came to in this tab: shown at once next time, or never asked again. */
 const logos = new Map<string, 'shown' | 'none'>();
@@ -40,9 +39,7 @@ export function MailAvatar({
     setLogo(firm ? (logos.get(firm) ?? 'loading') : 'none');
   }
   if (person.userId && author.id === person.userId) {
-    return (
-      <UserAvatar author={author} size={size} nativeTitle={nativeTitle} className={SQUARE_AVATAR} />
-    );
+    return <UserAvatar author={author} size={size} nativeTitle={nativeTitle} />;
   }
   const src = firm
     ? `${API_PREFIX}/workspaces/${ui.workspace.id}/mail/logos/${encodeURIComponent(firm)}`
@@ -53,7 +50,7 @@ export function MailAvatar({
         author={author}
         size={size}
         nativeTitle={nativeTitle}
-        className={SQUARE_AVATAR}
+
         picture={src}
       />
     );
@@ -62,7 +59,7 @@ export function MailAvatar({
       author={author}
       size={size}
       nativeTitle={nativeTitle}
-      className={SQUARE_AVATAR}
+
       picture={generatedInitials(author.name, person.address)}
     >
       {src && logo === 'loading' && (

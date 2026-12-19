@@ -77,6 +77,7 @@ import {
   UsersIcon,
   XIcon,
 } from 'lucide-react';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
 function InlineField({
@@ -135,7 +136,7 @@ export function ChatMark({ channel }: { channel: SenderChannel }) {
       <AreaAvatar area={area} size="default" />
     );
   return (
-    <Avatar aria-hidden>
+    <Avatar aria-hidden className={SQUARE_AVATAR}>
       <AvatarFallback>
         {channel.kind === 'group' ? (
           <UsersIcon className="size-4" />
@@ -778,7 +779,7 @@ function AgentsHere({ channel }: { channel: SenderChannel }) {
           to={ui.agentPath(agent.id)}
           title={agent.title}
           aria-label={agent.title}
-          className="rounded-full ring-2 ring-background focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="rounded-[25%] ring-2 ring-background focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <AgentAvatar id={agent.id} />
         </Link>
