@@ -77,9 +77,13 @@ export function SideBarFoldButton({
 }
 
 /**
- * A row's mark (an avatar) on the icons' axis: shadcn's icon slot (`size-4`), the avatar centred
- * in it and standing out of it on every side – so open or folded it sits where the icons sit.
+ * A row's mark (an avatar) in the icons' place and at their size (`size-4`, below shadcn's
+ * smallest avatar – the user, 2026-12-19): its initials and its badge shrunk with it.
  */
 export function SideBarMark({ children }: { children: ReactNode }) {
-  return <span className="flex size-4 shrink-0 items-center justify-center">{children}</span>;
+  return (
+    <span className="flex size-4 shrink-0 items-center justify-center [&_[data-slot=avatar]]:size-4! [&_[data-slot=avatar-badge]]:size-1.5! [&_[data-slot=avatar-badge]]:ring-1! [&_[data-slot=avatar-fallback]]:text-[8px]!">
+      {children}
+    </span>
+  );
 }
