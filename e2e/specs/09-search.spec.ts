@@ -130,7 +130,7 @@ test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a ty
   await page.goto(`/w/${workspaceId}/dateien/meine`);
   // Come to it from another page of Cloud: one Esc still ends details and pick together.
   await page.getByRole('link', { name: 'Entwürfe' }).click();
-  await page.getByRole('link', { name: 'Dateien', exact: true }).click();
+  await page.getByRole('treegrid').getByRole('link', { name: 'Dateien', exact: true }).click();
   // Its name without the ending, as „Dateiendungen zeigen“ is off by default. A row of the list:
   // a click picks it (its details beside), a double click or Enter opens it, as in the Finder.
   const key = page.getByRole('row', { name: 'Vision', exact: true });
