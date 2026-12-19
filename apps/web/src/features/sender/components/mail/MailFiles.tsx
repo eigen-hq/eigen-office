@@ -12,6 +12,7 @@ import {
   AvatarImage,
 } from '@/components/ui/avatar';
 import { FILE_KINDS } from '@/features/cloud';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /**
@@ -25,38 +26,52 @@ export function MailFiles({ thread }: { thread: MailThreadSummary }) {
   if (count === 0) return null;
   const shown = count > MAIL_LISTED_FILES ? files.slice(0, MAIL_LISTED_FILES - 1) : files;
   const more = count - shown.length;
+  // The count's tooltip: the next one by name where the list knows it, then how many besides.
+  const next = files[shown.length];
+  const moreWords =
+    next && more > 1
+      ? `${next.name} und ${more - 1} ${more - 1 === 1 ? 'weiterer' : 'weitere'}`
+      : next
+        ? next.name
+        : `${more} ${more === 1 ? 'weiterer Anhang' : 'weitere Anhänge'}`;
   return (
     // shadcn's avatar group as it ships (the user, 2026-12-19): grey, overlapping, `sm` – square
     // as the senders' (`SQUARE_AVATAR`).
     // Each file's kind by its symbol, at the size shadcn gives a symbol in a `sm` group
     // (`AvatarGroupCount`'s `size-3`).
-    <AvatarGroup
-      aria-label={`${count} ${count === 1 ? 'Anhang' : 'Anhänge'}`}
-      title={files.map((file) => file.name).join(', ')}
-    >
+    <AvatarGroup aria-label={`${count} ${count === 1 ? 'Anhang' : 'Anhänge'}`}>
       {shown.map((file) => {
         const type = cloudFileType(file.name, file.type);
         const kind = FILE_KINDS[type];
         return (
-          <Avatar key={file.id} size="sm" className={SQUARE_AVATAR}>
-            {/* A picture or a PDF shows itself, drawn small on the server (its first page; the
+          // Its name on hover and focus – shadcn's tooltip, as the agents' marks (`AgentList`).
+          <TooltipTrigger key={file.id}>
+            <Avatar size="sm" role="img" aria-label={file.name} className={SQUARE_AVATAR}>
+              {/* A picture or a PDF shows itself, drawn small on the server (its first page; the
                 user, 2026-12-19); loading or broken, its kind's symbol stands. */}
-            {(type === 'image' || type === 'pdf') && (
-              <AvatarImage
-                src={`${API_PREFIX}/mail/threads/${thread.id}/attachments/${file.id}/preview`}
-                alt=""
-                loading="lazy"
-              />
-            )}
-            <AvatarFallback>
-              <kind.icon className="size-3" />
-            </AvatarFallback>
-          </Avatar>
+              {(type === 'image' || type === 'pdf') && (
+                <AvatarImage
+                  src={`${API_PREFIX}/mail/threads/${thread.id}/attachments/${file.id}/preview`}
+                  alt=""
+                  loading="lazy"
+                />
+              )}
+              <AvatarFallback>
+                <kind.icon className="size-3" />
+              </AvatarFallback>
+            </Avatar>
+            <Tooltip>{file.name}</Tooltip>
+          </TooltipTrigger>
         );
       })}
       {more > 0 && (
         // shadcn writes the count `text-sm` at every size: `text-xs` as its own `sm` avatars.
-        <AvatarGroupCount className="rounded-[25%] text-xs">+{more}</AvatarGroupCount>
+        <TooltipTrigger>
+          <AvatarGroupCount role="img" aria-label={moreWords} className="rounded-[25%] text-xs">
+            +{more}
+          </AvatarGroupCount>
+          <Tooltip>{moreWords}</Tooltip>
+        </TooltipTrigger>
       )}
     </AvatarGroup>
   );
