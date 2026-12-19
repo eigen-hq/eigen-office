@@ -1,5 +1,5 @@
 import { createCanvas } from '@napi-rs/canvas';
-import type { MailboxCovers } from '@slider/shared';
+import type { MailboxCover, MailboxCovers } from '@slider/shared';
 import { and, eq, like } from 'drizzle-orm';
 import { headCovers } from '../db/schema';
 import type { AppDeps } from '../deps';
@@ -25,14 +25,34 @@ const TALLEST = 1.5;
 
 const headOf = (accountId: string) => `mail:${accountId}`;
 const coverKey = (userId: string) => `users/${userId}/mail-covers/${crypto.randomUUID()}.jpg`;
+/** What a row keeps: its blob, and whether the head's band of it is dark. */
+interface Kept {
+  key: string;
+  dark?: boolean;
+}
 /** The blob a row keeps; `null`: none, or one from before (the pages' covers had other shapes). */
 const keyOf = (cover: unknown): string | null =>
   cover && typeof cover === 'object' && typeof (cover as { key?: unknown }).key === 'string'
     ? (cover as { key: string }).key
     : null;
+const shownOf = (cover: unknown): MailboxCover | null => {
+  const key = keyOf(cover);
+  if (!key) return null;
+  const dark = (cover as Kept).dark;
+  return { url: fileUrl(key), dark: typeof dark === 'boolean' ? dark : null };
+};
+/**
+ * The head's band of a picture as wide as a window's head is (about ten times as wide as high,
+ * from its middle, as `object-cover` shows it): dark on the whole – its relative luminance under
+ * a half – or light.
+ */
+const HEAD_BAND = 10;
 
-/** `bytes` as a JPEG at most `WIDE` wide and `TALLEST` times as tall – refused when no picture. */
-async function wideJpeg(bytes: Uint8Array): Promise<Uint8Array> {
+/**
+ * `bytes` as a JPEG at most `WIDE` wide and `TALLEST` times as tall, and whether its head's band
+ * is dark – refused when no picture.
+ */
+async function wideJpeg(bytes: Uint8Array): Promise<{ jpeg: Uint8Array; dark: boolean }> {
   const refusal = 'Das Bild ließ sich nicht lesen.';
   const size = imageSize(bytes);
   if (size && size.width * size.height > MAX_PICTURE_PIXELS)
@@ -49,7 +69,25 @@ async function wideJpeg(bytes: Uint8Array): Promise<Uint8Array> {
   const context = canvas.getContext('2d');
   context.imageSmoothingQuality = 'high';
   context.drawImage(image, 0, (image.height - band) / 2, image.width, band, 0, 0, width, height);
-  return new Uint8Array(await canvas.encode('jpeg', 85));
+  const bandHigh = Math.max(1, Math.min(height, Math.round(width / HEAD_BAND)));
+  const pixels = context.getImageData(0, Math.floor((height - bandHigh) / 2), width, bandHigh).data;
+  // Every fourth pixel is plenty for a mean.
+  let sum = 0;
+  let count = 0;
+  for (let at = 0; at < pixels.length; at += 16) {
+    const linear = (value: number) => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    sum +=
+      0.2126 * linear(pixels[at]!) +
+      0.7152 * linear(pixels[at + 1]!) +
+      0.0722 * linear(pixels[at + 2]!);
+    count += 1;
+  }
+  // Where black and white words read alike well (WCAG: the luminance of equal contrast to both).
+  const dark = sum / Math.max(1, count) < 0.179;
+  return { jpeg: new Uint8Array(await canvas.encode('jpeg', 85)), dark };
 }
 
 const mine = (userId: string, workspaceId: string, head: string) =>
@@ -78,37 +116,38 @@ export async function listMailboxCovers(
     );
   const covers: MailboxCovers = {};
   for (const row of rows) {
-    const key = keyOf(row.cover);
-    if (key) covers[row.head.slice('mail:'.length)] = fileUrl(key);
+    const shown = shownOf(row.cover);
+    if (shown) covers[row.head.slice('mail:'.length)] = shown;
   }
   return covers;
 }
 
-/** Keeps `bytes` as the picture of one's mailbox `accountId`; its link. */
+/** Keeps `bytes` as the picture of one's mailbox `accountId`; as it is shown. */
 export async function setMailboxCover(
   deps: AppDeps,
   userId: string,
   accountId: string,
   bytes: Uint8Array,
-): Promise<string> {
+): Promise<MailboxCover> {
   const account = await ownAccount(deps, userId, accountId);
   checkUpload(bytes);
   const drawn = await wideJpeg(bytes);
   const key = coverKey(userId);
-  await deps.storage.put(key, drawn);
+  await deps.storage.put(key, drawn.jpeg);
+  const kept: Kept = { key, dark: drawn.dark };
   const head = headOf(account.id);
   const where = mine(userId, account.workspaceId, head);
   const [before] = await deps.db.select({ cover: headCovers.cover }).from(headCovers).where(where);
   await deps.db
     .insert(headCovers)
-    .values({ workspaceId: account.workspaceId, userId, head, cover: { key } })
+    .values({ workspaceId: account.workspaceId, userId, head, cover: kept })
     .onConflictDoUpdate({
       target: [headCovers.workspaceId, headCovers.userId, headCovers.head],
-      set: { cover: { key }, updatedAt: new Date() },
+      set: { cover: kept, updatedAt: new Date() },
     });
   const old = keyOf(before?.cover);
   if (old) await deps.storage.delete(old).catch(() => undefined);
-  return fileUrl(key);
+  return { url: fileUrl(key), dark: drawn.dark };
 }
 
 /** The picture of one's mailbox `accountId` gone – none there is fine. */

@@ -5,6 +5,8 @@ import { createCanvas } from '@napi-rs/canvas';
 import {
   MAX_KEPT_KEYS,
   type Author,
+  type MailboxCover,
+  type MailboxCovers,
   type MePicture,
   type MeResponse,
   type PeoplePictures,
@@ -1009,12 +1011,14 @@ describe('own account settings', () => {
         cookie,
       });
     expect((await putCover(outsider.cookie)).status).toBe(404);
-    const cover = (await (await putCover(ben.cookie)).json()) as { url: string };
+    const cover = (await (await putCover(ben.cookie)).json()) as MailboxCover;
     const coverOf = async () =>
       (await (
         await ctx.request(`/api/workspaces/${ctx.workspaceId}/mail/covers`, { cookie: ben.cookie })
-      ).json()) as Record<string, string>;
-    expect(await coverOf()).toEqual({ [boxId]: cover.url });
+      ).json()) as MailboxCovers;
+    // An empty canvas is black: the head's words over it light.
+    expect(cover.dark).toBe(true);
+    expect(await coverOf()).toEqual({ [boxId]: cover });
     const coverPic = await loadImage(
       new Uint8Array(await (await ctx.request(cover.url, { cookie: ben.cookie })).arrayBuffer()),
     );

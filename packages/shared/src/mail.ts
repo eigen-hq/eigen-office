@@ -33,10 +33,17 @@ export const MAIL_OAUTH_LABELS: Record<MailOAuthProvider, string> = {
 export type MailSignIn = 'password' | MailOAuthProvider | 'cell';
 
 /**
- * `GET /workspaces/:id/mail/covers`: the picture over each of one's mailboxes' page head (its
- * name, its path, its buttons), as a link by the mailbox's id – none where it has none.
+ * A mailbox's picture over its page's head (its name, its path, its buttons): its link, and
+ * whether it is dark where the head shows it – the head's words and buttons then light, else dark
+ * (`null`: not measured, the page's own).
  */
-export type MailboxCovers = Record<string, string>;
+export interface MailboxCover {
+  url: string;
+  dark: boolean | null;
+}
+
+/** `GET /workspaces/:id/mail/covers`: one's mailboxes' pictures by the mailbox's id. */
+export type MailboxCovers = Record<string, MailboxCover>;
 
 /** A mailbox as its owner sees it – never its password. */
 export interface MailAccount {

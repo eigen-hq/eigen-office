@@ -116,10 +116,10 @@ function CrumbLink({ crumb, to }: { crumb: Crumb; to: string }) {
 
 interface CloudPageProps {
   /**
-   * A picture behind the head's title and path (a mailbox's, the user, 2026-12-19); `null`:
-   * none.
+   * A picture behind the head's rows (a mailbox's, the user, 2026-12-19), and whether it is dark
+   * there (`null`: not known – the page's theme); `null`: none.
    */
-  cover?: string | null;
+  cover?: { url: string; dark: boolean | null } | null;
   /** For the browser tab: `<docTitle> | <workspace> | Cloud`. */
   docTitle: string;
   title: ReactNode;
@@ -661,24 +661,28 @@ export function CloudPage({
       >
         <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
         {/* The head where it stands on every page. */}
-        <div className="relative flex shrink-0 flex-col">
-          {/* Its picture behind its title and path – not the tools under them (the user,
-              2026-12-19) – as one (`cover`). */}
-          <div className="relative isolate flex flex-col">
-            {cover && (
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-lg"
-              >
-                <img src={cover} alt="" draggable={false} className="size-full object-cover" />
-                {/* A veil of the page's own ground over it: its words and buttons stay readable, in
-                    light and dark alike (the user, 2026-12-19). */}
-                <div className="absolute inset-0 bg-background/30" />
-              </div>
-            )}
-            {header}
-            {path}
-          </div>
+        <div
+          className={cn(
+            'relative isolate flex shrink-0 flex-col',
+            // Over a picture: the theme its band asks for – light words on a dark one, dark on a
+            // light one (measured by the server, `MailboxCover.dark`), whatever the page's.
+            cover?.dark === true && 'dark text-foreground',
+            cover?.dark === false && 'light text-foreground',
+          )}
+        >
+          {/* Its picture behind its three rows – title, path, tools – as one (`cover`), its
+              corners a button's: the one at its corner fits it (the user, 2026-12-19). */}
+          {cover && (
+            <img
+              src={cover.url}
+              alt=""
+              aria-hidden
+              draggable={false}
+              className="pointer-events-none absolute inset-0 -z-10 size-full rounded-lg object-cover"
+            />
+          )}
+          {header}
+          {path}
           {tools}
         </div>
         <div

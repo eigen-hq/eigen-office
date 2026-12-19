@@ -1,5 +1,6 @@
 import { deleteEach } from './delete-each';
 import type {
+  MailboxCover,
   MailboxCovers,
   LinkedMailAccount,
   MailAccount,
@@ -748,10 +749,10 @@ export function useSetMailboxCover(workspaceId: string) {
         );
       const form = new FormData();
       form.append('file', file);
-      return apiRequest<{ url: string }>(`/mail/accounts/${accountId}/cover`, {
+      return apiRequest<MailboxCover>(`/mail/accounts/${accountId}/cover`, {
         method: 'PUT',
         body: form,
-      }).then((sent) => sent.url);
+      });
     },
     onMutate: async ({ accountId, file }) => {
       await queryClient.cancelQueries({ queryKey: key });
@@ -759,14 +760,15 @@ export function useSetMailboxCover(workspaceId: string) {
       const shown = file ? URL.createObjectURL(file) : null;
       queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => {
         const { [accountId]: _was, ...rest } = covers;
-        return shown ? { ...rest, [accountId]: shown } : rest;
+        // Its tone not yet measured: the page's own till the server's answer.
+        return shown ? { ...rest, [accountId]: { url: shown, dark: null } } : rest;
       });
       return { before, shown };
     },
-    onSuccess: (url, { accountId }) =>
+    onSuccess: (cover, { accountId }) =>
       queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => {
         const { [accountId]: _was, ...rest } = covers;
-        return url ? { ...rest, [accountId]: url } : rest;
+        return cover ? { ...rest, [accountId]: cover } : rest;
       }),
     onError: (_error, _input, context) => queryClient.setQueryData(key, context?.before),
     onSettled: (_data, _error, _input, context) => {

@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import type { MailboxCover } from '@slider/shared';
 import { IconPhoto, IconTrash } from '@tabler/icons-react';
 import { ActionMenu } from '@/components/action-menu';
 import { FileTrigger } from '@/components/ui/file-trigger';
@@ -6,8 +7,8 @@ import { useMailboxCovers, useSetMailboxCover } from '@/lib/api';
 import { useSender } from '../../hooks/useSender';
 import type { MailViewState } from '../../hooks/useMailView';
 
-/** The open mailbox's picture over the page's head, its link – `null`: none, or „Alle“. */
-export function useMailboxCover(view: MailViewState): string | null {
+/** The open mailbox's picture over the page's head – `null`: none, or „Alle“. */
+export function useMailboxCover(view: MailViewState): MailboxCover | null {
   const ui = useSender();
   const covers = useMailboxCovers(ui.workspace.id).data;
   const id = view.all ? null : view.account?.id;

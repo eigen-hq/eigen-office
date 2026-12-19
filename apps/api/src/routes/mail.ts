@@ -14,6 +14,7 @@ import {
   mailSyncSchema,
   MAX_MAIL_UPLOAD_BYTES,
   type AccountAuthor,
+  type MailboxCover,
   type MailboxCovers,
 } from '@slider/shared';
 import { requireOwner } from '../auth/access';
@@ -162,8 +163,9 @@ export function mailRoutes(deps: AppDeps) {
         const file = body['file'];
         if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
         const bytes = new Uint8Array(await file.arrayBuffer());
-        const url = await setMailboxCover(deps, userId, c.req.param('accountId'), bytes);
-        return c.json({ url });
+        return c.json<MailboxCover>(
+          await setMailboxCover(deps, userId, c.req.param('accountId'), bytes),
+        );
       })
       .delete('/mail/accounts/:accountId/cover', viewer, async (c) => {
         await deleteMailboxCover(deps, me(c), c.req.param('accountId'));
