@@ -164,8 +164,7 @@ export function DraftList({
                 'group relative flex flex-col',
                 TILE_CARD_HEIGHT,
                 // Picked: as an agent's card – one alone lit, several marked.
-                isPicked(key) &&
-                  (alone(key) ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
+                isPicked(key) && (alone(key) ? highlightedCardClass : 'ring-2 ring-(--selection)'),
               )}
             >
               {isPicked(key) && !alone(key) && <SelectedMark />}
