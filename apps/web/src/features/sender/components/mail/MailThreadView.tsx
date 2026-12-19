@@ -156,7 +156,7 @@ function Attachments({
             // A button as „Neue Mail“ is: its look, a size smaller to fit the row.
             className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
-            <IconPaperclip className="size-4 shrink-0 text-muted-foreground" />
+            <IconPaperclip data-icon="inline-start" />
             <MiddleName name={attachment.name} />
             <span className="shrink-0 text-muted-foreground">
               {formatFileSize(attachment.size)}
