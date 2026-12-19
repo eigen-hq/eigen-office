@@ -84,7 +84,13 @@ export function CalendarAside({
             key={iso(anchor).slice(0, 7)}
             value={dayValue(iso(anchor))}
             onChange={(day) => onPick(day.toString())}
-            isDateMarked={(day) => busy.has(day.toString())}
+            // Days with something on them: shadcn's custom-day line under the number.
+            renderCell={({ date, defaultChildren }) => (
+              <>
+                {defaultChildren}
+                {busy.has(date.toString()) && <span aria-hidden>•</span>}
+              </>
+            )}
             className="w-full"
           />
         </div>

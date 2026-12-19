@@ -121,7 +121,13 @@ export function DateButton({
             key={iso(today)}
             value={null}
             onChange={(day) => go(day.toString())}
-            isDateMarked={marked && ((day) => marked.has(day.toString()))}
+            // Days with something on them: shadcn's custom-day line under the number.
+            renderCell={({ date, defaultChildren }) => (
+              <>
+                {defaultChildren}
+                {marked?.has(date.toString()) && <span aria-hidden>•</span>}
+              </>
+            )}
             className={row ? 'w-full' : 'mx-auto'}
           />
         </PopoverInline>

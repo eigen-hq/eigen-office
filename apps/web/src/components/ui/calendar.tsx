@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cva } from 'class-variance-authority';
+import { cn } from '@/lib/utils';
 import {
   Calendar as AriaCalendar,
   CalendarGridHeader as AriaCalendarGridHeader,
@@ -17,8 +18,6 @@ import {
   type RangeCalendarProps,
 } from 'react-aria-components';
 
-import { Icon } from '@/components/icon';
-import { usePickAgain } from '@/hooks/use-pick-again';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Select,
@@ -28,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 
 const cellVariants = cva(
   'group/day relative mt-2 aspect-square h-full w-full cursor-default rounded-(--cell-radius) p-0 text-center select-none [&:is(:last-child>[data-selected=true])>div]:rounded-r-(--cell-radius)',
@@ -72,26 +71,11 @@ function Calendar<T extends DateValue, M extends 'single' | 'multiple' = 'single
         defaultChildren: React.ReactNode;
       },
     ) => React.ReactNode;
-    /** Days with something on them (an event, a to-do due): a dot under the number. */
-    isDateMarked?: (date: DateValue) => boolean;
   },
 ) {
-  // React Aria says nothing when the picked day is pressed again – ours close their panel on a
-  // pick, also of the same day: that press calls `onChange` with it once more.
-  const { onChange, value } = props;
-  const { picked, pickAgain } = usePickAgain(() => {
-    if (value && onChange) (onChange as (value: unknown) => void)(value);
-  });
   return (
     <AriaCalendar
       {...props}
-      onChange={
-        onChange &&
-        (((next: unknown) => {
-          picked();
-          (onChange as (value: unknown) => void)(next);
-        }) as typeof onChange)
-      }
       data-slot="calendar"
       visibleDuration={{ months: props.numberOfMonths || 1 }}
       className={cn(
@@ -99,7 +83,7 @@ function Calendar<T extends DateValue, M extends 'single' | 'multiple' = 'single
         props.className,
       )}
     >
-      <CalendarInner {...props} pickAgain={pickAgain} />
+      <CalendarInner {...props} />
     </AriaCalendar>
   );
 }
@@ -140,8 +124,6 @@ function CalendarInner({
   showWeekNumber = false,
   headerFormat,
   renderCell,
-  isDateMarked,
-  pickAgain,
   isRange,
 }: {
   buttonVariant?: React.ComponentProps<typeof Button>['variant'];
@@ -152,26 +134,24 @@ function CalendarInner({
   renderCell?: (
     renderProps: CalendarCellRenderProps & { defaultChildren: React.ReactNode },
   ) => React.ReactNode;
-  isDateMarked?: (date: DateValue) => boolean;
-  pickAgain?: React.HTMLAttributes<HTMLDivElement>;
   isRange?: boolean;
 }) {
   return (
-    <div className="relative flex flex-col gap-4 md:flex-row" {...pickAgain}>
+    <div className="relative flex flex-col gap-4 md:flex-row">
       <header className="absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1">
         <Button
           variant={buttonVariant}
           slot="previous"
           className="size-(--cell-size) p-0 select-none aria-disabled:opacity-50"
         >
-          <Icon name="chevronLeft" size={16} />
+          <ChevronLeftIcon className="size-4" />
         </Button>
         <Button
           variant={buttonVariant}
           slot="next"
           className="size-(--cell-size) p-0 select-none aria-disabled:opacity-50"
         >
-          <Icon name="chevronRight" size={16} />
+          <ChevronRightIcon className="size-4" />
         </Button>
       </header>
       {Array.from({ length: numberOfMonths }, (_, i) => (
@@ -221,12 +201,6 @@ function CalendarInner({
                       )}
                     >
                       {renderCell ? renderCell(renderProps) : renderProps.defaultChildren}
-                      {isDateMarked?.(date) && (
-                        <i
-                          aria-hidden
-                          className="absolute bottom-0.5 size-1 rounded-full bg-current"
-                        />
-                      )}
                     </div>
                   )}
                 </CalendarCell>
