@@ -9,10 +9,11 @@
  */
 export const PAGE_ROW_INSET = 'pr-1 pl-1';
 /**
- * Under the pointer: shadcn's table row's `hover:bg-muted/50` (the user, 2026-12-19: „braucht hover
- * effect“). A row lit (picked, open) keeps its look: those grounds are `!` (`selection-classes`).
+ * Under the pointer: as shadcn's ghost button's, `hover:bg-muted` (half in dark) – one hover for
+ * buttons and rows (the user, 2026-12-19). A row lit (picked, open) keeps its look: those grounds
+ * are `!` (`selection-classes`).
  */
-export const pageRowClass = `group relative h-8 items-center rounded-md hover:bg-muted/50 ${PAGE_ROW_INSET}`;
+export const pageRowClass = `group relative h-8 items-center rounded-md hover:bg-muted dark:hover:bg-muted/50 ${PAGE_ROW_INSET}`;
 /** Where a row's mark stands: 24px wide, the row's 32 high, the mark in its middle. */
 export const rowMarkClass = 'flex h-8 w-6 shrink-0 items-center justify-center';
 /** A row without a mark (`plain` notes): its words where the head's are, 10px in. */
