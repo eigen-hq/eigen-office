@@ -25,18 +25,17 @@ import { referenceRoute } from './useFileDrop';
 import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { FieldError } from '@/components/ui/field';
+import { Badge } from '@/components/ui/badge';
+import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
 
 /** A file's chip symbol: a Cloud folder or file pointed to, else the clip. */
 const chipIcon = (one: Pick<Attachment, 'type' | 'nodeId'>) =>
   !isCloudReference(one) ? 'attachFile' : one.type === CLOUD_FOLDER_TYPE ? 'folder' : 'description';
 
-const CHIP =
-  'relative inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-chip bg-surface-2 pr-1 pl-2 text-body text-fg';
-const THUMB = 'block h-9 w-16 rounded-badge bg-glass-solid object-cover ring-hairline-strong';
-/** The ✕ beside a chip; over a picture's corner it waits for hover (always on a phone). */
-const OFF_CLASS = 'shrink-0';
-const OFF_ON_PICTURE_CLASS =
-  'absolute -top-1.5 -right-1.5 opacity-0 group-hover/thumb:opacity-100 focus-visible:opacity-100 max-sm:opacity-100';
+/** The ✕ of a sent file: it waits for hover (always on a phone) – in a picture's corner. */
+const OFF_ON_HOVER =
+  'opacity-0 group-hover/thumb:opacity-100 focus-visible:opacity-100 max-sm:opacity-100';
+const OFF_ON_PICTURE_CLASS = cn('absolute top-0 right-0', OFF_ON_HOVER);
 
 /**
  * The clip of a field: picks files (pictures only where only they mean something) – pasting
@@ -98,78 +97,62 @@ export function FileDropHint({ className }: { className?: string }) {
 }
 
 /**
- * The files on a field being written, under its words: pictures as small previews, other files
- * as chips with their size – each with ✕; one on its way up fills as it goes (✕ stops it).
+ * The files on a field being written, under its words, as shadcn's chips that wrap (`Tag`, its ✕
+ * removes – as a mail's, `MailUploads`): each with its size; one on its way up fills as it goes
+ * (✕ stops it).
  */
 export function AttachmentChips({ files, className }: { files: Attachments; className?: string }) {
   if (files.items.length === 0 && !files.error) return null;
-  const chip = (one: FieldAttachment) => {
-    const going = one.progress !== null;
-    // A picture's preview: from the file itself, or – put back after a refusal – from the server.
-    const pointed = !!one.attachment && isCloudReference(one.attachment);
-    const src =
-      one.preview ??
-      (one.attachment && !pointed && isPictureAttachment(one.type)
-        ? attachmentUrl(one.attachment.id)
-        : null);
-    const percent = going ? `${Math.round((one.progress ?? 0) * 100)} %` : null;
-    const off = (
-      <Button
-        aria-label={going ? `${one.name} nicht anhängen` : `${one.name} entfernen`}
-        variant={src ? 'secondary' : 'ghost'}
-        size="icon-xs"
-        onPointerDown={(event) => event.preventDefault()}
-        onPress={() => files.remove(one.key)}
-        className={cn(OFF_CLASS, src && OFF_ON_PICTURE_CLASS)}
-      >
-        <Icon name="close" />
-      </Button>
-    );
-    if (src) {
-      return (
-        <li key={one.key} className="group/thumb relative" aria-busy={going || undefined}>
-          <img src={src} alt={one.name} title={one.name} className={THUMB} />
-          {going && (
-            <span className="glass-dark absolute inset-0 flex items-center justify-center rounded-badge text-xs text-fg">
-              {percent}
-            </span>
-          )}
-          {off}
-        </li>
-      );
-    }
-    return (
-      <li key={one.key} className={CHIP} aria-busy={going || undefined}>
-        {going && (
-          <span
-            aria-hidden
-            style={{ width: percent ?? undefined }}
-            className="absolute inset-y-0 left-0 bg-selected"
-          />
-        )}
-        <Icon
-          name={one.attachment ? chipIcon(one.attachment) : 'attachFile'}
-          size={14}
-          className="relative shrink-0 text-fg-subtle"
-        />
-        <span className="relative truncate" title={pointed ? `${one.name} – aus Cloud` : undefined}>
-          {one.name}
-        </span>
-        {(going || one.type !== CLOUD_FOLDER_TYPE) && (
-          <span className="relative shrink-0 text-xs text-fg-subtle">
-            {percent ?? formatFileSize(one.size)}
-          </span>
-        )}
-        <span className="relative">{off}</span>
-      </li>
-    );
-  };
+  const icon = (one: FieldAttachment) =>
+    one.attachment
+      ? chipIcon(one.attachment)
+      : isPictureAttachment(one.type)
+        ? 'image'
+        : 'attachFile';
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', className)}>
       {files.items.length > 0 && (
-        <ul aria-label="Anhänge" className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {files.items.map(chip)}
-        </ul>
+        <TagGroup
+          aria-label="Anhänge"
+          onRemove={(keys) => keys.forEach((key) => files.remove(String(key)))}
+        >
+          <TagList items={files.items} className="flex min-w-0 flex-wrap items-center gap-1">
+            {(one) => {
+              const going = one.progress !== null;
+              const pointed = !!one.attachment && isCloudReference(one.attachment);
+              const percent = going ? `${Math.round((one.progress ?? 0) * 100)} %` : null;
+              return (
+                <Tag
+                  id={one.key}
+                  textValue={one.name}
+                  aria-busy={going || undefined}
+                  className="relative max-w-full min-w-0 overflow-hidden"
+                >
+                  {going && (
+                    // How far up it is.
+                    <span
+                      aria-hidden
+                      style={{ width: percent ?? undefined }}
+                      className="absolute inset-y-0 left-0 bg-foreground/10"
+                    />
+                  )}
+                  <Icon name={icon(one)} size={12} className="relative" />
+                  <span
+                    className="relative truncate"
+                    title={pointed ? `${one.name} – aus Cloud` : one.name}
+                  >
+                    {one.name}
+                  </span>
+                  {(going || one.type !== CLOUD_FOLDER_TYPE) && (
+                    <span className="relative shrink-0 text-muted-foreground">
+                      {percent ?? formatFileSize(one.size)}
+                    </span>
+                  )}
+                </Tag>
+              );
+            }}
+          </TagList>
+        </TagGroup>
       )}
       {files.error && <FieldError>{files.error}</FieldError>}
     </div>
@@ -196,15 +179,18 @@ export function SentAttachments({
 }) {
   const workspace = useActiveWorkspace();
   if (!attachments?.length) return null;
-  const off = (one: Attachment, onPicture: boolean) =>
+  const off = (one: Attachment, place: 'picture' | 'beside' | 'chip') =>
     onDelete && (
       <Button
         aria-label={`${one.name} löschen`}
         title="Löschen"
-        variant={onPicture ? 'secondary' : 'ghost'}
+        variant={place === 'picture' ? 'secondary' : 'ghost'}
         size="icon-xs"
         onPress={() => onDelete(one)}
-        className={cn(OFF_CLASS, onPicture && OFF_ON_PICTURE_CLASS)}
+        className={cn(
+          place === 'picture' && OFF_ON_PICTURE_CLASS,
+          place === 'beside' && OFF_ON_HOVER,
+        )}
       >
         <Icon name="close" />
       </Button>
@@ -223,39 +209,33 @@ export function SentAttachments({
   );
   const documents = pages ? others.filter(hasPages) : [];
   const files = others.filter((one) => !documents.includes(one));
-  const chipOf = (one: Attachment) => (
-    <>
-      {isCloudReference(one) && workspace ? (
-        <Link
-          to={referenceRoute(workspace.id, one)}
-          title={`${one.name} in Cloud öffnen`}
-          className={cn(CHIP, 'pr-2', onDelete && 'rounded-r-none')}
+  // A file as shadcn's badge that is a link – into Cloud, or its download – its ✕ beside it.
+  const chipOf = (one: Attachment) => {
+    const inCloud = isCloudReference(one) && workspace;
+    return (
+      <>
+        <Badge
+          variant="secondary"
+          className="max-w-full min-w-0 shrink"
+          title={inCloud ? `${one.name} in Cloud öffnen` : `${one.name} laden`}
+          render={(props) =>
+            inCloud ? (
+              <Link to={referenceRoute(workspace.id, one)} {...props} />
+            ) : (
+              <a href={attachmentUrl(one.id, true)} download={one.name} {...props} />
+            )
+          }
         >
-          <Icon name={chipIcon(one)} size={14} className="shrink-0 text-fg-subtle" />
+          <Icon name={inCloud ? chipIcon(one) : 'attachFile'} data-icon="inline-start" />
           <span className="truncate">{one.name}</span>
           {one.type !== CLOUD_FOLDER_TYPE && (
-            <span className="shrink-0 text-xs text-fg-subtle">{formatFileSize(one.size)}</span>
+            <span className="text-muted-foreground">{formatFileSize(one.size)}</span>
           )}
-        </Link>
-      ) : (
-        <a
-          href={attachmentUrl(one.id, true)}
-          download={one.name}
-          title={`${one.name} laden`}
-          className={cn(CHIP, 'pr-2', onDelete && 'rounded-r-none')}
-        >
-          <Icon name="attachFile" size={14} className="shrink-0 text-fg-subtle" />
-          <span className="truncate">{one.name}</span>
-          <span className="shrink-0 text-xs text-fg-subtle">{formatFileSize(one.size)}</span>
-        </a>
-      )}
-      {onDelete && (
-        <span className="flex h-7 items-center rounded-r-chip bg-surface-2 pr-1">
-          {off(one, false)}
-        </span>
-      )}
-    </>
-  );
+        </Badge>
+        {off(one, 'chip')}
+      </>
+    );
+  };
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {pictures.length > 0 && (
@@ -279,7 +259,7 @@ export function SentAttachments({
                   )}
                 />
               </a>
-              {off(one, true)}
+              {off(one, 'picture')}
             </li>
           ))}
         </ul>
@@ -299,25 +279,25 @@ export function SentAttachments({
               className="block aspect-video max-h-80 w-full bg-canvas object-contain"
             />
           </div>
-          {off(one, true)}
+          {off(one, 'picture')}
         </div>
       ))}
       {voices.map((one) => (
-        <div key={one.id} className="group/thumb relative w-full max-w-xs">
+        <div key={one.id} className="group/thumb flex w-full max-w-xs items-center gap-1">
           <VoiceMessage one={one} />
-          {off(one, true)}
+          {off(one, 'beside')}
         </div>
       ))}
       {documents.map((one) => (
         <div key={one.id} className="flex min-w-0 flex-col items-start gap-1">
           <DocumentPages one={one} />
-          <div className="flex max-w-full min-w-0 items-center">{chipOf(one)}</div>
+          <div className="flex max-w-full min-w-0 items-center gap-1">{chipOf(one)}</div>
         </div>
       ))}
       {files.length > 0 && (
         <ul aria-label="Dateien" className="flex min-w-0 flex-wrap gap-1">
           {files.map((one) => (
-            <li key={one.id} className="flex max-w-full min-w-0 items-center">
+            <li key={one.id} className="flex max-w-full min-w-0 items-center gap-1">
               {chipOf(one)}
             </li>
           ))}
