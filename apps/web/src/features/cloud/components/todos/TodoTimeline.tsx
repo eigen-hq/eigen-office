@@ -1137,7 +1137,7 @@ function MilestoneLine({
             {milestone?.name ?? 'Ohne Meilenstein'}
           </InlineButton>
         )}
-        <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">{count}</span>
         {onAdd && !adding && (
           <Button
             aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}

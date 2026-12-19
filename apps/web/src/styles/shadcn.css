@@ -124,9 +124,11 @@
   body {
     @apply bg-background text-foreground;
   }
-  /* Figures beside the text (counts, sizes, dates, times) are set in Geist Mono – the user,
-     2026-12-19. `tabular-nums` already marks them; free text keeps Plus Jakarta. */
-  .tabular-nums {
+  /* Counts are set in Geist Mono – a badge's, „+2“ of an avatar group, a tab's; dates, times and
+     the rest stay Plus Jakarta (the user, 2026-12-19). shadcn's count parts here, our own counts
+     carry `font-mono` where they stand. */
+  [data-slot='sidebar-menu-badge'],
+  [data-slot='avatar-group-count'] {
     @apply font-mono;
   }
 }

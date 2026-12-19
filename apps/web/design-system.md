@@ -21,9 +21,10 @@ take it out again.
 (inverted in dark) with inverted text on shadcn's grey list. Re-adding `tabs` with `npx shadcn add`
 undoes it.
 
-**Figures are Geist Mono** (the user, 2026-12-19): counts, sizes, dates and times beside the text
-carry `tabular-nums`, and `shadcn.css` sets that class in `font-mono` (Geist Mono). Mark a new
-figure with `tabular-nums`; free text stays Plus Jakarta.
+**Counts are Geist Mono** (the user, 2026-12-19): a badge's number, an avatar group's „+2“, a
+tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `avatar-group-count`) in
+`font-mono`, our own counts carry `font-mono` themselves. Dates, times, sizes and free text stay
+Plus Jakarta; figures that should not jump keep `tabular-nums`.
 
 **Icons are shadcn's: Tabler** (`components.json` `iconLibrary`), imported straight from
 `@tabler/icons-react` as shadcn's examples do (`import { IconX } from '@tabler/icons-react'`), Tabler's own names.

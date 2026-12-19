@@ -1037,7 +1037,7 @@ function Group({
           {/* Its mark 10px in from the page's edge, level with its rows' first sign (`pageRowClass`). */}
           {lead && <span className="flex shrink-0">{lead}</span>}
           <span className="truncate">{title}</span>
-          <span className="text-muted-foreground tabular-nums">{count}</span>
+          <span className="font-mono text-muted-foreground tabular-nums">{count}</span>
         </InlineButton>
         {add && (
           <Button

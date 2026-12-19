@@ -1,6 +1,7 @@
 import { accentColor, onAccentClass } from '@/lib/accent';
 import { useOwnColor } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 /**
  * What is unread: a count in one's own colour (Einstellungen), „@“ when someone wrote one's name –
@@ -12,7 +13,7 @@ export function Unread({ count, mentioned }: { count: number; mentioned?: boolea
   return (
     <Badge
       aria-label={mentioned ? `${count} ungelesen, du bist erwähnt` : `${count} ungelesen`}
-      className={color ? onAccentClass(color) : 'bg-logo text-white'}
+      className={cn('font-mono', color ? onAccentClass(color) : 'bg-logo text-white')}
       style={color ? { backgroundColor: accentColor(color) } : undefined}
     >
       {mentioned && count === 0 ? '@' : count}

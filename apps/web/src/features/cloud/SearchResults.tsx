@@ -60,7 +60,9 @@ function Section({
       <h2 className="flex items-baseline gap-2 text-base font-semibold text-foreground">
         {title}
         {count !== undefined && (
-          <span className="text-sm font-normal text-muted-foreground tabular-nums">{count}</span>
+          <span className="font-mono text-sm font-normal text-muted-foreground tabular-nums">
+            {count}
+          </span>
         )}
       </h2>
       {children}

@@ -30,7 +30,7 @@ export function ReactionChipsOf({
         const content = (
           <>
             <ReactionGlyph kind={kind} />
-            {authors.length > 0 && <span className="tabular-nums">{authors.length}</span>}
+            {authors.length > 0 && <span className="font-mono tabular-nums">{authors.length}</span>}
           </>
         );
         // One who can't react sees who did: a badge, its title naming them.
