@@ -1,5 +1,4 @@
 import type { Ref } from 'react';
-import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 import {
   composeRenderProps,
@@ -15,12 +14,12 @@ import {
   type SeparatorProps,
 } from 'react-aria-components';
 
-import { Icon } from '@/components/icon';
+import { CheckIcon } from 'lucide-react';
 
 /*
  * A list to pick from (people pickers, address suggestions, a page's „/“ list): React Aria's
- * ListBox in shadcn's way – shadcn has no list box of its own, so its look is its combobox's list
- * and items' (registry `combobox`). A field that filters it stands in React Aria's
+ * ListBox – shadcn has no list box of its own, so its parts are its combobox's list, item, label
+ * and separator as they ship (`ComboboxList` …, registry `combobox`). A field that filters it stands in React Aria's
  * `Autocomplete` around both: ↑ ↓ move the pick while the focus stays in the field, ↵ takes it.
  */
 
@@ -40,45 +39,24 @@ function ListBox<T extends object>({
   );
 }
 
-// Ours besides shadcn's: `data-hovered` backs it under the pointer as under the keys – a list
-// outside a combobox isn't focused by hover.
-const listBoxItemVariants = cva(
-  "relative flex w-full cursor-default items-center gap-2 rounded-md text-sm outline-hidden select-none data-focused:bg-accent data-focused:text-accent-foreground not-data-[variant=destructive]:data-focused:**:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-hovered:bg-accent data-hovered:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  {
-    variants: {
-      variant: {
-        default: 'py-1 pr-8 pl-1.5',
-        // Ours: a picture alone in a column as narrow as a folded side bar – no room for the
-        // tick, so the picked one is backed instead.
-        icon: 'size-9 justify-center p-0 data-selected:bg-muted',
-      },
-    },
-    defaultVariants: { variant: 'default' },
-  },
-);
-
-/** An option, ticked while selected (`icon`: backed). */
-function ListBoxItem<T extends object>({
-  className,
-  variant,
-  children,
-  ...props
-}: ListBoxItemProps<T> & VariantProps<typeof listBoxItemVariants>) {
+/** An option, ticked while selected – shadcn's combobox item. */
+function ListBoxItem<T extends object>({ className, children, ...props }: ListBoxItemProps<T>) {
   return (
     <ListBoxItemPrimitive
       data-slot="list-box-item"
       textValue={typeof children === 'string' ? children : undefined}
-      className={cn(listBoxItemVariants({ variant }), className)}
+      className={cn(
+        "relative flex w-full cursor-default items-center gap-2 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none data-focused:bg-accent data-focused:text-accent-foreground not-data-[variant=destructive]:data-focused:**:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        className,
+      )}
       {...props}
     >
       {composeRenderProps(children, (children, { isSelected }) => (
         <>
           {children}
-          {variant !== 'icon' && (
-            <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
-              {isSelected ? <Icon name="check" className="pointer-events-none" /> : null}
-            </span>
-          )}
+          <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
+            {isSelected ? <CheckIcon className="pointer-events-none" /> : null}
+          </span>
         </>
       ))}
     </ListBoxItemPrimitive>
