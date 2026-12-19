@@ -294,14 +294,17 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     <div className="flex max-w-full min-w-0 shrink-0 items-center gap-2" data-mail-folders>
       <motion.div
         ref={tabsRef}
-        // No text picked up as the mouse draws over the tabs.
-        className="flex max-w-full min-w-0 select-none"
+        // No text picked up as the mouse draws over the tabs; drawn, the closed hand („grabbing“)
+        // over the tabs and wherever the pointer goes (`data-dragging`, set as it starts).
+        className="flex max-w-full min-w-0 select-none data-dragging:cursor-grabbing data-dragging:**:cursor-grabbing"
         // Drawn sideways it is ours; up and down the page still scrolls (a finger).
         style={{ touchAction: 'pan-y' }}
         onPanStart={(event, info) => {
           const at = special.findIndex((each) => each.key === folder);
           if (at === -1) return;
           holdFolderDrag(Infinity);
+          tabsRef.current?.setAttribute('data-dragging', '');
+          document.documentElement.style.cursor = 'grabbing';
           drag.current = { from: placeOf(event.clientX - info.offset.x), at, place: at };
           dragTo(event);
         }}
@@ -310,6 +313,8 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
           const now = drag.current;
           drag.current = null;
           holdFolderDrag(150);
+          tabsRef.current?.removeAttribute('data-dragging');
+          document.documentElement.style.cursor = '';
           if (!now) return;
           const flick = Math.abs(info.velocity.x) > 500;
           const target = Math.min(
