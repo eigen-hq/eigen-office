@@ -100,9 +100,8 @@ export function SegmentedControl<T extends string>({
             >
               {segment.lead ?? (segment.icon && <segment.icon />)}
               {!folded && segment.label}
-              {segment.count !== undefined && (
-                <span className="text-muted-foreground">{segment.count}</span>
-              )}
+              {/* In the segment's own colour: grey beside a picked label it stood out (the user). */}
+              {segment.count !== undefined && <span>{segment.count}</span>}
             </TabsTrigger>
           );
         })}
