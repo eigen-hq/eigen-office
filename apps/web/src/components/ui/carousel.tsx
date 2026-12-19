@@ -1,9 +1,9 @@
 import * as React from 'react';
+import { cn } from '@/lib/utils';
 import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-react';
 
-import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 
 type CarouselApi = UseEmblaCarouselType[1];
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>;
@@ -73,16 +73,11 @@ function Carousel({
 
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      // Ours: ⌘/⌥/Ctrl + arrow stay the browser's and the app's; a plain one is the carousel's
-      // alone (not also a list's or a page's around it).
-      if (event.metaKey || event.altKey || event.ctrlKey) return;
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        event.stopPropagation();
         scrollPrev();
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
-        event.stopPropagation();
         scrollNext();
       }
     },
@@ -102,7 +97,6 @@ function Carousel({
     api.on('select', onSelect);
 
     return () => {
-      api?.off('reInit', onSelect);
       api?.off('select', onSelect);
     };
   }, [api, onSelect]);
@@ -189,8 +183,8 @@ function CarouselPrevious({
       onPress={scrollPrev}
       {...props}
     >
-      <Icon name="chevronLeft" />
-      <span className="sr-only">Zurück</span>
+      <ChevronLeftIcon />
+      <span className="sr-only">Previous slide</span>
     </Button>
   );
 }
@@ -219,8 +213,8 @@ function CarouselNext({
       onPress={scrollNext}
       {...props}
     >
-      <Icon name="chevronRight" />
-      <span className="sr-only">Weiter</span>
+      <ChevronRightIcon />
+      <span className="sr-only">Next slide</span>
     </Button>
   );
 }

@@ -4,7 +4,8 @@ import {
   composeRenderProps,
   type CheckboxProps,
 } from 'react-aria-components';
-import { Icon } from '@/components/icon';
+
+import { CheckIcon } from 'lucide-react';
 
 function Checkbox({ className, children, ...props }: CheckboxProps) {
   return (
@@ -22,7 +23,7 @@ function Checkbox({ className, children, ...props }: CheckboxProps) {
             data-slot="checkbox-indicator"
             className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
           >
-            {(isSelected || isIndeterminate) && <Icon name="check" size={14} />}
+            {(isSelected || isIndeterminate) && <CheckIcon />}
           </span>
           {children}
         </>

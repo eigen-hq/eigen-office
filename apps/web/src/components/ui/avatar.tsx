@@ -1,6 +1,3 @@
-// shadcn's avatar, its boxes as `span`s: an avatar stands in lines of text (`<p>`) too. Round, as
-// shadcn ships it (the user, 2026-12-19: everything to shadcn's default).
-
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
@@ -8,11 +5,11 @@ function Avatar({
   className,
   size = 'default',
   ...props
-}: React.ComponentProps<'span'> & {
+}: React.ComponentProps<'div'> & {
   size?: 'default' | 'sm' | 'lg';
 }) {
   return (
-    <span
+    <div
       data-slot="avatar"
       data-size={size}
       className={cn(
@@ -44,9 +41,9 @@ function AvatarImage({ className, ...props }: React.ComponentProps<'img'>) {
   );
 }
 
-function AvatarFallback({ className, ...props }: React.ComponentProps<'span'>) {
+function AvatarFallback({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <span
+    <div
       data-slot="avatar-fallback"
       className={cn(
         'flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs peer-data-[state=error]:flex peer-[*]:hidden',
@@ -73,9 +70,9 @@ function AvatarBadge({ className, ...props }: React.ComponentProps<'span'>) {
   );
 }
 
-function AvatarGroup({ className, ...props }: React.ComponentProps<'span'>) {
+function AvatarGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <span
+    <div
       data-slot="avatar-group"
       className={cn(
         'group/avatar-group flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background',
@@ -86,9 +83,9 @@ function AvatarGroup({ className, ...props }: React.ComponentProps<'span'>) {
   );
 }
 
-function AvatarGroupCount({ className, ...props }: React.ComponentProps<'span'>) {
+function AvatarGroupCount({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <span
+    <div
       data-slot="avatar-group-count"
       className={cn(
         'relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm text-muted-foreground ring-2 ring-background group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3',

@@ -24,9 +24,12 @@ function Alert({
   ...props
 }: React.ComponentProps<'div'> & VariantProps<typeof alertVariants>) {
   return (
-    // No `role="alert"` of its own: a hint on the page is no live region – give it where one
-    // appears after an action (`role="alert"` / `"status"`).
-    <div data-slot="alert" className={cn(alertVariants({ variant }), className)} {...props} />
+    <div
+      data-slot="alert"
+      role="alert"
+      className={cn(alertVariants({ variant }), className)}
+      {...props}
+    />
   );
 }
 

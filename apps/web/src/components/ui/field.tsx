@@ -1,9 +1,5 @@
-'use client';
-
-import { useContext, useMemo } from 'react';
+import { useMemo } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { FieldError as FieldErrorPrimitive, FieldErrorContext, Text } from 'react-aria-components';
-
 import { cn } from '@/lib/utils';
 
 import { Label } from '@/components/ui/label';
@@ -121,22 +117,9 @@ function FieldTitle({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-/**
- * React Aria's description slot: inside one of its fields (TextField, DateField …) the field is
- * described by it (`aria-describedby`) – shadcn's `<p>` otherwise. Nothing without a text.
- */
 function FieldDescription({ className, ...props }: React.ComponentProps<'p'>) {
-  if (
-    props.children === null ||
-    props.children === undefined ||
-    props.children === false ||
-    props.children === ''
-  )
-    return null;
   return (
-    <Text
-      slot="description"
-      elementType="p"
+    <p
       data-slot="field-description"
       className={cn(
         'text-left text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5',
@@ -179,11 +162,6 @@ function FieldSeparator({
   );
 }
 
-/**
- * Inside one of React Aria's fields: its error slot – shown while the field is invalid, our text
- * (`children`) or else the browser's own check (`required`, `type="email"`) once it ran. Elsewhere
- * shadcn's: the text given, nothing without one.
- */
 function FieldError({
   className,
   children,
@@ -192,7 +170,6 @@ function FieldError({
 }: React.ComponentProps<'div'> & {
   errors?: Array<{ message?: string } | undefined>;
 }) {
-  const validation = useContext(FieldErrorContext);
   const content = useMemo(() => {
     if (children) {
       return children;
@@ -214,17 +191,6 @@ function FieldError({
       </ul>
     );
   }, [children, errors]);
-
-  if (validation) {
-    return (
-      <FieldErrorPrimitive
-        data-slot="field-error"
-        className={cn('text-sm font-normal text-destructive', className)}
-      >
-        {content || undefined}
-      </FieldErrorPrimitive>
-    );
-  }
 
   if (!content) {
     return null;

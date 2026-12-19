@@ -121,11 +121,7 @@ function InputGroupInput({ className, ...props }: React.ComponentProps<'input'>)
   );
 }
 
-// Ours: typed as our Textarea (React Aria's, with `autoResize`/`maxHeight`) – upstream says 'textarea'.
-function InputGroupTextarea({
-  className,
-  ...props
-}: Omit<React.ComponentProps<typeof Textarea>, 'className'> & { className?: string }) {
+function InputGroupTextarea({ className, ...props }: React.ComponentProps<'textarea'>) {
   return (
     <Textarea
       data-slot="input-group-control"
