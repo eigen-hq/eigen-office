@@ -1,4 +1,5 @@
 @import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/geist-mono';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
@@ -6,6 +7,7 @@
 
 @theme inline {
   --font-sans: 'Plus Jakarta Sans Variable', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -121,5 +123,10 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Figures beside the text (counts, sizes, dates, times) are set in Geist Mono – the user,
+     2026-12-19. `tabular-nums` already marks them; free text keeps Plus Jakarta. */
+  .tabular-nums {
+    @apply font-mono;
   }
 }
