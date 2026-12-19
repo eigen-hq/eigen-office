@@ -183,12 +183,14 @@ export interface MailColumns {
   person: string;
   subject: string;
   text: string;
+  /** „Anhang“: in its files' names. */
+  file: string;
 }
 
-export const NO_MAIL_COLUMNS: MailColumns = { person: '', subject: '', text: '' };
+export const NO_MAIL_COLUMNS: MailColumns = { person: '', subject: '', text: '', file: '' };
 
 const searchesColumns = (columns: MailColumns) =>
-  columns.person !== '' || columns.subject !== '' || columns.text !== '';
+  columns.person !== '' || columns.subject !== '' || columns.text !== '' || columns.file !== '';
 
 /** The column heads' words as the server takes them (`&from=&subject=&text=`). */
 const columnParams = (columns: MailColumns) =>
@@ -197,6 +199,7 @@ const columnParams = (columns: MailColumns) =>
       ['from', columns.person],
       ['subject', columns.subject],
       ['text', columns.text],
+      ['file', columns.file],
     ] as const
   )
     .filter(([, value]) => value !== '')
@@ -221,7 +224,9 @@ const folderQuery = (
     ...mailKeys.folder(workspaceId, accountId, folder),
     ...(limit > MAIL_LISTED ? [limit] : []),
     ...(oldestFirst ? ['oldest'] : []),
-    ...(searchesColumns(columns) ? ['columns', columns.person, columns.subject, columns.text] : []),
+    ...(searchesColumns(columns)
+      ? ['columns', columns.person, columns.subject, columns.text, columns.file]
+      : []),
   ],
   queryFn: () =>
     api.get<MailThreadSummary[]>(

@@ -176,13 +176,14 @@ export function mailRoutes(deps: AppDeps) {
         const userId = me(c);
         // `?q=`: those that hold the words, in any folder – Post's search and the side bar's.
         const query = (c.req.query('q') ?? '').trim().slice(0, 200);
-        // `&from=&subject=&text=`: Post's column heads typed into – in the folder shown.
+        // `&from=&subject=&text=&file=`: Post's column heads typed into – in the folder shown.
         const columns = {
           person: (c.req.query('from') ?? '').trim().slice(0, 200),
           subject: (c.req.query('subject') ?? '').trim().slice(0, 200),
           text: (c.req.query('text') ?? '').trim().slice(0, 200),
+          file: (c.req.query('file') ?? '').trim().slice(0, 200),
         };
-        if (query || columns.person || columns.subject || columns.text) {
+        if (query || columns.person || columns.subject || columns.text || columns.file) {
           const searched = aiLimits(deps).mailSearches.hit(userId);
           if (!searched.allowed) {
             c.header('Retry-After', String(searched.retryAfterS));
@@ -250,6 +251,7 @@ export function mailRoutes(deps: AppDeps) {
             person: (c.req.query('from') ?? '').trim().slice(0, 200),
             subject: (c.req.query('subject') ?? '').trim().slice(0, 200),
             text: (c.req.query('text') ?? '').trim().slice(0, 200),
+            file: (c.req.query('file') ?? '').trim().slice(0, 200),
           },
         });
         return c.body(null, 204);

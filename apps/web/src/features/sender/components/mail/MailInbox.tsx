@@ -248,12 +248,13 @@ export function MailInbox({
     person: debouncedColumns.person.trim(),
     subject: debouncedColumns.subject.trim(),
     text: debouncedColumns.text.trim(),
+    file: debouncedColumns.file.trim(),
   };
-  const byColumns = columns.person !== '' || columns.subject !== '' || columns.text !== '';
+  const byColumns = Object.values(columns).some((each) => each !== '');
   const threads = useMailFolder(ui.workspace.id, scope, folder, limit, oldestFirst, columns);
   // Settled a while: what the mailbox's server holds older of them comes in too (once per words).
   const columnsKey =
-    `${scope}\n${folder}\n${columns.person}\n${columns.subject}\n${columns.text}`.toLowerCase();
+    `${scope}\n${folder}\n${columns.person}\n${columns.subject}\n${columns.text}\n${columns.file}`.toLowerCase();
   const settledColumns = useDebounced(columnsKey, 700);
   const columnsOnServer = useMailColumnsOnServer(ui.workspace.id);
   const askColumns = columnsOnServer.mutate;
@@ -345,7 +346,7 @@ export function MailInbox({
       />
       <ColumnLabel label="Betreff" search={typeColumn('subject')} className="w-64 shrink-0" />
       <ColumnLabel label="Inhalt" search={typeColumn('text')} className="flex-1" />
-      <ColumnLabel label="Anhang" className="w-16 shrink-0" />
+      <ColumnLabel label="Anhang" search={typeColumn('file')} className="w-16 shrink-0" />
       {/* As wide as the rows' date and menu (`DATE_COLUMN`): the columns before stand over theirs. */}
       <span className={cn('flex items-center justify-end gap-2', DATE_COLUMN)}>
         <ColumnLabel label="Datum" sort={byDate} className="justify-end" />

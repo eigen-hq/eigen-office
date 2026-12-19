@@ -1958,6 +1958,14 @@ describe('Sender – the workspace’s messages', () => {
       await subjects('?folder=inbox&text=anbei&subject=m%C3%A4rz'),
       await subjects('?folder=spam&subject=rechnung'),
     ]).toEqual([['Rechnung März'], ['Rechnung März'], [], ['Rechnung März'], []]);
+    // „Anhang“: in its files' names – the customer's PDF; its row knows the file.
+    const withPlan = await ok<MailThreadSummary[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&file=plan.pdf`),
+    );
+    expect([
+      withPlan.map((one) => [one.attachments, one.files]),
+      await subjects('?folder=inbox&file=rechnung'),
+    ]).toEqual([[[1, [{ name: 'Plan.pdf', type: 'application/pdf' }]]], []]);
     await ok(
       send('POST', `/workspaces/${ctx.workspaceId}/mail/search?folder=inbox&subject=Rechnung`),
       204,

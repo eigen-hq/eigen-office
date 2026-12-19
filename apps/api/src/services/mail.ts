@@ -1222,6 +1222,8 @@ export async function searchMailOnServer(
       { fields: ['from', 'to', 'cc'] as ImapSearchField[], words: serverWords(columns.person) },
       { fields: ['subject'] as ImapSearchField[], words: serverWords(columns.subject) },
       { fields: ['body'] as ImapSearchField[], words: serverWords(columns.text) },
+      // A file's name stands in its part's header, which a body search reads on most servers.
+      { fields: ['body'] as ImapSearchField[], words: serverWords(columns.file) },
     ].filter((term) => term.words.length > 0);
     if (terms.length === 0) return;
     const folder = ask.folder ?? 'inbox';
@@ -1846,6 +1848,8 @@ export interface MailColumnSearch {
   person?: string | undefined;
   subject?: string | undefined;
   text?: string | undefined;
+  /** „Anhang“: words in the names of the files its mails carry. */
+  file?: string | undefined;
 }
 
 const wordsOf = (text: string | undefined) =>
@@ -1979,6 +1983,7 @@ async function threadsByColumns(
   const person = wordsOf(columns.person);
   const subject = wordsOf(columns.subject);
   const text = wordsOf(columns.text);
+  const file = wordsOf(columns.file);
   const holds = (hay: string, words: string[]) => words.every((word) => hay.includes(word));
   const threads = await deps.db
     .select({ id: mailThreads.id, subject: mailThreads.subject })
@@ -2010,6 +2015,21 @@ async function threadsByColumns(
       people.set(id, `${people.get(id) ?? ''} ${searchFold(names.join(' '))}`);
     }
     left = new Set([...left].filter((id) => holds(people.get(id) ?? '', person)));
+  }
+  if (file.length > 0 && left.size > 0) {
+    const names = new Map<string, string>();
+    const rows = await deps.db
+      .select({ threadId: mailMessages.threadId, attachments: mailMessages.attachments })
+      .from(mailMessages)
+      .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
+      .where(and(mine, isNotNull(mailMessages.threadId), sql`${mailMessages.attachmentBytes} > 0`));
+    for (const row of rows) {
+      const id = row.threadId ?? '';
+      if (!left.has(id) || row.attachments.length === 0) continue;
+      const these = searchFold(row.attachments.map((one) => one.name).join(' '));
+      names.set(id, `${names.get(id) ?? ''} ${these}`);
+    }
+    left = new Set([...left].filter((id) => holds(names.get(id) ?? '', file)));
   }
   const excerpts = new Map<string, string>();
   if (text.length > 0 && left.size > 0) {
@@ -2044,7 +2064,10 @@ async function threadsByColumns(
 
 /** Whether any column head holds words. */
 const searchesColumns = (columns: MailColumnSearch | undefined) =>
-  !!columns && [columns.person, columns.subject, columns.text].some((each) => wordsOf(each).length);
+  !!columns &&
+  [columns.person, columns.subject, columns.text, columns.file].some(
+    (each) => wordsOf(each).length,
+  );
 
 /**
  * A person's mail conversations in a workspace, newest first. Without a folder: the side bar's –
