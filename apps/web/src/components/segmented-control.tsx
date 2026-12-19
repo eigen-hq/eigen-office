@@ -83,6 +83,9 @@ export function SegmentedControl<T extends string>({
               id={toKey(segment.value)}
               data-segment={segment.value}
               className={cn(
+                // The hand on a segment one can pick, as on every button (shadcn's snippet in
+                // `index.css`; its tab sets the arrow) – the picked one keeps the arrow.
+                'cursor-pointer data-selected:cursor-default',
                 !fill && 'flex-none',
                 // A disabled segment with a reason keeps its hover for the reason (`title`).
                 segment.disabled &&
@@ -101,7 +104,9 @@ export function SegmentedControl<T extends string>({
               {segment.lead ?? (segment.icon && <segment.icon />)}
               {!folded && segment.label}
               {/* In the segment's own colour: grey beside a picked label it stood out (the user). */}
-              {segment.count !== undefined && <span className="font-mono tabular-nums">{segment.count}</span>}
+              {segment.count !== undefined && (
+                <span className="font-mono tabular-nums">{segment.count}</span>
+              )}
             </TabsTrigger>
           );
         })}
