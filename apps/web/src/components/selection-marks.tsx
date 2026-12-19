@@ -10,7 +10,7 @@ export function SelectedMark({ compact = false }: { compact?: boolean }) {
   return (
     <span
       className={cn(
-        'absolute z-(--z-raised) flex items-center justify-center rounded-full bg-(--selection) text-(--on-selection) shadow-mark',
+        'absolute z-10 flex items-center justify-center rounded-full bg-(--selection) text-(--on-selection) shadow-md',
         compact ? 'top-1 left-1 size-4' : 'top-2 left-2 size-6',
       )}
     >
@@ -37,8 +37,8 @@ export function SelectionBox({
       data-selection-box
       aria-hidden
       className={cn(
-        'pointer-events-none absolute rounded-mark border border-(--selection) bg-(--selection)/15',
-        raised ? 'z-(--z-raised)' : 'z-(--z-panel)',
+        'pointer-events-none absolute rounded-sm border border-(--selection) bg-(--selection)/15',
+        raised ? 'z-10' : 'z-40',
       )}
     />
   );

@@ -170,8 +170,8 @@ export function CropPanel({
       <SidePanel ref={panelRef} aria-labelledby={titleId} data-crop-panel>
         <SidePanelHeader gap="sm">
           <div className="flex items-center gap-2">
-            <Icon name="crop" size={20} className="shrink-0 text-fg-muted" />
-            <h2 id={titleId} className="min-w-0 flex-1 truncate text-base font-semibold text-fg">
+            <Icon name="crop" size={20} className="shrink-0 text-muted-foreground" />
+            <h2 id={titleId} className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">
               {title}
             </h2>
             <Button
@@ -184,7 +184,7 @@ export function CropPanel({
               <Icon name="close" />
             </Button>
           </div>
-          <p className="text-xs leading-4 text-fg-subtle">
+          <p className="text-xs leading-4 text-muted-foreground">
             Bild ziehen, mit dem Mausrad oder dem Regler zoomen.
           </p>
         </SidePanelHeader>
@@ -194,7 +194,7 @@ export function CropPanel({
             role="img"
             aria-label="Ausschnitt – Pfeiltasten verschieben, + und − zoomen"
             tabIndex={0}
-            className="relative aspect-square w-full cursor-grab touch-none overflow-hidden bg-surface-3 outline-none focus-visible:ring-2 focus-visible:ring-focus active:cursor-grabbing"
+            className="relative aspect-square w-full cursor-grab touch-none overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:cursor-grabbing"
             style={{ borderRadius: round ? '50%' : '18.75%' }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -219,7 +219,7 @@ export function CropPanel({
             )}
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex min-w-0 flex-1 items-center gap-3 text-sm text-fg">
+            <div className="flex min-w-0 flex-1 items-center gap-3 text-sm text-foreground">
               <span aria-hidden>Zoom</span>
               <Slider
                 aria-label="Zoom"
@@ -241,7 +241,7 @@ export function CropPanel({
             </Button>
           </div>
           <section className="flex flex-col gap-2" aria-label="Vorschau">
-            <h3 className="text-xs font-medium text-fg-subtle">Vorschau</h3>
+            <h3 className="text-xs font-medium text-muted-foreground">Vorschau</h3>
             <div className="flex items-center gap-4">
               {preview(<CropView image={image} crop={crop} />)}
             </div>

@@ -63,7 +63,7 @@ export function AreaDot({
       aria-hidden
       className={cn(
         'shrink-0',
-        size === 'md' ? 'size-3 rounded-thumb' : 'size-2.5 rounded-mark',
+        size === 'md' ? 'size-3 rounded-sm' : 'size-2.5 rounded-sm',
         className,
       )}
       style={fill(color)}

@@ -136,7 +136,7 @@ export function SelectionBar({
       </Button>
       <span
         ref={countRef}
-        className="px-2 text-body font-medium whitespace-nowrap text-fg tabular-nums"
+        className="px-2 text-sm font-medium whitespace-nowrap text-foreground tabular-nums"
         aria-live="polite"
       >
         {count}

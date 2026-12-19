@@ -28,7 +28,7 @@ export function AgentAvatar({
         alt=""
         draggable={false}
         data-mark=""
-        className={cn('shrink-0 bg-placeholder object-cover', className)}
+        className={cn('shrink-0 bg-muted object-cover', className)}
         style={{ width: size, height: size, borderRadius: markRadius(size) }}
       />
     );
@@ -51,7 +51,7 @@ export function AgentAvatar({
         src={avatarOf(id)}
         alt=""
         draggable={false}
-        className="relative size-full rounded-[inherit] bg-placeholder object-cover"
+        className="relative size-full rounded-[inherit] bg-muted object-cover"
       />
       <span
         aria-hidden

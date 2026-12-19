@@ -256,7 +256,7 @@ export function PeopleGraph({
                   x2={fromX + dx * end}
                   y2={fromY + dy * end}
                   strokeLinecap="round"
-                  className="stroke-hairline-strong"
+                  className="stroke-border"
                   strokeWidth={1}
                 />
               );
@@ -272,7 +272,7 @@ export function PeopleGraph({
           >
             <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={40} />
             <span
-              className="truncate text-xs font-medium text-fg-muted"
+              className="truncate text-xs font-medium text-muted-foreground"
               style={loose.length > 0 ? { maxWidth: HUB_NAME } : undefined}
             >
               {workspace.name}
@@ -335,7 +335,7 @@ export function PeopleGraph({
                           : `Chat mit ${member.name}${member.title ? `, ${member.title}` : ''}`
                       }
                       style={{ height: DOT, width: DOT }}
-                      className="flex cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      className="flex cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                       <UserAvatar author={member} size={32} nativeTitle={false} />
                     </InlineButton>
@@ -362,14 +362,14 @@ export function PeopleGraph({
                     onPointerLeave={() => setOverArea(null)}
                     style={{ transform: `translate(-50%, -100%) scale(${label})` }}
                     className={cn(
-                      'flex h-7 max-w-45 origin-bottom cursor-pointer items-center gap-1.5 rounded-full px-2 text-fg-muted outline-none focus-visible:ring-2 focus-visible:ring-focus',
-                      picked === area.id && 'bg-glass-hover text-fg',
+                      'flex h-7 max-w-45 origin-bottom cursor-pointer items-center gap-1.5 rounded-full px-2 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                      picked === area.id && 'bg-accent text-foreground',
                       someLit && lit !== area.id && words === '' && !overPerson && 'opacity-60',
                     )}
                   >
                     <AreaDot color={area.color} />
                     <span className="truncate text-xs font-medium">{area.name}</span>
-                    <span className="text-xs text-fg-subtle tabular-nums">
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {area.members.length}
                     </span>
                   </InlineButton>
@@ -384,7 +384,7 @@ export function PeopleGraph({
       {pointed && pointedMember && !dragging && (
         <div
           aria-hidden
-          className="glass pointer-events-none absolute top-0 left-0 z-(--z-raised) flex max-w-64 flex-col gap-0.5 rounded-lg px-3 py-2"
+          className="glass pointer-events-none absolute top-0 left-0 z-10 flex max-w-64 flex-col gap-0.5 rounded-lg px-3 py-2"
           style={{
             transform: `translate(${pointed.x * camera.k + camera.x}px, ${
               pointed.y * camera.k + camera.y - (DOT / 2) * camera.k - 8
@@ -392,15 +392,15 @@ export function PeopleGraph({
           }}
         >
           <span className="flex items-center gap-2">
-            <span className="truncate text-body font-medium text-fg">
+            <span className="truncate text-sm font-medium text-foreground">
               {pointedMember.id === userId ? 'Du' : pointedMember.name}
             </span>
             {pointedMember.role === 'viewer' && <Badge variant="secondary">Betrachter</Badge>}
           </span>
           {pointedMember.title && (
-            <span className="truncate text-xs text-fg-muted">{pointedMember.title}</span>
+            <span className="truncate text-xs text-muted-foreground">{pointedMember.title}</span>
           )}
-          <span className="text-xs text-fg-subtle">
+          <span className="text-xs text-muted-foreground">
             {pointed.areaIds.length > 0
               ? pointed.areaIds.map((id) => areaOf.get(id)?.name ?? '').join(' | ')
               : workspace.name}
@@ -417,7 +417,7 @@ export function PeopleGraph({
               <span className="flex min-w-0 items-center gap-1.5">
                 <Link
                   to={areaTo(pickedArea)}
-                  className="truncate rounded-sm text-body font-semibold text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="truncate rounded-sm text-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   {pickedArea.name}
                 </Link>
@@ -425,12 +425,12 @@ export function PeopleGraph({
                   <Icon
                     name="lock"
                     size={14}
-                    className="shrink-0 text-fg-subtle"
+                    className="shrink-0 text-muted-foreground"
                     label="Nur für seine Personen"
                   />
                 )}
               </span>
-              <span className="text-xs text-fg-muted">
+              <span className="text-xs text-muted-foreground">
                 {pluralize(pickedArea.members.length, 'Person', 'Personen')}
               </span>
             </span>
@@ -456,7 +456,7 @@ export function PeopleGraph({
           >
             <Icon name="remove" />
           </Button>
-          <span className="w-10 text-center text-xs text-fg-muted tabular-nums">
+          <span className="w-10 text-center text-xs text-muted-foreground tabular-nums">
             {Math.round(camera.k * 100)} %
           </span>
           <Button

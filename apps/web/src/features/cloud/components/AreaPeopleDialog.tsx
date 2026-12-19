@@ -94,7 +94,7 @@ export function AreaPeopleDialog({
                 </li>
               ))
             : shown.length === 0 && (
-                <li className="flex h-full items-center justify-center text-body text-fg-subtle">
+                <li className="flex h-full items-center justify-center text-sm text-muted-foreground">
                   {people.isError
                     ? 'Die Personen ließen sich nicht laden.'
                     : query.trim()
@@ -109,7 +109,7 @@ export function AreaPeopleDialog({
                 key={person.id}
                 className={cn(
                   'flex min-h-12 items-center gap-3 rounded-lg px-2',
-                  inArea ? 'bg-surface-1' : '',
+                  inArea ? 'bg-muted' : '',
                 )}
               >
                 <Checkbox
@@ -125,8 +125,8 @@ export function AreaPeopleDialog({
                 >
                   <UserAvatar author={person} size={28} nativeTitle={false} />
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-body font-medium text-fg">{person.name}</span>
-                    <span className="truncate text-xs text-fg-subtle">
+                    <span className="truncate text-sm font-medium text-foreground">{person.name}</span>
+                    <span className="truncate text-xs text-muted-foreground">
                       {ROLE_LABELS[person.role]}
                     </span>
                   </span>
@@ -148,7 +148,7 @@ export function AreaPeopleDialog({
           })}
         </ul>
         {save.error && (
-          <p role="alert" className="text-body text-danger">
+          <p role="alert" className="text-sm text-destructive">
             {save.error.message}
           </p>
         )}

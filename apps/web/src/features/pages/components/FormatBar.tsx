@@ -78,7 +78,7 @@ export function FormatBar({ editor }: { editor: Editor }) {
     // shadcn's popover panel, placed by hand over the words.
     <PopoverInline
       ref={bar}
-      className="page-format-bar fixed z-(--z-raised) w-auto"
+      className="page-format-bar fixed z-10 w-auto"
       style={{
         left: at.left,
         top: at.top,

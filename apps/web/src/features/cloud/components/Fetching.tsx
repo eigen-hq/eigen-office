@@ -25,7 +25,7 @@ export function Fetching({
       role="status"
       aria-label={done ? 'Geöffnet' : 'Wird geholt'}
       className={cn(
-        'pointer-events-none relative flex shrink-0 items-center justify-center rounded-full bg-scrim-strong text-white backdrop-blur-sm',
+        'pointer-events-none relative flex shrink-0 items-center justify-center rounded-full bg-black/80 text-white backdrop-blur-sm',
         className,
       )}
       style={{ width: size, height: size }}

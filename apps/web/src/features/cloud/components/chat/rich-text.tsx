@@ -118,7 +118,7 @@ function renderNode(node: Serialized, text: (text: string) => ReactNode): ReactN
             className={cn(
               THEME.list.listitem,
               'relative list-none',
-              node.checked && 'text-fg-subtle line-through',
+              node.checked && 'text-muted-foreground line-through',
             )}
           >
             <span
@@ -126,8 +126,8 @@ function renderNode(node: Serialized, text: (text: string) => ReactNode): ReactN
               className={cn(
                 'absolute top-[0.27em] -left-[1.2em] flex size-[0.9em] items-center justify-center rounded-[3px]',
                 node.checked
-                  ? 'bg-fg text-[var(--color-surface-raised)]'
-                  : 'shadow-[inset_0_0_0_1.5px_var(--color-fg-subtle)]',
+                  ? 'bg-foreground text-[var(--secondary)]'
+                  : 'shadow-[inset_0_0_0_1.5px_var(--muted-foreground)]',
               )}
             >
               {node.checked && <Icon name="check" size={10} />}

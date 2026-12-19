@@ -16,7 +16,7 @@ interface Kind {
 }
 
 export const FILE_KINDS: Record<CloudFileType, Kind> = {
-  document: { label: 'Dokument', icon: 'article', tile: 'bg-accent-blue/15', ink: 'text-sky' },
+  document: { label: 'Dokument', icon: 'article', tile: 'bg-accent-blue/15', ink: 'text-accent-blue' },
   presentation: {
     label: 'Präsentation',
     icon: 'slideshow',
@@ -26,8 +26,8 @@ export const FILE_KINDS: Record<CloudFileType, Kind> = {
   spreadsheet: {
     label: 'Tabelle',
     icon: 'tableChart',
-    tile: 'bg-success/15',
-    ink: 'text-success',
+    tile: 'bg-green-600/15',
+    ink: 'text-green-600',
   },
   diagram: {
     label: 'Diagramm',
@@ -35,13 +35,13 @@ export const FILE_KINDS: Record<CloudFileType, Kind> = {
     tile: 'bg-accent-blue/15',
     ink: 'text-accent-blue',
   },
-  pdf: { label: 'PDF', icon: 'pictureAsPdf', tile: 'bg-danger/15', ink: 'text-danger' },
+  pdf: { label: 'PDF', icon: 'pictureAsPdf', tile: 'bg-destructive/15', ink: 'text-destructive' },
   image: { label: 'Bild', icon: 'image', tile: 'bg-accent-violet/15', ink: 'text-accent-violet' },
-  video: { label: 'Video', icon: 'movie', tile: 'bg-warning/15', ink: 'text-warning' },
+  video: { label: 'Video', icon: 'movie', tile: 'bg-amber-600/15', ink: 'text-amber-600' },
   audio: { label: 'Audio', icon: 'audiotrack', tile: 'bg-accent-cyan/15', ink: 'text-accent-cyan' },
-  archive: { label: 'Archiv', icon: 'folderZip', tile: 'bg-surface-2', ink: 'text-fg-muted' },
-  text: { label: 'Text', icon: 'textSnippet', tile: 'bg-surface-2', ink: 'text-fg-muted' },
-  other: { label: 'Datei', icon: 'insertDriveFile', tile: 'bg-surface-2', ink: 'text-fg-muted' },
+  archive: { label: 'Archiv', icon: 'folderZip', tile: 'bg-muted', ink: 'text-muted-foreground' },
+  text: { label: 'Text', icon: 'textSnippet', tile: 'bg-muted', ink: 'text-muted-foreground' },
+  other: { label: 'Datei', icon: 'insertDriveFile', tile: 'bg-muted', ink: 'text-muted-foreground' },
 };
 
 /**

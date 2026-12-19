@@ -110,13 +110,13 @@ export function VersionList({
             <li
               key={version.id}
               className={cn(
-                'flex flex-col gap-2 rounded-control p-3',
-                active ? 'bg-surface-2 ring-hairline-strong' : '',
+                'flex flex-col gap-2 rounded-lg p-3',
+                active ? 'bg-muted ring-1 ring-border' : '',
               )}
             >
               <div className="flex items-start gap-3">
                 {version.label ? (
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-3 text-warning">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-amber-600">
                     <Icon name="star" size={14} />
                   </span>
                 ) : (
@@ -127,7 +127,7 @@ export function VersionList({
                   onPress={() => (onDownload ?? download)(version)}
                   className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
                 >
-                  <span className="flex items-center gap-2 text-body font-medium text-fg">
+                  <span className="flex items-center gap-2 text-sm font-medium text-foreground">
                     <span className="truncate">
                       {version.label
                         ? `„${version.label}“`
@@ -136,7 +136,7 @@ export function VersionList({
                     {version.label && version.current && <Badge variant="secondary">Jetzt</Badge>}
                   </span>
                   <span
-                    className="truncate text-xs text-fg-subtle"
+                    className="truncate text-xs text-muted-foreground"
                     title={formatDateTime(version.createdAt)}
                   >
                     {version.label ? `Fassung ${version.number} | ` : ''}
@@ -144,7 +144,7 @@ export function VersionList({
                     {formatFileSize(version.sizeBytes)}
                   </span>
                   {version.restoredFrom !== null && (
-                    <span className="text-xs text-fg-muted">
+                    <span className="text-xs text-muted-foreground">
                       Wiederhergestellt aus Fassung {version.restoredFrom}
                     </span>
                   )}
@@ -159,7 +159,7 @@ export function VersionList({
           );
         })}
       </ol>
-      <p className="px-1 pt-3 text-xs leading-4.5 text-fg-subtle">
+      <p className="px-1 pt-3 text-xs leading-4.5 text-muted-foreground">
         {note ??
           `Jeder Upload über die Datei wird zur Fassung. Benannte Fassungen bleiben für immer, alle anderen ${CLOUD_VERSION_DAYS} Tage.`}
       </p>

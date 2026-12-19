@@ -87,7 +87,7 @@ export function NodeNameInput({
       maxLength={200}
       placeholder={fresh ? node.name : undefined}
       aria-label={node.kind === 'folder' ? 'Name des Ordners' : 'Name der Datei'}
-      className={cn('relative z-(--z-raised) w-full min-w-0', className)}
+      className={cn('relative z-10 w-full min-w-0', className)}
     />
   );
 }

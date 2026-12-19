@@ -25,7 +25,7 @@ function DeleteTodosDialog({ todos, onClose }: { todos: readonly Todo[]; onClose
           'Die Aufgabe ist dann für alle weg.'
         ) : (
           <div className="flex flex-col gap-2">
-            <ul className="flex flex-col gap-0.5 text-fg">
+            <ul className="flex flex-col gap-0.5 text-foreground">
               {todos.map((todo) => (
                 <li key={todo.id} className="truncate">
                   „{todo.title}“

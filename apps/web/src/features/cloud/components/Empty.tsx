@@ -88,7 +88,7 @@ export function Empty({
       <UiEmpty>
         <EmptyHeader>
           <EmptyMedia>
-            <span className="text-fg-muted">
+            <span className="text-muted-foreground">
               <EmptyScene icon={icon} />
             </span>
           </EmptyMedia>

@@ -29,14 +29,14 @@ function Row({
 }) {
   return (
     <li className="group flex items-start gap-2.5">
-      <Icon name={icon} size={16} className="mt-0.5 shrink-0 text-fg-muted" />
+      <Icon name={icon} size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
       <div className={cn('flex min-w-0 flex-1 flex-col', off && 'opacity-55')}>
-        <span className="text-body font-medium text-fg">{when}</span>
+        <span className="text-sm font-medium text-foreground">{when}</span>
         {/* The order in one line – all of it on hover. */}
-        <span className="truncate text-caption text-fg-muted" title={text}>
+        <span className="truncate text-xs text-muted-foreground" title={text}>
           {text}
         </span>
-        {note && <span className="text-caption text-fg-subtle">{note}</span>}
+        {note && <span className="text-xs text-muted-foreground">{note}</span>}
       </div>
       {children && <span className="flex shrink-0 items-center">{children}</span>}
     </li>
@@ -133,7 +133,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
             ))}
           </ul>
         ) : (
-          <p className="text-caption text-fg-muted">
+          <p className="text-xs text-muted-foreground">
             Sag ihm im Chat, wann er von selbst arbeiten soll, etwa „jeden Montag um 8“.
           </p>
         )}

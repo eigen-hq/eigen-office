@@ -23,10 +23,10 @@ export function IncomingCall({ call }: { call: CallState }) {
     >
       <CardContent>
         <div className="flex items-center gap-3">
-          <UserAvatar author={call.startedBy} size={32} className="ring-2 ring-success" />
+          <UserAvatar author={call.startedBy} size={32} className="ring-2 ring-green-600" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-body font-medium text-fg">{call.startedBy.name} ruft an</p>
-            <p className="truncate text-xs text-fg-subtle">{where}</p>
+            <p className="truncate text-sm font-medium text-foreground">{call.startedBy.name} ruft an</p>
+            <p className="truncate text-xs text-muted-foreground">{where}</p>
           </div>
         </div>
         {call.notes && !!call.channelId && (

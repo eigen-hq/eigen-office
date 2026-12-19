@@ -15,7 +15,7 @@ export const STEP = 1.2;
 /** The marker: see-through, the writing under it read through it. */
 export const MARKER_OPACITY = 0.45;
 export const colorOf = (color: InkColor) =>
-  color === 'text' ? 'var(--color-fg)' : accentColor(color);
+  color === 'text' ? 'var(--foreground)' : accentColor(color);
 
 /** Paints a stroke into a path element as it is drawn – no React render on every move. */
 export function paint(path: SVGPathElement | null, stroke: InkStroke | null, last = false) {

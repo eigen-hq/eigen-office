@@ -39,20 +39,20 @@ export function AnswerBody({
       {rich && (
         <RichText
           rich={rich}
-          className="flex flex-col gap-2 text-body leading-[1.45] break-words text-fg [&_li+li]:mt-1"
+          className="flex flex-col gap-2 text-sm leading-[1.45] break-words text-foreground [&_li+li]:mt-1"
           {...(renderText ? { renderText } : {})}
         />
       )}
       {writing && (
         <div className="flex items-center gap-2">
           <p
-            className="flex min-w-0 flex-1 items-center gap-2 text-caption text-fg-subtle"
+            className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground"
             aria-live="polite"
           >
             {entry.reading && entry.readingIn === 'slider' ? (
               <LogoMark width={14} className="shrink-0 animate-pulse" />
             ) : (
-              <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-fg-subtle" />
+              <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-muted-foreground" />
             )}
             <span className="truncate">
               {entry.reading ?? (rich ? 'Schreibt …' : 'Denkt nach …')}
@@ -60,8 +60,8 @@ export function AnswerBody({
           </p>
         </div>
       )}
-      {entry.state === 'stopped' && <p className="text-caption text-fg-subtle">Gestoppt</p>}
-      {entry.error && <p className="text-caption text-danger">{entry.error}</p>}
+      {entry.state === 'stopped' && <p className="text-xs text-muted-foreground">Gestoppt</p>}
+      {entry.error && <p className="text-xs text-destructive">{entry.error}</p>}
     </>
   );
 }

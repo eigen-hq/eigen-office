@@ -8,11 +8,11 @@ import { cn } from '@/lib/utils';
  */
 export function StatusMark({ status, size = 14 }: { status: TodoStatus; size?: number }) {
   const tone = {
-    backlog: 'text-fg-faint',
-    todo: 'text-fg-muted',
-    in_progress: 'text-warning',
-    done: 'text-success',
-    canceled: 'text-fg-faint',
+    backlog: 'text-muted-foreground',
+    todo: 'text-muted-foreground',
+    in_progress: 'text-amber-600',
+    done: 'text-green-600',
+    canceled: 'text-muted-foreground',
   }[status];
   const filled = status === 'done';
   return (
@@ -38,7 +38,7 @@ export function StatusMark({ status, size = 14 }: { status: TodoStatus; size?: n
         <path d="M1.75 7.5h10.5v1.75a3 3 0 0 1-3 3h-4.5a3 3 0 0 1-3-3z" fill="currentColor" />
       )}
       {status === 'done' && (
-        <path d="M4.3 7.3l1.9 1.9 3.6-4" stroke="var(--color-canvas)" strokeWidth={1.6} />
+        <path d="M4.3 7.3l1.9 1.9 3.6-4" stroke="var(--background)" strokeWidth={1.6} />
       )}
       {status === 'canceled' && <path d="M4.5 9.5l5-5" />}
     </svg>
@@ -51,11 +51,11 @@ export function StatusMark({ status, size = 14 }: { status: TodoStatus; size?: n
  */
 export function PriorityMark({ priority, size = 14 }: { priority: TodoPriority; size?: number }) {
   const tone = {
-    0: 'text-fg-faint',
-    1: 'text-danger',
-    2: 'text-warning',
-    3: 'text-fg-muted',
-    4: 'text-fg-muted',
+    0: 'text-muted-foreground',
+    1: 'text-destructive',
+    2: 'text-amber-600',
+    3: 'text-muted-foreground',
+    4: 'text-muted-foreground',
   }[priority];
   return (
     <svg
@@ -77,8 +77,8 @@ export function PriorityMark({ priority, size = 14 }: { priority: TodoPriority; 
       {priority === 1 && (
         <>
           <rect x={1} y={1} width={12} height={12} rx={3.5} fill="currentColor" stroke="none" />
-          <path d="M7 3.9v3.9" stroke="var(--color-canvas)" strokeWidth={1.8} />
-          <circle cx={7} cy={10.1} r={1} fill="var(--color-canvas)" stroke="none" />
+          <path d="M7 3.9v3.9" stroke="var(--background)" strokeWidth={1.8} />
+          <circle cx={7} cy={10.1} r={1} fill="var(--background)" stroke="none" />
         </>
       )}
     </svg>

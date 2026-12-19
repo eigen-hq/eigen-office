@@ -167,7 +167,7 @@ interface AvatarOverflowProps {
 function AvatarOverflow({ count, size = 24, title, className }: AvatarOverflowProps) {
   return (
     <AvatarGroupCount
-      className={cn(size <= 20 ? 'text-tiny' : size <= 28 && 'text-xs', className)}
+      className={cn(size <= 20 ? 'text-xs' : size <= 28 && 'text-xs', className)}
       style={{ width: size, height: size }}
       title={title}
     >

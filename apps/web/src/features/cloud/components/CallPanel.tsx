@@ -72,10 +72,10 @@ export function CallPanel() {
   const call = record.data;
   return (
     <SidePanel aria-label="Anruf" data-cloud-panel>
-      <header className="flex shrink-0 flex-col gap-1.5 border-b border-hairline py-2.5 pr-2.5 pl-5">
+      <header className="flex shrink-0 flex-col gap-1.5 border-b border-border py-2.5 pr-2.5 pl-5">
         <div className="flex items-center gap-2">
-          <Icon name="call" size={18} className="shrink-0 text-fg-muted" />
-          <h2 className="min-w-0 flex-1 truncate text-body font-semibold text-fg">Anruf</h2>
+          <Icon name="call" size={18} className="shrink-0 text-muted-foreground" />
+          <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">Anruf</h2>
           <Button
             aria-label="Anruf schließen (Esc)"
             size="icon"
@@ -90,7 +90,7 @@ export function CallPanel() {
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-5">
         {record.isPending ? (
-          <div aria-hidden className="skeleton h-40 rounded-panel" />
+          <div aria-hidden className="skeleton h-40 rounded-xl" />
         ) : !call ? (
           <div className="m-auto">
             <Empty>

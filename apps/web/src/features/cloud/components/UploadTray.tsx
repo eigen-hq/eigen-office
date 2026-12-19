@@ -56,7 +56,7 @@ export function UploadTray({
       size="sm"
       role="region"
       aria-label="Uploads"
-      className="fixed right-6 bottom-6 z-(--z-popover) w-[min(360px,calc(100vw-32px))]"
+      className="fixed right-6 bottom-6 z-50 w-[min(360px,calc(100vw-32px))]"
     >
       <CardHeader>
         <CardTitle className="flex min-w-0 items-center gap-2" aria-live="polite">
@@ -73,13 +73,13 @@ export function UploadTray({
             size={18}
             className={cn(
               'shrink-0',
-              uploads.busy ? 'text-fg-muted' : failed > 0 ? 'text-danger' : 'text-success',
+              uploads.busy ? 'text-muted-foreground' : failed > 0 ? 'text-destructive' : 'text-green-600',
             )}
           />
           <span className="min-w-0 truncate">
             {title}
             {uploads.busy && total > 0 && (
-              <span className="font-normal text-fg-subtle tabular-nums">
+              <span className="font-normal text-muted-foreground tabular-nums">
                 {' '}
                 | {Math.floor((sent / total) * 100)} %
               </span>
@@ -124,17 +124,17 @@ export function UploadTray({
                     <InlineButton
                       size="body"
                       onPress={() => item.node && onOpen(item.node.id)}
-                      className="truncate text-left text-fg"
+                      className="truncate text-left text-foreground"
                     >
                       {item.node.name}
                     </InlineButton>
                   ) : (
-                    <span className="truncate text-body text-fg">{item.name}</span>
+                    <span className="truncate text-sm text-foreground">{item.name}</span>
                   )}
                   <span
                     className={cn(
-                      'truncate text-caption',
-                      item.status === 'failed' ? 'text-danger' : 'text-fg-subtle',
+                      'truncate text-xs',
+                      item.status === 'failed' ? 'text-destructive' : 'text-muted-foreground',
                     )}
                   >
                     {item.status === 'failed'
@@ -162,7 +162,7 @@ export function UploadTray({
                   </Button>
                 )}
                 {item.status === 'done' ? (
-                  <Icon name="check" size={16} className="mr-1.5 shrink-0 text-success" />
+                  <Icon name="check" size={16} className="mr-1.5 shrink-0 text-green-600" />
                 ) : item.made ? null : (
                   <Button
                     aria-label={`Upload von ${item.name} abbrechen`}

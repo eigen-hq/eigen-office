@@ -68,7 +68,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   if (voices.isError) rows = <FieldError>{voices.error.message}</FieldError>;
   else if (voices.data && languages.length === 0)
     rows = (
-      <p className="flex gap-1.5 text-xs text-fg-subtle">
+      <p className="flex gap-1.5 text-xs text-muted-foreground">
         <Icon name="info" size={14} className="mt-px shrink-0" />
         Stimmen zum Aussuchen gibt es hier nicht – der Browser liest die Antworten vor.
       </p>

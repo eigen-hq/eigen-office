@@ -24,7 +24,7 @@ export function useChatFileFiling(
     return (
       <span className="flex min-w-0 items-center gap-2 pt-0.5">
         <span
-          className="truncate text-xs text-fg-muted"
+          className="truncate text-xs text-muted-foreground"
           title={[`nach ${filing.place}`, filing.why].filter(Boolean).join(' | ')}
         >
           nach {filing.place}

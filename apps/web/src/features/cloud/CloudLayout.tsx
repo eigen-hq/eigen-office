@@ -101,7 +101,7 @@ export function Component() {
       >
         <PageBefore value={before}>
           {/* The side bar stands on the plain canvas, the dots behind the page only. */}
-          <div className="relative flex min-h-0 flex-1 items-start bg-ground">
+          <div className="relative flex min-h-0 flex-1 items-start bg-background">
             {narrow ? (
               open && (
                 // The panel of the file's details (`SidePanel`), at the left.
@@ -110,7 +110,7 @@ export function Component() {
                     <div className="flex items-center gap-2">
                       <h2
                         id={titleId}
-                        className="min-w-0 flex-1 truncate text-base font-semibold text-fg"
+                        className="min-w-0 flex-1 truncate text-base font-semibold text-foreground"
                       >
                         Orte
                       </h2>
@@ -136,7 +136,7 @@ export function Component() {
               // crossfade when a view switches (index.css).
               <div
                 data-cloud-sidebar
-                className="sticky top-0 z-(--z-overlay) flex h-dvh shrink-0 p-2"
+                className="sticky top-0 z-20 flex h-dvh shrink-0 p-2"
               >
                 <CloudSidebar
                   className="h-full"
@@ -158,7 +158,7 @@ export function Component() {
               Eased as the panel slides (`PAGE_GIVES_WAY`); the page's picture stays under it. */}
             {/* Its dots fade out towards the side bar; a page's own grid gives way – its dots and its ground, or it would cover them. */}
             <div
-              className={`dot-grid min-w-0 flex-1 self-stretch px-4 pt-2 [--dot-fade-l:120px] [&_.dot-grid]:bg-none [&_.dot-grid]:bg-transparent bar:px-2 ${PAGE_GIVES_WAY}`}
+              className={`dot-grid min-w-0 flex-1 self-stretch px-4 pt-2 [--dot-fade-l:120px] [&_.dot-grid]:bg-none [&_.dot-grid]:bg-transparent md:px-2 ${PAGE_GIVES_WAY}`}
             >
               {/* On a phone or tablet the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}

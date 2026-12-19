@@ -95,10 +95,10 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
       className={cn(
         'flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-left text-xs',
         entry.allDay && !entry.todo
-          ? 'bg-[color-mix(in_srgb,var(--entry)_22%,transparent)] text-fg'
+          ? 'bg-[color-mix(in_srgb,var(--entry)_22%,transparent)] text-foreground'
           : '',
         picked && 'shadow-[inset_0_0_0_1.5px_var(--entry)]',
-        done ? 'text-fg-muted line-through decoration-fg-faint' : 'text-fg',
+        done ? 'text-muted-foreground line-through decoration-muted-foreground' : 'text-foreground',
       )}
     >
       {entry.todo ? (
@@ -108,7 +108,7 @@ function EntryChip({ entry, showTime = true }: { entry: Entry; showTime?: boolea
       )}
       {showTime && !entry.allDay && (
         // Only where the day is wide enough for its title too (beside the AI's column it is not).
-        <span className="hidden shrink-0 text-fg-subtle tabular-nums @[8.5rem]:inline">
+        <span className="hidden shrink-0 text-muted-foreground tabular-nums @[8.5rem]:inline">
           {clock(entry.start)}
         </span>
       )}
@@ -137,7 +137,7 @@ function DayNumber({
       className={cn(
         'flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums',
         // Over a cell that shows its own hover: one step stronger, today a ring round the red.
-        isToday ? 'bg-danger font-semibold text-white' : faint ? 'text-fg-faint' : 'text-fg',
+        isToday ? 'bg-destructive font-semibold text-white' : faint ? 'text-muted-foreground' : 'text-foreground',
       )}
     >
       {day.getDate()}
@@ -146,7 +146,7 @@ function DayNumber({
 }
 
 /** The KW column's head and cells: narrow, faint, as Outlook's. */
-const KW = 'flex w-9 shrink-0 justify-center text-xs text-fg-faint tabular-nums';
+const KW = 'flex w-9 shrink-0 justify-center text-xs text-muted-foreground tabular-nums';
 const ENTRY_ROW = 24;
 /** How many entries fit a day, by the month's number of weeks – known at once the next time
  * (a page swiped in starts with it): a month of five weeks fits more than one of six. */
@@ -191,7 +191,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
         KW
       </span>
       {WEEKDAYS.map((weekday) => (
-        <span key={weekday} aria-hidden className="flex items-center px-3 text-xs text-fg-subtle">
+        <span key={weekday} aria-hidden className="flex items-center px-3 text-xs text-muted-foreground">
           {weekday}
         </span>
       ))}
@@ -205,7 +205,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
             <span
               key={`kw${key}`}
               aria-hidden
-              className={cn(KW, 'border-t border-hairline pt-2.5')}
+              className={cn(KW, 'border-t border-border pt-2.5')}
             >
               {weekNumber(date)}
             </span>
@@ -217,9 +217,9 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
             data-day={key}
             {...clicks(() => ({ day: key }))}
             className={cn(
-              '@container flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden border-t border-l border-hairline p-1',
-              outside ? 'bg-surface-1' : '',
-              key === framed && 'shadow-[inset_0_0_0_2px_var(--color-border-focus)]',
+              '@container flex min-h-0 min-w-0 flex-col gap-0.5 overflow-hidden border-t border-l border-border p-1',
+              outside ? 'bg-muted' : '',
+              key === framed && 'shadow-[inset_0_0_0_2px_var(--ring)]',
             )}
           >
             <DayNumber day={date} faint={outside} onOpen={onOpen} />
@@ -231,7 +231,7 @@ export function MonthView({ anchor, days, entries, picked, onOpen, onDay, onNew 
                 onPress={() => onOpen('tag', key)}
                 // Not the click of the day around it.
                 onClick={(event) => event.stopPropagation()}
-                className="h-5.5 shrink-0 rounded-md px-1.5 text-left text-xs text-fg-subtle"
+                className="h-5.5 shrink-0 rounded-md px-1.5 text-left text-xs text-muted-foreground"
               >
                 {/* A phone's narrow day: only the count. */}
                 <span className="@max-[4.5rem]:hidden">{here.length - shown.length} weitere</span>
@@ -321,12 +321,12 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
       {/* Head and hours keep the same room for the hours' scroll bar (shown always where macOS is
           set so): their columns line up. */}
       <div
-        className="grid shrink-0 overflow-hidden border-b border-hairline [scrollbar-gutter:stable]"
+        className="grid shrink-0 overflow-hidden border-b border-border [scrollbar-gutter:stable]"
         style={{ gridTemplateColumns: columns }}
       >
         <span
           aria-hidden
-          className="flex items-end justify-center pb-1 text-xs text-fg-faint tabular-nums"
+          className="flex items-end justify-center pb-1 text-xs text-muted-foreground tabular-nums"
         >
           {week ? `KW ${weekNumber(days[0]!)}` : ''}
         </span>
@@ -337,9 +337,9 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
             <div
               key={key}
               data-day={key}
-              className="flex min-w-0 flex-col gap-0.5 border-l border-hairline p-1"
+              className="flex min-w-0 flex-col gap-0.5 border-l border-border p-1"
             >
-              <div className="flex items-center gap-1.5 px-1 text-xs text-fg-subtle">
+              <div className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
                 {week && <span>{WEEKDAYS[(day.getDay() + 6) % 7]}</span>}
                 <DayNumber day={day} onOpen={onOpen} />
               </div>
@@ -361,7 +361,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
             {Array.from({ length: 23 }, (_, index) => (
               <span
                 key={index}
-                className="absolute right-2 -translate-y-1/2 text-xs text-fg-faint tabular-nums"
+                className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums"
                 style={{ top: (index + 1) * HOUR }}
               >
                 {String(index + 1).padStart(2, '0')}:00
@@ -383,7 +383,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
                   const half = Math.floor(((event.clientY - box.top) / HOUR) * 2);
                   return { day: key, minutes: Math.min(23 * 60 + 30, Math.max(0, half * 30)) };
                 })}
-                className="relative border-l border-hairline bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_47px,var(--color-hairline)_47px,var(--color-hairline)_48px)]"
+                className="relative border-l border-border bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_47px,var(--border)_47px,var(--border)_48px)]"
               >
                 {/* The hour one points at, under the events: a double click makes a new one there. */}
                 {onNew &&
@@ -410,7 +410,7 @@ export function TimeGridView({ days, entries, onOpen, onDay, onNew }: ViewProps)
                 {isToday && (
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-danger before:absolute before:-top-1 before:-left-1 before:size-2.5 before:rounded-full before:bg-danger"
+                    className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-destructive before:absolute before:-top-1 before:-left-1 before:size-2.5 before:rounded-full before:bg-destructive"
                     style={{ top: (minutesOf(now, day) / 60) * HOUR }}
                   />
                 )}
@@ -440,13 +440,13 @@ function TimedEntry({ entry, style }: { entry: Entry; style: CSSProperties }) {
         backgroundColor: tint(entry.color, picked ? 40 : 22),
       }}
       className={cn(
-        'absolute flex min-w-0 flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs text-fg',
+        'absolute flex min-w-0 flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-0.5 text-left text-xs text-foreground',
         short && 'flex-row items-center gap-1.5',
         picked && 'z-10 shadow-elevated',
       )}
     >
       <span className="min-w-0 truncate font-medium">{entry.title}</span>
-      <span className="min-w-0 truncate text-fg-muted tabular-nums">
+      <span className="min-w-0 truncate text-muted-foreground tabular-nums">
         {clock(entry.start)}
         {!short && entry.location ? ` | ${entry.location}` : ''}
       </span>
@@ -483,17 +483,17 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
               onPress={() => onOpen('monat', iso(month))}
               className={cn(
                 'self-start text-sm font-semibold',
-                sameMonth(month, todayNoon()) ? 'text-danger' : 'text-fg',
+                sameMonth(month, todayNoon()) ? 'text-destructive' : 'text-foreground',
               )}
             >
               {new Intl.DateTimeFormat('de-DE', { month: 'long' }).format(month)}
             </InlineButton>
             <div className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] text-center text-xs">
-              <span aria-hidden className="text-fg-faint">
+              <span aria-hidden className="text-muted-foreground">
                 KW
               </span>
               {WEEKDAYS.map((weekday) => (
-                <span key={weekday} aria-hidden className="text-fg-subtle">
+                <span key={weekday} aria-hidden className="text-muted-foreground">
                   {weekday.slice(0, 1)}
                 </span>
               ))}
@@ -506,7 +506,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                     <span
                       key={`kw${key}`}
                       aria-hidden
-                      className="flex h-7 items-center justify-center text-fg-faint tabular-nums"
+                      className="flex h-7 items-center justify-center text-muted-foreground tabular-nums"
                     >
                       {weekNumber(date)}
                     </span>
@@ -521,7 +521,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                       data-day={key}
                       className={cn(
                         'relative mx-auto flex size-7 items-center justify-center rounded-full tabular-nums',
-                        key === today ? 'bg-danger font-semibold text-white' : 'text-fg',
+                        key === today ? 'bg-destructive font-semibold text-white' : 'text-foreground',
                       )}
                     >
                       {date.getDate()}
@@ -530,7 +530,7 @@ export function YearView({ anchor, entries, onOpen }: ViewProps) {
                           aria-hidden
                           className={cn(
                             'absolute bottom-0.5 size-1 rounded-full',
-                            key === today ? 'bg-white' : 'bg-fg-subtle',
+                            key === today ? 'bg-white' : 'bg-muted-foreground',
                           )}
                         />
                       )}
@@ -559,7 +559,7 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
   const today = iso(todayNoon());
   const filled = days.filter((day) => daysOf.has(iso(day)));
   if (!filled.length) {
-    return <p className="px-3 text-sm text-fg-muted">In diesen vier Wochen steht nichts an.</p>;
+    return <p className="px-3 text-sm text-muted-foreground">In diesen vier Wochen steht nichts an.</p>;
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
@@ -573,11 +573,11 @@ export function AgendaView({ days, entries, onOpen }: ViewProps) {
                 pageRowClass,
                 PLAIN_ROW_INSET,
                 'flex gap-2 self-start text-left text-sm whitespace-nowrap',
-                key === today ? 'font-semibold text-danger' : 'text-fg',
+                key === today ? 'font-semibold text-destructive' : 'text-foreground',
               )}
             >
               {agendaDay.format(day)}
-              <span className="text-xs font-normal text-fg-faint tabular-nums">
+              <span className="text-xs font-normal text-muted-foreground tabular-nums">
                 KW {weekNumber(day)}
               </span>
             </InlineButton>

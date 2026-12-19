@@ -4,7 +4,7 @@ import { Icon } from '@/components/icon';
 import { Link } from '@/components/ui/link';
 
 interface PageHeaderProps {
-  /** The page's `<h1>` (28px, `text-display`). */
+  /** The page's `<h1>` (28px, `text-2xl`). */
   title: ReactNode;
   /** Line under the title (14px). */
   subtitle?: ReactNode;
@@ -37,7 +37,7 @@ export function PageHeader({
   const heading = (
     <h1
       className={cn(
-        'text-display leading-tight font-semibold tracking-tight text-fg',
+        'text-2xl leading-tight font-semibold tracking-tight text-foreground',
         truncate && 'min-w-0 truncate',
       )}
     >
@@ -65,7 +65,7 @@ export function PageHeader({
       )}
     >
       {titleLine}
-      <p className="text-sm text-fg-subtle">{subtitle}</p>
+      <p className="text-sm text-muted-foreground">{subtitle}</p>
     </hgroup>
   ) : back ? (
     titleLine

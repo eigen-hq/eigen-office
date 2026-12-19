@@ -11,9 +11,9 @@ const alertVariants = cva(
         destructive:
           'bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current',
         // The tone on the icon only.
-        success: 'bg-card text-card-foreground *:[svg]:text-success',
-        warning: 'bg-card text-card-foreground *:[svg]:text-warning',
-        info: 'bg-card text-card-foreground *:[svg]:text-info',
+        success: 'bg-card text-card-foreground *:[svg]:text-green-600',
+        warning: 'bg-card text-card-foreground *:[svg]:text-amber-600',
+        info: 'bg-card text-card-foreground *:[svg]:text-foreground',
       },
     },
     defaultVariants: {

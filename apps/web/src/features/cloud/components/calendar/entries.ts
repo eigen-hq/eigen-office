@@ -157,7 +157,7 @@ export function toEntries(
       entries.push({
         key: `t:${todo.id}`,
         title: todo.title,
-        color: 'var(--color-fg-subtle)',
+        color: 'var(--muted-foreground)',
         allDay: true,
         start: at(todo.dueOn),
         end: plus(at(todo.dueOn), 1),

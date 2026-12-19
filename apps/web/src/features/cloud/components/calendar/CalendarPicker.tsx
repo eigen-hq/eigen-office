@@ -17,7 +17,7 @@ function CalendarMark({ calendar }: { calendar: Calendar }) {
   const area = calendar.areaId ? ui.home?.areas.find((each) => each.id === calendar.areaId) : null;
   let mark;
   if (calendar.kind === 'mail') {
-    mark = <Icon name="mail" size="sm" className="text-fg-subtle" />;
+    mark = <Icon name="mail" size="sm" className="text-muted-foreground" />;
   } else if (calendar.parentId) {
     mark = (
       <span
@@ -95,7 +95,7 @@ export function CalendarPicker({
       trigger={
         <>
           {here && <CalendarMark calendar={here} />}
-          <span className="truncate text-fg">{here?.name}</span>
+          <span className="truncate text-foreground">{here?.name}</span>
         </>
       }
     >

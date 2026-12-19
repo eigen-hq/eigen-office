@@ -9,8 +9,9 @@ type ThemeMode = 'light' | 'dark';
 const STORAGE_KEY = 'slider.theme';
 const PREFERENCES: readonly ThemePreference[] = ['light', 'system', 'dark'];
 
-/** `--color-canvas` of each – the browser's chrome (`theme-color`), as `public/theme-init.js`. */
-const CANVAS: Record<ThemeMode, string> = { dark: '#000000', light: '#f4f4f5' };
+/** shadcn's `--background` of each (oklch 0.145 / 1 as hex) – the browser's chrome (`theme-color`),
+ *  as `public/theme-init.js`. */
+const CANVAS: Record<ThemeMode, string> = { dark: '#0a0a0a', light: '#ffffff' };
 
 const store = createStoredStore<ThemePreference>({
   key: STORAGE_KEY,
@@ -27,12 +28,12 @@ function apply() {
   const preference = store.getSnapshot();
   const theme: ThemeMode =
     preference === 'light' || (preference === 'system' && systemLight().matches) ? 'light' : 'dark';
-  document.documentElement.dataset.theme = theme;
+  document.documentElement.classList.toggle('dark', theme === 'dark');
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', CANVAS[theme]);
 }
 
 /**
- * Keeps `<html data-theme>` on the chosen theme – following the system while "System" is chosen,
+ * Keeps shadcn's `.dark` on `<html>` for the chosen theme – following the system while "System" is chosen,
  * and other tabs' choices. `public/theme-init.js` sets it once before the first paint.
  */
 export function installTheme() {

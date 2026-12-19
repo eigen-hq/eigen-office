@@ -57,10 +57,10 @@ function Section({
 }) {
   return (
     <section aria-label={title} className="flex flex-col gap-2">
-      <h2 className="flex items-baseline gap-2 text-base font-semibold text-fg">
+      <h2 className="flex items-baseline gap-2 text-base font-semibold text-foreground">
         {title}
         {count !== undefined && (
-          <span className="text-body font-normal text-fg-subtle tabular-nums">{count}</span>
+          <span className="text-sm font-normal text-muted-foreground tabular-nums">{count}</span>
         )}
       </h2>
       {children}
@@ -71,8 +71,8 @@ function Section({
 function Lines({ title, note }: { title: string; note?: string }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col">
-      <span className="truncate text-body font-medium text-fg">{title}</span>
-      {note && <span className="truncate text-xs text-fg-subtle">{note}</span>}
+      <span className="truncate text-sm font-medium text-foreground">{title}</span>
+      {note && <span className="truncate text-xs text-muted-foreground">{note}</span>}
     </span>
   );
 }
@@ -328,7 +328,7 @@ export function SearchResults() {
                 />
               )}
               {search.data?.more && (
-                <p className="px-3 text-xs text-fg-subtle">
+                <p className="px-3 text-xs text-muted-foreground">
                   Es gibt mehr Treffer. Tippe weiter, um sie einzugrenzen.
                 </p>
               )}
@@ -369,7 +369,7 @@ export function SearchResults() {
                       size="lg"
                       className={rowClass}
                     >
-                      <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
+                      <span className="flex size-8 shrink-0 items-center justify-center text-muted-foreground">
                         <Icon name="mail" size={20} />
                       </span>
                       <Lines
@@ -397,7 +397,7 @@ export function SearchResults() {
                     size="lg"
                     className={rowClass}
                   >
-                    <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
+                    <span className="flex size-8 shrink-0 items-center justify-center text-muted-foreground">
                       {markOf(channel)}
                     </span>
                     <Lines
@@ -437,7 +437,7 @@ export function SearchResults() {
                       size="lg"
                       className={rowClass}
                     >
-                      <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
+                      <span className="flex size-8 shrink-0 items-center justify-center text-muted-foreground">
                         {markOf(chat)}
                       </span>
                       <Lines
@@ -457,7 +457,7 @@ export function SearchResults() {
             </Section>
           )}
           {nothing && (
-            <p className="text-body text-fg-muted">
+            <p className="text-sm text-muted-foreground">
               {search.data?.pending
                 ? 'Die Dateien werden noch gelesen.'
                 : narrowed

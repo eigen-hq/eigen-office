@@ -77,7 +77,7 @@ export function AreaDialog({
         {/* The workspace's own shows the workspace's mark, not a colour. */}
         {!area.root && (
           <div className="flex flex-col gap-2">
-            <span id={colorLabel} className="text-xs text-fg-subtle">
+            <span id={colorLabel} className="text-xs text-muted-foreground">
               Farbe
             </span>
             <AreaColorPicker

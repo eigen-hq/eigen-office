@@ -82,7 +82,7 @@ export function RepeatField({
 }) {
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
-      <Icon name="repeat" size="sm" className="shrink-0 text-fg-subtle" />
+      <Icon name="repeat" size="sm" className="shrink-0 text-muted-foreground" />
       <Select
         className="contents"
         aria-label="Wiederholen"
@@ -98,7 +98,7 @@ export function RepeatField({
         <SelectTrigger title={`Wiederholen: ${repeatLabel(repeat)}`} size="sm" className="w-fit">
           <SelectValue className="contents">
             {() => (
-              <span className={repeat ? 'text-fg' : 'text-fg-faint'}>
+              <span className={repeat ? 'text-foreground' : 'text-muted-foreground'}>
                 {repeat ? repeatLabel(repeat) : 'Nicht wiederholen'}
               </span>
             )}
@@ -120,7 +120,7 @@ export function RepeatField({
           calendar
           disabled={disabled}
           trigger={
-            <span className="text-fg tabular-nums">
+            <span className="text-foreground tabular-nums">
               {repeat.until ? `bis ${dayLabel.format(at(repeat.until))}` : 'ohne Ende'}
             </span>
           }

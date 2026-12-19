@@ -81,7 +81,7 @@ export function StorageBar({
       aria-valuemax={whole}
       aria-valuenow={storage.usedBytes}
       aria-valuetext={meterText(storage)}
-      className={cn('flex h-2 overflow-hidden rounded-thumb bg-surface-3', className)}
+      className={cn('flex h-2 overflow-hidden rounded-sm bg-muted', className)}
     >
       {storageParts(storage).map((part) => (
         <span
@@ -152,7 +152,7 @@ export function StorageRing({
         r={radius}
         fill="none"
         strokeWidth={width}
-        className="stroke-surface-3"
+        className="stroke-muted"
       />
       {parts.map(({ key, stroke, from, share }) => {
         if (share <= 0) return null;
@@ -179,11 +179,11 @@ export function StorageMeter({ storage }: { storage: CloudHome['storage'] }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-2 whitespace-nowrap">
-        <span className="text-body font-medium text-fg">Speicher</span>
-        <span className="text-xs text-fg-muted tabular-nums">{usedText(storage)}</span>
+        <span className="text-sm font-medium text-foreground">Speicher</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{usedText(storage)}</span>
       </div>
       <StorageBar storage={storage} />
-      <StorageLegend storage={storage} className="text-fg-muted" />
+      <StorageLegend storage={storage} className="text-muted-foreground" />
     </div>
   );
 }

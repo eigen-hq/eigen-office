@@ -103,9 +103,9 @@ function DeskFileDialog({
       {content.isPending ? (
         <div aria-hidden className="skeleton h-64 rounded-lg" />
       ) : content.isError ? (
-        <p className="text-body text-danger">{content.error.message}</p>
+        <p className="text-sm text-destructive">{content.error.message}</p>
       ) : (
-        <pre className="max-h-[60vh] overflow-auto rounded-lg bg-surface-2 p-4 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-fg select-text">
+        <pre className="max-h-[60vh] overflow-auto rounded-lg bg-muted p-4 font-mono text-xs leading-5 break-words whitespace-pre-wrap text-foreground select-text">
           {side === 'before' && original !== null ? original : content.data.content}
         </pre>
       )}
@@ -146,11 +146,11 @@ function DeskItem({
   const waits = file.status === 'open';
   const gone = file.status === 'discarded' || file.kind === 'delete';
   // Its name covers the whole tile or row, as a file's does: one click opens it.
-  const cover = 'truncate text-left font-medium text-fg outline-none after:absolute after:inset-0';
+  const cover = 'truncate text-left font-medium text-foreground outline-none after:absolute after:inset-0';
   const nodeId = file.nodeId;
   const name =
     waits && (file.kind === 'new' || file.kind === 'change') ? (
-      <InlineButton onPress={onShow} className={cn(cover, 'text-body')}>
+      <InlineButton onPress={onShow} className={cn(cover, 'text-sm')}>
         {file.name}
       </InlineButton>
     ) : nodeId && !gone && !waits ? (
@@ -161,17 +161,17 @@ function DeskItem({
             : fileHref(host.workspaceId, { id: nodeId, name: file.name })
         }
         {...BESIDE}
-        className={cn(cover, 'text-body')}
+        className={cn(cover, 'text-sm')}
       >
         {file.name}
       </Link>
     ) : (
-      <span className="truncate text-body font-medium text-fg">{file.name}</span>
+      <span className="truncate text-sm font-medium text-foreground">{file.name}</span>
     );
   const state =
     file.status === 'discarded' ? <Badge variant="secondary">Zurückgenommen</Badge> : null;
   const actions = agent.mine && (waits || file.undoable) && (
-    <span className="relative z-(--z-raised) flex shrink-0 items-center gap-0.5">
+    <span className="relative z-10 flex shrink-0 items-center gap-0.5">
       {waits ? (
         <>
           <Button
@@ -222,7 +222,7 @@ function DeskItem({
     </span>
   );
   const meta = (
-    <span className="truncate text-xs text-fg-muted" title={deskLine(file)}>
+    <span className="truncate text-xs text-muted-foreground" title={deskLine(file)}>
       {deskLine(file)}
     </span>
   );
@@ -231,7 +231,7 @@ function DeskItem({
       <li
         className={cn(
           pageRowClass,
-          'flex shrink-0 gap-3 has-[a:focus-visible,button:focus-visible]:ring-2 has-[a:focus-visible,button:focus-visible]:ring-focus',
+          'flex shrink-0 gap-3 has-[a:focus-visible,button:focus-visible]:ring-2 has-[a:focus-visible,button:focus-visible]:ring-ring/50',
           file.status === 'discarded' && 'opacity-60',
         )}
       >
@@ -254,7 +254,7 @@ function DeskItem({
         file.status === 'discarded' && 'opacity-60',
       )}
     >
-      <div className="relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 ring-hairline group-has-[a:focus-visible,button:focus-visible]:ring-2 group-has-[a:focus-visible,button:focus-visible]:ring-focus">
+      <div className="relative aspect-[5/3] overflow-hidden rounded-xl bg-muted ring-1 ring-border group-has-[a:focus-visible,button:focus-visible]:ring-2 group-has-[a:focus-visible,button:focus-visible]:ring-ring/50">
         <DeskPicture file={file} />
         {state && <span className="absolute bottom-1.5 left-1.5 flex">{state}</span>}
       </div>
@@ -277,14 +277,14 @@ function DeskItem({
 function FoundItem({ named, view }: { named: Named; view: (typeof DESK_VIEWS)[number] }) {
   const host = use(DeskHost);
   const cover =
-    'truncate text-left text-body font-medium text-fg outline-none after:absolute after:inset-0';
+    'truncate text-left text-sm font-medium text-foreground outline-none after:absolute after:inset-0';
   const name = (
     <Link to={namedHref(host.workspaceId, named)} {...BESIDE} className={cover}>
       {named.name}
     </Link>
   );
-  const meta = <span className="truncate text-xs text-fg-muted">Gefunden</span>;
-  const ring = 'has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus';
+  const meta = <span className="truncate text-xs text-muted-foreground">Gefunden</span>;
+  const ring = 'has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50';
   if (view === 'list')
     return (
       <li className={cn(pageRowClass, 'flex shrink-0 gap-3', ring)}>
@@ -301,8 +301,8 @@ function FoundItem({ named, view }: { named: Named; view: (typeof DESK_VIEWS)[nu
     <li className="group relative flex min-w-0 flex-col gap-2.5">
       <div
         className={cn(
-          'relative aspect-[5/3] overflow-hidden rounded-panel bg-surface-1 ring-hairline',
-          'group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-focus',
+          'relative aspect-[5/3] overflow-hidden rounded-xl bg-muted ring-1 ring-border',
+          'group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-ring/50',
         )}
       >
         {named.kind === 'file' ? (
@@ -398,7 +398,7 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col">
         {empty ? (
-          <p className="text-body text-fg-muted">
+          <p className="text-sm text-muted-foreground">
             Was der Agent anlegt, ändert und findet, steht hier: Ein Klick öffnet es, und was er
             gemacht hat, nimmst du von hier zurück.
           </p>

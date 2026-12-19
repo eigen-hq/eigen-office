@@ -30,7 +30,7 @@ export function FolderColorDialog({
       onConfirm={() => onPick(color)}
     >
       <div className="flex flex-col gap-2">
-        <span id={label} className="truncate text-xs text-fg-subtle">
+        <span id={label} className="truncate text-xs text-muted-foreground">
           {node.name}
         </span>
         <AreaColorPicker

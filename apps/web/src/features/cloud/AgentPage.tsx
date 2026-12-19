@@ -59,14 +59,14 @@ function Here({ agent }: { agent: CloudAgentDetail }) {
               author={person}
               size={28}
               nativeTitle={false}
-              className="ring-2 ring-canvas"
+              className="ring-2 ring-background"
             />
             <Tooltip>{person.name}</Tooltip>
           </TooltipTrigger>
         </li>
       ))}
       {agent.here.length > shown.length && (
-        <li className="pl-3 text-xs text-fg-muted">+{agent.here.length - shown.length}</li>
+        <li className="pl-3 text-xs text-muted-foreground">+{agent.here.length - shown.length}</li>
       )}
     </ul>
   );
@@ -118,7 +118,7 @@ export function Component() {
             <AgentAvatar id={agent.id} size={28} working={agent.running} />
           </ProfileButton>
         ) : (
-          <Icon name="autoAwesome" size={28} className="shrink-0 text-fg-muted" />
+          <Icon name="autoAwesome" size={28} className="shrink-0 text-muted-foreground" />
         )
       }
       crumbs={[...where.crumbs, { label: agent?.title ?? 'Agent' }]}
@@ -161,7 +161,7 @@ export function Component() {
     >
       {() =>
         found.isPending ? (
-          <div aria-hidden className="skeleton min-h-0 flex-1 rounded-panel" />
+          <div aria-hidden className="skeleton min-h-0 flex-1 rounded-xl" />
         ) : !agent ? (
           <LoadFailed
             message={found.error?.message ?? 'Diesen Agenten gibt es nicht.'}

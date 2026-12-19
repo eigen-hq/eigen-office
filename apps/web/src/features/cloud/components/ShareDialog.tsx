@@ -268,7 +268,7 @@ export function ShareDialog({
                       <UserAvatar author={person} size={24} nativeTitle={false} />
                       <span className="min-w-0 flex-1 truncate">
                         <span className="truncate">{person.name}</span>
-                        <span className="truncate text-xs text-fg-subtle">{person.email}</span>
+                        <span className="truncate text-xs text-muted-foreground">{person.email}</span>
                       </span>
                     </ListBoxItem>
                   )}
@@ -279,7 +279,7 @@ export function ShareDialog({
         </div>
 
         <section aria-label="Zugriff" className="flex flex-col gap-1">
-          <h3 className="pb-1 text-caption font-semibold tracking-wider text-fg-subtle uppercase">
+          <h3 className="pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Zugriff
           </h3>
           <Row
@@ -288,7 +288,7 @@ export function ShareDialog({
             subtitle={node.kind === 'folder' ? 'Hat den Ordner angelegt' : 'Hat die Datei angelegt'}
             trailing={
               node.owner.id === userId ? (
-                <span className="pr-2 text-body text-fg-subtle">Gehört dir</span>
+                <span className="pr-2 text-sm text-muted-foreground">Gehört dir</span>
               ) : null
             }
           />
@@ -302,7 +302,7 @@ export function ShareDialog({
                   : `${audience.count} ${audience.count === 1 ? 'Person' : 'Personen'}`
               }
               trailing={
-                <span className="pr-2 text-body text-fg-subtle">Nach Rolle im Workspace</span>
+                <span className="pr-2 text-sm text-muted-foreground">Nach Rolle im Workspace</span>
               }
             />
           )}
@@ -324,12 +324,12 @@ export function ShareDialog({
 
         {/* People outside: a link to look and load – only where the instance offers links. */}
         {links && (
-          <section aria-label="Link" className="flex flex-col gap-3 border-t border-hairline pt-4">
+          <section aria-label="Link" className="flex flex-col gap-3 border-t border-border pt-4">
             {/* Not known yet is not „no link“: nothing to create before it is. */}
             {detail.isPending ? (
               <div aria-hidden className="skeleton h-8 rounded-lg" />
             ) : detail.isLoadingError ? (
-              <p className="flex min-h-8 items-center justify-between gap-3 text-body text-fg-muted">
+              <p className="flex min-h-8 items-center justify-between gap-3 text-sm text-muted-foreground">
                 <span className="min-w-0">{detail.error.message}</span>
                 <InlineButton
                   variant="inline"
@@ -342,14 +342,14 @@ export function ShareDialog({
               </p>
             ) : (
               <div className="flex items-center gap-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 text-fg-muted">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
                   <Icon name={link ? 'public' : 'lock'} size={18} />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-body font-medium text-fg">
+                  <span className="text-sm font-medium text-foreground">
                     {link ? 'Jede Person mit dem Link' : 'Nur geteilte Personen'}
                   </span>
-                  <span className="text-xs text-fg-subtle">
+                  <span className="text-xs text-muted-foreground">
                     {link
                       ? `Kann ansehen und herunterladen | ${link.opens} ${link.opens === 1 ? 'Aufruf' : 'Aufrufe'}${
                           link.expiresAt ? ` | bis ${formatDay(link.expiresAt)}` : ''
@@ -453,8 +453,8 @@ function Row({
     <div className="flex min-h-11 items-center gap-3">
       <span className="flex w-8 shrink-0 justify-center">{leading}</span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body font-medium text-fg">{title}</span>
-        <span className="truncate text-xs text-fg-subtle">{subtitle}</span>
+        <span className="truncate text-sm font-medium text-foreground">{title}</span>
+        <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
       </div>
       {trailing}
     </div>

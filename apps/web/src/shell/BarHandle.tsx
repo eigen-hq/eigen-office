@@ -138,7 +138,7 @@ export function BarHandle({
       onKeyDown={onKeyDown}
       className={
         across
-          ? `group mx-2 flex h-9 shrink-0 cursor-row-resize touch-none items-center rounded-full focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none`
+          ? `group mx-2 flex h-9 shrink-0 cursor-row-resize touch-none items-center rounded-full focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none`
           : line
             ? // 8px to take, over the columns' edges: the line stays where the hairline was.
               `group relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-none select-none ${className ?? ''}`
@@ -148,12 +148,12 @@ export function BarHandle({
       }
     >
       {across ? null : line ? (
-        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-hairline group-focus-visible:w-0.5 group-focus-visible:bg-focus" />
+        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border group-focus-visible:w-0.5 group-focus-visible:bg-ring/50" />
       ) : (
         // Upright, a grip: a short pill in the window's middle, the whole height takes the drag.
         <div
           style={{ top: gripTop ?? '50%' }}
-          className="absolute left-1/2 h-24 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-handle group-focus-visible:h-28 group-focus-visible:bg-fg-muted group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-focus"
+          className="absolute left-1/2 h-24 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-border group-focus-visible:h-28 group-focus-visible:bg-muted-foreground group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring/50"
         />
       )}
     </div>

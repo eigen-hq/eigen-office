@@ -117,8 +117,8 @@ function dragItemOf(workspaceId: string, nodes: readonly CloudNode[]) {
 function DragPicture({ text }: { text: string }) {
   const names = text.split('\n');
   return (
-    <div className="flex max-w-80 items-center gap-2.5 rounded-xl bg-(--color-glass-solid) py-2 pr-3.5 pl-3 text-sm text-fg shadow-float">
-      <Icon name="description" size={18} className="shrink-0 text-fg-muted" />
+    <div className="flex max-w-80 items-center gap-2.5 rounded-xl bg-popover py-2 pr-3.5 pl-3 text-sm text-foreground shadow-lg">
+      <Icon name="description" size={18} className="shrink-0 text-muted-foreground" />
       <span className="truncate">{names[0]}</span>
       {names.length > 1 && <Badge className="shrink-0 tabular-nums">{names.length}</Badge>}
     </div>
@@ -365,7 +365,7 @@ function TintedFolderGlyph({ tint }: { tint: string | null }) {
   return (
     <span
       aria-hidden
-      className={cn('flex size-5 shrink-0 items-center justify-center', !tint && 'text-fg-muted')}
+      className={cn('flex size-5 shrink-0 items-center justify-center', !tint && 'text-muted-foreground')}
       style={tint ? { color: tint } : undefined}
     >
       <Icon name="folder" size={18} />
@@ -411,11 +411,11 @@ const CARD_FLAP_EDGE = flapShape(14, 30, '14.3%', '38%', 1);
 /** What the flap is made of – opaque colours (the surfaces are see-through): the page's ground a step lighter, or the folder's colour a step towards the ground. */
 const FLAP_GROUND = (tinted: boolean) =>
   tinted
-    ? 'color-mix(in srgb, var(--folder) 62%, var(--color-canvas))'
-    : 'color-mix(in srgb, var(--color-canvas), var(--color-fg) 10%)';
+    ? 'color-mix(in srgb, var(--folder) 62%, var(--background))'
+    : 'color-mix(in srgb, var(--background), var(--foreground) 10%)';
 
 /** A plain small folder's back – darker than its flap (`FLAP_GROUND`), so its front shows. */
-const MINI_BACK = 'color-mix(in srgb, var(--color-canvas), var(--color-fg) 26%)';
+const MINI_BACK = 'color-mix(in srgb, var(--background), var(--foreground) 26%)';
 
 /** Where the two sheets of a small folder lie, back to front, and where they go on hover. */
 const MINI_SHEETS = [
@@ -456,7 +456,7 @@ function FolderMini({ node, size }: { node: CloudNode; size: 20 | 32 }) {
         <span
           className={cn(
             'absolute inset-0',
-            tint ? 'bg-(--folder)' : 'inset-ring inset-ring-hairline',
+            tint ? 'bg-(--folder)' : 'inset-ring inset-ring-border',
           )}
           // Plain, a step darker than its flap: else the two were one tone and the folder an
           // empty square in a row.
@@ -494,7 +494,7 @@ function MiniSheet({
     <span
       data-peek={file.id}
       className={cn(
-        'absolute h-[80%] overflow-hidden rounded-[2px] bg-surface-1 ring-1 ring-black/10',
+        'absolute h-[80%] overflow-hidden rounded-[2px] bg-muted ring-1 ring-black/10',
         !pictured && look.tile,
         className,
       )}
@@ -522,7 +522,7 @@ function OnComputer({ node }: { node: CloudNode }) {
       <Icon
         name="offlinePin"
         size={14}
-        className="shrink-0 text-fg-subtle"
+        className="shrink-0 text-muted-foreground"
         label="Auf diesem Computer"
       />
       <Tooltip>Auf diesem Computer</Tooltip>
@@ -545,7 +545,7 @@ const AGENT_STILL = {
 function AgentsAt({ node }: { node: CloudNode }) {
   const workspaceId = useCloud().workspace.id;
   const link =
-    'relative z-(--z-raised) flex shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus';
+    'relative z-10 flex shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
   return (node.agents ?? []).slice(0, 3).map((agent) => {
     const label = `Agent „${agent.title}“ arbeitet daran`;
     return (
@@ -580,7 +580,7 @@ function AgentsBar({ node }: { node: CloudNode }) {
   const label = agents.length === 1 ? `Agent „${first.title}“ arbeitet daran` : `${words} daran`;
   const focus = 'outline-none focus-visible:ring-2 focus-visible:ring-white';
   return (
-    <span className="absolute inset-x-1.5 bottom-1.5 z-(--z-raised) flex items-center gap-1 rounded-lg bg-scrim p-1 text-white backdrop-blur-sm">
+    <span className="absolute inset-x-1.5 bottom-1.5 z-10 flex items-center gap-1 rounded-lg bg-black/60 p-1 text-white backdrop-blur-sm">
       {/* The agent takes the bar's width: the way to the work copy stands at its right end. */}
       <TooltipTrigger decorative className="flex min-w-0 flex-1">
         <Link
@@ -616,7 +616,7 @@ function RefusedMark({ id }: { id: string }) {
   if (!reason) return null;
   return (
     <TooltipTrigger decorative className="shrink-0">
-      <Icon name="warning" size={14} className="text-warning" label={reason} />
+      <Icon name="warning" size={14} className="text-amber-600" label={reason} />
       <Tooltip className="max-w-64">{reason}</Tooltip>
     </TooltipTrigger>
   );
@@ -630,13 +630,13 @@ export function Marks({ node }: { node: CloudNode }) {
       <OnComputer node={node} />
       {node.shared.link && (
         <TooltipTrigger decorative>
-          <Icon name="link" size={14} className="text-fg-subtle" label="Per Link geteilt" />
+          <Icon name="link" size={14} className="text-muted-foreground" label="Per Link geteilt" />
           <Tooltip>Per Link geteilt</Tooltip>
         </TooltipTrigger>
       )}
       {node.shared.people > 0 && (
         <TooltipTrigger decorative>
-          <Icon name="groups" size={14} className="text-fg-subtle" label="Geteilt" />
+          <Icon name="groups" size={14} className="text-muted-foreground" label="Geteilt" />
           <Tooltip>{`Mit ${node.shared.people === 1 ? 'einer Person' : `${node.shared.people} Personen`} geteilt`}</Tooltip>
         </TooltipTrigger>
       )}
@@ -662,7 +662,7 @@ function ItemControls({
     // the picture, cut off.
     <span
       {...OWN_PRESSES}
-      className={cn('z-(--z-raised) flex items-center justify-end', className ?? 'relative')}
+      className={cn('z-10 flex items-center justify-end', className ?? 'relative')}
     >
       {node.deleted && (
         <Button
@@ -696,7 +696,7 @@ function Where({ node }: { node: CloudNode }) {
   const top = location.areaName ?? (own ? node.owner.name : null);
   const root = ui.home?.areas.find((area) => area.id === location.areaId)?.root ?? false;
   return (
-    <span className="flex min-w-0 items-center gap-2 text-body text-fg-muted">
+    <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
       {location.areaName && location.areaColor ? (
         <AreaMark area={{ name: location.areaName, color: location.areaColor, root }} size="md" />
       ) : (
@@ -712,7 +712,7 @@ function Where({ node }: { node: CloudNode }) {
 function Person({ node }: { node: CloudNode }) {
   const author = node.deleted ? node.deleted.by : node.updatedBy;
   return (
-    <span className="flex min-w-0 items-center gap-2.5 text-body text-fg-muted">
+    <span className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
       <UserAvatar author={author} size={24} nativeTitle={false} />
       <span className="truncate">{author.name}</span>
     </span>
@@ -762,7 +762,7 @@ function FileRow({
         // between: name and columns in the first, the rest under the name in the second.
         more && 'h-17 grid-rows-2 gap-y-1',
         selected && (alone ? highlightedRowClass : selectedRowClass),
-        'data-drop-target:bg-selected data-drop-target:ring-1 data-drop-target:ring-focus',
+        'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
       )}
     >
       {/* As wide as its name, never wider than its column. */}
@@ -772,7 +772,7 @@ function FileRow({
             <RowIcon node={node} size={20} />
           </span>
         )}
-        <NodeName node={node} className="text-sm text-fg" />
+        <NodeName node={node} className="text-sm text-foreground" />
       </div>
       {more && (
         // Right under the name, where it starts (after its mark's 24 and the 12 after it), in the
@@ -784,7 +784,7 @@ function FileRow({
           )}
         >
           {note && (
-            <span className="line-clamp-2 min-w-0 text-xs text-fg-subtle" title={note}>
+            <span className="line-clamp-2 min-w-0 text-xs text-muted-foreground" title={note}>
               {note}
             </span>
           )}
@@ -793,7 +793,7 @@ function FileRow({
       )}
       <Marks node={node} />
       <span
-        className="truncate text-body text-fg-muted @max-xl:hidden"
+        className="truncate text-sm text-muted-foreground @max-xl:hidden"
         title={formatDateTime(when)}
       >
         {formatRelativeTime(when)}
@@ -801,7 +801,7 @@ function FileRow({
       <span className="min-w-0 @max-4xl:hidden">
         {mode === 'across' ? <Where node={node} /> : <Person node={node} />}
       </span>
-      <span className="text-right text-body text-fg-subtle tabular-nums @max-4xl:hidden">
+      <span className="text-right text-sm text-muted-foreground tabular-nums @max-4xl:hidden">
         {node.deleted
           ? `${node.deleted.daysLeft} ${node.deleted.daysLeft === 1 ? 'Tag' : 'Tage'}`
           : node.kind === 'folder' && node.sizeBytes === 0
@@ -890,7 +890,7 @@ function Sheet({
     <span
       data-peek={file.id}
       className={cn(
-        'absolute h-[72%] overflow-hidden rounded-control-sm bg-surface-1 shadow-float ring-1 ring-black/10',
+        'absolute h-[72%] overflow-hidden rounded-md bg-muted shadow-lg ring-1 ring-black/10',
         className,
       )}
     >
@@ -945,7 +945,7 @@ function FolderBack({
         data-folder-back
         className={cn(
           'absolute inset-0 rounded-xl',
-          tint ? 'bg-(--folder)' : 'bg-surface-2 inset-ring inset-ring-hairline',
+          tint ? 'bg-(--folder)' : 'bg-muted inset-ring inset-ring-border',
         )}
       />
       {peek
@@ -988,9 +988,9 @@ function FilePicture({ node, className }: { node: CloudNode; className?: string 
   if (node.kind === 'file' && node.excerpt !== undefined && !node.deleted) {
     return (
       <span className={cn('block size-full overflow-hidden px-[10%] pt-[8%]', className)}>
-        <span className="flex size-full flex-col gap-1.5 rounded-t-thumb bg-surface-2 px-3.5 pt-3 shadow-float">
-          <span className="truncate text-sm font-semibold text-fg">{pageTitle(node.name)}</span>
-          <span className="line-clamp-4 text-xs leading-relaxed text-fg-muted">{node.excerpt}</span>
+        <span className="flex size-full flex-col gap-1.5 rounded-t-sm bg-muted px-3.5 pt-3 shadow-lg">
+          <span className="truncate text-sm font-semibold text-foreground">{pageTitle(node.name)}</span>
+          <span className="line-clamp-4 text-xs leading-relaxed text-muted-foreground">{node.excerpt}</span>
         </span>
       </span>
     );
@@ -1014,7 +1014,7 @@ function FilePicture({ node, className }: { node: CloudNode; className?: string 
           loading="lazy"
           draggable={false}
           onError={onError}
-          className="w-full rounded-t-thumb shadow-float"
+          className="w-full rounded-t-sm shadow-lg"
         />
       </span>
     );
@@ -1049,10 +1049,10 @@ function FileTile({
     <div className={cn('flex min-w-0 items-center gap-1', padding)}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-1.5">
-          <NodeName node={node} className="text-body font-medium text-fg" />
+          <NodeName node={node} className="text-sm font-medium text-foreground" />
           <OnComputer node={node} />
         </span>
-        <span className="truncate text-xs text-fg-muted">{meta}</span>
+        <span className="truncate text-xs text-muted-foreground">{meta}</span>
       </div>
       <ItemControls
         node={node}
@@ -1061,9 +1061,9 @@ function FileTile({
     </div>
   );
   const frame = cn(
-    'rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-focus',
+    'rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50',
     selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
-    'group-data-drop-target:bg-selected group-data-drop-target:ring-2 group-data-drop-target:ring-focus!',
+    'group-data-drop-target:bg-accent group-data-drop-target:ring-2 group-data-drop-target:ring-ring/50!',
   );
   // The ring stands on the picture, not around the tile with its name.
   const item = 'group relative flex flex-col gap-2.5 data-focus-visible:ring-0';
@@ -1075,7 +1075,7 @@ function FileTile({
           <>
             <span aria-hidden className="invisible aspect-[5/3]" />
             <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
-              <span className="text-body font-medium">&nbsp;</span>
+              <span className="text-sm font-medium">&nbsp;</span>
               <span className="text-xs">&nbsp;</span>
             </span>
             <div
@@ -1103,9 +1103,9 @@ function FileTile({
       <div
         data-flown
         className={cn(
-          'relative aspect-[5/3] overflow-hidden bg-surface-1',
+          'relative aspect-[5/3] overflow-hidden bg-muted',
           // Its edge is a shadow too: it would take the place of the picked ring.
-          !(selected && !alone) && 'ring-hairline',
+          !(selected && !alone) && 'ring-1 ring-border',
           frame,
         )}
       >
@@ -1147,7 +1147,7 @@ function AreaFolder({
   const tint = areaColor(area.color);
   const files = pluralize(area.fileCount, 'Datei', 'Dateien');
   const lock = area.visibility === 'members' && (
-    <Icon name="lock" size={14} className="text-fg-subtle" label="Nur für seine Personen" />
+    <Icon name="lock" size={14} className="text-muted-foreground" label="Nur für seine Personen" />
   );
   const name = (className: string) => (
     <span title={area.name} className={cn('flex min-w-0', className)}>
@@ -1167,17 +1167,17 @@ function AreaFolder({
           <span className={rowMarkClass}>
             <TintedFolderGlyph tint={tint} />
           </span>
-          {name('text-sm text-fg')}
+          {name('text-sm text-foreground')}
         </div>
         <span className="flex shrink-0 items-center gap-1.5">{lock}</span>
         <span
-          className="truncate text-body text-fg-muted @max-xl:hidden"
+          className="truncate text-sm text-muted-foreground @max-xl:hidden"
           title={area.activeAt ? formatDateTime(area.activeAt) : undefined}
         >
           {area.activeAt ? formatRelativeTime(area.activeAt) : ''}
         </span>
         <span className="min-w-0 @max-4xl:hidden" />
-        <span className="text-right text-body text-fg-subtle tabular-nums @max-4xl:hidden">
+        <span className="text-right text-sm text-muted-foreground tabular-nums @max-4xl:hidden">
           {area.sizeBytes === 0 ? files : formatFileSize(area.sizeBytes)}
         </span>
         <span aria-hidden />
@@ -1192,17 +1192,17 @@ function AreaFolder({
     >
       <span aria-hidden className="invisible aspect-[5/3]" />
       <span aria-hidden className="invisible flex flex-col gap-0.5 px-0.5">
-        <span className="text-body font-medium">&nbsp;</span>
+        <span className="text-sm font-medium">&nbsp;</span>
         <span className="text-xs">&nbsp;</span>
       </span>
-      <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-focus">
+      <div className="absolute inset-0 isolate flex flex-col justify-end rounded-xl group-data-focus-visible:ring-2 group-data-focus-visible:ring-ring/50">
         <FolderBack peek={[]} tint={tint} over={false} />
         <div className="flex min-w-0 flex-col gap-0.5 pr-2 pb-3 pl-3.5">
           <span className="flex min-w-0 items-center gap-1.5">
-            {name('text-body font-medium text-fg')}
+            {name('text-sm font-medium text-foreground')}
             {lock}
           </span>
-          <span className="truncate text-xs text-fg-muted">
+          <span className="truncate text-xs text-muted-foreground">
             {area.sizeBytes > 0 ? `${files} | ${formatFileSize(area.sizeBytes)}` : files}
           </span>
         </div>

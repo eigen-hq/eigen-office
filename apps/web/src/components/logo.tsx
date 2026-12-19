@@ -63,7 +63,7 @@ export function Logo({
 
   return (
     <span
-      className={cn('inline-flex items-center gap-1.5 text-fg', className)}
+      className={cn('inline-flex items-center gap-1.5 text-foreground', className)}
       data-logo-anim={animation}
       onAnimationEnd={onRootAnimationEnd}
     >

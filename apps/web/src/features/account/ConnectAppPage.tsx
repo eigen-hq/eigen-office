@@ -94,7 +94,7 @@ export function Component() {
             {clientName} handelt dann {me?.user ? `als ${me.user.name}` : 'in deinem Namen'}, mit
             allen deinen Rechten: Es darf Dateien, Dokumente, Nachrichten und Kommentare lesen,
             ändern und löschen, sie teilen und ändern, wer sie sehen darf. Zurück geht es an{' '}
-            <strong className="font-medium text-fg">{redirectHost}</strong>.
+            <strong className="font-medium text-foreground">{redirectHost}</strong>.
           </>
         }
       >
@@ -120,7 +120,7 @@ export function Component() {
             {busy === 'deny' && <Spinner data-icon="inline-start" />}
             Ablehnen
           </Button>
-          <p className="text-xs text-fg-subtle">
+          <p className="text-xs text-muted-foreground">
             Unter Konto → KI-Apps kannst du die Verbindung jederzeit entfernen.
           </p>
           {error && <FieldError>{error}</FieldError>}

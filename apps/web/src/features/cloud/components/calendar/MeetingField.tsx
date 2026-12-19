@@ -223,7 +223,7 @@ export function MeetingField({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex min-w-0 items-center gap-2 text-sm">
-        <Icon name="videocam" size="sm" className="shrink-0 text-fg-subtle" />
+        <Icon name="videocam" size="sm" className="shrink-0 text-muted-foreground" />
         <Picker
           wide
           fluid
@@ -236,7 +236,7 @@ export function MeetingField({
                   <PlaceMark channel={channel} />
                 </span>
               )}
-              <span className={meeting ? 'truncate text-fg' : 'truncate text-fg-faint'}>
+              <span className={meeting ? 'truncate text-foreground' : 'truncate text-muted-foreground'}>
                 {label}
               </span>
             </>

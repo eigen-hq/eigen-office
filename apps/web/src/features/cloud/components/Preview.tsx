@@ -34,8 +34,8 @@ type Tab = (typeof TABS)[number]['value'];
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2">
-      <dt className="shrink-0 text-body text-fg-subtle">{label}</dt>
-      <dd className="min-w-0 text-right text-body text-fg">{children}</dd>
+      <dt className="shrink-0 text-sm text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right text-sm text-foreground">{children}</dd>
     </div>
   );
 }
@@ -53,7 +53,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
   const top = area?.name ?? (own ? node.owner.name : 'Geteilt');
   return (
     <div className="flex flex-col gap-4">
-      <dl className="flex flex-col divide-y divide-hairline">
+      <dl className="flex flex-col divide-y divide-border">
         <Fact label="Art">{folder ? 'Ordner' : FILE_KINDS[node.fileType ?? 'other'].label}</Fact>
         {!folder && <Fact label="Größe">{formatFileSize(node.sizeBytes)}</Fact>}
         <Fact label="Ort">
@@ -80,14 +80,14 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
         {here && <Fact label="Auf diesem Computer">Ja</Fact>}
       </dl>
       <section aria-label="Wer es sieht" className="flex flex-col gap-2.5">
-        <h3 className="text-caption font-semibold tracking-wider text-fg-subtle uppercase">
+        <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
           Wer es sieht
         </h3>
-        <p className="flex items-center gap-2.5 text-body text-fg-muted">
+        <p className="flex items-center gap-2.5 text-sm text-muted-foreground">
           <Icon
             name={audience.kind === 'owner' ? 'lock' : 'groups'}
             size={16}
-            className="text-fg-subtle"
+            className="text-muted-foreground"
           />
           {audience.kind === 'owner'
             ? `Nur ${node.owner.name}`
@@ -98,18 +98,18 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
         {people.map(
           (share) =>
             share.user && (
-              <p key={share.id} className="flex items-center gap-2.5 text-body text-fg-muted">
+              <p key={share.id} className="flex items-center gap-2.5 text-sm text-muted-foreground">
                 <UserAvatar author={share.user} size={18} nativeTitle={false} />
                 <span className="min-w-0 flex-1 truncate">{share.user.name}</span>
-                <span className="text-fg-subtle">
+                <span className="text-muted-foreground">
                   {share.role === 'edit' ? 'Kann bearbeiten' : 'Kann ansehen'}
                 </span>
               </p>
             ),
         )}
         {link && (
-          <p className="flex items-center gap-2.5 text-body text-fg-muted">
-            <Icon name="public" size={16} className="text-fg-subtle" />
+          <p className="flex items-center gap-2.5 text-sm text-muted-foreground">
+            <Icon name="public" size={16} className="text-muted-foreground" />
             Jede Person mit dem Link
           </p>
         )}
@@ -225,7 +225,7 @@ export function Preview() {
             <span className="size-14" />
           )}
           <div className="flex h-14 min-w-0 flex-1 items-center">
-            <h2 className="flex min-w-0 text-lg font-semibold text-fg">
+            <h2 className="flex min-w-0 text-lg font-semibold text-foreground">
               {node && ui.renaming?.where === 'preview' && ui.renaming.id === node.id ? (
                 <NodeNameInput node={node} />
               ) : (
@@ -314,7 +314,7 @@ export function Preview() {
           />
         )}
         {!data || !node ? (
-          <p className="text-body text-fg-subtle">
+          <p className="text-sm text-muted-foreground">
             {detail.error?.message ?? 'Diese Datei gibt es nicht (mehr).'}
           </p>
         ) : shownTab === 'details' ? (

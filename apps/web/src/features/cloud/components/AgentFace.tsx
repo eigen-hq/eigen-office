@@ -58,7 +58,7 @@ export function AgentFace({
         // mark to the right, since the face stands at the list's left edge, which would cut it.
         <span
           className={cn(
-            'absolute z-(--z-raised) flex',
+            'absolute z-10 flex',
             small ? '-right-1 -bottom-1' : '-right-1.5 -bottom-1.5',
           )}
         >
@@ -67,12 +67,12 @@ export function AgentFace({
               role="img"
               aria-label={label}
               className={cn(
-                'flex items-center justify-center overflow-hidden bg-surface-1 ring-canvas',
+                'flex items-center justify-center overflow-hidden bg-muted ring-background',
                 small ? 'size-2.5 rounded-xs ring-1' : 'size-4.5 rounded-sm ring-2',
               )}
             >
               {secret ? (
-                <Icon name="lock" size={icon} className="text-fg-muted" />
+                <Icon name="lock" size={icon} className="text-muted-foreground" />
               ) : area ? (
                 // Small, the colour fills the mark; large, its dot stands in it.
                 <span
@@ -80,7 +80,7 @@ export function AgentFace({
                   style={{ backgroundColor: areaColor(area.color) }}
                 />
               ) : agent.areaId ? (
-                <Icon name="workspaces" size={icon} className="text-fg-muted" />
+                <Icon name="workspaces" size={icon} className="text-muted-foreground" />
               ) : (
                 <WorkspaceMark
                   name={workspace.name}

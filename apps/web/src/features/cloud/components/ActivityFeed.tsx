@@ -83,7 +83,7 @@ export function ActivityFeed({
 }) {
   const ui = useCloud();
   const extensions = useShowExtensions();
-  if (events.length === 0) return <p className="py-3 text-body text-fg-subtle">{empty}</p>;
+  if (events.length === 0) return <p className="py-3 text-sm text-muted-foreground">{empty}</p>;
   const now = new Date();
   const days = events.map((event) => dayOf(event.at, now));
   return (
@@ -105,15 +105,15 @@ export function ActivityFeed({
         return (
           <li key={event.id} className="flex flex-col">
             {heading && (
-              <h3 className="pt-4 pb-2 text-caption font-medium tracking-wide text-fg-subtle uppercase first:pt-0">
+              <h3 className="pt-4 pb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase first:pt-0">
                 {day}
               </h3>
             )}
             <div className={cn('flex items-start gap-3', compact ? 'py-2' : 'py-2.5')}>
               <UserAvatar author={event.actor} size={compact ? 24 : 28} nativeTitle={false} />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p className="text-body leading-4.5 text-fg-muted">
-                  <span className="font-medium text-fg">{you ? 'Du' : event.actor.name}</span>{' '}
+                <p className="text-sm leading-4.5 text-muted-foreground">
+                  <span className="font-medium text-foreground">{you ? 'Du' : event.actor.name}</span>{' '}
                   {you ? before.replace(/^hat /, 'hast ') : before}
                   {opens ? (
                     <InlineButton
@@ -123,19 +123,19 @@ export function ActivityFeed({
                           ? ui.open({ id: event.nodeId, kind: 'folder' } as never)
                           : ui.openFile(event.nodeId))
                       }
-                      className="font-medium text-fg"
+                      className="font-medium text-foreground"
                     >
                       {shown(event.name)}
                     </InlineButton>
                   ) : (
-                    <span className="font-medium text-fg">{shown(event.name)}</span>
+                    <span className="font-medium text-foreground">{shown(event.name)}</span>
                   )}
                   {after}
                 </p>
                 <time
                   dateTime={event.at}
                   title={formatDateTime(event.at)}
-                  className="text-caption text-fg-subtle"
+                  className="text-xs text-muted-foreground"
                 >
                   {formatRelativeTime(event.at)}
                 </time>

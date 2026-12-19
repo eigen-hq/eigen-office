@@ -1,125 +1,23 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/plus-jakarta-sans';
 @import './shadcn.css';
 
 /*
- * Where Cloud's and Sender's side bar stands beside the page (`bar:`): on a computer – a mouse that
- * hovers – however narrow its window, elsewhere from lg (the user, 2026-12-16: „auf Desktop die
- * Seitenleiste immer da … egal wie schmal“). `no-bar:` the rest – a phone, a tablet held upright:
- * the places come as a panel over the page and the header stays. Mirrored by `NARROW_QUERY`.
+ * shadcn's theme as it ships (shadcn.css) – nothing of ours on top (design-system.md). What stands
+ * here is not look:
  */
-@custom-variant bar {
-  @media (min-width: 64rem), (hover: hover) and (pointer: fine) {
-    @slot;
-  }
-}
-@custom-variant no-bar {
-  @media (max-width: 63.98rem) and (not (hover: hover)),
-    (max-width: 63.98rem) and (not (pointer: fine)) {
-    @slot;
-  }
-}
 
-/*
- * Design tokens – mirror the Figma UI kit "UI-Kit | Slider" (node 87:394).
- * Dark by default: slides are the only bright surface on screen. The light theme (chosen in the
- * account menu, `lib/theme.ts`) overrides the colour tokens under `:root[data-theme='light']`.
- *
- * The sections follow apps/web/design-system.md (§2 colour … §7 motion). Values that TypeScript needs
- * too (canvas drawing, mails) are mirrored in `lib/palette.ts` and `@slider/shared` `theme.ts` –
- * changed here, change them there too.
- */
+/* Colours that are data a person picks (an area's, a reviewer's: `ColorSwatches`, `lib/accent.ts`)
+   and the brand's marks – not the theme. */
 @theme {
-  --font-sans:
-    'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-
-  /* ── §2 Colour ─────────────────────────────────────────────────────────────── */
-
-  /* Surfaces */
-  --color-canvas: #000000;
-  /* A page's own ground (body, the apps' frames, the dot grid): the canvas. */
-  --color-ground: var(--color-canvas);
-  --color-glass: rgb(77 77 77 / 0.3);
-  /* Hover on clickable glass cards: same frost, a touch lighter. */
-  --color-glass-hover: rgb(110 110 110 / 0.38);
-  --color-glass-solid: #141414;
-  --color-placeholder: #1a1a1a;
-  /* Opaque raised chip (avatar `+N`). */
-  --color-surface-raised: #2a2a2a;
-  /* Backgrounds of `glass-floating`, `glass-control` and `glass-elevated`. */
-  --color-glass-panel: rgb(30 30 30 / 0.5);
-  --color-glass-control: rgb(40 40 40 / 0.25);
-  --color-glass-elevated: rgb(20 20 20 / 0.62);
-
-  /* White overlay ladder – every fill and state tint is one of these steps, nothing in between. */
-  --color-surface-1: rgb(255 255 255 / 0.05);
-  --color-surface-2: rgb(255 255 255 / 0.08);
-  --color-hover: rgb(255 255 255 / 0.1);
-  --color-surface-3: rgb(255 255 255 / 0.12);
-  --color-selected: rgb(255 255 255 / 0.15);
-  --color-surface-4: rgb(255 255 255 / 0.2);
-  --color-handle: rgb(255 255 255 / 0.25);
-  --color-border-focus: rgb(255 255 255 / 0.35);
-  /* Keyboard focus ring: white, no brand colour. */
-  --color-focus: rgb(255 255 255 / 0.7);
-
-  /* Lines */
-  --color-hairline: rgb(255 255 255 / 0.08);
-  --color-hairline-strong: rgb(255 255 255 / 0.16);
-  /* Dots of the `dot-grid` canvas. */
-  --color-dot: rgb(255 255 255 / 0.14);
-
-  /* Black ladder – scrims and overlays */
-  --color-well-dark: rgb(0 0 0 / 0.25);
-  --color-scrim: rgb(0 0 0 / 0.6);
-  --color-scrim-strong: rgb(0 0 0 / 0.75);
-
-  /* Foreground (white at fixed opacities, as in the design) */
-  --color-fg: rgb(255 255 255 / 0.9);
-  --color-fg-muted: rgb(255 255 255 / 0.7);
-  --color-fg-subtle: rgb(255 255 255 / 0.5);
-  --color-fg-faint: rgb(255 255 255 / 0.3);
-  --color-on-primary: #000000;
-  --color-primary: rgb(255 255 255 / 0.9);
-  --color-primary-hover: #ffffff;
-
-  /* Status */
-  --color-success: #2ecc71;
-  --color-warning: #f5a623;
-  --color-info: #ffffff;
-  --color-danger: #ff3b30;
-  --color-mention: #ffffff;
-
-  /* The brand's orange (the AI's button, the unread dot). */
   --color-logo: #e3583d;
-  /* The AI's avatar circle (`Avatar`), both themes. */
-  --color-logo-grey: #525252;
-
-  /* Brand */
   --color-powerpoint: #d35230;
-
-  /* Reviewer accents – pins, connector lines, drawings (BER-99). Green, blue, yellow and red are
-     the brand's, the website's tones for a dark ground (eigen-website `packages/brand/tokens.css`,
-     `--color-accent-*-on-dark`): equally light, black on them in both themes. Cyan and violet
-     only for what already wears them (`BRAND_COLORS`). */
   --color-accent-red: #fc6064;
   --color-accent-yellow: #ffb100;
   --color-accent-green: #1eaa6d;
   --color-accent-cyan: #00e0ff;
   --color-accent-blue: #6595e5;
   --color-accent-violet: #a259ff;
-  /* Comments of a deleted account (BER-145): no person, no colour of theirs. */
   --color-accent-deleted: #8e8e93;
-
-  /* Brand accent shared with the website (pastel sage, never neon): the welcome page's orbit
-     trajectory, a transit line and the featured card's horizon. */
-  --color-sage: #8fcb9b;
-  /* Its siblings at the same lightness and softness: the welcome page's transit lines. */
-  --color-lagoon: #8fcbc3;
-  --color-sky: #8dadd7;
-
-  /* Avatar rings (presence colours) */
   --color-ring-red: #ffd4b8;
   --color-ring-yellow: #fff7b8;
   --color-ring-green: #b8f0cf;
@@ -128,134 +26,150 @@
   --color-ring-violet: #dad0fc;
   --color-ring-powerpoint: #f6c9b8;
   --color-ring-deleted: #d1d1d6;
+}
 
-  /* ── §4 Typography ─────────────────────────────────────────────────────────── */
+@layer base {
+  /* Native controls and scroll bars in the theme shown (`lib/theme.ts` sets `.dark`). */
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
 
-  /*
-   * Custom sizes on top of Tailwind's scale. Deliberately no `--text-*--line-height` sub-token:
-   * without one Tailwind (4.3) emits `.text-body { font-size: var(--text-body) }` and no
-   * line-height at all – the same as `text-[13px]`, so the line height stays inherited unless a
-   * `leading-*` class sets it. (Checked in the built css.)
-   */
-  --text-display: 28px;
-  --text-body: 13px;
-  --text-caption: 11px;
-  --text-tiny: 10px;
-  --text-micro: 9px;
+  /* The app fills the window; nothing scrolls a phone's page sideways (on #root: iOS ignores
+     body's overflow). */
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  #root {
+    overflow-x: clip;
+  }
 
-  /* ── §5 Radius ─────────────────────────────────────────────────────────────── */
+  /* shadcn's documented snippet (Tailwind v4 leaves buttons on the arrow): the hand on what is
+     clicked. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
 
-  /*
-   * One small scale, slightly boxy throughout (no capsules for controls). Nested corners stay
-   * concentric: inner radius = outer radius − padding, e.g. a 32px button in a pill with 4px
-   * padding gets 16 − 4 = 12px. Only avatars, pin dots, colour swatches, the ⊕ gap icon and
-   * spinners are round.
-   */
-  /* Our own surfaces' radii on shadcn's scale (`--radius`, shadcn.css): one look with its
-     components (the user, 2026-12-18). */
-  /* = rounded-xl: outer pills and panels, docks, cards, dialogs, menus, toasts. */
-  --radius-panel: calc(var(--radius) * 1.4);
-  /* = rounded-lg: buttons, segments and fields in a pill; standalone fields. */
-  --radius-control: var(--radius);
-  /* = rounded-md: small controls. */
-  --radius-control-sm: calc(var(--radius) * 0.8);
-  /* = rounded-md: small chips and tags. */
-  --radius-chip: calc(var(--radius) * 0.8);
-  /* = rounded-sm: badges, kbd hints, switch tracks. */
-  --radius-badge: calc(var(--radius) * 0.6);
-  /* Slide thumbnails and tiny marks: switch knobs, mini badges. */
-  --radius-thumb: 4px;
-  /* Frames and marquees on slides, skeleton bars. */
-  --radius-mark: 3px;
+  /* No second ✕ in a search field: Esc clears it, where a field has a close it is a Button. */
+  input[type='search']::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
 
-  /* ── §6 Elevation ──────────────────────────────────────────────────────────── */
-
-  /* Overlays: dialogs, popovers, floating panels. */
-  --shadow-float: 0 8px 32px rgb(0 0 0 / 0.5);
-  /* Pins and marks on slides. */
-  --shadow-mark: 0 2px 8px rgb(0 0 0 / 0.5);
-  /* A picture lying on its card (an agent's face): there, but quiet. */
-  --shadow-soft: 0 4px 16px rgb(0 0 0 / 0.3);
-
-  /* ── §7 Motion ─────────────────────────────────────────────────────────────── */
-
-  /* Panels, comment cards coming in. */
-  --ease-emphasized: cubic-bezier(0.2, 0.9, 0.25, 1);
-  /* Slide-in and rise-in: like `emphasized`, a hair softer at the end. */
-  --ease-settle: cubic-bezier(0.2, 0.9, 0.3, 1);
-  /* Pop-in: overshoots a little. */
-  --ease-overshoot: cubic-bezier(0.2, 0.9, 0.3, 1.2);
-  /* Sheets and drawers. */
-  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  /* Drawn lines (connectors). */
-  --ease-symmetric: cubic-bezier(0.65, 0, 0.35, 1);
-  /* Leaving the page. */
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  /* Logo hop. */
-  --ease-hop: cubic-bezier(0.3, 0.7, 0.4, 1);
-
-  /* Two speeds for whatever moves or opens (the user, 2026-12-16): fast – a panel sliding in, a
-     menu, a row unrolling, a page giving way – and medium for a bigger move (a flight, a pick
-     sliding over). Tailwind: `duration-300` / `duration-500`. Not for hover feedback, loops
-     (spinners, the AI's), what follows the pointer, or the logo's and reactions' little shows. */
-  --duration-fast: 300ms;
-  --duration-medium: 500ms;
-  /* One curve for all of it: quick off the mark, slowing towards the end – the panel, the page
-     giving way and everything else alike. Every transition without its own takes it. */
-  --default-transition-timing-function: var(--ease-emphasized);
-  --animate-fade-in: fade-in var(--duration-fast) var(--ease-emphasized);
-  --animate-pop-in: pop-in var(--duration-fast) var(--ease-emphasized);
-  --animate-shimmer: shimmer 1.6s linear infinite;
-  /* Content coming back after something gave it room (e.g. a picker closing). */
-  --animate-rise-in: rise-in var(--duration-fast) var(--ease-emphasized) backwards;
-  /* Friendly little jump, e.g. the logo when clicked while already home. */
-  --animate-hop: hop var(--duration-medium) var(--ease-hop);
-  /* A star slowly brightening and fading (welcome page); delays vary per star. */
-  --animate-twinkle: twinkle 5s ease-in-out infinite;
-  /* Picking a reaction (👍 / 👎 / egal), calm and once: the thumb lifts with sparks, the thumb
-     down sinks a little, „egal“ (abstaining) breathes in while its bar draws level; a soft ring
-     in its colour goes out. */
-  --animate-reaction-up: reaction-up 900ms var(--ease-settle);
-  --animate-reaction-sparks: reaction-sparks 900ms var(--ease-settle) both;
-  --animate-reaction-down: reaction-down 900ms var(--ease-settle);
-  --animate-reaction-neutral: reaction-neutral 1000ms var(--ease-symmetric);
-  --animate-reaction-level: reaction-level 1000ms var(--ease-settle) both;
-  --animate-reaction-ring: reaction-ring 900ms var(--ease-settle) forwards;
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
+}
+
+/* iOS zooms in on a field under 16px once tapped and stays zoomed: on a touch screen fields are
+   typed in at 16px at least (as shadcn's `text-base md:text-sm`, for the fields that set a size). */
+@media (pointer: coarse) {
+  :where(
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='color'],
+      [type='file'],
+      [type='button'],
+      [type='submit'],
+      [type='reset'],
+      [type='image']
+    ),
+    textarea,
+    select,
+    .touch-field
+  ):where(:not(.text-base, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl)) {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* What a find found (`lib/chat-search.ts`, `PageRow`): the platform's own marks. */
+::highlight(chat-search),
+::highlight(page-find) {
+  background-color: Mark;
+  color: MarkText;
+}
+::highlight(page-find-current) {
+  background-color: Highlight;
+  color: HighlightText;
+}
+
+/* The page stays clickable while a view transition runs (`viewSwitch.ts`). */
+::view-transition {
+  pointer-events: none;
+}
+
+/* ── TEMP until sender/attachments/integrations/workspaces are swept ──────────────────────────
+   Our old names, still used there, as aliases of shadcn's (they follow `.dark`). Nothing new uses
+   them; they go when those folders are swept. */
+@theme {
+  --color-fg: var(--foreground);
+  --color-fg-muted: var(--muted-foreground);
+  --color-fg-subtle: var(--muted-foreground);
+  --color-fg-faint: var(--muted-foreground);
+  --color-canvas: var(--background);
+  --color-ground: var(--background);
+  --color-surface-1: var(--muted);
+  --color-surface-2: var(--muted);
+  --color-surface-3: var(--muted);
+  --color-surface-4: var(--accent);
+  --color-selected: var(--accent);
+  --color-placeholder: var(--muted);
+  --color-well-dark: var(--muted);
+  --color-glass-solid: var(--popover);
+  --color-hairline: var(--border);
+  --color-hairline-strong: var(--border);
+  --color-handle: var(--border);
+  --color-focus: color-mix(in oklab, var(--ring) 50%, transparent);
+  --color-border-focus: var(--ring);
+  --color-danger: var(--destructive);
+  --color-success: var(--color-green-600);
+  --color-warning: var(--color-amber-600);
+  --color-info: var(--foreground);
+  --color-scrim-strong: rgb(0 0 0 / 0.8);
+
+  --text-display: var(--text-2xl);
+  --text-display--line-height: var(--text-2xl--line-height);
+  --text-body: var(--text-sm);
+  --text-body--line-height: var(--text-sm--line-height);
+  --text-caption: var(--text-xs);
+  --text-caption--line-height: var(--text-xs--line-height);
+  --text-micro: var(--text-xs);
+  --text-micro--line-height: var(--text-xs--line-height);
+
+  --radius-panel: calc(var(--radius) * 1.4);
+  --radius-control: var(--radius);
+  --radius-control-sm: calc(var(--radius) * 0.8);
+  --radius-chip: calc(var(--radius) * 0.8);
+  --radius-badge: calc(var(--radius) * 0.6);
+  --radius-mark: calc(var(--radius) * 0.6);
+
+  --shadow-float: var(--shadow-lg);
+
+  --animate-pop-in: pop-in 300ms ease-out;
+  --animate-reaction-up: reaction-up 900ms ease-out;
+  --animate-reaction-sparks: reaction-sparks 900ms ease-out both;
+  --animate-reaction-down: reaction-down 900ms ease-out;
+  --animate-reaction-neutral: reaction-neutral 1000ms ease-in-out;
+  --animate-reaction-level: reaction-level 1000ms ease-out both;
+  --animate-reaction-ring: reaction-ring 900ms ease-out forwards;
+
   @keyframes pop-in {
     from {
       opacity: 0;
       transform: translateY(4px) scale(0.98);
-    }
-  }
-  @keyframes rise-in {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-  @keyframes hop {
-    30% {
-      transform: translateY(-5px) rotate(-4deg);
-    }
-    55% {
-      transform: translateY(0) rotate(0);
-    }
-    72% {
-      transform: translateY(-1.5px);
-    }
-  }
-  @keyframes shimmer {
-    from {
-      background-position: -400px 0;
-    }
-    to {
-      background-position: 400px 0;
     }
   }
   @keyframes reaction-up {
@@ -309,482 +223,38 @@
       transform: scale(1.6);
     }
   }
-  @keyframes twinkle {
-    0%,
-    100% {
-      opacity: 0.2;
-    }
-    50% {
-      opacity: 0.9;
-    }
+}
+:root {
+  --z-raised: 10;
+}
+@custom-variant bar {
+  @media (width >= 48rem) {
+    @slot;
   }
 }
-
-/* ── §3 Surfaces ───────────────────────────────────────────────────────────────
-   Each glass and ring utility sets `box-shadow`: never stack two on one element, use the
-   combined utility instead. */
-
-/* Frosted glass surface (Figma "GLASS" effect: #4D4D4D @ 30 %, background blur). */
-@utility glass {
-  background-color: var(--color-glass);
-  backdrop-filter: blur(24px) saturate(140%);
-  box-shadow: inset 0 0 0 1px var(--color-hairline);
-}
-
-/* `glass-panel` lifted off the stage: hairline edge and float shadow (`SidePanel`, positioned).
-   Its glass lies on a layer behind its content, always: the panel itself is no backdrop root, so
-   a menu open in it blurs the page too – and the panel keeps its blur meanwhile (it lost it while
-   one was open, the page showing sharp through the panel: the event panel's calendar picker). */
-@utility glass-floating {
-  isolation: isolate;
-  box-shadow: var(--shadow-float);
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background-color: var(--color-glass-panel);
-    -webkit-backdrop-filter: blur(24px) saturate(140%);
-    backdrop-filter: blur(24px) saturate(140%);
-    box-shadow: inset 0 0 0 1px var(--color-hairline);
-  }
-}
-
-/* Buttons and control pills: the side panel's tint, but a light blur, so connector lines and the
-   dot grid stay faintly visible behind them. */
-@utility glass-control {
-  background-color: var(--color-glass-control);
-  backdrop-filter: blur(4px) saturate(140%);
-  box-shadow: inset 0 0 0 1px var(--color-hairline);
-}
-
-/* Every overlay (menus, popovers, dialogs, toasts): see-through like the side panel, blurred
-   so its text stays readable over busy content. */
-@utility glass-elevated {
-  background-color: var(--color-glass-elevated);
-  backdrop-filter: blur(24px) saturate(160%);
-  box-shadow:
-    inset 0 0 0 1px var(--color-hairline-strong),
-    var(--shadow-float);
-}
-
-/* A glass surface is a backdrop root: a menu or popover open in it (`data-popover-panel`) blurred
-   nothing outside it – the page's text showed sharp through the menu (the mail's „Weitere“ in its
-   folder pill, the @ list over a composer). While one is open in it, the surface leaves its own
-   blur, its tint stays. Unlayered, so it wins over the utilities. */
-:is(.glass, .glass-control, .glass-elevated, .glass-dark):has([data-popover-panel]) {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-/* A popover open in a popover (the workspace menu's „Neuer Workspace“): the outer one without its
-   blur let the page show sharp through it. Its glass moves to a layer behind its content – no
-   backdrop root then, both blur the page. */
-[data-popover-panel]:is(.glass-elevated, .glass-control):has([data-popover-panel]) {
-  isolation: isolate;
-  background-color: transparent;
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-  }
-}
-.glass-elevated[data-popover-panel]:has([data-popover-panel]) {
-  box-shadow: var(--shadow-float);
-  &::before {
-    background-color: var(--color-glass-elevated);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
-    backdrop-filter: blur(24px) saturate(160%);
-    box-shadow: inset 0 0 0 1px var(--color-hairline-strong);
-  }
-}
-.glass-control[data-popover-panel]:has([data-popover-panel]) {
-  box-shadow: none;
-  &::before {
-    background-color: var(--color-glass-control);
-    -webkit-backdrop-filter: blur(4px) saturate(140%);
-    backdrop-filter: blur(4px) saturate(140%);
-    box-shadow: inset 0 0 0 1px var(--color-hairline);
-  }
-}
-
-/* Chips over a slide or thumbnail (slide numbers, counters): scrim with a light blur. */
-@utility glass-dark {
-  background-color: var(--color-scrim);
-  backdrop-filter: blur(8px);
-  @apply dark-ink;
-}
-
-/*
- * Light text in every theme: on a dark scrim, over slides, the light theme's ink would vanish –
- * and the states and glass of the controls on it stay the dark theme's (the slide show's bar).
- */
-@utility dark-ink {
-  --color-fg: rgb(255 255 255 / 0.9);
-  --color-fg-muted: rgb(255 255 255 / 0.7);
-  --color-fg-subtle: rgb(255 255 255 / 0.5);
-  --color-fg-faint: rgb(255 255 255 / 0.3);
-  --color-hover: rgb(255 255 255 / 0.1);
-  --color-selected: rgb(255 255 255 / 0.15);
-  --color-hairline: rgb(255 255 255 / 0.08);
-  --color-hairline-strong: rgb(255 255 255 / 0.16);
-  --color-glass-control: rgb(40 40 40 / 0.25);
-}
-
-/* 1px inner edges as box-shadow (no layout shift, follows the radius). The names also match
-   Tailwind's ring-colour utility for these tokens, so the class additionally sets an unused
-   `--tw-ring-color`; don't combine them with `ring`/`ring-1` – use these alone. */
 @utility ring-hairline {
-  box-shadow: inset 0 0 0 1px var(--color-hairline);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 @utility ring-hairline-strong {
-  box-shadow: inset 0 0 0 1px var(--color-hairline-strong);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
-
-/* A row of several picked (`selectedRowClass`): tinted, its edge in the selection colour inside
-   it. Rows picked one under the other make one block, as in the Finder – no line and no corners
-   between them, where two rings would lie on top of each other. */
-@utility selected-row {
-  --row-edge: color-mix(in oklab, var(--selection) 60%, transparent);
-  --row-top: 1px;
-  --row-bottom: 1px;
-  background-color: color-mix(in oklab, var(--selection) 15%, transparent) !important;
-  box-shadow:
-    inset 1px 0 0 var(--row-edge),
-    inset -1px 0 0 var(--row-edge),
-    inset 0 var(--row-top) 0 var(--row-edge),
-    inset 0 calc(var(--row-bottom) * -1) 0 var(--row-edge);
-  .selected-row + & {
-    --row-top: 0px;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-  }
-  &:has(+ .selected-row) {
-    --row-bottom: 0px;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-  }
+@utility glass {
+  background-color: var(--card);
 }
-
-/* Behind what may be see-through (a fill's swatch, a gradient's bar): the usual checks. */
-@utility checkerboard {
-  background: repeating-conic-gradient(#c8c8c8 0 25%, #ffffff 0 50%) 0 0 / 8px 8px;
-}
-
-/* Dot grid used behind the review canvas and on the start screens. Behind the content only, not
-   the bars: towards the top bar (`--dot-fade-t`) and the side bar (`--dot-fade-l`) its dots fade
-   out under the canvas colour instead of ending on a hard edge (0 = no fade); below the top bar
-   `--dot-gap-t` keeps a strip free before the fade begins. Towards the screen's right and bottom
-   edge they fade out just before it (`--dot-fade-r`, `--dot-fade-b`); the bottom one stays at
-   the window's edge while the page scrolls (`fixed`). Left, right and bottom ease out: a long fade
-   whose dots show faintly right up to the edge (the side bar, the screen's), gone only there –
-   the grid doesn't look cut off.
-   The fade lies over
-   the dots, not over what stands on them. Inherited, so a page's own grid fades like its frame's. */
-/* The sheet's edges on its ground (`usePageScale`): not inherited, so moving them – every frame
-   while the side bar folds – restyles the ground alone, not all the page under it. Unset: far
-   left, no gap. */
-@property --dot-clear-l {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: -9999px;
-}
-@property --dot-clear-r {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: -9999px;
+@utility glass-elevated {
+  background-color: var(--popover);
+  box-shadow: var(--shadow-md);
 }
 @utility dot-grid {
-  background-color: var(--color-ground);
-  background-image:
-    /* A page's sheet (`usePageScale`): no dots under it, fading in round it over
-       `--dot-clear-fade` as they do from the side bar (`--dot-fade-l`: the same stops) – none
-       while no sheet sets `--dot-clear-l/-r` (all its stops far left). */
-    linear-gradient(
-      90deg,
-      transparent calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 120px)),
-      color-mix(in srgb, var(--color-canvas) 25%, transparent)
-        calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 120px) * 0.35),
-      color-mix(in srgb, var(--color-canvas) 45%, transparent)
-        calc(var(--dot-clear-l, -9999px) - var(--dot-clear-fade, 120px) * 0.08),
-      var(--color-canvas) var(--dot-clear-l, -9999px),
-      var(--color-canvas) var(--dot-clear-r, -9999px),
-      color-mix(in srgb, var(--color-canvas) 45%, transparent)
-        calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 120px) * 0.08),
-      color-mix(in srgb, var(--color-canvas) 25%, transparent)
-        calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 120px) * 0.35),
-      transparent calc(var(--dot-clear-r, -9999px) + var(--dot-clear-fade, 120px))
-    ),
-    linear-gradient(
-      var(--color-canvas) var(--dot-gap-t, 0px),
-      transparent calc(var(--dot-gap-t, 0px) + var(--dot-fade-t, 0px))
-    ),
-    linear-gradient(
-      90deg,
-      var(--color-canvas),
-      color-mix(in srgb, var(--color-canvas) 45%, transparent) calc(var(--dot-fade-l, 0px) * 0.08),
-      color-mix(in srgb, var(--color-canvas) 25%, transparent) calc(var(--dot-fade-l, 0px) * 0.35),
-      transparent var(--dot-fade-l, 0px)
-    ),
-    linear-gradient(
-      270deg,
-      var(--color-canvas),
-      color-mix(in srgb, var(--color-canvas) 45%, transparent) calc(var(--dot-fade-r, 0px) * 0.08),
-      color-mix(in srgb, var(--color-canvas) 25%, transparent) calc(var(--dot-fade-r, 0px) * 0.35),
-      transparent var(--dot-fade-r, 0px)
-    ),
-    linear-gradient(
-      0deg,
-      var(--color-canvas),
-      color-mix(in srgb, var(--color-canvas) 45%, transparent) calc(var(--dot-fade-b, 0px) * 0.08),
-      color-mix(in srgb, var(--color-canvas) 25%, transparent) calc(var(--dot-fade-b, 0px) * 0.35),
-      transparent var(--dot-fade-b, 0px)
-    ),
-    radial-gradient(var(--color-dot) 1px, transparent 1.2px);
-  background-size:
-    auto,
-    auto,
-    auto,
-    auto,
-    auto,
-    22px 22px;
-  background-attachment: scroll, scroll, scroll, scroll, fixed, scroll;
+  background-color: var(--background);
 }
-
-/* The upload zone of "Neue Review": the website's sage horizon below, fading out towards the
-   dashed edge. */
-@utility drop-glow {
-  background-image: radial-gradient(
-    ellipse 75% 70% at 50% 115%,
-    color-mix(in srgb, var(--color-sage) 18%, transparent),
-    transparent 70%
-  );
-}
-
-/* The AI at work on a thread (BER-183): a light runs round the card's rim like a comet, its
-   sage trail fading behind a white head (`ai-rim`), and glows softly under the glass
-   (`ai-glow`). Without motion: a faint, still rim. */
-@property --ai-sweep {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-@keyframes ai-sweep {
-  to {
-    --ai-sweep: 360deg;
-  }
-}
-@utility ai-rim {
-  padding: 1.5px;
-  /* Fades to sage and white at zero alpha, not `transparent` (black at zero alpha): Safari would
-     otherwise darken the light's edges into a black seam. */
-  background: conic-gradient(
-    from var(--ai-sweep),
-    rgb(from var(--color-sage) r g b / 0) 0deg 190deg,
-    color-mix(in srgb, var(--color-sage) 35%, transparent) 290deg,
-    var(--color-sage) 340deg,
-    #fff 358deg,
-    rgb(255 255 255 / 0) 360deg
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  animation: ai-sweep 2.4s linear infinite;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-    background: color-mix(in srgb, var(--color-sage) 45%, transparent);
-  }
-}
-
-/* The glow turns a still gradient (`rotate`, on the compositor) instead of repainting it like the
-   rim: a blurred layer repainted every frame left stale pixels in a square box round the card –
-   the repaint ignored the blur's spill, and a screenshot (a fresh paint) never showed it. The
-   square is large enough to cover the card at any angle; the card's rounded box clips it. */
-@keyframes ai-spin {
-  to {
-    rotate: 360deg;
-  }
-}
-@utility ai-glow {
-  overflow: hidden;
-  filter: blur(16px);
-  &::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 300%;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    background: conic-gradient(
-      rgb(from var(--color-sage) r g b / 0) 0deg 220deg,
-      color-mix(in srgb, var(--color-sage) 45%, transparent) 330deg,
-      rgb(255 255 255 / 0.5) 358deg,
-      rgb(255 255 255 / 0) 360deg
-    );
-    animation: ai-spin 2.4s linear infinite;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    background: color-mix(in srgb, var(--color-sage) 12%, transparent);
-    &::before {
-      content: none;
-    }
-  }
-}
-
-/* Loading placeholder for slides that are still rendering. */
-@utility skeleton {
-  background: linear-gradient(90deg, #161616 0%, #222 50%, #161616 100%);
-  background-size: 800px 100%;
-  animation: var(--animate-shimmer);
-}
-
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
   }
 }
-
-/* What a chat's search found, marked in its messages (`lib/chat-search.ts`) – as a hit under a
-   presentation's card (`SearchHit`), a little stronger to be found in long answers. */
-::highlight(chat-search) {
-  background-color: color-mix(in srgb, var(--color-sage) 40%, transparent);
-}
-
-/* A page's find (`PageRow`): every hit as a chat's, the one one is on stronger – as the browser's
-   find marks its current one. */
-::highlight(page-find) {
-  background-color: color-mix(in srgb, var(--color-sage) 40%, transparent);
-}
-::highlight(page-find-current) {
-  background-color: color-mix(in srgb, var(--color-warning) 70%, transparent);
-  color: var(--color-fg);
-}
-
-@layer base {
-  :root {
-    color-scheme: dark;
-
-    /*
-     * §6 Stacking layers, used as `z-(--z-popover)`. Plain custom properties (Tailwind has no
-     * z-index theme namespace), so they are always emitted.
-     */
-    --z-raised: 10;
-    --z-overlay: 20;
-    --z-chrome: 30;
-    --z-panel: 40;
-    --z-popover: 50;
-  }
-
-  html,
-  body,
-  #root {
-    height: 100%;
-  }
-
-  /*
-   * Nothing makes a phone scroll the page sideways – a glow or a panel reaching past the edge is
-   * cut there. On #root, not body: body's overflow goes to the viewport, where iOS ignores it.
-   */
-  #root {
-    overflow-x: clip;
-  }
-
-  body {
-    @apply bg-ground font-sans text-fg antialiased;
-  }
-
-  /*
-   * Scroll bars have no rail of their own: a thin thumb over the page, the track transparent
-   * (also with macOS' „always show“ or a mouse). Safari without `scrollbar-color` gets the same
-   * from the webkit pseudo-elements.
-   */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-surface-4) transparent;
-  }
-  @supports not (scrollbar-color: auto) {
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      border-radius: 4px;
-      background: var(--color-surface-4);
-    }
-    ::-webkit-scrollbar-track,
-    ::-webkit-scrollbar-corner {
-      background: transparent;
-    }
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-
-  /* Tailwind v4 leaves buttons on the arrow cursor – every clickable control shows the hand. */
-  button:not(:disabled),
-  [role='button']:not([aria-disabled='true']),
-  [role='menuitem']:not([aria-disabled='true']),
-  [role='menuitemradio']:not([aria-disabled='true']),
-  [role='option']:not([aria-disabled='true']),
-  [role='tab'],
-  select:not(:disabled),
-  summary,
-  label:has(> input[type='checkbox'], > input[type='radio'], > input[type='file']) {
-    cursor: pointer;
-  }
-
-  /* No browser ✕ in a search field (Chrome's is blue, its own look): Esc clears it, and where a
-     field has one, it is our own close (`IconButton icon="close"`). */
-  input[type='search']::-webkit-search-cancel-button {
-    -webkit-appearance: none;
-    appearance: none;
-    display: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-  }
-}
-
-/* ── View transitions ──────────────────────────────────────────────────────────── */
-/* The page stays clickable while any view transition runs: the pictures let the pointer through
-   to what isn't moving; a click on a moving thing lands on the root and ends it (viewSwitch.ts). */
-::view-transition {
-  pointer-events: none;
-}
-/* Cloud's side bar (CloudLayout's, it stays): through a view transition (Slider's) it does not
-   fade with the page, which made it flicker. Named only while a
-   switch runs: a named element is a backdrop root, so the menus in it (Neu) could blur nothing
-   behind them. */
-:root:active-view-transition [data-cloud-sidebar] {
-  view-transition-name: cloud-sidebar;
-}
-::view-transition-group(cloud-sidebar),
-::view-transition-old(cloud-sidebar),
-::view-transition-new(cloud-sidebar) {
-  animation: none;
-}
-::view-transition-old(cloud-sidebar) {
-  display: none;
-}
-/* A view's label in a page title: as wide as it would be bold (`data-label`, its words), so a
-   switch only changes the weight and nothing beside it moves. Out of the accessible name. */
+/* A view's label as wide as bold (`viewSwitch.ts` VIEW_TITLE_CLASS): its neighbours stay put. */
 @utility view-label {
   &::after {
     content: attr(data-label) / '';
@@ -795,1065 +265,5 @@
     font-weight: 600;
     pointer-events: none;
     user-select: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root),
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation-duration: 0.01ms;
-  }
-}
-
-/* ── Logo animations (clicking the logo while already home) ───────────────────
-   `Logo` gets `data-logo-anim` with one of these at random. The root always animates for the
-   whole run – a no-op `logo-hold` unless the variant moves the root itself – so its
-   `animationend` marks the end. Parts: icon (the svg), back (the tripod, the screen with its
-   title and bars), front (the roll), bubble (the comment box over them), text (one
-   inline-block per letter, `--i` = its position, 0–5 whatever the word's length – see `Logo`).
-   Where screen and roll move on their own, the bubble pops once on its pointed corner, as if it had just been said. */
-[data-logo-anim] {
-  animation: logo-hold var(--logo-anim-duration, 800ms) linear;
-}
-[data-logo-anim] [data-logo-part='icon'] {
-  overflow: visible;
-}
-[data-logo-anim] :is([data-logo-part='back'], [data-logo-part='front'], [data-logo-part='bubble']) {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-[data-logo-anim] [data-logo-part='bubble'] {
-  transform-origin: 0% 100%;
-}
-:is(
-    [data-logo-anim='shuffle'],
-    [data-logo-anim='next-slide'],
-    [data-logo-anim='fan'],
-    [data-logo-anim='orbit']
-  )
-  [data-logo-part='bubble'] {
-  animation: logo-bubble-pop 500ms var(--ease-hop) 250ms backwards;
-}
-@keyframes logo-bubble-pop {
-  40% {
-    transform: scale(1.12);
-  }
-  70% {
-    transform: scale(0.97);
-  }
-}
-@keyframes logo-hold {
-  to {
-    opacity: 1;
-  }
-}
-
-/* Hop: the original friendly little jump – the icon only; the word stays put but feels the
-   landing, a ripple running through the letters. */
-[data-logo-anim='hop'] {
-  --logo-anim-duration: 700ms;
-}
-[data-logo-anim='hop'] [data-logo-part='icon'] {
-  animation: var(--animate-hop);
-}
-[data-logo-anim='hop'] [data-logo-part='text'] > [aria-hidden] {
-  transform-origin: 50% 100%;
-  animation: logo-ripple 300ms var(--ease-hop) calc(200ms + var(--i) * 35ms) backwards;
-}
-@keyframes logo-ripple {
-  30% {
-    transform: translateY(1px) scaleY(0.82);
-  }
-  60% {
-    transform: translateY(-2px);
-  }
-}
-
-/* Shuffle: the front slide is pulled out and tucked behind, the back one comes forward. */
-[data-logo-anim='shuffle'] {
-  --logo-anim-duration: 1000ms;
-}
-/* …and the letters riffle like a deck: every other one up, the rest down. */
-[data-logo-anim='shuffle'] [data-logo-part='text'] > [aria-hidden] {
-  --riffle: -3px;
-  animation: logo-riffle 550ms var(--ease-symmetric) calc(250ms + var(--i) * 30ms) backwards;
-}
-[data-logo-anim='shuffle'] [data-logo-part='text'] > [aria-hidden]:nth-child(odd) {
-  --riffle: 3px;
-}
-@keyframes logo-riffle {
-  45% {
-    transform: translateY(var(--riffle)) rotate(calc(var(--riffle) * 2deg / 1px));
-  }
-}
-[data-logo-anim='shuffle'] [data-logo-part='front'] {
-  animation: logo-shuffle-front 900ms var(--ease-symmetric);
-}
-[data-logo-anim='shuffle'] [data-logo-part='back'] {
-  animation: logo-shuffle-back 900ms var(--ease-symmetric);
-}
-@keyframes logo-shuffle-front {
-  30% {
-    transform: translate(10px, 2px) rotate(12deg);
-  }
-  60% {
-    transform: translate(-1.5px, -4px);
-    opacity: 0.55;
-  }
-}
-@keyframes logo-shuffle-back {
-  30% {
-    transform: none;
-  }
-  60% {
-    transform: translate(1.5px, 4px);
-  }
-}
-
-/* Flip: the slides turn over like a card. */
-[data-logo-anim='flip'] {
-  --logo-anim-duration: 900ms;
-}
-/* …and the letters turn over after it, one by one. */
-[data-logo-anim='flip'] [data-logo-part='text'] > [aria-hidden] {
-  animation: logo-flip-letter 500ms var(--ease-overshoot) calc(150ms + var(--i) * 45ms) backwards;
-}
-@keyframes logo-flip-letter {
-  from {
-    transform: perspective(60px) rotateY(0);
-  }
-  to {
-    transform: perspective(60px) rotateY(360deg);
-  }
-}
-[data-logo-anim='flip'] [data-logo-part='icon'] {
-  animation: logo-flip 750ms var(--ease-overshoot);
-}
-@keyframes logo-flip {
-  from {
-    transform: perspective(120px) rotateY(0);
-  }
-  to {
-    transform: perspective(120px) rotateY(360deg);
-  }
-}
-
-/* Next slide: the front slide whooshes off to the right, a fresh one slides in from the left. */
-[data-logo-anim='next-slide'] {
-  --logo-anim-duration: 800ms;
-}
-/* …and its draught bends the letters over like grass, then they spring back. */
-[data-logo-anim='next-slide'] [data-logo-part='text'] > [aria-hidden] {
-  transform-origin: 50% 100%;
-  animation: logo-blown 500ms ease-out calc(120ms + var(--i) * 35ms) backwards;
-}
-@keyframes logo-blown {
-  30% {
-    transform: translateX(2px) skewX(-18deg);
-  }
-  60% {
-    transform: skewX(7deg);
-  }
-  80% {
-    transform: skewX(-2deg);
-  }
-}
-[data-logo-anim='next-slide'] [data-logo-part='front'] {
-  animation: logo-next-front 750ms;
-}
-[data-logo-anim='next-slide'] [data-logo-part='back'] {
-  animation: logo-next-back 750ms var(--ease-hop);
-}
-@keyframes logo-next-front {
-  0% {
-    animation-timing-function: var(--ease-exit);
-  }
-  35% {
-    transform: translateX(14px) skewX(-12deg);
-    opacity: 0;
-  }
-  36% {
-    transform: translateX(-8px);
-    opacity: 0;
-    animation-timing-function: var(--ease-settle);
-  }
-}
-@keyframes logo-next-back {
-  35% {
-    transform: translate(1px, 2px);
-  }
-  60% {
-    transform: none;
-  }
-}
-
-/* Wave: the icon bobs, then the letters follow one after another. */
-[data-logo-anim='wave'] {
-  --logo-anim-duration: 850ms;
-}
-[data-logo-anim='wave'] [data-logo-part='icon'] {
-  animation: logo-wave 480ms var(--ease-hop);
-}
-[data-logo-anim='wave'] [data-logo-part='text'] > [aria-hidden] {
-  animation: logo-wave 480ms var(--ease-hop) calc((var(--i) + 1) * 55ms) backwards;
-}
-@keyframes logo-wave {
-  35% {
-    transform: translateY(-5px);
-  }
-  65% {
-    transform: none;
-  }
-  82% {
-    transform: translateY(-1px);
-  }
-}
-
-/* Jelly: squash and stretch, standing on the baseline. */
-[data-logo-anim='jelly'] {
-  transform-origin: 50% 100%;
-  animation: logo-jelly 800ms ease-out;
-}
-@keyframes logo-jelly {
-  15% {
-    transform: scale(1.12, 0.82);
-  }
-  30% {
-    transform: scale(0.9, 1.12);
-  }
-  45% {
-    transform: scale(1.05, 0.95);
-  }
-  60% {
-    transform: scale(0.98, 1.03);
-  }
-  75% {
-    transform: scale(1.01, 0.99);
-  }
-}
-
-/* Fan: the slides spread like a hand of cards and close again. */
-[data-logo-anim='fan'] {
-  --logo-anim-duration: 900ms;
-}
-/* …and so do the letters, around a point below the word. */
-[data-logo-anim='fan'] [data-logo-part='text'] > [aria-hidden] {
-  transform-origin: 50% 260%;
-  animation: logo-fan-letter 900ms var(--ease-overshoot);
-}
-@keyframes logo-fan-letter {
-  35%,
-  55% {
-    transform: rotate(calc((var(--i) - 2.5) * 7deg));
-  }
-}
-[data-logo-anim='fan'] :is([data-logo-part='back'], [data-logo-part='front']) {
-  transform-origin: 0% 100%;
-}
-[data-logo-anim='fan'] [data-logo-part='back'] {
-  animation: logo-fan-back 900ms var(--ease-overshoot);
-}
-[data-logo-anim='fan'] [data-logo-part='front'] {
-  animation: logo-fan-front 900ms var(--ease-overshoot);
-}
-@keyframes logo-fan-back {
-  35%,
-  55% {
-    transform: translateX(-2px) rotate(-16deg);
-  }
-}
-@keyframes logo-fan-front {
-  35%,
-  55% {
-    transform: translate(2px, 1px) rotate(14deg);
-  }
-}
-
-/* Swing: the whole logo dangles from a nail like a shop sign. */
-[data-logo-anim='swing'] {
-  transform-origin: 50% -8px;
-  animation: logo-swing 1100ms ease-in-out;
-}
-/* …while each letter dangles from its top and lags behind a little. */
-[data-logo-anim='swing'] [data-logo-part='text'] > [aria-hidden] {
-  transform-origin: 50% 0;
-  animation: logo-dangle 900ms ease-in-out calc(80ms + var(--i) * 30ms) backwards;
-}
-@keyframes logo-dangle {
-  20% {
-    transform: rotate(-10deg);
-  }
-  45% {
-    transform: rotate(8deg);
-  }
-  70% {
-    transform: rotate(-3deg);
-  }
-}
-@keyframes logo-swing {
-  15% {
-    transform: rotate(8deg);
-  }
-  35% {
-    transform: rotate(-6deg);
-  }
-  55% {
-    transform: rotate(3.5deg);
-  }
-  75% {
-    transform: rotate(-1.5deg);
-  }
-  90% {
-    transform: rotate(0.5deg);
-  }
-}
-
-/* Orbit: the front slide circles once around the back one, passing behind it on the far side. */
-[data-logo-anim='orbit'] {
-  --logo-anim-duration: 1150ms;
-}
-/* …and the letters get dizzy watching it: each wobbles round in a little circle of its own. */
-[data-logo-anim='orbit'] [data-logo-part='text'] > [aria-hidden] {
-  animation: logo-dizzy 700ms linear calc(200ms + var(--i) * 40ms) backwards;
-}
-@keyframes logo-dizzy {
-  25% {
-    transform: translate(1.5px, 1.5px) rotate(6deg);
-  }
-  50% {
-    transform: translate(0, 3px) rotate(0);
-  }
-  75% {
-    transform: translate(-1.5px, 1.5px) rotate(-6deg);
-  }
-}
-[data-logo-anim='orbit'] [data-logo-part='front'] {
-  animation: logo-orbit-front 1000ms var(--ease-symmetric);
-}
-[data-logo-anim='orbit'] [data-logo-part='back'] {
-  animation: logo-orbit-back 1000ms var(--ease-symmetric);
-}
-/* Points on a circle around the middle between the two slides, relative to where the front slide
-   rests: halfway round it lies where the back one is, and passes behind it (dimmed). */
-@keyframes logo-orbit-front {
-  12.5% {
-    transform: translate(-3.5px, -0.4px);
-  }
-  25% {
-    transform: translate(-5.6px, -3.1px) scale(0.92);
-    opacity: 0.7;
-  }
-  37.5% {
-    transform: translate(-5.2px, -6.6px) scale(0.85);
-    opacity: 0.5;
-  }
-  50% {
-    transform: translate(-2.5px, -8.75px) scale(0.85);
-    opacity: 0.5;
-  }
-  62.5% {
-    transform: translate(1px, -8.4px) scale(0.92);
-    opacity: 0.7;
-  }
-  75% {
-    transform: translate(3.1px, -5.6px);
-  }
-  87.5% {
-    transform: translate(2.7px, -2.2px);
-  }
-}
-@keyframes logo-orbit-back {
-  37.5%,
-  50% {
-    transform: scale(1.04);
-  }
-}
-
-/* Split-flap: the icon tumbles, then each letter flips over like a departures board. */
-[data-logo-anim='split-flap'] {
-  --logo-anim-duration: 750ms;
-}
-[data-logo-anim='split-flap'] [data-logo-part='icon'] {
-  animation: logo-tumble 450ms var(--ease-settle);
-}
-[data-logo-anim='split-flap'] [data-logo-part='text'] > [aria-hidden] {
-  animation: logo-flap 340ms linear calc((var(--i) + 1) * 55ms) backwards;
-}
-@keyframes logo-tumble {
-  from {
-    transform: perspective(120px) rotateX(0);
-  }
-  to {
-    transform: perspective(120px) rotateX(-360deg);
-  }
-}
-@keyframes logo-flap {
-  0% {
-    animation-timing-function: ease-in;
-  }
-  50% {
-    transform: perspective(60px) rotateX(90deg);
-  }
-  50.01% {
-    transform: perspective(60px) rotateX(-90deg);
-    animation-timing-function: var(--ease-overshoot);
-  }
-  100% {
-    transform: perspective(60px) rotateX(0);
-  }
-}
-
-/*
- * Fields on a touch screen are typed in at 16px at least: iOS zooms the page in on a field under
- * 16px once it is tapped, and leaves it zoomed. Unlayered, so it wins over a field's `text-*` –
- * not over one of 16px and more (a title typed in place, `text-display`), which keeps its size.
- * A message's field (`RichField`, `.touch-field` round text and placeholder) the same; a page's
- * own text keeps its size.
- */
-@media (pointer: coarse) {
-  :where(
-    input:not(
-      [type='checkbox'],
-      [type='radio'],
-      [type='range'],
-      [type='color'],
-      [type='file'],
-      [type='button'],
-      [type='submit'],
-      [type='reset'],
-      [type='image']
-    ),
-    textarea,
-    select,
-    .touch-field
-  ):where(:not(.text-base, .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-display)) {
-    font-size: max(16px, 1em);
-  }
-}
-
-/*
- * Your own pointer (`shell/OwnCursor`): your speech bubble in your colour that morphs into whatever
- * the page asks for. While it is on (`data-own-cursor-on`), the system's pointer is hidden on every
- * element – not just the one entered: an element appearing under a resting pointer (a re-render, a
- * panel opening) would show the system's until the next move. To read what an element asks for,
- * it and its ancestors are taken out for a moment (`data-own-cursor-read`, no frame drawn in
- * between); a cursor we do not draw stays the system's (`data-own-cursor-native`, same chain).
- */
-@media (hover: hover) and (pointer: fine) {
-  html[data-own-cursor-on]:not([data-own-cursor-read], [data-own-cursor-native]),
-  html[data-own-cursor-on] :not([data-own-cursor-read], [data-own-cursor-native]),
-  html[data-own-cursor-on] ::backdrop {
-    cursor: none !important;
-  }
-}
-.own-cursor {
-  --own-angle: 0deg;
-  --own-morph: 260ms var(--ease-emphasized);
-  /* The stroke of every part: soft and round, a felt-tip line rather than a hairline. */
-  --own-line: 2px;
-  /* The face inside a ring and the one edge round every part: white. */
-  --own-face: #fff;
-  transition: opacity 120ms;
-  /* A popover (the top layer): none of its own box – the parts hang off its top-left corner. */
-  inset: 0 auto auto 0;
-  width: 0;
-  height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  overflow: visible;
-}
-.own-cursor[data-shape='native'],
-.own-cursor[data-shape='away'] {
-  opacity: 0;
-}
-/*
- * Turned the way it points (resize directions, the crosshair's spin). Round and a little playful:
- * soft strokes in your colour, rounded ends, one white edge round every part (it reads on dark
- * slides, photos and your own colour; the colour itself reads on white). One edge only – a second
- * one round it read as doubled. No glow, no blur.
- */
-.own-cursor-turn {
-  position: absolute;
-  left: 0;
-  top: 0;
-  rotate: var(--own-angle);
-  /* The SVG filter in `OwnCursor.tsx`: one round white edge, the same width everywhere. */
-  filter: url(#own-cursor-edge);
-  transition:
-    rotate 360ms var(--ease-emphasized),
-    scale 160ms ease-out;
-}
-/* A click presses it in a touch. */
-.own-cursor[data-pressed='true'] .own-cursor-turn {
-  scale: 0.9;
-}
-/* The bezel: the bubble outlined, its sharp corner the tip (the click lands there). */
-.own-cursor-body {
-  position: absolute;
-  left: 0;
-  top: 0;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  border: var(--own-line) solid var(--own-color);
-  border-radius: 2.5px 8px 8px 8px;
-  background-color: var(--own-face);
-  translate: 0 0;
-  rotate: 0deg;
-  transition:
-    width var(--own-morph),
-    height var(--own-morph),
-    border-radius var(--own-morph),
-    border-width var(--own-morph),
-    translate var(--own-morph),
-    rotate var(--own-morph),
-    background-color 200ms;
-}
-/* The hub: one solid dot in your colour, the focal point. */
-.own-cursor-hub {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--own-color);
-  translate: 5.5px 5.5px;
-  transition:
-    width var(--own-morph),
-    height var(--own-morph),
-    translate var(--own-morph),
-    opacity 160ms,
-    scale var(--own-morph);
-}
-/*
- * The crosshair's ticks and the caret's caps (one stroke each). Hidden: small, at the middle.
- */
-.own-cursor-tip {
-  position: absolute;
-  left: 0;
-  top: 0;
-  box-sizing: content-box;
-  width: 4px;
-  height: 4px;
-  border: 0 solid var(--own-color);
-  border-width: var(--own-line) var(--own-line) 0 0;
-  border-radius: 0 1.5px 0 0;
-  opacity: 0;
-  translate: -3px -3px;
-  rotate: 45deg;
-  scale: 0.3;
-  transition:
-    translate var(--own-morph),
-    rotate var(--own-morph),
-    scale var(--own-morph),
-    width var(--own-morph),
-    height var(--own-morph),
-    border-width var(--own-morph),
-    opacity 160ms;
-}
-/* The slash (not allowed) and the plus badge (copy). */
-.own-cursor-bar {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 2px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--own-color);
-  opacity: 0;
-  translate: -1px -1px;
-  rotate: 0deg;
-  transition:
-    translate var(--own-morph),
-    rotate var(--own-morph),
-    width var(--own-morph),
-    height var(--own-morph),
-    border-radius var(--own-morph),
-    opacity 160ms;
-}
-.own-cursor-dots {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: flex;
-  gap: 1.5px;
-  translate: 2.75px 6.75px;
-  opacity: 0;
-  transition: opacity 160ms;
-}
-.own-cursor-dots > i {
-  width: 2.5px;
-  height: 2.5px;
-  border-radius: 50%;
-  background: var(--own-face);
-}
-
-/*
- * The arrow (and copy, working): the bubble solid in your colour – one shape, no dot inside it (a
- * dot in a bubble read as a pointer inside a pointer). Over something to click it grows from its tip.
- */
-.own-cursor[data-shape='bubble'] .own-cursor-body,
-.own-cursor[data-shape='pointer'] .own-cursor-body,
-.own-cursor[data-shape='copy'] .own-cursor-body,
-.own-cursor[data-shape='wait'] .own-cursor-body {
-  background-color: var(--own-color);
-}
-.own-cursor[data-shape='bubble'] .own-cursor-hub,
-.own-cursor[data-shape='pointer'] .own-cursor-hub,
-.own-cursor[data-shape='copy'] .own-cursor-hub {
-  opacity: 0;
-  scale: 0;
-}
-.own-cursor[data-shape='pointer'] .own-cursor-body {
-  width: 19px;
-  height: 19px;
-  border-radius: 3px 9.5px 9.5px 9.5px;
-}
-
-/* Text: a round caret with end caps – the resize needle stood up (it swings between them). */
-.own-cursor[data-shape='text'] .own-cursor-body {
-  width: 18px;
-  height: 2px;
-  border-width: 0;
-  border-radius: 1px;
-  background-color: var(--own-color);
-  translate: -9px -1px;
-  rotate: 90deg;
-}
-.own-cursor[data-shape='text'] .own-cursor-hub,
-.own-cursor[data-shape='resize'] .own-cursor-hub,
-.own-cursor[data-shape='split'] .own-cursor-hub,
-.own-cursor[data-shape='blocked'] .own-cursor-hub,
-.own-cursor[data-shape='wait'] .own-cursor-hub {
-  opacity: 0;
-  scale: 0;
-}
-.own-cursor[data-shape='text'] .own-cursor-tip[data-tip='3'],
-.own-cursor[data-shape='text'] .own-cursor-tip[data-tip='4'] {
-  opacity: 1;
-  scale: 1;
-  width: 5px;
-  height: 0;
-  border-right-width: 0;
-  rotate: 0deg;
-}
-.own-cursor[data-shape='text'] .own-cursor-tip[data-tip='3'] {
-  translate: -2.5px -9px;
-}
-.own-cursor[data-shape='text'] .own-cursor-tip[data-tip='4'] {
-  translate: -2.5px 7.5px;
-}
-
-/*
- * Resize: the bubble squeezed into a solid capsule, turned the way it resizes – no arrow heads
- * (a needle with chevrons read as the classic, too detailed).
- */
-.own-cursor[data-shape='resize'] .own-cursor-body {
-  width: 18px;
-  height: 7px;
-  border-width: 0;
-  border-radius: 3.5px;
-  background-color: var(--own-color);
-  translate: -9px -3.5px;
-}
-
-/*
- * A split (columns, rows): the resize capsule cut in two by a white slit – the divider it moves. No
- * parallel strokes and chevrons (read as too detailed).
- */
-.own-cursor[data-shape='split'] .own-cursor-body {
-  width: 18px;
-  height: 7px;
-  border-width: 0;
-  border-radius: 3.5px;
-  background-color: var(--own-color);
-  translate: -9px -3.5px;
-}
-.own-cursor[data-shape='split'] .own-cursor-bar {
-  opacity: 1;
-  width: 2px;
-  height: 7px;
-  border-radius: 0;
-  background: var(--own-face);
-  translate: -1px -3.5px;
-}
-
-/*
- * Move: the resize capsule and its twin crossed – a fat round plus in your colour, no arrow heads
- * (a ring with four chevrons read as too detailed).
- */
-.own-cursor[data-shape='move'] .own-cursor-body {
-  width: 18px;
-  height: 7px;
-  border-width: 0;
-  border-radius: 3.5px;
-  background-color: var(--own-color);
-  translate: -9px -3.5px;
-}
-.own-cursor[data-shape='move'] .own-cursor-hub {
-  opacity: 0;
-  scale: 0;
-  translate: -2.5px -2.5px;
-}
-.own-cursor[data-shape='move'] .own-cursor-bar {
-  opacity: 1;
-  width: 7px;
-  height: 18px;
-  border-radius: 3.5px;
-  translate: -3.5px -9px;
-}
-
-/* Grab: a ring round the hub; grabbing tightens it. */
-.own-cursor[data-shape='grab'] .own-cursor-body {
-  width: 16px;
-  height: 16px;
-  border-radius: 8px;
-  translate: -8px -8px;
-}
-.own-cursor[data-shape='grab'] .own-cursor-hub {
-  width: 4px;
-  height: 4px;
-  translate: -2px -2px;
-}
-.own-cursor[data-shape='grabbing'] .own-cursor-body {
-  width: 11px;
-  height: 11px;
-  border-width: 2px;
-  border-radius: 5.5px;
-  translate: -5.5px -5.5px;
-}
-.own-cursor[data-shape='grabbing'] .own-cursor-hub {
-  width: 5px;
-  height: 5px;
-  translate: -2.5px -2.5px;
-}
-
-/* Crosshair: a ring with four ticks on it and a small hub, turning in. */
-.own-cursor[data-shape='crosshair'] .own-cursor-body {
-  width: 12px;
-  height: 12px;
-  border-radius: 6px;
-  translate: -6px -6px;
-}
-.own-cursor[data-shape='crosshair'] .own-cursor-hub {
-  width: 3px;
-  height: 3px;
-  translate: -1.5px -1.5px;
-}
-.own-cursor[data-shape='crosshair'] .own-cursor-tip {
-  opacity: 1;
-  scale: 1;
-  width: 4px;
-  height: 0;
-  border-right-width: 0;
-}
-.own-cursor[data-shape='crosshair'] .own-cursor-tip[data-tip='1'] {
-  translate: 5.5px -1px;
-  rotate: 0deg;
-}
-.own-cursor[data-shape='crosshair'] .own-cursor-tip[data-tip='2'] {
-  translate: -9.5px -1px;
-  rotate: 180deg;
-}
-.own-cursor[data-shape='crosshair'] .own-cursor-tip[data-tip='3'] {
-  translate: -2px 6.75px;
-  rotate: 90deg;
-}
-.own-cursor[data-shape='crosshair'] .own-cursor-tip[data-tip='4'] {
-  translate: -2px -8.25px;
-  rotate: -90deg;
-}
-
-/* Not allowed: a ring with a slash. */
-.own-cursor[data-shape='blocked'] .own-cursor-body {
-  width: 16px;
-  height: 16px;
-  border-radius: 8px;
-  translate: -8px -8px;
-}
-.own-cursor[data-shape='blocked'] .own-cursor-bar {
-  opacity: 1;
-  width: 2px;
-  height: 13px;
-  translate: -1px -6.5px;
-  rotate: 45deg;
-}
-
-/* Working: three white dots in the bubble, pulsing in turn. */
-.own-cursor[data-shape='wait'] .own-cursor-dots {
-  opacity: 1;
-}
-.own-cursor[data-shape='wait'] .own-cursor-dots > i {
-  animation: own-dot 1.2s ease-in-out infinite;
-}
-.own-cursor[data-shape='wait'] .own-cursor-dots > i:nth-child(2) {
-  animation-delay: 0.2s;
-}
-.own-cursor[data-shape='wait'] .own-cursor-dots > i:nth-child(3) {
-  animation-delay: 0.4s;
-}
-
-/* Copy: the bubble with a small plus badge. */
-.own-cursor[data-shape='copy'] .own-cursor-bar {
-  opacity: 1;
-  width: 9px;
-  height: 9px;
-  border-radius: 4.5px;
-  background:
-    linear-gradient(var(--own-face), var(--own-face)) center / 5px 2px no-repeat,
-    linear-gradient(var(--own-face), var(--own-face)) center / 2px 5px no-repeat,
-    var(--own-color);
-  translate: 10px 10px;
-}
-
-@keyframes own-dot {
-  0%,
-  70%,
-  100% {
-    opacity: 0.3;
-  }
-  35% {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .own-cursor * {
-    animation: none !important;
-  }
-}
-
-/* A box on the slide dragged (`useRectEdit`): its cursor everywhere, nothing else hovers. */
-[data-frame-drag],
-[data-frame-drag] * {
-  cursor: var(--frame-drag-cursor) !important;
-}
-[data-frame-drag] body *:not([data-frame-grabbed]) {
-  pointer-events: none !important;
-}
-
-/* The hand (`useHandPan`): Space held over the timeline – whatever its parts' own pointers. */
-[data-hand-pan],
-[data-hand-pan] * {
-  cursor: grab !important;
-}
-[data-hand-panning],
-[data-hand-panning] * {
-  cursor: grabbing !important;
-}
-
-/*
- * Light theme: the same tokens, the white ladders turned into black ones. Unlayered, so it wins
- * over `@theme` and the utilities' own colours. Scrims stay dark – they lie over slides.
- */
-:root[data-theme='light'] {
-  color-scheme: light;
-
-  --color-canvas: #f4f4f5;
-  --color-glass: rgb(255 255 255 / 0.6);
-  --color-glass-hover: rgb(255 255 255 / 0.8);
-  --color-glass-solid: #ffffff;
-  --color-placeholder: #e9e9eb;
-  --color-surface-raised: #e2e2e5;
-  --color-glass-panel: rgb(250 250 250 / 0.62);
-  --color-glass-control: rgb(255 255 255 / 0.55);
-  --color-glass-elevated: rgb(255 255 255 / 0.66);
-
-  --color-surface-1: rgb(0 0 0 / 0.04);
-  --color-surface-2: rgb(0 0 0 / 0.06);
-  --color-hover: rgb(0 0 0 / 0.07);
-  --color-surface-3: rgb(0 0 0 / 0.09);
-  --color-selected: rgb(0 0 0 / 0.1);
-  --color-surface-4: rgb(0 0 0 / 0.15);
-  --color-handle: rgb(0 0 0 / 0.2);
-  --color-border-focus: rgb(0 0 0 / 0.3);
-  --color-focus: rgb(0 0 0 / 0.6);
-
-  --color-hairline: rgb(0 0 0 / 0.08);
-  --color-hairline-strong: rgb(0 0 0 / 0.14);
-  --color-dot: rgb(0 0 0 / 0.12);
-  --color-well-dark: rgb(0 0 0 / 0.06);
-
-  --color-fg: rgb(0 0 0 / 0.88);
-  --color-fg-muted: rgb(0 0 0 / 0.62);
-  --color-fg-subtle: rgb(0 0 0 / 0.46);
-  --color-fg-faint: rgb(0 0 0 / 0.28);
-  --color-on-primary: #ffffff;
-  --color-primary: rgb(0 0 0 / 0.88);
-  --color-primary-hover: #000000;
-
-  /* Status colours a step darker, readable as text on light grounds. */
-  --color-success: #1e9e55;
-  --color-warning: #c97a00;
-  --color-info: #000000;
-  --color-mention: #000000;
-  --color-danger: #e0281e;
-
-  --shadow-float: 0 8px 32px rgb(0 0 0 / 0.14);
-  --shadow-mark: 0 2px 8px rgb(0 0 0 / 0.25);
-  --shadow-soft: 0 4px 16px rgb(0 0 0 / 0.09);
-
-  .skeleton {
-    background-image: linear-gradient(90deg, #e9e9eb 0%, #f4f4f5 50%, #e9e9eb 100%);
-  }
-}
-
-/* What stays put over a scrolling page (the slides' row above the comments, a composer at the
-   foot): the canvas. */
-@utility ground-cover {
-  background-color: var(--color-canvas);
-}
-
-/* The picture of an empty list (`EmptyScene`): each its plain symbol, still (the user,
-   2026-12-16: Cloud and Sender without motion). */
-.empty-scene * {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.empty-scene-rise,
-.empty-scene-drop {
-  opacity: 0;
-}
-.empty-scene-tick {
-  stroke-dasharray: 1;
-}
-
-/* More pictures of empty lists (`EmptyScene`): the link snaps shut, the bin's lid peeks, the
-   pencil writes, a letter slips into the envelope, someone turns up in the shared folder, the
-   share reaches out, the areas hop. Still, each is its plain symbol. */
-.empty-scene-post,
-.empty-scene-written {
-  opacity: 0;
-}
-.empty-scene-written,
-.empty-scene-reach {
-  stroke-dasharray: 1;
-}
-/* Still, the pencil stands in the middle of its way. */
-.empty-scene-write {
-  transform: translateX(5px);
-}
-
-/* A panel of Cloud's beside the page (`data-cloud-panel`, 400 + 12 from the edge – `lib/panel.ts`):
-   the page's column gives way, eased as the panel slides (`page-gives-way`: its head and toolbar
-   move with it). What lies on the page (`page-keeps-width`: `CloudPage`'s lists and tiles) takes
-   its new width at once and keeps it while the column moves – a grid of tiles reflows once, not
-   every frame, never 4, 3, 2 columns on the way (the user, 2026-12-16). Each eases its own
-   `--page-give`, not inherited: a frame restyles the two, not all under them. */
-@property --page-give {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-.page-gives-way,
-.page-keeps-width {
-  --page-give: var(--page-room, 0px);
-  transition: --page-give var(--duration-fast) var(--ease-emphasized);
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-}
-/* The side bar folding to its icons or opening (`sideBarNav`, 228 ⇄ 36 px): the page's column
-   takes its new width at once and slides along with the bar's edge – the page moves, nothing on it
-   grows or shrinks on the way (the user, 2026-12-16). `--bar-to` is what the bar's width will
-   differ from its open one, `--bar-at` eases there as the bar does; their gap is how far the
-   column still reaches past the screen (folding) or short of it (opening). */
-@property --bar-at {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-.page-gives-way {
-  --bar-at: var(--bar-to, 0px);
-  transition-property: --page-give, --bar-at;
-  margin-right: calc(var(--page-give) + var(--bar-to, 0px) - var(--bar-at));
-  /* „Bewegung reduzieren“: the column is where it goes at once. */
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-}
-@variant bar {
-  body:has(.side-bar-folded) .page-gives-way {
-    --bar-to: -196px;
-  }
-}
-.page-keeps-width {
-  margin-right: calc(var(--page-room, 0px) - var(--page-give));
-}
-@media (min-width: 768px) {
-  body:has([data-cloud-panel]):not(:has([data-page-aside])) .page-gives-way {
-    --page-room: 412px;
-  }
-}
-/* What morphs in such a column – a toolbar's labels folding, its search narrowing (`ListToolbar`,
-   `SegmentedControl`, `ViewSearch`, `useWidthMorph`) – runs as long as the column moves while a
-   panel comes or goes (`data-panel-moves`, `lib/page-give.ts`): started in the same frame
-   (`onSidePanelMoved`), each part's width goes as the column's, the row fits all the way. Any
-   other time it changes at once – nothing else moves (the user, 2026-12-16). */
-.page-gives-way {
-  --morph-duration: 0s;
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-panel-moves] .page-gives-way {
-    --morph-duration: var(--duration-fast);
-  }
-}
-/* The side bar moving (`useSideBarMoves`): the column is at its new width already – what morphs
-   on it goes there at once, the page slides as it will stand. */
-:root[data-bar-moves] .page-gives-way {
-  --morph-duration: 0s;
-}
-
-/* ── Motion catalog ─────────────────────────────────────────────────────────────────────────────
-   Cloud and Sender move in these named ways and no others (the user, 2026-12-16: a catalog, so
-   one knows what goes on): design-system.md §7, the Office page „Animationen und Hover“, guarded
-   by `motion-catalog.test.ts`. Each is still for „Bewegung reduzieren“. The page's column itself
-   is `page-gives-way` above. */
-
-/* „Panel kommt“: a side panel slides in and out (`SidePanel`). */
-@utility motion-panel {
-  transition-property: translate, right;
-  transition-duration: var(--duration-fast);
-  transition-timing-function: var(--ease-emphasized);
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 0s;
-  }
-}
-
-/* „Seite weicht“: what stands on the page steps aside for a panel – eased only while one is there
-   (it comes: the same frame sees it and this) or goes (`data-panel-moves`, `lib/page-give.ts`).
-   Any other change of its margin (a picture's credit that comes in late) is there at once: no
-   jolt as a page loads. */
-@utility motion-give {
-  transition-property: margin, padding, right;
-  transition-duration: 0s;
-  transition-timing-function: var(--ease-emphasized);
-  @media (prefers-reduced-motion: no-preference) {
-    :root[data-panel-moves] &,
-    body:has([data-cloud-panel]) & {
-      transition-duration: var(--duration-fast);
-    }
-  }
-}
-
-/* Part of „Seite weicht“: a toolbar's parts (segments, the search) narrowing with the column as
-   long as it moves (`--morph-duration`, set above). */
-@utility motion-morph {
-  transition-property: width, grid-template-columns, margin, padding;
-  transition-duration: var(--morph-duration, 0s);
-  transition-timing-function: var(--ease-emphasized);
-}
-
-/* „Seitenleiste falten“: the side bar folds to its icons and opens. */
-@utility motion-fold {
-  transition-property: width;
-  transition-duration: var(--duration-fast);
-  transition-timing-function: var(--ease-emphasized);
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 0s;
   }
 }

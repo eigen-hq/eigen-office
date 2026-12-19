@@ -122,7 +122,7 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
         ) : (
           <>
             <div className="flex flex-col gap-2">
-              <h3 className="text-xs text-fg-subtle">Adresse für KI-Apps</h3>
+              <h3 className="text-xs text-muted-foreground">Adresse für KI-Apps</h3>
               <CopyField label="MCP-Adresse" icon="link" value={data!.mcpUrl} />
               <McpSteps mcpUrl={data!.mcpUrl} oauth={data!.oauth} />
             </div>
@@ -136,7 +136,7 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
             )}
 
             <div className="flex flex-col gap-2">
-              <h3 className="text-xs text-fg-subtle">Verbunden</h3>
+              <h3 className="text-xs text-muted-foreground">Verbunden</h3>
               {data!.connections.length === 0 ? (
                 <Alert>
                   <AlertDescription>Noch keine KI-App verbunden.</AlertDescription>
@@ -186,16 +186,16 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
  */
 function McpSteps({ mcpUrl, oauth }: { mcpUrl: string; oauth: boolean }) {
   return (
-    <ul className="flex list-disc flex-col gap-1 pl-5 text-xs text-fg-muted">
+    <ul className="flex list-disc flex-col gap-1 pl-5 text-xs text-muted-foreground">
       {oauth ? (
         <>
           <li>
-            <strong className="font-medium text-fg">Claude und ChatGPT:</strong> in den
+            <strong className="font-medium text-foreground">Claude und ChatGPT:</strong> in den
             Einstellungen unter „Konnektoren“ einen eigenen Konnektor mit dieser Adresse hinzufügen.
             {PRODUCT_NAME} fragt dann, ob die App darf.
           </li>
           <li>
-            <strong className="font-medium text-fg">Claude Code:</strong>{' '}
+            <strong className="font-medium text-foreground">Claude Code:</strong>{' '}
             <code className="font-mono">claude mcp add --transport http office {mcpUrl}</code>, dann{' '}
             <code className="font-mono">/mcp</code> zum Anmelden.
           </li>
@@ -277,7 +277,7 @@ function CreatedToken({
       <Icon name="checkCircle" />
       <AlertDescription>
         Token „{created.connection.name}“ erstellt.{' '}
-        <span className="text-fg-muted">
+        <span className="text-muted-foreground">
           Es wird nur jetzt angezeigt – wer es hat, handelt in deinem Namen.
         </span>
       </AlertDescription>

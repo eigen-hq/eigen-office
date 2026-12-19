@@ -7,7 +7,7 @@ import { Spinner } from '@/components/ui/spinner';
 
 /** shadcn's `sonner.tsx`: our theme choice instead of next-themes, our icons instead of lucide. */
 const SonnerToaster = ({ ...props }: ToasterProps) => {
-  // „System“ is resolved by sonner itself, as `lib/theme.ts` does for `<html data-theme>`.
+  // „System“ is resolved by sonner itself, as `lib/theme.ts` does for shadcn's `.dark`.
   const [theme] = useThemePreference();
 
   return (

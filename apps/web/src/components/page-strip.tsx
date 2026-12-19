@@ -104,7 +104,7 @@ export function PageStrip({
         )}
       </Carousel>
       {count > 1 && (
-        <p className="text-center text-xs text-fg-subtle tabular-nums">
+        <p className="text-center text-xs text-muted-foreground tabular-nums">
           Seite {current + 1} von {count}
         </p>
       )}

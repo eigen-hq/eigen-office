@@ -21,7 +21,7 @@ export function CallOrders({
   if (orders.length === 0) return null;
   return (
     <section aria-label="Aufträge aus dem Anruf" className="flex flex-col gap-0.5">
-      <p className="px-1.5 pt-0.5 text-caption text-fg-subtle">Aufträge</p>
+      <p className="px-1.5 pt-0.5 text-xs text-muted-foreground">Aufträge</p>
       <ul className="flex max-h-44 flex-col overflow-y-auto">
         {orders.map((order) => (
           <li key={order.id} className="flex items-center gap-2 px-1.5 py-1">
@@ -36,12 +36,12 @@ export function CallOrders({
                   {order.title}
                 </InlineButton>
               ) : (
-                <p className="truncate text-body font-medium text-fg">{order.title}</p>
+                <p className="truncate text-sm font-medium text-foreground">{order.title}</p>
               )}
               <p
                 className={cn(
-                  'truncate text-caption',
-                  order.state === 'failed' ? 'text-danger' : 'text-fg-muted',
+                  'truncate text-xs',
+                  order.state === 'failed' ? 'text-destructive' : 'text-muted-foreground',
                 )}
               >
                 {order.state === 'proposed'
@@ -88,7 +88,7 @@ function Mark({ state }: { state: CallOrder['state'] }) {
   if (state === 'running')
     return (
       <span className="flex size-4 shrink-0 items-center justify-center" aria-label="Läuft">
-        <span className="size-2 rounded-full bg-info" />
+        <span className="size-2 rounded-full bg-foreground" />
       </span>
     );
   return (
@@ -98,9 +98,9 @@ function Mark({ state }: { state: CallOrder['state'] }) {
       label={state === 'proposed' ? 'Vorgemerkt' : state === 'done' ? 'Fertig' : 'Fehlgeschlagen'}
       className={cn(
         'shrink-0',
-        state === 'proposed' && 'text-fg-muted',
-        state === 'done' && 'text-success',
-        state === 'failed' && 'text-danger',
+        state === 'proposed' && 'text-muted-foreground',
+        state === 'done' && 'text-green-600',
+        state === 'failed' && 'text-destructive',
       )}
     />
   );

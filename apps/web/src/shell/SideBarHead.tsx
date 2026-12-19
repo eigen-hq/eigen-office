@@ -34,11 +34,10 @@ const FOOT_ICON = {
 } as const;
 
 /**
- * Where the side bar is a panel over the page and the header stays (`CloudLayout`): a phone or a
- * tablet below lg – never a computer, however narrow its window. As `no-bar:` (index.css).
+ * Where the side bar is a panel over the page and the header stays (`CloudLayout`): below md, as
+ * shadcn's sidebar (`useIsMobile`, 768px) – the classes' `max-md:`.
  */
-export const NARROW_QUERY =
-  '(max-width: 63.98rem) and (not (hover: hover)), (max-width: 63.98rem) and (not (pointer: fine))';
+export const NARROW_QUERY = '(max-width: 767px)';
 
 /** Whether the header's things stand in the side bar: Cloud or Sender, wide. */
 export function useHeadInBar() {
@@ -59,7 +58,7 @@ export function useHeadInBar() {
 export function SideBarHead() {
   const folded = useSideBarFolded();
   return (
-    <div className={cn('flex h-8 shrink-0 items-center', folded && 'bar:w-8')}>
+    <div className={cn('flex h-8 shrink-0 items-center', folded && 'md:w-8')}>
       <AppLogo folded={folded} row />
     </div>
   );
@@ -146,7 +145,7 @@ export function SideBarFoot({
               <div
                 id={panelId}
                 ref={panelRef as Ref<HTMLDivElement>}
-                className="absolute bottom-full left-0 z-(--z-popover) mb-1 flex w-8 origin-bottom flex-col items-center gap-1 rounded-lg backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+                className="absolute bottom-full left-0 z-50 mb-1 flex w-8 origin-bottom flex-col items-center gap-1 rounded-lg backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
               >
                 <TooltipTrigger>
                   <Button
@@ -185,7 +184,7 @@ export function SideBarFoot({
               <div
                 id={panelId}
                 ref={panelRef as Ref<HTMLDivElement>}
-                className="absolute right-0 bottom-full left-0 z-(--z-popover) mb-1 flex origin-bottom flex-col gap-1 rounded-lg backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+                className="absolute right-0 bottom-full left-0 z-50 mb-1 flex origin-bottom flex-col gap-1 rounded-lg backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
               >
                 <div className="flex h-8 items-center justify-end gap-1 empty:hidden">
                   <OnlineMembers />

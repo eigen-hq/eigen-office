@@ -240,7 +240,7 @@ export function CallDock({ call }: { call: CallState }) {
           media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
         )}
         <header className="flex items-center gap-2 px-1">
-          <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
+          <span className="size-2 shrink-0 rounded-full bg-green-600" aria-hidden />
           <InlineButton
             onPress={() => open(call)}
             size="body"
@@ -250,7 +250,7 @@ export function CallDock({ call }: { call: CallState }) {
             {title}
           </InlineButton>
           <NotesBadge call={call} />
-          <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
             {duration(now - since)}
           </span>
           <Button
@@ -273,7 +273,7 @@ export function CallDock({ call }: { call: CallState }) {
           >
             <div
               className={cn(
-                'relative overflow-hidden rounded-control bg-canvas ring-hairline',
+                'relative overflow-hidden rounded-lg bg-background ring-1 ring-border',
                 expanded ? 'min-h-0 flex-1' : 'aspect-video',
               )}
             >
@@ -295,13 +295,13 @@ export function CallDock({ call }: { call: CallState }) {
             </div>
           </div>
         ) : rung.length > 0 ? (
-          <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-control bg-surface-1 ring-hairline">
+          <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-lg bg-muted ring-1 ring-border">
             <div className="flex -space-x-2">
               {rung.map((person) => (
                 <UserAvatar key={person.id} author={person} size={expanded ? 64 : 32} />
               ))}
             </div>
-            <p className="text-xs text-fg-muted">Klingelt …</p>
+            <p className="text-xs text-muted-foreground">Klingelt …</p>
           </div>
         ) : many ? (
           <div className="relative">
@@ -332,7 +332,7 @@ export function CallDock({ call }: { call: CallState }) {
             >
               <Icon name="chevronLeft" />
             </Button>
-            <span role="status" className="px-1 text-xs text-fg-subtle tabular-nums">
+            <span role="status" className="px-1 text-xs text-muted-foreground tabular-nums">
               {at + 1} / {pages.length}
             </span>
             <Button
@@ -430,7 +430,7 @@ function AddToCall({ call, me }: { call: CallState; me: string | null }) {
               <img
                 src={avatarOf(agent.id)}
                 alt=""
-                className="size-5 rounded-control object-cover"
+                className="size-5 rounded-lg object-cover"
               />
             ),
             onSelect: () => bring(agent.id),

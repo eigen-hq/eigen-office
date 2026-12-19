@@ -93,16 +93,16 @@ export function CalendarAside({
             {ready && ready.bullets.length > 0 ? (
               <AsideBullets label="Die nächsten sieben Tage" items={ready.bullets} />
             ) : ready ? (
-              <p className="text-caption text-fg-muted">Die nächsten sieben Tage sind frei.</p>
+              <p className="text-xs text-muted-foreground">Die nächsten sieben Tage sind frei.</p>
             ) : overview.isError ? (
-              <p className="flex items-center gap-2 text-caption text-fg-muted">
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="min-w-0 flex-1">{overview.error.message}</span>
                 <Button variant="ghost" size="xs" onPress={() => void overview.refetch()}>
                   Erneut versuchen
                 </Button>
               </p>
             ) : (
-              <p className="text-caption text-fg-muted">Die KI schaut auf die nächsten Tage …</p>
+              <p className="text-xs text-muted-foreground">Die KI schaut auf die nächsten Tage …</p>
             )}
           </AsidePart>
         )}
@@ -115,9 +115,9 @@ export function CalendarAside({
                     isDisabled={order.isPending}
                     title="Einem Agenten auftragen"
                     onPress={() => propose(text)}
-                    className="flex w-full items-start gap-2 text-left text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-50"
+                    className="flex w-full items-start gap-2 text-left text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
                   >
-                    <Icon name="send" size={16} className="shrink-0 text-fg-muted" />
+                    <Icon name="send" size={16} className="shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">{text}</span>
                   </InlineButton>
                 </li>

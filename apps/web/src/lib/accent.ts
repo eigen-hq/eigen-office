@@ -67,6 +67,6 @@ export const selectionStyle = (color: AuthorColor) =>
   ({
     '--selection': accentColor(color),
     '--on-selection': isLightAccent(color)
-      ? 'var(--color-on-primary)'
-      : 'var(--color-primary-hover)',
+      ? 'var(--primary-foreground)'
+      : 'var(--primary)',
   }) as CSSProperties;

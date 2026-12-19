@@ -42,10 +42,10 @@ export function AsidePart({
   const heading = (
     <h3
       className={cn(
-        'flex min-w-0 items-center gap-2 text-caption font-semibold tracking-wider uppercase',
+        'flex min-w-0 items-center gap-2 text-xs font-semibold tracking-wider uppercase',
         // Fills the row beside its buttons – not the column (the last part grows: it stood mid-way).
         actions && 'flex-1',
-        danger ? 'text-danger' : 'text-fg-subtle',
+        danger ? 'text-destructive' : 'text-muted-foreground',
       )}
     >
       <Icon name={icon} size={16} className="shrink-0" />
@@ -55,7 +55,7 @@ export function AsidePart({
           name="autoAwesome"
           size={14}
           aria-label="Die KI arbeitet"
-          className="shrink-0 text-sage"
+          className="shrink-0 text-accent-green"
         />
       )}
     </h3>
@@ -84,8 +84,8 @@ export function AsideBullets({ label, items }: { label: string; items: string[] 
     <ul aria-label={label} className="flex flex-col gap-1">
       {/* Two equal bullets may stand: keyed by place (the list is drawn anew as a whole). */}
       {items.map((item, index) => (
-        <li key={index} className="flex items-start gap-2 text-body text-fg">
-          <span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-fg-subtle" />
+        <li key={index} className="flex items-start gap-2 text-sm text-foreground">
+          <span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />
           <span>{item}</span>
         </li>
       ))}
@@ -161,7 +161,7 @@ export function AsideAgent(props: AsideAgentProps) {
   if (props.off) {
     return (
       <AsidePart label="Nachfragen" icon="chatBubble">
-        <p className="text-caption text-fg-muted">{props.off}</p>
+        <p className="text-xs text-muted-foreground">{props.off}</p>
       </AsidePart>
     );
   }
@@ -293,7 +293,7 @@ function AsideAgentThread({
       }
     >
       {found.isPending ? (
-        <div aria-hidden className="skeleton h-24 rounded-panel" />
+        <div aria-hidden className="skeleton h-24 rounded-xl" />
       ) : !agent ? (
         <LoadFailed
           message={found.error?.message ?? 'Diesen Agenten gibt es nicht.'}

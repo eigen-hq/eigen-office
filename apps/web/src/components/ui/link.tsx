@@ -23,17 +23,17 @@ const linkVariants = cva(
     variants: {
       variant: {
         // Back links, breadcrumbs, „Kopieren“.
-        quiet: 'text-fg-subtle',
+        quiet: 'text-muted-foreground',
         // Secondary ways out („Zu den Projekten“).
-        underline: 'text-fg-muted underline underline-offset-4',
+        underline: 'text-muted-foreground underline underline-offset-4',
         // A link inside running text.
-        inline: 'text-fg underline underline-offset-2',
+        inline: 'text-foreground underline underline-offset-2',
       },
       size: {
         inherit: '',
         xs: 'text-xs',
         sm: 'text-sm',
-        body: 'text-body',
+        body: 'text-sm',
       },
     },
     defaultVariants: {

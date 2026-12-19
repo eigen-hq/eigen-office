@@ -39,7 +39,7 @@ export function LinkCard({
       title={url}
       draggable={false}
       className={cn(
-        'group/card flex w-full max-w-md min-w-0 flex-col overflow-hidden rounded-control bg-surface-1 whitespace-normal no-underline ring-hairline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
+        'group/card flex w-full max-w-md min-w-0 flex-col overflow-hidden rounded-lg bg-muted whitespace-normal no-underline ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
         className,
       )}
     >
@@ -51,12 +51,12 @@ export function LinkCard({
           draggable={false}
           onError={() => setPictureFailed(true)}
           // The common shape of a page's picture (1200 × 630): its room held before it loads.
-          className="block aspect-[1.91] w-full bg-surface-2 object-cover"
+          className="block aspect-[1.91] w-full bg-muted object-cover"
         />
       )}
       <span className="flex min-w-0 items-center gap-3 px-3 py-2">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex min-w-0 items-center gap-1.5 text-caption text-fg-subtle">
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             {icon && !iconFailed && (
               <img
                 src={icon}
@@ -68,9 +68,9 @@ export function LinkCard({
             )}
             <span className="truncate">{card.site}</span>
           </span>
-          <span className="line-clamp-2 text-body font-medium text-fg">{card.title}</span>
+          <span className="line-clamp-2 text-sm font-medium text-foreground">{card.title}</span>
           {card.description && (
-            <span className="line-clamp-2 text-xs text-fg-muted">{card.description}</span>
+            <span className="line-clamp-2 text-xs text-muted-foreground">{card.description}</span>
           )}
         </span>
         {picture && small && (
@@ -80,7 +80,7 @@ export function LinkCard({
             loading="lazy"
             draggable={false}
             onError={() => setPictureFailed(true)}
-            className="size-16 shrink-0 rounded-thumb bg-surface-2 object-cover"
+            className="size-16 shrink-0 rounded-sm bg-muted object-cover"
           />
         )}
       </span>

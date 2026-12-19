@@ -361,7 +361,7 @@ function CommandBody({
               group: 'Chats und Personen',
               leading:
                 openDirect.isPending && openDirect.variables === chat.id ? (
-                  <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
+                  <span className="flex size-8 shrink-0 items-center justify-center text-muted-foreground">
                     <Spinner />
                   </span>
                 ) : (
@@ -530,7 +530,7 @@ function CommandBody({
             key: 'ai',
             group: 'KI',
             leading: order.isPending ? (
-              <span className="flex size-8 shrink-0 items-center justify-center text-fg-muted">
+              <span className="flex size-8 shrink-0 items-center justify-center text-muted-foreground">
                 <Spinner />
               </span>
             ) : (
@@ -563,12 +563,12 @@ function CommandBody({
       // a refusal stand there.
       hints={
         mayOrder && order.isPending ? (
-          <span className="flex items-center gap-1.5 text-fg-muted">
+          <span className="flex items-center gap-1.5 text-muted-foreground">
             <Spinner /> Die KI legt los …
           </span>
         ) : refused ? (
           // A chat not begun, an order the agent did not take (`ask`).
-          <span className="min-w-0 leading-snug text-danger">{refused}</span>
+          <span className="min-w-0 leading-snug text-destructive">{refused}</span>
         ) : (
           mayOrder &&
           keyHints && (
@@ -583,7 +583,7 @@ function CommandBody({
       }
     >
       {entries.length === 0 && !searching && (
-        <p className="px-2.5 py-6 text-center text-sm text-fg-subtle">
+        <p className="px-2.5 py-6 text-center text-sm text-muted-foreground">
           Nichts gefunden für „{query.trim()}“.
         </p>
       )}

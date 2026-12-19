@@ -48,7 +48,7 @@ export function Component() {
     <SettingsLayout
       docTitle="Einstellungen | Slider"
       title="Einstellungen"
-      leading={<Icon name="settings" size={32} className="text-fg-muted" />}
+      leading={<Icon name="settings" size={32} className="text-muted-foreground" />}
       back="app"
       nav={NAV}
     >
@@ -89,9 +89,9 @@ export function Component() {
         </CardHeader>
         <CardContent className="flex flex-col gap-(--card-spacing)">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="text-sm text-fg">
+            <p className="text-sm text-foreground">
               {running ? `Version ${running}` : 'Entwicklungsversion'}
-              {newer && <span className="text-fg-muted"> | Version {newer} ist da</span>}
+              {newer && <span className="text-muted-foreground"> | Version {newer} ist da</span>}
             </p>
             {newer && (
               <Button onPress={() => window.location.reload()}>

@@ -105,7 +105,7 @@ export function LinkedAccountsSection() {
               <Item role="listitem" size="sm" className="flex-nowrap">
                 <ItemMedia>
                   <IconTile tone="inherit">
-                    <Icon name="mail" size={20} className="text-fg-muted" />
+                    <Icon name="mail" size={20} className="text-muted-foreground" />
                   </IconTile>
                 </ItemMedia>
                 <ItemContent className="min-w-0">

@@ -32,12 +32,12 @@ function onFill(color: CloudAreaColor): string {
 
 /** React Aria's Radio: a label round its hidden input – the swatch; its ring where the focus is. */
 const SWATCH =
-  'flex size-7 items-center justify-center rounded-full data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-focus';
+  'flex size-7 items-center justify-center rounded-full data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-ring/50';
 const SWATCH_FACE = 'flex size-full items-center justify-center';
 /** The swatches' values besides the colours: none of its own, one's own. */
 const NONE = 'none';
 const OWN = 'own';
-const PICKED = 'ring-2 ring-fg ring-offset-2 ring-offset-glass-solid';
+const PICKED = 'ring-2 ring-foreground ring-offset-2 ring-offset-popover';
 
 /**
  * An area's colour: one of the colours on offer, or – the last swatch – any colour of one's own,
@@ -116,7 +116,7 @@ export function AreaColorPicker({
               aria-label={noneColor ? 'Farbe des Bereichs' : 'Ohne Farbe'}
               className={cn(
                 SWATCH,
-                !noneColor && 'bg-surface-3 text-fg inset-ring inset-ring-border',
+                !noneColor && 'bg-muted text-foreground inset-ring inset-ring-border',
                 value === null && PICKED,
               )}
               style={noneColor ? { backgroundColor: areaColor(noneColor) } : undefined}

@@ -263,7 +263,7 @@ export function Component() {
                 />
               </div>
               <h2
-                className="ml-auto min-w-40 flex-1 truncate text-right text-lg font-semibold text-fg max-sm:min-w-0 max-sm:text-left"
+                className="ml-auto min-w-40 flex-1 truncate text-right text-lg font-semibold text-foreground max-sm:min-w-0 max-sm:text-left"
                 aria-live="polite"
               >
                 {viewTitle(view, anchor)}
@@ -362,7 +362,7 @@ export function Component() {
                 className={
                   wide
                     ? 'flex min-h-0 w-80 shrink-0 flex-col'
-                    : 'absolute inset-0 z-10 flex min-h-0 flex-col bg-canvas'
+                    : 'absolute inset-0 z-10 flex min-h-0 flex-col bg-background'
                 }
               >
                 <CalendarAside

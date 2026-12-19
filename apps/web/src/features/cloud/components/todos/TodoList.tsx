@@ -648,7 +648,7 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
       label={name ? `Meilenstein: ${name}` : 'Nach Meilenstein filtern'}
       align="right"
       triggerSize="default"
-      triggerClassName={cn('max-w-56 min-w-0', name && 'bg-selected text-fg')}
+      triggerClassName={cn('max-w-56 min-w-0', name && 'bg-accent text-foreground')}
       trigger={() => (
         <>
           <Icon name="flag" size={18} className="shrink-0" />
@@ -683,7 +683,7 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
                     icon="flag"
                     trailing={
                       milestone.dueOn && (
-                        <span className="text-xs text-fg-subtle tabular-nums">
+                        <span className="text-xs text-muted-foreground tabular-nums">
                           {dueLabel(milestone.dueOn)}
                         </span>
                       )
@@ -822,7 +822,7 @@ function AppTaskGroups({
   // The cell's gateway itself failed: one line for all of them (nobody signed in in a browser –
   // the desktop app – stays quiet: nothing to do about it there).
   if (reached === 'refused' || reached === 'unreachable')
-    return <p className="px-2.5 text-sm text-fg-muted">{APP_TASKS_SAID[reached]}</p>;
+    return <p className="px-2.5 text-sm text-muted-foreground">{APP_TASKS_SAID[reached]}</p>;
   return sources.map(({ source, found }) => {
     const open = found.filter((task) => isOpenTodo(PROGRESS_TO_TODO[task.progress]));
     const finished = found.filter((task) => !isOpenTodo(PROGRESS_TO_TODO[task.progress]));
@@ -843,12 +843,12 @@ function AppTaskGroups({
     return (
       <Group
         key={source.app}
-        lead={<Icon name="apps" size="sm" className="text-fg-faint" />}
+        lead={<Icon name="apps" size="sm" className="text-muted-foreground" />}
         title={appTitle(source.app)}
         count={open.length}
       >
         {source.error ? (
-          <li className="flex h-8 items-center px-2.5 text-sm text-fg-muted">
+          <li className="flex h-8 items-center px-2.5 text-sm text-muted-foreground">
             {appTaskSaid(source.app, source.error)}
           </li>
         ) : (
@@ -885,7 +885,7 @@ function AppTaskRow({
         <Picker
           label={`Status: ${TODO_STATUS_LABELS[status]}`}
           disabled={!canChange}
-          className="relative z-(--z-raised)"
+          className="relative z-10"
           trigger={<StatusMark status={status} />}
         >
           {(close) => (
@@ -913,7 +913,7 @@ function AppTaskRow({
           rel="noreferrer"
           className={cn(
             'min-w-0 truncate text-sm after:absolute after:inset-0',
-            isOpenTodo(status) ? 'text-fg' : 'text-fg-muted line-through decoration-fg-faint',
+            isOpenTodo(status) ? 'text-foreground' : 'text-muted-foreground line-through decoration-muted-foreground',
           )}
         >
           {task.title}
@@ -921,10 +921,10 @@ function AppTaskRow({
         <Icon
           name="openInNew"
           size="xs"
-          className="shrink-0 text-fg-faint opacity-0 group-hover:opacity-100"
+          className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100"
         />
         {task.list && (
-          <span className="ml-auto hidden max-w-40 shrink-0 truncate text-xs text-fg-muted md:block">
+          <span className="ml-auto hidden max-w-40 shrink-0 truncate text-xs text-muted-foreground md:block">
             {task.list.name}
           </span>
         )}
@@ -933,7 +933,7 @@ function AppTaskRow({
             className={cn(
               'shrink-0 text-xs tabular-nums',
               !task.list && 'ml-auto',
-              overdue ? 'text-danger' : 'text-fg-muted',
+              overdue ? 'text-destructive' : 'text-muted-foreground',
             )}
           >
             {dueLabel(dueOn)}
@@ -989,11 +989,11 @@ function Group({
     >
       <div className="relative flex items-center gap-1">
         {/* The arrow in the middle of the whole line, its „+“ counted – a click anywhere folds it. */}
-        <span className="pointer-events-none absolute left-1/2 z-(--z-raised) flex -translate-x-1/2">
+        <span className="pointer-events-none absolute left-1/2 z-10 flex -translate-x-1/2">
           <Icon
             name="chevronRight"
             size="xs"
-            className={cn('text-fg-faint', !shut && 'rotate-90')}
+            className={cn('text-muted-foreground', !shut && 'rotate-90')}
           />
         </span>
         <InlineButton
@@ -1003,13 +1003,13 @@ function Group({
             pageRowClass,
             PLAIN_ROW_INSET,
             'flex min-w-0 flex-1 gap-2 text-left text-sm',
-            nested ? 'text-fg-muted' : 'font-medium text-fg',
+            nested ? 'text-muted-foreground' : 'font-medium text-foreground',
           )}
         >
           {/* Its mark 10px in from the page's edge, level with its rows' first sign (`pageRowClass`). */}
           {lead && <span className="flex shrink-0">{lead}</span>}
           <span className="truncate">{title}</span>
-          <span className="text-fg-faint tabular-nums">{count}</span>
+          <span className="text-muted-foreground tabular-nums">{count}</span>
         </InlineButton>
         {add && (
           <Button
@@ -1135,8 +1135,8 @@ function QuickAdd({
             trigger={
               <>
                 <StatusMark status={status} />
-                <span className="text-fg-muted">{TODO_STATUS_LABELS[status]}</span>
-                <Icon name="expandMore" size={16} className="text-fg-subtle" />
+                <span className="text-muted-foreground">{TODO_STATUS_LABELS[status]}</span>
+                <Icon name="expandMore" size={16} className="text-muted-foreground" />
               </>
             }
             className="px-1.5"
@@ -1163,7 +1163,7 @@ function QuickAdd({
         }
       />
       {writing > 0 && (
-        <p role="status" className="flex items-center gap-2 px-2.5 text-caption text-fg-subtle">
+        <p role="status" className="flex items-center gap-2 px-2.5 text-xs text-muted-foreground">
           <Spinner />
           Die KI schreibt die Aufgabe …
         </p>
@@ -1274,14 +1274,14 @@ function TodoRow({
         // Led by its number, not a mark: 10px in as the head's words (`PLAIN_ROW_INSET`).
         PLAIN_ROW_INSET,
         'flex gap-2',
-        open && 'bg-selected',
+        open && 'bg-accent',
         selected && (alone ? highlightedRowClass : selectedRowClass),
       )}
     >
       <TodoActions todo={todo} {...contextMenu} />
       <div className="flex min-w-0 flex-1">
         <span className="flex max-w-full min-w-0 items-center gap-2">
-          <span className="w-9 shrink-0 text-xs text-fg-faint tabular-nums">#{todo.number}</span>
+          <span className="w-9 shrink-0 text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
           <span {...itemControlProps} className="flex">
             <StatusPicker todo={todo} onChange={change} />
           </span>
@@ -1289,8 +1289,8 @@ function TodoRow({
             className={cn(
               'min-w-0 truncate text-left text-sm',
               isOpenTodo(todo.status)
-                ? 'text-fg'
-                : 'text-fg-muted line-through decoration-fg-faint',
+                ? 'text-foreground'
+                : 'text-muted-foreground line-through decoration-muted-foreground',
             )}
           >
             {todo.title}
@@ -1298,7 +1298,7 @@ function TodoRow({
         </span>
       </div>
       {area && (
-        <span className="flex max-w-40 shrink-0 items-center gap-1.5 text-xs text-fg-muted">
+        <span className="flex max-w-40 shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
           <AreaDot color={area.color} />
           <span className="truncate">
             {todo.project ? `${area.name} | ${todo.project.name}` : area.name}
@@ -1308,26 +1308,26 @@ function TodoRow({
       {/* What it carries beyond its title, named on hover. */}
       {todo.description && (
         <span title="Hat eine Beschreibung" className="flex">
-          <Icon name="notes" size="sm" className="text-fg-faint" />
+          <Icon name="notes" size="sm" className="text-muted-foreground" />
         </span>
       )}
       {todo.source && (
         <span title="Aus einer Mail" className="flex">
-          <Icon name="mail" size="sm" className="text-fg-faint" />
+          <Icon name="mail" size="sm" className="text-muted-foreground" />
         </span>
       )}
       {todo.milestone && (
         <span
           title={`Meilenstein: ${todo.milestone.name}`}
-          className="hidden max-w-36 shrink-0 items-center gap-1 text-xs text-fg-muted md:flex"
+          className="hidden max-w-36 shrink-0 items-center gap-1 text-xs text-muted-foreground md:flex"
         >
-          <Icon name="flag" size="xs" className="shrink-0 text-fg-faint" />
+          <Icon name="flag" size="xs" className="shrink-0 text-muted-foreground" />
           <span className="truncate">{todo.milestone.name}</span>
         </span>
       )}
       {todo.dueOn && (
         <span
-          className={cn('shrink-0 text-xs tabular-nums', overdue ? 'text-danger' : 'text-fg-muted')}
+          className={cn('shrink-0 text-xs tabular-nums', overdue ? 'text-destructive' : 'text-muted-foreground')}
         >
           {dueLabel(todo.dueOn)}
         </span>
@@ -1388,25 +1388,25 @@ function TodoCard({
         'group glass relative flex flex-col gap-2 rounded-xl p-4',
         TILE_CARD_HEIGHT,
         // A picker open on it stands over the tiles after it.
-        'has-[[aria-expanded=true]]:z-(--z-raised)',
-        open && 'bg-selected',
+        'has-[[aria-expanded=true]]:z-10',
+        open && 'bg-accent',
         // Picked: as an agent's card – one alone lit, several marked.
         selected && (alone ? highlightedCardClass : 'scale-[0.97] ring-2 ring-(--selection)!'),
       )}
     >
       {selected && !alone && <SelectedMark />}
-      <div className="relative z-(--z-raised) flex items-center gap-1">
+      <div className="relative z-10 flex items-center gap-1">
         <span {...itemControlProps} className="flex">
           <StatusPicker todo={todo} onChange={change} />
         </span>
-        <span className="text-xs text-fg-faint tabular-nums">#{todo.number}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
         <span className="flex-1" />
-        {todo.source && <Icon name="mail" size="sm" className="text-fg-faint" />}
+        {todo.source && <Icon name="mail" size="sm" className="text-muted-foreground" />}
         {todo.dueOn && (
           <span
             className={cn(
               'shrink-0 px-1 text-xs tabular-nums',
-              overdue ? 'text-danger' : 'text-fg-muted',
+              overdue ? 'text-destructive' : 'text-muted-foreground',
             )}
           >
             {dueLabel(todo.dueOn)}
@@ -1421,14 +1421,14 @@ function TodoCard({
       </div>
       <span
         className={cn(
-          'line-clamp-2 text-left text-body font-medium',
-          isOpenTodo(todo.status) ? 'text-fg' : 'text-fg-muted line-through decoration-fg-faint',
+          'line-clamp-2 text-left text-sm font-medium',
+          isOpenTodo(todo.status) ? 'text-foreground' : 'text-muted-foreground line-through decoration-muted-foreground',
         )}
       >
         {todo.title}
       </span>
       {todo.description && (
-        <p className="line-clamp-2 text-xs text-fg-muted">
+        <p className="line-clamp-2 text-xs text-muted-foreground">
           {richPlainText(markdownToRich(todo.description))}
         </p>
       )}
@@ -1596,7 +1596,7 @@ export function PickList({
         if (id !== undefined) onPick(id, added === undefined);
       }}
       renderEmptyState={
-        empty ? () => <p className="px-2 py-1.5 text-sm text-fg-muted">{empty}</p> : undefined
+        empty ? () => <p className="px-2 py-1.5 text-sm text-muted-foreground">{empty}</p> : undefined
       }
       className={cn('max-h-80', className)}
     >
@@ -1891,7 +1891,7 @@ function WhoPicker({
       fluid={named}
       label={`${part === 'agent' ? 'Agent' : 'Zuständig'}: ${label || (part === 'agent' ? 'kein Agent' : 'niemand')}`}
       disabled={!todo.canEdit}
-      className={!label && !card ? 'text-fg-muted' : undefined}
+      className={!label && !card ? 'text-muted-foreground' : undefined}
       trigger={
         card ? (
           <>
@@ -1900,11 +1900,11 @@ function WhoPicker({
                 <span className="relative flex">
                   <AgentAvatar id={todo.assigneeAgent.id} size={32} />
                   {working && (
-                    <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-canvas" />
+                    <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-green-600 ring-2 ring-background" />
                   )}
                 </span>
               ) : (
-                <span className="flex size-8 items-center justify-center rounded-full border border-dashed border-fg-faint text-fg-faint">
+                <span className="flex size-8 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
                   <Icon name="autoAwesome" size="md" />
                 </span>
               )}
@@ -1913,7 +1913,7 @@ function WhoPicker({
               <ItemTitle className={cn(!todo.assigneeAgent && 'text-muted-foreground')}>
                 {todo.assigneeAgent?.title ?? nobody}
               </ItemTitle>
-              <ItemDescription className={cn(working && 'text-success')}>{state}</ItemDescription>
+              <ItemDescription className={cn(working && 'text-green-600')}>{state}</ItemDescription>
             </ItemContent>
             {todo.canEdit && (
               <ItemActions>
@@ -1928,7 +1928,7 @@ function WhoPicker({
                 <span className="relative flex">
                   <AgentAvatar id={todo.assigneeAgent.id} size={20} />
                   {working && (
-                    <span className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-canvas" />
+                    <span className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-green-600 ring-2 ring-background" />
                   )}
                 </span>
               )}
@@ -1936,7 +1936,7 @@ function WhoPicker({
                 <UserAvatar author={todo.assignee} size={20} nativeTitle={false} />
               )}
               {!label && (
-                <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-fg-faint text-fg-faint">
+                <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
                   <Icon name={part === 'agent' ? 'agent' : 'person'} size={12} />
                 </span>
               )}
@@ -2021,7 +2021,7 @@ function DuePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChan
       calendar
       label={todo.dueOn ? `Fällig am ${dueLabel(todo.dueOn)}` : 'Fällig am'}
       disabled={!todo.canEdit}
-      className={overdue ? 'text-danger' : todo.dueOn ? 'text-fg' : 'text-fg-muted'}
+      className={overdue ? 'text-destructive' : todo.dueOn ? 'text-foreground' : 'text-muted-foreground'}
       trigger={
         <>
           <span className="flex size-5 shrink-0 items-center justify-center">
@@ -2051,7 +2051,7 @@ function StartPicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoCh
       calendar
       label={todo.startOn ? `Beginn am ${dueLabel(todo.startOn)}` : 'Beginn'}
       disabled={!todo.canEdit}
-      className={todo.startOn ? 'text-fg' : 'text-fg-muted'}
+      className={todo.startOn ? 'text-foreground' : 'text-muted-foreground'}
       trigger={
         <>
           <span className="flex size-5 shrink-0 items-center justify-center">
@@ -2097,7 +2097,7 @@ function MilestonePicker({
       wide
       label={todo.milestone ? `Meilenstein: ${todo.milestone.name}` : 'Meilenstein'}
       disabled={!todo.canEdit}
-      className={todo.milestone ? 'text-fg' : 'text-fg-muted'}
+      className={todo.milestone ? 'text-foreground' : 'text-muted-foreground'}
       trigger={
         <>
           <span className="flex size-5 shrink-0 items-center justify-center">
@@ -2105,7 +2105,7 @@ function MilestonePicker({
           </span>
           <span className="truncate">{todo.milestone?.name ?? 'Meilenstein'}</span>
           {todo.milestone?.dueOn && (
-            <span className="shrink-0 text-xs text-fg-subtle tabular-nums">
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
               {dueLabel(todo.milestone.dueOn)}
             </span>
           )}
@@ -2132,7 +2132,7 @@ function MilestonePicker({
                     icon="flag"
                     trailing={
                       milestone.dueOn && (
-                        <span className="text-xs text-fg-subtle tabular-nums">
+                        <span className="text-xs text-muted-foreground tabular-nums">
                           {dueLabel(milestone.dueOn)}
                         </span>
                       )
@@ -2240,7 +2240,7 @@ function BlockedByPicker({
         wide
         label={blockers.length ? `Wartet auf ${names}` : 'Wartet auf'}
         disabled={!todo.canEdit}
-        className={blockers.length ? 'text-fg' : 'text-fg-muted'}
+        className={blockers.length ? 'text-foreground' : 'text-muted-foreground'}
         trigger={
           <>
             <span className="flex size-5 shrink-0 items-center justify-center">
@@ -2290,7 +2290,7 @@ function BlockedByPicker({
                 id={each.id}
                 label={each.title}
                 trailing={
-                  <span className="text-xs text-fg-faint tabular-nums">#{each.number}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">#{each.number}</span>
                 }
               />
             ))}
@@ -2298,7 +2298,7 @@ function BlockedByPicker({
         )}
       </Picker>
       {waitingOn.length > 0 && (
-        <p className="flex h-9 min-w-0 items-center gap-1.5 px-2.5 text-sm text-fg-muted">
+        <p className="flex h-9 min-w-0 items-center gap-1.5 px-2.5 text-sm text-muted-foreground">
           <span className="flex size-5 shrink-0 items-center justify-center">
             <Icon name="arrowForward" size="md" />
           </span>
@@ -2639,7 +2639,7 @@ function AuthorRow({ todo }: { todo: Todo }) {
   return (
     <div
       title={`Autor: ${name}`}
-      className="flex h-9 w-full min-w-0 items-center gap-1.5 px-2.5 text-sm text-fg-muted"
+      className="flex h-9 w-full min-w-0 items-center gap-1.5 px-2.5 text-sm text-muted-foreground"
     >
       <span className="flex size-5 shrink-0 items-center justify-center">
         {author ? (
@@ -2649,7 +2649,7 @@ function AuthorRow({ todo }: { todo: Todo }) {
         )}
       </span>
       <span className="shrink-0">Autor</span>
-      <span className={cn('truncate', author && 'text-fg')}>{name}</span>
+      <span className={cn('truncate', author && 'text-foreground')}>{name}</span>
     </div>
   );
 }
@@ -2830,8 +2830,8 @@ function TodoDetail({
   }, [upCount]);
   return (
     <>
-      <header className="flex shrink-0 items-center gap-2 border-b border-hairline py-2.5 pr-2.5 pl-5">
-        <span className="flex-1 text-sm text-fg-muted tabular-nums">#{todo.number}</span>
+      <header className="flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-2.5 pl-5">
+        <span className="flex-1 text-sm text-muted-foreground tabular-nums">#{todo.number}</span>
         <TodoJumps todo={todo} />
         <TodoActions todo={todo} button />
         <Button
@@ -2924,7 +2924,7 @@ function TodoDetail({
         )}
         {/* Who else does it, when, where: lines across, each with its mark in front. */}
         <PickerLook value="row">
-          <div className="border-t border-hairline pt-3">
+          <div className="border-t border-border pt-3">
             {/* Each line a ghost button (size lg, px-2.5): its mark level with the words above. */}
             <div className="-mx-2.5 flex flex-col">
               <WhoPicker todo={todo} onChange={onChange} part="person" />
@@ -2955,7 +2955,7 @@ function TodoDetail({
               </CardContent>
             </Card>
           )}
-          <p className="flex flex-wrap items-center gap-x-3 border-t border-hairline pt-3 text-xs text-fg-faint">
+          <p className="flex flex-wrap items-center gap-x-3 border-t border-border pt-3 text-xs text-muted-foreground">
             <span>
               {/* Who wrote it stands in its fields („Autor“); an agent that did it for them here. */}
               {todo.agent ? `Angelegt von ${todo.agent.title}` : 'Angelegt'} am{' '}

@@ -40,12 +40,12 @@ type View = (typeof VIEWS)[number]['value'];
 const VIEW_KEY = 'slider.cloud.areasView';
 
 /** The lines of the tree, as wide and as light as a hairline. */
-const LINE = 'bg-hairline-strong';
+const LINE = 'bg-border';
 /** A branch: its tile, a stub up to the line of its siblings, and that line's two halves. */
 const BRANCH = cn(
   'relative flex flex-col items-center px-2 pt-6 max-sm:items-stretch max-sm:px-0 max-sm:pt-3 max-sm:before:hidden max-sm:after:hidden',
-  'before:absolute before:top-0 before:right-1/2 before:left-0 before:h-px before:bg-hairline-strong first-of-type:before:hidden',
-  'after:absolute after:top-0 after:right-0 after:left-1/2 after:h-px after:bg-hairline-strong last:after:hidden',
+  'before:absolute before:top-0 before:right-1/2 before:left-0 before:h-px before:bg-border first-of-type:before:hidden',
+  'after:absolute after:top-0 after:right-0 after:left-1/2 after:h-px after:bg-border last:after:hidden',
 );
 
 /** What can be done with an area, for whoever manages it – the same in both views. */
@@ -113,7 +113,7 @@ function AreaCard({
             <span className="flex min-w-0 items-center gap-2">
               <Link
                 to={routes.cloudArea(ui.workspace.id, area.id)}
-                className="truncate text-base font-semibold text-fg outline-none after:absolute after:inset-0"
+                className="truncate text-base font-semibold text-foreground outline-none after:absolute after:inset-0"
               >
                 {area.name}
               </Link>
@@ -121,12 +121,12 @@ function AreaCard({
                 <Icon
                   name="lock"
                   size={14}
-                  className="shrink-0 text-fg-subtle"
+                  className="shrink-0 text-muted-foreground"
                   label="Nur für seine Personen"
                 />
               )}
             </span>
-            <span className="truncate text-xs text-fg-muted">
+            <span className="truncate text-xs text-muted-foreground">
               {view === 'people' ? (
                 pluralize(area.members.length, 'Person', 'Personen')
               ) : (
@@ -138,41 +138,41 @@ function AreaCard({
             </span>
           </div>
           {actions.length > 0 && (
-            <span className="relative z-(--z-raised) flex shrink-0">
+            <span className="relative z-10 flex shrink-0">
               <ActionMenu label={`Aktionen für den Bereich ${area.name}`} actions={actions} />
             </span>
           )}
         </div>
         {view === 'folders' && (area.description || area.activeAt) && (
-          <p className="line-clamp-3 text-xs text-fg-muted">
+          <p className="line-clamp-3 text-xs text-muted-foreground">
             {area.description}
             {area.description && area.activeAt && ' | '}
             {area.activeAt && `zuletzt ${formatRelativeTime(area.activeAt)}`}
           </p>
         )}
         {view === 'people' && (
-          <ul className="flex flex-col gap-0.5 border-t border-hairline pt-3">
+          <ul className="flex flex-col gap-0.5 border-t border-border pt-3">
             {shown.map((member) => (
               <li key={member.id} className="flex h-10 items-center gap-3">
                 <UserAvatar author={member} size={28} nativeTitle={false} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body font-medium text-fg">
+                  <span className="truncate text-sm font-medium text-foreground">
                     {member.id === ui.userId ? 'Du' : member.name}
                   </span>
                   {member.title && (
-                    <span className="truncate text-xs text-fg-subtle">{member.title}</span>
+                    <span className="truncate text-xs text-muted-foreground">{member.title}</span>
                   )}
                 </span>
                 {member.role === 'viewer' && <Badge variant="secondary">Betrachter</Badge>}
               </li>
             ))}
             {area.members.length > shown.length && (
-              <li className="pt-1 text-xs text-fg-subtle">
+              <li className="pt-1 text-xs text-muted-foreground">
                 und {area.members.length - shown.length} weitere
               </li>
             )}
             {area.members.length === 0 && (
-              <li className="py-1 text-xs text-fg-subtle">Noch niemand benannt.</li>
+              <li className="py-1 text-xs text-muted-foreground">Noch niemand benannt.</li>
             )}
           </ul>
         )}
@@ -204,7 +204,7 @@ function Branches({
       className={cn(
         'relative flex justify-center pt-6 max-sm:flex-col max-sm:justify-start max-sm:pt-0',
         parentId !== null &&
-          'max-sm:ml-4 max-sm:border-l max-sm:border-hairline-strong max-sm:pl-3',
+          'max-sm:ml-4 max-sm:border-l max-sm:border-border max-sm:pl-3',
       )}
     >
       <span aria-hidden className={cn('absolute top-0 left-1/2 h-6 w-px max-sm:hidden', LINE)} />
@@ -279,7 +279,7 @@ function NewAreaField() {
             title="Farbe"
           >
             <AreaDot color={color} size="md" />
-            <span className="text-fg-muted">{colorName}</span>
+            <span className="text-muted-foreground">{colorName}</span>
             <Icon name="expandMore" data-icon="inline-end" />
           </Button>
           {open && (
@@ -290,7 +290,7 @@ function NewAreaField() {
               aria-labelledby={colorLabel}
               className="w-64 overflow-y-auto"
             >
-              <span id={colorLabel} className="text-xs text-fg-subtle">
+              <span id={colorLabel} className="text-xs text-muted-foreground">
                 Farbe
               </span>
               <AreaColorPicker
@@ -374,7 +374,7 @@ export function Component() {
             )}
             <div className="ml-auto flex items-center gap-3">
               {words !== '' && (
-                <span className="text-xs text-fg-muted" role="status">
+                <span className="text-xs text-muted-foreground" role="status">
                   {view === 'people'
                     ? found === 0
                       ? 'Niemand gefunden'
@@ -440,12 +440,12 @@ export function Component() {
                   ) : (
                     <Card size="sm">
                       <CardContent className="flex items-center gap-3">
-                        <Icon name="workspaces" size={20} className="text-fg-muted" />
+                        <Icon name="workspaces" size={20} className="text-muted-foreground" />
                         <span className="flex flex-col">
-                          <span className="text-base font-semibold text-fg">
+                          <span className="text-base font-semibold text-foreground">
                             {ui.workspace.name}
                           </span>
-                          <span className="text-xs text-fg-muted">
+                          <span className="text-xs text-muted-foreground">
                             {view === 'people'
                               ? pluralize(people.size, 'Person', 'Personen')
                               : pluralize(areas.length, 'Bereich', 'Bereiche')}

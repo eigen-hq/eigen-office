@@ -56,7 +56,7 @@ export function AgentWatching({ agent }: { agent: CloudAgentDetail }) {
   if (agent.watching.length === 0) return null;
   return (
     <li aria-live="polite" className="flex flex-col gap-2">
-      <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
+      <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
         <AgentAvatar id={agent.id} size={22} />
         <span className="truncate">{agent.title}</span>
       </div>
@@ -68,7 +68,7 @@ export function AgentWatching({ agent }: { agent: CloudAgentDetail }) {
         );
         const hidden = each.count - each.seen.length;
         return (
-          <div key={each.watchId} className="flex flex-col gap-1.5 text-caption text-fg-subtle">
+          <div key={each.watchId} className="flex flex-col gap-1.5 text-xs text-muted-foreground">
             <ul className="flex flex-col gap-1">
               {each.seen.map((line) => (
                 <Line key={line} icon="check">
@@ -81,7 +81,7 @@ export function AgentWatching({ agent }: { agent: CloudAgentDetail }) {
               ))}
             </ul>
             <div className="flex min-h-6 items-center gap-2">
-              <span className="size-1.5 shrink-0 rounded-full bg-fg-subtle" />
+              <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground" />
               <span className="min-w-0 truncate">{wait.text}</span>
               {wait.start && each.seen.length > 0 && (
                 <Button

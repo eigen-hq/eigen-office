@@ -48,7 +48,7 @@ export function LinkChip({
           className="size-[1.05em] shrink-0 self-center rounded-[3px] object-contain"
         />
       ) : (
-        <Icon name="link" size={16} className="shrink-0 self-center text-fg-subtle" />
+        <Icon name="link" size={16} className="shrink-0 self-center text-muted-foreground" />
       )}
       <span className="min-w-0 truncate">{preview?.title ?? shortUrl(url)}</span>
     </a>

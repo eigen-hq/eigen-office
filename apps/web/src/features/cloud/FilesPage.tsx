@@ -433,7 +433,7 @@ function Place({
               }
             />
           ) : visible.length === 0 && areasShown.length === 0 ? (
-            <p className="flex items-center gap-2 py-10 text-body text-fg-subtle">
+            <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
               <Icon name="filterList" size={18} />
               Hier liegt nichts von dieser Art.
             </p>

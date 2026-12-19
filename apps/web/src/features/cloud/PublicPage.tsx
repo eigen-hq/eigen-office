@@ -35,7 +35,7 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
         <img
           src={url}
           alt={node.name}
-          className="checkerboard max-h-[60vh] max-w-full rounded-sm object-contain shadow-float"
+          className="checkerboard max-h-[60vh] max-w-full rounded-sm object-contain shadow-lg"
         />
       ) : kind === 'video' ? (
         <video src={url} controls playsInline className="max-h-[60vh] max-w-full rounded-xl" />
@@ -45,8 +45,8 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
         <FileIcon kind="file" type={node.fileType} size={56} />
       )}
       <div className="flex flex-col items-center gap-1 text-center">
-        <h1 className="text-2xl leading-8 font-semibold text-fg">{node.name}</h1>
-        <p className="text-sm text-fg-subtle">
+        <h1 className="text-2xl leading-8 font-semibold text-foreground">{node.name}</h1>
+        <p className="text-sm text-muted-foreground">
           {formatFileSize(node.sizeBytes)} | geändert {formatRelativeTime(node.updatedAt)}
         </p>
       </div>
@@ -72,7 +72,7 @@ function Row({
     <li
       className={cn(
         pageRowClass,
-        'flex gap-3 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-focus',
+        'flex gap-3 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-ring/50',
       )}
     >
       <span className={rowMarkClass}>
@@ -91,20 +91,20 @@ function Row({
       <InlineButton
         onPress={() => onOpen(node)}
         size="sm"
-        className="block min-w-0 flex-1 truncate text-left text-fg outline-none after:absolute after:inset-0"
+        className="block min-w-0 flex-1 truncate text-left text-foreground outline-none after:absolute after:inset-0"
       >
         {node.name}
       </InlineButton>
-      <span className="text-body text-fg-subtle max-sm:hidden">
+      <span className="text-sm text-muted-foreground max-sm:hidden">
         {formatRelativeTime(node.updatedAt)}
       </span>
-      <span className="w-20 text-right text-body text-fg-subtle tabular-nums">
+      <span className="w-20 text-right text-sm text-muted-foreground tabular-nums">
         {formatFileSize(node.sizeBytes)}
       </span>
       <Icon
         name={node.kind === 'folder' ? 'chevronRight' : 'download'}
         size={18}
-        className="text-fg-faint"
+        className="text-muted-foreground"
       />
     </li>
   );
@@ -135,7 +135,7 @@ export function Component() {
       <header className="flex h-15 shrink-0 items-center justify-between px-4">
         <AppLogo app="cloud" />
         {data && (
-          <p className="text-body text-fg-subtle max-sm:hidden">
+          <p className="text-sm text-muted-foreground max-sm:hidden">
             Geteilt von {data.sharedBy} | {data.workspaceName}
             {data.expiresAt && ` | gültig bis ${formatDay(data.expiresAt)}`}
           </p>
@@ -146,12 +146,12 @@ export function Component() {
           <div aria-hidden className="skeleton h-64 rounded-xl" />
         ) : shared.isError || !data ? (
           <div className="m-auto flex max-w-sm flex-col items-center gap-3 text-center">
-            <Icon name="linkOff" size={32} className="text-fg-subtle" />
-            <h1 className="text-2xl leading-8 font-semibold text-fg">
+            <Icon name="linkOff" size={32} className="text-muted-foreground" />
+            <h1 className="text-2xl leading-8 font-semibold text-foreground">
               Dieser Link führt nirgends hin
             </h1>
             {/* The title says it is gone, the text what to do; another refusal says itself. */}
-            <p className="text-sm text-fg-subtle">
+            <p className="text-sm text-muted-foreground">
               {shared.error instanceof ApiError && shared.error.code !== 'link_revoked'
                 ? shared.error.message
                 : 'Er ist abgelaufen oder wurde entfernt. Frag die Person, die ihn geteilt hat, nach einem neuen.'}
@@ -168,7 +168,7 @@ export function Component() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
                 {data.path.length > 0 && (
-                  <nav aria-label="Pfad" className="flex items-center gap-1 text-body">
+                  <nav aria-label="Pfad" className="flex items-center gap-1 text-sm">
                     {data.path.map((each) => (
                       <span key={each.id} className="flex items-center gap-1">
                         <InlineButton
@@ -177,12 +177,12 @@ export function Component() {
                         >
                           {each.name}
                         </InlineButton>
-                        <Icon name="chevronRight" size={14} className="text-fg-faint" />
+                        <Icon name="chevronRight" size={14} className="text-muted-foreground" />
                       </span>
                     ))}
                   </nav>
                 )}
-                <h1 className="flex min-w-0 items-center gap-3 text-display leading-tight font-semibold tracking-tight text-fg">
+                <h1 className="flex min-w-0 items-center gap-3 text-2xl leading-tight font-semibold tracking-tight text-foreground">
                   <FileIcon kind="folder" type={null} />
                   <span className="truncate">{data.node.name}</span>
                 </h1>
@@ -199,7 +199,7 @@ export function Component() {
               )}
             </div>
             {data.children.length === 0 ? (
-              <p className="py-12 text-center text-body text-fg-subtle">Hier liegt noch nichts.</p>
+              <p className="py-12 text-center text-sm text-muted-foreground">Hier liegt noch nichts.</p>
             ) : (
               <ul className="flex flex-col">
                 {data.children.map((child) => (

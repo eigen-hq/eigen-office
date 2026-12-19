@@ -5,7 +5,7 @@ import { linkVariants } from '@/components/ui/link';
  * long title (a repository's, a shop's) cut at a short line's width.
  */
 export const CHIP_CLASS =
-  'web-chip inline-flex max-w-[min(100%,26em)] items-baseline gap-1 rounded-thumb px-0.5 align-baseline text-inherit underline decoration-fg-faint underline-offset-[3px] focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
+  'web-chip inline-flex max-w-[min(100%,26em)] items-baseline gap-1 rounded-sm px-0.5 align-baseline text-inherit underline decoration-muted-foreground underline-offset-[3px] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none';
 
 /** A link in written words: shadcn-style `Link`'s inline look on a plain `<a>`. */
 export const TEXT_LINK_CLASS = linkVariants({ variant: 'inline' });

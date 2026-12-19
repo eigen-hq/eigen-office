@@ -79,13 +79,13 @@ function Transcript({ record, agentId }: { record: CallRecord; agentId: string |
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               {!same && (
                 <p className="flex items-baseline gap-2">
-                  <span className="truncate text-body font-medium text-fg">{line.name}</span>
-                  <time dateTime={line.at} className="text-caption text-fg-subtle">
+                  <span className="truncate text-sm font-medium text-foreground">{line.name}</span>
+                  <time dateTime={line.at} className="text-xs text-muted-foreground">
                     {callTime(line.at)}
                   </time>
                 </p>
               )}
-              <p className="text-body leading-5 break-words whitespace-pre-wrap text-fg">
+              <p className="text-sm leading-5 break-words whitespace-pre-wrap text-foreground">
                 {line.text}
               </p>
             </div>
@@ -123,8 +123,8 @@ function Points({ items, icon }: { items: readonly ReactNode[]; icon: IconName }
   return (
     <ul className="flex flex-col gap-2">
       {items.map((item, index) => (
-        <li key={index} className="flex items-start gap-2 text-body text-fg">
-          <Icon name={icon} size={16} className="mt-0.5 shrink-0 text-fg-subtle" />
+        <li key={index} className="flex items-start gap-2 text-sm text-foreground">
+          <Icon name={icon} size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1">{item}</span>
         </li>
       ))}
@@ -161,7 +161,7 @@ function Links({
             }
             className={cn(
               pageRowClass,
-              'flex min-w-0 gap-3 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
+              'flex min-w-0 gap-3 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
             )}
           >
             <span className={rowMarkClass}>
@@ -172,8 +172,8 @@ function Links({
               )}
             </span>
             <span className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="truncate text-body text-fg">{link.name}</span>
-              <span className="truncate text-xs text-fg-subtle">{WHY[link.why]}</span>
+              <span className="truncate text-sm text-foreground">{link.name}</span>
+              <span className="truncate text-xs text-muted-foreground">{WHY[link.why]}</span>
             </span>
           </Link>
         </li>
@@ -198,13 +198,13 @@ function Notes({
       <NoteCard icon="notes" title="Zusammenfassung">
         {record.notesState === 'pending' ? (
           <div aria-label="Die Notizen werden geschrieben" className="flex flex-col gap-2">
-            <span aria-hidden className="skeleton h-3.5 w-full rounded-chip" />
-            <span aria-hidden className="skeleton h-3.5 w-11/12 rounded-chip" />
-            <span aria-hidden className="skeleton h-3.5 w-2/3 rounded-chip" />
-            <p className="text-caption text-fg-subtle">Die KI schreibt die Notizen …</p>
+            <span aria-hidden className="skeleton h-3.5 w-full rounded-md" />
+            <span aria-hidden className="skeleton h-3.5 w-11/12 rounded-md" />
+            <span aria-hidden className="skeleton h-3.5 w-2/3 rounded-md" />
+            <p className="text-xs text-muted-foreground">Die KI schreibt die Notizen …</p>
           </div>
         ) : (
-          <p className="text-body text-fg-muted">
+          <p className="text-sm text-muted-foreground">
             {record.notesState === 'failed'
               ? 'Die Notizen zu diesem Anruf konnten nicht geschrieben werden.'
               : record.lines.length === 0
@@ -217,7 +217,7 @@ function Notes({
   return (
     <>
       <NoteCard icon="notes" title="Zusammenfassung">
-        <p className="text-body leading-5 text-fg select-text">
+        <p className="text-sm leading-5 text-foreground select-text">
           {notes.summary || 'Nichts Besonderes besprochen.'}
         </p>
       </NoteCard>
@@ -233,7 +233,7 @@ function Notes({
             items={notes.todos.map((todo) => (
               <>
                 {todo.text}
-                {todo.who && <span className="text-fg-muted"> – {todo.who}</span>}
+                {todo.who && <span className="text-muted-foreground"> – {todo.who}</span>}
               </>
             ))}
           />
@@ -256,7 +256,7 @@ function Notes({
 /** When the call was, how long, and who was in it – the page's line under its title. */
 export function CallMeta({ record }: { record: CallRecord }) {
   return (
-    <span className="flex min-w-0 items-center gap-2 text-sm text-fg-muted">
+    <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
       <AvatarStack authors={record.people} size={20} max={4} />
       <span className="truncate">
         <time dateTime={record.startedAt} title={formatDateTime(record.startedAt)}>
@@ -287,7 +287,7 @@ export function CallRecordStack({
         {record.lines.length > 0 ? (
           <Transcript record={record} agentId={record.agentId} />
         ) : (
-          <p className="text-body text-fg-muted">Von diesem Anruf wurde nichts mitgeschrieben.</p>
+          <p className="text-sm text-muted-foreground">Von diesem Anruf wurde nichts mitgeschrieben.</p>
         )}
       </section>
     </div>
@@ -333,7 +333,7 @@ export function CallRecordView({
         {record.lines.length > 0 ? (
           <Transcript record={record} agentId={agentId} />
         ) : (
-          <p className="text-body text-fg-muted">Von diesem Anruf wurde nichts mitgeschrieben.</p>
+          <p className="text-sm text-muted-foreground">Von diesem Anruf wurde nichts mitgeschrieben.</p>
         )}
       </section>
       {aside.handle}

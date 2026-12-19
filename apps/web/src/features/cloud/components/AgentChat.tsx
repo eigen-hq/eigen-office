@@ -338,7 +338,7 @@ export function AgentChat({
         >
           {replying && (
             <div className="flex items-center gap-2 px-1">
-              <Icon name="reply" size={16} className="shrink-0 text-fg-subtle" />
+              <Icon name="reply" size={16} className="shrink-0 text-muted-foreground" />
               <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
               <Button
                 aria-label="Nicht antworten"
@@ -382,7 +382,7 @@ export function AgentChat({
           />
         </div>
       ) : (
-        <p className="shrink-0 text-xs text-fg-subtle">
+        <p className="shrink-0 text-xs text-muted-foreground">
           Hier schreiben Mitglieder und Admins des Workspace. Du liest mit.
         </p>
       )}
@@ -432,14 +432,14 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
             <li
               // The same step may come twice: its place tells them apart.
               key={index}
-              className="flex items-center gap-1.5 text-caption text-fg-muted"
+              className="flex items-center gap-1.5 text-xs text-muted-foreground"
             >
               <Icon
                 name={step.failed ? 'close' : 'check'}
                 size={14}
-                className={step.failed ? 'text-fg-subtle' : 'text-fg-muted'}
+                className={step.failed ? 'text-muted-foreground' : 'text-muted-foreground'}
               />
-              <span className={step.failed ? 'text-fg-subtle line-through' : undefined}>
+              <span className={step.failed ? 'text-muted-foreground line-through' : undefined}>
                 {step.label}
               </span>
             </li>

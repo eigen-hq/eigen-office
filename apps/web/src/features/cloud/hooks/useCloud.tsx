@@ -1087,7 +1087,7 @@ export function CloudProvider({
           description={
             <div className="flex flex-col gap-2">
               {dialog.nodes.length > 1 && (
-                <ul className="flex flex-col gap-0.5 text-fg">
+                <ul className="flex flex-col gap-0.5 text-foreground">
                   {dialog.nodes.map((node) => (
                     <li key={node.id} className="truncate">
                       „{askedName(node, extensions)}“

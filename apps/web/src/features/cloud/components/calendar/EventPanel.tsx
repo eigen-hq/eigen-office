@@ -312,7 +312,7 @@ function DayAgenda({
           ))}
         </ul>
       ) : (
-        events.data && <p className="text-sm text-fg-muted">An diesem Tag steht nichts an.</p>
+        events.data && <p className="text-sm text-muted-foreground">An diesem Tag steht nichts an.</p>
       )}
     </Shell>
   );
@@ -492,7 +492,7 @@ function NewEventForm({
   if (!editable.length) {
     return (
       <Shell title="Neuer Termin" onClose={onClose}>
-        <p className="text-sm text-fg-muted">Du darfst in keinen Kalender etwas eintragen.</p>
+        <p className="text-sm text-muted-foreground">Du darfst in keinen Kalender etwas eintragen.</p>
       </Shell>
     );
   }
@@ -672,7 +672,7 @@ function EventForm({
         />
       )}
       {event.createdBy && (
-        <p className="text-xs text-fg-faint">
+        <p className="text-xs text-muted-foreground">
           Angelegt von {event.createdBy.id === ui.userId ? 'dir' : event.createdBy.name}
         </p>
       )}
@@ -745,7 +745,7 @@ function Shell({
 }) {
   return (
     <>
-      <header className="flex shrink-0 items-center gap-2 border-b border-hairline py-2.5 pr-2.5 pl-5">
+      <header className="flex shrink-0 items-center gap-2 border-b border-border py-2.5 pr-2.5 pl-5">
         {color && (
           <span
             aria-hidden
@@ -753,7 +753,7 @@ function Shell({
             style={{ backgroundColor: color }}
           />
         )}
-        <span className="min-w-0 flex-1 truncate text-sm text-fg-muted">{title}</span>
+        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{title}</span>
         {menu}
         <Button
           aria-label={closeLabel}
@@ -909,7 +909,7 @@ function Fields({
           />
         )}
       <div className="flex min-w-0 items-center gap-2 text-sm">
-        <Icon name="calendar" size="sm" className="shrink-0 text-fg-subtle" />
+        <Icon name="calendar" size="sm" className="shrink-0 text-muted-foreground" />
         <CalendarPicker
           value={fields.calendarId}
           calendars={calendars}
@@ -924,7 +924,7 @@ function Fields({
         onChange={(meeting) => set({ meeting })}
       />
       <div className="flex items-start gap-2">
-        <Icon name="location" size="sm" className="mt-0.5 shrink-0 text-fg-subtle" />
+        <Icon name="location" size="sm" className="mt-0.5 shrink-0 text-muted-foreground" />
         <Textarea
           autoResize
           rows={1}
@@ -995,12 +995,12 @@ function When({
   };
   return (
     <div className="flex items-center gap-2">
-      <span className="w-14 shrink-0 text-sm text-fg-subtle">{label}</span>
+      <span className="w-14 shrink-0 text-sm text-muted-foreground">{label}</span>
       <Picker
         label={`${label}: Tag`}
         calendar
         disabled={disabled}
-        trigger={<span className="text-fg tabular-nums">{dayLabel.format(at(day))}</span>}
+        trigger={<span className="text-foreground tabular-nums">{dayLabel.format(at(day))}</span>}
       >
         {(close) => (
           <MonthPicker

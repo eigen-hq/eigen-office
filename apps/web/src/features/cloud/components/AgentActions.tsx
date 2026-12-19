@@ -78,7 +78,7 @@ function DeleteAgentsDialog({
           'Sein Chat und sein Schreibtisch sind dann weg. Was er angelegt und geändert hat, bleibt.'
         ) : (
           <div className="flex flex-col gap-2">
-            <ul className="flex flex-col gap-0.5 text-fg">
+            <ul className="flex flex-col gap-0.5 text-foreground">
               {agents.map((agent) => (
                 <li key={agent.id} className="truncate">
                   „{agent.title}“

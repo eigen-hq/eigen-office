@@ -170,7 +170,7 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
         // middle stays in the middle. A side panel
         // in Cloud takes the whole height: the header steps aside for it – 400 px and its 12 from
         // the edge, so 16 stay as at the window's edge.
-        'relative z-(--z-raised) grid h-[60px] has-[[aria-expanded=true]]:z-(--z-chrome) shrink-0 grid-cols-[minmax(var(--header-side,max-content),1fr)_minmax(0,400px)_minmax(var(--header-side,max-content),1fr)] items-center gap-3 px-4 motion-give sm:gap-6 md:[body:has([data-cloud-panel])_&]:pr-[428px]',
+        'relative z-10 grid h-[60px] has-[[aria-expanded=true]]:z-30 shrink-0 grid-cols-[minmax(var(--header-side,max-content),1fr)_minmax(0,400px)_minmax(var(--header-side,max-content),1fr)] items-center gap-3 px-4 motion-give sm:gap-6 md:[body:has([data-cloud-panel])_&]:pr-[428px]',
       )}
     >
       <div ref={startRef} className="flex min-w-0 items-center gap-2 justify-self-start sm:gap-3">

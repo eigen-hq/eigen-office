@@ -58,16 +58,16 @@ export function Component() {
           <div className="flex animate-rise-in flex-col gap-2">
             <h1
               id="login-title"
-              className="text-2xl leading-8 font-semibold tracking-tight text-balance text-fg"
+              className="text-2xl leading-8 font-semibold tracking-tight text-balance text-foreground"
             >
               {SLOGANS[app]}
             </h1>
-            <p className="text-sm leading-5 text-fg-subtle">Melde dich bei deinem Konto an.</p>
+            <p className="text-sm leading-5 text-muted-foreground">Melde dich bei deinem Konto an.</p>
           </div>
           {providers.isPending || platformLogin ? (
             <Spinner />
           ) : providers.isError ? (
-            <p className="text-sm text-danger">{providers.error.message}</p>
+            <p className="text-sm text-destructive">{providers.error.message}</p>
           ) : (
             <LoginOptions config={providers.data} returnTo={returnTo} />
           )}

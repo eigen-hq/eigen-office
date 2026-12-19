@@ -97,8 +97,8 @@ function CrumbLink({ crumb, to }: { crumb: Crumb; to: string }) {
     <Link
       to={to}
       className={cn(
-        'truncate rounded-md text-fg-subtle',
-        drop.over && 'bg-selected text-fg ring-1 ring-focus',
+        'truncate rounded-md text-muted-foreground',
+        drop.over && 'bg-accent text-foreground ring-1 ring-ring/50',
       )}
       {...drop.handlers}
     >
@@ -548,11 +548,11 @@ export function CloudPage({
                 it only where the window is too narrow. */}
           {/* One row of the bar high (32): its 28px words on a 32px line, not `leading-tight`'s 35. */}
           <hgroup className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="-m-1 min-w-0 truncate p-1 text-display leading-8 font-semibold tracking-tight text-fg">
+            <h1 className="-m-1 min-w-0 truncate p-1 text-2xl leading-8 font-semibold tracking-tight text-foreground">
               {title}
             </h1>
             {typeof subtitle === 'string' && (
-              <p className="min-w-0 truncate text-body text-fg-subtle">{subtitle}</p>
+              <p className="min-w-0 truncate text-sm text-muted-foreground">{subtitle}</p>
             )}
           </hgroup>
         </div>
@@ -584,11 +584,11 @@ export function CloudPage({
     >
       {crumbs?.map((crumb, index) => (
         <span key={index} className="flex min-w-0 items-center gap-1">
-          {index > 0 && <Icon name="chevronRight" size={14} className="shrink-0 text-fg-faint" />}
+          {index > 0 && <Icon name="chevronRight" size={14} className="shrink-0 text-muted-foreground" />}
           {crumb.to ? (
             <CrumbLink crumb={crumb} to={crumb.to} />
           ) : (
-            (crumb.field ?? <span className="truncate text-fg">{crumb.label}</span>)
+            (crumb.field ?? <span className="truncate text-foreground">{crumb.label}</span>)
           )}
         </span>
       ))}
@@ -677,12 +677,12 @@ export function CloudPage({
       <div
         aria-hidden
         className={cn(
-          'pointer-events-none fixed inset-3 z-(--z-panel) flex items-center justify-center rounded-panel border-2 border-dashed border-fg',
+          'pointer-events-none fixed inset-3 z-40 flex items-center justify-center rounded-xl border-2 border-dashed border-foreground',
           dragOver ? 'opacity-100' : 'opacity-0',
         )}
       >
-        <span className="drop-glow absolute inset-0 rounded-panel" />
-        <span className="glass relative rounded-chip px-4 py-2 text-body font-medium text-fg">
+        <span className="drop-glow absolute inset-0 rounded-xl" />
+        <span className="glass relative rounded-md px-4 py-2 text-sm font-medium text-foreground">
           Loslassen zum Hochladen nach „{target?.name}“
         </span>
       </div>

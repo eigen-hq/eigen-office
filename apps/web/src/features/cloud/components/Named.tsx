@@ -15,13 +15,13 @@ export function NamedIcon({ named, size = 20 }: { named: Named; size?: 20 | 32 }
   return named.kind === 'file' ? (
     <FileIcon kind="file" type={cloudFileType(named.name)} size={size} />
   ) : (
-    <Icon name={NAMED_ICONS[named.kind]} size={size} className="shrink-0 text-fg-muted" />
+    <Icon name={NAMED_ICONS[named.kind]} size={size} className="shrink-0 text-muted-foreground" />
   );
 }
 
 // `Link` and `InlineButton` bring no focus ring of their own.
 const LINK =
-  'rounded-md focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none';
+  'rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none';
 
 /**
  * A run of an answer's text, what it names as links: `onOpen` decides where (Cloud: a file's

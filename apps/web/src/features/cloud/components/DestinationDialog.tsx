@@ -152,7 +152,7 @@ export function DestinationDialog({
         <DialogTitle>{title}</DialogTitle>
       </DialogHeader>
       <div className="flex flex-col gap-2">
-        <div className="flex h-7 min-w-0 items-center gap-1.5 text-body text-fg-subtle">
+        <div className="flex h-7 min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
           {step.at === 'top' ? (
             <span>Wohin?</span>
           ) : (
@@ -162,7 +162,7 @@ export function DestinationDialog({
                 Zurück
               </InlineButton>
               <Icon name="chevronRight" size={16} className="shrink-0" />
-              <span className="truncate font-medium text-fg">{here?.name}</span>
+              <span className="truncate font-medium text-foreground">{here?.name}</span>
             </>
           )}
         </div>
@@ -175,7 +175,7 @@ export function DestinationDialog({
             ))}
           </div>
         ) : step.at !== 'top' && listing.isError ? (
-          <div className="flex h-72 flex-col items-center justify-center gap-2 text-body text-fg-subtle">
+          <div className="flex h-72 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
             Die Ordner ließen sich nicht laden.
             <Button variant="ghost" onPress={() => void listing.refetch()}>
               Erneut versuchen
@@ -189,7 +189,7 @@ export function DestinationDialog({
             items={rows}
             onAction={(key) => rows.find((row) => row.id === key)?.go()}
             renderEmptyState={() => (
-              <span className="flex h-full items-center justify-center text-body text-fg-subtle">
+              <span className="flex h-full items-center justify-center text-sm text-muted-foreground">
                 Keine weiteren Ordner
               </span>
             )}
@@ -204,13 +204,13 @@ export function DestinationDialog({
               >
                 {row.icon}
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
-                {row.into && <Icon name="chevronRight" size={16} className="text-fg-faint" />}
+                {row.into && <Icon name="chevronRight" size={16} className="text-muted-foreground" />}
               </ListBoxItem>
             )}
           </ListBox>
         )}
         {error && (
-          <p role="alert" className="text-body text-danger">
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}

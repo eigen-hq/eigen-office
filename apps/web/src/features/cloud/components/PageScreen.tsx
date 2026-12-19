@@ -180,7 +180,7 @@ export function PageScreen({
     : [];
   const actions = (
     <div className="flex items-center gap-3">
-      {canEdit && label && <span className="text-body text-fg-subtle">{label}</span>}
+      {canEdit && label && <span className="text-sm text-muted-foreground">{label}</span>}
       {menu.length > 0 && <ActionMenu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />}
     </div>
   );

@@ -37,10 +37,10 @@ export function AgendaRow({
         pageRowClass,
         PLAIN_ROW_INSET,
         'flex w-full min-w-0 gap-3 text-left text-sm',
-        pressed && 'bg-selected',
+        pressed && 'bg-accent',
       )}
     >
-      <span className={cn('shrink-0 text-fg-subtle tabular-nums', compact ? 'w-24' : 'w-28')}>
+      <span className={cn('shrink-0 text-muted-foreground tabular-nums', compact ? 'w-24' : 'w-28')}>
         {when}
       </span>
       {entry.todo ? (
@@ -55,15 +55,15 @@ export function AgendaRow({
       <span
         className={cn(
           'truncate',
-          entry.todo && !isOpenTodo(entry.todo.status) ? 'text-fg-muted line-through' : 'text-fg',
+          entry.todo && !isOpenTodo(entry.todo.status) ? 'text-muted-foreground line-through' : 'text-foreground',
         )}
       >
         {entry.title}
       </span>
       {entry.location && !compact && (
-        <span className="truncate text-fg-subtle">{entry.location}</span>
+        <span className="truncate text-muted-foreground">{entry.location}</span>
       )}
-      <span className="ml-auto shrink-0 truncate text-xs text-fg-faint">{entry.place}</span>
+      <span className="ml-auto shrink-0 truncate text-xs text-muted-foreground">{entry.place}</span>
     </InlineButton>
   );
 }

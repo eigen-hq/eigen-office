@@ -220,7 +220,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
           >
             <span
               className={cn(
-                'size-4 rounded-full bg-fg inset-ring inset-ring-surface-4',
+                'size-4 rounded-full bg-foreground inset-ring inset-ring-accent',
                 color === 'text' && 'ring-2 ring-ring ring-offset-2 ring-offset-background',
               )}
             />
@@ -260,7 +260,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
               label: SIZE_NAMES[n] ?? String(each),
               lead: (
                 <span
-                  className="rounded-full bg-fg"
+                  className="rounded-full bg-foreground"
                   style={{ width: 4 + n * 3, height: 4 + n * 3 }}
                 />
               ),

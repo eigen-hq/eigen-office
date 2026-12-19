@@ -57,7 +57,7 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
       <CardContent className="flex flex-col gap-3">
         {agent.mine ? (
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={fieldId} className="text-xs text-fg-subtle">
+            <label htmlFor={fieldId} className="text-xs text-muted-foreground">
               Anweisungen
             </label>
             <Textarea
@@ -76,8 +76,8 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
         ) : (
           agent.instructions && (
             <div className="flex flex-col gap-1">
-              <span className="text-xs text-fg-subtle">Anweisungen</span>
-              <p className="text-body whitespace-pre-line text-fg">{agent.instructions}</p>
+              <span className="text-xs text-muted-foreground">Anweisungen</span>
+              <p className="text-sm whitespace-pre-line text-foreground">{agent.instructions}</p>
             </div>
           )
         )}
@@ -85,8 +85,8 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
         {context && (
           <div className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs text-fg-subtle">Kontext</span>
-              <span className="text-caption text-fg-muted">
+              <span className="text-xs text-muted-foreground">Kontext</span>
+              <span className="text-xs text-muted-foreground">
                 {share === null
                   ? `${tokens.format(context.tokens)} Tokens`
                   : `${Math.max(1, Math.round(share * 100))} % von ${tokens.format(context.window!)}`}
@@ -95,7 +95,7 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
             {share !== null && (
               <Progress aria-label="Wie voll sein Kontext ist" value={share * 100} />
             )}
-            <span className="text-caption text-fg-subtle">
+            <span className="text-xs text-muted-foreground">
               {context.model ? `${context.model} | ` : ''}
               {formatRelativeTime(context.at)}
             </span>
@@ -122,9 +122,9 @@ function AgentMemory({ agent }: { agent: CloudAgentDetail }) {
   if (agent.memories.length === 0 && !agent.canWrite) return null;
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-xs text-fg-subtle">Gedächtnis</span>
+      <span className="text-xs text-muted-foreground">Gedächtnis</span>
       {agent.memories.length === 0 ? (
-        <p className="text-caption text-fg-muted">
+        <p className="text-xs text-muted-foreground">
           Hier merkt er sich, was ihm beim nächsten Mal hilft. Sag es ihm im Chat, etwa „Merk dir,
           dass …“.
         </p>
@@ -192,10 +192,10 @@ function MemoryFile({
           onPress={onToggle}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left"
         >
-          <Icon name="description" size={16} className="shrink-0 text-fg-muted" />
+          <Icon name="description" size={16} className="shrink-0 text-muted-foreground" />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-body text-fg">{fileName(file.path)}</span>
-            <span className="truncate text-caption text-fg-subtle">
+            <span className="truncate text-sm text-foreground">{fileName(file.path)}</span>
+            <span className="truncate text-xs text-muted-foreground">
               {file.updatedBy ? `${file.updatedBy} | ` : ''}
               {formatRelativeTime(file.updatedAt)}
             </span>
@@ -230,7 +230,7 @@ function MemoryFile({
             className="w-full"
           />
         ) : (
-          <p className="text-caption whitespace-pre-line text-fg-muted">{file.content}</p>
+          <p className="text-xs whitespace-pre-line text-muted-foreground">{file.content}</p>
         ))}
     </li>
   );

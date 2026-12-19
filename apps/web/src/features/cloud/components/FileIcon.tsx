@@ -5,10 +5,10 @@ import solverMark from '../assets/solver-mark.svg';
 import { FILE_KINDS } from '../lib/kinds';
 
 const SIZES = {
-  20: { box: 'size-5 rounded-thumb', icon: 14, mark: 14 },
-  32: { box: 'size-8 rounded-chip', icon: 18, mark: 22 },
-  40: { box: 'size-10 rounded-control-sm', icon: 22, mark: 26 },
-  56: { box: 'size-14 rounded-control', icon: 28, mark: 36 },
+  20: { box: 'size-5 rounded-sm', icon: 14, mark: 14 },
+  32: { box: 'size-8 rounded-md', icon: 18, mark: 22 },
+  40: { box: 'size-10 rounded-md', icon: 22, mark: 26 },
+  56: { box: 'size-14 rounded-lg', icon: 28, mark: 36 },
 } as const;
 
 /**
@@ -30,7 +30,7 @@ export function FileIcon({
   const frame = cn('flex shrink-0 items-center justify-center', box, className);
   if (kind === 'folder') {
     return (
-      <span className={cn(frame, 'bg-surface-2 text-fg-muted')}>
+      <span className={cn(frame, 'bg-muted text-muted-foreground')}>
         <Icon name="folder" size={icon} />
       </span>
     );

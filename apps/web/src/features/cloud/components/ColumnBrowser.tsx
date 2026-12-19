@@ -41,21 +41,21 @@ function ColumnRow({
       {...props}
       className={cn(
         'group relative flex h-8 shrink-0 items-center gap-2 rounded-md px-2',
-        open && 'bg-surface-2',
+        open && 'bg-muted',
         selected && (alone ? highlightedRowClass : selectedRowClass),
-        'data-drop-target:bg-selected data-drop-target:ring-1 data-drop-target:ring-focus',
+        'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
       )}
     >
       <RowIcon node={node} size={20} />
       <span className="flex min-w-0 flex-1">
-        <NodeName node={node} className="text-sm text-fg" />
+        <NodeName node={node} className="text-sm text-foreground" />
       </span>
       <Marks node={node} />
       {node.kind === 'folder' && (
         <Icon
           name="chevronRight"
           size={16}
-          className={cn('shrink-0', open ? 'text-fg-muted' : 'text-fg-faint')}
+          className={cn('shrink-0', open ? 'text-muted-foreground' : 'text-muted-foreground')}
         />
       )}
       {menu}
@@ -82,7 +82,7 @@ function ColumnFiles({
   onPick: (node: CloudNode) => void;
 }) {
   const list = useFileList(nodes, selection, { into, onPicked: onPick });
-  if (nodes.length === 0) return <p className="px-2 py-2 text-xs text-fg-subtle">Nichts hier</p>;
+  if (nodes.length === 0) return <p className="px-2 py-2 text-xs text-muted-foreground">Nichts hier</p>;
   return (
     <GridList
       aria-label={depth === 0 ? 'Dateien' : 'Inhalt des Ordners'}
@@ -151,13 +151,13 @@ export function ColumnBrowser({
         >
           {column.nodes === null ? (
             column.error ? (
-              <p className="px-2 py-2 text-xs text-danger">{column.error}</p>
+              <p className="px-2 py-2 text-xs text-destructive">{column.error}</p>
             ) : (
               Array.from({ length: 4 }, (_, index) => (
                 <div key={index} aria-hidden className="flex h-8 items-center gap-2.5 px-2">
-                  <span className="skeleton size-5 rounded-mark" />
+                  <span className="skeleton size-5 rounded-sm" />
                   <span
-                    className="skeleton h-3.5 rounded-mark"
+                    className="skeleton h-3.5 rounded-sm"
                     style={{ width: `${40 + ((index * 23) % 40)}%` }}
                   />
                 </div>

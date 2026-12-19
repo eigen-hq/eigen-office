@@ -29,7 +29,7 @@ export function Component() {
     <CloudPage
       docTitle={call ? `Anruf vom ${callWhen(call.startedAt)}` : 'Anruf'}
       title={record.isPending ? ' ' : 'Anruf'}
-      lead={<Icon name="call" size={28} className="shrink-0 text-fg-muted" />}
+      lead={<Icon name="call" size={28} className="shrink-0 text-muted-foreground" />}
       crumbs={[
         ...where.crumbs,
         { label: agent?.title ?? 'Agent', to: routes.cloudAgent(ui.workspace.id, agentId) },
@@ -42,7 +42,7 @@ export function Component() {
     >
       {() =>
         record.isPending ? (
-          <div aria-hidden className="skeleton min-h-0 flex-1 rounded-panel" />
+          <div aria-hidden className="skeleton min-h-0 flex-1 rounded-xl" />
         ) : !call ? (
           <LoadFailed
             message={record.error?.message ?? 'Diesen Anruf gibt es nicht.'}

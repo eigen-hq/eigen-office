@@ -80,7 +80,7 @@ function Repeats({ agent }: { agent: CloudAgentSummary }) {
         name={agent.paused ? 'pause' : agent.repeat ? 'replay' : 'visibility'}
         size={14}
         label={label}
-        className="relative z-(--z-raised) shrink-0"
+        className="relative z-10 shrink-0"
       />
       <Tooltip>{label}</Tooltip>
     </TooltipTrigger>
@@ -147,11 +147,11 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
             working={agent.running}
           />
           {renaming ? (
-            <span {...itemFieldProps} className="relative z-(--z-raised) flex min-w-0 flex-1">
+            <span {...itemFieldProps} className="relative z-10 flex min-w-0 flex-1">
               <AgentTitleInput agent={agent} onDone={() => setRenaming(false)} />
             </span>
           ) : (
-            <span className="min-w-0 truncate text-sm text-fg">{agent.title}</span>
+            <span className="min-w-0 truncate text-sm text-foreground">{agent.title}</span>
           )}
         </div>
         {/* What lies on its desk, at the end of the name's part: the columns after stay in line. */}
@@ -168,26 +168,26 @@ function AgentRow({ agent, showArea, selection }: AgentItemProps) {
         )}
       </div>
       {showArea && (
-        <span className="flex w-32 shrink-0 text-body text-fg-muted max-md:hidden">
+        <span className="flex w-32 shrink-0 text-sm text-muted-foreground max-md:hidden">
           {agent.areaId && <AreaMark agent={agent} />}
         </span>
       )}
-      <span className="flex w-36 shrink-0 items-center gap-2 text-body text-fg-muted max-lg:hidden">
+      <span className="flex w-36 shrink-0 items-center gap-2 text-sm text-muted-foreground max-lg:hidden">
         <UserAvatar author={agent.owner} size={20} nativeTitle={false} />
         <span className="truncate">{agent.mine ? 'Du' : agent.owner.name}</span>
       </span>
-      <span className="w-24 shrink-0 truncate text-body text-fg-muted max-md:hidden">
+      <span className="w-24 shrink-0 truncate text-sm text-muted-foreground max-md:hidden">
         {formatRelativeTime(agent.updatedAt)}
       </span>
-      <span className="flex w-36 shrink-0 items-center justify-end gap-2 text-body text-fg-muted">
+      <span className="flex w-36 shrink-0 items-center justify-end gap-2 text-sm text-muted-foreground">
         <Repeats agent={agent} />
-        {agent.running && <span className="size-1.5 rounded-full bg-fg-subtle" />}
+        {agent.running && <span className="size-1.5 rounded-full bg-muted-foreground" />}
         <span className="truncate">{agentState(agent)}</span>
       </span>
       {/* As wide as its menu, also where there is none: the columns stay in line. */}
       <span
         {...itemControlProps}
-        className="relative z-(--z-raised) flex h-7 w-7 shrink-0 items-center"
+        className="relative z-10 flex h-7 w-7 shrink-0 items-center"
       >
         <AgentActions
           agent={agent}
@@ -226,21 +226,21 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
           areas={ui.home?.areas}
           workspace={ui.workspace}
           working={agent.running}
-          className="shadow-soft"
+          className="shadow-sm"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           {/* Its name and menu on one middle line. */}
           <div className="flex items-center gap-2">
             {renaming ? (
-              <span {...itemFieldProps} className="relative z-(--z-raised) flex min-w-0 flex-1">
+              <span {...itemFieldProps} className="relative z-10 flex min-w-0 flex-1">
                 <AgentTitleInput agent={agent} onDone={() => setRenaming(false)} />
               </span>
             ) : (
-              <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
                 {agent.title}
               </span>
             )}
-            <span {...itemControlProps} className="relative z-(--z-raised) ml-auto flex shrink-0">
+            <span {...itemControlProps} className="relative z-10 ml-auto flex shrink-0">
               <AgentActions agent={agent} {...contextMenu} onRename={() => setRenaming(true)} />
             </span>
           </div>
@@ -260,18 +260,18 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
                 />
               ))}
               {agent.openFiles > agent.desk.length && (
-                <span className="ml-3 shrink-0 self-center text-xs text-fg-muted">
+                <span className="ml-3 shrink-0 self-center text-xs text-muted-foreground">
                   +{agent.openFiles - agent.desk.length}
                 </span>
               )}
             </div>
           ) : (
             // Nothing made yet: how its last answer begins.
-            agent.summary && <p className="line-clamp-3 text-xs text-fg-muted">{agent.summary}</p>
+            agent.summary && <p className="line-clamp-3 text-xs text-muted-foreground">{agent.summary}</p>
           )}
         </div>
       </div>
-      <div className="mt-auto flex items-center gap-2 text-xs text-fg-muted">
+      <div className="mt-auto flex items-center gap-2 text-xs text-muted-foreground">
         <UserAvatar author={agent.owner} size={20} nativeTitle={false} />
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           <span className="truncate">
@@ -280,7 +280,7 @@ function AgentCard({ agent, showArea, selection }: AgentItemProps) {
           {showArea && agent.areaId && <AreaMark agent={agent} bar />}
         </span>
         <Repeats agent={agent} />
-        {agent.running && <span className="size-1.5 rounded-full bg-fg-subtle" />}
+        {agent.running && <span className="size-1.5 rounded-full bg-muted-foreground" />}
         <span className="shrink-0">{agentState(agent)}</span>
       </div>
     </GridListItem>

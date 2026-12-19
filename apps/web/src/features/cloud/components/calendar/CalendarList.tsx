@@ -162,10 +162,10 @@ export function CalendarList({
         <Group title="Weiteres">
           <Check
             label="Aufgaben"
-            color="var(--color-fg-subtle)"
+            color="var(--muted-foreground)"
             checked={!hidden.has(TODOS)}
             onChange={() => onToggle(TODOS)}
-            lead={<Icon name="checklist" size="xs" className="text-fg-subtle" />}
+            lead={<Icon name="checklist" size="xs" className="text-muted-foreground" />}
           />
         </Group>
       )}
@@ -257,7 +257,7 @@ function AccountGroup({
             <Link
               to={routes.cloudCalendarAccounts(ui.workspace.id)}
               aria-label={why}
-              className="flex text-fg-faint"
+              className="flex text-muted-foreground"
             >
               <Icon name="key" size={12} />
             </Link>
@@ -323,7 +323,7 @@ function Group({
     <section className="flex flex-col gap-0.5">
       {action || hint ? (
         <div className="group flex h-6 min-w-0 items-center gap-1">
-          <h3 className="min-w-0 truncate text-xs font-medium text-fg-subtle">{title}</h3>
+          <h3 className="min-w-0 truncate text-xs font-medium text-muted-foreground">{title}</h3>
           {hint}
           {/* As a calendar's „…“: there on pointing or focus. */}
           <span className="ml-auto flex items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
@@ -331,7 +331,7 @@ function Group({
           </span>
         </div>
       ) : (
-        <h3 className="truncate pb-1 text-xs font-medium text-fg-subtle">{title}</h3>
+        <h3 className="truncate pb-1 text-xs font-medium text-muted-foreground">{title}</h3>
       )}
       <ul className={pageRowsClass}>{children}</ul>
     </section>
@@ -376,7 +376,7 @@ function Check({
       />
       <label htmlFor={id} className="flex h-full min-w-0 flex-1 items-center gap-2 text-sm">
         {lead}
-        <span id={`${id}-label`} className={cn('truncate', checked ? 'text-fg' : 'text-fg-muted')}>
+        <span id={`${id}-label`} className={cn('truncate', checked ? 'text-foreground' : 'text-muted-foreground')}>
           {label}
         </span>
       </label>
@@ -577,7 +577,7 @@ function CalendarColorDialog({
       onConfirm={() => onPick(color)}
     >
       <div className="flex flex-col gap-2">
-        <span id={label} className="truncate text-xs text-fg-subtle">
+        <span id={label} className="truncate text-xs text-muted-foreground">
           {calendar.name}
         </span>
         <AreaColorPicker

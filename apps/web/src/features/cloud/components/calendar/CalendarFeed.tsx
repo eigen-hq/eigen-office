@@ -36,7 +36,7 @@ export function CalendarFeed() {
       <ItemGroup aria-label="Kalender abonnieren">
         <Item role="listitem" size="sm" className="flex-nowrap">
           <ItemMedia>
-            <span className="flex size-8 items-center justify-center rounded-md bg-surface-2 text-fg-muted">
+            <span className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
               <Icon name="sync" size={18} />
             </span>
           </ItemMedia>

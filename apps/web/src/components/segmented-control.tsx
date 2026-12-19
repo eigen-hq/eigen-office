@@ -70,7 +70,7 @@ export function SegmentedControl<T extends string>({
         // shadcn's 32px, as everything standing in one of the side bar's rows (design-system.md,
         // „Rows and edges“); wider than its room it scrolls.
         className={cn(
-          'scrollbar-none max-w-full min-w-0 overflow-x-auto',
+          'no-scrollbar max-w-full min-w-0 overflow-x-auto',
           fill && 'w-full',
           className,
         )}

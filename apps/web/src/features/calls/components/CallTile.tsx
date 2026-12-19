@@ -95,8 +95,8 @@ export function CallTile({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-control bg-surface-1',
-        speaking ? 'ring-2 ring-success' : 'ring-hairline',
+        'relative overflow-hidden rounded-lg bg-muted',
+        speaking ? 'ring-2 ring-green-600' : 'ring-1 ring-border',
         className,
       )}
     >
@@ -108,7 +108,7 @@ export function CallTile({
         </div>
       )}
       <Badge variant="secondary" className="absolute inset-x-1 bottom-1">
-        {!mic && <Icon name="micOff" size={12} label="Stumm" className="text-danger" />}
+        {!mic && <Icon name="micOff" size={12} label="Stumm" className="text-destructive" />}
         <span className="truncate">{label}</span>
       </Badge>
       {connecting && (
@@ -152,8 +152,8 @@ export function AgentTile({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-control bg-surface-1',
-        saying ? 'ring-2 ring-success' : 'ring-hairline',
+        'relative overflow-hidden rounded-lg bg-muted',
+        saying ? 'ring-2 ring-green-600' : 'ring-1 ring-border',
         className,
       )}
     >
@@ -163,7 +163,7 @@ export function AgentTile({
           alt=""
           draggable={false}
           className={cn(
-            'rounded-control object-cover',
+            'rounded-lg object-cover',
             agent.state === 'thinking' && !saying && '',
           )}
           style={{ width: big ? 64 : 32, height: big ? 64 : 32 }}

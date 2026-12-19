@@ -50,7 +50,7 @@ export function DueCalendar({
         {quick.map(([label, day]) => (
           <ListBoxItem key={label} id={label} textValue={label}>
             <span className="min-w-0 flex-1 truncate">{label}</span>
-            <span className="text-xs text-fg-subtle">{weekdayFormat.format(day)}</span>
+            <span className="text-xs text-muted-foreground">{weekdayFormat.format(day)}</span>
           </ListBoxItem>
         ))}
         {value && (

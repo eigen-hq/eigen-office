@@ -385,7 +385,7 @@ function NoteField({
         askLabel="Von der KI als Notiz schreiben lassen"
       />
       {writing > 0 && (
-        <p role="status" className="flex items-center gap-2 px-3 text-caption text-fg-subtle">
+        <p role="status" className="flex items-center gap-2 px-3 text-xs text-muted-foreground">
           <Spinner />
           Die KI schreibt die Notiz …
         </p>

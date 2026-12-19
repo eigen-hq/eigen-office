@@ -39,7 +39,7 @@ export function DeskSheet({ file, className }: { file: DeskThing; className?: st
   return (
     <span
       className={cn(
-        'block overflow-hidden rounded-control-sm bg-surface-1 shadow-mark ring-1 ring-black/10',
+        'block overflow-hidden rounded-md bg-muted shadow-md ring-1 ring-black/10',
         className,
       )}
     >
@@ -74,7 +74,7 @@ export function DeskPicture({ file }: { file: DeskThing }) {
         loading="lazy"
         draggable={false}
         onError={() => setFailed(true)}
-        className="w-full rounded-t-thumb shadow-float"
+        className="w-full rounded-t-sm shadow-lg"
       />
     </span>
   ) : (

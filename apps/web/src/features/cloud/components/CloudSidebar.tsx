@@ -150,7 +150,7 @@ export function useFilesInto() {
 }
 
 // Inside the row: the list it stands in scrolls and would cut a frame around it.
-const overClass = 'bg-selected text-fg ring-1 ring-focus ring-inset';
+const overClass = 'bg-accent text-foreground ring-1 ring-ring/50 ring-inset';
 
 /**
  * The row of the page one is on among `hrefs` (a tree's `selectedRoute`): the longest whose
@@ -171,7 +171,7 @@ function currentOf(hrefs: readonly string[], pathname: string) {
 const barItemClass =
   (folded: boolean, extra?: (state: TreeItemRenderProps) => string | false | undefined) =>
   (state: TreeItemRenderProps) =>
-    cn(rowClass({ isActive: state.isCurrent }), 'gap-0 p-0', folded && 'bar:w-8', extra?.(state));
+    cn(rowClass({ isActive: state.isCurrent }), 'gap-0 p-0', folded && 'md:w-8', extra?.(state));
 
 /** The row's link, as wide as the row: its icon, its name, what it says beside them. */
 const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
@@ -464,7 +464,7 @@ function AreaRow({
             <Icon
               name="lock"
               size={16}
-              className={cn('text-fg-faint', folded && foldedHide)}
+              className={cn('text-muted-foreground', folded && foldedHide)}
               label="Nur für seine Personen"
             />
           )}
@@ -514,7 +514,7 @@ function NewAreaItem({ parentId }: { parentId: string | null }) {
     <TreeItem
       id={NEW_AREA}
       textValue="Neuer Bereich"
-      className={() => cn(rowClass({ isActive: true }), 'gap-0 p-0', folded && 'bar:w-8')}
+      className={() => cn(rowClass({ isActive: true }), 'gap-0 p-0', folded && 'md:w-8')}
       row={() => <NewAreaRow parentId={parentId} />}
     />
   );
@@ -626,7 +626,7 @@ function NewAreaRow({ parentId }: { parentId: string | null }) {
           aria-labelledby={colorLabel}
           className="w-64 overflow-y-auto"
         >
-          <span id={colorLabel} className="text-xs text-fg-subtle">
+          <span id={colorLabel} className="text-xs text-muted-foreground">
             Farbe
           </span>
           <AreaColorPicker
@@ -681,7 +681,7 @@ function ChatItem({
       href={to}
       textValue={isMailChat(chat) ? mailGroupName(chat) : 'title' in chat ? chat.title : chat.name}
       className={barItemClass(folded, (state) =>
-        cn(unread && !state.isCurrent && 'font-semibold text-fg', ROW_MENU_CLASS),
+        cn(unread && !state.isCurrent && 'font-semibold text-foreground', ROW_MENU_CLASS),
       )}
       row={<ChatRow chat={chat} to={to} />}
     />
@@ -720,7 +720,7 @@ function ChatRow({
       areas={ui.home?.areas}
       workspace={ui.workspace}
       working={chat.running}
-      className="rounded-mark"
+      className="rounded-sm"
     />
   ) : chat.person ? (
     <PersonFace person={chat.person} size={MARK_SIZE} workspaceId={ui.workspace.id} />
@@ -953,14 +953,14 @@ export function CloudSidebar({
   const footStorageBody = home && (
     <>
       <span className="flex items-baseline justify-between gap-2 text-sm whitespace-nowrap">
-        <span className="text-fg-muted">Speicher</span>
-        <span className="text-xs text-fg-subtle tabular-nums">{usedText(home.storage)}</span>
+        <span className="text-muted-foreground">Speicher</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{usedText(home.storage)}</span>
       </span>
       <StorageBar storage={home.storage} className="h-1" />
     </>
   );
   // One row of the bar: its words and its bar, two lines in 32px.
-  const footStorageRow = 'flex h-8 flex-col justify-center gap-1 rounded-control px-2';
+  const footStorageRow = 'flex h-8 flex-col justify-center gap-1 rounded-lg px-2';
   // Its parts – files, mail, attachments, the trash – in the tip over the bar or ring.
   const storageTip = home && (
     <span className="flex flex-col gap-1.5">
@@ -1005,7 +1005,7 @@ export function CloudSidebar({
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). */}
-        <div className="scrollbar-none flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
+        <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
           <div className="flex shrink-0 flex-col gap-1">
             {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
             <SideBarPlaces
@@ -1113,15 +1113,15 @@ export function CloudSidebar({
               <>
                 <p
                   className={cn(
-                    'flex h-8 shrink-0 items-end pb-1.5 pl-2 text-caption font-semibold tracking-wider text-fg-subtle uppercase',
+                    'flex h-8 shrink-0 items-end pb-1.5 pl-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase',
                     folded && foldedHide,
                   )}
                 >
                   Angepinnt
                 </p>
                 {folded && (
-                  <div className="mx-2 hidden h-8 items-center bar:flex">
-                    <div className="flex-1 border-t border-hairline" />
+                  <div className="mx-2 hidden h-8 items-center md:flex">
+                    <div className="flex-1 border-t border-border" />
                   </div>
                 )}
                 <Tree aria-label="Angepinnt" selectedRoute={pinRoute}>
@@ -1155,7 +1155,7 @@ export function CloudSidebar({
             {home && home.areas.length === 0 && !draft && (
               <p
                 className={cn(
-                  'flex h-8 items-center px-2 text-xs leading-4.5 text-fg-subtle',
+                  'flex h-8 items-center px-2 text-xs leading-4.5 text-muted-foreground',
                   folded && foldedHide,
                 )}
               >

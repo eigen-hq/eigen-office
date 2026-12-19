@@ -22,12 +22,12 @@ export const useSideBarFolded = () => use(SideBarFolded);
  */
 export const SIDEBAR_MARK = 16;
 /** What a folded bar leaves out: names, counts, headings. */
-export const sideBarHide = 'bar:hidden';
+export const sideBarHide = 'md:hidden';
 /**
  * A row of a folded bar: its icon alone – shadcn's icon mode (`size-8`, its `p-2`), the icon where
  * it stood open, only its words go.
  */
-export const sideBarFoldedRow = 'bar:w-8';
+export const sideBarFoldedRow = 'md:w-8';
 /**
  * The bar itself: its width, open and folded – folding and unfolding glides, the page slides along
  * at its new width (`side-bar-folded`, index.css).
@@ -36,8 +36,8 @@ export const sideBarNav = (folded: boolean) =>
   cn(
     'relative flex w-57 shrink-0 flex-col gap-1',
     // Folding and opening glides – kept (the user, 2026-12-16).
-    'bar:motion-fold',
-    folded && 'side-bar-folded bar:w-8',
+    'md:motion-fold',
+    folded && 'side-bar-folded md:w-8',
   );
 
 /**
@@ -54,8 +54,8 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
     isActive
       ? 'bg-accent font-medium text-accent-foreground'
       : unread
-        ? 'font-semibold text-fg'
-        : 'text-fg-muted',
+        ? 'font-semibold text-foreground'
+        : 'text-muted-foreground',
   );
 
 /** The box a row's mark stands in: as large as an icon (`SIDEBAR_MARK`). */
@@ -91,7 +91,7 @@ export function SideBarFoldButton({
       title={folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
       // `aria-expanded` is the bar's, open as it rests – not a menu shown: no open look (ghost's
       // `aria-expanded:bg-muted` would back it always); ghost's hover stays.
-      className="shrink-0 no-bar:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-current"
+      className="shrink-0 max-md:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-current"
     >
       <Icon name={folded ? 'sidePanel' : 'sidePanelOpen'} />
     </Button>

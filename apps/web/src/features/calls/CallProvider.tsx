@@ -221,7 +221,7 @@ export function CallProvider({
       {children}
       <CallGuard calls={shown} onCrash={crashed}>
         {(incoming.length > 0 || active) && (
-          <div className="pointer-events-none fixed right-4 bottom-18 z-(--z-popover) flex w-[min(360px,calc(100vw-32px))] flex-col gap-2">
+          <div className="pointer-events-none fixed right-4 bottom-18 z-50 flex w-[min(360px,calc(100vw-32px))] flex-col gap-2">
             {incoming.map((call) => (
               <IncomingCall key={call.id} call={call} />
             ))}
@@ -229,7 +229,7 @@ export function CallProvider({
           </div>
         )}
         {active && expanded && (
-          <div className="fixed inset-3 z-(--z-popover) flex sm:inset-6">
+          <div className="fixed inset-3 z-50 flex sm:inset-6">
             <CallDock call={active} />
           </div>
         )}

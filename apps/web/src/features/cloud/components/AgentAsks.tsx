@@ -55,22 +55,22 @@ export function AgentAsks({
         <li key={ask.id} role="group" aria-label={ask.text}>
           <Item variant="muted" size="sm">
             <ItemContent className="min-w-0">
-              <span className={cn('text-body', ask.state === 'open' ? 'text-fg' : 'text-fg-muted')}>
+              <span className={cn('text-sm', ask.state === 'open' ? 'text-foreground' : 'text-muted-foreground')}>
                 {ask.text}
               </span>
               {ask.state === 'failed' && ask.result && (
-                <p className="text-caption text-danger">{ask.result}</p>
+                <p className="text-xs text-destructive">{ask.result}</p>
               )}
               {refused?.id === ask.id && (
-                <p className="text-caption text-danger">{refused.message}</p>
+                <p className="text-xs text-destructive">{refused.message}</p>
               )}
             </ItemContent>
             <ItemActions>
               {ask.state !== 'open' ? (
                 <span
                   className={cn(
-                    'flex items-center gap-1 text-caption',
-                    ask.state === 'failed' ? 'text-danger' : 'text-fg-muted',
+                    'flex items-center gap-1 text-xs',
+                    ask.state === 'failed' ? 'text-destructive' : 'text-muted-foreground',
                   )}
                 >
                   <Icon
@@ -99,7 +99,7 @@ export function AgentAsks({
                   </Button>
                 </span>
               ) : (
-                <span className="text-caption text-fg-muted">Wartet auf {ask.by.name}</span>
+                <span className="text-xs text-muted-foreground">Wartet auf {ask.by.name}</span>
               )}
             </ItemActions>
           </Item>

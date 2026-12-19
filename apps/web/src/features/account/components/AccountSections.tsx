@@ -52,13 +52,13 @@ export function CloudLoginSection() {
       {cloud.isPending ? (
         <Spinner />
       ) : cloud.isError ? (
-        <p className="text-sm text-danger">{cloud.error.message}</p>
+        <p className="text-sm text-destructive">{cloud.error.message}</p>
       ) : (
         <ItemGroup>
           <Item role="listitem" size="sm" className="flex-nowrap">
             <ItemMedia>
               <IconTile tone="inherit">
-                <Icon name="person" size={20} className="text-fg-muted" />
+                <Icon name="person" size={20} className="text-muted-foreground" />
               </IconTile>
             </ItemMedia>
             <ItemContent className="min-w-0">

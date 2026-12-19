@@ -66,7 +66,7 @@ export function AgentRepeat({
       : 'Wiederholen';
   const refused = (error: Error) => ui.notify(error.message, 'danger');
   return (
-    <div ref={wrapperRef} className={cn('relative shrink-0', open && 'z-(--z-raised)')}>
+    <div ref={wrapperRef} className={cn('relative shrink-0', open && 'z-10')}>
       <TooltipTrigger decorative isDisabled={open}>
         <Button
           aria-label={label}
@@ -87,10 +87,10 @@ export function AgentRepeat({
           className="w-80 max-w-[calc(100vw-32px)] overflow-y-auto"
         >
           <div className="flex flex-col gap-1">
-            <h2 id={titleId} className="text-sm font-medium text-fg">
+            <h2 id={titleId} className="text-sm font-medium text-foreground">
               Wiederholen
             </h2>
-            <p className="text-xs leading-4 text-fg-muted">
+            <p className="text-xs leading-4 text-muted-foreground">
               Der Agent nimmt den Auftrag von selbst wieder auf. Was er dabei macht, steht auf
               seinem Schreibtisch – von dort nimmst du es zurück.
             </p>
@@ -138,7 +138,7 @@ export function AgentRepeat({
             </TimeField>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={textId} className="text-xs text-fg-subtle">
+            <label htmlFor={textId} className="text-xs text-muted-foreground">
               Auftrag
             </label>
             <Textarea
@@ -153,7 +153,7 @@ export function AgentRepeat({
             />
           </div>
           {set && (
-            <p className="text-caption text-fg-subtle">
+            <p className="text-xs text-muted-foreground">
               Nächstes Mal: {formatDateTime(set.nextRunAt)}
             </p>
           )}

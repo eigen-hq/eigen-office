@@ -19,12 +19,12 @@ import type { Key } from 'react-aria-components';
  */
 export function SuiteLogo({ app, folded = false }: { app: AppId; folded?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-3 text-fg">
+    <span className="inline-flex items-center gap-3 text-foreground">
       <LogoMark width={16} />
       {!folded && (
         <>
           <span className="text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
-          <span className="border-l border-hairline-strong pl-3 text-lg leading-none text-fg-muted">
+          <span className="border-l border-border pl-3 text-lg leading-none text-muted-foreground">
             {APP_NAMES[app]}
           </span>
         </>
@@ -137,7 +137,7 @@ export function AppSwitcher({
       // In the side bar shadcn's sidebar menu button, as every row of it (`sideBarRow`); folded
       // its icon mode (`w-8`, as a folded row).
       sideBarRow={row || compact}
-      triggerClassName={row ? 'text-fg' : compact ? 'w-8' : undefined}
+      triggerClassName={row ? 'text-foreground' : compact ? 'w-8' : undefined}
       trigger={() =>
         row ? (
           <>
@@ -199,14 +199,14 @@ export function AppSwitcher({
               <ListBoxItem key={each.id} id={each.id} textValue={each.name}>
                 <span className="flex shrink-0 items-center justify-center">{markOf(each)}</span>
                 <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className={cn('truncate', each.stage === 'Alpha' && 'text-fg-subtle')}>
+                  <span className={cn('truncate', each.stage === 'Alpha' && 'text-muted-foreground')}>
                     {each.name}
                   </span>
                   {!row && (
                     <span
                       className={cn(
                         'shrink-0 text-xs',
-                        each.stage === 'Alpha' ? 'text-fg-faint' : 'text-fg-subtle',
+                        each.stage === 'Alpha' ? 'text-muted-foreground' : 'text-muted-foreground',
                       )}
                     >
                       {each.note}

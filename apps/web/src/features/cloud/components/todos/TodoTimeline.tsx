@@ -63,9 +63,9 @@ const BAR_INSET = 6;
 const LINK = { width: 6, radius: 8, depth: 4.5, stroke: 2, spacing: 2 * DAY } as const;
 /** Its tone: quiet; of the one open or dragged; starting too early. */
 const LINK_TONES = {
-  plain: 'var(--color-fg)',
+  plain: 'var(--foreground)',
   marked: 'var(--color-accent-blue)',
-  late: 'var(--color-danger)',
+  late: 'var(--destructive)',
 } as const;
 type LinkTone = keyof typeof LINK_TONES;
 /** Press length (ms) that lifts a line by touch – as a row's menu opens on a long press. */
@@ -472,20 +472,20 @@ export function TodoTimeline({
 
   const width = names + count * DAY;
   const days = Array.from({ length: count }, (_, index) => plus(from, index));
-  const nameCell = 'sticky left-0 z-(--z-raised) flex shrink-0 items-center bg-canvas';
+  const nameCell = 'sticky left-0 z-10 flex shrink-0 items-center bg-background';
 
   return (
     <section
       aria-label="Zeitplan"
       // Its drags are its own (bars, diamonds, lines drawn on): never the page's selection box.
       data-own-drag
-      className="overflow-hidden rounded-xl border border-hairline bg-canvas"
+      className="overflow-hidden rounded-xl border border-border bg-background"
     >
       {/* The line lifted: its name under the pointer, over the place it would go. */}
       {lift && byId.get(lift.id) && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-(--z-popover) flex items-center gap-1.5 rounded-lg bg-canvas px-2.5 text-sm opacity-90 shadow-lg ring-hairline"
+          className="pointer-events-none fixed z-50 flex items-center gap-1.5 rounded-lg bg-background px-2.5 text-sm opacity-90 shadow-lg ring-1 ring-border"
           style={{
             top: lift.y + lift.dy - LINE / 2,
             left: lift.left,
@@ -494,8 +494,8 @@ export function TodoTimeline({
           }}
         >
           <StatusMark status={byId.get(lift.id)!.status} />
-          <span className="min-w-0 flex-1 truncate text-fg">{byId.get(lift.id)!.title}</span>
-          <span className="text-xs text-fg-faint tabular-nums">#{byId.get(lift.id)!.number}</span>
+          <span className="min-w-0 flex-1 truncate text-foreground">{byId.get(lift.id)!.title}</span>
+          <span className="text-xs text-muted-foreground tabular-nums">#{byId.get(lift.id)!.number}</span>
         </div>
       )}
       <div ref={scroller} className="overflow-x-auto overscroll-x-contain">
@@ -505,7 +505,7 @@ export function TodoTimeline({
               are; nothing adds up at their edges. Under the sticky names. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 z-1 mix-blend-lighten [--weekend:color-mix(in_srgb,var(--color-canvas),white_5%)] [[data-theme=light]_&]:mix-blend-darken [[data-theme=light]_&]:[--weekend:color-mix(in_srgb,var(--color-canvas),black_4%)]"
+            className="pointer-events-none absolute inset-y-0 z-1 mix-blend-lighten [--weekend:color-mix(in_srgb,var(--background),white_5%)] [[data-theme=light]_&]:mix-blend-darken [[data-theme=light]_&]:[--weekend:color-mix(in_srgb,var(--background),black_4%)]"
             style={{
               left: names,
               width: count * DAY,
@@ -524,7 +524,7 @@ export function TodoTimeline({
                 milestone.dueOn && (
                   <span
                     key={milestone.id}
-                    className="absolute inset-y-0 border-l border-dashed border-fg-faint"
+                    className="absolute inset-y-0 border-l border-dashed border-muted-foreground"
                     style={{
                       left:
                         xOf(preview(milestone.id, [milestone.dueOn, milestone.dueOn])![0]) +
@@ -534,7 +534,7 @@ export function TodoTimeline({
                 ),
             )}
             <span
-              className="absolute top-0 bottom-0 w-px bg-danger"
+              className="absolute top-0 bottom-0 w-px bg-destructive"
               style={{ left: todayX + DAY / 2 }}
             />
           </div>
@@ -602,12 +602,12 @@ export function TodoTimeline({
           )}
 
           {/* The days: months above, each day's letter and number under them. */}
-          <div className="relative flex border-b border-hairline">
+          <div className="relative flex border-b border-border">
             <div
-              className={cn(nameCell, 'z-(--z-panel) gap-2 border-r border-hairline px-3')}
+              className={cn(nameCell, 'z-40 gap-2 border-r border-border px-3')}
               style={{ width: names, height: 52 }}
             >
-              <span className="flex-1 truncate text-xs font-medium text-fg-muted">
+              <span className="flex-1 truncate text-xs font-medium text-muted-foreground">
                 {todos.length} {todos.length === 1 ? 'Aufgabe' : 'Aufgaben'}
               </span>
               <Button
@@ -628,7 +628,7 @@ export function TodoTimeline({
                   (index === 0 || day.getDate() === 1) && (
                     <span
                       key={`m${index}`}
-                      className="absolute top-1.5 truncate pl-1.5 text-xs font-medium text-fg"
+                      className="absolute top-1.5 truncate pl-1.5 text-xs font-medium text-foreground"
                       style={{ left: index * DAY }}
                     >
                       {monthLabel.format(day)}
@@ -641,8 +641,8 @@ export function TodoTimeline({
                   <span
                     key={index}
                     className={cn(
-                      'absolute bottom-1 flex flex-col items-center text-micro leading-tight tabular-nums',
-                      isToday ? 'font-semibold text-danger' : 'text-fg-subtle',
+                      'absolute bottom-1 flex flex-col items-center text-xs leading-tight tabular-nums',
+                      isToday ? 'font-semibold text-destructive' : 'text-muted-foreground',
                     )}
                     style={{ left: index * DAY, width: DAY }}
                   >
@@ -668,7 +668,7 @@ export function TodoTimeline({
               <span
                 aria-hidden
                 className={cn(
-                  'pointer-events-none absolute inset-x-0 z-(--z-chrome) h-0.5 bg-fg',
+                  'pointer-events-none absolute inset-x-0 z-30 h-0.5 bg-foreground',
                   edge,
                 )}
               />
@@ -688,7 +688,7 @@ export function TodoTimeline({
                 {target && (
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 z-(--z-overlay) bg-selected"
+                    className="pointer-events-none absolute inset-0 z-20 bg-accent"
                   />
                 )}
                 {slot === null && slotLine('bottom-0')}
@@ -736,7 +736,7 @@ export function TodoTimeline({
                           >
                             {span && (
                               <span
-                                className="absolute inset-y-0 my-auto size-3.5 rotate-45 rounded-xs bg-fg"
+                                className="absolute inset-y-0 my-auto size-3.5 rotate-45 rounded-xs bg-foreground"
                                 style={{ left: xOf(span[1]) + DAY / 2 - 7 }}
                               />
                             )}
@@ -771,11 +771,11 @@ export function TodoTimeline({
                           className={cn(
                             'size-3.5 rotate-45 rounded-xs',
                             group.todos.length > 0 && done === group.todos.length
-                              ? 'bg-success'
-                              : 'bg-fg',
+                              ? 'bg-green-600'
+                              : 'bg-foreground',
                           )}
                         />
-                        <span className="text-xs whitespace-nowrap text-fg-muted tabular-nums">
+                        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                           {dayLabel.format(at(span[1]))}
                         </span>
                       </InlineButton>
@@ -818,13 +818,13 @@ export function TodoTimeline({
                         {lift?.id === todo.id && (
                           <span
                             aria-hidden
-                            className="pointer-events-none absolute inset-0 z-(--z-overlay) bg-canvas/60"
+                            className="pointer-events-none absolute inset-0 z-20 bg-background/60"
                           />
                         )}
                         {/* The names' column: a cell with its edge, in it shadcn's ghost button
                             (lg, the line's 36px). */}
                         <div
-                          className={cn(nameCell, 'border-r border-hairline')}
+                          className={cn(nameCell, 'border-r border-border')}
                           style={{ width: names }}
                         >
                           <Button
@@ -847,7 +847,7 @@ export function TodoTimeline({
                             {open && (
                               <span
                                 aria-hidden
-                                className="pointer-events-none absolute inset-0 bg-selected"
+                                className="pointer-events-none absolute inset-0 bg-accent"
                               />
                             )}
                             {/* Its mark where the bar may be scrolled away: red, or held up. */}
@@ -856,7 +856,7 @@ export function TodoTimeline({
                                 aria-hidden
                                 className={cn(
                                   'pointer-events-none absolute inset-0',
-                                  tooEarly ? 'bg-danger/15' : 'bg-accent-blue/10',
+                                  tooEarly ? 'bg-destructive/15' : 'bg-accent-blue/10',
                                 )}
                               />
                             )}
@@ -864,7 +864,7 @@ export function TodoTimeline({
                             <span
                               className={cn(
                                 'min-w-0 flex-1 truncate',
-                                isOpenTodo(todo.status) ? 'text-fg' : 'text-fg-muted line-through',
+                                isOpenTodo(todo.status) ? 'text-foreground' : 'text-muted-foreground line-through',
                               )}
                             >
                               {todo.title}
@@ -874,10 +874,10 @@ export function TodoTimeline({
                                 name="warning"
                                 size="sm"
                                 label={`Beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`}
-                                className="shrink-0 text-danger"
+                                className="shrink-0 text-destructive"
                               />
                             )}
-                            <span className="text-xs text-fg-faint tabular-nums">
+                            <span className="text-xs text-muted-foreground tabular-nums">
                               #{todo.number}
                             </span>
                           </Button>
@@ -886,7 +886,7 @@ export function TodoTimeline({
                           className={cn(
                             'relative',
                             !span && todo.canEdit && 'cursor-crosshair',
-                            open && 'bg-selected/40',
+                            open && 'bg-accent/40',
                           )}
                           style={{ width: count * DAY }}
                           // Not planned yet: drawn on its line.
@@ -905,7 +905,7 @@ export function TodoTimeline({
                         >
                           {!span && todo.canEdit && (
                             <span
-                              className="pointer-events-none absolute inset-y-0 hidden items-center text-xs text-fg-faint group-hover/line:flex"
+                              className="pointer-events-none absolute inset-y-0 hidden items-center text-xs text-muted-foreground group-hover/line:flex"
                               style={{ left: Math.max(12, todayX - 3 * DAY + 12) }}
                             >
                               Ziehen, um sie zu planen
@@ -939,17 +939,17 @@ export function TodoTimeline({
                                 // Starts before what it waits on is done: red all over. Under the
                                 // pointer the ghost button's own hover shows (shadcn's default).
                                 tooEarly
-                                  ? 'bg-danger/25 text-fg ring-2 ring-danger'
+                                  ? 'bg-destructive/25 text-foreground ring-2 ring-destructive'
                                   : todo.status === 'done'
-                                    ? 'bg-success/20 text-fg-muted'
+                                    ? 'bg-green-600/20 text-muted-foreground'
                                     : todo.status === 'canceled'
-                                      ? 'bg-surface-2 text-fg-faint line-through'
+                                      ? 'bg-muted text-muted-foreground line-through'
                                       : todo.status === 'in_progress'
-                                        ? 'bg-warning/25 text-fg'
-                                        : 'bg-surface-3 text-fg',
-                                overdue && !tooEarly && 'inset-ring inset-ring-danger/60',
+                                        ? 'bg-amber-600/25 text-foreground'
+                                        : 'bg-muted text-foreground',
+                                overdue && !tooEarly && 'inset-ring inset-ring-destructive/60',
                                 !tooEarly && marked && 'ring-2 ring-accent-blue',
-                                !tooEarly && open && 'ring-2 ring-fg',
+                                !tooEarly && open && 'ring-2 ring-foreground',
                                 todo.canEdit
                                   ? 'cursor-grab touch-none active:cursor-grabbing'
                                   : 'cursor-pointer',
@@ -1051,9 +1051,9 @@ function MilestoneLine({
     );
   };
   return (
-    <div className="group/milestone flex border-t border-hairline" style={{ height: LINE }}>
+    <div className="group/milestone flex border-t border-border" style={{ height: LINE }}>
       <div
-        className="sticky left-0 z-(--z-raised) flex shrink-0 items-center gap-1.5 border-r border-hairline bg-canvas pr-1.5 pl-2"
+        className="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 border-r border-border bg-background pr-1.5 pl-2"
         style={{ width: names }}
       >
         <Button
@@ -1071,7 +1071,7 @@ function MilestoneLine({
           size="sm"
           className={cn(
             'shrink-0',
-            milestone ? 'text-fg-muted' : 'text-fg-faint',
+            milestone ? 'text-muted-foreground' : 'text-muted-foreground',
             lead && 'max-sm:hidden',
           )}
         />
@@ -1122,12 +1122,12 @@ function MilestoneLine({
             onDoubleClick={milestone?.canEdit ? startNaming : undefined}
             onPress={onFold}
             title={milestone?.canEdit ? 'Doppelklick: umbenennen' : undefined}
-            className="relative min-w-0 flex-1 truncate text-left text-sm font-medium text-fg"
+            className="relative min-w-0 flex-1 truncate text-left text-sm font-medium text-foreground"
           >
             {milestone?.name ?? 'Ohne Meilenstein'}
           </InlineButton>
         )}
-        <span className="text-xs text-fg-faint tabular-nums">{count}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
         {onAdd && !adding && (
           <Button
             aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
@@ -1207,9 +1207,9 @@ function NewMilestone({
   const create = useCreateMilestone(ui.workspace.id);
   const [name, setName] = useState('');
   return (
-    <div className="flex border-t border-hairline" style={{ height: LINE }}>
+    <div className="flex border-t border-border" style={{ height: LINE }}>
       <div
-        className="sticky left-0 z-(--z-raised) flex shrink-0 items-center border-r border-hairline bg-canvas px-2"
+        className="sticky left-0 z-10 flex shrink-0 items-center border-r border-border bg-background px-2"
         style={{ width: names }}
       >
         <InputGroup className="min-w-0 flex-1">

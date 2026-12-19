@@ -97,21 +97,21 @@ export function SidePanel({
       {...props}
       ref={setRef}
       className={cn(
-        'glass-floating fixed z-(--z-panel) flex flex-col overflow-hidden outline-none',
+        'glass-floating fixed z-40 flex flex-col overflow-hidden outline-none',
         // `right` beside `translate`: at the right edge it slides by `right`, a layout property as
         // the page's margin giving way – both move in the same frames, never one ahead.
         'motion-panel',
         side === 'left'
-          ? 'inset-y-3 left-3 w-[min(320px,calc(100vw-24px))] rounded-panel starting:-translate-x-[calc(100%+12px)]'
+          ? 'inset-y-3 left-3 w-[min(320px,calc(100vw-24px))] rounded-xl starting:-translate-x-[calc(100%+12px)]'
           : side === 'bottom'
-            ? 'inset-x-0 bottom-0 mx-auto max-h-[50dvh] w-full max-w-[720px] rounded-t-panel starting:translate-y-full'
+            ? 'inset-x-0 bottom-0 mx-auto max-h-[50dvh] w-full max-w-[720px] rounded-t-xl starting:translate-y-full'
             : cn(
                 // Phone: bottom sheet.
-                'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-panel starting:translate-y-full',
+                'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-xl starting:translate-y-full',
                 // Tablet and up: a floating glass card at the right edge – 8px from the window all
                 // round, as the side bar on the left; its left edge where the page gives way
                 // (`mr-[412px]`).
-                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-[404px] md:rounded-panel md:starting:-right-[404px] md:starting:translate-y-0',
+                'md:inset-y-2 md:right-2 md:left-auto md:max-h-none md:w-[404px] md:rounded-xl md:starting:-right-[404px] md:starting:translate-y-0',
               ),
         className,
       )}
@@ -131,7 +131,7 @@ export function SidePanelHeader({
   return (
     <header
       className={cn(
-        'flex flex-col border-b border-hairline px-5 pt-[18px] pb-3.5',
+        'flex flex-col border-b border-border px-5 pt-[18px] pb-3.5',
         gap === 'sm' ? 'gap-1.5' : 'gap-2.5',
       )}
     >
