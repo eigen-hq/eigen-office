@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Popover } from '@/components/ui/popover';
+import { Popover } from 'react-aria-components';
 import {
   ALargeSmallIcon,
   CheckIcon,
@@ -90,8 +90,9 @@ export function FormatBar({ editor }: { editor: Editor }) {
         <span ref={anchor} aria-hidden className="pointer-events-none fixed" style={at} />,
         document.body,
       )}
-      {/* shadcn's popover over the words; the focus stays in the text. */}
-      <Popover triggerRef={anchor} isOpen isNonModal placement="top" className="w-auto">
+      {/* React Aria's popover places the tool bar over the words – the bar is the only box (no
+          popover box around it); the focus stays in the text. */}
+      <Popover triggerRef={anchor} isOpen isNonModal placement="top">
         <PageFormatToolbar
           editor={editor}
           onLinking={(on) => {
