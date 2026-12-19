@@ -374,7 +374,7 @@ export function MailInbox({
       />
       <ColumnLabel label="Betreff" search={typeColumn('subject')} className="w-64 shrink-0" />
       <ColumnLabel label="Inhalt" search={typeColumn('text')} className="flex-1" />
-      <ColumnLabel label="Anhang" search={typeColumn('file')} className="w-16 shrink-0" />
+      <ColumnLabel label="Anhang" search={typeColumn('file')} className="w-18 shrink-0" />
       {/* As wide as the rows' date and menu (`DATE_COLUMN`): the columns before stand over theirs. */}
       <span className={cn('flex items-center justify-end gap-2', DATE_COLUMN)}>
         <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
@@ -653,7 +653,7 @@ export function MailInbox({
                 {thread.snippet}
               </span>
               {/* „Anhang“: its files, as avatars (`MailFiles`). */}
-              <span className="flex w-16 shrink-0 items-center">
+              <span className="flex w-18 shrink-0 items-center">
                 <MailFiles thread={thread} />
               </span>
               <span
