@@ -97,8 +97,12 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   2026-12-18) also left: `cover:` lines in pages' front matter (read as front matter, shown
   nowhere, `write_page` keeps them), the own pictures uploaded for it (`app: 'pages'`, `of` a
   page or `head:<key>`, never among the files) and `integration_keys` rows of kind `photos`
-  (`ofKnownKind` hides them; `platform-photos` goes at the next `syncPlatformKeys`, a policy's
-  `photos` entry at its next save).
+  (nothing reads them; `platform-photos` goes at the next `syncPlatformKeys`).
+- With the integrations settings (gone 2026-12-19, below) also left: `integration_keys` rows of a
+  workspace (`workspace_id` set – nothing reads them), `instance_settings` `INTEGRATION_POLICY`,
+  `workspaces.integration_models`, `workspaces.call_model` (nothing writes it; `calls.ts`
+  `thinksOn` still reads it, `review` unless set before), the old key columns
+  `workspaces.ai_api_key`/`ai_key_*` (`syncPlatformKeys` still moves one into an inactive row).
 - `groupsOf` returns `null` for a token without `groups` – never „in no group“: a client without
   the mapper would demote every admin. Roles change only on a token that has the claim.
 - Keycloak marks accounts it created `email_verified: false`; managed trusts the provider's address
@@ -134,8 +138,21 @@ a scratch clone) plus Office's tests.
   stay in Office. What the platform does not give yet is off in a cell – no fallback in Office.
 - **Keys:** with `EIGEN_PLATFORM` the instance's keys are `platform-<kind>` rows, written at each
   start by `syncPlatformKeys` (`services/platform-keys.ts`) from the environment; every other key
-  (instance's and workspaces') is set inactive, kept. `effectiveKey`/`keyRows` read only those;
-  `integrations.ts` refuses adding, changing, removing keys and policies (`notOnPlatform`).
+  is set inactive, kept. `effectiveKey` reads only those.
+- **No integrations settings (2026-12-19, the user's call):** Office runs only behind the
+  platform, which keeps every key and picks the models – nothing in Office adds, changes, removes
+  or picks a key, a model or a rule (the tabs „KI“/„Sprache“/„Bilder“, `/instance/integrations*`,
+  `/workspaces/:id/integrations*` are gone). `effectiveKey(deps, kind)` (`integration-keys.ts`) is
+  the same for every workspace: on the platform its key, off it (dev) the instance's active key,
+  which `importEnvKeys` takes over from `.env` (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY` → speech,
+  voice and the adopted live key, `BFL_API_KEY`, `SPEECH_URL`). A workspace's own keys are never
+  read. A missing kind is a plain statement („In diesem Workspace gibt es keine KI.“). What stays
+  the workspace's: the AI's name and „Notizen in Anrufen“ – `GET`/`PATCH /workspaces/:id/ai`
+  (`services/workspaces/ai.ts`; `hearsCalls`: a speech or live key exists, else the switch is not
+  shown), the section „KI“ of the workspace's settings (`AiSection.tsx`, admins change it).
+  Tests put an AI key in with `addInstanceAiKey` (`test/helpers.ts`) – not via
+  `config.anthropicApiKey`: `importedEnvKeys` is per process, a value repeated in a later test's
+  database is never taken over.
   `markKeyRefused` never marks a platform key – nothing in Office could clear it. The same start
   moves keys still in the old column (`workspaces.ai_api_key`) into inactive rows. Started off the platform, its `platform-*` rows are deleted; own keys stay inactive until an
   admin turns one on again.
@@ -301,7 +318,8 @@ a scratch clone) plus Office's tests.
 - Anthropic 400s many-image requests if any side > 3000 px → `fitPictures` shrinks to ≤ 2560 px
   once (same bytes every turn for the prompt cache).
 - `ANTHROPIC_API_KEY` is taken over on the first AI request (`effectiveKey`): AI shows as not
-  available until then.
+  available until then. Removed from `integration_keys` by hand, the same value is not taken over
+  again – only a new one is (no settings page to bring it back).
 - Speed: read the `AI <id> turn n: …` / `done in …` logs before guessing. Fast mode doubles price;
   429/refusal → standard. Per-turn effort message needs a user turn (`TURN_EFFORT_MODELS`).
 - Quick model: „Schnelle Aufträge“ (`quickModelOf`; unset: Haiku on Anthropic, else the key's
@@ -2812,9 +2830,9 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   hat Tom im Kanal geschrieben“ → `nachschauen` with no text before it; „hallo, wie geht's“ → an
   answer, no look-up; „mach sofort …“ → order. The whole path (Cloud agent with real
   tools) was not run live.
-- The call's model (`workspaces.call_model`, `CALL_MODELS` review|create|quick, default review =
-  Sonnet; „Der Agent im Anruf denkt mit“ under „Notizen in Anrufen“, `PATCH /workspaces/:id/ai`
-  `callModel`): look-ups and every `ask` turn pass it through `messageCloudAgent(… model)` →
+- The call's model (`workspaces.call_model`, `CALL_MODELS` review|create|quick, default review;
+  its picker „Der Agent im Anruf denkt mit“ is gone with the integrations, 2026-12-19 – the
+  platform picks the models; the column is only read): look-ups and every `ask` turn pass it through `messageCloudAgent(… model)` →
   `Waiting.model` → `callModelConnection` (only `model` swapped, usage booked as usual; quick =
   `quickModelOf`). Asked at each turn (`thinksOn` – a change applies mid-call). The first turn of a notes agent
   made without the quick voice runs on it too (`createCloudAgent(… model)` in `wake`). Not covered,
@@ -3106,7 +3124,8 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   Started from the repo it runs a clone of Electron.app named `node_modules/.eigen-office-dev/Eigen Office.app`
   (`scripts/dev-name.mjs`): the Dock takes the bundle folder's name, the Info.plist alone is not enough.
 - `OFFICE_DESKTOP`: dev login allowed in production, `HOST` defaults to and must stay loopback,
-  the owner is instance admin (AI keys via the normal Integrationen page). The Electron env is clean (no shell variables, no `.env`) – Bun loads `.env` from its
+  the owner is instance admin. No page sets AI keys any more (integrations gone 2026-12-19) and
+  the app's env has no `.env`: its AI is off unless keys reach the server's environment. The Electron env is clean (no shell variables, no `.env`) – Bun loads `.env` from its
   cwd, so testing the API from the repo root picks up the dev logins and turns dev login off.
 - Sign-in to a Slider server (BER-201, like Figma): „Anmelden“ → local `POST /desktop/cloud/start`
   (PKCE) → system browser on `<server>/desktop-anmelden` → `POST /auth/desktop/code` (signed,
