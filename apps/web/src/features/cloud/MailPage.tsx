@@ -31,7 +31,7 @@ export function Component() {
         <div className="flex items-center gap-2">
           <UnreadFilter view={view} />
           <FetchMailButton view={view} />
-          <LinkButton href={routes.cloudMailAccounts(ui.workspace.id)} variant="secondary">
+          <LinkButton href={routes.cloudMailAccounts(ui.workspace.id)} variant="ghost">
             <IconSettings data-icon="inline-start" />
             Postfächer
           </LinkButton>
