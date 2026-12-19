@@ -132,7 +132,7 @@ import { TILE_CARD_HEIGHT, TILES_HEAD_ROOM, type CloudItems } from '../FileBrows
 import { heldUpBy } from './timeline';
 import { WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
@@ -647,11 +647,8 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
     <HeaderPopover
       label={name ? `Meilenstein: ${name}` : 'Nach Meilenstein filtern'}
       align="right"
-      triggerClassName={cn(
-        buttonVariants({ variant: 'ghost' }),
-        'max-w-56 min-w-0',
-        name && 'bg-selected text-fg',
-      )}
+      triggerSize="default"
+      triggerClassName={cn('max-w-56 min-w-0', name && 'bg-selected text-fg')}
       trigger={() => (
         <>
           <Icon name="flag" size={18} className="shrink-0" />

@@ -1,3 +1,4 @@
+import { PopoverHeader, PopoverTitle } from '@/components/ui/popover';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { HeaderPopover } from '@/features/workspaces';
@@ -132,55 +133,26 @@ export function AppSwitcher({
     <HeaderPopover
       label="App wechseln"
       before={link}
-      // The padding hangs out to the left, so the logo stands where the link's does – on the
-      // wrapper, so the panel opens flush with the button's hover, not 6px inside it.
-      className={
-        row
-          ? 'w-full'
-          : compact
-            ? undefined
-            : logo
-              ? '-ml-1.5'
-              : 'flex shrink-0 items-center gap-0.5'
-      }
+      className={row ? 'w-full' : undefined}
       // In the side bar shadcn's sidebar menu button, as every row of it (`sideBarRow`); folded
       // its icon mode (`w-8`, as a folded row).
       sideBarRow={row || compact}
-      triggerClassName={
-        row
-          ? 'text-fg'
-          : compact
-            ? 'w-8'
-            : logo
-              ? 'flex h-9 items-center gap-0.5 rounded-control pl-1.5 text-fg aria-expanded:bg-hover'
-              : 'flex h-9 w-6 items-center justify-center rounded-chip text-fg-subtle aria-expanded:bg-hover aria-expanded:text-fg'
-      }
-      // In a side bar's first row rows of the bar under it, as wide as the bar – as its foot's
-      // workspace menu (the user, 2026-12-16); elsewhere a panel.
-      // Folded the same rows as marks alone: a column under the mark, as narrow as the bar, as
-      // the folded foot's workspace menu (the user, 2026-12-16).
-      {...(row
-        ? { panelTone: 'bare' as const, panelClassName: 'w-(--trigger-width)' }
-        : compact
-          ? { panelTone: 'bare' as const, panelClassName: 'w-8 items-center' }
-          : { panelClassName: 'w-[min(280px,calc(100vw-32px))]' })}
+      triggerClassName={row ? 'text-fg' : compact ? 'w-8' : undefined}
       trigger={() =>
         row ? (
           <>
             {logo}
-            <Icon name="expandMore" size={16} className="ml-auto text-fg-subtle" />
+            <Icon name="expandMore" className="ml-auto" />
           </>
         ) : compact ? (
           logo
         ) : logo ? (
           <>
             {logo}
-            <span className="flex w-6 justify-center text-fg-subtle">
-              <Icon name="expandMore" size={16} />
-            </span>
+            <Icon name="expandMore" />
           </>
         ) : (
-          <Icon name="expandMore" size={16} />
+          <Icon name="expandMore" />
         )
       }
     >
@@ -204,7 +176,6 @@ export function AppSwitcher({
               if (keys === 'all') return;
               pick([...keys][0] ?? app);
             }}
-            className={cn('flex flex-col gap-0.5 p-0', compact && 'items-center')}
           >
             {apps.map(children)}
           </ListBox>
@@ -216,24 +187,14 @@ export function AppSwitcher({
           ) : (
             each.mark
           );
-        if (compact)
-          return list((each) => (
-            <ListBoxItem
-              key={each.id}
-              id={each.id}
-              textValue={each.name}
-              variant="icon"
-              aria-label={each.name}
-            >
-              <span title={each.stage ? `${each.name} | ${each.stage}` : each.name}>
-                {markOf(each)}
-              </span>
-            </ListBoxItem>
-          ));
         return (
           <>
             {/* In a side bar its trigger says what this is: no heading, no note. */}
-            {!row && <p className="px-1.5 py-1 text-xs font-medium text-muted-foreground">Apps</p>}
+            {!row && (
+              <PopoverHeader>
+                <PopoverTitle>Apps</PopoverTitle>
+              </PopoverHeader>
+            )}
             {list((each) => (
               <ListBoxItem key={each.id} id={each.id} textValue={each.name}>
                 <span className="flex shrink-0 items-center justify-center">{markOf(each)}</span>

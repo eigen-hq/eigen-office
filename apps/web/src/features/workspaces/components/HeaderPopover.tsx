@@ -1,13 +1,9 @@
-import { useId, type ReactNode, type Ref } from 'react';
-import { Popover, PopoverInline, PopoverScope } from '@/components/ui/popover';
+import { useId, type ReactNode } from 'react';
+import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { cn } from '@/lib/utils';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
-
-/** Undoes the button's own size and centring: the trigger's content sets them. */
-const TRIGGER_RESET =
-  'h-auto min-w-0 justify-start gap-0 px-0 text-[length:inherit] font-normal whitespace-normal';
 
 /**
  * Header dropdown (workspace switcher, app switcher): the kit's `Button` as trigger and shadcn's popover below
@@ -23,9 +19,7 @@ export function HeaderPopover({
   sideBarRow = false,
   align = 'left',
   side = 'bottom',
-  panelPosition = 'anchored',
   panelClassName,
-  panelTone,
   onOpenChange,
   children,
 }: {
@@ -37,31 +31,20 @@ export function HeaderPopover({
   className?: string;
   trigger: (open: boolean) => ReactNode;
   triggerClassName?: string;
-  /**
-   * The trigger as shadcn's ghost button of this size, `triggerClassName` for its place only.
-   * Without it the old way: the button's look undone (`TRIGGER_RESET`), the caller's classes draw it.
-   */
+  /** The trigger as shadcn's ghost button of this size, `triggerClassName` for its place only. */
   triggerSize?: ButtonProps['size'];
   /** The trigger as a row of a side bar: shadcn's sidebar menu button, as every row there. */
   sideBarRow?: boolean;
   align?: 'left' | 'right';
-  /** `top`: over the trigger – at a side bar's foot. */
-  side?: 'top' | 'bottom';
-  /**
-   * `none`: in place, placed by `panelClassName` alone (beside the trigger, a folded side bar's
-   * foot); else a popover at the wrapper (`--trigger-width` is its width).
-   */
-  panelPosition?: 'anchored' | 'none';
+  /** `top`: over the trigger – at a side bar's foot; `right`: beside it – a folded bar's. */
+  side?: 'top' | 'bottom' | 'right';
   panelClassName?: string;
-  /** `bare`: rows of a side bar's foot – no ground, no padding, close over the trigger. */
-  panelTone?: 'bare';
   onOpenChange?: (open: boolean) => void;
   children: (close: () => void) => ReactNode;
 }) {
-  const { open, close, wrapperRef, panelId, panelRef, triggerProps, popover, popoverProps } =
-    usePopover({
-      onOpenChange,
-    });
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover({
+    onOpenChange,
+  });
   const triggerId = useId();
   // Focus back on the trigger before the panel (and the focused item) unmounts: a dialog the
   // item opens remembers the trigger, not <body>, and hands the focus back there when it closes.
@@ -90,35 +73,24 @@ export function HeaderPopover({
           id={triggerId}
           aria-label={label}
           {...triggerProps}
-          className={triggerSize ? triggerClassName : cn(TRIGGER_RESET, triggerClassName)}
+          className={triggerClassName}
         >
           {trigger(open)}
         </Button>
       )}
-      {open &&
-        (panelPosition === 'none' ? (
-          // In place, placed by `panelClassName` (a folded side bar's foot, its rows).
-          <PopoverScope popover={popover}>
-            <PopoverInline
-              id={panelId}
-              ref={panelRef as Ref<HTMLDivElement>}
-              variant={panelTone === 'bare' ? 'bare' : 'default'}
-              className={cn(panelTone !== 'bare' && 'p-1.5', panelClassName)}
-            >
-              {children(closeAndRefocus)}
-            </PopoverInline>
-          </PopoverScope>
-        ) : (
-          <Popover
-            {...popoverProps}
-            placement={`${side} ${align === 'left' ? 'start' : 'end'}` as const}
-            offset={panelTone ? 4 : 8}
-            // shadcn's popover width unless `panelClassName` gives one.
-            className={cn('gap-0 overflow-y-auto', panelTone ? 'p-0' : 'p-1.5', panelClassName)}
-          >
-            {children(closeAndRefocus)}
-          </Popover>
-        ))}
+      {open && (
+        <Popover
+          {...popoverProps}
+          placement={
+            side === 'right'
+              ? `right ${align === 'left' ? 'top' : 'bottom'}`
+              : `${side} ${align === 'left' ? 'start' : 'end'}`
+          }
+          className={cn('overflow-y-auto', panelClassName)}
+        >
+          {children(closeAndRefocus)}
+        </Popover>
+      )}
     </div>
   );
 }

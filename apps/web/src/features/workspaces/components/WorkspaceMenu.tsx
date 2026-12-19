@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { PopoverHeader, PopoverTitle } from '@/components/ui/popover';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { routes } from '@/lib/routes';
@@ -27,8 +27,8 @@ export function WorkspaceMenu({
   /** At a side bar's foot (Cloud, Sender – no header): the mark alone, a row's size. */
   row?: 'foot' | null;
   /**
-   * `foot`: which edge the menu keeps – the open bar's right; `left`: the folded column's, where
-   * it is a column of pictures beside the mark, no wider than it.
+   * `foot`: the open bar's – the menu over the foot; `left`: the folded bar's – the menu beside
+   * it, its bottom level with the mark.
    */
   footAlign?: 'left' | 'right';
 } = {}) {
@@ -36,9 +36,6 @@ export function WorkspaceMenu({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { others, goTo } = useInstallations();
-  // The folded column's: pictures only, till „Workspace beitreten“ needs its field.
-  const [joining, setJoining] = useState(false);
-  const column = row === 'foot' && footAlign === 'left' && !joining;
   const current = useActiveWorkspace();
   // The desktop app's own pages are this computer's, no installation.
   const desktop = useAuthProviders().data?.desktop ?? false;
@@ -55,26 +52,8 @@ export function WorkspaceMenu({
   return (
     <HeaderPopover
       label={`Workspace: ${current.name}`}
-      // Shut, the folded column is pictures again.
-      onOpenChange={(open) => !open && setJoining(false)}
-      // At the foot's end (`SideBarFoot`): over it, the side bar's width, flush with its edges.
-      {...(row === 'foot' &&
-        (footAlign === 'left'
-          ? {
-              // Beside the mark, its bottom level with it: a column as wide as the bar's.
-              panelPosition: 'none' as const,
-              // The pictures as the bar's rows (no ground); the field to join on glass.
-              ...(column && { panelTone: 'bare' as const }),
-              panelClassName: column
-                ? 'absolute bottom-0 left-full ml-2 w-8 origin-bottom-left items-center'
-                : 'absolute bottom-0 left-full ml-2 origin-bottom-left',
-            }
-          : {
-              // Rows of the bar over its foot, shadcn's popover wide.
-              side: 'top' as const,
-              align: footAlign,
-              panelTone: 'bare' as const,
-            }))}
+      // At the foot's end (`SideBarFoot`): over it; folded, beside it.
+      {...(row === 'foot' && { side: footAlign === 'left' ? 'right' : 'top', align: 'right' })}
       triggerSize={row ? 'icon' : 'lg'}
       trigger={() => (
         <>
@@ -83,106 +62,53 @@ export function WorkspaceMenu({
         </>
       )}
     >
-      {(close) =>
-        column ? (
-          <>
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label={current.name}
-              aria-current="true"
-              title={current.name}
-              onPress={close}
-            >
-              <WorkspaceMark name={current.name} logoUrl={current.logoUrl} size={24} />
-            </Button>
-            <Button
-              aria-label="Workspace-Einstellungen"
-              variant="ghost"
-              size="icon"
-              onPress={() => {
-                close();
-                void navigate(routes.workspaceSettings(current.id));
-              }}
-              title="Workspace-Einstellungen"
-            >
-              <Icon name="settings" />
-            </Button>
-            {others.map((origin) => (
-              <Button
-                key={origin}
-                aria-label={`Zu ${installationHost(origin)} wechseln`}
-                variant="ghost"
-                size="icon"
+      {(close) => (
+        <>
+          {/* In a side bar its trigger says what this is: no heading over the list. */}
+          {!row && (
+            <PopoverHeader>
+              <PopoverTitle>Workspaces</PopoverTitle>
+            </PopoverHeader>
+          )}
+          {/* In a side bar the workspace's settings at its row's end, as an installation's
+                „Entfernen“ (the user, 2026-12-16) – no longer in the account's panel there. */}
+          {row ? (
+            // A row of the bar, its action at the end (shadcn's menu item).
+            <div className="group/menu-item relative">
+              <SidebarMenuButton isActive aria-current="true" onPress={close}>
+                <WorkspaceMark name={current.name} logoUrl={current.logoUrl} size={SIDEBAR_MARK} />
+                <span>{current.name}</span>
+              </SidebarMenuButton>
+              <SidebarMenuAction
+                aria-label="Workspace-Einstellungen"
                 onPress={() => {
                   close();
-                  goTo(origin);
+                  void navigate(routes.workspaceSettings(current.id));
                 }}
-                title={`Zu ${installationHost(origin)} wechseln`}
+                title="Workspace-Einstellungen"
               >
-                <Icon name="public" />
-              </Button>
-            ))}
+                <Icon name="settings" />
+              </SidebarMenuAction>
+            </div>
+          ) : (
             <Button
-              aria-label="Workspace beitreten …"
-              variant="ghost"
-              size="icon"
-              onPress={() => setJoining(true)}
-              title="Workspace beitreten …"
+              variant="secondary"
+              aria-current="true"
+              onPress={close}
+              className="w-full justify-start"
             >
-              <Icon name="add" />
+              <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <span className="truncate">{current.name}</span>
+                {showHost && (
+                  <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
+                )}
+              </span>
             </Button>
-          </>
-        ) : (
-          <>
-            {/* In a side bar its trigger says what this is: no heading over the list. */}
-            {!row && (
-              <p className="px-1.5 py-1 text-xs font-medium text-muted-foreground">Workspaces</p>
-            )}
-            {/* In a side bar the workspace's settings at its row's end, as an installation's
-                „Entfernen“ (the user, 2026-12-16) – no longer in the account's panel there. */}
-            {row ? (
-              // A row of the bar, its action at the end (shadcn's menu item).
-              <div className="group/menu-item relative">
-                <SidebarMenuButton isActive aria-current="true" onPress={close}>
-                  <WorkspaceMark
-                    name={current.name}
-                    logoUrl={current.logoUrl}
-                    size={SIDEBAR_MARK}
-                  />
-                  <span>{current.name}</span>
-                </SidebarMenuButton>
-                <SidebarMenuAction
-                  aria-label="Workspace-Einstellungen"
-                  onPress={() => {
-                    close();
-                    void navigate(routes.workspaceSettings(current.id));
-                  }}
-                  title="Workspace-Einstellungen"
-                >
-                  <Icon name="settings" />
-                </SidebarMenuAction>
-              </div>
-            ) : (
-              <Button
-                variant="secondary"
-                aria-current="true"
-                onPress={close}
-                className="w-full justify-start"
-              >
-                <WorkspaceMark name={current.name} logoUrl={current.logoUrl} />
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className="truncate">{current.name}</span>
-                  {showHost && (
-                    <span className="ml-auto shrink-0 truncate text-xs text-fg-subtle">{host}</span>
-                  )}
-                </span>
-              </Button>
-            )}
-            <InstallationRows close={close} joining={joining} bar={row === 'foot'} />
-          </>
-        )
-      }
+          )}
+          <InstallationRows close={close} bar={row === 'foot'} />
+        </>
+      )}
     </HeaderPopover>
   );
 }

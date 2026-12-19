@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { cva, type VariantProps } from 'class-variance-authority';
 import { FocusScope, useOverlay } from 'react-aria';
 import { cn } from '@/lib/utils';
 import {
@@ -145,34 +144,20 @@ function PopoverScope({
   );
 }
 
-const popoverInlineVariants = cva('z-50 flex flex-col outline-hidden', {
-  variants: {
-    variant: {
-      // shadcn's popover (`Popover` above) as it ships, coming in as it does.
-      default:
-        'w-72 gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 animate-in fade-in-0 zoom-in-95',
-      // The page's own ground, opaque, no border: rows of a side bar opened over it (its head,
-      // its foot), as if they stood in the bar with nothing behind (the user, 2026-12-16).
-      bare: 'gap-0.5 rounded-chip bg-canvas',
-    },
-  },
-  defaultVariants: { variant: 'default' },
-});
+// shadcn's popover (`Popover` above) as it ships, coming in as it does.
+const popoverInlineClass =
+  'z-50 flex flex-col outline-hidden w-72 gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 animate-in fade-in-0 zoom-in-95';
 
 /**
  * Ours: the popover's panel standing in place, placed by `className` (no React Aria popover) –
  * in a `PopoverScope` for the behaviour, or only the look (a peek on hover).
  */
-function PopoverInline({
-  className,
-  variant,
-  ...props
-}: React.ComponentProps<'div'> & VariantProps<typeof popoverInlineVariants>) {
+function PopoverInline({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="popover-inline"
       data-popover-panel=""
-      className={cn(popoverInlineVariants({ variant }), className)}
+      className={cn(popoverInlineClass, className)}
       {...props}
     />
   );

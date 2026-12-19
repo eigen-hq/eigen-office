@@ -15,17 +15,14 @@ import { FieldError } from '@/components/ui/field';
  */
 export function InstallationRows({
   close,
-  joining = false,
   bar = false,
 }: {
   close: () => void;
-  /** Opened for „Workspace beitreten“ (a folded side bar's „+“): its field at once. */
-  joining?: boolean;
   /** At a side bar's foot: the bar's own rows (`SidebarMenuButton`, its action at the end). */
   bar?: boolean;
 }) {
   const { others, join, remove, goTo } = useInstallations();
-  const [typing, setTyping] = useState(joining);
+  const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState('');
   const [wrong, setWrong] = useState(false);
 
