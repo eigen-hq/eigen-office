@@ -1,6 +1,6 @@
 /**
- * Places' marks (the workspace, areas) square with round corners, people and agents round
- * (the user, 2026-12-19: „eckig“) – shadcn's avatar has only round: the same corners on its box,
+ * Places' marks (the workspace, areas) and agents square with round corners, people round
+ * (the user, 2026-12-19: „eckig“, agents too) – shadcn's avatar has only round: the same corners on its box,
  * its edge, its picture and its initials, a quarter of its size so they look alike at every size.
  */
 export const SQUARE_AVATAR =
