@@ -704,6 +704,17 @@ there last; „Liste“/„Kacheln“ open every page so, and a switch holds onl
 (`tiles` or `grid`); a page without rows/tiles (Bereiche' Ordner/Personen, Kalender) keeps its own.
 Cloud's own „Darstellung“ row is gone – one setting for all.
 
+## Icons – lucide (2026-12-19, the user: „wirklich alles komplett clean“)
+
+- shadcn's icon library, `lucide-react`, imported directly per file; the Material Symbols `Icon`
+  (`components/icon.tsx`, `icon-paths.ts`, `icon-symbols.ts`, `AI_ICON`) is gone. The AI's sign is
+  `SparklesIcon`, the side bar's fold `PanelLeftIcon`, the AI panel's `PanelRightIcon`.
+- Data with an icon holds the component (`LucideIcon`: `FILE_KINDS`, `Segment.icon`, `Empty`,
+  `AsidePart`, `ConfirmDialog.confirmIcon`, `ActionMenu.triggerIcon`); `MenuAction.icon` is a
+  `ReactNode` (`<Trash2Icon />`), so files building menu actions are `.tsx`. A string where an
+  icon belongs type-checks as a `ReactNode` and shows as text – pass the element.
+- lucide draws 24 px unless a shadcn part sizes it; outside one give `size-4 shrink-0`.
+
 ## Cloud – the workspace's files (`services/cloud/`, `features/cloud/`)
 
 - View transitions (`startViewSwitch`, `styles/index.css`): an own `animation` on

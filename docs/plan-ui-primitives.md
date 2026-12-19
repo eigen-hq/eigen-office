@@ -6,7 +6,7 @@
 > und werden direkt importiert (`@/components/ui/button`), mit shadcns Varianten und Größen und
 > React Arias Props (`onPress`, `isDisabled` …); was shadcn fehlt, steht als shadcn-artige Datei
 > daneben (`link`, `toolbar`, `list-box`, `tree`, `grid-list` …). Zusammengesetzte Teile
-> (`SegmentedControl`, `ConfirmDialog`, `ActionMenu`, `Icon` …) liegen in `components/`, Verhalten
+> (`SegmentedControl`, `ConfirmDialog`, `ActionMenu` …) liegen in `components/`, Icons sind shadcns lucide (`lucide-react`), Verhalten
 > in `hooks/`, Hilfen in `lib/` (`lib/aria-native.tsx`, `lib/utils.ts`). Aktuelle Übersicht:
 > [`apps/web/design-system.md`](../apps/web/design-system.md) §10. Der Text unten ist der
 > Stand vom 2026-12-17 und nennt Pfade, die es nicht mehr gibt.
@@ -26,7 +26,7 @@ die beim Umstieg ohnehin durch richtigen Zustand ersetzt werden.
   `components.json`, Dateien unter `ui/shadcn/`) mit **shadcns Standard-Look** – Farben, Radien,
   Abstände wie geliefert. Unsere Abstände, Radien, Glas besprechen wir erst danach. Die
   `ui/`-Fassaden behalten Namen und Props. Icons: eine Familie, Material Symbols Rounded als
-  Umriss (`ui/icon-symbols.ts`).
+  Umriss (`ui/icon-symbols.ts`) – seit 2026-12-19 ersetzt durch shadcns lucide.
 - **Nicht Base UI.** Modern und schlank, für eine schlichte App die richtige Wahl. Aber ihm fehlt,
   was diese App ausmacht: kein Kalender/Datumsfeld, keine Farbauswahl, kein Baum, keine Tabelle,
   kein Drag & Drop für Sammlungen.

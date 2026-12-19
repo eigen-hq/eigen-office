@@ -10,13 +10,21 @@ drafts, the trash) is one row of 32px, as shadcn's side bar row – `lib/page-ro
 `pageRowsClass`, `rowMarkClass`. The side bars are shadcn's `sidebar` (`SidebarMenuButton`,
 `SidebarMenuAction`).
 
+**Icons are shadcn's: lucide** (`components.json` `iconLibrary`), imported straight from
+`lucide-react` as shadcn's examples do (`import { XIcon } from 'lucide-react'`), lucide's own names.
+Inside a shadcn part the part sizes them (`[&_svg:not([class*='size-'])]:size-4`, a button's
+`data-icon="inline-start"`); outside one only where placement needs it, with shadcn's sizes
+(`size-4`, `size-3.5`/`size-3` where upstream has them) and `shrink-0` in a flex row. Data that
+names an icon holds the component (`icon: LucideIcon`, drawn as `<item.icon />`); `MenuAction.icon`
+is a node (`<Trash2Icon />`). No own icon component, no name table, no own drawings.
+
 ## File structure (`apps/web/src`)
 
 ```
 app/            router, App, RouteError, NotFoundPage — only wiring; nothing imports app/
 shell/          AppHeader, CenteredMessage, layouts/ (SettingsLayout, CenteredLayout,
                 LogoHeader) – app chrome shared by several features
-components/     app pieces built from ui/ (SegmentedControl, ConfirmDialog, ActionMenu, Icon …);
+components/     app pieces built from ui/ (SegmentedControl, ConfirmDialog, ActionMenu …);
                 never imports features or shell/
   ui/           shadcn's own files (`npx shadcn add`, aliases in components.json) and
                 shadcn-style files of ours straight on React Aria (link, toolbar, list-box …)
