@@ -668,12 +668,12 @@ export function CloudPage({
             {cover && (
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-xl"
+                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-lg"
               >
                 <img src={cover} alt="" draggable={false} className="size-full object-cover" />
                 {/* A veil of the page's own ground over it: its words and buttons stay readable, in
                     light and dark alike (the user, 2026-12-19). */}
-                <div className="absolute inset-0 bg-background/60" />
+                <div className="absolute inset-0 bg-background/30" />
               </div>
             )}
             {header}
