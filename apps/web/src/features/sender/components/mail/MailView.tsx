@@ -28,6 +28,13 @@ import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
+import {
+  folderDragging,
+  folderShift,
+  holdFolderDrag,
+  settleFolder,
+  slideToFolder,
+} from '../../lib/folder-slide';
 import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
@@ -227,10 +234,47 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     for (const key of keys.split('\n'))
       if (key && key !== folder) prefetchMailFolder(queryClient, ui.workspace.id, scope, key);
   }, [keys, folder, scope, queryClient, ui.workspace.id]);
-  const latest = useRef({ folders, folder, setFolder });
+  // A click or a key: the list wipes out and the next folder's in, the way its tab lies.
+  const go = (key: string) => {
+    if (key === folder || folderDragging()) return;
+    const at = folders.findIndex((each) => each.key === folder);
+    const to = folders.findIndex((each) => each.key === key);
+    slideToFolder(at === -1 || to === -1 ? 0 : Math.sign(to - at), () => setFolder(key));
+  };
+  const latest = useRef({ folders, folder, go });
   useEffect(() => {
-    latest.current = { folders, folder, setFolder };
+    latest.current = { folders, folder, go };
   });
+  // Held and drawn over the tabs (finger or mouse): the list follows, folder by folder, as far as
+  // the pointer goes from tab to tab; let go, it settles on the nearest – a flick on the next.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ from: number; at: number; place: number } | null>(null);
+  const placeOf = (x: number) => {
+    const centers = [...(tabsRef.current?.querySelectorAll('[role="tab"]') ?? [])].map((tab) => {
+      const box = tab.getBoundingClientRect();
+      return box.left + box.width / 2;
+    });
+    if (centers.length < 2) return 0;
+    let i = 0;
+    while (i < centers.length - 2 && x > (centers[i + 1] ?? 0)) i++;
+    const left = centers[i] ?? 0;
+    const right = centers[i + 1] ?? left + 1;
+    return i + (x - left) / (right - left);
+  };
+  const dragTo = (event: PointerEvent) => {
+    const now = drag.current;
+    if (!now) return 0;
+    const place = Math.min(
+      special.length - 1,
+      Math.max(0, now.at + placeOf(event.clientX) - now.from),
+    );
+    const shown = Math.round(place);
+    const key = special[shown]?.key;
+    if (key && key !== latest.current.folder) setFolder(key);
+    folderShift.set(place - shown);
+    now.place = place;
+    return place;
+  };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const step = tabStep(event);
@@ -239,7 +283,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
       event.preventDefault();
       const at = now.folders.findIndex((each) => each.key === now.folder);
       const next = now.folders[(at + step + now.folders.length) % now.folders.length];
-      if (next) now.setFolder(next.key);
+      if (next) now.go(next.key);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -248,25 +292,62 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     // The special folders as shadcn's tabs, the others in shadcn's select beside them.
     // `data-mail-folders`: stays as it is through a mailbox switch (`watchEntering`).
     <div className="flex max-w-full min-w-0 shrink-0 items-center gap-2" data-mail-folders>
-      <SegmentedControl
-        label="Ordner"
-        value={folder}
-        onChange={setFolder}
-        segments={special.map((each) => ({
-          value: each.key,
-          label: each.name,
-          icon: each.key === MAIL_OUTBOX ? IconClock : ROLE_ICONS[each.role ?? 'inbox'],
-          count: countOf(each.key),
-          iconOnly: narrow,
-        }))}
-      />
+      <motion.div
+        ref={tabsRef}
+        className="flex max-w-full min-w-0"
+        // Drawn sideways it is ours; up and down the page still scrolls (a finger).
+        style={{ touchAction: 'pan-y' }}
+        onPanStart={(event, info) => {
+          const at = special.findIndex((each) => each.key === folder);
+          if (at === -1) return;
+          holdFolderDrag(Infinity);
+          drag.current = { from: placeOf(event.clientX - info.offset.x), at, place: at };
+          dragTo(event);
+        }}
+        onPan={(event) => dragTo(event)}
+        onPanEnd={(_event, info) => {
+          const now = drag.current;
+          drag.current = null;
+          holdFolderDrag(150);
+          if (!now) return;
+          const flick = Math.abs(info.velocity.x) > 500;
+          const target = Math.min(
+            special.length - 1,
+            Math.max(
+              0,
+              flick
+                ? info.velocity.x > 0
+                  ? Math.ceil(now.place)
+                  : Math.floor(now.place)
+                : Math.round(now.place),
+            ),
+          );
+          const key = special[target]?.key;
+          if (key && key !== latest.current.folder) setFolder(key);
+          folderShift.set(now.place - target);
+          settleFolder();
+        }}
+      >
+        <SegmentedControl
+          label="Ordner"
+          value={folder}
+          onChange={go}
+          segments={special.map((each) => ({
+            value: each.key,
+            label: each.name,
+            icon: each.key === MAIL_OUTBOX ? IconClock : ROLE_ICONS[each.role ?? 'inbox'],
+            count: countOf(each.key),
+            iconOnly: narrow,
+          }))}
+        />
+      </motion.div>
       {own.length > 0 && (
         <Select
           aria-label="Weitere Ordner"
           placeholder="Weitere"
           value={picked?.key ?? null}
           onChange={(key) => {
-            if (key !== null) setFolder(String(key));
+            if (key !== null) go(String(key));
           }}
         >
           <SelectTrigger>
