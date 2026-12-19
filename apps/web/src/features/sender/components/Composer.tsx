@@ -512,7 +512,6 @@ export function Composer({
           {
             label: attach.accept === 'pictures' ? 'Bilder anhängen' : 'Datei anhängen',
             icon: 'attachFile' as const,
-            disabled: attach.room === 0,
             onSelect: () => attachRef.current?.click(),
           },
         ]
