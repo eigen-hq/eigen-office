@@ -155,7 +155,7 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
         <div className="flex shrink-0 items-center gap-0.5">
           <AppLogo logoLink={logoLink} />
         </div>
-        <ToolbarSeparator className="mx-0 max-sm:hidden" />
+        <ToolbarSeparator className="max-sm:hidden" />
         {/* The workspace one is in, the others a click away (`WorkspaceMenu`). */}
         <WorkspaceMenu />
         {/* Who of the workspace is here right now: beside it, not beside one's own avatar. */}

@@ -14,7 +14,7 @@ import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
-import { PopoverScope } from '@/components/ui/popover';
+import { PopoverInline, PopoverScope } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -124,9 +124,9 @@ export function SideBarFoot({
   );
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
-      {/* The arrow first, open and folded – it never moves as the bar folds (the user,
-          2026-12-18); open one's own picture (the profile) and the workspace's (its menu) together
-          at the right end (the user, 2026-12-18). Folded only the arrow; its menu holds all. */}
+      {/* The arrow first, open and folded – it never moves as the bar folds; open one's own
+          picture (the profile) and the workspace's (its menu) together at the right end. Folded
+          only the arrow; its menu holds all. */}
       <div ref={wrapperRef} className="relative flex items-center gap-1">
         {more}
         {!folded && (
@@ -139,13 +139,11 @@ export function SideBarFoot({
           // Escape and a press beside it close the rows, the focus goes in (React Aria).
           <PopoverScope popover={popover}>
             {folded ? (
-              // Folded: the rest as rows of the bar's icons over the arrow – no wide menu, no panel
-              // of its own: no ground, no border, only a blur for what may lie under it, so it
-              // reads as the bar itself (the user, 2026-12-16). A menu opened in it takes the blur.
-              <div
+              // Folded: the rest as the bar's icons in shadcn's popover over the arrow.
+              <PopoverInline
                 id={panelId}
                 ref={panelRef as Ref<HTMLDivElement>}
-                className="absolute bottom-full left-0 z-50 mb-1 flex w-8 origin-bottom flex-col items-center gap-1 rounded-lg backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+                className="absolute bottom-full left-0 mb-1 w-auto items-center"
               >
                 <TooltipTrigger>
                   <Button
@@ -176,15 +174,14 @@ export function SideBarFoot({
                 {children}
                 <AccountMenu row="folded" />
                 <WorkspaceMenu row="foot" footAlign="left" />
-              </div>
+              </PopoverInline>
             ) : (
-              // Open: the same rows of the bar over the arrow, as wide as the bar – the day first
-              // (its month opens beside), the storage under it; no ground, no border, only the
-              // blur (the user, 2026-12-16).
-              <div
+              // Open: the same rows in shadcn's popover over the arrow, as wide as the bar – the
+              // day first (its month opens beside), the storage under it.
+              <PopoverInline
                 id={panelId}
                 ref={panelRef as Ref<HTMLDivElement>}
-                className="absolute right-0 bottom-full left-0 z-50 mb-1 flex origin-bottom flex-col gap-1 rounded-lg backdrop-blur-md has-[[data-popover-panel]]:backdrop-blur-none"
+                className="absolute right-0 bottom-full left-0 mb-1 w-auto"
               >
                 <div className="flex h-8 items-center justify-end gap-1 empty:hidden">
                   <OnlineMembers />
@@ -193,7 +190,7 @@ export function SideBarFoot({
                   <DateButton workspaceId={workspace.id} row />
                 </div>
                 {children && <div className="flex flex-col gap-1">{children}</div>}
-              </div>
+              </PopoverInline>
             )}
           </PopoverScope>
         )}

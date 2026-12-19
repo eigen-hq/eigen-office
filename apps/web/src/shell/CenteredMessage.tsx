@@ -35,7 +35,7 @@ export function CenteredMessage({
       <Empty>
         <EmptyHeader>
           <EmptyMedia>
-            <Link to={home.to} aria-label={home.label} className="hover:opacity-80">
+            <Link to={home.to} aria-label={home.label}>
               <AppLogo app={app} />
             </Link>
           </EmptyMedia>

@@ -38,14 +38,13 @@ export function SearchOpener({
     );
   return (
     <Button
-      variant="ghost"
+      // Pressed (its page open): shadcn's secondary, as a picked row of choices.
+      variant={active ? 'secondary' : 'ghost'}
       aria-label={SEARCH_LABEL}
       aria-pressed={active}
       onPress={onOpen}
-      // At the row's end, the shortcut before the magnifier – no word (the user, 2026-12-16).
-      size="default"
-      // Pressed (its page open): the one pressed look (`aria-pressed:bg-muted`).
-      className="ml-auto aria-pressed:bg-muted aria-pressed:text-foreground"
+      // At the row's end, the shortcut before the magnifier – no word.
+      className="ml-auto"
     >
       <Kbd>{searchKeyLabel('main')}</Kbd>
       <Icon name="search" data-icon="inline-end" />

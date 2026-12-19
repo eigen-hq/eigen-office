@@ -17,6 +17,7 @@ import { useDragAndDrop } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 import { useRowMenu } from '@/hooks/use-row-menu';
 import { type IconName, Icon } from '@/components/icon';
+import { pageRowClass } from '@/lib/page-row';
 import { useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -170,7 +171,7 @@ export function SideBarPlaces({
             <GridListItem
               id={place.id}
               textValue={place.label}
-              className="flex h-8 shrink-0 items-center gap-1 pr-2 text-sm"
+              className={cn(pageRowClass, 'flex shrink-0 gap-1')}
             >
               <GridListDragHandle
                 label={`${place.label} verschieben`}
