@@ -3124,8 +3124,9 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   Started from the repo it runs a clone of Electron.app named `node_modules/.eigen-office-dev/Eigen Office.app`
   (`scripts/dev-name.mjs`): the Dock takes the bundle folder's name, the Info.plist alone is not enough.
 - `OFFICE_DESKTOP`: dev login allowed in production, `HOST` defaults to and must stay loopback,
-  the owner is instance admin. No page sets AI keys any more (integrations gone 2026-12-19) and
-  the app's env has no `.env`: its AI is off unless keys reach the server's environment. The Electron env is clean (no shell variables, no `.env`) – Bun loads `.env` from its
+  the owner is instance admin. The AI comes through the platform (the user, 2026-12-19): signed in
+  and online the tabs show the server's pages (live mode below), whose AI is the platform's; this
+  computer's copies (offline) have no AI – no keys there, no page sets any (integrations gone). The Electron env is clean (no shell variables, no `.env`) – Bun loads `.env` from its
   cwd, so testing the API from the repo root picks up the dev logins and turns dev login off.
 - Sign-in to a Slider server (BER-201, like Figma): „Anmelden“ → local `POST /desktop/cloud/start`
   (PKCE) → system browser on `<server>/desktop-anmelden` → `POST /auth/desktop/code` (signed,
