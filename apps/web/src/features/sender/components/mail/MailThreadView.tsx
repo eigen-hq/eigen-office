@@ -36,7 +36,7 @@ import { draftFor, draftKeys, hasWords, setDraft, useDrafts, type DraftTarget } 
 import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { rowMarkClass } from '@/lib/page-row';
-import { GIVE_WAY_TO_PANEL } from '@/features/cloud';
+import { GIVE_WAY_TO_PANEL, useStoredChoice } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
@@ -90,6 +90,8 @@ import {
   IconTrash,
   IconUsers,
   IconX,
+  IconChevronDown,
+  IconChevronUp,
 } from '@tabler/icons-react';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
@@ -197,6 +199,10 @@ function MailText({ text }: { text: string }) {
 }
 
 /** Only people from outside on it: each mail as a mail – who, to whom, when, its words, its files. */
+/** Whether the open mail shows who wrote and to whom (the head's chevron), kept in this browser. */
+const MAIL_PEOPLE = 'slider.mail.people';
+const PEOPLE_CHOICES = ['hidden', 'shown'] as const;
+
 function MailCards({
   thread,
   reply,
@@ -204,8 +210,11 @@ function MailCards({
   onSendAgain,
   actionsFor,
   keys,
+  peopleShown,
 }: {
   thread: MailThread;
+  /** Who wrote, to whom: shown only when opened in the head (`MAIL_PEOPLE`). */
+  peopleShown: boolean;
   reply: ReactNode;
   /** A mail of one's own still in the outbox: back into the field. */
   onTakeBack: (message: MailMessage) => void;
@@ -370,53 +379,59 @@ function MailCards({
                     isPendingMail(message) && 'opacity-60',
                   )}
                 >
-                  <div className="flex h-8 items-center gap-3">
-                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
-                    <span className={rowMarkClass}>
-                      {message.outgoing ? (
-                        <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
-                      ) : (
-                        <MailAvatar
-                          person={signedPerson(thread, message)}
-                          vouched={message.auth === 'pass'}
-                          size="sm"
-                          nativeTitle={false}
-                        />
-                      )}
-                    </span>
-                    {/* Who and from where a row, as a mail in the list. */}
-                    <span className="flex min-w-0 flex-1 items-center gap-2">
-                      {message.outgoing ? (
-                        <span className="min-w-0 truncate text-sm font-semibold text-foreground">
-                          {nameOf(message)}
-                        </span>
-                      ) : (
-                        <MailPersonChip person={signedPerson(thread, message)} />
-                      )}
-                    </span>
-                    {unverifiedMail(message, thread) && (
-                      <span title={UNVERIFIED} className="flex h-8 items-center">
-                        <IconAlertOctagon className="size-4 shrink-0 text-destructive" />
+                  {/* Closed (as it starts): the mail begins with its files or its words – one
+                      not vouched for keeps its head, with the warning (the user, 2026-12-19). */}
+                  {(peopleShown || unverifiedMail(message, thread)) && (
+                    <div className="flex h-8 items-center gap-3">
+                      {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
+                      <span className={rowMarkClass}>
+                        {message.outgoing ? (
+                          <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
+                        ) : (
+                          <MailAvatar
+                            person={signedPerson(thread, message)}
+                            vouched={message.auth === 'pass'}
+                            size="sm"
+                            nativeTitle={false}
+                          />
+                        )}
                       </span>
-                    )}
-                    {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
-                    <time
-                      dateTime={message.sentAt}
-                      title={formatDateTime(message.sentAt)}
-                      className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-                    >
-                      {isPendingMail(message) ? (
-                        'Wird gesendet …'
-                      ) : message.outbox ? null : (
-                        <>
-                          <span>{dateAndTimeOf(message.sentAt).day}</span>
-                          <span>{dateAndTimeOf(message.sentAt).time}</span>
-                        </>
+                      {/* Who and from where a row, as a mail in the list. */}
+                      <span className="flex min-w-0 flex-1 items-center gap-2">
+                        {message.outgoing ? (
+                          <span className="min-w-0 truncate text-sm font-semibold text-foreground">
+                            {nameOf(message)}
+                          </span>
+                        ) : (
+                          <MailPersonChip person={signedPerson(thread, message)} />
+                        )}
+                      </span>
+                      {unverifiedMail(message, thread) && (
+                        <span title={UNVERIFIED} className="flex h-8 items-center">
+                          <IconAlertOctagon className="size-4 shrink-0 text-destructive" />
+                        </span>
                       )}
-                    </time>
-                  </div>
+                      {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
+                      <time
+                        dateTime={message.sentAt}
+                        title={formatDateTime(message.sentAt)}
+                        className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                      >
+                        {isPendingMail(message) ? (
+                          'Wird gesendet …'
+                        ) : message.outbox ? null : (
+                          <>
+                            <span>{dateAndTimeOf(message.sentAt).day}</span>
+                            <span>{dateAndTimeOf(message.sentAt).time}</span>
+                          </>
+                        )}
+                      </time>
+                    </div>
+                  )}
                   {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
-                  <MailRecipientLines to={message.to} cc={message.cc} bcc={message.bcc ?? []} />
+                  {peopleShown && (
+                    <MailRecipientLines to={message.to} cc={message.cc} bcc={message.bcc ?? []} />
+                  )}
                   {message.outbox && (
                     <div className="flex items-center gap-3">
                       <span className={rowMarkClass} />
@@ -624,6 +639,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     );
     return () => cancelAnimationFrame(frame);
   }, [recipientsOpen]);
+  // Who wrote and to whom over each mail: closed as it starts – the list says who (the user,
+  // 2026-12-19); the head's chevron opens it, kept in this browser.
+  const [people, setPeople] = useStoredChoice(MAIL_PEOPLE, PEOPLE_CHOICES, 'hidden');
+  const peopleShown = people === 'shown';
 
   if (query.isError && !thread) {
     return (
@@ -942,6 +961,20 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         {group && peopleAuthors.length > 0 && (
           <AvatarStack authors={peopleAuthors} max={4} size="sm" interactive />
         )}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-expanded={peopleShown}
+          aria-label={
+            peopleShown ? 'Absender und Empfänger ausblenden' : 'Absender und Empfänger zeigen'
+          }
+          title={
+            peopleShown ? 'Absender und Empfänger ausblenden' : 'Absender und Empfänger zeigen'
+          }
+          onPress={() => setPeople(peopleShown ? 'hidden' : 'shown')}
+        >
+          {peopleShown ? <IconChevronUp /> : <IconChevronDown />}
+        </Button>
         <ActionMenu
           label={`Aktionen für „${title}“`}
           actions={actions}
@@ -978,6 +1011,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           ) : (
             <MailCards
               thread={thread}
+              peopleShown={peopleShown}
               actionsFor={actionsFor}
               keys={
                 latestMail
