@@ -842,7 +842,7 @@ export function TodoTimeline({
                             size="lg"
                             className={cn(
                               ROW_MENU_CLASS,
-                              'w-full min-w-0 justify-start text-left font-normal',
+                              'w-full min-w-0 justify-start text-left',
                               !open && lift?.id === todo.id && 'cursor-grabbing',
                             )}
                           >
@@ -940,7 +940,7 @@ export function TodoTimeline({
                               size="xs"
                               className={cn(
                                 // shadcn's xs button, in the middle of its line (`BAR_INSET`).
-                                'absolute inset-y-0 my-auto justify-start overflow-hidden font-normal select-none',
+                                'absolute inset-y-0 my-auto justify-start overflow-hidden select-none',
                                 // Starts before what it waits on is done: red all over. Under the
                                 // pointer the ghost button's own hover shows (shadcn's default).
                                 tooEarly
