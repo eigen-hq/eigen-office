@@ -13,7 +13,15 @@ import { useShowExtensions } from '../hooks/useShowExtensions';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import { CLOUD_SORTS, SIDEBAR_KEY, SIDEBAR_STATES, SORT_LABELS } from '../lib/kinds';
 import { Switch } from '@/components/ui/switch';
-import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldSeparator,
+  FieldTitle,
+} from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Icon } from '@/components/icon';
@@ -49,24 +57,26 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-(--card-spacing)">
-        <div className="flex flex-col divide-y divide-hairline">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-            <span className="text-sm text-fg">
-              Seitenleiste
-              <span className="block text-xs text-fg-subtle">Mit Namen oder nur als Symbole</span>
-            </span>
+        {/* shadcn's fields, a separator between them. */}
+        <FieldGroup>
+          <Field orientation="responsive">
+            <FieldContent>
+              <FieldTitle>Seitenleiste</FieldTitle>
+              <FieldDescription>Mit Namen oder nur als Symbole</FieldDescription>
+            </FieldContent>
             <SegmentedControl
               label="Seitenleiste"
               segments={SIDEBAR_SEGMENTS}
               value={sidebar}
               onChange={setSidebar}
             />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <span id={sortId} className="text-sm text-fg">
-              Sortieren nach
-              <span className="block text-xs text-fg-subtle">Die Reihenfolge in jedem Ordner</span>
-            </span>
+          </Field>
+          <FieldSeparator />
+          <Field orientation="responsive">
+            <FieldContent>
+              <FieldTitle id={sortId}>Sortieren nach</FieldTitle>
+              <FieldDescription>Die Reihenfolge in jedem Ordner</FieldDescription>
+            </FieldContent>
             <Select
               aria-labelledby={sortId}
               value={sort}
@@ -85,8 +95,9 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
                 </SelectGroup>
               </SelectContent>
             </Select>
-          </div>
-          <Field orientation="horizontal" className="pt-3">
+          </Field>
+          <FieldSeparator />
+          <Field orientation="horizontal">
             <FieldContent>
               <FieldLabel htmlFor={switchId}>Dateiendungen zeigen</FieldLabel>
               <FieldDescription id={`${switchId}-description`}>
@@ -104,7 +115,7 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
               aria-describedby={`${switchId}-description`}
             />
           </Field>
-        </div>
+        </FieldGroup>
       </CardContent>
     </Card>
   );

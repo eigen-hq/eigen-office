@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { showToast } from '@/components/ui/sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { FieldGroup, FieldSeparator } from '@/components/ui/field';
 
 /** The page's sections, in order, for the nav at the side. */
 const NAV = [
@@ -60,15 +61,18 @@ export function Component() {
           <CardDescription>Gilt überall, in jeder App.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-(--card-spacing)">
-          <div className="flex flex-col divide-y divide-hairline">
-            <div className="pb-3">
-              <ColorPicker color={user.color} onNotify={showToast} />
-            </div>
+          {/* shadcn's fields, a separator between them. */}
+          <FieldGroup>
+            <ColorPicker color={user.color} onNotify={showToast} />
+            <FieldSeparator />
             <ThemeChoice />
+            <FieldSeparator />
             <ViewDefaultChoice />
+            <FieldSeparator />
             <PageAlignChoice />
+            <FieldSeparator />
             <KeyHintsChoice />
-          </div>
+          </FieldGroup>
         </CardContent>
       </Card>
       <CallVoiceSection onNotify={showToast} />

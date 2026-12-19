@@ -15,7 +15,14 @@ import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Switch } from '@/components/ui/switch';
-import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from '@/components/ui/field';
 import { ColorSwatches } from '@/components/color-swatches';
 import { type ShowToast } from '@/components/ui/sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -42,13 +49,13 @@ export function ColorPicker({ color, onNotify }: { color: AccentColor; onNotify:
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <span id={labelId} className="text-sm text-fg">
-        Deine Farbe
-        <span className="block text-xs text-fg-subtle">
+    <Field>
+      <FieldContent>
+        <FieldTitle id={labelId}>Deine Farbe</FieldTitle>
+        <FieldDescription>
           Für deine Markierungen, Linien und Zeichnungen – alle sehen sie so.
-        </span>
-      </span>
+        </FieldDescription>
+      </FieldContent>
       <ColorSwatches
         value={shown}
         onChange={pick}
@@ -57,7 +64,7 @@ export function ColorPicker({ color, onNotify }: { color: AccentColor; onNotify:
         size={32}
         className="flex-wrap gap-3"
       />
-    </div>
+    </Field>
   );
 }
 
@@ -78,21 +85,21 @@ export function ViewDefaultChoice() {
     writeString(VIEW_DEFAULT_KEY, next);
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-      <span className="text-sm text-fg">
-        Liste oder Kacheln
-        <span className="block text-xs text-fg-subtle">
+    <Field orientation="responsive">
+      <FieldContent>
+        <FieldTitle>Liste oder Kacheln</FieldTitle>
+        <FieldDescription>
           Wie sich jede Seite öffnet, in diesem Browser – automatisch so, wie du sie dort zuletzt
           hattest
-        </span>
-      </span>
+        </FieldDescription>
+      </FieldContent>
       <SegmentedControl
         label="Liste oder Kacheln"
         segments={VIEW_DEFAULT_SEGMENTS}
         value={choice}
         onChange={pick}
       />
-    </div>
+    </Field>
   );
 }
 
@@ -114,21 +121,21 @@ export function PageAlignChoice() {
     storePageAlign(next);
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
-      <span className="text-sm text-fg">
-        Seiten im breiten Fenster
-        <span className="block text-xs text-fg-subtle">
+    <Field orientation="responsive">
+      <FieldContent>
+        <FieldTitle>Seiten im breiten Fenster</FieldTitle>
+        <FieldDescription>
           In der Mitte des Fensters, sodass der Text beim Ein- und Ausklappen der Seitenleiste
           stehen bleibt, in der Mitte der Fläche daneben oder links – in diesem Browser
-        </span>
-      </span>
+        </FieldDescription>
+      </FieldContent>
       <SegmentedControl
         label="Seiten im breiten Fenster"
         segments={PAGE_ALIGN_SEGMENTS}
         value={choice}
         onChange={pick}
       />
-    </div>
+    </Field>
   );
 }
 
@@ -137,7 +144,7 @@ export function KeyHintsChoice() {
   const switchId = useId();
   const on = useKeyHints();
   return (
-    <Field orientation="horizontal" className="pt-3">
+    <Field orientation="horizontal">
       <FieldContent>
         <FieldLabel htmlFor={switchId}>Tastaturkürzel anzeigen</FieldLabel>
         <FieldDescription id={`${switchId}-description`}>
@@ -203,29 +210,24 @@ export function AppsSection() {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-(--card-spacing)">
-        <div className="flex flex-col divide-y divide-hairline">
+        <FieldGroup>
           {APP_ROWS.flatMap(({ app, name, what }) => {
             const placed = apps[app];
             // An older Cloud app does not place this one yet: nothing to pick.
             if (!placed) return [];
             return [
-              <div
-                key={app}
-                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-              >
-                <span className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-5 shrink-0 items-center justify-center">
+              <Field key={app} orientation="responsive">
+                <FieldContent>
+                  <FieldTitle>
                     <AppMark app={app} width={18} />
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-sm text-fg">{what}</span>
-                    <span className="text-xs text-fg-subtle">
-                      {placed.installed
-                        ? `In Cloud oder in ${name}`
-                        : `Öffnen sich in Cloud, ${name} ist nicht installiert`}
-                    </span>
-                  </span>
-                </span>
+                    {what}
+                  </FieldTitle>
+                  <FieldDescription>
+                    {placed.installed
+                      ? `In Cloud oder in ${name}`
+                      : `Öffnen sich in Cloud, ${name} ist nicht installiert`}
+                  </FieldDescription>
+                </FieldContent>
                 {placed.installed && (
                   <SegmentedControl<AppWhere>
                     label={`${what} öffnen`}
@@ -237,10 +239,10 @@ export function AppsSection() {
                     onChange={(where) => pick(app, where)}
                   />
                 )}
-              </div>,
+              </Field>,
             ];
           })}
-        </div>
+        </FieldGroup>
       </CardContent>
     </Card>
   );

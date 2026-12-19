@@ -5,6 +5,14 @@ import { useMailListLook, type MailDelay, type MailPictures } from '../../hooks/
 import { PRODUCT_NAME } from '@slider/shared';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Icon } from '@/components/icon';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldSeparator,
+  FieldTitle,
+} from '@/components/ui/field';
 
 const PICTURE_SEGMENTS = [
   { value: 'ask', label: 'Nachfragen' },
@@ -29,9 +37,7 @@ const SYNC_SEGMENTS = [
 
 /**
  * „Post“ in `/einstellungen`: whether an open mail's pictures from outside load at once, how
- * long a mail waits before it goes, how often mail is fetched. How tall a mail stands in the list
- * is picked in the list's own row (`MailToolbar`). Shows at once in every mail list (Sender, Cloud,
- * beside an open mail), kept in this browser.
+ * long a mail waits before it goes, how often mail is fetched. Kept in this browser.
  */
 export function MailPreferences() {
   const [look, setLook] = useMailListLook();
@@ -50,53 +56,56 @@ export function MailPreferences() {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-(--card-spacing)">
-        <div className="flex flex-col divide-y divide-hairline">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-            <span className="text-sm text-fg">
-              Bilder von außen
-              <span className="block text-xs text-fg-subtle">
+        {/* shadcn's fields, a separator between them. */}
+        <FieldGroup>
+          <Field orientation="responsive">
+            <FieldContent>
+              <FieldTitle>Bilder von außen</FieldTitle>
+              <FieldDescription>
                 Laden verrät dem Absender, dass du die Mail geöffnet hast
-              </span>
-            </span>
+              </FieldDescription>
+            </FieldContent>
             <SegmentedControl
               label="Bilder von außen"
               segments={PICTURE_SEGMENTS}
               value={look.pictures}
               onChange={(pictures) => setLook({ pictures })}
             />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <span className="text-sm text-fg">
-              Senden verzögern
-              <span className="block text-xs text-fg-subtle">
+          </Field>
+          <FieldSeparator />
+          <Field orientation="responsive">
+            <FieldContent>
+              <FieldTitle>Senden verzögern</FieldTitle>
+              <FieldDescription>
                 So lange liegt eine Mail im Postausgang – bis dahin holst du sie zurück
-              </span>
-            </span>
+              </FieldDescription>
+            </FieldContent>
             <SegmentedControl
               label="Senden verzögern"
               segments={DELAY_SEGMENTS}
               value={String(look.delay) as `${MailDelay}`}
               onChange={(delay) => setLook({ delay: Number(delay) as MailDelay })}
             />
-          </div>
+          </Field>
+          {syncValue && <FieldSeparator />}
           {syncValue && (
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
-              <span className="text-sm text-fg">
-                Abrufen
-                <span className="block text-xs text-fg-subtle">
+            <Field orientation="responsive">
+              <FieldContent>
+                <FieldTitle>Abrufen</FieldTitle>
+                <FieldDescription>
                   So oft holt {PRODUCT_NAME} neue Mails – die Liste herunterziehen holt sie
                   jederzeit. Gilt für alle deine Postfächer
-                </span>
-              </span>
+                </FieldDescription>
+              </FieldContent>
               <SegmentedControl
                 label="Abrufen"
                 segments={SYNC_SEGMENTS}
                 value={syncValue}
                 onChange={(minutes) => setSync.mutate(Number(minutes) as MailSyncMinutes)}
               />
-            </div>
+            </Field>
           )}
-        </div>
+        </FieldGroup>
       </CardContent>
     </Card>
   );
