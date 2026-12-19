@@ -44,7 +44,7 @@ export function BarHandle({
   max?: () => number;
   /** Upright: the part before the handle takes the width, growing as it moves right. */
   before?: boolean;
-  /** Upright: as much room before it as after – beside a card with its own edge (a mail). */
+  /** Upright: 16px, as much before the line as after – as between the side bar and the page (a mail). */
   even?: boolean;
   /**
    * Upright: the hairline between two columns is the handle itself (as across), no grip and no
@@ -143,8 +143,8 @@ export function BarHandle({
             ? // 8px to take, over the columns' edges: the line stays where the hairline was.
               `group relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-hidden select-none ${className ?? ''}`
             : // Room on both sides, more before it (avatars at a chat's edge, a row's end): the eye
-              // wants more on the side with things at the edge (`even`: a card's edge, no more).
-              `group relative w-8 shrink-0 cursor-col-resize touch-none outline-none select-none ${even ? '' : 'ml-3'} ${className ?? ''}`
+              // wants more on the side with things at the edge (`even`: 16px, as between side bar and page).
+              `group relative shrink-0 cursor-col-resize touch-none outline-none select-none ${even ? 'w-4' : 'ml-3 w-8'} ${className ?? ''}`
       }
     >
       {across ? null : line ? (

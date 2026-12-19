@@ -477,10 +477,10 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
 const EXPANDED_KEY = 'slider.mail.expanded';
 /** The list's width beside an open mail as one pulls it, kept in this browser. */
 const LIST_WIDTH_KEY = 'slider.mail.listWidth';
-/** Before it is measured: the list's width till the handle stands in the window's middle. */
+/** Before it is measured: the list's width till the mail starts in the window's middle. */
 const LIST_WIDTH = 396;
-/** From the list's right edge to the handle's grip: the middle of the handle's 32px. */
-const GRIP_FROM_LIST = 16;
+/** Between the list and the mail: the handle (`even`), 16px as between the side bar and the page. */
+const HANDLE = 16;
 /**
  * Pulled in as far as it goes: the picture and the time alone (a page row's 4px, picture 24, a gap
  * of 12, the empty name, 12, time 96, 8, menu 28, 4).
@@ -490,8 +490,8 @@ const LIST_MIN = 188;
 const MAIL_MIN = 480;
 
 /**
- * Not pulled (or double-clicked back): the list as wide as puts the handle's grip in the middle of
- * the window – measured again as the window changes or the side bar folds (where its slide will end, so the
+ * Not pulled (or double-clicked back): the list as wide as starts the mail in the middle of the
+ * window – measured again as the window changes or the side bar folds (where its slide will end, so the
  * list has its width from the slide's first frame).
  */
 function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolean) {
@@ -502,7 +502,7 @@ function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolea
       const column = columnRef.current;
       if (!column) return;
       const left = column.getBoundingClientRect().left;
-      setWidth(Math.max(LIST_MIN, Math.round(window.innerWidth / 2 - GRIP_FROM_LIST - left)));
+      setWidth(Math.max(LIST_MIN, Math.round(window.innerWidth / 2 - HANDLE - left)));
     };
     fit();
     window.addEventListener('resize', fit);
