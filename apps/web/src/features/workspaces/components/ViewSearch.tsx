@@ -7,7 +7,6 @@ import { searchKeyLabel } from '@/lib/platform';
 import { useSearchShortcut } from '../hooks/useSearchShortcut';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
 import { IconSearch, IconTypography } from '@tabler/icons-react';
 
@@ -157,9 +156,8 @@ export function ViewSearch({
                 >
                   {count}
                 </span>
-              ) : (
-                <Kbd className="max-sm:hidden">{searchKeyLabel('page')}</Kbd>
-              )}
+              ) : null}
+              {/* No key shown in the field (the user, 2026-12-19): the folded button's name says it. */}
               {contentLabel && onContentChange && (
                 <Button
                   aria-label={contentLabel}
