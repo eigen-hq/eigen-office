@@ -7,8 +7,11 @@ const GAP = 16;
 const RADIUS = 1;
 /** How strongly a dot in full shows its colour (`--muted-foreground`). */
 const ALPHA = 0.3;
-/** How far in from an edge the dots grow to full. */
-const FADE = 48;
+/**
+ * How far in from an edge the dots grow to full: the gap between the bar and the page's content,
+ * between its head and its content – one row of dots between, at half, the content's own in full.
+ */
+const FADE = 16;
 /** Where they start below the page's top: under its head and its row of tabs (as Post's). */
 const TOP = 144;
 
@@ -56,7 +59,9 @@ export function PageDots({ className }: { className?: string }) {
           // 1 in full, smaller and fainter towards the nearest edge.
           const share = Math.min(1, vertical, x / FADE, (width - x) / FADE);
           if (share <= 0) continue;
-          context.globalAlpha = ALPHA * share;
+          // Smaller by the share, fainter only by its root: a dot at half size and half colour
+          // was gone (the user saw no fade at all).
+          context.globalAlpha = ALPHA * Math.sqrt(share);
           context.beginPath();
           context.arc(x, y - offset, RADIUS * share, 0, Math.PI * 2);
           context.fill();
