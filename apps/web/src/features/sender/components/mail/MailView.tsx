@@ -294,7 +294,8 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     <div className="flex max-w-full min-w-0 shrink-0 items-center gap-2" data-mail-folders>
       <motion.div
         ref={tabsRef}
-        className="flex max-w-full min-w-0"
+        // No text picked up as the mouse draws over the tabs.
+        className="flex max-w-full min-w-0 select-none"
         // Drawn sideways it is ours; up and down the page still scrolls (a finger).
         style={{ touchAction: 'pan-y' }}
         onPanStart={(event, info) => {
