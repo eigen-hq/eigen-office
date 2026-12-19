@@ -147,6 +147,14 @@ import { LoadingState } from '@/components/loading-state';
 import { Spinner } from '@/components/ui/spinner';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
 interface TodosArrival {
@@ -1488,20 +1496,16 @@ export function Picker({
       className={cn('relative flex', across ? 'w-full' : fluid ? 'min-w-0' : 'shrink-0')}
     >
       {look === 'card' ? (
-        // The agent docked at the panel's foot: its face and two lines – taller than a button.
-        <InlineButton
+        // The agent docked at the panel's foot: its face and two lines – shadcn's item as a button.
+        <Item
           {...triggerProps}
           isDisabled={disabled}
           aria-label={label}
           title={label}
-          className={cn(
-            'flex min-h-12 w-full min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm',
-            disabled ? 'cursor-default' : 'aria-expanded:bg-hover',
-            className,
-          )}
+          className={className}
         >
           {trigger}
-        </InlineButton>
+        </Item>
       ) : (
         <Button
           {...triggerProps}
@@ -1894,28 +1898,30 @@ function WhoPicker({
       trigger={
         card ? (
           <>
-            {todo.assigneeAgent ? (
-              <span className="relative flex shrink-0">
-                <AgentAvatar id={todo.assigneeAgent.id} size={32} />
-                {working && (
-                  <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-canvas" />
-                )}
-              </span>
-            ) : (
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-fg-faint text-fg-faint">
-                <Icon name="autoAwesome" size="md" />
-              </span>
-            )}
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className={cn('truncate font-medium', !todo.assigneeAgent && 'text-fg-muted')}>
+            <ItemMedia>
+              {todo.assigneeAgent ? (
+                <span className="relative flex">
+                  <AgentAvatar id={todo.assigneeAgent.id} size={32} />
+                  {working && (
+                    <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-canvas" />
+                  )}
+                </span>
+              ) : (
+                <span className="flex size-8 items-center justify-center rounded-full border border-dashed border-fg-faint text-fg-faint">
+                  <Icon name="autoAwesome" size="md" />
+                </span>
+              )}
+            </ItemMedia>
+            <ItemContent className="min-w-0">
+              <ItemTitle className={cn(!todo.assigneeAgent && 'text-muted-foreground')}>
                 {todo.assigneeAgent?.title ?? nobody}
-              </span>
-              <span className={cn('truncate text-xs', working ? 'text-success' : 'text-fg-subtle')}>
-                {state}
-              </span>
-            </span>
+              </ItemTitle>
+              <ItemDescription className={cn(working && 'text-success')}>{state}</ItemDescription>
+            </ItemContent>
             {todo.canEdit && (
-              <Icon name="expandMore" size="md" className="shrink-0 text-fg-subtle" />
+              <ItemActions>
+                <Icon name="expandMore" size="md" className="text-muted-foreground" />
+              </ItemActions>
             )}
           </>
         ) : (
