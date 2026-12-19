@@ -355,15 +355,14 @@ export function FetchMailButton({ view }: { view: MailViewState }) {
   if (!fetching.can) return null;
   return (
     <Button
-      aria-label="Aktualisieren"
-      title="Aktualisieren – Postfächer jetzt abrufen"
+      title="Postfächer jetzt abrufen"
       variant="ghost"
-      size="icon"
       aria-busy={fetching.busy}
       onPress={fetching.fetch}
       className={cn('shrink-0')}
     >
-      <RefreshCwIcon />
+      <RefreshCwIcon data-icon="inline-start" />
+      Aktualisieren
     </Button>
   );
 }
