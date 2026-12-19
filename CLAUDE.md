@@ -37,6 +37,9 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
 - Several agents at once: only ONE heavy command at a time (tsc, eslint, vitest, playwright, build) –
   the user's machine stalls otherwise. Test little: one typecheck, the one spec that covers the change.
 - Visual work is not done until you have looked at it (one screenshot).
+- Only style or text changed (class, font, colour, wording – no logic, no types): the screenshot is
+  the whole check – no typecheck, no tests, no do-not-break check.
+- Browser hangs (a page or screenshot not there after ~30 s): stop, say so, don't wait or retry.
 
 ## Never build what a library already has
 
