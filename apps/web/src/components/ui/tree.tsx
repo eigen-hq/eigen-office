@@ -145,7 +145,7 @@ export function TreeExpandButton({
 }) {
   return (
     <SidebarMenuAction slot="chevron" aria-label={label} className={className}>
-      <Icon name={isExpanded ? 'expandMore' : 'chevronRight'} size={16} />
+      <Icon name={isExpanded ? 'expandMore' : 'chevronRight'} />
     </SidebarMenuAction>
   );
 }
