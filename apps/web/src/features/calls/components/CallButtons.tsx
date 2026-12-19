@@ -29,7 +29,7 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
     return (
       <div className="flex items-center gap-2">
         <NotesBadge call={running} />
-        <AvatarStack authors={running.peers.map((peer) => peer.author)} max={3} size={24} />
+        <AvatarStack authors={running.peers.map((peer) => peer.author)} max={3} />
         <Button isDisabled={busy} onPress={() => void client.join(channel.id, { video: false })}>
           <Icon name="call" data-icon="inline-start" />
           Beitreten

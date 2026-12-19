@@ -21,7 +21,7 @@ export function NotesBadge({
   return (
     <TooltipTrigger>
       <Badge variant="secondary" tabIndex={0}>
-        <Icon name="autoAwesome" size={12} />
+        <Icon name="autoAwesome" />
         Wird mitgeschrieben
       </Badge>
       <Tooltip placement={`top ${align}` as const}>

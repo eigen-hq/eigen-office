@@ -108,7 +108,7 @@ export function CallTile({
         </div>
       )}
       <Badge variant="secondary" className="absolute inset-x-1 bottom-1">
-        {!mic && <Icon name="micOff" size={12} label="Stumm" className="text-destructive" />}
+        {!mic && <Icon name="micOff" label="Stumm" className="text-destructive" />}
         <span className="truncate">{label}</span>
       </Badge>
       {connecting && (

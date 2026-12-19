@@ -235,7 +235,9 @@ export function CallDock({ call }: { call: CallState }) {
       size="sm"
       className={cn('pointer-events-auto', expanded && 'min-h-0 flex-1')}
     >
-      <CardContent className={cn('flex flex-col gap-2', expanded && 'min-h-0 flex-1')}>
+      <CardContent
+        className={cn('flex flex-col gap-(--card-spacing)', expanded && 'min-h-0 flex-1')}
+      >
         {[...snap.remote].map(([peerId, media]) =>
           media.audio ? <CallAudio key={peerId} stream={media.audio} /> : null,
         )}
