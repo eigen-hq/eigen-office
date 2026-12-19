@@ -340,9 +340,11 @@ function MailCards({
   // scrolls). Its head in the list's rows, each level with one of them (32px, 4px apart): who
   // wrote and when, Cc and Bcc, to whom, the attachments – then the words (the user, 2026-12-19).
   return (
+    // No bar of its own (`no-scrollbar`): the mails scroll in their part with theirs; this one
+    // only keeps the reply at the foot – its bar lay over the reply's chevron and took its clicks.
     <div
       ref={columnRef}
-      className="flex min-h-0 flex-1 flex-col gap-9 overflow-y-auto overscroll-contain"
+      className="no-scrollbar flex min-h-0 flex-1 flex-col gap-9 overflow-y-auto overscroll-contain"
     >
       <div
         // As tall as the column less the reply as it opens and the gap – until measured, the rest.

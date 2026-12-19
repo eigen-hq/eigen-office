@@ -1,6 +1,7 @@
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import type { MailPerson } from '@slider/shared';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import {
@@ -157,8 +158,14 @@ export function AddressField({
               <Tag
                 id={key}
                 textValue={name || address}
-                // Not an address: said in the danger colour (a state shadcn's tag has no look for).
-                className={cn('max-w-full min-w-0', wrong && 'bg-destructive/10 text-destructive')}
+                // As a person on a mail (`MailPersonChip`): shadcn's button's look, `secondary`
+                // `sm` – one size of pill everywhere (the user, 2026-12-19). Not an address: said
+                // in the danger colour (a state shadcn's tag has no look for).
+                className={cn(
+                  buttonVariants({ variant: 'secondary', size: 'sm' }),
+                  'max-w-full min-w-0',
+                  wrong && 'bg-destructive/10 text-destructive',
+                )}
               >
                 <span title={name ? `${name} <${address}>` : address} className="truncate">
                   {name || address}
