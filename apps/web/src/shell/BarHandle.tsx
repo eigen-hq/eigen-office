@@ -138,30 +138,32 @@ export function BarHandle({
       onKeyDown={onKeyDown}
       className={
         across
-          ? `group mx-2 flex h-9 shrink-0 cursor-row-resize touch-none items-center rounded-full focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none`
+          ? `group mx-2 flex h-9 shrink-0 cursor-row-resize touch-none items-center rounded-full focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden`
           : line
             ? // 8px to take, over the columns' edges: the line stays where the hairline was.
-              `group relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-none select-none ${className ?? ''}`
+              `group relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-hidden select-none ${className ?? ''}`
             : // Room on both sides, more before it (avatars at a chat's edge, a row's end): the eye
               // wants more on the side with things at the edge (`even`: a card's edge, no more).
               `group relative w-8 shrink-0 cursor-col-resize touch-none outline-none select-none ${even ? '' : 'ml-3'} ${className ?? ''}`
       }
     >
       {across ? null : line ? (
-        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border group-focus-visible:w-0.5 group-focus-visible:bg-ring/50" />
+        // shadcn's resizable handle: its hairline, its focus ring.
+        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border group-focus-visible:ring-1 group-focus-visible:ring-ring" />
       ) : (
-        // Upright, a grip: a short pill in the window's middle, the whole height takes the drag.
+        // Upright, a grip in the window's middle, the whole height takes the drag – shadcn's
+        // resizable handle's grip (`withHandle`), its focus ring.
         <div
           style={{ top: gripTop ?? '50%' }}
-          className="absolute left-1/2 h-24 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-border group-focus-visible:h-28 group-focus-visible:bg-muted-foreground group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring/50"
+          className="absolute left-1/2 flex h-6 w-1 -translate-x-1/2 -translate-y-1/2 rounded-lg bg-border group-focus-visible:ring-1 group-focus-visible:ring-ring"
         />
       )}
     </div>
   );
 }
 
-/** Room the grip keeps from the handle's ends: half its focused height and a little. */
-const GRIP_ROOM = 64;
+/** Room the grip keeps from the handle's ends: half its height and a little. */
+const GRIP_ROOM = 24;
 
 /**
  * Where an upright handle's grip stands: level with the window's middle, wherever the handle
