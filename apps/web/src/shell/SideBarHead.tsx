@@ -35,9 +35,10 @@ const FOOT_ICON = {
 
 /**
  * Where the side bar is a panel over the page and the header stays (`CloudLayout`): below md, as
- * shadcn's sidebar (`useIsMobile`, 768px) – the classes' `max-md:`.
+ * shadcn's sidebar (`useIsMobile`, 768px), on a touch screen – a computer keeps the bar beside
+ * however narrow its window. The classes' `bar-over:` / `bar-beside:` (index.css).
  */
-export const NARROW_QUERY = '(max-width: 767px)';
+export const NARROW_QUERY = '(max-width: 767px) and (pointer: coarse)';
 
 /** Whether the header's things stand in the side bar: Cloud or Sender, wide. */
 export function useHeadInBar() {
@@ -58,7 +59,7 @@ export function useHeadInBar() {
 export function SideBarHead() {
   const folded = useSideBarFolded();
   return (
-    <div className={cn('flex h-8 shrink-0 items-center', folded && 'md:w-8')}>
+    <div className={cn('flex h-8 shrink-0 items-center', folded && 'bar-beside:w-8')}>
       <AppLogo folded={folded} row />
     </div>
   );

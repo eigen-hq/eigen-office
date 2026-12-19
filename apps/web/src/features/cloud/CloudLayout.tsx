@@ -152,7 +152,7 @@ export function Component() {
               column beside its content (`data-page-aside`: the calendar's, „KI zur Mail“) is lain
               over instead: only the content gives way, as far as the panel reaches past it.
               (`PAGE_GIVES_WAY`). */}
-            <div className={`min-w-0 flex-1 self-stretch px-4 pt-2 md:px-2 ${PAGE_GIVES_WAY}`}>
+            <div className={`min-w-0 flex-1 self-stretch px-4 pt-2 bar-beside:px-2 ${PAGE_GIVES_WAY}`}>
               {/* On a phone or tablet the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}
               <SenderMenuContext.Provider

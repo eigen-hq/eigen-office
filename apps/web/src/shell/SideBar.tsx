@@ -17,15 +17,15 @@ export const SideBarFolded = createContext(false);
 export const useSideBarFolded = () => use(SideBarFolded);
 
 /** What a folded bar leaves out: names, counts, headings. */
-export const sideBarHide = 'md:hidden';
+export const sideBarHide = 'bar-beside:hidden';
 /**
  * A row of a folded bar: its icon alone – shadcn's icon mode (`size-8`, its `p-2`), the icon where
  * it stood open, only its words go.
  */
-export const sideBarFoldedRow = 'md:w-8';
+export const sideBarFoldedRow = 'bar-beside:w-8';
 /** The bar itself: its width, open and folded. */
 export const sideBarNav = (folded: boolean) =>
-  cn('relative flex w-57 shrink-0 flex-col gap-1', folded && 'md:w-8');
+  cn('relative flex w-57 shrink-0 flex-col gap-1', folded && 'bar-beside:w-8');
 
 /**
  * The bar is rows of shadcn's sidebar (`components/ui/sidebar`): each row its menu button as it
@@ -72,7 +72,7 @@ export function SideBarFoldButton({
       title={folded ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
       // `aria-expanded` is the bar's, open as it rests – not a menu shown: no open look (ghost's
       // `aria-expanded:bg-muted` would back it always); ghost's hover stays.
-      className="shrink-0 max-md:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-current"
+      className="shrink-0 bar-over:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-current"
     >
       {folded ? <PanelLeftIcon /> : <PanelLeftIcon />}
     </Button>

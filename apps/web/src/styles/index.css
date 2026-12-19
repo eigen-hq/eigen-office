@@ -1,6 +1,11 @@
 @import 'tailwindcss';
 @import './shadcn.css';
 
+/* The side bar over the page (`NARROW_QUERY`): a narrow touch screen only – a computer keeps it
+   beside the page however narrow its window (the user, 2026-12-19). */
+@custom-variant bar-over (@media (max-width: 767px) and (pointer: coarse));
+@custom-variant bar-beside (@media not all and (max-width: 767px) and (pointer: coarse));
+
 /*
  * shadcn's theme as it ships (shadcn.css) – nothing of ours on top (design-system.md). What stands
  * here is not look:

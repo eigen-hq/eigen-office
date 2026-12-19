@@ -187,7 +187,7 @@ function currentOf(hrefs: readonly string[], pathname: string) {
 const barItemClass =
   (folded: boolean, extra?: (state: TreeItemRenderProps) => string | false | undefined) =>
   (state: TreeItemRenderProps) =>
-    cn(rowClass({ isActive: state.isCurrent }), 'gap-0 p-0', folded && 'md:w-8', extra?.(state));
+    cn(rowClass({ isActive: state.isCurrent }), 'gap-0 p-0', folded && 'bar-beside:w-8', extra?.(state));
 
 /** The row's link, as wide as the row: its icon, its name, what it says beside them. */
 // Folded, its mark in the row's middle: a 24px avatar wider than the 16px content box overflows
@@ -539,7 +539,7 @@ function NewAreaItem({ parentId }: { parentId: string | null }) {
     <TreeItem
       id={NEW_AREA}
       textValue="Neuer Bereich"
-      className={() => cn(rowClass({ isActive: true }), 'gap-0 p-0', folded && 'md:w-8')}
+      className={() => cn(rowClass({ isActive: true }), 'gap-0 p-0', folded && 'bar-beside:w-8')}
       row={() => <NewAreaRow parentId={parentId} />}
     />
   );
@@ -1135,7 +1135,7 @@ export function CloudSidebar({
               <>
                 <SidebarGroupLabel className={cn(folded && foldedHide)}>Angepinnt</SidebarGroupLabel>
                 {folded && (
-                  <div className="mx-2 hidden h-8 items-center md:flex">
+                  <div className="mx-2 hidden h-8 items-center bar-beside:flex">
                     <div className="flex-1 border-t border-border" />
                   </div>
                 )}
