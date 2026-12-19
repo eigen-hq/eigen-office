@@ -17,7 +17,7 @@ export function MailFiles({ thread }: { thread: MailThreadSummary }) {
   const more = count - shown.length;
   return (
     // shadcn's avatar group as it ships – overlapping, each ringed in the page's colour – at
-    // `size-5` (the user, 2026-12-19); the tint over the page's colour, so none shows through.
+    // shadcn's `sm`, 24px (the user, 2026-12-19); the tint over the page's colour, so none shows through.
     <AvatarGroup
       aria-label={`${count} ${count === 1 ? 'Anhang' : 'Anhänge'}`}
       title={files.map((file) => file.name).join(', ')}
@@ -25,17 +25,15 @@ export function MailFiles({ thread }: { thread: MailThreadSummary }) {
       {shown.map((file, index) => {
         const kind = FILE_KINDS[cloudFileType(file.name, file.type)];
         return (
-          <Avatar key={index} className={cn(SQUARE_AVATAR, 'size-5! bg-background after:hidden')}>
+          <Avatar key={index} size="sm" className={cn(SQUARE_AVATAR, 'bg-background after:hidden')}>
             <AvatarFallback className={cn(kind.tile, kind.ink)}>
-              <kind.icon className="size-3.5" />
+              <kind.icon className="size-4" />
             </AvatarFallback>
           </Avatar>
         );
       })}
       {more > 0 && (
-        <AvatarGroupCount className="size-5 rounded-[25%] text-xs tabular-nums">
-          +{more}
-        </AvatarGroupCount>
+        <AvatarGroupCount className="rounded-[25%] text-xs tabular-nums">+{more}</AvatarGroupCount>
       )}
     </AvatarGroup>
   );
