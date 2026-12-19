@@ -143,7 +143,7 @@ const COLUMNS = {
   person: '@max-lg:flex-1 @max-xs:hidden',
   subject: '@max-3xl:flex-1 @max-lg:hidden',
   text: '@max-3xl:hidden',
-  files: 'w-14 shrink-0 @max-4xl:hidden',
+  files: 'w-16 shrink-0 @max-4xl:hidden',
   date: '@max-xs:flex-1 @max-xs:justify-between',
 };
 const SEARCHED_MS = 10 * 60_000;
