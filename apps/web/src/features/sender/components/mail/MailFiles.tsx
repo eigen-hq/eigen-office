@@ -39,11 +39,11 @@ export function MailFiles({ thread }: { thread: MailThreadSummary }) {
         const kind = FILE_KINDS[type];
         return (
           <Avatar key={file.id} size="sm" className={SQUARE_AVATAR}>
-            {/* A picture shows itself, small (the user, 2026-12-19); loading or broken, its
-                kind's symbol stands. */}
-            {type === 'image' && (
+            {/* A picture or a PDF shows itself, drawn small on the server (its first page; the
+                user, 2026-12-19); loading or broken, its kind's symbol stands. */}
+            {(type === 'image' || type === 'pdf') && (
               <AvatarImage
-                src={`${API_PREFIX}/mail/threads/${thread.id}/attachments/${file.id}`}
+                src={`${API_PREFIX}/mail/threads/${thread.id}/attachments/${file.id}/preview`}
                 alt=""
                 loading="lazy"
               />

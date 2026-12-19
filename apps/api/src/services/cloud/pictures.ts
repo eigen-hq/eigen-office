@@ -33,13 +33,16 @@ const MAX_DOCUMENT_BYTES = 96 * 1024 * 1024;
 /** A picture claiming more pixels than this is not decoded (a small file can unpack to GBs). */
 const MAX_PIXELS = 120_000_000;
 
-async function imageThumbnail(bytes: Uint8Array): Promise<Uint8Array | null> {
+async function imageThumbnail(
+  bytes: Uint8Array,
+  most = THUMBNAIL_WIDTH,
+): Promise<Uint8Array | null> {
   const size = imageSize(bytes);
   if (size && size.width * size.height > MAX_PIXELS) return null;
   try {
     const image = await loadImage(Buffer.from(bytes));
     if (!image.width || !image.height || image.width * image.height > MAX_PIXELS) return null;
-    const scale = Math.min(1, THUMBNAIL_WIDTH / image.width);
+    const scale = Math.min(1, most / image.width);
     const width = Math.max(1, Math.round(image.width * scale));
     const height = Math.max(1, Math.round(image.height * scale));
     const canvas = createCanvas(width, height);
@@ -51,6 +54,21 @@ async function imageThumbnail(bytes: Uint8Array): Promise<Uint8Array | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * A file outside Cloud (a mail's attachment) drawn small, `width` px wide: a picture scaled down,
+ * a PDF's first page – else, or too large to hold, none.
+ */
+export async function filePreview(
+  bytes: Uint8Array,
+  kind: 'image' | 'pdf',
+  width: number,
+): Promise<Uint8Array | null> {
+  if (kind === 'image')
+    return bytes.byteLength <= MAX_IMAGE_BYTES ? imageThumbnail(bytes, width) : null;
+  if (bytes.byteLength > MAX_DOCUMENT_BYTES) return null;
+  return runPdfTask({ kind: 'page', bytes, page: 1, width }, { background: true });
 }
 
 /** A page's front matter (an icon): kept beside the page, no word of it – as `splitUnits`. */

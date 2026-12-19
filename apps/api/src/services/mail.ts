@@ -18,6 +18,7 @@ import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
 import {
   API_PREFIX,
   MAIL_LISTED_FILES,
+  cloudFileType,
   MAIL_OUTBOX,
   MAIL_SYNC_MINUTES,
   mailFolderList,
@@ -78,6 +79,7 @@ import {
 import { MailSignInNeeded, OAUTH_MAILBOX_GONE } from '../mail/sign-in-needed';
 import { dropAccountCalendars, syncMailCalendars } from './calendar/mail-calendars';
 import { cloudContext } from './cloud/context';
+import { filePreview } from './cloud/pictures';
 import { requireRole } from './workspaces/roles';
 import { filterCheck, filterLearn } from './mail-filter';
 import { ruleDomain } from './mail-domains';
@@ -2367,7 +2369,11 @@ export async function deleteMailThread(deps: AppDeps, userId: string, threadId: 
   const rows = await threadMessages(deps, thread.id);
   await deps.db.delete(mailThreads).where(eq(mailThreads.id, thread.id));
   for (const row of rows)
-    for (const one of [...row.attachments, ...row.inlineImages]) await deps.storage.delete(one.key);
+    for (const one of [...row.attachments, ...row.inlineImages]) {
+      await deps.storage.delete(one.key);
+      // Its small picture in the list, if one was drawn (`mailAttachmentPreview`).
+      await deps.storage.delete(`${one.key}.preview`);
+    }
   tell(account, null);
   // Not awaited: a round reading the mailbox may hold its turn a while – the answer does not wait.
   void keepGone(deps, account.id, rows).catch((error: unknown) =>
@@ -2969,6 +2975,35 @@ export async function mailAttachment(
   const bytes = await deps.storage.get(found.key);
   if (!bytes) throw notFound('Diesen Anhang gibt es nicht mehr.');
   return { ...found, bytes };
+}
+
+/** How wide a file's preview in Post's list is drawn (24px avatars, sharp on any screen). */
+const PREVIEW_WIDTH = 96;
+
+/**
+ * A picture's or a PDF's attachment drawn small, for its avatar in Post's list (`MailFiles`) –
+ * drawn once, then kept beside it; `null`: none to draw.
+ */
+export async function mailAttachmentPreview(
+  deps: AppDeps,
+  userId: string,
+  threadId: string,
+  attachmentId: string,
+): Promise<Uint8Array | null> {
+  const found = await mailAttachment(deps, userId, threadId, attachmentId);
+  const type = cloudFileType(found.name, found.type);
+  if (type !== 'image' && type !== 'pdf') return null;
+  const key = `${found.key}.preview`;
+  const kept = await deps.storage.get(key);
+  if (kept) return kept;
+  try {
+    const drawn = await filePreview(found.bytes, type, PREVIEW_WIDTH);
+    if (drawn) await deps.storage.put(key, drawn);
+    return drawn;
+  } catch (error) {
+    deps.log.warn('Mail: an attachment could not be drawn small', { attachmentId, error });
+    return null;
+  }
 }
 
 // ── A mail as it looks (its HTML, `services/mail-html.ts`) ────────────────────

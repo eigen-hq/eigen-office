@@ -19,7 +19,7 @@ import { requireOwner } from '../auth/access';
 import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
-import { ApiError, badRequest } from '../http/errors';
+import { ApiError, badRequest, notFound } from '../http/errors';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import {
@@ -36,6 +36,7 @@ import {
   readOlderMail,
   searchMailOnServer,
   mailAttachment,
+  mailAttachmentPreview,
   mailHtmlPage,
   mailImage,
   mailSyncOf,
@@ -505,6 +506,19 @@ export function mailRoutes(deps: AppDeps) {
         c.header('X-Content-Type-Options', 'nosniff');
         c.header('Cache-Control', 'private, max-age=86400');
         return c.body(new Uint8Array(picture.bytes));
+      })
+      // A picture's or PDF's attachment drawn small (Post's list, `MailFiles`).
+      .get('/mail/threads/:threadId/attachments/:attachmentId/preview', viewer, async (c) => {
+        const drawn = await mailAttachmentPreview(
+          deps,
+          me(c),
+          c.req.param('threadId'),
+          c.req.param('attachmentId'),
+        );
+        if (!drawn) throw notFound('Davon gibt es keine Vorschau.');
+        c.header('Content-Type', 'image/jpeg');
+        c.header('Cache-Control', 'private, max-age=86400');
+        return c.body(drawn as Uint8Array<ArrayBuffer>);
       })
       .get('/mail/threads/:threadId/attachments/:attachmentId', viewer, async (c) => {
         const found = await mailAttachment(
