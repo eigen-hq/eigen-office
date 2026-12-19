@@ -1,4 +1,12 @@
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
 import {
   keptSideBarPlacesKey,
   keptSideBarPlacesSchema,
@@ -22,14 +30,17 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { ActionContextMenu } from '@/components/action-menu';
-import { SlidersHorizontalIcon, type LucideIcon } from 'lucide-react';
+import { SlidersHorizontalIcon } from 'lucide-react';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
+/** A row's icon in the bar: Phosphor's (the user, 2026-12-19, a trial in the bar first) or Lucide's. */
+export type BarIcon = ComponentType<{ className?: string }>;
+
 interface SideBarPlace {
   /** Kept with the account – never renamed. */
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: BarIcon;
   /** Its row as the bar shows it: a `TreeItem` (the kit's tree). */
   row: ReactNode;
   /** Shown until one says otherwise; `false`: offered under „Anpassen“, off. */

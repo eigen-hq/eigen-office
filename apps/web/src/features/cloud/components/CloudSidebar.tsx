@@ -83,24 +83,30 @@ import { Input } from '@/components/ui/input';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import {
+  CalendarBlankIcon,
+  FolderIcon as FolderIconPh,
+  ListChecksIcon as ListChecksIconPh,
+  MailboxIcon,
+  NoteIcon,
+  PencilSimpleIcon,
+  SparkleIcon,
+  UserIcon as UserIconPh,
+  UsersIcon as UsersIconPh,
+  IconContext,
+} from '@phosphor-icons/react';
+import type { BarIcon } from '@/shell/SideBarPlaces';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
-  BotIcon,
   BoxesIcon,
-  CalendarIcon,
   CheckIcon,
   FolderIcon,
-  ListChecksIcon,
   LockIcon,
-  type LucideIcon,
-  MailIcon,
   PencilIcon,
   PinIcon,
   PlusIcon,
-  StickyNoteIcon,
   TrashIcon,
   UploadIcon,
-  UserIcon,
   UsersIcon,
 } from 'lucide-react';
 
@@ -187,7 +193,12 @@ function currentOf(hrefs: readonly string[], pathname: string) {
 const barItemClass =
   (folded: boolean, extra?: (state: TreeItemRenderProps) => string | false | undefined) =>
   (state: TreeItemRenderProps) =>
-    cn(rowClass({ isActive: state.isCurrent }), 'gap-0 p-0', folded && 'bar-beside:w-8', extra?.(state));
+    cn(
+      rowClass({ isActive: state.isCurrent }),
+      'gap-0 p-0',
+      folded && 'bar-beside:w-8',
+      extra?.(state),
+    );
 
 /** The row's link, as wide as the row: its icon, its name, what it says beside them. */
 // Folded, its mark in the row's middle: a 24px avatar wider than the 16px content box overflows
@@ -199,6 +210,9 @@ const barLinkClass = 'flex min-w-0 flex-1 items-center gap-2 self-stretch';
  * the only grey icon of the bar.
  */
 const sideBarIcon = 'size-4 shrink-0 text-foreground';
+
+/** Phosphor's icons in the bar: filled. */
+const BAR_ICONS = { weight: 'fill' } as const;
 
 /** shadcn's sidebar menu button's padding, on what fills the row: room for its action at the end. */
 const barPadClass = 'p-2 group-has-data-[sidebar=menu-action]/menu-item:pr-8';
@@ -244,7 +258,7 @@ function NavRow({
   children,
 }: {
   to: string;
-  icon: LucideIcon;
+  icon: BarIcon;
   count?: number;
   /** With it the row is a place to drop what is dragged in the page. */
   onNodes?: (nodes: readonly CloudNode[]) => void;
@@ -278,7 +292,7 @@ function NavRowBody({
   onFiles,
   label,
 }: {
-  icon: LucideIcon;
+  icon: BarIcon;
   count?: number;
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
@@ -288,10 +302,7 @@ function NavRowBody({
   const folded = use(Folded);
   return (
     <BarRow drop={drop} title={label}>
-      <TreeLink
-        className={barLinkClass}
-        aria-label={folded ? label : undefined}
-      >
+      <TreeLink className={barLinkClass} aria-label={folded ? label : undefined}>
         <Icon className={sideBarIcon} />
         <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
         <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
@@ -337,11 +348,8 @@ function PinRow({ pin }: { pin: CloudPin }) {
           setMenuAt({ x: event.clientX, y: event.clientY });
         }}
       >
-        <TreeLink
-          className={barLinkClass}
-          aria-label={folded ? pin.name : undefined}
-        >
-          <FolderIcon
+        <TreeLink className={barLinkClass} aria-label={folded ? pin.name : undefined}>
+          <FolderIconPh
             className={sideBarIcon}
             style={pin.color ? { color: areaColor(pin.color) } : undefined}
           />
@@ -484,10 +492,7 @@ function AreaRow({
           setMenuAt({ x: event.clientX, y: event.clientY });
         }}
       >
-        <TreeLink
-          className={barLinkClass}
-          aria-label={folded ? area.name : undefined}
-        >
+        <TreeLink className={barLinkClass} aria-label={folded ? area.name : undefined}>
           <SideBarMark>
             <AreaMark area={area} size="bar" />
           </SideBarMark>
@@ -742,13 +747,13 @@ function ChatRow({
   });
   // A mail a colleague is on: as a group.
   const mark = isMailChat(chat) ? (
-    <UsersIcon className={sideBarIcon} />
+    <UsersIconPh className={sideBarIcon} />
   ) : 'title' in chat ? (
     <AgentAvatar id={chat.id} />
   ) : chat.person ? (
     <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />
   ) : (
-    <UsersIcon className={sideBarIcon} />
+    <UsersIconPh className={sideBarIcon} />
   );
   const name = isMailChat(chat) ? mailGroupName(chat) : 'title' in chat ? chat.title : chat.name;
   const conversation = !isMailChat(chat) && !('title' in chat) ? chat : null;
@@ -783,10 +788,7 @@ function ChatRow({
   return (
     <>
       <BarRow drop={drop} title={name} {...menu.captureProps}>
-        <TreeLink
-          className={barLinkClass}
-          aria-label={folded ? name : undefined}
-        >
+        <TreeLink className={barLinkClass} aria-label={folded ? name : undefined}>
           <SideBarMark>{mark}</SideBarMark>
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{name}</span>
           {chat.pinnedAt && <PinnedMark className={cn(folded && foldedHide)} />}
@@ -998,214 +1000,222 @@ export function CloudSidebar({
   );
   return (
     <Folded value={folded}>
-      <nav aria-label={inSender ? 'Sender' : 'Cloud'} className={cn(sideBarNav(folded), className)}>
-        {/* The app and the workspace level with the page's title, the fold button and the search
+      {/* Phosphor's icons filled in the bar (the user, 2026-12-19). */}
+      <IconContext.Provider value={BAR_ICONS}>
+        <nav
+          aria-label={inSender ? 'Sender' : 'Cloud'}
+          className={cn(sideBarNav(folded), className)}
+        >
+          {/* The app and the workspace level with the page's title, the fold button and the search
           with its path – the first place then with its toolbar. */}
-        {search && (
-          <>
-            <SideBarHead />
-            <SideBarSearchRow
-              search={search}
-              onFold={onFold}
-              // Who only looks (by their role in the workspace) makes nothing: no „Neu“.
-              after={home?.ownFiles !== false ? <NewButton /> : undefined}
-            />
-          </>
-        )}
-        {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
+          {search && (
+            <>
+              <SideBarHead />
+              <SideBarSearchRow
+                search={search}
+                onFold={onFold}
+                // Who only looks (by their role in the workspace) makes nothing: no „Neu“.
+                after={home?.ownFiles !== false ? <NewButton /> : undefined}
+              />
+            </>
+          )}
+          {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). */}
-        <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
-          <div className="flex shrink-0 flex-col gap-1">
-            {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
-            <SideBarPlaces
-              app={inSender ? 'sender' : 'cloud'}
-              selectedRoute={placeRoute}
-              places={[
-                {
-                  // What works shows on the agents' page, not as a count here.
-                  id: 'agents',
-                  label: 'Agenten',
-                  icon: BotIcon,
-                  shown: !inSender,
-                  row: (
-                    <NavRow to={routes.cloudAgents(workspace.id)} icon={BotIcon}>
-                      Agenten
-                    </NavRow>
-                  ),
-                },
-                {
-                  id: 'todos',
-                  label: 'Aufgaben',
-                  icon: ListChecksIcon,
-                  shown: !inSender,
-                  row: (
-                    <NavRow
-                      to={routes.cloudTodos(workspace.id)}
-                      icon={ListChecksIcon}
-                      count={myTodos}
-                    >
-                      Aufgaben
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
-                  id: 'files',
-                  label: 'Dateien',
-                  icon: FolderIcon,
-                  shown: !inSender,
-                  available: home?.ownFiles !== false,
-                  row: (
-                    <NavRow
-                      to={routes.cloudFiles(workspace.id)}
-                      icon={FolderIcon}
-                      onNodes={(nodes) => ui.moveInto(nodes, OWN_FILES)}
-                      onFiles={(data) => filesInto(data, OWN_FILES)}
-                    >
-                      Dateien
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Everyone of the workspace – off at first in Cloud, on in Sender, „Anpassen“.
-                  id: 'contacts',
-                  label: 'Kontakte',
-                  icon: UserIcon,
-                  shown: inSender,
-                  row: (
-                    <NavRow to={routes.cloudContacts(workspace.id)} icon={UserIcon}>
-                      Kontakte
-                    </NavRow>
-                  ),
-                },
-                {
-                  // One's own notes – a folder in one's own files, so only where there are those
-                  // (the id from when they were „Seiten“, so kept orders keep them).
-                  id: 'pages',
-                  label: 'Notizen',
-                  icon: StickyNoteIcon,
-                  shown: !inSender,
-                  available: home?.ownFiles !== false,
-                  row: (
-                    <NavRow to={routes.cloudNotes(workspace.id)} icon={StickyNoteIcon}>
-                      Notizen
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Over „Post“ (the user, 2026-12-19) – besides the button in the side bar's head.
-                  id: 'calendar',
-                  label: 'Kalender',
-                  icon: CalendarIcon,
-                  row: (
-                    <NavRow to={routes.cloudCalendar(workspace.id)} icon={CalendarIcon}>
-                      Kalender
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Mail from outside – a colleague's lands in the chat with them.
-                  id: 'mail',
-                  label: 'Post',
-                  icon: MailIcon,
-                  available: !!sender,
-                  row: (
-                    <NavRow
-                      to={routes.cloudMail(workspace.id)}
-                      icon={MailIcon}
-                      count={unreadMailOf(threads)}
-                    >
-                      Post
-                    </NavRow>
-                  ),
-                },
-                {
-                  // What was written in any chat and not sent – across areas, groups and people.
-                  id: 'drafts',
-                  label: 'Entwürfe',
-                  icon: PencilIcon,
-                  available: !!sender,
-                  row: (
-                    <NavRow
-                      to={routes.cloudDrafts(workspace.id)}
-                      icon={PencilIcon}
-                      count={drafts.length}
-                    >
-                      Entwürfe
-                    </NavRow>
-                  ),
-                },
-              ]}
-            />
-            {home && home.pins.length > 0 && (
+          <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
+            <div className="flex shrink-0 flex-col gap-1">
+              {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
+              <SideBarPlaces
+                app={inSender ? 'sender' : 'cloud'}
+                selectedRoute={placeRoute}
+                places={[
+                  {
+                    // What works shows on the agents' page, not as a count here.
+                    id: 'agents',
+                    label: 'Agenten',
+                    icon: SparkleIcon,
+                    shown: !inSender,
+                    row: (
+                      <NavRow to={routes.cloudAgents(workspace.id)} icon={SparkleIcon}>
+                        Agenten
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    id: 'todos',
+                    label: 'Aufgaben',
+                    icon: ListChecksIconPh,
+                    shown: !inSender,
+                    row: (
+                      <NavRow
+                        to={routes.cloudTodos(workspace.id)}
+                        icon={ListChecksIconPh}
+                        count={myTodos}
+                      >
+                        Aufgaben
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
+                    id: 'files',
+                    label: 'Dateien',
+                    icon: FolderIconPh,
+                    shown: !inSender,
+                    available: home?.ownFiles !== false,
+                    row: (
+                      <NavRow
+                        to={routes.cloudFiles(workspace.id)}
+                        icon={FolderIconPh}
+                        onNodes={(nodes) => ui.moveInto(nodes, OWN_FILES)}
+                        onFiles={(data) => filesInto(data, OWN_FILES)}
+                      >
+                        Dateien
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // Everyone of the workspace – off at first in Cloud, on in Sender, „Anpassen“.
+                    id: 'contacts',
+                    label: 'Kontakte',
+                    icon: UserIconPh,
+                    shown: inSender,
+                    row: (
+                      <NavRow to={routes.cloudContacts(workspace.id)} icon={UserIconPh}>
+                        Kontakte
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // One's own notes – a folder in one's own files, so only where there are those
+                    // (the id from when they were „Seiten“, so kept orders keep them).
+                    id: 'pages',
+                    label: 'Notizen',
+                    icon: NoteIcon,
+                    shown: !inSender,
+                    available: home?.ownFiles !== false,
+                    row: (
+                      <NavRow to={routes.cloudNotes(workspace.id)} icon={NoteIcon}>
+                        Notizen
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // Over „Post“ (the user, 2026-12-19) – besides the button in the side bar's head.
+                    id: 'calendar',
+                    label: 'Kalender',
+                    icon: CalendarBlankIcon,
+                    row: (
+                      <NavRow to={routes.cloudCalendar(workspace.id)} icon={CalendarBlankIcon}>
+                        Kalender
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // Mail from outside – a colleague's lands in the chat with them.
+                    id: 'mail',
+                    label: 'Post',
+                    icon: MailboxIcon,
+                    available: !!sender,
+                    row: (
+                      <NavRow
+                        to={routes.cloudMail(workspace.id)}
+                        icon={MailboxIcon}
+                        count={unreadMailOf(threads)}
+                      >
+                        Post
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // What was written in any chat and not sent – across areas, groups and people.
+                    id: 'drafts',
+                    label: 'Entwürfe',
+                    icon: PencilSimpleIcon,
+                    available: !!sender,
+                    row: (
+                      <NavRow
+                        to={routes.cloudDrafts(workspace.id)}
+                        icon={PencilSimpleIcon}
+                        count={drafts.length}
+                      >
+                        Entwürfe
+                      </NavRow>
+                    ),
+                  },
+                ]}
+              />
+              {home && home.pins.length > 0 && (
+                <>
+                  <SidebarGroupLabel className={cn(folded && foldedHide)}>
+                    Angepinnt
+                  </SidebarGroupLabel>
+                  {folded && (
+                    <div className="mx-2 hidden h-8 items-center bar-beside:flex">
+                      <div className="flex-1 border-t border-border" />
+                    </div>
+                  )}
+                  <Tree aria-label="Angepinnt" selectedRoute={pinRoute}>
+                    {home.pins.map((pin) => (
+                      <PinItem key={pin.id} pin={pin} />
+                    ))}
+                  </Tree>
+                </>
+              )}
+            </div>
+            {/* The workspace's own, set apart by a free row: the workspace as the home of its
+          areas – no heading over them, a new one is made from its row. */}
+            <div className="h-8 shrink-0" />
+            <div className="flex shrink-0 flex-col gap-1">
+              {/* The areas as a tree: those under one open and close (→ ←, its chevron); the new
+            one typed where it will stand. */}
+              {(nodes.length > 0 || draft) && (
+                <Tree
+                  aria-label="Bereiche"
+                  selectedRoute={areaRoute}
+                  expandedKeys={expandedAreas}
+                  onExpandedChange={(keys) => {
+                    for (const id of parents)
+                      if (keys.has(id) === closedAreas.has(id)) toggleArea(id);
+                  }}
+                >
+                  {nodes.map(renderArea)}
+                  {draft && !draftUnder && <NewAreaItem parentId={null} />}
+                </Tree>
+              )}
+              {home && home.areas.length === 0 && !draft && (
+                <p
+                  className={cn(
+                    'flex h-8 items-center px-2 text-xs text-muted-foreground',
+                    folded && foldedHide,
+                  )}
+                >
+                  {home.canCreateAreas
+                    ? 'Noch kein Bereich. Leg einen für dein Team an.'
+                    : 'Noch kein Bereich für dich.'}
+                </p>
+              )}
+            </div>
+            {/* The chats outside the areas – people, groups, agents – set apart by a free row as the
+            areas are from the places; the search finds a person to start one with. */}
+            {sender && chats.length > 0 && (
               <>
-                <SidebarGroupLabel className={cn(folded && foldedHide)}>Angepinnt</SidebarGroupLabel>
-                {folded && (
-                  <div className="mx-2 hidden h-8 items-center bar-beside:flex">
-                    <div className="flex-1 border-t border-border" />
-                  </div>
-                )}
-                <Tree aria-label="Angepinnt" selectedRoute={pinRoute}>
-                  {home.pins.map((pin) => (
-                    <PinItem key={pin.id} pin={pin} />
+                <div className="h-8 shrink-0" />
+                <Tree aria-label="Chats" selectedRoute={chatRoute} className="shrink-0">
+                  {chats.map((chat) => (
+                    <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
                   ))}
                 </Tree>
               </>
             )}
           </div>
-          {/* The workspace's own, set apart by a free row: the workspace as the home of its
-          areas – no heading over them, a new one is made from its row. */}
-          <div className="h-8 shrink-0" />
-          <div className="flex shrink-0 flex-col gap-1">
-            {/* The areas as a tree: those under one open and close (→ ←, its chevron); the new
-            one typed where it will stand. */}
-            {(nodes.length > 0 || draft) && (
-              <Tree
-                aria-label="Bereiche"
-                selectedRoute={areaRoute}
-                expandedKeys={expandedAreas}
-                onExpandedChange={(keys) => {
-                  for (const id of parents)
-                    if (keys.has(id) === closedAreas.has(id)) toggleArea(id);
-                }}
-              >
-                {nodes.map(renderArea)}
-                {draft && !draftUnder && <NewAreaItem parentId={null} />}
-              </Tree>
-            )}
-            {home && home.areas.length === 0 && !draft && (
-              <p
-                className={cn(
-                  'flex h-8 items-center px-2 text-xs text-muted-foreground',
-                  folded && foldedHide,
-                )}
-              >
-                {home.canCreateAreas
-                  ? 'Noch kein Bereich. Leg einen für dein Team an.'
-                  : 'Noch kein Bereich für dich.'}
-              </p>
-            )}
-          </div>
-          {/* The chats outside the areas – people, groups, agents – set apart by a free row as the
-            areas are from the places; the search finds a person to start one with. */}
-          {sender && chats.length > 0 && (
-            <>
-              <div className="h-8 shrink-0" />
-              <Tree aria-label="Chats" selectedRoute={chatRoute} className="shrink-0">
-                {chats.map((chat) => (
-                  <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
-                ))}
-              </Tree>
-            </>
+          {/* At its foot: the storage, under it one's profile with the date and the workspace (`SideBarFoot`). */}
+          {search ? (
+            <SideBarFoot onSearch={openSearch}>{folded ? footRing : footStorage}</SideBarFoot>
+          ) : (
+            <div className="mt-auto flex flex-col gap-1 pt-8">{storage}</div>
           )}
-        </div>
-        {/* At its foot: the storage, under it one's profile with the date and the workspace (`SideBarFoot`). */}
-        {search ? (
-          <SideBarFoot onSearch={openSearch}>{folded ? footRing : footStorage}</SideBarFoot>
-        ) : (
-          <div className="mt-auto flex flex-col gap-1 pt-8">{storage}</div>
-        )}
-      </nav>
+        </nav>
+      </IconContext.Provider>
     </Folded>
   );
 }
