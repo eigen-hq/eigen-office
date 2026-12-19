@@ -39,8 +39,12 @@ export const SELECT_ID = 'data-select-id';
  */
 export const itemControlProps = {
   onPointerDown: (event: ReactPointerEvent) => event.stopPropagation(),
-  onKeyDown: (event: ReactKeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+  onKeyDown: (event: ReactKeyboardEvent & { continuePropagation?: () => void }) => {
+    const own = event.key === 'Enter' || event.key === ' ';
+    // On a React Aria button its keys stop by themselves: the others go on to the page.
+    if (event.continuePropagation) {
+      if (!own) event.continuePropagation();
+    } else if (own) event.stopPropagation();
   },
 };
 
