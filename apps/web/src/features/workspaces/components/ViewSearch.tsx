@@ -106,11 +106,10 @@ export function ViewSearch({
           <SearchIcon />
         </Button>
       ) : (
+        // Right-aligned, its icon at the right end: where the search's button stood (the user).
         <InputGroup>
-          <InputGroupAddon>
-            <SearchIcon />
-          </InputGroupAddon>
           <InputGroupInput
+            className="text-right"
             ref={inputRef}
             type="search"
             aria-label={label}
@@ -160,6 +159,7 @@ export function ViewSearch({
                 </Button>
               )}
             </span>
+            <SearchIcon />
           </InputGroupAddon>
         </InputGroup>
       )}
