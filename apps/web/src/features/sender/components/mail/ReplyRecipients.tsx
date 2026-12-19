@@ -32,7 +32,7 @@ function Mark({ label, icon: Icon }: { label: string; icon: TablerIcon }) {
 /**
  * Whom a reply goes to, as on the mail above it (the user, 2026-12-19): closed, one line – each
  * kind's sign and its people as pills, sideways scrolled where longer; the chevron at its right
- * end opens An, Cc and Bcc a line each, the chips typed into where they stand (no field's frame),
+ * end opens Cc and Bcc a line each over „An“ (upwards, the reply at the column's foot), the chips typed into where they stand (no field's frame),
  * Enter, a comma or leaving makes a pill. `aside` stands before the chevron („Allen antworten“).
  */
 export function ReplyRecipients({
@@ -64,7 +64,8 @@ export function ReplyRecipients({
       aria-label={open ? 'Empfänger zusammenklappen' : 'Empfänger bearbeiten'}
       onPress={() => onOpenChange(!open)}
     >
-      {open ? <IconChevronUp /> : <IconChevronDown />}
+      {/* Opens upwards (Bcc and Cc over „An“): up while closed, down to close. */}
+      {open ? <IconChevronDown /> : <IconChevronUp />}
     </Button>
   );
   if (!open) {
@@ -106,7 +107,8 @@ export function ReplyRecipients({
   }
   return (
     <div className="flex min-w-0 flex-col">
-      {ROWS.map((row, index) => (
+      {/* Upwards from the line „An“, which stays where it stood – by the field written in. */}
+      {[...ROWS].reverse().map((row) => (
         <div key={row.key} className="flex min-h-8 min-w-0 items-center gap-3">
           <Mark label={row.label} icon={row.icon} />
           <AddressField
@@ -122,7 +124,7 @@ export function ReplyRecipients({
             // Typed into where it stands, no field's frame (the user, 2026-12-19).
             className="border-0 px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent"
           />
-          {index === 0 && (
+          {row.key === 'to' && (
             <>
               {aside}
               {toggle}

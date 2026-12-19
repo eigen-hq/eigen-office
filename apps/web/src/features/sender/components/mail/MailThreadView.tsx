@@ -630,14 +630,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     if (count > 0) markRead(threadId);
   }, [threadId, count, markRead]);
 
-  // „Empfänger“ opened: the fields grow the reply under the mail – the column follows, the
-  // whole reply (its fields and the field written in) in sight, not pushed below the edge.
-  useEffect(() => {
-    if (!recipientsOpen) return;
-    const frame = requestAnimationFrame(() =>
-      document.querySelector('[data-mail-reply]')?.scrollIntoView({ block: 'nearest' }),
-    );
-    return () => cancelAnimationFrame(frame);
+  // „Empfänger“ opened or closed: the reply stays at the column's foot – the fields open upwards
+  // over the line „An“ (the user, 2026-12-19), before the frame is drawn, no jump after it.
+  const recipientsWere = useRef(recipientsOpen);
+  useLayoutEffect(() => {
+    if (recipientsWere.current === recipientsOpen) return;
+    recipientsWere.current = recipientsOpen;
+    const column = document.querySelector('[data-mail-reply]')?.parentElement;
+    if (column) column.scrollTop = column.scrollHeight;
   }, [recipientsOpen]);
   // Who wrote and to whom over each mail: closed as it starts – the list says who (the user,
   // 2026-12-19); the head's chevron opens it, kept in this browser.
