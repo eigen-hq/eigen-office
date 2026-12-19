@@ -16,15 +16,17 @@
       }
       :root {
         color-scheme: dark;
-        --canvas: #000;
-        --fg: rgb(255 255 255 / 0.9);
-        --fg-subtle: rgb(255 255 255 / 0.5);
+        /* shadcn neutral, as the web app (apps/web/src/styles/shadcn.css, .dark). */
+        --canvas: oklch(0.145 0 0);
+        --fg: oklch(0.985 0 0);
+        --fg-subtle: oklch(0.708 0 0);
       }
       :root[data-theme='light'] {
         color-scheme: light;
-        --canvas: #f4f4f5;
-        --fg: rgb(0 0 0 / 0.88);
-        --fg-subtle: rgb(0 0 0 / 0.46);
+        /* shadcn neutral, as the web app (:root). */
+        --canvas: oklch(1 0 0);
+        --fg: oklch(0.145 0 0);
+        --fg-subtle: oklch(0.556 0 0);
       }
       html,
       body {

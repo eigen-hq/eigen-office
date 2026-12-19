@@ -14,44 +14,37 @@
         font-weight: 100 900;
       }
       :root {
+        /* shadcn neutral, as the web app (apps/web/src/styles/shadcn.css, .dark). */
         color-scheme: dark;
-        --canvas: #000;
-        --surface: rgb(255 255 255 / 0.06);
-        --border: rgb(255 255 255 / 0.12);
-        --fg: rgb(255 255 255 / 0.9);
-        --fg-subtle: rgb(255 255 255 / 0.5);
-        --fg-muted: rgb(255 255 255 / 0.7);
-        --dot: rgb(255 255 255 / 0.14);
-        --primary: rgb(255 255 255 / 0.9);
-        --primary-hover: #fff;
-        --on-primary: #000;
-        --glow: 0 0 20px rgb(255 255 255 / 0.14), 0 0 56px rgb(255 255 255 / 0.07);
+        --background: oklch(0.145 0 0);
+        --foreground: oklch(0.985 0 0);
+        --muted-foreground: oklch(0.708 0 0);
+        --primary: oklch(0.922 0 0);
+        --primary-foreground: oklch(0.205 0 0);
+        --input: oklch(1 0 0 / 15%);
+        --input-fill: oklch(1 0 0 / 4.5%);
+        --ring: oklch(0.556 0 0);
       }
       @media (prefers-color-scheme: light) {
         :root {
+          /* shadcn neutral, as the web app (:root). */
           color-scheme: light;
-          --canvas: #f4f4f5;
-          --surface: rgb(0 0 0 / 0.04);
-          --border: rgb(0 0 0 / 0.12);
-          --fg: rgb(0 0 0 / 0.88);
-          --fg-subtle: rgb(0 0 0 / 0.5);
-          --fg-muted: rgb(0 0 0 / 0.62);
-          --dot: rgb(0 0 0 / 0.12);
-          --primary: rgb(0 0 0 / 0.88);
-          --primary-hover: #000;
-          --on-primary: #fff;
-          --glow: 0 2px 12px rgb(0 0 0 / 0.12);
+          --background: oklch(1 0 0);
+          --foreground: oklch(0.145 0 0);
+          --muted-foreground: oklch(0.556 0 0);
+          --primary: oklch(0.205 0 0);
+          --primary-foreground: oklch(0.985 0 0);
+          --input: oklch(0.922 0 0);
+          --input-fill: transparent;
+          --ring: oklch(0.708 0 0);
         }
       }
       html,
       body {
         height: 100%;
         margin: 0;
-        /* The web app's dot grid (index.css `dot-grid`): 22px, its dots at 1px. */
-        background:
-          radial-gradient(var(--dot) 1px, transparent 1.2px) 0 0 / 22px 22px,
-          var(--canvas);
-        color: var(--fg);
+        background: var(--background);
+        color: var(--foreground);
         font-family:
           'Inter Variable',
           -apple-system,
@@ -89,80 +82,92 @@
         margin: 0;
         text-align: center;
         font-size: 14px;
-        line-height: 1.5;
-        color: var(--fg-subtle);
+        line-height: 20px;
+        color: var(--muted-foreground);
       }
       form {
         display: grid;
         gap: 12px;
         width: 100%;
       }
+      /* shadcn's Field and Label. */
       label {
         display: grid;
-        gap: 6px;
-        font-size: 12px;
+        gap: 8px;
+        font-size: 14px;
+        line-height: 1;
         font-weight: 500;
-        color: var(--fg-subtle);
       }
+      /* shadcn's Input (h-8, rounded-lg, px-2.5, text-sm). */
       input {
-        height: 40px;
-        padding: 0 12px;
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        background: var(--surface);
-        color: var(--fg);
+        height: 32px;
+        padding: 4px 10px;
+        box-sizing: border-box;
+        border: 1px solid var(--input);
+        border-radius: 10px;
+        background: var(--input-fill);
+        color: var(--foreground);
         font: inherit;
         font-size: 14px;
         outline: none;
       }
-      input:focus-visible,
-      button:focus-visible {
-        outline: 2px solid var(--fg);
-        outline-offset: 2px;
+      input::placeholder {
+        color: var(--muted-foreground);
       }
+      /* shadcn's focus: the ring colour's border and a 3px ring at half strength. */
+      input:focus-visible {
+        border-color: var(--ring);
+        box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+      }
+      button:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+      }
+      /* shadcn's Button, default variant and size (h-8, rounded-lg, px-2.5, text-sm). */
       .primary {
-        height: 44px;
+        height: 32px;
+        padding: 0 10px;
         border: 0;
-        border-radius: 12px;
+        border-radius: 10px;
         background: var(--primary);
-        box-shadow: var(--glow);
-        color: var(--on-primary);
+        color: var(--primary-foreground);
         font: inherit;
         font-size: 14px;
         font-weight: 500;
         cursor: pointer;
       }
       .primary:hover {
-        background: var(--primary-hover);
+        background: color-mix(in oklch, var(--primary) 80%, transparent);
       }
       /* The server, small: only who wants another one needs it. */
       .server {
         display: flex;
         justify-content: center;
         gap: 6px;
-        font-size: 13px;
+        font-size: 14px;
         line-height: 20px;
-        color: var(--fg-subtle);
+        color: var(--muted-foreground);
       }
+      /* shadcn's Button, link variant. */
       .link {
         padding: 0;
         border: 0;
-        border-radius: 4px;
         background: none;
-        color: var(--fg-muted);
+        color: var(--primary);
         font: inherit;
         font-weight: 500;
+        text-underline-offset: 4px;
         cursor: pointer;
       }
       .link:hover {
-        color: var(--fg);
+        text-decoration: underline;
       }
       [hidden] {
         display: none !important;
       }
       #message {
-        min-height: 21px;
-        color: var(--fg);
+        min-height: 20px;
+        color: var(--foreground);
       }
     </style>
   </head>
