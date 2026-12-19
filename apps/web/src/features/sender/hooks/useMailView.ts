@@ -114,7 +114,18 @@ export function useMailView(): MailViewState {
     threadHref: (id) => `${ui.mailThreadPath(id)}${search}`,
     closeHref: `${ui.mailPath}${search}`,
     setFolder: (key) => {
-      if (current) void navigate(listHref(current, key), { replace: true });
+      if (!current) return;
+      // Which way the new folder's list wipes in (`MailInbox`'s ViewTransition, index.css): from
+      // the right when its tab stands right of the open one.
+      const from = folders.findIndex((each) => each.key === folder);
+      const to = folders.findIndex((each) => each.key === key);
+      if (from !== -1 && to !== -1 && from !== to) {
+        const root = document.documentElement;
+        root.dataset.mailSlide = to > from ? 'left' : 'right';
+        // Gone once it has wiped: a switch of mailbox after it stands there without motion.
+        window.setTimeout(() => delete root.dataset.mailSlide, 1000);
+      }
+      void navigate(listHref(current, key), { replace: true });
     },
     // The open mail stays open: only the list beside it changes.
     setUnread: unreadStore.set,
@@ -134,7 +145,6 @@ export const useMailSplit = () => useOutletContext<MailOutlet | undefined>()?.sp
 
 /** Beside the list: its pane's width („Vergrößern“ / „Verkleinern“); as the page: none. */
 export const useMailPane = () => useOutletContext<MailOutlet | undefined>();
-
 
 /** A conversation open – not the new mail's form. */
 export const isMailThreadOpen = (threadId: string | undefined) =>

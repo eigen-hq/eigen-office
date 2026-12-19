@@ -110,3 +110,57 @@
   background-color: Highlight;
   color: HighlightText;
 }
+
+/* Post: another folder's list wipes in from the side of its tab, the old one out to the other
+   (the user, 2026-12-19) – React's ViewTransition around the list (`MailInbox`), the way on
+   <html> (`data-mail-slide`, set by `setFolder`). Without a way (a switch of mailbox) no motion;
+   the rest of the page stands as it is (no crossfade of the whole). */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(.mail-slide),
+::view-transition-new(.mail-slide) {
+  animation: none;
+}
+html[data-mail-slide='left']::view-transition-old(.mail-slide) {
+  animation: 200ms ease-out both mail-out-left;
+}
+html[data-mail-slide='left']::view-transition-new(.mail-slide) {
+  animation: 200ms ease-out both mail-in-right;
+}
+html[data-mail-slide='right']::view-transition-old(.mail-slide) {
+  animation: 200ms ease-out both mail-out-right;
+}
+html[data-mail-slide='right']::view-transition-new(.mail-slide) {
+  animation: 200ms ease-out both mail-in-left;
+}
+@keyframes mail-out-left {
+  to {
+    translate: -64px 0;
+    opacity: 0;
+  }
+}
+@keyframes mail-out-right {
+  to {
+    translate: 64px 0;
+    opacity: 0;
+  }
+}
+@keyframes mail-in-right {
+  from {
+    translate: 64px 0;
+    opacity: 0;
+  }
+}
+@keyframes mail-in-left {
+  from {
+    translate: -64px 0;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

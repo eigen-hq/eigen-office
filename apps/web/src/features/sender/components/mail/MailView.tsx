@@ -216,6 +216,15 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     return count > 0 ? count : undefined;
   };
   const picked = own.find((each) => each.key === folder);
+  // The other folders ahead: picked, their list wipes in with its mails, not empty (the user,
+  // 2026-12-19). Fresh for 30s (`prefetchMailFolder`); its list asks again as it shows.
+  const queryClient = useQueryClient();
+  const keys = folders.map((each) => each.key).join('\n');
+  useEffect(() => {
+    if (!scope) return;
+    for (const key of keys.split('\n'))
+      if (key && key !== folder) prefetchMailFolder(queryClient, ui.workspace.id, scope, key);
+  }, [keys, folder, scope, queryClient, ui.workspace.id]);
   const latest = useRef({ folders, folder, setFolder });
   useEffect(() => {
     latest.current = { folders, folder, setFolder };
