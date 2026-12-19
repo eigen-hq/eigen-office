@@ -109,8 +109,11 @@ export function ActionMenu({
           aria-label={label}
           {...(pickFirst && { autoFocus: 'first' as const })}
           placement="bottom end"
-          // Wide as its longest item, not as the trigger (shadcn's `--trigger-width`).
-          className="w-auto"
+          // Wide as its longest item, not as the trigger (shadcn's `--trigger-width`). `w-max`, not
+          // `w-auto`: near the window's edge an auto width shrinks to the room between where React
+          // Aria first puts it and the edge, then grows once moved – in Safari a menu sliding in and
+          // rewrapping.
+          className="w-max"
         >
           {items}
         </DropdownMenu>
@@ -150,7 +153,7 @@ export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuPr
           trigger: 'MenuTrigger',
         }}
       >
-        <ContextMenu aria-label={label} autoFocus onClose={onClose} className="w-auto">
+        <ContextMenu aria-label={label} autoFocus onClose={onClose} className="w-max">
           {items}
         </ContextMenu>
       </PopoverContext>
