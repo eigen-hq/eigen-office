@@ -251,7 +251,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   return (
     // The special folders as shadcn's tabs, the others in shadcn's select beside them.
     // `data-mail-folders`: stays as it is through a mailbox switch (`watchEntering`).
-    <div className="flex max-w-full min-w-0 shrink-0 items-center gap-2" data-mail-folders>
+    <div className="flex max-w-full min-w-0 items-center gap-2" data-mail-folders>
       <div className="flex max-w-full min-w-0">
         <SegmentedControl
           label="Ordner"
@@ -307,7 +307,7 @@ export function MailToolbar({ view }: { view: MailViewState }) {
           the folders, a row's height (32px) apart from them – as the path row's beside the path.
           On a phone the search on a line of its own, under the folders – as a chat's search
           (`contents`: its order reaches the row). */}
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
+      <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
         <ViewSearch
           label="Mails durchsuchen"
           value={view.query}
