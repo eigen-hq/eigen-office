@@ -27,7 +27,6 @@ import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
-import { slideToFolder } from '../../lib/folder-slide';
 import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
@@ -227,13 +226,11 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     for (const key of keys.split('\n'))
       if (key && key !== folder) prefetchMailFolder(queryClient, ui.workspace.id, scope, key);
   }, [keys, folder, scope, queryClient, ui.workspace.id]);
-  // A click or a key: the list wipes out and the next folder's in, the way its tab lies.
+  // A click or a key: the list wipes out and the next folder's in (`MailInbox`).
   const go = (key: string) => {
-    if (key === folder) return;
-    const at = folders.findIndex((each) => each.key === folder);
-    const to = folders.findIndex((each) => each.key === key);
-    slideToFolder(at === -1 || to === -1 ? 0 : Math.sign(to - at), () => setFolder(key));
+    if (key !== folder) setFolder(key);
   };
+
   const latest = useRef({ folders, folder, go });
   useEffect(() => {
     latest.current = { folders, folder, go };
