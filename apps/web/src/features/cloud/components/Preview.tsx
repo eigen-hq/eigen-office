@@ -216,12 +216,11 @@ export function Preview() {
     <SidePanel aria-label={node ? `Details zu „${node.name}“` : 'Details'} data-cloud-panel>
       {/* 12px from the panel's edges, as its content; its rows level with the page's beside it
           (the user, 2026-12-16): the mark and the name over the title's and the path's rows (20–
-          88), „Öffnen“ and the way to the computer on the toolbar's (90–126). The corner's mark
-          rounded 4, concentric with the panel's 16. No line under it. */}
+          88), „Öffnen“ and the way to the computer on the toolbar's (90–126). No line under it. */}
       <header className="flex shrink-0 flex-col px-3 pt-3">
         <div className="flex h-17 items-start gap-3">
           {node ? (
-            <FileIcon kind={node.kind} type={node.fileType} size={56} className="rounded-thumb!" />
+            <FileIcon kind={node.kind} type={node.fileType} size={56} />
           ) : (
             <span className="size-14" />
           )}
