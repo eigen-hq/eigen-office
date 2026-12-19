@@ -44,6 +44,7 @@
     "linkifyjs": "4.4.0",
     "livekit-client": "2.23.0",
     "mediabunny": "1.61.6",
+    "motion": "^15.0.3",
     "perfect-freehand": "1.2.3",
     "react": "^19.3.0",
     "react-aria": "^3.54.0",

@@ -1,11 +1,5 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -134,6 +128,12 @@ const searchedOnServer = new Map<string, number>();
 /** The date and the row's menu, the same width in the head and each row: „17. Dez 26 08:25“. */
 const DATE_COLUMN = 'w-32 shrink-0';
 const SEARCHED_MS = 10 * 60_000;
+/** A folder's list as it comes and goes: `slide` 1 its tab right of the last, -1 left of it. */
+const SLIDE: Variants = {
+  enter: (slide: number) => ({ x: slide * 64, opacity: slide ? 0 : 1 }),
+  center: { x: 0, opacity: 1 },
+  exit: (slide: number) => ({ x: slide * -64, opacity: slide ? 0 : 1 }),
+};
 
 /**
  * The list's end: as it comes near, more of the newest kept here (`limit`), and once none are left
@@ -235,27 +235,16 @@ export function MailInbox({
   const scope = view.all ? ALL_MAILBOXES : (account?.id ?? '');
   // Scrolled down to its end: more of the newest – from the start again in another folder.
   const listKey = `${scope}|${folder}`;
-  // Another folder: its list wipes in from the side of its tab (the user, 2026-12-19) – the
-  // browser's own `animate` on the list as it stands, nothing made anew. Another mailbox: none.
-  const listRef = useRef<HTMLDivElement>(null);
-  const shownFolder = useRef(folder);
-  const folderOrder = view.folders.map((each) => each.key).join('\n');
-  useLayoutEffect(() => {
-    const order = folderOrder.split('\n');
-    const was = order.indexOf(shownFolder.current);
-    const now = order.indexOf(folder);
-    shownFolder.current = folder;
-    if (was === -1 || now === -1 || was === now) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const from = now > was ? '4rem' : '-4rem';
-    listRef.current?.animate(
-      [
-        { translate: `${from} 0`, opacity: 0 },
-        { translate: '0 0', opacity: 1 },
-      ],
-      { duration: 200, easing: 'ease-out' },
-    );
-  }, [folder, folderOrder]);
+  // Another folder: the old list wipes out, the new one in from the side of its tab (the user,
+  // 2026-12-19) – Motion's AnimatePresence, the way (`slide`) from the folders' order. Another
+  // mailbox, same folder: no motion (the list keeps its `key`).
+  const [came, setCame] = useState({ folder, slide: 0 });
+  if (came.folder !== folder) {
+    const was = view.folders.findIndex((each) => each.key === came.folder);
+    const now = view.folders.findIndex((each) => each.key === folder);
+    setCame({ folder, slide: was === -1 || now === -1 ? 0 : Math.sign(now - was) });
+  }
+  const still = useReducedMotion();
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
   // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
@@ -535,154 +524,168 @@ export function MailInbox({
   return (
     <>
       {header}
-      <GridList
-        ref={listRef}
-        {...listProps}
-        // As a page's rows (`pageRowClass`, `pageRowsClass`); narrow, the preview goes (as Cloud's
-        // file rows drop a column).
-        className={cn('@container w-full', pageRowsClass)}
-        aria-label={query ? 'Treffer' : folderName}
-        data-mail-list
-      >
-        {shown.map((thread) => {
-          const group = mailThreadKind(thread.people) === 'group';
-          const unread = thread.unread > 0;
-          const name = group ? mailGroupName(thread) : mailName(thread.person);
-          const isOpen = thread.id === view.threadId;
-          const picked = selection?.selected.has(thread.id) ?? false;
-          // Who it is with, as the conversation knows them: a colleague's id, signed or not.
-          const on = thread.people.find((each) => each.address === thread.person.address);
-          // Unread: all its words in `fg` – read, a step back each. The subject bold and the name
-          // medium either way.
-          const marks =
-            thread.pinnedAt || spamMarkOf(thread) ? (
-              <>
-                {thread.pinnedAt && <PinnedMark />}
-                <SpamMark thread={thread} />
-              </>
-            ) : undefined;
-          // The same in its „…“ menu and at the pointer: pin it first.
-          const actions: MenuAction[] = [
-            pinAction('mail', thread.id, thread.pinnedAt),
-            // As a mail program: read or new again, its row bold at once.
-            unread
-              ? {
-                  label: 'Als gelesen markieren',
-                  icon: <IconMail />,
-                  onSelect: () => read.mutate(thread.id, { onError: fail }),
-                }
-              : {
-                  label: 'Als ungelesen markieren',
-                  icon: <IconMailExclamation />,
-                  onSelect: () => unreadAgain.mutate(thread.id, { onError: fail }),
+      <AnimatePresence initial={false} custom={came.slide} mode="popLayout">
+        <motion.div
+          key={folder}
+          custom={came.slide}
+          variants={SLIDE}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={still ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }}
+          className="w-full"
+        >
+          <GridList
+            {...listProps}
+            // As a page's rows (`pageRowClass`, `pageRowsClass`); narrow, the preview goes (as Cloud's
+            // file rows drop a column).
+            className={cn('@container w-full', pageRowsClass)}
+            aria-label={query ? 'Treffer' : folderName}
+            data-mail-list
+          >
+            {shown.map((thread) => {
+              const group = mailThreadKind(thread.people) === 'group';
+              const unread = thread.unread > 0;
+              const name = group ? mailGroupName(thread) : mailName(thread.person);
+              const isOpen = thread.id === view.threadId;
+              const picked = selection?.selected.has(thread.id) ?? false;
+              // Who it is with, as the conversation knows them: a colleague's id, signed or not.
+              const on = thread.people.find((each) => each.address === thread.person.address);
+              // Unread: all its words in `fg` – read, a step back each. The subject bold and the name
+              // medium either way.
+              const marks =
+                thread.pinnedAt || spamMarkOf(thread) ? (
+                  <>
+                    {thread.pinnedAt && <PinnedMark />}
+                    <SpamMark thread={thread} />
+                  </>
+                ) : undefined;
+              // The same in its „…“ menu and at the pointer: pin it first.
+              const actions: MenuAction[] = [
+                pinAction('mail', thread.id, thread.pinnedAt),
+                // As a mail program: read or new again, its row bold at once.
+                unread
+                  ? {
+                      label: 'Als gelesen markieren',
+                      icon: <IconMail />,
+                      onSelect: () => read.mutate(thread.id, { onError: fail }),
+                    }
+                  : {
+                      label: 'Als ungelesen markieren',
+                      icon: <IconMailExclamation />,
+                      onSelect: () => unreadAgain.mutate(thread.id, { onError: fail }),
+                    },
+                ...spamActions(thread, (isSpam, toast) =>
+                  spam.mutate(
+                    { threadId: thread.id, spam: isSpam },
+                    { onSuccess: () => ui.notify(toast), onError: fail },
+                  ),
+                ),
+                // A rule for its sender – a group's only from the open mail, where its sender shows.
+                ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
+                {
+                  label: 'Löschen',
+                  icon: <IconTrash />,
+                  tone: 'danger',
+                  onSelect: () => setDeleting([thread]),
                 },
-            ...spamActions(thread, (isSpam, toast) =>
-              spam.mutate(
-                { threadId: thread.id, spam: isSpam },
-                { onSuccess: () => ui.notify(toast), onError: fail },
-              ),
-            ),
-            // A rule for its sender – a group's only from the open mail, where its sender shows.
-            ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
-            {
-              label: 'Löschen',
-              icon: <IconTrash />,
-              tone: 'danger',
-              onSelect: () => setDeleting([thread]),
-            },
-          ];
-          return (
-            <MailItem
-              key={thread.id}
-              id={thread.id}
-              textValue={name}
-              menuLabel={`Aktionen für „${name}“`}
-              actions={actions}
-              several={picked && (selection?.selected.size ?? 0) > 1}
-              onSelectionMenu={selection?.onSelectionMenu}
-              onFetch={() => prefetchMailThread(queryClient, ui.workspace.id, thread.id)}
-              // The open one: shadcn's muted ground; picked alone, lit as a file.
-              className={cn(
-                pageRowClass,
-                'flex gap-3 data-focus-visible:ring-inset',
-                isOpen && 'bg-muted!',
-                picked &&
-                  ((selection?.selected.size ?? 0) === 1 ? highlightedRowClass : selectedRowClass),
-              )}
-            >
-              {/* Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
-                  the picture faded – only the unread ones stand out. */}
-              <span className={cn(rowMarkClass, !unread && 'opacity-30')}>
-                {group ? (
-                  <IconUsers className="size-4 shrink-0 text-muted-foreground" />
-                ) : (
-                  <MailAvatar
-                    person={{ ...thread.person, userId: on?.userId }}
-                    vouched={!!on?.vouched}
-                    size="sm"
-                  />
-                )}
-              </span>
-              {/* Its columns, as the head's: sender (with its marks), subject, its words – each
-                  cut short where it does not fit; narrow, the words go. */}
-              <span
-                className={cn(
-                  'flex w-44 min-w-0 shrink-0 items-center gap-2 text-sm font-medium',
-                  unread ? 'text-foreground' : 'text-muted-foreground',
-                )}
-              >
-                <span className="min-w-0 truncate">{name}</span>
-                {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
-              </span>
-              <span
-                className={cn(
-                  'w-64 min-w-0 shrink-0 truncate text-sm font-semibold @max-xl:flex-1',
-                  unread ? 'text-foreground' : 'text-muted-foreground',
-                )}
-                title={group ? undefined : thread.subject}
-              >
-                {!group && thread.subject}
-              </span>
-              <span
-                className={cn(
-                  'min-w-0 flex-1 truncate text-sm @max-xl:hidden',
-                  unread ? 'text-foreground' : 'text-muted-foreground',
-                )}
-                title={thread.snippet}
-              >
-                {thread.snippet}
-              </span>
-              {/* „Anhang“: its files, as avatars (`MailFiles`). */}
-              <span className="flex w-18 shrink-0 items-center">
-                <MailFiles thread={thread} />
-              </span>
-              <span
-                {...itemControlProps}
-                className={cn('relative flex items-center justify-end gap-2', DATE_COLUMN)}
-              >
-                <span
+              ];
+              return (
+                <MailItem
+                  key={thread.id}
+                  id={thread.id}
+                  textValue={name}
+                  menuLabel={`Aktionen für „${name}“`}
+                  actions={actions}
+                  several={picked && (selection?.selected.size ?? 0) > 1}
+                  onSelectionMenu={selection?.onSelectionMenu}
+                  onFetch={() => prefetchMailThread(queryClient, ui.workspace.id, thread.id)}
+                  // The open one: shadcn's muted ground; picked alone, lit as a file.
                   className={cn(
-                    'text-xs whitespace-nowrap tabular-nums',
-                    unread ? 'font-medium text-foreground' : 'text-muted-foreground',
+                    pageRowClass,
+                    'flex gap-3 data-focus-visible:ring-inset',
+                    isOpen && 'bg-muted!',
+                    picked &&
+                      ((selection?.selected.size ?? 0) === 1
+                        ? highlightedRowClass
+                        : selectedRowClass),
                   )}
                 >
-                  {dateTimeOf(thread.updatedAt)}
-                </span>
-                {/* No count to see: its words in `fg` say it's unread; said only to screen
+                  {/* Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
+                  the picture faded – only the unread ones stand out. */}
+                  <span className={cn(rowMarkClass, !unread && 'opacity-30')}>
+                    {group ? (
+                      <IconUsers className="size-4 shrink-0 text-muted-foreground" />
+                    ) : (
+                      <MailAvatar
+                        person={{ ...thread.person, userId: on?.userId }}
+                        vouched={!!on?.vouched}
+                        size="sm"
+                      />
+                    )}
+                  </span>
+                  {/* Its columns, as the head's: sender (with its marks), subject, its words – each
+                  cut short where it does not fit; narrow, the words go. */}
+                  <span
+                    className={cn(
+                      'flex w-44 min-w-0 shrink-0 items-center gap-2 text-sm font-medium',
+                      unread ? 'text-foreground' : 'text-muted-foreground',
+                    )}
+                  >
+                    <span className="min-w-0 truncate">{name}</span>
+                    {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
+                  </span>
+                  <span
+                    className={cn(
+                      'w-64 min-w-0 shrink-0 truncate text-sm font-semibold @max-xl:flex-1',
+                      unread ? 'text-foreground' : 'text-muted-foreground',
+                    )}
+                    title={group ? undefined : thread.subject}
+                  >
+                    {!group && thread.subject}
+                  </span>
+                  <span
+                    className={cn(
+                      'min-w-0 flex-1 truncate text-sm @max-xl:hidden',
+                      unread ? 'text-foreground' : 'text-muted-foreground',
+                    )}
+                    title={thread.snippet}
+                  >
+                    {thread.snippet}
+                  </span>
+                  {/* „Anhang“: its files, as avatars (`MailFiles`). */}
+                  <span className="flex w-18 shrink-0 items-center">
+                    <MailFiles thread={thread} />
+                  </span>
+                  <span
+                    {...itemControlProps}
+                    className={cn('relative flex items-center justify-end gap-2', DATE_COLUMN)}
+                  >
+                    <span
+                      className={cn(
+                        'text-xs whitespace-nowrap tabular-nums',
+                        unread ? 'font-medium text-foreground' : 'text-muted-foreground',
+                      )}
+                    >
+                      {dateTimeOf(thread.updatedAt)}
+                    </span>
+                    {/* No count to see: its words in `fg` say it's unread; said only to screen
                     readers. */}
-                <span className="sr-only">
-                  <Unread count={thread.unread} />
-                </span>
-                <ActionMenu
-                  label={`Aktionen für „${name}“`}
-                  actions={actions}
-                  triggerSize="icon-sm"
-                />
-              </span>
-            </MailItem>
-          );
-        })}
-      </GridList>
+                    <span className="sr-only">
+                      <Unread count={thread.unread} />
+                    </span>
+                    <ActionMenu
+                      label={`Aktionen für „${name}“`}
+                      actions={actions}
+                      triggerSize="icon-sm"
+                    />
+                  </span>
+                </MailItem>
+              );
+            })}
+          </GridList>
+        </motion.div>
+      </AnimatePresence>
       {searchingLine}
       {!query && (
         <ListEnd

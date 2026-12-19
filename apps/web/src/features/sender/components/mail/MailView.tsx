@@ -578,7 +578,8 @@ export function MailBody({ view }: { view: MailViewState }) {
               // As high as the page leaves in both apps: an empty state stands in the middle of
               // it. A focused row's ring inside the row (`ring-inset`).
               className={cn(
-                'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain',
+                // `relative`: the old folder's list wipes out over it (`MailInbox`).
+                'relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain',
                 LIST_FOOT_ROOM,
               )}
             >
