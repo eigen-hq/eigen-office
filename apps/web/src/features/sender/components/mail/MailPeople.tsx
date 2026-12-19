@@ -88,7 +88,8 @@ interface Group {
 }
 
 /**
- * Cc, Bcc and to whom on an open mail: side by side on one line; more than one of them, the
+ * Cc, Bcc and to whom on an open mail: side by side on one line, scrolled sideways where it is
+ * longer (each line too, parted); more than one of them, the
  * chevron at its right end parts them into a line each and back (the user, 2026-12-19).
  */
 export function MailRecipientLines({
@@ -130,7 +131,7 @@ export function MailRecipientLines({
   if (!parted || !many)
     return (
       <div className="flex h-8 min-w-0 items-center gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-3 overflow-x-auto">
           {groups.map((group) => (
             <div key={group.key} className="flex shrink-0 items-center gap-1">
               {mark(group)}
@@ -145,9 +146,11 @@ export function MailRecipientLines({
     <div className="flex min-w-0 items-start gap-3">
       <div className="flex min-w-0 flex-1 flex-col">
         {groups.map((group) => (
-          <div key={group.key} className="flex min-h-8 min-w-0 items-center gap-3">
+          <div key={group.key} className="flex h-8 min-w-0 items-center gap-3">
             {mark(group)}
-            <div className="flex min-w-0 flex-wrap items-center gap-1">{chips(group)}</div>
+            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+              {chips(group)}
+            </div>
           </div>
         ))}
       </div>
