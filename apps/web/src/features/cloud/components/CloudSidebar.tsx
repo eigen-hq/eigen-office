@@ -29,6 +29,7 @@ import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead'
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   SideBarFolded as Folded,
+  SideBarMark,
   sideBarHide as foldedHide,
   sideBarNav,
   sideBarRow as rowClass,
@@ -281,7 +282,7 @@ function NavRowBody({
   return (
     <BarRow drop={drop} title={label}>
       <TreeLink
-        className={cn(barLinkClass, folded && 'justify-center')}
+        className={barLinkClass}
         aria-label={folded ? label : undefined}
       >
         <Icon className="size-4 shrink-0" />
@@ -330,7 +331,7 @@ function PinRow({ pin }: { pin: CloudPin }) {
         }}
       >
         <TreeLink
-          className={cn(barLinkClass, folded && 'justify-center')}
+          className={barLinkClass}
           aria-label={folded ? pin.name : undefined}
         >
           <FolderIcon
@@ -477,10 +478,12 @@ function AreaRow({
         }}
       >
         <TreeLink
-          className={cn(barLinkClass, folded && 'justify-center')}
+          className={barLinkClass}
           aria-label={folded ? area.name : undefined}
         >
-          <AreaMark area={area} size="bar" />
+          <SideBarMark>
+            <AreaMark area={area} size="bar" />
+          </SideBarMark>
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
           {area.visibility === 'members' && (
             <LockIcon
@@ -774,10 +777,10 @@ function ChatRow({
     <>
       <BarRow drop={drop} title={name} {...menu.captureProps}>
         <TreeLink
-          className={cn(barLinkClass, folded && 'justify-center')}
+          className={barLinkClass}
           aria-label={folded ? name : undefined}
         >
-          {mark}
+          <SideBarMark>{mark}</SideBarMark>
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{name}</span>
           {chat.pinnedAt && <PinnedMark className={cn(folded && foldedHide)} />}
           {conversation?.muted && <MutedMark className={cn(folded && foldedHide)} />}

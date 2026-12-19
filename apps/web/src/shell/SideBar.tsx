@@ -1,4 +1,4 @@
-import { createContext, use } from 'react';
+import { createContext, use, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { sidebarMenuButtonVariants } from '@/components/ui/sidebar';
@@ -74,4 +74,12 @@ export function SideBarFoldButton({
       {folded ? <PanelLeftIcon /> : <PanelLeftIcon />}
     </Button>
   );
+}
+
+/**
+ * A row's mark (an avatar) on the icons' axis: shadcn's icon slot (`size-4`), the avatar centred
+ * in it and standing out of it on every side – so open or folded it sits where the icons sit.
+ */
+export function SideBarMark({ children }: { children: ReactNode }) {
+  return <span className="flex size-4 shrink-0 items-center justify-center">{children}</span>;
 }
