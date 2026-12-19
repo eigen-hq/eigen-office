@@ -1301,7 +1301,7 @@ function TodoRow({
         // Led by its number, not a mark: 10px in as the head's words (`PLAIN_ROW_INSET`).
         PLAIN_ROW_INSET,
         'flex gap-2',
-        open && 'bg-accent',
+        open && 'bg-accent!',
         selected && (alone ? highlightedRowClass : selectedRowClass),
       )}
     >
@@ -1421,7 +1421,7 @@ function TodoCard({
         TILE_CARD_HEIGHT,
         // A picker open on it stands over the tiles after it.
         'has-[[aria-expanded=true]]:z-10',
-        open && 'bg-accent',
+        open && 'bg-accent!',
         // Picked: as an agent's card – one alone lit, several marked.
         selected && (alone ? highlightedCardClass : 'ring-2 ring-(--selection)'),
       )}

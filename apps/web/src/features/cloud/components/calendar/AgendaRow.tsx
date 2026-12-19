@@ -37,7 +37,7 @@ export function AgendaRow({
         pageRowClass,
         PLAIN_ROW_INSET,
         'flex w-full min-w-0 gap-3 text-left text-sm',
-        pressed && 'bg-accent',
+        pressed && 'bg-accent!',
       )}
     >
       <span

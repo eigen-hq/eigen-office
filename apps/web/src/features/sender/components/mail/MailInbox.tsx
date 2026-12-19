@@ -509,7 +509,7 @@ export function MailInbox({
               className={cn(
                 pageRowClass,
                 'flex gap-3 data-focus-visible:ring-inset',
-                isOpen && 'bg-muted',
+                isOpen && 'bg-muted!',
                 picked &&
                   ((selection?.selected.size ?? 0) === 1 ? highlightedRowClass : selectedRowClass),
               )}

@@ -44,7 +44,7 @@ function ColumnRow({
       className={cn(
         pageRowClass,
         'flex shrink-0 gap-2',
-        open && 'bg-muted',
+        open && 'bg-muted!',
         selected && (alone ? highlightedRowClass : selectedRowClass),
         'data-drop-target:bg-accent data-drop-target:ring-1 data-drop-target:ring-ring/50',
       )}
