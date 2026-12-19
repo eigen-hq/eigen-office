@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { DateButton } from '@/features/cloud';
 import {
@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
-import { CalendarIcon, ChevronDownIcon, ChevronUpIcon, SearchIcon } from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon, SearchIcon } from 'lucide-react';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
@@ -92,8 +92,8 @@ export function SideBarSearchRow({
  * The bar's foot (the user, 2026-12-16: „per Default da unten alles eingeklappt“): open, the
  * arrow, one's picture (the profile) and the workspace's picture (its menu); folded the arrow alone.
  * The arrow opens the rest over it as rows of the bar – no ground, only a blur: today (its month
- * over it), Cloud's storage (`children`); folded the search, the calendar, the
- * storage's ring, the profile and the workspace. Going to another page closes it. A meeting coming
+ * over it), Cloud's storage (`children`); folded the search, the
+ * storage's ring (the calendar is a place of the bar), the profile and the workspace. Going to another page closes it. A meeting coming
  * up shows over it while the bar is open.
  */
 export function SideBarFoot({
@@ -106,7 +106,6 @@ export function SideBarFoot({
 }) {
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
-  const navigate = useNavigate();
   const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover();
   // A row picked in it (the day, the storage) goes to its page: the rows close behind it.
   const { pathname } = useLocation();
@@ -152,19 +151,6 @@ export function SideBarFoot({
                   <SearchIcon />
                 </Button>
                 <Tooltip placement="top start">Suchen</Tooltip>
-              </TooltipTrigger>
-              <TooltipTrigger>
-                <Button
-                  aria-label="Kalender öffnen"
-                  {...FOOT_ICON}
-                  onPress={() => {
-                    close();
-                    void navigate(routes.cloudCalendar(workspace.id));
-                  }}
-                >
-                  <CalendarIcon />
-                </Button>
-                <Tooltip placement="top start">Kalender öffnen</Tooltip>
               </TooltipTrigger>
               {children}
               <AccountMenu row="folded" />
