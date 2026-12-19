@@ -110,7 +110,15 @@ export interface OlderWanted {
   /** Only those holding every word: in the subject or people, with `inText` the text too. */
   words?: string[];
   inText?: boolean;
+  /**
+   * Instead: each term's words in its own fields (Post's column heads – „Absender“ in `from`,
+   * `to`, `cc`, „Betreff“ in `subject`, „Inhalt“ in `body`), every word of every term.
+   */
+  terms?: { fields: ImapSearchField[]; words: string[] }[];
 }
+
+/** What an IMAP SEARCH looks in, word by word. */
+export type ImapSearchField = 'subject' | 'from' | 'to' | 'cc' | 'body';
 
 export interface OlderRead {
   mails: FetchedMail[];
@@ -871,12 +879,25 @@ export async function readOlder(
     const none = { mails: [], validity, oldest: wanted.below, more: false };
     if (!box || validity !== wanted.validity || wanted.below <= 1 || box.exists === 0) return none;
     const uid = `1:${wanted.below - 1}`;
-    const fields = ['subject', 'from', 'to', 'cc', ...(wanted.inText ? ['body'] : [])];
+    const fields: ImapSearchField[] = [
+      'subject',
+      'from',
+      'to',
+      'cc',
+      ...(wanted.inText ? (['body'] as const) : []),
+    ];
+    const asks = wanted.terms?.length
+      ? wanted.terms.flatMap((term) => term.words.map((word) => ({ word, fields: term.fields })))
+      : (wanted.words?.length ? wanted.words : [null]).map((word) => ({ word, fields }));
     // Each word on its own (IMAP ORs only two at a time), the hits of all of them kept.
     let found: number[] | null = null;
-    for (const word of wanted.words?.length ? wanted.words : [null]) {
+    for (const { word, fields: within } of asks) {
       const query =
-        word === null ? { uid } : { uid, or: fields.map((field) => ({ [field]: word })) };
+        word === null
+          ? { uid }
+          : within.length === 1
+            ? { uid, [within[0]!]: word }
+            : { uid, or: within.map((field) => ({ [field]: word })) };
       const hits = await client.search(query, { uid: true });
       // Refused (NO, BAD – busy, throttled): not „none older“, which would be kept for good.
       if (!Array.isArray(hits)) throw new Error(`IMAP SEARCH in ${wanted.path} was refused`);
@@ -943,7 +964,7 @@ export async function readOlder(
     return {
       mails,
       validity,
-      oldest: wanted.words?.length ? wanted.below : lowest,
+      oldest: wanted.words?.length || wanted.terms?.length ? wanted.below : lowest,
       more: older.length > taken.length,
     };
   } finally {

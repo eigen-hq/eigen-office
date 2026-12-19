@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { PAGE_ROW_INSET } from '@/lib/page-row';
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
@@ -34,19 +35,37 @@ interface ColumnSort {
   onSort: () => void;
 }
 
-/** One column's name – a button that sorts where the list sorts by it, else a plain label. */
+/** A column one can search in: its words, and what typing them does (the list asks anew). */
+interface ColumnSearch {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/**
+ * One column's name – a button that sorts where the list sorts by it, one that turns into a field
+ * where the list searches in it (the user, 2026-12-19: Post's „Absender“, „Betreff“, „Inhalt“),
+ * else a plain label.
+ */
 export function ColumnLabel({
   label,
   sort,
+  search,
   afterMark = false,
   className,
 }: {
   label: string;
   sort?: ColumnSort | undefined;
+  search?: ColumnSearch | undefined;
   /** The first column: over the rows' names, after their mark (`rowMarkClass` and `gap-3`). */
   afterMark?: boolean;
   className?: string;
 }) {
+  if (search)
+    return (
+      <span role="columnheader" className={cn('flex min-w-0', afterMark && 'pl-9', className)}>
+        <ColumnSearchField label={label} search={search} />
+      </span>
+    );
   return (
     <span
       role="columnheader"
@@ -76,5 +95,60 @@ export function ColumnLabel({
         <span className="truncate py-0.5 text-xs text-muted-foreground">{label}</span>
       )}
     </span>
+  );
+}
+
+/**
+ * A column head's search: its name as a ghost button until clicked, then shadcn's input group in
+ * its place, focused – open while it holds words or the focus. Escape clears it, then closes it.
+ */
+function ColumnSearchField({ label, search }: { label: string; search: ColumnSearch }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [focused, setFocused] = useState(false);
+  // Clicked open: the field that takes the name's place gets the focus as it comes.
+  const focusNext = useRef(false);
+  const open = focused || search.value !== '';
+  if (!open)
+    return (
+      <Button
+        variant="ghost"
+        size="xs"
+        title={`${label} durchsuchen`}
+        onPress={() => {
+          focusNext.current = true;
+          setFocused(true);
+        }}
+        className="-mx-2 min-w-0 justify-start"
+      >
+        <span className="truncate">{label}</span>
+      </Button>
+    );
+  // As the name it stands for (the user, 2026-12-19): no frame, no icon, the name's size and
+  // place – „Betreff durchsuchen …“ greyed until typed into.
+  return (
+    <Input
+      ref={(input) => {
+        inputRef.current = input;
+        if (input && focusNext.current) {
+          focusNext.current = false;
+          input.focus();
+        }
+      }}
+      type="search"
+      aria-label={`${label} durchsuchen`}
+      placeholder={`${label} durchsuchen …`}
+      value={search.value}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onChange={(event) => search.onChange(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (search.value !== '') search.onChange('');
+        else inputRef.current?.blur();
+      }}
+      className="-mx-2 h-6 min-w-0 rounded-md border-0 bg-transparent px-2 text-xs shadow-none ring-0 focus-visible:ring-0 md:text-xs dark:bg-transparent"
+    />
   );
 }

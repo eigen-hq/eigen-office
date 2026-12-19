@@ -147,14 +147,66 @@ export const useMailSearchOnServer = (workspaceId: string) => {
   });
 };
 
+/**
+ * Column heads typed into, settled: what the open folder holds of them on the server below what
+ * was ever read (each column in its fields there), fetched – the folder's lists asked again.
+ */
+export const useMailColumnsOnServer = (workspaceId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      accountId,
+      folder,
+      columns,
+    }: {
+      accountId: string;
+      folder: string;
+      columns: MailColumns;
+    }) =>
+      api.post<void>(
+        `/workspaces/${workspaceId}/mail/search?folder=${encodeURIComponent(folder)}${accountParam(accountId)}${columnParams(columns)}`,
+      ),
+    onSuccess: (_none, { accountId, folder }) =>
+      queryClient.invalidateQueries({
+        queryKey: mailKeys.folder(workspaceId, accountId, folder),
+      }),
+  });
+};
+
 /** As many conversations as a list shows at first – scrolled down, this many more each time. */
 export const MAIL_LISTED = 200;
 /** The longest a list gets (the server's `MAX_LISTED`). */
 export const MAIL_LISTED_MAX = 5000;
 
+/** What Post's column heads were typed into: whom it is with, its subject, what it says. */
+export interface MailColumns {
+  person: string;
+  subject: string;
+  text: string;
+}
+
+export const NO_MAIL_COLUMNS: MailColumns = { person: '', subject: '', text: '' };
+
+const searchesColumns = (columns: MailColumns) =>
+  columns.person !== '' || columns.subject !== '' || columns.text !== '';
+
+/** The column heads' words as the server takes them (`&from=&subject=&text=`). */
+const columnParams = (columns: MailColumns) =>
+  (
+    [
+      ['from', columns.person],
+      ['subject', columns.subject],
+      ['text', columns.text],
+    ] as const
+  )
+    .filter(([, value]) => value !== '')
+    .map(([name, value]) => `&${name}=${encodeURIComponent(value)}`)
+    .join('');
+
 /**
  * What lies in one folder of one mailbox (a conversation shows where one of its mails lies) – the
- * newest `limit`; more than at first under a key of its own beneath the folder's.
+ * newest `limit`; more than at first under a key of its own beneath the folder's. Column heads
+ * typed into: those of the folder that hold their words (the server's search).
  */
 const folderQuery = (
   workspaceId: string,
@@ -162,16 +214,18 @@ const folderQuery = (
   folder: string,
   limit = MAIL_LISTED,
   oldestFirst = false,
+  columns: MailColumns = NO_MAIL_COLUMNS,
 ) => ({
   // The oldest first (Post's „Datum“ clicked): from the server so, under a key of its own.
   queryKey: [
     ...mailKeys.folder(workspaceId, accountId, folder),
     ...(limit > MAIL_LISTED ? [limit] : []),
     ...(oldestFirst ? ['oldest'] : []),
+    ...(searchesColumns(columns) ? ['columns', columns.person, columns.subject, columns.text] : []),
   ],
   queryFn: () =>
     api.get<MailThreadSummary[]>(
-      `/workspaces/${workspaceId}/mail/threads?folder=${encodeURIComponent(folder)}${accountParam(accountId)}${limit > MAIL_LISTED ? `&limit=${limit}` : ''}${oldestFirst ? '&turn=reversed' : ''}`,
+      `/workspaces/${workspaceId}/mail/threads?folder=${encodeURIComponent(folder)}${accountParam(accountId)}${limit > MAIL_LISTED ? `&limit=${limit}` : ''}${oldestFirst ? '&turn=reversed' : ''}${columnParams(columns)}`,
     ),
 });
 
@@ -181,11 +235,14 @@ export const useMailFolder = (
   folder: string,
   limit = MAIL_LISTED,
   oldestFirst = false,
+  columns: MailColumns = NO_MAIL_COLUMNS,
 ) =>
   useQuery({
-    ...folderQuery(workspaceId, accountId, folder, limit, oldestFirst),
+    ...folderQuery(workspaceId, accountId, folder, limit, oldestFirst, columns),
     enabled: accountId !== '',
-    refetchInterval: THREADS_MS,
+    // Searched by its columns: asked as they change and as the live stream says, not each round
+    // (every ask a search, which the server counts).
+    refetchInterval: searchesColumns(columns) ? false : THREADS_MS,
     // Scrolled further: the rows stand while the longer list comes (not another folder's).
     placeholderData: (previous, previousQuery) => {
       const key = mailKeys.folder(workspaceId, accountId, folder);

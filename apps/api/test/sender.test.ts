@@ -195,14 +195,17 @@ const servers: MailServers = {
     const hits = olderOnServer
       .filter(
         (one) =>
-          one.uid < wanted.below && (wanted.words ?? []).every((word) => text(one).includes(word)),
+          one.uid < wanted.below &&
+          (wanted.words ?? wanted.terms?.flatMap((term) => term.words) ?? []).every((word) =>
+            text(one).includes(word),
+          ),
       )
       .toSorted((a, b) => b.uid - a.uid);
     const taken = hits.slice(0, wanted.count);
     return {
       mails: taken,
       validity: wanted.validity,
-      oldest: wanted.words ? wanted.below : (taken.at(-1)?.uid ?? wanted.below),
+      oldest: wanted.words || wanted.terms ? wanted.below : (taken.at(-1)?.uid ?? wanted.below),
       more: hits.length > taken.length,
     };
   },
@@ -1946,6 +1949,22 @@ describe('Sender – the workspace’s messages', () => {
         )
       ).map((one) => one.subject);
     expect(await subjects('?q=rechnung')).toEqual(['Rechnung März']);
+    // Post's column heads: each its own fields, in the folder shown – on the server too (there
+    // only the folder shown, each column in its IMAP fields).
+    expect([
+      await subjects('?folder=inbox&subject=rechnung'),
+      await subjects('?folder=inbox&from=lieferant&subject=rechnung'),
+      await subjects('?folder=inbox&subject=lieferant'),
+      await subjects('?folder=inbox&text=anbei&subject=m%C3%A4rz'),
+      await subjects('?folder=spam&subject=rechnung'),
+    ]).toEqual([['Rechnung März'], ['Rechnung März'], [], ['Rechnung März'], []]);
+    await ok(
+      send('POST', `/workspaces/${ctx.workspaceId}/mail/search?folder=inbox&subject=Rechnung`),
+      204,
+    );
+    expect(olderAsked.splice(0).map((one) => [one.folder, one.terms])).toEqual([
+      ['inbox', [{ fields: ['subject'], words: ['rechnung'] }]],
+    ]);
     // Asked at the list's end: the newest older ones, at the list's end (older), read as on the
     // server; none left – none asked again.
     expect(await older()).toEqual({ more: false, failed: false });

@@ -67,8 +67,10 @@ import {
   MAX_RAW_BYTES,
   realMailServers,
   type FetchedMail,
+  type ImapSearchField,
   type MailLogin,
   type MailServers,
+  type OlderWanted,
   type SeenFlag,
   type SeenMark,
 } from '../mail/servers';
@@ -1122,7 +1124,7 @@ async function fetchOlder(
   deps: AppDeps,
   accountId: string,
   folder: string,
-  search?: { words: string[]; inText: boolean },
+  search?: Pick<OlderWanted, 'words' | 'inText' | 'terms'>,
 ): Promise<boolean> {
   const servers = mailServersOf(deps);
   if (!servers.older) return false;
@@ -1198,8 +1200,38 @@ export async function searchMailOnServer(
   deps: AppDeps,
   userId: string,
   workspaceId: string,
-  ask: { query: string; accountId?: string | undefined; inText: boolean },
+  ask: {
+    query: string;
+    accountId?: string | undefined;
+    inText: boolean;
+    /** Post's column heads: only in the folder shown, each column in its fields. */
+    folder?: string | undefined;
+    columns?: MailColumnSearch | undefined;
+  },
 ): Promise<void> {
+  if (searchesColumns(ask.columns)) {
+    const columns = ask.columns!;
+    const serverWords = (text: string | undefined) =>
+      (text ?? '')
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((word) => word.length > 1)
+        .slice(0, 8);
+    const terms = [
+      { fields: ['from', 'to', 'cc'] as ImapSearchField[], words: serverWords(columns.person) },
+      { fields: ['subject'] as ImapSearchField[], words: serverWords(columns.subject) },
+      { fields: ['body'] as ImapSearchField[], words: serverWords(columns.text) },
+    ].filter((term) => term.words.length > 0);
+    if (terms.length === 0) return;
+    const folder = ask.folder ?? 'inbox';
+    for (const row of await readMailboxes(deps, userId, workspaceId, ask.accountId))
+      try {
+        await fetchOlder(deps, row.id, folder, { terms });
+      } catch (error) {
+        deps.log.warn('Mail: a search on the server failed', { accountId: row.id, error });
+      }
+    return;
+  }
   const words = ask.query
     .toLowerCase()
     .split(/\s+/)
@@ -1801,7 +1833,24 @@ interface MailThreadFilter {
   limit?: number | undefined;
   /** The oldest first (Post's „Datum“ clicked) – over the whole folder, then its first `limit`. */
   oldestFirst?: boolean | undefined;
+  /**
+   * Post's column heads typed into (the user, 2026-12-19): each column's words, all of them in
+   * that column – in the folder shown, as many as the list scrolls to (`threadsByColumns`).
+   */
+  columns?: MailColumnSearch | undefined;
 }
+
+/** What each column head of Post's list was searched for: its people, its subject, its text. */
+export interface MailColumnSearch {
+  person?: string | undefined;
+  subject?: string | undefined;
+  text?: string | undefined;
+}
+
+const wordsOf = (text: string | undefined) =>
+  searchFold(text ?? '')
+    .split(/\s+/)
+    .filter(Boolean);
 
 /** As many conversations as a list shows at once – the newest; scrolled down, more (`MAX_LISTED`). */
 const LISTED = 200;
@@ -1914,6 +1963,89 @@ async function threadsHolding(
 }
 
 /**
+ * The conversations of `mine` in a folder (`where`) whose columns hold their words – „Absender“
+ * among its people's names and addresses (whom it is with, sent or come: the column shows that
+ * person), „Betreff“ in its subject, „Inhalt“ in what its mails say (the newest
+ * `TEXT_SEARCH_MAILS`, within `TEXT_SEARCH_MS`; found there, its preview shows where). All of them,
+ * newest first: the list takes as many as it is scrolled to.
+ */
+async function threadsByColumns(
+  deps: AppDeps,
+  where: SQL | undefined,
+  mine: SQL | undefined,
+  columns: MailColumnSearch,
+) {
+  const person = wordsOf(columns.person);
+  const subject = wordsOf(columns.subject);
+  const text = wordsOf(columns.text);
+  const holds = (hay: string, words: string[]) => words.every((word) => hay.includes(word));
+  const threads = await deps.db
+    .select({ id: mailThreads.id, subject: mailThreads.subject })
+    .from(mailThreads)
+    .innerJoin(mailAccounts, eq(mailAccounts.id, mailThreads.accountId))
+    .where(where)
+    .orderBy(desc(mailThreads.lastAt));
+  let left = new Set(
+    threads
+      .filter((thread) => holds(searchFold(thread.subject), subject))
+      .map((thread) => thread.id),
+  );
+  if (person.length > 0 && left.size > 0) {
+    const people = new Map<string, string>();
+    const rows = await deps.db
+      .select({
+        threadId: mailMessages.threadId,
+        from: mailMessages.from,
+        to: mailMessages.to,
+        cc: mailMessages.cc,
+      })
+      .from(mailMessages)
+      .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
+      .where(and(mine, isNotNull(mailMessages.threadId)));
+    for (const row of rows) {
+      const id = row.threadId ?? '';
+      if (!left.has(id)) continue;
+      const names = [row.from, ...row.to, ...row.cc].map((each) => `${each.name} ${each.address}`);
+      people.set(id, `${people.get(id) ?? ''} ${searchFold(names.join(' '))}`);
+    }
+    left = new Set([...left].filter((id) => holds(people.get(id) ?? '', person)));
+  }
+  const excerpts = new Map<string, string>();
+  if (text.length > 0 && left.size > 0) {
+    const said = new Map<string, string>();
+    const hit = new Set<string>();
+    const until = Date.now() + TEXT_SEARCH_MS;
+    for (let part = 0; part < TEXT_SEARCH_MAILS && Date.now() < until; part += TEXT_SEARCH_PART) {
+      const rows = await deps.db
+        .select({ threadId: mailMessages.threadId, text: mailMessages.text })
+        .from(mailMessages)
+        .innerJoin(mailAccounts, eq(mailAccounts.id, mailMessages.accountId))
+        .where(and(mine, isNotNull(mailMessages.threadId)))
+        .orderBy(desc(mailMessages.sentAt), mailMessages.id)
+        .limit(TEXT_SEARCH_PART)
+        .offset(part);
+      for (const row of rows) {
+        const id = row.threadId ?? '';
+        if (!left.has(id) || hit.has(id)) continue;
+        const folded = searchFold(row.text);
+        if (!excerpts.has(id) && text.some((word) => folded.includes(word)))
+          excerpts.set(id, excerptOf(row.text, text));
+        const known = `${said.get(id) ?? ''} ${folded}`;
+        said.set(id, known);
+        if (holds(known, text)) hit.add(id);
+      }
+      if (rows.length < TEXT_SEARCH_PART) break;
+    }
+    left = hit;
+  }
+  return { found: threads.map((thread) => thread.id).filter((id) => left.has(id)), excerpts };
+}
+
+/** Whether any column head holds words. */
+const searchesColumns = (columns: MailColumnSearch | undefined) =>
+  !!columns && [columns.person, columns.subject, columns.text].some((each) => wordsOf(each).length);
+
+/**
  * A person's mail conversations in a workspace, newest first. Without a folder: the side bar's –
  * what came in to the inbox or the spam folder, or was written here, and spam. A folder: the
  * conversations with a mail in it (not spam) – `inbox` those of the side bar but spam, `spam`
@@ -1952,13 +2084,29 @@ export async function listMailThreads(
           : folder === 'inbox'
             ? sql`(not ${mailThreads.spam} and ${has(arrivedOrSent)})`
             : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null`)})`;
+  // The column heads: within the folder shown (with words in the toolbar's field as well: those
+  // of its hits that lie there).
+  const byColumns = searchesColumns(filter.columns)
+    ? await threadsByColumns(deps, and(mine, inFolder), mine, filter.columns!)
+    : null;
+  if (byColumns?.found.length === 0) return [];
   const limit = Math.min(Math.max(filter.limit ?? LISTED, 1), MAX_LISTED);
   const oldestFirst = filter.oldestFirst === true;
   const threads = await deps.db
     .select({ thread: mailThreads })
     .from(mailThreads)
     .innerJoin(mailAccounts, eq(mailAccounts.id, mailThreads.accountId))
-    .where(and(mine, found ? inArray(mailThreads.id, found) : inFolder))
+    .where(
+      and(
+        mine,
+        byColumns
+          ? and(inFolder, inArray(mailThreads.id, byColumns.found))
+          : found
+            ? inArray(mailThreads.id, found)
+            : inFolder,
+        byColumns && found ? inArray(mailThreads.id, found) : undefined,
+      ),
+    )
     // The same order however many: one as old as another stays where it was.
     .orderBy(
       ...(oldestFirst
@@ -2036,6 +2184,7 @@ export async function listMailThreads(
         // Found by what a mail says: where it says so.
         snippet:
           searched?.excerpts.get(thread.id) ??
+          byColumns?.excerpts.get(thread.id) ??
           (freshPart(last.text) || last.text).replace(/\s+/g, ' ').slice(0, SNIPPET),
         unread: unread.get(thread.id) ?? 0,
         spam: thread.spam,

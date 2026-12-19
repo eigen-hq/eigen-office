@@ -6,7 +6,9 @@ import { ALL_MAILBOXES, mailThreadKind, type MailThreadSummary } from '@slider/s
 import {
   MAIL_LISTED,
   MAIL_LISTED_MAX,
+  NO_MAIL_COLUMNS,
   prefetchMailThread,
+  useMailColumnsOnServer,
   useDeleteMailThreads,
   useMailFolder,
   useMailSearch,
@@ -228,7 +230,41 @@ export function MailInbox({
   // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
   const [turn, setTurn] = useStoredChoice<MailTurn>('slider.mail.sort-turn', MAIL_TURNS, 'as-is');
   const oldestFirst = turn === 'reversed';
-  const threads = useMailFolder(ui.workspace.id, scope, folder, limit, oldestFirst);
+  // The column heads typed into (the user, 2026-12-19): „Absender“, „Betreff“, „Inhalt“ each
+  // searched on the server, in the folder shown – newest first, scrolled on as the folder is.
+  // Another folder or mailbox: empty again.
+  const [typed, setTyped] = useState({ key: listKey, columns: NO_MAIL_COLUMNS });
+  const typedColumns = typed.key === listKey ? typed.columns : NO_MAIL_COLUMNS;
+  const typeColumn = (name: keyof typeof NO_MAIL_COLUMNS) => ({
+    value: typedColumns[name],
+    onChange: (value: string) =>
+      setTyped({ key: listKey, columns: { ...typedColumns, [name]: value } }),
+  });
+  const debouncedColumns = useDebounced(typedColumns, 250);
+  const columns = {
+    person: debouncedColumns.person.trim(),
+    subject: debouncedColumns.subject.trim(),
+    text: debouncedColumns.text.trim(),
+  };
+  const byColumns = columns.person !== '' || columns.subject !== '' || columns.text !== '';
+  const threads = useMailFolder(ui.workspace.id, scope, folder, limit, oldestFirst, columns);
+  // Settled a while: what the mailbox's server holds older of them comes in too (once per words).
+  const columnsKey =
+    `${scope}\n${folder}\n${columns.person}\n${columns.subject}\n${columns.text}`.toLowerCase();
+  const settledColumns = useDebounced(columnsKey, 700);
+  const columnsOnServer = useMailColumnsOnServer(ui.workspace.id);
+  const askColumns = columnsOnServer.mutate;
+  useEffect(() => {
+    if (!byColumns || settledColumns !== columnsKey || !scope) return;
+    if (Date.now() - (searchedOnServer.get(columnsKey) ?? 0) < SEARCHED_MS) return;
+    searchedOnServer.set(columnsKey, Date.now());
+    askColumns(
+      { accountId: scope, folder, columns },
+      { onError: () => searchedOnServer.delete(columnsKey) },
+    );
+    // `columns` is what `columnsKey` says.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settledColumns, columnsKey, byColumns, scope, folder, askColumns]);
   // Searched (the toolbar's field): what the words find in this mailbox (in „Alle“ in every one),
   // whatever its folder – in what the mails say too.
   const query = useDebounced(view.query.trim(), 150);
@@ -256,10 +292,11 @@ export function MailInbox({
     );
   }, [settled, accountId, askServer]);
   const searchingServer =
-    !!query &&
-    onServer.isPending &&
-    onServer.variables?.query === query &&
-    onServer.variables.accountId === accountId;
+    (!!query &&
+      onServer.isPending &&
+      onServer.variables?.query === query &&
+      onServer.variables.accountId === accountId) ||
+    (!query && byColumns && columnsOnServer.isPending);
   const searchingLine = searchingServer && (
     <p className="py-3 text-center text-xs text-muted-foreground">
       Ältere Mails werden durchsucht …
@@ -275,7 +312,7 @@ export function MailInbox({
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   // „Ungelesen“: a mail read while the filter is on (opened, stepped past) stays in the list
   // until the filter, folder or mailbox changes – rows don't jump away under the pointer.
-  const filterKey = `${scope}|${folder}|${view.unread}|${query}`;
+  const filterKey = `${scope}|${folder}|${view.unread}|${query}|${columnsKey}`;
   const unreadNow = view.unread
     ? (listed ?? []).filter((each) => each.unread > 0).map((each) => each.id)
     : [];
@@ -291,6 +328,26 @@ export function MailInbox({
     reversed: oldestFirst,
     onSort: () => setTurn(turn === 'as-is' ? 'reversed' : 'as-is'),
   };
+  // The columns' names – over the scroller where it has a place for them, so they stay as the
+  // rows scroll. As every page's list head (`DraftList`): the name after the rows' mark, the date.
+  const columnNames = (
+    // A table (the user, 2026-12-19): sender, subject, its words, date – as wide as the rows'
+    // columns (`AgentList`'s way). Absender: the mark (24px) and its gap (12px) plus the name's 176.
+    <ListHeader className="flex gap-3">
+      <ColumnLabel
+        label="Absender"
+        search={typeColumn('person')}
+        afterMark
+        className="w-53 shrink-0"
+      />
+      <ColumnLabel label="Betreff" search={typeColumn('subject')} className="w-64 shrink-0" />
+      <ColumnLabel label="Inhalt" search={typeColumn('text')} className="flex-1" />
+      <span className="flex shrink-0 items-center gap-2">
+        <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
+        <span aria-hidden className="w-7 shrink-0" />
+      </span>
+    </ListHeader>
+  );
   const shown = pinnedFirst(
     byDateOf(
       (listed ?? []).filter(
@@ -377,34 +434,47 @@ export function MailInbox({
   }
   if (!listed) return null;
   const folderName = view.folders.find((each) => each.key === folder)?.name ?? 'Posteingang';
+  // The column heads stay over an empty list: typed into, what they hold stays where it is.
+  const header = headSlot ? createPortal(columnNames, headSlot) : columnNames;
   if (shown.length === 0) {
-    if (searchingServer) return searchingLine;
+    if (searchingServer)
+      return (
+        <>
+          {header}
+          {searchingLine}
+        </>
+      );
     return (
-      <div className="m-auto in-data-empty-frame:my-0">
-        <Empty
-          icon={query ? IconSearch : IconMail}
-          title={
-            query
-              ? 'Nichts gefunden'
-              : view.unread
-                ? 'Alles gelesen'
-                : isSpam
-                  ? 'Kein Spam'
-                  : 'Keine Mails'
-          }
-          message={
-            query
-              ? `Keine${view.unread ? ' ungelesene' : ''} Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
-              : view.unread
-                ? `In „${folderName}“ ist keine Mail ungelesen.`
-                : isSpam
-                  ? 'Was nach Spam oder Phishing aussieht, legt die KI hierher.'
-                  : folder === 'inbox'
-                    ? 'Neue Mails kommen jede Minute.'
-                    : `In „${folderName}“ liegt keine Mail.`
-          }
-        />
-      </div>
+      <>
+        {header}
+        <div className="m-auto in-data-empty-frame:my-0">
+          <Empty
+            icon={query || byColumns ? IconSearch : IconMail}
+            title={
+              query || byColumns
+                ? 'Nichts gefunden'
+                : view.unread
+                  ? 'Alles gelesen'
+                  : isSpam
+                    ? 'Kein Spam'
+                    : 'Keine Mails'
+            }
+            message={
+              !query && byColumns
+                ? `In „${folderName}“ passt keine${view.unread ? ' ungelesene' : ''} Mail zu dem, was in den Spalten steht.`
+                : query
+                  ? `Keine${view.unread ? ' ungelesene' : ''} Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
+                  : view.unread
+                    ? `In „${folderName}“ ist keine Mail ungelesen.`
+                    : isSpam
+                      ? 'Was nach Spam oder Phishing aussieht, legt die KI hierher.'
+                      : folder === 'inbox'
+                        ? 'Neue Mails kommen jede Minute.'
+                        : `In „${folderName}“ liegt keine Mail.`
+            }
+          />
+        </div>
+      </>
     );
   }
   // Opened beside the list – stepping from one open mail to the next, back still leads to the list.
@@ -428,24 +498,9 @@ export function MailInbox({
     // j/k step through the mails (`useMailKeys`): no jumping to a sender by its first letter.
     disallowTypeAhead: true,
   };
-  // The columns' names – over the scroller where it has a place for them, so they stay as the
-  // rows scroll. As every page's list head (`DraftList`): the name after the rows' mark, the date.
-  const columnNames = (
-    // A table (the user, 2026-12-19): sender, subject, its words, date – as wide as the rows'
-    // columns (`AgentList`'s way). Absender: the mark (24px) and its gap (12px) plus the name's 176.
-    <ListHeader className="flex gap-3">
-      <ColumnLabel label="Absender" afterMark className="w-53 shrink-0" />
-      <ColumnLabel label="Betreff" className="w-64 shrink-0" />
-      <ColumnLabel label="Inhalt" className="flex-1" />
-      <span className="flex shrink-0 items-center gap-2">
-        <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
-        <span aria-hidden className="w-7 shrink-0" />
-      </span>
-    </ListHeader>
-  );
   return (
     <>
-      {headSlot ? createPortal(columnNames, headSlot) : columnNames}
+      {header}
       {/* `data-mail-list`: its rows flip on a switch of mailbox (`styles/index.css`). */}
       <GridList
         {...listProps}

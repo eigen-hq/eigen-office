@@ -176,7 +176,13 @@ export function mailRoutes(deps: AppDeps) {
         const userId = me(c);
         // `?q=`: those that hold the words, in any folder – Post's search and the side bar's.
         const query = (c.req.query('q') ?? '').trim().slice(0, 200);
-        if (query) {
+        // `&from=&subject=&text=`: Post's column heads typed into – in the folder shown.
+        const columns = {
+          person: (c.req.query('from') ?? '').trim().slice(0, 200),
+          subject: (c.req.query('subject') ?? '').trim().slice(0, 200),
+          text: (c.req.query('text') ?? '').trim().slice(0, 200),
+        };
+        if (query || columns.person || columns.subject || columns.text) {
           const searched = aiLimits(deps).mailSearches.hit(userId);
           if (!searched.allowed) {
             c.header('Retry-After', String(searched.retryAfterS));
@@ -198,6 +204,7 @@ export function mailRoutes(deps: AppDeps) {
           limit: Number(c.req.query('limit')) || undefined,
           // `&turn=reversed`: the oldest first (Post's „Datum“ clicked).
           oldestFirst: c.req.query('turn') === 'reversed',
+          columns,
         });
         // Pinned ones (`sender-pins.ts`) stand atop the list – the client puts them there.
         const pins = await pinnedAtOf(
@@ -237,6 +244,13 @@ export function mailRoutes(deps: AppDeps) {
           query,
           accountId: c.req.query('account') || undefined,
           inText: c.req.query('in') === 'all',
+          // `&folder=&from=&subject=&text=`: the column heads, in the folder shown.
+          folder: c.req.query('folder') || undefined,
+          columns: {
+            person: (c.req.query('from') ?? '').trim().slice(0, 200),
+            subject: (c.req.query('subject') ?? '').trim().slice(0, 200),
+            text: (c.req.query('text') ?? '').trim().slice(0, 200),
+          },
         });
         return c.body(null, 204);
       })
