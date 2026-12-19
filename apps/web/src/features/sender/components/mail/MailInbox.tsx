@@ -228,6 +228,22 @@ export function MailInbox({
   const scope = view.all ? ALL_MAILBOXES : (account?.id ?? '');
   // Scrolled down to its end: more of the newest – from the start again in another folder.
   const listKey = `${scope}|${folder}`;
+  // Another folder: its list wipes in from the side of its tab (the user, 2026-12-19) – shadcn's
+  // tw-animate-css on the list made anew (`key`). Another mailbox, same folder: no motion.
+  const [came, setCame] = useState<{ key: string; folder: string; from: 'left' | 'right' | null }>({
+    key: listKey,
+    folder,
+    from: null,
+  });
+  if (came.key !== listKey) {
+    const was = view.folders.findIndex((each) => each.key === came.folder);
+    const now = view.folders.findIndex((each) => each.key === folder);
+    setCame({
+      key: listKey,
+      folder,
+      from: was === -1 || now === -1 || was === now ? null : now > was ? 'right' : 'left',
+    });
+  }
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
   // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
@@ -508,10 +524,17 @@ export function MailInbox({
     <>
       {header}
       <GridList
+        key={listKey}
         {...listProps}
         // As a page's rows (`pageRowClass`, `pageRowsClass`); narrow, the preview goes (as Cloud's
         // file rows drop a column).
-        className={cn('@container w-full', pageRowsClass)}
+        className={cn(
+          '@container w-full',
+          pageRowsClass,
+          came.from && 'animate-in duration-200 ease-out fade-in',
+          came.from === 'right' && 'slide-in-from-right-16',
+          came.from === 'left' && 'slide-in-from-left-16',
+        )}
         aria-label={query ? 'Treffer' : folderName}
         data-mail-list
       >
