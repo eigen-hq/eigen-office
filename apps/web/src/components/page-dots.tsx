@@ -1,0 +1,92 @@
+import { useEffect, useRef } from 'react';
+import { cn } from '@/lib/utils';
+
+/** Between two dots, each way. */
+const GAP = 16;
+/** A dot's radius where it stands in full. */
+const RADIUS = 1;
+/** How strongly a dot in full shows its colour (`--muted-foreground`). */
+const ALPHA = 0.3;
+/** How far in from an edge the dots grow to full. */
+const FADE = 16;
+/** Where they start below the page's top: under its head and its row of tabs (as Post's). */
+const TOP = 144;
+
+/**
+ * Dots behind the page beside the side bar (the user, 2026-12-19). Towards every edge – the bar,
+ * the window, the page's end, its head – they grow smaller and fainter, none at the edge itself.
+ * A canvas: CSS's mask can fade a dot but not shrink it, and no library draws this. It covers only
+ * the window (sticky), drawn again on scroll, resize and a change of theme – a long page would
+ * outgrow a canvas's largest size.
+ */
+export function PageDots({ className }: { className?: string }) {
+  const layerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const layer = layerRef.current;
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (!layer || !canvas || !context) return;
+    let frame = 0;
+
+    const draw = () => {
+      frame = 0;
+      const box = layer.getBoundingClientRect();
+      const width = box.width;
+      const height = Math.min(box.height, window.innerHeight);
+      // How far down the layer the window's top stands: the part the canvas shows.
+      const offset = Math.max(0, Math.min(-box.top, box.height - height));
+      const ratio = window.devicePixelRatio || 1;
+      const pixelWidth = Math.round(width * ratio);
+      const pixelHeight = Math.round(height * ratio);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+        canvas.style.height = `${height}px`;
+      }
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = getComputedStyle(canvas).color;
+
+      for (let y = Math.floor(offset / GAP) * GAP + GAP / 2; y < offset + height + GAP; y += GAP) {
+        const vertical = Math.min((y - TOP) / FADE, (box.height - y) / FADE);
+        if (vertical <= 0) continue;
+        for (let x = GAP / 2; x < width; x += GAP) {
+          // 1 in full, smaller and fainter towards the nearest edge.
+          const share = Math.min(1, vertical, x / FADE, (width - x) / FADE);
+          if (share <= 0) continue;
+          context.globalAlpha = ALPHA * share;
+          context.beginPath();
+          context.arc(x, y - offset, RADIUS * share, 0, Math.PI * 2);
+          context.fill();
+        }
+      }
+    };
+    const schedule = () => {
+      frame ||= requestAnimationFrame(draw);
+    };
+
+    schedule();
+    const resize = new ResizeObserver(schedule);
+    resize.observe(layer);
+    // `.dark` on <html> (`lib/theme.ts`): the colour changes.
+    const theme = new MutationObserver(schedule);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('scroll', schedule, { capture: true, passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      theme.disconnect();
+      document.removeEventListener('scroll', schedule, { capture: true });
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
+
+  return (
+    <div ref={layerRef} aria-hidden className={cn('pointer-events-none', className)}>
+      <canvas ref={canvasRef} className="sticky top-0 block w-full text-muted-foreground" />
+    </div>
+  );
+}

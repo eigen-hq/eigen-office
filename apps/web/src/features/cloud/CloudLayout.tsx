@@ -31,6 +31,7 @@ import { useStoredChoice } from './hooks/useStoredChoice';
 import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
 import { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
 import { Button } from '@/components/ui/button';
+import { PageDots } from '@/components/page-dots';
 import { XIcon } from 'lucide-react';
 
 /**
@@ -155,7 +156,7 @@ export function Component() {
             <div
               className={`relative isolate min-w-0 flex-1 self-stretch px-4 pt-2 bar-beside:px-2 ${PAGE_GIVES_WAY}`}
             >
-              <div aria-hidden className="page-dots pointer-events-none absolute inset-y-0 right-0 -left-1 -z-10" />
+              <PageDots className="absolute inset-y-0 right-0 -left-1 -z-10" />
               {/* On a phone or tablet the places' button stands at the start of the page's head, as in
                   Sender (`MenuButton`): nothing floats over the page or its composer. */}
               <SenderMenuContext.Provider
