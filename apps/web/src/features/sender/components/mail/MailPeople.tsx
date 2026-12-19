@@ -99,9 +99,10 @@ export function MailRecipientLines({
       <div className="flex h-8 min-w-0 items-center gap-3">
         <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-3 overflow-x-auto">
           {groups.map((group) => (
-            <div key={group.key} className="flex shrink-0 items-center gap-1">
+            // Its sign as far from its first pill as a picture from its name (`gap-3`).
+            <div key={group.key} className="flex shrink-0 items-center gap-3">
               {mark(group)}
-              {chips(group)}
+              <div className="flex items-center gap-1">{chips(group)}</div>
             </div>
           ))}
         </div>
