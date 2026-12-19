@@ -39,6 +39,9 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
     sidebarMenuButtonVariants(),
     // The focus ring inside: the bar's list scrolls and would cut one drawn around it.
     'ring-inset',
+    // Its width jumps with the bar's (`sideBarNav`): eased, the row was still 32px wide a moment
+    // after unfolding and its count, chevron or plus (at its end) stood over its icon.
+    'transition-none',
     isActive
       ? 'bg-accent font-medium text-accent-foreground'
       : unread
