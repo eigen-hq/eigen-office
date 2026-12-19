@@ -115,7 +115,7 @@
    gone 4px from its edge (the layer reaches 4px past the page, into the bar's `p-2`). A layer of its own – a mask on the page would fade its content too. */
 @utility page-dots {
   background-image: radial-gradient(
-    color-mix(in oklch, var(--muted-foreground) 50%, transparent) 1px,
+    color-mix(in oklch, var(--muted-foreground) 30%, transparent) 1px,
     transparent 1px
   );
   background-size: 16px 16px;
