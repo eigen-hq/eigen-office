@@ -666,12 +666,15 @@ export function CloudPage({
               2026-12-19) – as one (`cover`). */}
           <div className="relative isolate flex flex-col">
             {cover && (
-              <img
-                src={cover}
-                alt=""
-                draggable={false}
-                className="pointer-events-none absolute inset-0 -z-10 size-full rounded-xl object-cover"
-              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-xl"
+              >
+                <img src={cover} alt="" draggable={false} className="size-full object-cover" />
+                {/* A veil of the page's own ground over it: its words and buttons stay readable, in
+                    light and dark alike (the user, 2026-12-19). */}
+                <div className="absolute inset-0 bg-background/60" />
+              </div>
             )}
             {header}
             {path}
