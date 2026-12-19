@@ -24,7 +24,6 @@ import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/component
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
 import {
-  closedRowClass,
   highlightedRowClass,
   openRowClass,
   selectedRowClass,
@@ -477,15 +476,15 @@ export function MailInbox({
     // Only when another one opens: a pick of several stays.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
-  // The mail just closed: its row as under the pointer till the pointer (or the focus) is on
-  // another – then nothing (the user, 2026-12-19). Let go of as a pick, so one click opens it
-  // again; no focus ring on it either, closed by Esc or by the mouse.
-  const [closed, setClosed] = useState<{ id: string; lit: boolean } | null>(null);
+  // The mail just closed: its row stays lit as picked till another opens (the user,
+  // 2026-12-19). Let go of as React Aria's pick all the same, so one click opens it again; no
+  // focus ring on it either, closed by Esc or by the mouse.
+  const [closed, setClosed] = useState<{ id: string } | null>(null);
   const wasOpen = useRef(openId);
   const clearPicks = selection?.clear;
   useEffect(() => {
     if (wasOpen.current && !openId) {
-      setClosed({ id: wasOpen.current, lit: true });
+      setClosed({ id: wasOpen.current });
       if (pickedCount <= 1) clearPicks?.();
       const focused = document.activeElement;
       if (focused instanceof HTMLElement && focused.closest('[data-mail-list]')) focused.blur();
@@ -669,26 +668,24 @@ export function MailInbox({
                   justClosed={!view.threadId && closed?.id === thread.id}
                   onFetch={() => {
                     prefetchMailThread(queryClient, ui.workspace.id, thread.id);
-                    if (closed?.lit && closed.id !== thread.id)
-                      setClosed({ ...closed, lit: false });
                   }}
-                  // The open one: black as the side bar's place; just closed, as under the
-                  // pointer; several picked, lit as files; picked alone otherwise, lit as a file.
+                  // The open one: black as the side bar's place; just closed, lit as picked;
+                  // several picked, lit as files; picked alone otherwise, lit as a file.
                   // A click opens it: the hand (the user, 2026-12-19).
                   className={cn(
                     pageRowClass,
-                    'flex cursor-pointer gap-3',
+                    'flex cursor-pointer gap-3 data-focus-visible:ring-inset',
                     picked &&
                       ((selection?.selected.size ?? 0) > 1
                         ? selectedRowClass
                         : closed?.id !== thread.id && highlightedRowClass),
-                    !isOpen && closed?.id === thread.id && closed.lit && closedRowClass,
+                    !isOpen && closed?.id === thread.id && highlightedRowClass,
                     isOpen && openRowClass,
                   )}
                 >
                   {/* Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
                   the picture faded – only the unread ones stand out. */}
-                  <span className={cn(rowMarkClass, !unread && !isOpen && 'opacity-30')}>
+                  <span className={cn(rowMarkClass, !unread && !isOpen && 'opacity-50')}>
                     {group ? (
                       <IconUsers className="size-4 shrink-0 text-muted-foreground" />
                     ) : (

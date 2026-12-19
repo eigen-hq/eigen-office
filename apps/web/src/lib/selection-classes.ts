@@ -13,5 +13,3 @@ export const highlightedCardClass = 'ring-2 ring-(--selection)/45';
  * themselves (read or not, alike); pictures keep theirs.
  */
 export const openRowClass = 'bg-primary! text-primary-foreground';
-/** The row whose mail was just closed: as under the pointer (`pageRowClass`), till it moves on. */
-export const closedRowClass = 'bg-muted/50';
