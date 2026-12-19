@@ -55,8 +55,7 @@
       "hosted.mjs",
       "page-preload.cjs",
       "tabbar/**",
-      "splash.js",
-      "generated/**"
+      "splash.js"
     ],
     "mac": {
       "category": "public.app-category.productivity",

@@ -139,8 +139,6 @@ run(
   ['build', '--outDir', web, '--emptyOutDir'],
   path.join(repo, 'apps/web'),
 );
-// ── The start screen's logo animations, from the web app's stylesheet ──────────────────────
-run('node', [path.join(desktop, 'scripts/logo-css.mjs')], desktop);
 
 // electron-builder drops symlinks: none may be in the stage.
 const left = execFileSync('find', [app, '-type', 'l']).toString().trim();
