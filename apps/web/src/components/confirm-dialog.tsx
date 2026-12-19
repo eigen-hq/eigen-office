@@ -122,7 +122,6 @@ export function ConfirmDialog({
       <Sheet
         {...modal}
         side={narrow ? 'bottom' : 'right'}
-        dialogProps={{ role: 'alertdialog' }}
         className={className}
       >
         <SheetHeader className="shrink-0">

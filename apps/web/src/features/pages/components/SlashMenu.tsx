@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/autocomplete-editor';
 import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
-import { PopoverInline } from '@/components/ui/popover';
+import { Popover } from '@/components/ui/popover';
 import { keepPos, placeBlock } from '../lib/blocks';
 import { usePageHost, type PageHost } from './PageHost';
 
@@ -217,9 +217,10 @@ export function SlashMenu({
   const at = useMemo(() => {
     if (!found) return null;
     const box = editor.view.coordsAtPos(found.from);
-    return { left: box.left, top: box.bottom };
+    return { left: box.left, top: box.top, height: box.bottom - box.top };
   }, [editor, found]);
   const list = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLSpanElement>(null);
 
   return (
     <Autocomplete>
@@ -237,15 +238,19 @@ export function SlashMenu({
           </SlashField>
         )}
       </AutocompleteEditor>
-      {open &&
-        at &&
-        createPortal(
-          // shadcn's popover panel, placed by hand at the caret; the list anew with each letter
-          // typed: the first option picked again.
-          <PopoverInline className="fixed z-10 w-auto" style={{ left: at.left, top: at.top }}>
+      {open && at && (
+        <>
+          {/* The caret's box on the screen: what the popover hangs from. */}
+          {createPortal(
+            <span ref={anchor} aria-hidden className="pointer-events-none fixed" style={at} />,
+            document.body,
+          )}
+          {/* shadcn's popover under the „/“; the list anew with each letter typed: the first
+              option picked again. The caret stays in the text. */}
+          <Popover triggerRef={anchor} isOpen isNonModal placement="bottom start">
             <ListBox
               key={found?.query}
-              className="page-slash-menu"
+              className="max-h-[inherit] overflow-y-auto"
               ref={list}
               aria-label="Blöcke"
               autoFocus="first"
@@ -262,9 +267,9 @@ export function SlashMenu({
                 </ListBoxItem>
               ))}
             </ListBox>
-          </PopoverInline>,
-          document.body,
-        )}
+          </Popover>
+        </>
+      )}
     </Autocomplete>
   );
 }

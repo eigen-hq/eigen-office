@@ -1,18 +1,13 @@
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import { useEditorState } from '@tiptap/react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { type IconName, Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PopoverInline } from '@/components/ui/popover';
-
-/** How far above the selected words the bar floats. */
-const GAP = 10;
-/** How near the window's edge it may come. */
-const EDGE = 8;
+import { Popover } from '@/components/ui/popover';
 
 type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote' | 'other';
 
@@ -22,7 +17,10 @@ type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote' | 'other';
  * quote, headings, a link.
  */
 export function FormatBar({ editor }: { editor: Editor }) {
-  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  // The words' box on the screen: what the popover hangs from.
+  const [at, setAt] = useState<{ left: number; top: number; width: number; height: number } | null>(
+    null,
+  );
   // While a link's address is typed the text loses its selection: the bar stays where it was.
   const linking = useRef(false);
 
@@ -34,8 +32,10 @@ export function FormatBar({ editor }: { editor: Editor }) {
       const left = Math.min(start.left, end.left);
       const right = Math.max(start.right, end.right);
       return {
-        left: start.top === end.top ? (left + right) / 2 : left + 120,
-        top: start.top - GAP,
+        left,
+        top: start.top,
+        width: start.top === end.top ? right - left : 0,
+        height: end.bottom - start.top,
       };
     };
     const follow = () => {
@@ -51,7 +51,10 @@ export function FormatBar({ editor }: { editor: Editor }) {
     const onBlur = () => {
       if (!linking.current) setAt(null);
     };
-    const onScroll = () => setAt((was) => (was ? place() : was));
+    // Gone while the page scrolls, as a popover goes; the next pick brings it back.
+    const onScroll = () => {
+      if (!linking.current) setAt(null);
+    };
     editor.on('transaction', follow);
     editor.on('focus', follow);
     editor.on('blur', onBlur);
@@ -64,38 +67,24 @@ export function FormatBar({ editor }: { editor: Editor }) {
     };
   }, [editor]);
 
-  // Kept on the screen: a page as wide as the window has words picked at its very edge.
-  const bar = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const element = bar.current;
-    if (!element || !at) return;
-    const half = Math.min(element.offsetWidth / 2 + EDGE, window.innerWidth / 2);
-    element.style.left = `${Math.min(Math.max(at.left, half), window.innerWidth - half)}px`;
-  }, [at]);
-
+  const anchor = useRef<HTMLSpanElement>(null);
   if (!at) return null;
-  return createPortal(
-    // shadcn's popover panel, placed by hand over the words.
-    <PopoverInline
-      ref={bar}
-      className="page-format-bar fixed z-10 w-auto"
-      style={{
-        left: at.left,
-        top: at.top,
-        // `translate`, not `transform`: the popover's coming in (`zoom-in`) animates that.
-        translate: '-50% -100%',
-        // A phone narrower than the bar: it scrolls sideways, nothing sticks out.
-        maxWidth: `calc(100vw - ${2 * EDGE}px)`,
-      }}
-    >
-      <PageFormatToolbar
-        editor={editor}
-        onLinking={(on) => {
-          linking.current = on;
-        }}
-      />
-    </PopoverInline>,
-    document.body,
+  return (
+    <>
+      {createPortal(
+        <span ref={anchor} aria-hidden className="pointer-events-none fixed" style={at} />,
+        document.body,
+      )}
+      {/* shadcn's popover over the words; the focus stays in the text. */}
+      <Popover triggerRef={anchor} isOpen isNonModal placement="top" className="w-auto">
+        <PageFormatToolbar
+          editor={editor}
+          onLinking={(on) => {
+            linking.current = on;
+          }}
+        />
+      </Popover>
+    </>
   );
 }
 

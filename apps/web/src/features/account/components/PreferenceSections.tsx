@@ -24,9 +24,8 @@ import {
   FieldTitle,
 } from '@/components/ui/field';
 import { ColorSwatches } from '@/components/color-swatches';
-import { type ShowToast } from '@/components/ui/sonner';
+import { type ShowToast } from '@/lib/toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Icon } from '@/components/icon';
 
 /** Sections of `/einstellungen`: your colour, how lists and pages show, where apps open. */
 

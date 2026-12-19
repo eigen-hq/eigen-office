@@ -10,7 +10,7 @@ import { FileTrigger } from '@/components/ui/file-trigger';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { type ShowToast } from '@/components/ui/sonner';
+import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { UserAvatar } from '@/components/user-avatar';
 

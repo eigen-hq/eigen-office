@@ -76,7 +76,7 @@ function Repeats({ agent }: { agent: CloudAgentSummary }) {
   const label = autoWords(agent);
   if (!label) return null;
   return (
-    <TooltipTrigger decorative>
+    <TooltipTrigger>
       <Icon
         name={agent.paused ? 'pause' : agent.repeat ? 'replay' : 'visibility'}
         size={14}

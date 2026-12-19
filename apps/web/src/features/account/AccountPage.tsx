@@ -11,7 +11,7 @@ import { ContactFields } from './components/ContactFields';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { showToast } from '@/components/ui/sonner';
+import { showToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 

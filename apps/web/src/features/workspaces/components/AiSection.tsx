@@ -23,7 +23,7 @@ import {
   FieldSeparator,
 } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
-import { type ShowToast } from '@/components/ui/sonner';
+import { type ShowToast } from '@/lib/toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /**

@@ -84,8 +84,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
-import { ActionContextMenu, ActionMenuPopover, type MenuAction } from '@/components/action-menu';
-import { useMenuButton } from '@/hooks/use-menu-button';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
@@ -802,7 +801,6 @@ function ChatRow({
 function NewButton() {
   const ui = useCloud();
   const actions = useCloudNewActions();
-  const { open, close, triggerRef, triggerProps, menuId, focusFirst } = useMenuButton();
   // Where the first group lands, over it – before the line to what is made.
   const placeEnds = actions.findIndex((action) => action.divider);
   const shown =
@@ -811,24 +809,7 @@ function NewButton() {
           index === 0 ? { ...action, heading: `Nach „${ui.place.name}“` } : action,
         )
       : actions;
-  return (
-    <>
-      <Button variant="ghost" size="icon" aria-label="Neu" title="Neu" {...triggerProps}>
-        <Icon name="add" />
-      </Button>
-      <ActionMenuPopover
-        id={menuId}
-        label="Neu"
-        actions={shown}
-        open={open}
-        onClose={close}
-        triggerRef={triggerRef}
-        focusFirst={focusFirst}
-        placement="bottom end"
-        className="w-57"
-      />
-    </>
-  );
+  return <ActionMenu label="Neu" actions={shown} triggerIcon="add" />;
 }
 
 /**
@@ -969,7 +950,7 @@ export function CloudSidebar({
     </span>
   );
   const footStorage = home && (
-    <TooltipTrigger decorative className="flex">
+    <TooltipTrigger>
       <div className={cn(footStorageRow, 'w-full')}>{footStorageBody}</div>
       <Tooltip placement="top start" className="max-w-64">
         {storageTip}
@@ -978,7 +959,7 @@ export function CloudSidebar({
   );
   // Folded, in the foot's column of icons: the ring alone, as big as its buttons.
   const footRing = home && (
-    <TooltipTrigger decorative>
+    <TooltipTrigger>
       <span className="flex h-8 w-8 items-center justify-center">
         <StorageRing storage={home.storage} />
       </span>

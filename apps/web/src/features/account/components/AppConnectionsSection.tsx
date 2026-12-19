@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/ui/field';
-import { type ShowToast } from '@/components/ui/sonner';
+import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { Spinner } from '@/components/ui/spinner';

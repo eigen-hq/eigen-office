@@ -7,7 +7,6 @@ import {
   useState,
   type RefObject,
 } from 'react';
-import type { PopoverControl } from '@/components/ui/popover';
 
 interface UsePopoverOptions {
   /** `aria-haspopup` of the trigger; omitted by default (a plain disclosure). */
@@ -32,8 +31,6 @@ interface UsePopover {
     'aria-haspopup'?: 'menu' | 'dialog' | 'listbox' | true;
     onPress: () => void;
   };
-  /** For `PopoverScope` (a panel standing in place, `PopoverInline`). */
-  popover: PopoverControl;
   /** Spread onto shadcn's `Popover`: its id, ref, anchor, open state and what counts as inside. */
   popoverProps: {
     id: string;
@@ -48,7 +45,7 @@ interface UsePopover {
 /**
  * Trigger + popover wiring (header popovers, the open-comments list, colour pickers): open state,
  * ids for aria-controls, and what the panel needs (`popoverProps` for shadcn's `Popover` at the
- * trigger, `popover` for `PopoverScope` in place) – React Aria then closes it on Escape or a press
+ * trigger) – React Aria then closes it on Escape or a press
  * outside (not on the trigger, which toggles), takes the focus in, round and back to the trigger.
  *
  * Destructure the result (`const { open, triggerProps, … } = usePopover()`): the React
@@ -73,12 +70,6 @@ export function usePopover({ hasPopup, onOpenChange }: UsePopoverOptions = {}): 
   const reportOpen = useEffectEvent((value: boolean) => onOpenChange?.(value));
   useEffect(() => reportOpen(open), [open]);
 
-  const popover: PopoverControl = {
-    isOpen: open,
-    onClose: close,
-    anchorRef,
-    insideRefs: [wrapperRef, triggerRef],
-  };
   return {
     open,
     close,
@@ -93,7 +84,6 @@ export function usePopover({ hasPopup, onOpenChange }: UsePopoverOptions = {}): 
       ...(hasPopup !== undefined && { 'aria-haspopup': hasPopup }),
       onPress: toggle,
     },
-    popover,
     popoverProps: {
       id: panelId,
       ref: panelRef,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Autocomplete,
   FieldInputContext,
@@ -38,7 +38,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { PopoverInline } from '@/components/ui/popover';
+import { Popover } from '@/components/ui/popover';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { UserAvatar } from '@/components/user-avatar';
@@ -88,6 +88,7 @@ export function ShareDialog({
   const [shownLink, setShownLink] = useState(false);
   // The names under the field: shown while it has the focus, gone on Escape or a pick.
   const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
   const closePicker = () => setPickerOpen(false);
 
   const shares = detail.data?.shares ?? [];
@@ -180,7 +181,7 @@ export function ShareDialog({
         {/* React Aria's Autocomplete around the field and its names (as `PeoplePicker`): ↑ ↓ move
           the pick while the focus stays in the field, ↵ takes it; Escape or leaving the field
           closes the names first. */}
-        <div className="relative">
+        <div ref={pickerRef}>
           <Autocomplete
             inputValue={query}
             onInputChange={(text) => {
@@ -252,32 +253,34 @@ export function ShareDialog({
                 </InputGroupAddon>
               </InputGroup>
             </TextField>
-            {pickerOpen && candidates.length > 0 && (
-              <PopoverInline className="absolute top-full left-0 mt-1 w-full">
-                <ListBox
-                  aria-label="Personen"
-                  items={candidates}
-                  shouldFocusOnHover
-                  onAction={(key) => {
-                    const person = candidates.find((each) => each.id === key);
-                    if (person) share(person);
-                  }}
-                  className="max-h-64"
-                >
-                  {(person) => (
-                    <ListBoxItem id={person.id} textValue={person.name}>
-                      <UserAvatar author={person} size="sm" nativeTitle={false} />
-                      <span className="min-w-0 flex-1 truncate">
-                        <span className="truncate">{person.name}</span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {person.email}
-                        </span>
-                      </span>
-                    </ListBoxItem>
-                  )}
-                </ListBox>
-              </PopoverInline>
-            )}
+            {/* shadcn's popover under the field, as a combobox's (the focus stays in the field). */}
+            <Popover
+              triggerRef={pickerRef}
+              isOpen={pickerOpen && candidates.length > 0}
+              isNonModal
+              placement="bottom start"
+            >
+              <ListBox
+                aria-label="Personen"
+                items={candidates}
+                shouldFocusOnHover
+                onAction={(key) => {
+                  const person = candidates.find((each) => each.id === key);
+                  if (person) share(person);
+                }}
+                className="max-h-64"
+              >
+                {(person) => (
+                  <ListBoxItem id={person.id} textValue={person.name}>
+                    <UserAvatar author={person} size="sm" nativeTitle={false} />
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className="truncate">{person.name}</span>
+                      <span className="truncate text-xs text-muted-foreground">{person.email}</span>
+                    </span>
+                  </ListBoxItem>
+                )}
+              </ListBox>
+            </Popover>
           </Autocomplete>
         </div>
 

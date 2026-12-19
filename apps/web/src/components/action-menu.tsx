@@ -1,5 +1,5 @@
-import { Fragment, type ReactNode, type RefObject } from 'react';
-import type { Placement } from 'react-aria-components';
+import { Fragment, useRef, type ReactNode, type RefObject } from 'react';
+import { PopoverContext } from 'react-aria-components';
 import { Icon, type IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,12 +11,12 @@ import {
 } from '@/components/ui/context-menu';
 import {
   DropdownMenu,
+  DropdownMenuTrigger,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { useMenuButton } from '@/hooks/use-menu-button';
 import { cn } from '@/lib/utils';
 
 export interface MenuAction {
@@ -78,38 +78,43 @@ export function ActionMenu({
   triggerIcon,
   pickFirst = false,
 }: MenuProps) {
-  const { open, close, triggerRef, triggerProps, menuId, focusFirst } = useMenuButton();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const items = useActionItems(actions, false, triggerRef);
 
   return (
     // `relative` unless the caller places the wrapper itself (`absolute top-2 right-2` on a card).
     <div className={cn(!isPositioned(className) && 'relative', className)}>
-      {triggerText ? (
-        <Button variant="outline" {...triggerProps} className={triggerClassName}>
-          {triggerIcon && <Icon name={triggerIcon} data-icon="inline-start" />}
-          {triggerText}
-          <Icon name="expandMore" data-icon="inline-end" />
-        </Button>
-      ) : (
-        <Button
+      {/* shadcn's dropdown menu: Enter/Space/↓ open it with the first item focused, a click with
+          the menu itself (React Aria's MenuTrigger). */}
+      <DropdownMenuTrigger>
+        {triggerText ? (
+          <Button ref={triggerRef} variant="outline" className={triggerClassName}>
+            {triggerIcon && <Icon name={triggerIcon} data-icon="inline-start" />}
+            {triggerText}
+            <Icon name="expandMore" data-icon="inline-end" />
+          </Button>
+        ) : (
+          <Button
+            ref={triggerRef}
+            aria-label={label}
+            size={triggerSize}
+            variant={triggerVariant}
+            title={label}
+            className={triggerClassName}
+          >
+            <Icon name={triggerIcon ?? 'moreVert'} />
+          </Button>
+        )}
+        <DropdownMenu
           aria-label={label}
-          size={triggerSize}
-          variant={triggerVariant}
-          {...triggerProps}
-          title={label}
-          className={triggerClassName}
+          {...(pickFirst && { autoFocus: 'first' as const })}
+          placement="bottom end"
+          // Wide as its longest item, not as the trigger (shadcn's `--trigger-width`).
+          className="w-auto"
         >
-          <Icon name={triggerIcon ?? 'moreVert'} />
-        </Button>
-      )}
-      <ActionMenuPopover
-        id={menuId}
-        label={label}
-        actions={actions}
-        open={open}
-        onClose={close}
-        triggerRef={triggerRef}
-        focusFirst={focusFirst || pickFirst}
-      />
+          {items}
+        </DropdownMenu>
+      </DropdownMenuTrigger>
     </div>
   );
 }
@@ -128,53 +133,47 @@ interface ContextMenuProps {
  * while open; moved back inside the viewport near the edges.
  */
 export function ActionContextMenu({ label, actions, at, onClose }: ContextMenuProps) {
-  return <ActionMenuPopover label={label} actions={actions} open onClose={onClose} at={at} />;
-}
-
-interface ActionMenuPopoverProps {
-  id?: string;
-  label: string;
-  actions: readonly MenuAction[];
-  open: boolean;
-  onClose: () => void;
-  /** The trigger it hangs from – focus goes back to it; without, `at` places it. */
-  triggerRef?: RefObject<HTMLElement | null>;
-  /** A viewport point instead of the trigger (a right click): shadcn's context menu. */
-  at?: { x: number; y: number };
-  /** Focus the first item (keyboard, `pickFirst`) or only the menu itself, so ↑/↓ still work. */
-  focusFirst?: boolean;
-  /** Under the trigger, right edges in line (default) – `bottom start` for left edges. */
-  placement?: Placement;
-  className?: string;
+  const items = useActionItems(actions, true);
+  // A right click has no trigger: a point of no size where it was, for the popover to hang from.
+  const point = useRef<HTMLSpanElement>(null);
+  return (
+    <>
+      <span ref={point} aria-hidden className="fixed" style={{ left: at.x, top: at.y }} />
+      {/* The open state and anchor, as React Aria's MenuTrigger hands them to the popover. */}
+      <PopoverContext
+        value={{
+          isOpen: true,
+          onOpenChange: (next: boolean) => {
+            if (!next) onClose();
+          },
+          triggerRef: point,
+          trigger: 'MenuTrigger',
+        }}
+      >
+        <ContextMenu aria-label={label} autoFocus onClose={onClose} className="w-auto">
+          {items}
+        </ContextMenu>
+      </PopoverContext>
+    </>
+  );
 }
 
 /**
- * The open menu of `actions` – at its trigger (shadcn's dropdown menu) or at a point (its context
- * menu). Both stand on their own layer (`MenuLayer` in `components/ui/dropdown-menu.tsx`). A pick
- * closes it and hands the focus back to the trigger before the action runs, so a dialog it opens
- * gives the focus back there.
+ * The items of `actions` – groups by `divider`, a `heading`, danger tone, disabled with its reason.
+ * A pick hands the focus back to the trigger before the action runs, so a dialog it opens gives the
+ * focus back there.
  */
-export function ActionMenuPopover({
-  id,
-  label,
-  actions,
-  open,
-  onClose,
-  triggerRef,
-  at,
-  focusFirst = false,
-  placement = 'bottom end',
-  className,
-}: ActionMenuPopoverProps) {
-  const context = at !== undefined;
+function useActionItems(
+  actions: readonly MenuAction[],
+  context: boolean,
+  triggerRef?: RefObject<HTMLElement | null>,
+) {
   const Item = context ? ContextMenuItem : DropdownMenuItem;
   const Separator = context ? ContextMenuSeparator : DropdownMenuSeparator;
   const Group = context ? ContextMenuGroup : DropdownMenuGroup;
   const Label = context ? ContextMenuLabel : DropdownMenuLabel;
 
   const select = (action: MenuAction) => {
-    onClose();
-    // Focus goes back to the trigger first, so a dialog opened by the action restores it on close.
     triggerRef?.current?.focus();
     action.onSelect();
   };
@@ -186,7 +185,7 @@ export function ActionMenuPopover({
     return all;
   }, []);
 
-  const items = groups.map((group, index) => (
+  return groups.map((group, index) => (
     <Fragment key={group[0]!.key ?? group[0]!.label}>
       {index > 0 && <Separator />}
       <Group>
@@ -213,37 +212,4 @@ export function ActionMenuPopover({
       </Group>
     </Fragment>
   ));
-  const popover = {
-    isOpen: open,
-    onOpenChange: (next: boolean) => {
-      if (!next) onClose();
-    },
-    // Its root is a dialog (React Aria) – named as the menu.
-    'aria-label': label,
-  };
-
-  return at ? (
-    <ContextMenu
-      at={at}
-      id={id}
-      aria-label={label}
-      focusFirst={focusFirst}
-      // Wide as its longest item, not as the trigger (shadcn's `--trigger-width`).
-      className={cn('w-auto', className)}
-      popover={popover}
-    >
-      {items}
-    </ContextMenu>
-  ) : (
-    <DropdownMenu
-      id={id}
-      aria-label={label}
-      focusFirst={focusFirst}
-      placement={placement}
-      className={cn('w-auto', className)}
-      popover={{ ...popover, ...(triggerRef && { triggerRef }) }}
-    >
-      {items}
-    </DropdownMenu>
-  );
 }

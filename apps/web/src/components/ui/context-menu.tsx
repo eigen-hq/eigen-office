@@ -1,5 +1,3 @@
-'use client';
-
 import * as React from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
@@ -15,18 +13,16 @@ import {
   SubmenuTrigger as SubmenuTriggerPrimitive,
   type MenuItemProps as MenuItemPrimitiveProps,
   type MenuSectionProps as MenuSectionPrimitiveProps,
-  type PopoverProps as PopoverPrimitiveProps,
 } from 'react-aria-components';
-import { Icon } from '@/components/icon';
-import { MenuLayer } from '@/components/ui/dropdown-menu';
 
-function ContextMenuPopover({
+import { CheckIcon, ChevronRightIcon } from 'lucide-react';
+
+function ContextMenu({
   'data-slot': dataSlot = 'context-menu-content',
   placement = 'bottom start',
   offset = 4,
   crossOffset = 0,
   className,
-  popover,
   children,
   ...props
 }: Omit<React.ComponentProps<typeof MenuPrimitive<object>>, 'children' | 'className'> &
@@ -34,8 +30,6 @@ function ContextMenuPopover({
     'data-slot'?: string;
     className?: string;
     children?: React.ReactNode;
-    /** Ours: the rest of the popover's props (open state, anchor at the pointer, portal). */
-    popover?: Omit<PopoverPrimitiveProps, 'children' | 'className' | 'style'>;
   }) {
   return (
     <PopoverPrimitive
@@ -43,7 +37,6 @@ function ContextMenuPopover({
       placement={placement}
       offset={offset}
       crossOffset={crossOffset}
-      {...popover}
       className={cn(
         'z-50 w-(--trigger-width) min-w-36 origin-(--trigger-anchor-point) overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 outline-none data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:overflow-hidden data-exiting:fade-out-0 data-exiting:zoom-out-95 data-[placement=bottom]:slide-in-from-top-2 data-[placement=left]:slide-in-from-right-2 data-[placement=right]:slide-in-from-left-2 data-[placement=top]:slide-in-from-bottom-2 **:data-[slot$=-item]:data-focused:bg-foreground/10',
         className,
@@ -56,45 +49,6 @@ function ContextMenuPopover({
         {children}
       </MenuPrimitive>
     </PopoverPrimitive>
-  );
-}
-
-function ContextMenu({
-  at,
-  popover,
-  focusFirst,
-  autoFocus,
-  ...props
-}: React.ComponentProps<typeof ContextMenuPopover> & {
-  /** Ours: the viewport point of the right click it opens at. */
-  at: { x: number; y: number };
-  /** Ours: the first item takes the focus. */
-  focusFirst?: boolean;
-}) {
-  // Ours: on its own layer at the pointer (`MenuLayer`), moved back inside the viewport near the
-  // edges; open state from `popover`.
-  const onOpenChange = popover?.onOpenChange;
-  return (
-    <MenuLayer
-      isOpen={popover?.isOpen ?? true}
-      onClose={() => onOpenChange?.(false)}
-      at={at}
-      focusFirst={focusFirst}
-    >
-      {(layer) => (
-        <ContextMenuPopover
-          autoFocus={focusFirst ? 'first' : (autoFocus ?? true)}
-          {...props}
-          popover={{
-            ...popover,
-            UNSTABLE_portalContainer: layer,
-            triggerRef: { current: layer },
-            getTargetRect: () => new DOMRect(at.x, at.y),
-            ...{ 'data-popover-panel': '' },
-          }}
-        />
-      )}
-    </MenuLayer>
   );
 }
 
@@ -179,7 +133,7 @@ function ContextMenuItem({
                   : 'context-menu-checkbox-item-indicator'
               }
             >
-              {isSelected ? <Icon name="check" /> : null}
+              {isSelected ? <CheckIcon /> : null}
             </span>
           ) : null}
           {children}
@@ -215,7 +169,7 @@ function ContextMenuSubTrigger({
       {composeRenderProps(children, (children) => (
         <>
           {children}
-          <Icon name="chevronRight" className="ml-auto" />
+          <ChevronRightIcon className="ml-auto" />
         </>
       ))}
     </MenuItemPrimitive>
@@ -228,9 +182,9 @@ function ContextMenuSubContent({
   offset = 0,
   className,
   ...props
-}: React.ComponentProps<typeof ContextMenuPopover>) {
+}: React.ComponentProps<typeof ContextMenu>) {
   return (
-    <ContextMenuPopover
+    <ContextMenu
       data-slot="context-menu-sub-content"
       className={cn(
         'w-auto min-w-32 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg duration-100',

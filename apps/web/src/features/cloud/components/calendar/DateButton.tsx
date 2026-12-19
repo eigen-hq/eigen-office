@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { PopoverInline } from '@/components/ui/popover';
+import { HoverCard, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon';
@@ -39,10 +39,6 @@ function useToday() {
   return today;
 }
 
-/** How long the pointer rests on the date before the small month shows, and lingers after. */
-const PEEK_AFTER_MS = 250;
-const PEEK_UNTIL_MS = 150;
-
 /**
  * Today's date in the app's header (Cloud, Sender): a click opens the calendar as a page of Cloud.
  * Resting the pointer on it shows a small month – a dot where an event is or a to-do is due; a day
@@ -62,25 +58,14 @@ export function DateButton({
   const today = useToday();
   const navigate = useNavigate();
   const [peek, setPeek] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const later = (show: boolean) => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setPeek(show), show ? PEEK_AFTER_MS : PEEK_UNTIL_MS);
-  };
   const marked = useBusyDays(workspaceId, today, peek);
   const go = (day?: string) => {
-    window.clearTimeout(timer.current);
     setPeek(false);
     void navigate(routes.cloudCalendar(workspaceId, day));
   };
   return (
-    <div
-      className={cn('relative flex', row ? 'min-w-0 flex-1' : 'shrink-0')}
-      // A mouse only: a touch is a click and opens the calendar.
-      onPointerEnter={(event) => event.pointerType === 'mouse' && later(true)}
-      onPointerLeave={(event) => event.pointerType === 'mouse' && later(false)}
-    >
+    // shadcn's hover card: the small month on a rest of the pointer (or the focus).
+    <HoverCardTrigger isOpen={peek} onOpenChange={setPeek}>
       {row ? (
         <SidebarMenuButton
           onPress={() => go()}
@@ -106,32 +91,20 @@ export function DateButton({
           <span className="max-[359px]:hidden">{labelParts(today)[1]}</span>
         </Button>
       )}
-      {peek && (
-        <PopoverInline
-          role="dialog"
-          aria-label="Kalender"
-          // In the bar: over its row, as wide as the bar.
-          className={
-            row
-              ? 'absolute right-0 bottom-full left-0 mb-0.5 origin-bottom'
-              : 'absolute top-full right-0 mt-2 w-72'
-          }
-        >
-          <Calendar
-            key={iso(today)}
-            value={null}
-            onChange={(day) => go(day.toString())}
-            // Days with something on them: shadcn's custom-day line under the number.
-            renderCell={({ date, defaultChildren }) => (
-              <>
-                {defaultChildren}
-                {marked?.has(date.toString()) && <span aria-hidden>•</span>}
-              </>
-            )}
-            className={row ? 'w-full' : 'mx-auto'}
-          />
-        </PopoverInline>
-      )}
-    </div>
+      <HoverCard placement={row ? 'top' : 'bottom end'} className="w-auto">
+        <Calendar
+          key={iso(today)}
+          value={null}
+          onChange={(day) => go(day.toString())}
+          // Days with something on them: shadcn's custom-day line under the number.
+          renderCell={({ date, defaultChildren }) => (
+            <>
+              {defaultChildren}
+              {marked?.has(date.toString()) && <span aria-hidden>•</span>}
+            </>
+          )}
+        />
+      </HoverCard>
+    </HoverCardTrigger>
   );
 }

@@ -1,17 +1,12 @@
-'use client';
-
 import * as React from 'react';
-import { FocusScope, useOverlay } from 'react-aria';
 import { cn } from '@/lib/utils';
 import {
   DialogTrigger,
   Heading,
-  OverlayTriggerStateContext,
   Popover as PopoverPrimitive,
   type DialogTriggerProps,
   type PopoverProps as PopoverPrimitiveProps,
 } from 'react-aria-components';
-import { keepsOpen } from '@/hooks/use-modal';
 
 function PopoverTrigger({ children, ...props }: DialogTriggerProps) {
   return (
@@ -26,35 +21,16 @@ function Popover({
   placement = 'bottom',
   offset = 4,
   crossOffset = 0,
-  shouldCloseOnInteractOutside,
-  UNSTABLE_portalContainer,
   ...props
 }: Omit<PopoverPrimitiveProps, 'className'> & {
   className?: string;
 }) {
-  // Ours: in the element shown fullscreen (the viewer, F) while there is one – read as it opens
-  // (the popover stays mounted shut), kept while open, so it can play its way out where it came in.
-  const triggerState = React.useContext(OverlayTriggerStateContext);
-  const isOpen = props.isOpen ?? triggerState?.isOpen ?? false;
-  const [opened, setOpened] = React.useState<{ isOpen: boolean; in?: Element | undefined }>({
-    isOpen: false,
-  });
-  if (opened.isOpen !== isOpen) {
-    setOpened({ isOpen, in: isOpen ? (document.fullscreenElement ?? undefined) : opened.in });
-  }
   return (
     <PopoverPrimitive
       data-slot="popover-content"
-      // Ours: outside presses and the page's keys know it by this.
-      data-popover-panel=""
       placement={placement}
       offset={offset}
       crossOffset={crossOffset}
-      UNSTABLE_portalContainer={UNSTABLE_portalContainer ?? opened.in}
-      // Ours: a press on a toast (its „Rückgängig“) or a menu floating over the page keeps it open.
-      shouldCloseOnInteractOutside={(element) =>
-        keepsOpen(element) && (shouldCloseOnInteractOutside?.(element) ?? true)
-      }
       className={cn(
         'z-50 flex w-72 origin-(--trigger-anchor-point) flex-col gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden duration-100 data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95 data-[placement=bottom]:slide-in-from-top-2 data-[placement=left]:slide-in-from-right-2 data-[placement=right]:slide-in-from-left-2 data-[placement=top]:slide-in-from-bottom-2',
         className,
@@ -88,87 +64,4 @@ function PopoverDescription({ className, ...props }: React.ComponentProps<'div'>
   );
 }
 
-/**
- * Ours: what a popover standing in place (`PopoverScope`) needs of its trigger – open or not, how
- * it closes and what else counts as inside. `hooks/use-popover.ts` hands it out as `popover`.
- */
-export interface PopoverControl {
-  isOpen: boolean;
-  onClose: () => void;
-  /** What it opens at – and a press on it doesn't close it (the trigger toggles). */
-  anchorRef?: React.RefObject<HTMLElement | null>;
-  /** Further elements a press in doesn't close it (the trigger, its wrapper). */
-  insideRefs?: readonly (React.RefObject<HTMLElement | null> | null | undefined)[];
-  /** Closing hands the focus back to where it was (the trigger) – default. */
-  returnFocus?: boolean;
-}
-
-/** Ours: a press outside closes – not one on the trigger (it toggles) nor on a layer over the page. */
-function closesOn(control: PopoverControl) {
-  return (element: Element) =>
-    ![control.anchorRef, ...(control.insideRefs ?? [])].some((ref) =>
-      ref?.current?.contains(element),
-    ) && keepsOpen(element);
-}
-
-/**
- * Ours: a popover's behaviour around what stands in place (rows of a side bar, a card's panel, a
- * field and its suggestions): React Aria's overlay – Escape and a press outside close it, the
- * topmost of several first – and its focus scope: the focus goes in, Tab goes round, and back
- * on closing. Wraps without a box of its own (`display: contents`).
- */
-function PopoverScope({
-  popover,
-  children,
-}: {
-  popover: PopoverControl;
-  children: React.ReactNode;
-}) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  const { overlayProps } = useOverlay(
-    {
-      isOpen: popover.isOpen,
-      onClose: popover.onClose,
-      isDismissable: true,
-      shouldCloseOnInteractOutside: closesOn(popover),
-    },
-    ref,
-  );
-  return (
-    // Its Escape only while open: shut, the key is the page's (a dialog's around it).
-    <div ref={ref} className="contents" {...(popover.isOpen && overlayProps)}>
-      <FocusScope contain restoreFocus={popover.returnFocus !== false} autoFocus>
-        {children}
-      </FocusScope>
-    </div>
-  );
-}
-
-// shadcn's popover (`Popover` above) as it ships, coming in as it does.
-const popoverInlineClass =
-  'z-50 flex flex-col outline-hidden w-72 gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 animate-in fade-in-0 zoom-in-95';
-
-/**
- * Ours: the popover's panel standing in place, placed by `className` (no React Aria popover) –
- * in a `PopoverScope` for the behaviour, or only the look (a peek on hover).
- */
-function PopoverInline({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="popover-inline"
-      data-popover-panel=""
-      className={cn(popoverInlineClass, className)}
-      {...props}
-    />
-  );
-}
-
-export {
-  Popover,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverInline,
-  PopoverScope,
-  PopoverTitle,
-  PopoverTrigger,
-};
+export { Popover, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger };

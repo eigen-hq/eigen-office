@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode, type Ref } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { DateButton } from '@/features/cloud';
@@ -14,7 +14,7 @@ import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon';
-import { PopoverInline, PopoverScope } from '@/components/ui/popover';
+import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -107,7 +107,7 @@ export function SideBarFoot({
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
   const navigate = useNavigate();
-  const { open, close, wrapperRef, panelRef, panelId, triggerProps, popover } = usePopover();
+  const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover();
   // A row picked in it (the day, the storage) goes to its page: the rows close behind it.
   const { pathname } = useLocation();
   useEffect(close, [pathname, close]);
@@ -135,65 +135,54 @@ export function SideBarFoot({
             <WorkspaceMenu row="foot" />
           </span>
         )}
-        {open && (
-          // Escape and a press beside it close the rows, the focus goes in (React Aria).
-          <PopoverScope popover={popover}>
-            {folded ? (
-              // Folded: the rest as the bar's icons in shadcn's popover over the arrow.
-              <PopoverInline
-                id={panelId}
-                ref={panelRef as Ref<HTMLDivElement>}
-                className="absolute bottom-full left-0 mb-1 w-auto items-center"
-              >
-                <TooltipTrigger>
-                  <Button
-                    aria-label="Suchen"
-                    {...FOOT_ICON}
-                    onPress={() => {
-                      close();
-                      onSearch();
-                    }}
-                  >
-                    <Icon name="search" />
-                  </Button>
-                  <Tooltip placement="top start">Suchen</Tooltip>
-                </TooltipTrigger>
-                <TooltipTrigger>
-                  <Button
-                    aria-label="Kalender öffnen"
-                    {...FOOT_ICON}
-                    onPress={() => {
-                      close();
-                      void navigate(routes.cloudCalendar(workspace.id));
-                    }}
-                  >
-                    <Icon name="event" />
-                  </Button>
-                  <Tooltip placement="top start">Kalender öffnen</Tooltip>
-                </TooltipTrigger>
-                {children}
-                <AccountMenu row="folded" />
-                <WorkspaceMenu row="foot" footAlign="left" />
-              </PopoverInline>
-            ) : (
-              // Open: the same rows in shadcn's popover over the arrow, as wide as the bar – the
-              // day first (its month opens beside), the storage under it.
-              <PopoverInline
-                id={panelId}
-                ref={panelRef as Ref<HTMLDivElement>}
-                className="absolute right-0 bottom-full left-0 mb-1 w-auto"
-              >
-                <div className="flex h-8 items-center justify-end gap-1 empty:hidden">
-                  <OnlineMembers />
-                </div>
-                <div className="flex">
-                  <DateButton workspaceId={workspace.id} row />
-                </div>
-                {children && <div className="flex flex-col gap-1">{children}</div>}
-              </PopoverInline>
-            )}
-          </PopoverScope>
-        )}
+        {/* Escape and a press beside it close the rows, the focus goes in (shadcn's popover). */}
+        <Popover {...popoverProps} placement="top start" className={cn(folded && 'w-auto')}>
+          {folded ? (
+            // Folded: the rest as the bar's icons.
+            <>
+              <TooltipTrigger>
+                <Button
+                  aria-label="Suchen"
+                  {...FOOT_ICON}
+                  onPress={() => {
+                    close();
+                    onSearch();
+                  }}
+                >
+                  <Icon name="search" />
+                </Button>
+                <Tooltip placement="top start">Suchen</Tooltip>
+              </TooltipTrigger>
+              <TooltipTrigger>
+                <Button
+                  aria-label="Kalender öffnen"
+                  {...FOOT_ICON}
+                  onPress={() => {
+                    close();
+                    void navigate(routes.cloudCalendar(workspace.id));
+                  }}
+                >
+                  <Icon name="event" />
+                </Button>
+                <Tooltip placement="top start">Kalender öffnen</Tooltip>
+              </TooltipTrigger>
+              {children}
+              <AccountMenu row="folded" />
+              <WorkspaceMenu row="foot" footAlign="left" />
+            </>
+          ) : (
+            // Open: the day first (its month opens beside), the storage under it.
+            <>
+              <div className="flex h-8 items-center justify-end gap-1 empty:hidden">
+                <OnlineMembers />
+              </div>
+              <div className="flex">
+                <DateButton workspaceId={workspace.id} row />
+              </div>
+              {children && <div className="flex flex-col gap-1">{children}</div>}
+            </>
+          )}
+        </Popover>
       </div>
     </div>
   );

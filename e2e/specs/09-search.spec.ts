@@ -66,7 +66,7 @@ test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a ty
   await expect(bar).toHaveValue('Bericht');
   await page.keyboard.press('ControlOrMeta+k');
   await page.keyboard.type('entwürfe', { delay: 0 });
-  await expect(panel.getByRole('textbox')).toHaveValue('entwürfe');
+  await expect(panel.getByRole('searchbox')).toHaveValue('entwürfe');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/dateien\/entwuerfe$/);
   await expect(panel).toBeHidden();
@@ -75,7 +75,7 @@ test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a ty
   await page.keyboard.press('ControlOrMeta+k');
   await page.keyboard.type('vertrieb');
   await expect(panel.getByText('Bereiche', { exact: true })).toBeVisible();
-  await expect(panel.getByRole('option', { name: /Vertrieb Nord/ })).toBeVisible();
+  await expect(panel.getByRole('menuitem', { name: /Vertrieb Nord/ })).toBeVisible();
   await shot(page, 'command-panel-area');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/bereich/${areaId}$`));
@@ -83,9 +83,9 @@ test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a ty
   // area's „Chat“.
   await page.keyboard.press('ControlOrMeta+k');
   await page.keyboard.type('leuchtturm');
-  await expect(panel.getByRole('option', { name: /^Notiz(?!\.md)/ })).toContainText('Hafen');
+  await expect(panel.getByRole('menuitem', { name: /^Notiz(?!\.md)/ })).toContainText('Hafen');
   await expect(panel.getByText('Chats und Personen', { exact: true })).toBeVisible();
-  await panel.getByRole('option', { name: /^#leuchtturm/ }).click();
+  await panel.getByRole('menuitem', { name: /^#leuchtturm/ }).click();
   await expect(page).toHaveURL(new RegExp(`/bereich/${areaId}/chat/${channelId}`));
   await expect(panel).toBeHidden();
   // Given to the AI and closed before its agent is there: the page stays, a toast says it with
@@ -155,7 +155,7 @@ test('Cloud’s header search keeps what is typed fast, ⌘K’s panel runs a ty
   // „X löschen?“ asks first, as everywhere.
   await key.click();
   await page.keyboard.press('Delete');
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Löschen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(key).toHaveCount(0);
   await expect(details).toHaveCount(0);
 

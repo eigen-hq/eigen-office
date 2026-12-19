@@ -180,7 +180,7 @@ function StackItem({
 }) {
   if (!interactive) return children;
   return (
-    <TooltipTrigger decorative className="flex">
+    <TooltipTrigger>
       {children}
       <Tooltip>{label}</Tooltip>
     </TooltipTrigger>

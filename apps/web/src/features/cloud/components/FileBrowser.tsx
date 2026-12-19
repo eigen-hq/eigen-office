@@ -522,7 +522,7 @@ function OnComputer({ node }: { node: CloudNode }) {
   const here = useOnThisComputer(useCloud().workspace.id).has(node.id);
   if (!here || node.deleted) return null;
   return (
-    <TooltipTrigger decorative>
+    <TooltipTrigger>
       <Icon
         name="offlinePin"
         size={14}
@@ -554,7 +554,7 @@ function AgentsAt({ node }: { node: CloudNode }) {
     const label = `Agent „${agent.title}“ arbeitet daran`;
     return (
       <Fragment key={agent.id}>
-        <TooltipTrigger decorative>
+        <TooltipTrigger>
           <Link
             to={routes.cloudAgent(workspaceId, agent.id)}
             aria-label={`${label} | Agent öffnen`}
@@ -586,12 +586,12 @@ function AgentsBar({ node }: { node: CloudNode }) {
   return (
     <span className="absolute inset-x-1.5 bottom-1.5 z-10 flex items-center gap-1 rounded-lg bg-black/60 p-1 text-white backdrop-blur-sm">
       {/* The agent takes the bar's width: the way to the work copy stands at its right end. */}
-      <TooltipTrigger decorative className="flex min-w-0 flex-1">
+      <TooltipTrigger>
         <Link
           to={routes.cloudAgent(workspaceId, first.id)}
           aria-label={`${label} | Agent öffnen`}
           {...AGENT_STILL}
-          className={cn('flex w-full min-w-0 items-center gap-2 rounded-md', focus)}
+          className={cn('flex w-full min-w-0 flex-1 items-center gap-2 rounded-md', focus)}
         >
           <span className="flex shrink-0">
             {agents.map((agent) => (
@@ -619,7 +619,7 @@ function RefusedMark({ id }: { id: string }) {
   const reason = useCloud().refused.get(id);
   if (!reason) return null;
   return (
-    <TooltipTrigger decorative className="shrink-0">
+    <TooltipTrigger>
       <Icon name="warning" size={14} className="text-amber-600" label={reason} />
       <Tooltip className="max-w-64">{reason}</Tooltip>
     </TooltipTrigger>
@@ -633,13 +633,13 @@ export function Marks({ node }: { node: CloudNode }) {
       {node.deleted && node.deleted.daysLeft <= 3 && <Badge variant="outline">bald weg</Badge>}
       <OnComputer node={node} />
       {node.shared.link && (
-        <TooltipTrigger decorative>
+        <TooltipTrigger>
           <Icon name="link" size={14} className="text-muted-foreground" label="Per Link geteilt" />
           <Tooltip>Per Link geteilt</Tooltip>
         </TooltipTrigger>
       )}
       {node.shared.people > 0 && (
-        <TooltipTrigger decorative>
+        <TooltipTrigger>
           <Icon name="groups" size={14} className="text-muted-foreground" label="Geteilt" />
           <Tooltip>{`Mit ${node.shared.people === 1 ? 'einer Person' : `${node.shared.people} Personen`} geteilt`}</Tooltip>
         </TooltipTrigger>

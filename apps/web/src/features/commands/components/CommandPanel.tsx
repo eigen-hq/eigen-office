@@ -35,7 +35,7 @@ import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import type { IconName } from '@/components/icon';
 import { useDebounced } from '@/hooks/use-debounced';
 import { pageCommands } from '../lib/registry';
-import { showToast, type ShowToast } from '@/components/ui/sonner';
+import { showToast, type ShowToast } from '@/lib/toast';
 import {
   PaletteBody,
   PaletteDialog,
@@ -556,7 +556,6 @@ function CommandBody({
         setRefused(null);
       }}
       entries={entries}
-      icon="search"
       pick="ausführen"
       onModEnter={mayOrder ? ask : undefined}
       // The line at the bottom is always in sight, the AI's row not always: what ⌘↵ set going and

@@ -1,5 +1,3 @@
-'use client';
-
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -8,29 +6,23 @@ import {
   composeRenderProps,
   Header,
   Input,
-  ListBox,
-  ListBoxItem,
-  ListBoxSection,
+  Menu,
+  MenuItem,
+  MenuSection,
+  SearchField,
   Separator,
-  TextField,
+  useFilter,
   type AutocompleteProps,
   type InputProps,
-  type ListBoxItemProps,
-  type ListBoxProps,
-  type ListBoxSectionProps,
+  type MenuItemProps,
+  type MenuProps,
+  type MenuSectionProps,
   type SeparatorProps,
 } from 'react-aria-components';
 
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { InputGroup, InputGroupAddon } from '@/components/ui/input-group';
-import { Icon } from '@/components/icon';
-
-/*
- * shadcn's command (aria) with three changes of ours: a ListBox instead of a Menu (rows are
- * `option`s – what one picks from, not a menu's commands), no filter of its own unless one is
- * given (our palettes rank and fetch their hits themselves), and a TextField instead of the
- * SearchField (its Esc empties the field first – here Esc closes).
- */
+import { CheckIcon, SearchIcon } from 'lucide-react';
 
 function Command({
   className,
@@ -42,6 +34,7 @@ function Command({
   dir?: React.HTMLAttributes<HTMLDivElement>['dir'];
   style?: React.CSSProperties;
 }) {
+  const { contains } = useFilter({ sensitivity: 'base' });
   return (
     <div
       data-slot="command"
@@ -52,14 +45,16 @@ function Command({
       )}
       style={style}
     >
-      <Autocomplete {...props}>{props.children}</Autocomplete>
+      <Autocomplete {...props} filter={props.filter || contains}>
+        {props.children}
+      </Autocomplete>
     </div>
   );
 }
 
 function CommandDialog({
-  title = 'Befehle',
-  description = 'Suche einen Befehl aus',
+  title = 'Command Palette',
+  description = 'Search for a command to run...',
   children,
   open,
   onOpenChange,
@@ -85,10 +80,6 @@ function CommandDialog({
       className={cn('top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0', className)}
       showCloseButton={showCloseButton}
       isDismissable
-      // Ours: counts as open under its title (⌘K over its own panel closes it); Escape is React
-      // Aria's (the field's first).
-      overlayName={title}
-      isKeyboardDismissDisabled={false}
       {...props}
     >
       <DialogHeader className="sr-only">
@@ -100,18 +91,11 @@ function CommandDialog({
   );
 }
 
-function CommandInput({
-  className,
-  icon,
-  ...props
-}: InputProps & {
-  /** Ours: the field's leading mark (shadcn's: the search glass). */
-  icon?: React.ReactNode;
-}) {
+function CommandInput({ className, ...props }: InputProps) {
   return (
-    <TextField
+    <SearchField
       autoFocus
-      aria-label={props['aria-label'] || props.placeholder || 'Suchen'}
+      aria-label={props.placeholder || 'Search'}
       data-slot="command-input-wrapper"
       className="p-1 pb-0"
     >
@@ -125,21 +109,21 @@ function CommandInput({
           )}
         />
         <InputGroupAddon>
-          {icon ?? <Icon name="search" className="size-4 shrink-0 opacity-50" />}
+          <SearchIcon className="size-4 shrink-0 opacity-50" />
         </InputGroupAddon>
       </InputGroup>
-    </TextField>
+    </SearchField>
   );
 }
 
-function CommandList<T extends object>({ className, ...props }: ListBoxProps<T>) {
+function CommandList<T extends object>({ className, ...props }: MenuProps<T>) {
   return (
-    <ListBox
+    <Menu
       {...props}
       data-slot="command-list"
       className={cn(
         'no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none',
-        className as string,
+        className,
       )}
     />
   );
@@ -161,9 +145,9 @@ function CommandGroup<T extends object>({
   items,
   heading,
   ...props
-}: ListBoxSectionProps<T> & { heading?: string }) {
+}: MenuSectionProps<T> & { heading?: string }) {
   return (
-    <ListBoxSection
+    <MenuSection
       data-slot="command-group"
       className={cn(
         'overflow-hidden p-1 text-foreground **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground',
@@ -173,7 +157,7 @@ function CommandGroup<T extends object>({
     >
       {heading && <Header cmdk-group-heading="">{heading}</Header>}
       <Collection items={items}>{children}</Collection>
-    </ListBoxSection>
+    </MenuSection>
   );
 }
 
@@ -192,27 +176,24 @@ function CommandItem<T extends object>({
   children,
   textValue,
   ...props
-}: ListBoxItemProps<T>) {
+}: MenuItemProps<T>) {
   return (
-    <ListBoxItem
+    <MenuItem
       {...props}
       data-slot="command-item"
       className={cn(
         "group/command-item relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! data-focused:bg-muted data-focused:text-foreground data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-muted data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-focused:*:[svg]:text-foreground data-selected:*:[svg]:text-foreground",
-        className as string,
+        className,
       )}
       textValue={textValue || (typeof children === 'string' ? children : undefined)}
     >
       {composeRenderProps(children, (children) => (
         <>
           {children}
-          <Icon
-            name="check"
-            className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
-          />
+          <CheckIcon className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
         </>
       ))}
-    </ListBoxItem>
+    </MenuItem>
   );
 }
 

@@ -54,11 +54,10 @@ import {
   InputGroupTextarea,
 } from '@/components/ui/input-group';
 import { TEXTAREA_CONTROL } from '../lib/field';
-import { PopoverInline } from '@/components/ui/popover';
+import { Popover } from '@/components/ui/popover';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
 import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
 import { dayValue, hhmm, timeValue } from '@/lib/date-values';
-import { FloatingPanel } from '@/components/floating-panel';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
@@ -307,7 +306,7 @@ export function Composer({
   // beside it would lose a take). Out of the page's boxes: a widget or side panel doesn't cut it.
   const [filming, setFilming] = useState(false);
   const [canFilm] = useState(canRecord);
-  const filmRef = useRef<HTMLElement>(null);
+  const filmRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusLoop(filmRef, filming);
   // Files dropped on the field: from the computer up and on it, from Cloud pointed to.
@@ -718,36 +717,41 @@ export function Composer({
           className={cn(drop.over && 'border-ring ring-3 ring-ring/50')}
         >
           {filming && attach && (
-            <FloatingPanel
-              ref={filmRef}
-              anchor={formRef}
-              role="region"
+            // shadcn's popover at the field, open until its own ✕/discard: nothing beside it
+            // closes it (a press there would lose a take), the camera button stays usable.
+            <Popover
+              triggerRef={formRef}
+              isOpen
+              isNonModal
+              shouldCloseOnInteractOutside={() => false}
               aria-label="Video aufnehmen"
               // Over the field – under it where the field stands at a page's top; turned where the
               // other side has the room.
-              side={variant === 'top' ? 'bottom' : 'top'}
-              align="end"
+              placement={variant === 'top' ? 'bottom end' : 'top end'}
               // As wide as a video in a message: the camera's picture does not fill the page.
-              className="w-[min(36rem,calc(100vw-2rem))] p-3"
+              className="w-[min(36rem,calc(100vw-2rem))]"
             >
-              <RecorderPanel
-                kind="video"
-                autoFocus
-                onChange={() => undefined}
-                onDiscard={() => setFilming(false)}
-                editor={{
-                  doneLabel: 'Anhängen',
-                  onDone: (file) => {
-                    attach.add([recordingFile(file, 'video')]);
-                    setFilming(false);
-                    focusField();
-                  },
-                  autoCut: attach.workspaceId
-                    ? (speech, signal) => suggestVideoCuts(attach.workspaceId ?? '', speech, signal)
-                    : undefined,
-                }}
-              />
-            </FloatingPanel>
+              <div ref={filmRef}>
+                <RecorderPanel
+                  kind="video"
+                  autoFocus
+                  onChange={() => undefined}
+                  onDiscard={() => setFilming(false)}
+                  editor={{
+                    doneLabel: 'Anhängen',
+                    onDone: (file) => {
+                      attach.add([recordingFile(file, 'video')]);
+                      setFilming(false);
+                      focusField();
+                    },
+                    autoCut: attach.workspaceId
+                      ? (speech, signal) =>
+                          suggestVideoCuts(attach.workspaceId ?? '', speech, signal)
+                      : undefined,
+                  }}
+                />
+              </div>
+            </Popover>
           )}
           <div className="flex w-full min-w-0 flex-1 flex-col">
             {voice && (
@@ -778,55 +782,54 @@ export function Composer({
                 {/* The people and agents to name: React Aria's ListBox in the Autocomplete
                     around the field – ↑ ↓ move the pick (the focus stays in the field), ↵ or ⇥
                     takes it, the first until then; anew with each letter typed. */}
-                {open && (
-                  <PopoverInline className="absolute right-0 bottom-full left-0 mb-1 w-auto max-w-80">
-                    <ListBox
-                      key={mention?.query}
-                      ref={listRef}
-                      aria-label="Personen und Agenten"
-                      autoFocus="first"
-                      shouldFocusWrap
-                      onAction={(key) => {
-                        const named = suggestions.find((one) => keyOf(one) === key);
-                        if (named) pick(named);
-                      }}
-                      className="max-h-[min(28rem,60vh)] overflow-y-auto"
-                    >
-                      {suggestions.map((named, index) => (
-                        <Fragment key={keyOf(named)}>
-                          {/* The line between the agents and the people. */}
-                          {index === agentRows.length && index > 0 && <ListBoxSeparator />}
-                          <ListBoxItem id={keyOf(named)} textValue={nameOf(named)}>
-                            {named.kind === 'person' ? (
-                              <UserAvatar author={named.person} size={20} nativeTitle={false} />
-                            ) : named.kind === 'everyone' ? (
-                              <span className="flex size-5 shrink-0 items-center justify-center">
-                                <Icon name="groups" size={16} />
-                              </span>
-                            ) : named.id ? (
-                              <AgentAvatar id={named.id} size={20} />
-                            ) : (
-                              <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-accent">
-                                <Icon name="autoAwesome" size={14} />
-                              </span>
-                            )}
-                            <span className="truncate">{nameOf(named)}</span>
-                            {named.kind === 'everyone' && (
-                              <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                                Alle hier
-                              </span>
-                            )}
-                            {named.kind === 'agent' && named.name !== 'Agent' && (
-                              <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                                Agent
-                              </span>
-                            )}
-                          </ListBoxItem>
-                        </Fragment>
-                      ))}
-                    </ListBox>
-                  </PopoverInline>
-                )}
+                {/* shadcn's popover over the field, as a combobox's (the focus stays in the field). */}
+                <Popover triggerRef={formRef} isOpen={open} isNonModal placement="top start">
+                  <ListBox
+                    key={mention?.query}
+                    ref={listRef}
+                    aria-label="Personen und Agenten"
+                    autoFocus="first"
+                    shouldFocusWrap
+                    onAction={(key) => {
+                      const named = suggestions.find((one) => keyOf(one) === key);
+                      if (named) pick(named);
+                    }}
+                    className="max-h-[min(28rem,60vh)] overflow-y-auto"
+                  >
+                    {suggestions.map((named, index) => (
+                      <Fragment key={keyOf(named)}>
+                        {/* The line between the agents and the people. */}
+                        {index === agentRows.length && index > 0 && <ListBoxSeparator />}
+                        <ListBoxItem id={keyOf(named)} textValue={nameOf(named)}>
+                          {named.kind === 'person' ? (
+                            <UserAvatar author={named.person} size={20} nativeTitle={false} />
+                          ) : named.kind === 'everyone' ? (
+                            <span className="flex size-5 shrink-0 items-center justify-center">
+                              <Icon name="groups" size={16} />
+                            </span>
+                          ) : named.id ? (
+                            <AgentAvatar id={named.id} size={20} />
+                          ) : (
+                            <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-accent">
+                              <Icon name="autoAwesome" size={14} />
+                            </span>
+                          )}
+                          <span className="truncate">{nameOf(named)}</span>
+                          {named.kind === 'everyone' && (
+                            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                              Alle hier
+                            </span>
+                          )}
+                          {named.kind === 'agent' && named.name !== 'Agent' && (
+                            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                              Agent
+                            </span>
+                          )}
+                        </ListBoxItem>
+                      </Fragment>
+                    ))}
+                  </ListBox>
+                </Popover>
                 <AutocompleteEditor open={open} list={listRef} onEscape={() => setMention(null)}>
                   {(suggest) =>
                     rich ? (

@@ -29,7 +29,7 @@ import { CallClient, type CallsSnapshot } from './lib/call-client';
 import { agentPath, callPath, callTitle } from './lib/names';
 import { ring, ringBack } from './lib/sounds';
 import { wakeVoice } from './lib/speaker';
-import { showToast } from '@/components/ui/sonner';
+import { showToast } from '@/lib/toast';
 
 interface CallsUi {
   snap: CallsSnapshot;

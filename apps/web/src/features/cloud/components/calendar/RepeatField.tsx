@@ -96,7 +96,7 @@ export function RepeatField({
           onChange(choice.repeat && { ...choice.repeat, until: repeat?.until ?? null });
         }}
       >
-        <SelectTrigger title={`Wiederholen: ${repeatLabel(repeat)}`} size="sm" className="w-fit">
+        <SelectTrigger aria-label={`Wiederholen: ${repeatLabel(repeat)}`} size="sm" className="w-fit">
           <SelectValue className="contents">
             {() => (
               <span className={repeat ? 'text-foreground' : 'text-muted-foreground'}>

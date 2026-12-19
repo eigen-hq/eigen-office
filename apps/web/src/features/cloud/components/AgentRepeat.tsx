@@ -67,7 +67,7 @@ export function AgentRepeat({
   const refused = (error: Error) => ui.notify(error.message, 'danger');
   return (
     <div ref={wrapperRef} className={cn('relative shrink-0', open && 'z-10')}>
-      <TooltipTrigger decorative isDisabled={open}>
+      <TooltipTrigger isDisabled={open}>
         <Button
           aria-label={label}
           variant="ghost"

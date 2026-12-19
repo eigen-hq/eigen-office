@@ -6,7 +6,6 @@ import {
   TagGroup as TagGroupPrimitive,
   TagList as TagListPrimitive,
   Tag as TagPrimitive,
-  type GroupProps,
   type TagGroupProps,
   type TagListProps,
   type TagProps,
@@ -74,7 +73,7 @@ function Tag({
  * combobox chips (registry `combobox`, aria-nova) – without its ComboBox, whose value the chips
  * here are not (`TagGroup`'s `onRemove`, the field's own keys).
  */
-function ComboboxChips({ children, className, ...props }: GroupProps) {
+function ComboboxChips({ children, className, ...props }: ComponentProps<typeof Group>) {
   return (
     <Group
       data-slot="combobox-chips"

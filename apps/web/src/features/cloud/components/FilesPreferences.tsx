@@ -22,9 +22,8 @@ import {
   FieldSeparator,
   FieldTitle,
 } from '@/components/ui/field';
-import { type ShowToast } from '@/components/ui/sonner';
+import { type ShowToast } from '@/lib/toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Icon } from '@/components/icon';
 
 const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
 const SIDEBAR_SEGMENTS = [
@@ -81,7 +80,7 @@ export function FilesPreferences({ onNotify }: { onNotify: ShowToast }) {
               value={sort}
               onChange={(key) => setSort(key as typeof sort)}
             >
-              <SelectTrigger size="lg">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -62,7 +62,7 @@ export function AgentFace({
             small ? '-right-1 -bottom-1' : '-right-1.5 -bottom-1.5',
           )}
         >
-          <TooltipTrigger decorative>
+          <TooltipTrigger>
             <span
               role="img"
               aria-label={label}

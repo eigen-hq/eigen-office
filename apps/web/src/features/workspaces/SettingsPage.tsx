@@ -13,7 +13,7 @@ import { GeneralSection } from './components/WorkspaceSections';
 import { Part } from './components/SettingsPart';
 import { WorkspaceMark } from './components/WorkspaceMark';
 import { useWorkspace } from './hooks/useWorkspace';
-import { showToast } from '@/components/ui/sonner';
+import { showToast } from '@/lib/toast';
 
 /** The page's sections, in order – each wrapped by `Part`, listed in the nav at the side. */
 const SECTIONS = {

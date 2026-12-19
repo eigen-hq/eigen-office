@@ -14,7 +14,7 @@ import {
   ViewDefaultChoice,
 } from './components/PreferenceSections';
 import { Button } from '@/components/ui/button';
-import { showToast } from '@/components/ui/sonner';
+import { showToast } from '@/lib/toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { FieldGroup, FieldSeparator } from '@/components/ui/field';
 

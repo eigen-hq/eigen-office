@@ -23,7 +23,7 @@ import { syncPush } from '@/lib/push';
 import { routes } from '@/lib/routes';
 import { badgeCount, showBadge, tell, worthTelling } from '../lib/notify';
 import { newPath, type NewKind } from '../lib/new';
-import { showToast, type ShowToast } from '@/components/ui/sonner';
+import { showToast, type ShowToast } from '@/lib/toast';
 
 /** How long „X schreibt …“ stays after the last sign. */
 const TYPING_SHOWN_MS = 4500;

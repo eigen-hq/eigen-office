@@ -51,7 +51,7 @@ import {
 } from 'react';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichFormatToolbar } from '@/lib/rich-format';
-import { PopoverInline } from '@/components/ui/popover';
+import { Popover } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { InputGroupAddon } from '@/components/ui/input-group';
 import { TEXTAREA_CONTROL } from '../lib/field';
@@ -458,16 +458,16 @@ function FloatingBar({ side }: { side: 'top' | 'bottom' }) {
       ),
     [editor],
   );
-  if (!selected && !linking) return null;
   return (
-    // shadcn's popover panel, over or under the field.
-    <PopoverInline
-      className={cn(
-        'absolute left-0 z-10 w-auto',
-        side === 'top' ? 'bottom-full mb-1' : 'top-full mt-1',
-      )}
+    // shadcn's popover, over or under the field; the focus stays in the text.
+    <Popover
+      triggerRef={{ current: editor.getRootElement() }}
+      isOpen={selected || linking}
+      isNonModal
+      placement={side === 'top' ? 'top start' : 'bottom start'}
+      className="w-auto"
     >
       <RichFormatToolbar chat onLinking={setLinking} />
-    </PopoverInline>
+    </Popover>
   );
 }

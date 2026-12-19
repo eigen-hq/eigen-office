@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/select';
 import { assignableRoles, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { FieldError } from '@/components/ui/field';
-import { type ShowToast } from '@/components/ui/sonner';
+import { type ShowToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
 import { LoadingState } from '@/components/loading-state';
 import { Badge } from '@/components/ui/badge';

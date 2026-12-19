@@ -55,7 +55,7 @@ function Here({ agent }: { agent: CloudAgentDetail }) {
     <ul aria-label="Gerade hier" className="mr-1 flex items-center -space-x-1.5">
       {shown.map((person) => (
         <li key={person.id} className="flex">
-          <TooltipTrigger decorative>
+          <TooltipTrigger>
             <UserAvatar
               author={person}
               size="default"

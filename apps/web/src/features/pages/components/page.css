@@ -418,12 +418,6 @@
   margin: 6px 0;
 }
 
-.page-slash-menu {
-  width: 260px;
-  max-height: 340px;
-  overflow-y: auto;
-}
-
 /* What a live block lists: rows as Cloud's lists, quiet. */
 .page-live-rows {
   margin: 0;
@@ -784,13 +778,11 @@
 }
 /* The tools (`InkPalette`): one row under the title; narrower than they are, they scroll sideways
    – never cut, never two rows. */
-.page-palette,
-.page-format-bar {
+.page-palette {
   overflow-x: auto;
   scrollbar-width: none;
 }
-.page-palette::-webkit-scrollbar,
-.page-format-bar::-webkit-scrollbar {
+.page-palette::-webkit-scrollbar {
   display: none;
 }
 .page-ink-live {

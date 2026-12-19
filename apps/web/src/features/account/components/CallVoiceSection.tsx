@@ -28,7 +28,7 @@ import {
   FieldSeparator,
   FieldTitle,
 } from '@/components/ui/field';
-import { type ShowToast } from '@/components/ui/sonner';
+import { type ShowToast } from '@/lib/toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /**
@@ -96,7 +96,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
               if (next) choose(sameMood(next, place?.mood ?? null).id);
             }}
           >
-            <SelectTrigger size="lg">
+            <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -125,7 +125,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
                 if (next) choose(sameMood(next, place?.mood ?? null).id);
               }}
             >
-              <SelectTrigger size="lg">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -175,7 +175,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
               value={current}
               onChange={(key) => choose(key as typeof current)}
             >
-              <SelectTrigger size="lg">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

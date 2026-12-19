@@ -217,7 +217,6 @@ export function PaletteBody({
   query,
   onQuery,
   entries,
-  icon = 'search',
   pick = 'öffnen',
   onModEnter,
   hints,
@@ -228,7 +227,6 @@ export function PaletteBody({
   query: string;
   onQuery: (query: string) => void;
   entries: readonly PaletteEntry[];
-  icon?: IconName;
   /** What ↵ does, in the keys' line. */
   pick?: string;
   /**
@@ -267,6 +265,14 @@ export function PaletteBody({
   }
 
   const onKeyDownCapture = (event: KeyboardEvent) => {
+    // Esc closes the panel at once – shadcn's field (React Aria's SearchField) would empty itself
+    // first.
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      return;
+    }
     if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
     if (onModEnter && isModEnter(event)) {
       event.preventDefault();
@@ -276,7 +282,7 @@ export function PaletteBody({
     }
     // A row picked with ↑ ↓: React Aria runs it. None: the first.
     const command = (event.currentTarget as Element).closest('[data-slot="command"]');
-    if (command?.querySelector('[role="option"][data-focused]')) return;
+    if (command?.querySelector('[role="menuitem"][data-focused]')) return;
     event.preventDefault();
     event.stopPropagation();
     const first = entries[0];
@@ -290,13 +296,11 @@ export function PaletteBody({
       // ↵ runs the first entry until ↑ ↓ pick one – the first of what is there then, also hits
       // that came after the last letter.
       disableAutoFocusFirst
+      // The entries come found already (Cloud's search, by what a page says): none taken out here.
+      filter={() => true}
     >
       <div onKeyDownCapture={onKeyDownCapture}>
-        <CommandInput
-          aria-label={label}
-          placeholder={label}
-          icon={<Icon name={icon} className="size-4 shrink-0 opacity-50" />}
-        />
+        <CommandInput aria-label={label} placeholder={label} />
       </div>
       <CommandList
         aria-label="Treffer"
@@ -331,7 +335,7 @@ export function PaletteBody({
                     always
                     className={cn(
                       'hidden group-data-focused/command-item:inline-flex',
-                      first && '[[role=listbox]:not(:has([data-focused]))_&]:inline-flex',
+                      first && '[[role=menu]:not(:has([data-focused]))_&]:inline-flex',
                     )}
                   >
                     <CornerDownLeftIcon />

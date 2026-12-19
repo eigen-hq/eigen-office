@@ -10,7 +10,7 @@ import {
   FieldLabel,
   FieldTitle,
 } from '@/components/ui/field';
-import { type ShowToast } from '@/components/ui/sonner';
+import { type ShowToast } from '@/lib/toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 /** Each style's name, and whose it is. */

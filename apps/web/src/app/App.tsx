@@ -22,8 +22,11 @@ export function App() {
         <CallProvider navigate={navigate}>
           <RouterProvider router={router} />
         </CallProvider>
-        {/* Every toast of every page shows here – above an open dialog too (components/ui/sonner.tsx). */}
-        <Toaster />
+        {/* Every toast of every page shows here – above an open dialog too: React Aria's modals
+            leave a top layer pressable and readable. */}
+        <div data-react-aria-top-layer="">
+          <Toaster />
+        </div>
       </QueryClientProvider>
     </I18nProvider>
   );

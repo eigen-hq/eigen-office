@@ -153,7 +153,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
                 value={area}
                 onChange={(key) => setArea(key as typeof area)}
               >
-                <SelectTrigger size="lg">
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -186,7 +186,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
           value={sort}
           onChange={(key) => setSort(key as typeof sort)}
         >
-          <SelectTrigger size="lg">
+          <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

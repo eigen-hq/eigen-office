@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/tag-group';
 import { addressesFitting, addressesIn, MAIL_ADDRESS } from '../../lib/mail-address';
 import { TextField } from '@/components/ui/text-field';
-import { PopoverInline } from '@/components/ui/popover';
+import { Popover } from '@/components/ui/popover';
 
 /** Without twice the same address (as typed, case aside). */
 const withoutTwice = (addresses: string[]) => {
@@ -71,6 +71,7 @@ export function AddressField({
   const [typed, setTyped] = useState('');
   const [dismissed, setDismissed] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
   const fitting = dismissed ? [] : addressesFitting(book ?? [], typed, value);
   const nameOf = (address: string) =>
     names?.get(address.toLowerCase()) ||
@@ -143,7 +144,7 @@ export function AddressField({
   const chips = value.map((address, index) => ({ id: `${index}:${address}`, address }));
   return (
     // shadcn's combobox chips: the chips and the field in a row that wraps.
-    <ComboboxChips className={cn('relative min-w-0 flex-1', className)}>
+    <ComboboxChips ref={chipsRef} className={cn('relative min-w-0 flex-1', className)}>
       <TagGroup
         aria-label={`${label}: Adressen`}
         onRemove={(keys) => onChange(value.filter((_, at) => !keys.has(chips[at]!.id)))}
@@ -194,41 +195,40 @@ export function AddressField({
             }}
           />
         </TextField>
-        {fitting.length > 0 && (
-          <PopoverInline
-            className={cn(
-              'absolute left-0 z-10 w-full max-w-sm',
-              listAbove ? 'bottom-full mb-1' : 'top-full mt-1',
-            )}
+        {/* shadcn's popover at the field, as a combobox's (the focus stays in the field). */}
+        <Popover
+          triggerRef={chipsRef}
+          isOpen={fitting.length > 0}
+          isNonModal
+          placement={listAbove ? 'top start' : 'bottom start'}
+        >
+          <ListBox
+            ref={listRef}
+            aria-label="Adressen"
+            items={fitting}
+            shouldFocusOnHover
+            onAction={(key) => {
+              const person = fitting.find((one) => one.address === key);
+              if (person) take(person);
+            }}
           >
-            <ListBox
-              ref={listRef}
-              aria-label="Adressen"
-              items={fitting}
-              shouldFocusOnHover
-              onAction={(key) => {
-                const person = fitting.find((one) => one.address === key);
-                if (person) take(person);
-              }}
-            >
-              {(person) => (
-                <ListBoxItem
-                  id={person.address}
-                  textValue={person.name || person.address}
-                  data-address={person.address}
-                  className="min-w-0"
-                >
-                  <span className="min-w-0 truncate">{person.name || person.address}</span>
-                  {person.name && (
-                    <span className="min-w-0 shrink truncate text-xs text-muted-foreground">
-                      {person.address}
-                    </span>
-                  )}
-                </ListBoxItem>
-              )}
-            </ListBox>
-          </PopoverInline>
-        )}
+            {(person) => (
+              <ListBoxItem
+                id={person.address}
+                textValue={person.name || person.address}
+                data-address={person.address}
+                className="min-w-0"
+              >
+                <span className="min-w-0 truncate">{person.name || person.address}</span>
+                {person.name && (
+                  <span className="min-w-0 shrink truncate text-xs text-muted-foreground">
+                    {person.address}
+                  </span>
+                )}
+              </ListBoxItem>
+            )}
+          </ListBox>
+        </Popover>
       </Autocomplete>
     </ComboboxChips>
   );

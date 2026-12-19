@@ -1,5 +1,3 @@
-'use client';
-
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -13,9 +11,8 @@ import {
   type DialogTriggerProps as SheetTriggerPrimitiveProps,
 } from 'react-aria-components';
 
-import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
-import { ModalDescriptionContext, useModal, useModalDescriptionId } from '@/hooks/use-modal';
+import { XIcon } from 'lucide-react';
 
 function SheetTrigger({ ...props }: SheetTriggerPrimitiveProps) {
   return <SheetTriggerPrimitive data-slot="sheet-trigger" {...props} />;
@@ -67,12 +64,6 @@ function Sheet({
   children,
   side = 'right',
   showCloseButton = true,
-  isOpen,
-  onOpenChange,
-  isKeyboardDismissDisabled,
-  shouldCloseOnInteractOutside,
-  modalProps,
-  dialogProps,
   ...props
 }: Omit<ModalOverlayPrimitiveProps, 'className' | 'children'> &
   Pick<React.ComponentProps<typeof ModalPrimitive>, 'isDismissable'> & {
@@ -80,23 +71,10 @@ function Sheet({
     children: React.ReactNode;
     side?: 'top' | 'right' | 'bottom' | 'left';
     showCloseButton?: boolean;
-    /** Ours: props for the modal box itself (`data-*` our kit keys on). */
-    modalProps?: Record<`data-${string}`, string>;
-    /** Ours: props for the dialog inside (role, description). */
-    dialogProps?: Omit<SheetPrimitiveProps, 'className' | 'children'>;
   }) {
-  // Ours: Escape for the focused modal only, `data-autofocus`, the overlay count (`useModal`).
-  const modal = useModal({
-    isOpen,
-    onOpenChange,
-    isKeyboardDismissDisabled,
-    shouldCloseOnInteractOutside,
-  });
   return (
-    <SheetOverlay isOpen={isOpen} onOpenChange={onOpenChange} {...props} {...modal.overlayProps}>
+    <SheetOverlay {...props}>
       <ModalPrimitive
-        {...modalProps}
-        {...modal.boxProps}
         data-slot="sheet-content"
         data-side={side}
         className={cn(
@@ -105,16 +83,14 @@ function Sheet({
         )}
       >
         <SheetPrimitive
-          aria-describedby={modal.describedBy}
-          {...dialogProps}
           data-slot="sheet"
           className="[display:inherit] h-full max-h-[inherit] [flex-direction:inherit] [gap:inherit] outline-none"
         >
-          <ModalDescriptionContext value={modal.description}>{children}</ModalDescriptionContext>
+          {children}
           {showCloseButton && (
             <SheetClose variant="ghost" className="absolute top-3 right-3" size="icon-sm">
-              <Icon name="close" />
-              <span className="sr-only">Schließen</span>
+              <XIcon />
+              <span className="sr-only">Close</span>
             </SheetClose>
           )}
         </SheetPrimitive>
@@ -165,18 +141,15 @@ function SheetTitle({ className, ...props }: Omit<React.ComponentProps<typeof He
     <Heading
       slot="title"
       data-slot="sheet-title"
-      className={cn('font-heading text-base font-medium text-foreground', className)}
+      className={cn('text-base font-medium text-foreground', className)}
       {...props}
     />
   );
 }
 
 function SheetDescription({ className, ...props }: Omit<React.ComponentProps<'div'>, 'slot'>) {
-  // Ours: the dialog is described by it (`aria-describedby`).
-  const id = useModalDescriptionId();
   return (
     <div
-      id={id}
       data-slot="sheet-description"
       className={cn('text-sm text-muted-foreground', className)}
       {...props}

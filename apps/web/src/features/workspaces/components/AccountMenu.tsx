@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useId } from 'react';
-import { createPortal } from 'react-dom';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Menu } from 'react-aria-components';
 import type { CloudSync } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { takeAccountNotice } from '@/lib/api-client';
@@ -8,21 +8,15 @@ import { NOTIFY_ABOUT, askToNotify, useNotifyPrefs } from '@/lib/notify-prefs';
 import { useMe, useStartCloudSignIn } from '@/lib/api';
 import { type ThemePreference, useThemePreference } from '@/lib/theme';
 import { type Segment, SegmentedControl } from '@/components/segmented-control';
-import { SidePanel, SidePanelHeader } from '@/components/side-panel';
 import { Icon } from '@/components/icon';
 import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { atLeast } from '../lib/roles';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenuInline,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { Sheet, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { FieldError } from '@/components/ui/field';
-import { showToast } from '@/components/ui/sonner';
-import { PopoverScope } from '@/components/ui/popover';
-import { usePopover } from '@/hooks/use-popover';
+import { showToast } from '@/lib/toast';
 import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -70,31 +64,12 @@ export function AccountMenu({
   const trash =
     workspace && !workspace.blocked && atLeast(workspace.role, 'member') ? workspace : null;
   // On another account than this browser was on before: said once, whoever changed it.
-  const {
-    open,
-    close: shut,
-    wrapperRef,
-    triggerRef,
-    panelRef,
-    panelId,
-    triggerProps,
-    popover,
-  } = usePopover();
-  const titleId = useId();
-  // Focus back on the avatar before the panel (and its focused row) goes: a dialog a row opens
-  // hands the focus back there when it closes.
-  const close = () => {
-    triggerRef.current?.focus();
-    shut();
-  };
-  // The panel takes the keys (`SidePanel` is focusable): Tab goes on into its rows.
-  useEffect(() => {
-    if (open) panelRef.current?.focus({ preventScroll: true });
-  }, [open, panelRef]);
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   const email = me?.user?.email;
   useEffect(() => {
     if (email && takeAccountNotice()) showToast(`Angemeldet als ${email}`);
-  }, [email, showToast]);
+  }, [email]);
   if (!me) return null;
   const user = me.user;
   if (!user) return <UserAvatar author={me.viewer.author} size={32} ring />;
@@ -102,167 +77,152 @@ export function AccountMenu({
   const notifyHint = notify.state === 'ask' && !notify.later;
 
   return (
-    <div ref={wrapperRef} className="flex">
-      <Button variant="ghost" size="icon" aria-label={`Konto: ${user.name}`} {...triggerProps}>
+    <div className="flex">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Konto: ${user.name}`}
+        aria-expanded={open}
+        onPress={() => setOpen(true)}
+      >
         <UserAvatar author={me.viewer.author} size={row ? 24 : 32} ring={!row} />
       </Button>
-      {/* On <body>: a header with a filter of its own would hold a `fixed` panel inside it. */}
-      {open &&
-        createPortal(
-          // Escape and a press beside it close it, the focus goes round in it and back (React
-          // Aria). `data-floating-menu`: opened from inside another popover (the folded side
-          // bar's foot), a press in it must not close that one.
-          <PopoverScope popover={popover}>
-            <SidePanel
-              ref={panelRef}
-              id={panelId}
-              aria-labelledby={titleId}
-              data-account-panel
-              data-floating-menu
-            >
-              <SidePanelHeader gap="sm">
-                <div className="flex items-center gap-3">
-                  <UserAvatar author={me.viewer.author} size={32} nativeTitle={false} />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <h2 id={titleId} className="truncate text-base font-semibold text-foreground">
-                      {cloudAccount?.name ?? user.name}
-                    </h2>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {!desktop
-                        ? user.email
-                        : cloudAccount
-                          ? (cloudAccount.email ?? new URL(cloud.data!.server).host)
-                          : 'Nicht angemeldet'}
-                    </span>
-                  </div>
-                  <Button
-                    aria-label="Schließen (Esc)"
-                    size="icon"
-                    onPress={close}
-                    variant="ghost"
-                    title="Schließen (Esc)"
+      {/* shadcn's sheet at the right: Escape, a press beside it and its ✕ close it. */}
+      <Sheet isOpen={open} onOpenChange={setOpen}>
+        <SheetHeader>
+          <div className="flex items-center gap-3">
+            <UserAvatar author={me.viewer.author} nativeTitle={false} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <SheetTitle className="truncate">{cloudAccount?.name ?? user.name}</SheetTitle>
+              <SheetDescription className="truncate">
+                {!desktop
+                  ? user.email
+                  : cloudAccount
+                    ? (cloudAccount.email ?? new URL(cloud.data!.server).host)
+                    : 'Nicht angemeldet'}
+              </SheetDescription>
+            </div>
+          </div>
+        </SheetHeader>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
+          {notifyHint && (
+            // Allowed at a click only – the browser asks; once answered the card goes.
+            <AccountHint
+              mark={<Icon name="notifications" />}
+              title="Nichts verpassen"
+              detail="Benachrichtigungen einschalten"
+              about={NOTIFY_ABOUT}
+              onPick={() => void askToNotify()}
+              onDismiss={() => notify.setLater(true)}
+            />
+          )}
+          {/* A line only between groups – none under the header with nothing above it. */}
+          {notifyHint && <DropdownMenuSeparator />}
+          {/* Where to go from here: a menu in place (↑ ↓ move, ↵ goes). */}
+          <Menu
+            className="outline-hidden"
+            aria-label="Konto"
+            onAction={(key) => {
+              close();
+              if (key === 'account') void navigate(routes.account());
+              else if (key === 'trash' && trash) void navigate(routes.cloudTrash(trash.id));
+              else if (key === 'preferences') void navigate(routes.preferences());
+            }}
+          >
+            <DropdownMenuItem id="account" textValue="Konto & Anmeldung">
+              <Icon name="person" />
+              Konto & Anmeldung
+            </DropdownMenuItem>
+            {trash && (
+              <DropdownMenuItem id="trash" textValue="Papierkorb">
+                <Icon name="delete" />
+                Papierkorb
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem id="preferences" textValue="Einstellungen">
+              <Icon name="settings" />
+              Einstellungen
+            </DropdownMenuItem>
+          </Menu>
+          {/* The theme and signing out stand at the panel's foot (the user, 2026-12-16). */}
+          <div className="mt-auto pt-2">
+            <div className="px-2 pt-2 pb-1">
+              <SegmentedControl
+                label="Darstellung"
+                segments={THEMES}
+                value={theme}
+                onChange={setTheme}
+                fill
+              />
+            </div>
+            {desktop && (
+              <>
+                <DropdownMenuSeparator />
+                {cloudAccount ? (
+                  <>
+                    {syncTrouble(cloud.data?.sync ?? null) && (
+                      <p className="px-3 pt-0.5 pb-1.5 text-xs text-muted-foreground">
+                        {syncTrouble(cloud.data?.sync ?? null)}
+                      </p>
+                    )}
+                    <Menu
+                      className="outline-hidden"
+                      aria-label="Abmelden"
+                      onAction={() => {
+                        close();
+                        askCloudSignOut();
+                      }}
+                    >
+                      <DropdownMenuItem id="out" textValue="Abmelden">
+                        <Icon name="logout" />
+                        Abmelden
+                      </DropdownMenuItem>
+                    </Menu>
+                  </>
+                ) : (
+                  <Menu
+                    className="outline-hidden"
+                    aria-label="Anmelden"
+                    onAction={() => startCloud.mutate(undefined, { onSuccess: close })}
                   >
-                    <Icon name="close" />
-                  </Button>
-                </div>
-              </SidePanelHeader>
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-2">
-                {notifyHint && (
-                  // Allowed at a click only – the browser asks; once answered the card goes.
-                  <AccountHint
-                    mark={<Icon name="notifications" />}
-                    title="Nichts verpassen"
-                    detail="Benachrichtigungen einschalten"
-                    about={NOTIFY_ABOUT}
-                    onPick={() => void askToNotify()}
-                    onDismiss={() => notify.setLater(true)}
-                  />
-                )}
-                {/* A line only between groups – none under the header with nothing above it. */}
-                {notifyHint && <DropdownMenuSeparator />}
-                {/* Where to go from here: a menu in place (↑ ↓ move, ↵ goes). */}
-                <DropdownMenuInline
-                  aria-label="Konto"
-                  onAction={(key) => {
-                    close();
-                    if (key === 'account') void navigate(routes.account());
-                    else if (key === 'trash' && trash) void navigate(routes.cloudTrash(trash.id));
-                    else if (key === 'preferences') void navigate(routes.preferences());
-                  }}
-                >
-                  <DropdownMenuItem id="account" textValue="Konto & Anmeldung">
-                    <Icon name="person" />
-                    Konto & Anmeldung
-                  </DropdownMenuItem>
-                  {trash && (
-                    <DropdownMenuItem id="trash" textValue="Papierkorb">
-                      <Icon name="delete" />
-                      Papierkorb
+                    <DropdownMenuItem id="in" textValue="Anmelden">
+                      <Icon name="person" />
+                      {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
+                      <span className="flex min-w-0 flex-col">
+                        <span>Anmelden</span>
+                        {cloud.data && (
+                          <span className="truncate text-xs text-muted-foreground">
+                            {new URL(cloud.data.server).host}
+                          </span>
+                        )}
+                      </span>
                     </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem id="preferences" textValue="Einstellungen">
-                    <Icon name="settings" />
-                    Einstellungen
+                  </Menu>
+                )}
+                {startCloud.isError && <FieldError>{startCloud.error.message}</FieldError>}
+              </>
+            )}
+            {!desktop && (
+              <>
+                <DropdownMenuSeparator />
+                <Menu
+                  className="outline-hidden"
+                  aria-label="Abmelden"
+                  onAction={() => signOutAll(close)}
+                >
+                  <DropdownMenuItem id="out" textValue="Abmelden">
+                    {signingOut ? <Spinner /> : <Icon name="logout" />}
+                    Abmelden
                   </DropdownMenuItem>
-                </DropdownMenuInline>
-                {/* The theme and signing out stand at the panel's foot (the user, 2026-12-16). */}
-                <div className="mt-auto pt-2">
-                  <div className="px-2 pt-2 pb-1">
-                    <SegmentedControl
-                      label="Darstellung"
-                      segments={THEMES}
-                      value={theme}
-                      onChange={setTheme}
-                      fill
-                    />
-                  </div>
-                  {desktop && (
-                    <>
-                      <DropdownMenuSeparator />
-                      {cloudAccount ? (
-                        <>
-                          {syncTrouble(cloud.data?.sync ?? null) && (
-                            <p className="px-3 pt-0.5 pb-1.5 text-xs text-muted-foreground">
-                              {syncTrouble(cloud.data?.sync ?? null)}
-                            </p>
-                          )}
-                          <DropdownMenuInline
-                            aria-label="Abmelden"
-                            onAction={() => {
-                              close();
-                              askCloudSignOut();
-                            }}
-                          >
-                            <DropdownMenuItem id="out" textValue="Abmelden">
-                              <Icon name="logout" />
-                              Abmelden
-                            </DropdownMenuItem>
-                          </DropdownMenuInline>
-                        </>
-                      ) : (
-                        <DropdownMenuInline
-                          aria-label="Anmelden"
-                          onAction={() => startCloud.mutate(undefined, { onSuccess: close })}
-                        >
-                          <DropdownMenuItem id="in" textValue="Anmelden">
-                            <Icon name="person" />
-                            {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
-                            <span className="flex min-w-0 flex-col">
-                              <span>Anmelden</span>
-                              {cloud.data && (
-                                <span className="truncate text-xs text-muted-foreground">
-                                  {new URL(cloud.data.server).host}
-                                </span>
-                              )}
-                            </span>
-                          </DropdownMenuItem>
-                        </DropdownMenuInline>
-                      )}
-                      {startCloud.isError && <FieldError>{startCloud.error.message}</FieldError>}
-                    </>
-                  )}
-                  {!desktop && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuInline aria-label="Abmelden" onAction={() => signOutAll(close)}>
-                        <DropdownMenuItem id="out" textValue="Abmelden">
-                          {signingOut ? <Spinner /> : <Icon name="logout" />}
-                          Abmelden
-                        </DropdownMenuItem>
-                      </DropdownMenuInline>
-                      {logoutFailed && (
-                        <FieldError>
-                          Abmelden hat nicht geklappt. Bitte erneut versuchen.
-                        </FieldError>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            </SidePanel>
-          </PopoverScope>,
-          document.body,
-        )}
+                </Menu>
+                {logoutFailed && (
+                  <FieldError>Abmelden hat nicht geklappt. Bitte erneut versuchen.</FieldError>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </Sheet>
       {signOutDialog}
     </div>
   );

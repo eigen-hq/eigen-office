@@ -55,7 +55,7 @@ import { canCreateDecks } from '@/features/workspaces';
 import type { IconName } from '@/components/icon';
 import { AreaDialog } from '../components/AreaDialog';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
-import { showToast, type ShowToast as Notify } from '@/components/ui/sonner';
+import { showToast, type ShowToast as Notify } from '@/lib/toast';
 import type { FetchState } from '../components/Fetching';
 import { FolderColorDialog } from '../components/FolderColorDialog';
 import { DestinationDialog, type Destination } from '../components/DestinationDialog';

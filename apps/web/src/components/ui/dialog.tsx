@@ -1,5 +1,3 @@
-'use client';
-
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -9,14 +7,12 @@ import {
   ModalOverlay as ModalOverlayPrimitive,
   Modal as ModalPrimitive,
   type DialogProps as DialogPrimitiveProps,
-  type ModalOverlayProps,
   type DialogTriggerProps as DialogTriggerPrimitiveProps,
   type ModalOverlayProps as ModalOverlayPrimitiveProps,
 } from 'react-aria-components';
 
-import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
-import { ModalDescriptionContext, useModal, useModalDescriptionId } from '@/hooks/use-modal';
+import { XIcon } from 'lucide-react';
 
 function DialogTrigger({ ...props }: DialogTriggerPrimitiveProps) {
   return <DialogTriggerPrimitive data-slot="dialog-trigger" {...props} />;
@@ -62,68 +58,36 @@ function DialogOverlay({
   );
 }
 
-const dialogContentClass =
-  'fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] sm:max-w-sm -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95';
-
 function Dialog({
   className,
   children,
   showCloseButton = true,
   isDismissable = true,
-  isOpen,
-  onOpenChange,
-  isKeyboardDismissDisabled,
-  shouldCloseOnInteractOutside,
-  overlayName,
-  modalProps,
-  dialogProps,
   ...props
 }: Omit<ModalOverlayPrimitiveProps, 'className' | 'children'> &
   Pick<React.ComponentProps<typeof ModalPrimitive>, 'isDismissable'> & {
     className?: string;
     children: React.ReactNode;
     showCloseButton?: boolean;
-    /** Ours: the name it counts as open under (`useModal`). */
-    overlayName?: string;
-    /** Ours: props for the modal box itself (`data-*` our kit keys on). */
-    modalProps?: Omit<ModalOverlayProps, 'className' | 'children'> &
-      Record<`data-${string}`, string>;
-    /** Ours: props for the dialog inside (role, description). */
-    dialogProps?: Omit<DialogPrimitiveProps, 'className' | 'children'>;
   }) {
-  // Ours: Escape for the focused modal only, `data-autofocus`, the overlay count (`useModal`).
-  const modal = useModal({
-    isOpen,
-    onOpenChange,
-    isKeyboardDismissDisabled,
-    shouldCloseOnInteractOutside,
-    overlayName,
-  });
   return (
-    <DialogOverlay
-      isDismissable={isDismissable}
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      {...props}
-      {...modal.overlayProps}
-    >
+    <DialogOverlay isDismissable={isDismissable} {...props}>
       <ModalPrimitive
-        {...modalProps}
-        {...modal.boxProps}
         data-slot="dialog-content"
-        className={cn(dialogContentClass, className)}
+        className={cn(
+          'fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-entering:animate-in data-entering:fade-in-0 data-entering:zoom-in-95 data-exiting:animate-out data-exiting:fade-out-0 data-exiting:zoom-out-95 sm:max-w-sm',
+          className,
+        )}
       >
         <DialogPrimitive
-          aria-describedby={modal.describedBy}
-          {...dialogProps}
           data-slot="dialog"
           className="[display:inherit] [gap:inherit] outline-none"
         >
-          <ModalDescriptionContext value={modal.description}>{children}</ModalDescriptionContext>
+          {children}
           {showCloseButton && (
             <DialogClose variant="ghost" className="absolute top-2 right-2" size="icon-sm">
-              <Icon name="close" />
-              <span className="sr-only">Schließen</span>
+              <XIcon />
+              <span className="sr-only">Close</span>
             </DialogClose>
           )}
         </DialogPrimitive>
@@ -156,7 +120,7 @@ function DialogFooter({
       {...props}
     >
       {children}
-      {showCloseButton && <DialogClose variant="outline">Schließen</DialogClose>}
+      {showCloseButton && <DialogClose variant="outline">Close</DialogClose>}
     </div>
   );
 }
@@ -166,18 +130,15 @@ function DialogTitle({ className, ...props }: Omit<React.ComponentProps<typeof H
     <Heading
       slot="title"
       data-slot="dialog-title"
-      className={cn('font-heading text-base leading-none font-medium', className)}
+      className={cn('text-base leading-none font-medium', className)}
       {...props}
     />
   );
 }
 
 function DialogDescription({ className, ...props }: Omit<React.ComponentProps<'div'>, 'slot'>) {
-  // Ours: the dialog is described by it (`aria-describedby`).
-  const id = useModalDescriptionId();
   return (
     <div
-      id={id}
       data-slot="dialog-description"
       className={cn(
         'text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground',

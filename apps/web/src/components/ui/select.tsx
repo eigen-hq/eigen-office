@@ -1,5 +1,3 @@
-'use client';
-
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import {
@@ -21,45 +19,14 @@ import {
   type SelectValueProps,
 } from 'react-aria-components';
 
-import { Icon } from '@/components/icon';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { renderNative, type NativeProps } from '@/lib/aria-native';
-import { OVERLAY_ATTR, useOpenOverlay } from '@/lib/overlays';
-
-/*
- * shadcn's select (aria). Ours: open, it counts as a menu over the page (`useOpenOverlay` – the
- * page's keys step back) and its list opens in the element shown fullscreen; the trigger takes a
- * `title`, a raw `onKeyDown` and a 36px `lg` size (the 40px row grid).
- */
-
-/** Ours: the element shown fullscreen as the list opened – it opens in it. */
-const SelectContainerContext = React.createContext<Element | undefined>(undefined);
+import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
 
 function Select<T extends object, M extends 'single' | 'multiple' = 'single'>({
   className,
-  onOpenChange,
-  // Ours: a value none of the options holds shows nothing – not React Aria's „Element auswählen“.
-  placeholder = '',
   ...props
 }: SelectProps<T, M>) {
-  const [open, setOpen] = React.useState(false);
-  const [container, setContainer] = React.useState<Element | undefined>(undefined);
-  useOpenOverlay(open, 'menu');
-  return (
-    <SelectContainerContext.Provider value={container}>
-      <SelectPrimitive
-        data-slot="select"
-        className={cn('w-fit', className)}
-        placeholder={placeholder}
-        onOpenChange={(next) => {
-          if (next) setContainer(document.fullscreenElement ?? undefined);
-          setOpen(next);
-          onOpenChange?.(next);
-        }}
-        {...props}
-      />
-    </SelectContainerContext.Provider>
-  );
+  return <SelectPrimitive data-slot="select" className={cn('w-fit', className)} {...props} />;
 }
 
 function SelectGroup<T extends object>({ className, ...props }: SelectGroupProps<T>) {
@@ -91,33 +58,23 @@ function SelectTrigger({
   className,
   size = 'default',
   children,
-  title,
-  onKeyDown,
   ...props
-}: Omit<React.ComponentProps<typeof ButtonPrimitive>, 'children' | 'className' | 'onKeyDown'> &
-  Pick<NativeProps<HTMLButtonElement>, 'title' | 'onKeyDown'> & {
-    className?: string;
-    children?: React.ReactNode;
-    size?: 'sm' | 'default' | 'lg';
-  }) {
-  // Only where needed: React Aria's own mouse down stays otherwise.
-  const render =
-    title !== undefined || onKeyDown
-      ? renderNative<HTMLButtonElement>({ title, onKeyDown }, 'button')
-      : undefined;
+}: Omit<React.ComponentProps<typeof ButtonPrimitive>, 'children'> & {
+  children?: React.ReactNode;
+  size?: 'sm' | 'default';
+}) {
   return (
     <ButtonPrimitive
       data-slot="select-trigger"
       data-size={size}
-      render={render}
       className={cn(
-        "flex w-full min-w-0 items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=lg]:h-9 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
     >
       {children}
-      <Icon name="expandMore" className="pointer-events-none size-4 text-muted-foreground" />
+      <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
     </ButtonPrimitive>
   );
 }
@@ -157,13 +114,9 @@ function SelectPopover({
   className?: string;
   children?: React.ReactNode;
 }) {
-  const container = React.useContext(SelectContainerContext);
   return (
     <PopoverPrimitive
       data-slot="select-content"
-      // Ours: a menu over the page – outside presses and the page's keys know it by these.
-      {...{ [OVERLAY_ATTR]: '', 'data-popover-panel': '', 'data-floating-menu': '' }}
-      UNSTABLE_portalContainer={container}
       placement={placement}
       offset={offset}
       crossOffset={crossOffset}
@@ -205,7 +158,7 @@ function SelectInput({ className, ...props }: SearchFieldProps) {
           className="[&::-webkit-search-cancel-button]:hidden"
         />
         <InputGroupAddon>
-          <Icon name="search" className="size-4 shrink-0 opacity-50" />
+          <SearchIcon className="size-4 shrink-0 opacity-50" />
         </InputGroupAddon>
       </InputGroup>
     </SearchField>
@@ -241,7 +194,7 @@ function SelectItem({
         <>
           <span className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">{children}</span>
           <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
-            {isSelected ? <Icon name="check" className="pointer-events-none" /> : null}
+            {isSelected ? <CheckIcon className="pointer-events-none" /> : null}
           </span>
         </>
       ))}

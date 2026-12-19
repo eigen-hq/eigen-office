@@ -253,11 +253,11 @@ function AccountGroup({
       title={account.name}
       hint={
         why && (
-          <TooltipTrigger className="shrink-0">
+          <TooltipTrigger>
             <Link
               to={routes.cloudCalendarAccounts(ui.workspace.id)}
               aria-label={why}
-              className="flex text-muted-foreground"
+              className="flex shrink-0 text-muted-foreground"
             >
               <Icon name="key" size={12} />
             </Link>
