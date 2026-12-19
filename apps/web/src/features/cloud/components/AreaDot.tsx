@@ -39,7 +39,7 @@ export function AreaAvatar({
   const letters = generatedAreaInitials(area.name, isLight(area.color));
   return (
     <Avatar size={size} className={className} style={fill(area.color)} aria-hidden>
-      {letters && <AvatarImage key={letters} src={letters} alt="" draggable={false} />}
+      {letters && <AvatarImage key={letters} src={letters} alt="" draggable={false} decoding="sync" />}
     </Avatar>
   );
 }

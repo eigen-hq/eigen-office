@@ -27,7 +27,7 @@ export function WorkspaceMark({
         <span className="size-full overflow-hidden rounded-full">{children}</span>
       ) : (
         // Its load state is the picture's: a new logo starts over.
-        <AvatarImage key={src} src={src} alt="" draggable={false} />
+        <AvatarImage key={src} src={src} alt="" draggable={false} decoding="sync" />
       )}
     </Avatar>
   );
