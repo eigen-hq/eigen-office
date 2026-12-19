@@ -23,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { FILE_KINDS } from '../lib/kinds';
 import { AreaAvatar } from './AreaDot';
@@ -43,6 +42,7 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { GlobeIcon, LinkIcon, LockIcon, UnlinkIcon, UserPlusIcon, XIcon } from 'lucide-react';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -192,7 +192,7 @@ export function ShareDialog({
             <TextField aria-label="Person aus dem Workspace">
               <InputGroup>
                 <InputGroupAddon>
-                  <Icon name="personAdd" />
+                  <UserPlusIcon />
                 </InputGroupAddon>
                 <InputGroupInput
                   placeholder="Name oder E-Mail"
@@ -337,17 +337,18 @@ export function ShareDialog({
             ) : detail.isLoadingError ? (
               <p className="flex min-h-8 items-center justify-between gap-3 text-sm text-muted-foreground">
                 <span className="min-w-0">{detail.error.message}</span>
-                <InlineButton
-                  onPress={() => void detail.refetch()}
-                  className="shrink-0"
-                >
+                <InlineButton onPress={() => void detail.refetch()} className="shrink-0">
                   Erneut versuchen
                 </InlineButton>
               </p>
             ) : (
               <div className="flex items-center gap-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                  <Icon name={link ? 'public' : 'lock'} size={18} />
+                  {link ? (
+                    <GlobeIcon className="size-4 shrink-0" />
+                  ) : (
+                    <LockIcon className="size-4 shrink-0" />
+                  )}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="text-sm font-medium text-foreground">
@@ -363,12 +364,12 @@ export function ShareDialog({
                 </div>
                 {link?.url ? (
                   <Button variant="secondary" onPress={() => link.url && copy(link.url)}>
-                    <Icon name="link" data-icon="inline-start" />
+                    <LinkIcon data-icon="inline-start" />
                     {clipboard.state === 'copied' ? 'Kopiert' : 'Link kopieren'}
                   </Button>
                 ) : (
                   <Button variant="secondary" isDisabled={create.isPending} onPress={openLink}>
-                    <Icon name="link" data-icon="inline-start" />
+                    <LinkIcon data-icon="inline-start" />
                     Link erstellen
                   </Button>
                 )}
@@ -425,7 +426,7 @@ export function ShareDialog({
                     })
                   }
                 >
-                  <Icon name="linkOff" data-icon="inline-start" />
+                  <UnlinkIcon data-icon="inline-start" />
                   Link entfernen
                 </Button>
               </div>
@@ -507,7 +508,7 @@ function PersonShare({
             variant="ghost"
             title={`Freigabe für ${share.user.name} entfernen`}
           >
-            <Icon name="close" />
+            <XIcon />
           </Button>
         </span>
       }

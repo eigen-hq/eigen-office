@@ -2,7 +2,6 @@ import { PopoverHeader, PopoverTitle } from '@/components/ui/popover';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuthProviders, useMe } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { Icon } from '@/components/icon';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { HeaderPopover } from './HeaderPopover';
@@ -11,6 +10,7 @@ import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
 import { SidebarMenuAction, SidebarMenuButton } from '@/components/ui/sidebar';
 import { SIDEBAR_MARK } from '@/shell/SideBar';
+import { ChevronDownIcon, SettingsIcon } from 'lucide-react';
 
 /**
  * Header: the workspace one is in, by its logo alone (its name stands in the menu, the user
@@ -58,7 +58,7 @@ export function WorkspaceMenu({
       trigger={() => (
         <>
           <WorkspaceMark name={current.name} logoUrl={current.logoUrl} {...(row && { size: 24 })} />
-          {!row && <Icon name="expandMore" data-icon="inline-end" />}
+          {!row && <ChevronDownIcon data-icon="inline-end" />}
         </>
       )}
     >
@@ -87,7 +87,7 @@ export function WorkspaceMenu({
                 }}
                 title="Workspace-Einstellungen"
               >
-                <Icon name="settings" />
+                <SettingsIcon />
               </SidebarMenuAction>
             </div>
           ) : (

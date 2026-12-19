@@ -1,15 +1,15 @@
 import type { JSX, ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
-import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { type LucideIcon } from 'lucide-react';
 
 export interface Segment<T extends string> {
   value: T;
   label: string;
   count?: number;
   /** Shown before the label. */
-  icon?: IconName;
+  icon?: LucideIcon;
   /** A picture of its own before the label instead of an icon (a workspace's mark, an area's dot). */
   lead?: ReactNode;
   /** Only its icon or picture shows; the label names it for screen readers and on hover. */
@@ -98,7 +98,7 @@ export function SegmentedControl<T extends string>({
                 />
               )}
             >
-              {segment.lead ?? (segment.icon && <Icon name={segment.icon} />)}
+              {segment.lead ?? (segment.icon && <segment.icon />)}
               {!folded && segment.label}
               {segment.count !== undefined && (
                 <span className="text-muted-foreground">{segment.count}</span>

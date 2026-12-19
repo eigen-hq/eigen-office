@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/page-header';
-import type { IconName } from '@/components/icon';
 import { appHome, appStart, appTitle, useBackApp, useCurrentApp } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { useActiveWorkspace } from '@/features/workspaces';
 import { AppHeader } from '../AppHeader';
 import { LogoHeader } from './LogoHeader';
 import { SectionNav } from './SectionNav';
+import { type LucideIcon } from 'lucide-react';
 
 interface SettingsLayoutProps {
   /** Document title (`<title>`), e.g. "Einstellungen | Slider" – „Slider“ becomes the app's name. */
@@ -35,7 +35,7 @@ interface SettingsLayoutProps {
    * Its sections at the side (from `xl` on), each to jump to – every `id` that of an element
    * wrapping the section (`SectionNav`).
    */
-  nav?: readonly { id: string; title: string; icon: IconName }[];
+  nav?: readonly { id: string; title: string; icon: LucideIcon }[];
   /** Where the logo in the `app` header leads; the start page by default. */
   logoLink?: { to: string; label: string };
   /** The sections, stacked with 24px gaps in a 720px column. */

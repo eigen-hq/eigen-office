@@ -14,6 +14,7 @@ import type { CloudPicks } from './CloudPage';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { Trash2Icon, PencilIcon } from 'lucide-react';
 
 /** Whether an agent has a menu at all: its owner names and shares it, they or an admin delete it. */
 export const hasAgentActions = (agent: CloudAgentSummary) => agent.mine || agent.canDelete;
@@ -43,7 +44,7 @@ export function DeleteAgentDialog({
       title="Agent löschen?"
       description="Sein Chat und sein Schreibtisch sind dann weg. Was er angelegt und geändert hat, bleibt."
       confirmLabel="Löschen"
-      confirmIcon="delete"
+      confirmIcon={Trash2Icon}
       onConfirm={() => {
         onClose();
         // Its tile is gone at once, and this dialog with it: the promise still says how it went
@@ -93,7 +94,7 @@ function DeleteAgentsDialog({
         )
       }
       confirmLabel="Löschen"
-      confirmIcon="delete"
+      confirmIcon={Trash2Icon}
       onConfirm={() => {
         onClose();
         // Their tiles are gone at once: the toast says how it went, as for one.
@@ -127,7 +128,7 @@ export function useAgentPicks(agents: readonly CloudAgentSummary[]): {
         return [
           {
             label: withCount('Löschen', deletable.length, picked.length),
-            icon: 'delete',
+            icon: <Trash2Icon />,
             tone: 'danger',
             disabled: deletable.length === 0,
             onSelect: () => setDeleting(deletable),
@@ -170,7 +171,7 @@ export function useDeleteAgentAction({
   if (!agent?.canDelete) return { actions: [], dialog: null };
   return {
     actions: [
-      { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting(true) },
+      { label: 'Löschen', icon: <Trash2Icon />, tone: 'danger', onSelect: () => setDeleting(true) },
     ],
     dialog: deleting && (
       <DeleteAgentDialog
@@ -272,14 +273,14 @@ export function AgentActions({
   const share = useAgentShare(agent);
   const actions: MenuAction[] = [
     ...(agent.mine
-      ? [{ label: 'Umbenennen', icon: 'edit', onSelect: onRename } satisfies MenuAction]
+      ? [{ label: 'Umbenennen', icon: <PencilIcon />, onSelect: onRename } satisfies MenuAction]
       : []),
     ...share.actions,
     ...(agent.canDelete
       ? [
           {
             label: 'Löschen',
-            icon: 'delete',
+            icon: <Trash2Icon />,
             tone: 'danger',
             onSelect: () => setDeleting(true),
           } satisfies MenuAction,

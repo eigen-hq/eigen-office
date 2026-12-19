@@ -32,7 +32,7 @@ import { useStoredChoice } from './hooks/useStoredChoice';
 import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
 import { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
+import { XIcon } from 'lucide-react';
 
 /**
  * Cloud – the workspace's files, below the app's header: the side bar with the places, the
@@ -121,7 +121,7 @@ export function Component() {
                         variant="ghost"
                         title="Schließen (Esc)"
                       >
-                        <Icon name="close" />
+                        <XIcon />
                       </Button>
                     </div>
                   </SidePanelHeader>

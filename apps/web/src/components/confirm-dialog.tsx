@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { useIsNarrow } from '@/hooks/use-media-query';
-import { type IconName, Icon } from '@/components/icon';
 import {
   AlertDialog,
   AlertDialogDescription,
@@ -17,6 +16,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import { type LucideIcon } from 'lucide-react';
 
 interface ConfirmDialogProps {
   /** Defaults to `true` for dialogs that are mounted only while they show. */
@@ -26,7 +26,7 @@ interface ConfirmDialogProps {
   description?: ReactNode;
   /** The action, e.g. "Endgültig löschen". */
   confirmLabel: string;
-  confirmIcon?: IconName;
+  confirmIcon?: LucideIcon;
   /** `danger` (default) for destructive actions, `primary` for e.g. "Speichern". */
   tone?: 'danger' | 'primary';
   /** Runs on the confirm button; optional when `form` submits instead. */
@@ -65,7 +65,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  confirmIcon,
+  confirmIcon: ConfirmIcon,
   tone = 'danger',
   onConfirm,
   form,
@@ -100,7 +100,7 @@ export function ConfirmDialog({
         {pending ? (
           <Spinner data-icon="inline-start" />
         ) : (
-          confirmIcon && <Icon name={confirmIcon} data-icon="inline-start" />
+          ConfirmIcon && <ConfirmIcon data-icon="inline-start" />
         )}
         {confirmLabel}
       </Button>
@@ -119,11 +119,7 @@ export function ConfirmDialog({
 
   if (placement === 'panel')
     return (
-      <Sheet
-        {...modal}
-        side={narrow ? 'bottom' : 'right'}
-        className={className}
-      >
+      <Sheet {...modal} side={narrow ? 'bottom' : 'right'} className={className}>
         <SheetHeader className="shrink-0">
           <SheetTitle>{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}

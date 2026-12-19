@@ -48,9 +48,9 @@ import { useCloud } from './hooks/useCloud';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty } from '@/components/ui/empty';
+import { ChevronLeftIcon, ChevronRightIcon, PanelRightIcon, SettingsIcon } from 'lucide-react';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -232,7 +232,7 @@ export function Component() {
       // As „Postfächer“ beside Post: the accounts whose calendars stand here.
       actions={
         <LinkButton href={routes.cloudCalendarAccounts(workspaceId)} variant="ghost">
-          <Icon name="settings" data-icon="inline-start" />
+          <SettingsIcon data-icon="inline-start" />
           Konten
         </LinkButton>
       }
@@ -287,7 +287,7 @@ export function Component() {
                       variant="ghost"
                       title="Zurück (←)"
                     >
-                      <Icon name="chevronLeft" />
+                      <ChevronLeftIcon />
                     </Button>
                     <Button
                       aria-label="Weiter (→)"
@@ -296,7 +296,7 @@ export function Component() {
                       variant="ghost"
                       title="Weiter (→)"
                     >
-                      <Icon name="chevronRight" />
+                      <ChevronRightIcon />
                     </Button>
                   </div>
                 </div>
@@ -468,7 +468,7 @@ function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void
       onPress={onToggle}
       variant="ghost"
     >
-      <Icon name={shown ? 'aiPanelOpen' : 'aiPanel'} />
+      {shown ? <PanelRightIcon /> : <PanelRightIcon />}
     </Button>
   );
 }

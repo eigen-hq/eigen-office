@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
+import { MenuIcon } from 'lucide-react';
 
 interface SenderMenu {
   open: boolean;
@@ -29,7 +29,7 @@ export function MenuButton() {
       title={menu.label ?? 'Unterhaltungen zeigen'}
       className="lg:hidden"
     >
-      <Icon name="menu" />
+      <MenuIcon />
     </Button>
   );
 }

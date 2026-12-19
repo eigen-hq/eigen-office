@@ -27,7 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Icon } from '@/components/icon';
 import { FileDropHint } from '@/features/attachments';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
@@ -48,7 +47,17 @@ import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Kbd } from '@/components/ui/kbd';
-import { CornerDownLeftIcon } from 'lucide-react';
+import {
+  CornerDownLeftIcon,
+  ForwardIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  PaperclipIcon,
+  PencilIcon,
+  PlusIcon,
+  SendIcon,
+  XIcon,
+} from 'lucide-react';
 import {
   Empty,
   EmptyHeader,
@@ -90,7 +99,7 @@ export function NewMailButton({ className }: { className?: string }) {
       size="lg"
       className={className}
     >
-      <Icon name="add" data-icon="inline-start" />
+      <PlusIcon data-icon="inline-start" />
       <span className="max-sm:sr-only">Neue Mail</span>
     </LinkButton>
   );
@@ -377,7 +386,7 @@ export function MailCompose() {
   const header = (
     <header className={PAGE_HEADER}>
       <MenuButton />
-      <Icon name="edit" size={18} className="text-muted-foreground" />
+      <PencilIcon className="size-4 shrink-0 text-muted-foreground" />
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
       </div>
@@ -391,7 +400,7 @@ export function MailCompose() {
           aria-pressed={pane.expanded}
           className="aria-pressed:bg-muted aria-pressed:text-foreground"
         >
-          <Icon name={pane.expanded ? 'closeFullscreen' : 'openInFull'} />
+          {pane.expanded ? <Minimize2Icon /> : <Maximize2Icon />}
         </Button>
       )}
       <Button
@@ -401,7 +410,7 @@ export function MailCompose() {
         onPress={() => void navigate(closeHref)}
         variant="ghost"
       >
-        <Icon name="close" />
+        <XIcon />
       </Button>
     </header>
   );
@@ -423,7 +432,7 @@ export function MailCompose() {
             </EmptyHeader>
             <EmptyContent>
               <LinkButton href={ui.newMailboxPath} variant="outline" size="lg">
-                <Icon name="add" data-icon="inline-start" />
+                <PlusIcon data-icon="inline-start" />
                 Neues Postfach
               </LinkButton>
             </EmptyContent>
@@ -562,7 +571,7 @@ export function MailCompose() {
                 <span className="inline-flex max-w-full min-w-0 items-center gap-1">
                   {forwarded.attachments.map((attachment) => (
                     <Badge key={attachment.id} variant="secondary" className="max-w-full min-w-0">
-                      <Icon name="forward" data-icon="inline-start" />
+                      <ForwardIcon data-icon="inline-start" />
                       <span className="truncate">{attachment.name}</span>
                     </Badge>
                   ))}
@@ -576,7 +585,7 @@ export function MailCompose() {
                     variant="ghost"
                     title="Ohne weitergeleitete Anhänge senden"
                   >
-                    <Icon name="close" />
+                    <XIcon />
                   </Button>
                 </span>
               )}
@@ -631,7 +640,7 @@ export function MailCompose() {
               title="Datei anhängen"
               className="mr-auto"
             >
-              <Icon name="attachFile" />
+              <PaperclipIcon />
             </Button>
           </FileTrigger>
           {refusal && (
@@ -640,7 +649,7 @@ export function MailCompose() {
             </p>
           )}
           <Button type="submit" title={`Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}>
-            <Icon name="send" data-icon="inline-start" />
+            <SendIcon data-icon="inline-start" />
             Senden
             <Kbd className="max-sm:hidden max-sm:in-data-hovered:hidden">
               {isApplePlatform() ? '⌘' : 'Strg'}

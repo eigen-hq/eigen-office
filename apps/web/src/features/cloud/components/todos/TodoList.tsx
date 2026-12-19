@@ -103,7 +103,6 @@ import {
   highlightedRowClass,
   selectedRowClass,
 } from '@/lib/selection-classes';
-import { Icon, type IconName } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET } from '@/lib/page-row';
@@ -155,6 +154,34 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@/components/ui/item';
+import {
+  ArrowRightIcon,
+  BotIcon,
+  CalendarIcon,
+  ChartGanttIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  ExternalLinkIcon,
+  FlagIcon,
+  GripIcon,
+  LayoutDashboardIcon,
+  LayoutGridIcon,
+  LinkIcon,
+  ListChecksIcon,
+  ListIcon,
+  MailIcon,
+  PlusIcon,
+  SearchIcon,
+  SendIcon,
+  SparklesIcon,
+  TextAlignStartIcon,
+  Trash2Icon,
+  UserIcon,
+  XIcon,
+  FilePenIcon,
+  UserXIcon,
+} from 'lucide-react';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
 interface TodosArrival {
@@ -396,7 +423,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       assigned.length > 0 &&
       !timelineAdds ? (
         <Empty
-          icon="flag"
+          icon={FlagIcon}
           title={
             filter.milestone ? `Nichts in „${filter.milestone.name}“` : 'Nichts ohne Meilenstein'
           }
@@ -408,19 +435,19 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         />
       ) : (scope || mineOnly) && scoped.length === 0 && !timelineAdds ? (
         <Empty
-          icon="checklist"
+          icon={ListChecksIcon}
           title={mineOnly ? 'Nichts zugeteilt' : 'Noch keine Aufgabe'}
           message={none}
         />
       ) : scoped.length > 0 && list.length === 0 && !appsBring ? (
         <Empty
-          icon="search"
+          icon={SearchIcon}
           title={`Keine Treffer für „${query.trim()}“`}
           message="Gesucht wird im Titel, in der Beschreibung und nach wem sie gegeben ist."
         />
       ) : list.length === 0 && !timelineAdds && !appsBring ? (
         <Empty
-          icon="checklist"
+          icon={ListChecksIcon}
           title="Noch keine Aufgabe"
           message={
             !area
@@ -593,9 +620,9 @@ function TodoViewToggle({
       value={view}
       onChange={onChange}
       segments={[
-        { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
-        { value: 'list', label: 'Listenansicht', icon: 'viewList' },
-        { value: 'timeline', label: 'Zeitplan', icon: 'viewTimeline' },
+        { value: 'tiles', label: 'Kachelansicht', icon: LayoutGridIcon },
+        { value: 'list', label: 'Listenansicht', icon: ListIcon },
+        { value: 'timeline', label: 'Zeitplan', icon: ChartGanttIcon },
       ]}
       className="ml-auto shrink-0"
     />
@@ -615,7 +642,7 @@ export function AssignedFilter() {
       title={on ? 'Nur mir zugeteilte – alle zeigen' : 'Nur mir zugeteilte zeigen'}
       onPress={() => set(!on)}
     >
-      <Icon name="person" data-icon="inline-start" />
+      <UserIcon data-icon="inline-start" />
       <span className={cn(narrow && 'sr-only')}>Mir zugeteilt</span>
     </Button>
   );
@@ -656,11 +683,11 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
       triggerClassName={cn('max-w-56 min-w-0', name && 'bg-accent text-foreground')}
       trigger={() => (
         <>
-          <Icon name="flag" size={18} className="shrink-0" />
+          <FlagIcon className="size-4 shrink-0" />
           <span className={cn('truncate', narrow && !name && 'sr-only')}>
             {name ?? 'Meilensteine'}
           </span>
-          <Icon name="expandMore" size={16} className="shrink-0" />
+          <ChevronDownIcon className="size-4 shrink-0" />
         </>
       )}
     >
@@ -670,7 +697,7 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
           picked={[filter.milestone?.id ?? (filter.without ? NO_MILESTONE : NONE)]}
           onPick={(id) => pick(id === NONE ? null : id, close)}
         >
-          <PickItem id={NONE} label="Alle Meilensteine" icon="flag" />
+          <PickItem id={NONE} label="Alle Meilensteine" icon={<FlagIcon />} />
           <ListBoxSeparator />
           {places.map((place) => {
             const here = milestones.filter((milestone) => placeOf(milestone) === place);
@@ -685,7 +712,7 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
                     id={milestone.id}
                     label={milestone.name}
                     title={milestone.name}
-                    icon="flag"
+                    icon={<FlagIcon />}
                     trailing={
                       milestone.dueOn && (
                         <span className="text-xs text-muted-foreground tabular-nums">
@@ -699,7 +726,7 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
             );
           })}
           <ListBoxSeparator />
-          <PickItem id={NO_MILESTONE} label="Ohne Meilenstein" icon="flag" />
+          <PickItem id={NO_MILESTONE} label="Ohne Meilenstein" icon={<FlagIcon />} />
         </PickList>
       )}
     </HeaderPopover>
@@ -848,7 +875,7 @@ function AppTaskGroups({
     return (
       <Group
         key={source.app}
-        lead={<Icon name="apps" size="sm" className="text-muted-foreground" />}
+        lead={<GripIcon className="size-3.5 shrink-0 text-muted-foreground" />}
         title={appTitle(source.app)}
         count={open.length}
       >
@@ -925,11 +952,7 @@ function AppTaskRow({
         >
           {task.title}
         </a>
-        <Icon
-          name="openInNew"
-          size="xs"
-          className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100"
-        />
+        <ExternalLinkIcon className="size-3 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
         {task.list && (
           <span className="ml-auto hidden max-w-40 shrink-0 truncate text-xs text-muted-foreground md:block">
             {task.list.name}
@@ -997,10 +1020,8 @@ function Group({
       <div className="relative flex items-center gap-1">
         {/* The arrow in the middle of the whole line, its „+“ counted – a click anywhere folds it. */}
         <span className="pointer-events-none absolute left-1/2 z-10 flex -translate-x-1/2">
-          <Icon
-            name="chevronRight"
-            size="xs"
-            className={cn('text-muted-foreground', !shut && 'rotate-90')}
+          <ChevronRightIcon
+            className={cn('size-3 shrink-0', 'text-muted-foreground', !shut && 'rotate-90')}
           />
         </span>
         <InlineButton
@@ -1027,7 +1048,7 @@ function Group({
             title={`Neue Aufgabe in „${title}“`}
             className="shrink-0"
           >
-            <Icon name="add" />
+            <PlusIcon />
           </Button>
         )}
       </div>
@@ -1142,7 +1163,7 @@ function QuickAdd({
               <>
                 <StatusMark status={status} />
                 <span className="text-muted-foreground">{TODO_STATUS_LABELS[status]}</span>
-                <Icon name="expandMore" size={16} className="text-muted-foreground" />
+                <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
               </>
             }
             className="px-1.5"
@@ -1197,7 +1218,7 @@ function NewTodoRow({
     <div>
       <InputGroup>
         <InputGroupAddon>
-          <Icon name="add" />
+          <PlusIcon />
         </InputGroupAddon>
         <InputGroupInput
           autoFocus
@@ -1316,12 +1337,12 @@ function TodoRow({
       {/* What it carries beyond its title, named on hover. */}
       {todo.description && (
         <span title="Hat eine Beschreibung" className="flex">
-          <Icon name="notes" size="sm" className="text-muted-foreground" />
+          <TextAlignStartIcon className="size-3.5 shrink-0 text-muted-foreground" />
         </span>
       )}
       {todo.source && (
         <span title="Aus einer Mail" className="flex">
-          <Icon name="mail" size="sm" className="text-muted-foreground" />
+          <MailIcon className="size-3.5 shrink-0 text-muted-foreground" />
         </span>
       )}
       {todo.milestone && (
@@ -1329,7 +1350,7 @@ function TodoRow({
           title={`Meilenstein: ${todo.milestone.name}`}
           className="hidden max-w-36 shrink-0 items-center gap-1 text-xs text-muted-foreground md:flex"
         >
-          <Icon name="flag" size="xs" className="shrink-0 text-muted-foreground" />
+          <FlagIcon className="size-3 shrink-0 text-muted-foreground" />
           <span className="truncate">{todo.milestone.name}</span>
         </span>
       )}
@@ -1412,7 +1433,7 @@ function TodoCard({
         </span>
         <span className="text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
         <span className="flex-1" />
-        {todo.source && <Icon name="mail" size="sm" className="text-muted-foreground" />}
+        {todo.source && <MailIcon className="size-3.5 shrink-0 text-muted-foreground" />}
         {todo.dueOn && (
           <span
             className={cn(
@@ -1624,7 +1645,7 @@ export function PickList({
       <TextField value={filter.value} aria-label={filter.label} onChange={filter.onChange}>
         <InputGroup>
           <InputGroupAddon>
-            <Icon name="search" />
+            <SearchIcon />
           </InputGroupAddon>
           <InputGroupInput
             autoFocus
@@ -1658,7 +1679,7 @@ export function PickItem({
   id: string;
   /** What it is called – typed letters find it by this; shown unless `children` are. */
   label: string;
-  icon?: IconName | ReactNode;
+  icon?: ReactNode;
   trailing?: ReactNode;
   title?: string;
   children?: ReactNode;
@@ -1666,9 +1687,7 @@ export function PickItem({
   return (
     <ListBoxItem id={id} textValue={label}>
       {icon !== undefined && icon !== null && (
-        <span className="flex size-5 shrink-0 items-center justify-center">
-          {typeof icon === 'string' ? <Icon name={icon as IconName} size="sm" /> : icon}
-        </span>
+        <span className="flex size-5 shrink-0 items-center justify-center">{icon}</span>
       )}
       <span title={title} className="min-w-0 flex-1 truncate">
         {children ?? label}
@@ -1839,7 +1858,7 @@ function SendAgentButton({ todo }: { todo: Todo }) {
       variant="ghost"
       title={`${todo.assigneeAgent?.title ?? 'Agent'} losschicken`}
     >
-      <Icon name="send" />
+      <SendIcon />
     </Button>
   );
 }
@@ -1920,7 +1939,7 @@ function WhoPicker({
                 </span>
               ) : (
                 <span className="flex size-8 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
-                  <Icon name="autoAwesome" size="md" />
+                  <SparklesIcon className="size-4 shrink-0" />
                 </span>
               )}
             </ItemMedia>
@@ -1932,7 +1951,7 @@ function WhoPicker({
             </ItemContent>
             {todo.canEdit && (
               <ItemActions>
-                <Icon name="expandMore" size="md" className="text-muted-foreground" />
+                <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
               </ItemActions>
             )}
           </>
@@ -1952,7 +1971,11 @@ function WhoPicker({
               )}
               {!label && (
                 <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-muted-foreground text-muted-foreground">
-                  <Icon name={part === 'agent' ? 'agent' : 'person'} size={12} />
+                  {part === 'agent' ? (
+                    <BotIcon className="size-3 shrink-0" />
+                  ) : (
+                    <UserIcon className="size-3 shrink-0" />
+                  )}
                 </span>
               )}
             </span>
@@ -1970,7 +1993,7 @@ function WhoPicker({
               onChange({ assigneeId: id === NOBODY ? null : id }),
             )}
           >
-            <PickItem id={NOBODY} label="Niemand" icon="personRemove" />
+            <PickItem id={NOBODY} label="Niemand" icon={<UserXIcon />} />
             {candidates.map((person) => (
               <PickItem
                 key={person.id}
@@ -2004,8 +2027,10 @@ function WhoPicker({
               onChange({ assigneeAgentId: id }),
             )}
           >
-            {agentLine && makes && <PickItem id={NEW_AGENT} label="Neuer Agent" icon="agent" />}
-            {todo.assigneeAgent && <PickItem id={NO_AGENT} label="Kein Agent" icon="close" />}
+            {agentLine && makes && (
+              <PickItem id={NEW_AGENT} label="Neuer Agent" icon={<BotIcon />} />
+            )}
+            {todo.assigneeAgent && <PickItem id={NO_AGENT} label="Kein Agent" icon={<XIcon />} />}
             {agentLine &&
               sendable.map((agent) => (
                 <PickItem
@@ -2018,7 +2043,7 @@ function WhoPicker({
             {agentLine && canSend && (
               <>
                 <ListBoxSeparator />
-                <PickItem id={SEND_AGENT} label="Losschicken" icon="send" />
+                <PickItem id={SEND_AGENT} label="Losschicken" icon={<SendIcon />} />
               </>
             )}
           </PickList>
@@ -2042,7 +2067,7 @@ function DuePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChan
       trigger={
         <>
           <span className="flex size-5 shrink-0 items-center justify-center">
-            <Icon name="schedule" size="md" />
+            <ClockIcon className="size-4 shrink-0" />
           </span>
           {todo.dueOn ? dueLabel(todo.dueOn) : 'Fällig am'}
         </>
@@ -2072,7 +2097,7 @@ function StartPicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoCh
       trigger={
         <>
           <span className="flex size-5 shrink-0 items-center justify-center">
-            <Icon name="event" size="md" />
+            <CalendarIcon className="size-4 shrink-0" />
           </span>
           {todo.startOn ? `Ab ${dueLabel(todo.startOn)}` : 'Beginn'}
         </>
@@ -2118,7 +2143,7 @@ function MilestonePicker({
       trigger={
         <>
           <span className="flex size-5 shrink-0 items-center justify-center">
-            <Icon name="flag" size="md" />
+            <FlagIcon className="size-4 shrink-0" />
           </span>
           <span className="truncate">{todo.milestone?.name ?? 'Meilenstein'}</span>
           {todo.milestone?.dueOn && (
@@ -2146,7 +2171,7 @@ function MilestonePicker({
                     key={milestone.id}
                     id={milestone.id}
                     label={milestone.name}
-                    icon="flag"
+                    icon={<FlagIcon />}
                     trailing={
                       milestone.dueOn && (
                         <span className="text-xs text-muted-foreground tabular-nums">
@@ -2162,7 +2187,7 @@ function MilestonePicker({
           )}
           <InputGroup>
             <InputGroupAddon>
-              <Icon name="add" />
+              <PlusIcon />
             </InputGroupAddon>
             <InputGroupInput
               autoFocus={!todo.milestone && here.length === 0}
@@ -2261,7 +2286,7 @@ function BlockedByPicker({
         trigger={
           <>
             <span className="flex size-5 shrink-0 items-center justify-center">
-              <Icon name="link" size="md" />
+              <LinkIcon className="size-4 shrink-0" />
             </span>
             <span className="truncate">
               {blockers.length === 1
@@ -2317,7 +2342,7 @@ function BlockedByPicker({
       {waitingOn.length > 0 && (
         <p className="flex h-9 min-w-0 items-center gap-1.5 px-2.5 text-sm text-muted-foreground">
           <span className="flex size-5 shrink-0 items-center justify-center">
-            <Icon name="arrowForward" size="md" />
+            <ArrowRightIcon className="size-4 shrink-0" />
           </span>
           <span className="truncate">
             {waitingOn.map((each) => `#${each.number}`).join(', ')}{' '}
@@ -2444,12 +2469,12 @@ function ProjectTabs({
           actions={[
             {
               label: 'Umbenennen',
-              icon: 'driveFileRename',
+              icon: <FilePenIcon />,
               onSelect: () => start(menuFor),
             },
             {
               label: 'Löschen',
-              icon: 'delete',
+              icon: <Trash2Icon />,
               tone: 'danger' as const,
               onSelect: () => setDeleting(menuFor),
             },
@@ -2486,7 +2511,7 @@ function ProjectTabs({
           title={`„${deleting.name}“ löschen?`}
           description={`Seine Aufgaben und Meilensteine bleiben ${own ? 'bei dir' : 'im Bereich'}, unter „${DEFAULT_PROJECT_NAME}“.`}
           confirmLabel="Löschen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           onConfirm={() => {
             const gone = deleting;
             setDeleting(null);
@@ -2531,7 +2556,7 @@ function NewProject({
         title="Neues Projekt"
         className="shrink-0"
       >
-        <Icon name="add" />
+        <PlusIcon />
       </Button>
     );
   return (
@@ -2583,7 +2608,7 @@ function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: Todo
       trigger={
         <>
           <span className="flex size-5 shrink-0 items-center justify-center">
-            <Icon name="dashboard" size="md" />
+            <LayoutDashboardIcon className="size-4 shrink-0" />
           </span>
           <span className="truncate">{label}</span>
         </>
@@ -2598,15 +2623,20 @@ function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: Todo
               onChange({ projectId: id === NONE ? null : id }),
             )}
           >
-            <PickItem id={NONE} label={DEFAULT_PROJECT_NAME} icon="dashboard" />
+            <PickItem id={NONE} label={DEFAULT_PROJECT_NAME} icon={<LayoutDashboardIcon />} />
             {projects.map((each) => (
-              <PickItem key={each.id} id={each.id} label={each.name} icon="dashboard" />
+              <PickItem
+                key={each.id}
+                id={each.id}
+                label={each.name}
+                icon={<LayoutDashboardIcon />}
+              />
             ))}
           </PickList>
           <Separator />
           <InputGroup>
             <InputGroupAddon>
-              <Icon name="add" />
+              <PlusIcon />
             </InputGroupAddon>
             <InputGroupInput
               value={name}
@@ -2641,7 +2671,7 @@ export function MeAvatar() {
   return me ? (
     <UserAvatar author={me} size="sm" nativeTitle={false} />
   ) : (
-    <Icon name="person" size="sm" />
+    <UserIcon className="size-3.5 shrink-0" />
   );
 }
 
@@ -2662,7 +2692,7 @@ function AuthorRow({ todo }: { todo: Todo }) {
         {author ? (
           <UserAvatar author={author} size="sm" nativeTitle={false} />
         ) : (
-          <Icon name="person" size="md" />
+          <UserIcon className="size-4 shrink-0" />
         )}
       </span>
       <span className="shrink-0">Autor</span>
@@ -2760,7 +2790,7 @@ function TodoJumps({ todo }: { todo: Todo }) {
           variant="ghost"
           title="Zu den Aufgaben"
         >
-          <Icon name="checklist" />
+          <ListChecksIcon />
         </Button>
       )}
       {agent && agentPath && !pathname.startsWith(agentPath) && (
@@ -2858,7 +2888,7 @@ function TodoDetail({
           variant="ghost"
           title="Aufgabe schließen (Esc)"
         >
-          <Icon name="close" />
+          <XIcon />
         </Button>
       </header>
       {/* Scrolls as a whole: nothing in it shrinks (a field would, to nothing, once it is long). */}
@@ -2962,7 +2992,7 @@ function TodoDetail({
                 </PickerLook>
                 {canSend && (
                   <Button onPress={send} size="lg" className="w-full">
-                    <Icon name="send" data-icon="inline-start" />
+                    <SendIcon data-icon="inline-start" />
                     Losschicken
                   </Button>
                 )}
@@ -2980,7 +3010,7 @@ function TodoDetail({
                 to={`${routes.cloudMail(ui.workspace.id)}/${todo.source.threadId}`}
                 className="flex items-center gap-1"
               >
-                <Icon name="mail" size="xs" />
+                <MailIcon className="size-3 shrink-0" />
                 Aus einer Mail
               </Link>
             )}
@@ -2991,7 +3021,7 @@ function TodoDetail({
                 rel="noreferrer noopener"
                 className="flex items-center gap-1"
               >
-                <Icon name="openInNew" size="xs" />
+                <ExternalLinkIcon className="size-3 shrink-0" />
                 {todo.source.label ?? 'Öffnen'}
               </a>
             )}

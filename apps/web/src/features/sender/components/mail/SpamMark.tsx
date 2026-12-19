@@ -1,5 +1,4 @@
 import type { MailThreadSummary } from '@slider/shared';
-import { Icon } from '@/components/icon';
 import { spamMarkOf } from '../../lib/mail';
 import { Badge } from '@/components/ui/badge';
 
@@ -13,7 +12,7 @@ export function SpamMark({
   if (!mark) return null;
   return (
     <Badge variant={mark.variant} title={mark.title}>
-      <Icon name={mark.icon} size={12} />
+      <mark.icon />
       {mark.label}
     </Badge>
   );

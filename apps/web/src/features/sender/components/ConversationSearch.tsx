@@ -1,9 +1,9 @@
 import type { SenderAgent, SenderChannel } from '@slider/shared';
 import { AgentAvatar, AreaDot } from '@/features/cloud';
 import { WorkspaceMark } from '@/features/workspaces';
-import { Icon } from '@/components/icon';
 import { useSender } from '../hooks/useSender';
 import { UserAvatar } from '@/components/user-avatar';
+import { MessageCircleIcon, UsersIcon } from 'lucide-react';
 
 /** A hit of the search's page – ↑↓ step through them all, files and chats alike. */
 export const HIT = 'data-bar-hit';
@@ -26,8 +26,8 @@ export function ConversationMark({ conversation }: { conversation: SenderChannel
   const ui = useSender();
   if ('title' in conversation) return <AgentAvatar id={conversation.id} size={18} />;
   if (conversation.person) return <UserAvatar author={conversation.person} size="sm" />;
-  if (conversation.kind === 'group') return <Icon name="groups" size={18} />;
-  if (conversation.kind === 'channel') return <Icon name="chatBubble" size={16} />;
+  if (conversation.kind === 'group') return <UsersIcon className="size-4 shrink-0" />;
+  if (conversation.kind === 'channel') return <MessageCircleIcon className="size-4 shrink-0" />;
   const area = ui.home?.areas.find((each) => each.id === conversation.areaId);
   return area?.root ? (
     <WorkspaceMark name={ui.workspace.name} logoUrl={ui.workspace.logoUrl} size={18} />

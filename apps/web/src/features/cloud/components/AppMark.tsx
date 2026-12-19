@@ -1,5 +1,5 @@
-import { Icon } from '@/components/icon';
 import solverMark from '../assets/solver-mark.svg';
+import { CloudIcon, MessageCircleIcon } from 'lucide-react';
 
 /** Every app of the account – those that are there, and the one to come. */
 export type AppName = 'cloud' | 'sender' | 'solver';
@@ -10,7 +10,7 @@ export type AppName = 'cloud' | 'sender' | 'solver';
  * an icon of what they hold tells them apart: the cloud, the speech bubble.
  */
 export function AppMark({ app, width = 18 }: { app: AppName; width?: number }) {
-  if (app === 'cloud') return <Icon name="cloud" size={width} />;
-  if (app === 'sender') return <Icon name="chatBubble" size={width} />;
+  if (app === 'cloud') return <CloudIcon className="size-4 shrink-0" />;
+  if (app === 'sender') return <MessageCircleIcon className="size-4 shrink-0" />;
   return <img src={solverMark} alt="" width={width} height={(width * 89) / 96} draggable={false} />;
 }

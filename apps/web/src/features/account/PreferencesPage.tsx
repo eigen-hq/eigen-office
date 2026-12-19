@@ -3,7 +3,6 @@ import { useAccount } from '@/features/auth';
 import { canPlaceApps, FilesPreferences } from '@/features/cloud';
 import { MailPreferences, NotifyPreferences } from '@/features/sender';
 import { loadedVersion, useNewerVersion } from '@/lib/app-version';
-import { Icon, type IconName } from '@/components/icon';
 import { ThemeChoice } from './components/AppearanceChoices';
 import { CallVoiceSection } from './components/CallVoiceSection';
 import {
@@ -17,18 +16,30 @@ import { Button } from '@/components/ui/button';
 import { showToast } from '@/lib/toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { FieldGroup, FieldSeparator } from '@/components/ui/field';
+import {
+  BellIcon,
+  FolderIcon,
+  InfoIcon,
+  MailIcon,
+  PaletteIcon,
+  PhoneIcon,
+  RotateCwIcon,
+  SettingsIcon,
+  type LucideIcon,
+  GripIcon,
+} from 'lucide-react';
 
 /** The page's sections, in order, for the nav at the side. */
 const NAV = [
-  { id: 'darstellung', title: 'Darstellung', icon: 'palette' },
-  { id: 'anrufe', title: 'Anrufe', icon: 'call' },
-  { id: 'benachrichtigungen', title: 'Benachrichtigungen', icon: 'notifications' },
+  { id: 'darstellung', title: 'Darstellung', icon: PaletteIcon },
+  { id: 'anrufe', title: 'Anrufe', icon: PhoneIcon },
+  { id: 'benachrichtigungen', title: 'Benachrichtigungen', icon: BellIcon },
   // Cloud's app only: where each app's pages open.
-  ...(canPlaceApps() ? ([{ id: 'apps', title: 'Apps', icon: 'apps' }] as const) : []),
-  { id: 'dateien', title: 'Dateien', icon: 'folder' },
-  { id: 'mail', title: 'Post', icon: 'mail' },
-  { id: 'version', title: 'Version', icon: 'info' },
-] as const satisfies readonly { id: string; title: string; icon: IconName }[];
+  ...(canPlaceApps() ? ([{ id: 'apps', title: 'Apps', icon: GripIcon }] as const) : []),
+  { id: 'dateien', title: 'Dateien', icon: FolderIcon },
+  { id: 'mail', title: 'Post', icon: MailIcon },
+  { id: 'version', title: 'Version', icon: InfoIcon },
+] as const satisfies readonly { id: string; title: string; icon: LucideIcon }[];
 
 /**
  * `/einstellungen` – "Einstellungen": one page for all your own, whichever app you came from –
@@ -48,7 +59,7 @@ export function Component() {
     <SettingsLayout
       docTitle="Einstellungen | Slider"
       title="Einstellungen"
-      leading={<Icon name="settings" size={32} className="text-muted-foreground" />}
+      leading={<SettingsIcon className="text-muted-foreground" />}
       back="app"
       nav={NAV}
     >
@@ -93,7 +104,7 @@ export function Component() {
             </p>
             {newer && (
               <Button onPress={() => window.location.reload()}>
-                <Icon name="refresh" data-icon="inline-start" />
+                <RotateCwIcon data-icon="inline-start" />
                 Neu laden
               </Button>
             )}

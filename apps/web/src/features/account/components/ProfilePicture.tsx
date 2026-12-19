@@ -4,7 +4,6 @@ import { makeProfessionalPicture, useDeletePicture, useMePicture, useSetPicture 
 import { drawCrop, loadPicture } from '@/lib/image-crop';
 import { CropPanel } from '@/components/crop-panel';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { TextField } from '@/components/ui/text-field';
@@ -13,6 +12,14 @@ import { Label } from '@/components/ui/label';
 import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { UserAvatar } from '@/components/user-avatar';
+import {
+  CameraIcon,
+  CheckIcon,
+  RotateCwIcon,
+  SparklesIcon,
+  Trash2Icon,
+  UploadIcon,
+} from 'lucide-react';
 
 /** Width and height a photo is sent at – the server draws the kept picture smaller still. */
 const PHOTO_SIDE = 1024;
@@ -157,20 +164,20 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
               {setPicture.isPending && step === null ? (
                 <Spinner data-icon="inline-start" />
               ) : (
-                <Icon name="upload" data-icon="inline-start" />
+                <UploadIcon data-icon="inline-start" />
               )}
               Bild hochladen
             </Button>
           </FileTrigger>
           {own.data?.ai && step === null && (
             <Button variant="outline" isDisabled={busy} onPress={() => setStep({ kind: 'camera' })}>
-              <Icon name="autoAwesome" data-icon="inline-start" />
+              <SparklesIcon data-icon="inline-start" />
               Profibild mit KI
             </Button>
           )}
           {url && (
             <Button variant="ghost" isDisabled={busy} onPress={() => setDeleting(true)}>
-              <Icon name="delete" data-icon="inline-start" />
+              <Trash2Icon data-icon="inline-start" />
               Löschen
             </Button>
           )}
@@ -246,7 +253,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
               <Input maxLength={300} />
             </TextField>
             <Button type="submit" size="lg" isDisabled={step.kind === 'making'}>
-              <Icon name="autoAwesome" data-icon="inline-start" />
+              <SparklesIcon data-icon="inline-start" />
               Profibild machen
             </Button>
           </form>
@@ -258,7 +265,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
                 setStep({ kind: 'camera' });
               }}
             >
-              <Icon name="photoCamera" data-icon="inline-start" />
+              <CameraIcon data-icon="inline-start" />
               Neues Foto
             </Button>
             <Button variant="ghost" onPress={cancel}>
@@ -283,7 +290,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
               {setPicture.isPending ? (
                 <Spinner data-icon="inline-start" />
               ) : (
-                <Icon name="check" data-icon="inline-start" />
+                <CheckIcon data-icon="inline-start" />
               )}
               Übernehmen
             </Button>
@@ -292,7 +299,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
               isDisabled={setPicture.isPending}
               onPress={() => make(step.photo)}
             >
-              <Icon name="refresh" data-icon="inline-start" />
+              <RotateCwIcon data-icon="inline-start" />
               Nochmal
             </Button>
             <Button variant="ghost" isDisabled={setPicture.isPending} onPress={cancel}>
@@ -308,7 +315,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
           title="Bild löschen?"
           description="Dein Avatar zeigt dann wieder das Bild, das zu deinem Namen gehört."
           confirmLabel="Löschen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           pending={deletePicture.isPending}
           error={deletePicture.error?.message}
           onConfirm={() => deletePicture.mutate(undefined, { onSuccess: () => setDeleting(false) })}
@@ -404,12 +411,12 @@ function CameraShot({
       </div>
       <div className="flex flex-wrap gap-2">
         <Button isDisabled={!ready} onPress={() => void shoot()}>
-          <Icon name="photoCamera" data-icon="inline-start" />
+          <CameraIcon data-icon="inline-start" />
           Foto machen
         </Button>
         <FileTrigger accept={['image/*']} onFiles={([file]) => file && onPickFile(file)}>
           <Button variant="ghost">
-            <Icon name="upload" data-icon="inline-start" />
+            <UploadIcon data-icon="inline-start" />
             Foto auswählen
           </Button>
         </FileTrigger>

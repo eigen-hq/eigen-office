@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { isOverInkNode } from '../lib/ink-edit';
 import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
+import { GripVerticalIcon } from 'lucide-react';
 
 /*
  * The grip beside a block while one writes („Schreiben“), as Notion's ⋮⋮: it stands left of the
@@ -466,7 +466,7 @@ export function BlockHandle({ editor, sheet }: { editor: Editor; sheet: HTMLElem
           variant="ghost"
           className="page-grip"
         >
-          <Icon name="dragIndicator" />
+          <GripVerticalIcon />
         </Button>
       )}
       {drop && (

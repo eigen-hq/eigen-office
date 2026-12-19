@@ -1,7 +1,6 @@
 import { useParams } from 'react-router';
 import { useCallRecord, useCloudAgent } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { Icon } from '@/components/icon';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { CallMeta, CallRecordView } from './components/CallRecord';
 import { callWhen } from './lib/calls';
@@ -11,6 +10,7 @@ import { agentArea, agentHome } from './lib/areas';
 import { useCloud } from './hooks/useCloud';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PhoneIcon } from 'lucide-react';
 
 /** A call with an agent, over: what was said like a chat, and the notes after it beside. */
 export function Component() {
@@ -30,7 +30,7 @@ export function Component() {
     <CloudPage
       docTitle={call ? `Anruf vom ${callWhen(call.startedAt)}` : 'Anruf'}
       title={record.isPending ? ' ' : 'Anruf'}
-      lead={<Icon name="call" size={28} className="shrink-0 text-muted-foreground" />}
+      lead={<PhoneIcon className="shrink-0 text-muted-foreground" />}
       crumbs={[
         ...where.crumbs,
         { label: agent?.title ?? 'Agent', to: routes.cloudAgent(ui.workspace.id, agentId) },

@@ -1,6 +1,5 @@
 import { Fragment, useRef, type ReactNode, type RefObject } from 'react';
 import { PopoverContext } from 'react-aria-components';
-import { Icon, type IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
@@ -18,13 +17,14 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { ChevronDownIcon, MoreVerticalIcon, type LucideIcon } from 'lucide-react';
 
 export interface MenuAction {
   label: string;
   /** Tells apart actions with the same label (two agents of one name); the label by default. */
   key?: string;
   /** An icon name or any node, e.g. a brand mark. */
-  icon: IconName | ReactNode;
+  icon: ReactNode;
   onSelect: () => void;
   tone?: 'default' | 'danger';
   /** Greyed out and skipped by the arrow keys, with `title` as the reason. */
@@ -56,7 +56,7 @@ interface MenuProps {
    */
   triggerText?: ReactNode;
   /** The text trigger's leading icon, e.g. `add` for "Hinzufügen" – the icon trigger's in place of "…". */
-  triggerIcon?: IconName;
+  triggerIcon?: LucideIcon;
   /** The first item is marked on open by a click too – the one meant most often (↵ picks it). */
   pickFirst?: boolean;
 }
@@ -75,7 +75,7 @@ export function ActionMenu({
   triggerVariant = 'ghost',
   triggerClassName,
   triggerText,
-  triggerIcon,
+  triggerIcon: TriggerIcon,
   pickFirst = false,
 }: MenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -89,9 +89,9 @@ export function ActionMenu({
       <DropdownMenuTrigger>
         {triggerText ? (
           <Button ref={triggerRef} variant="outline" className={triggerClassName}>
-            {triggerIcon && <Icon name={triggerIcon} data-icon="inline-start" />}
+            {TriggerIcon && <TriggerIcon data-icon="inline-start" />}
             {triggerText}
-            <Icon name="expandMore" data-icon="inline-end" />
+            <ChevronDownIcon data-icon="inline-end" />
           </Button>
         ) : (
           <Button
@@ -102,7 +102,7 @@ export function ActionMenu({
             title={label}
             className={triggerClassName}
           >
-            <Icon name={triggerIcon ?? 'moreVert'} />
+            {TriggerIcon ? <TriggerIcon /> : <MoreVerticalIcon />}
           </Button>
         )}
         <DropdownMenu
@@ -201,11 +201,7 @@ function useActionItems(
             className="data-disabled:pointer-events-auto"
             onAction={() => select(action)}
           >
-            {typeof action.icon === 'string' ? (
-              <Icon name={action.icon as IconName} />
-            ) : (
-              action.icon
-            )}
+            {action.icon}
             <span title={action.title}>{action.label}</span>
           </Item>
         ))}

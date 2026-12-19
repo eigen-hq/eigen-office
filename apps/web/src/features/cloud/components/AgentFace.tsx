@@ -1,10 +1,10 @@
 import type { CloudAreaColor } from '@slider/shared';
 import { WorkspaceMark } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { AgentAvatar } from './AgentAvatar';
 import { areaColor } from './AreaDot';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { BoxesIcon, LockIcon } from 'lucide-react';
 
 /**
  * An agent's picture – with where it belongs at its corner: the workspace's mark, or its area's
@@ -49,7 +49,6 @@ export function AgentFace({
       : agent.shared
         ? 'Agent des Workspace'
         : null;
-  const icon = small ? 8 : 12;
   return (
     <span className="relative flex shrink-0">
       <AgentAvatar id={agent.id} size={size} working={working} className={className} />
@@ -72,7 +71,7 @@ export function AgentFace({
               )}
             >
               {secret ? (
-                <Icon name="lock" size={icon} className="text-muted-foreground" />
+                <LockIcon className={cn('text-muted-foreground', small ? 'size-2' : 'size-3')} />
               ) : area ? (
                 // Small, the colour fills the mark; large, its dot stands in it.
                 <span
@@ -80,7 +79,7 @@ export function AgentFace({
                   style={{ backgroundColor: areaColor(area.color) }}
                 />
               ) : agent.areaId ? (
-                <Icon name="workspaces" size={icon} className="text-muted-foreground" />
+                <BoxesIcon className={cn('text-muted-foreground', small ? 'size-2' : 'size-3')} />
               ) : (
                 <WorkspaceMark
                   name={workspace.name}

@@ -1,11 +1,11 @@
 import type { Calendar } from '@slider/shared';
-import { Icon } from '@/components/icon';
 import { ListBoxHeader, ListBoxSection } from '@/components/ui/list-box';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
 import { MeAvatar, Picker, PickItem, PickList } from '../todos/TodoList';
 import { useCalendarAccounts } from './CalendarAccounts';
 import { colorOf } from './entries';
+import { MailIcon } from 'lucide-react';
 
 /**
  * What stands before a calendar's name, as everywhere its place is named: an area's own calendar
@@ -17,7 +17,7 @@ function CalendarMark({ calendar }: { calendar: Calendar }) {
   const area = calendar.areaId ? ui.home?.areas.find((each) => each.id === calendar.areaId) : null;
   let mark;
   if (calendar.kind === 'mail') {
-    mark = <Icon name="mail" size="sm" className="text-muted-foreground" />;
+    mark = <MailIcon className="size-3.5 shrink-0 text-muted-foreground" />;
   } else if (calendar.parentId) {
     mark = (
       <span

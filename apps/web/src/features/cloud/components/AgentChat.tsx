@@ -26,7 +26,6 @@ import { FileDropHint, useFileDrop, useHandedToChat } from '@/features/attachmen
 import { AnswerBody } from './chat/ChatPanel';
 import { MessageList, quoteOf, ReplyQuote, TypingLine, useSenderOrNull } from '@/features/sender';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { useCloudOrNull, type CloudUi } from '../hooks/useCloud';
 import { choicesIn, withoutChoices } from '../lib/choices';
 import { plainNamed, type Named } from '../lib/named';
@@ -38,6 +37,7 @@ import { useShownCall } from './CallPanel';
 import { WithNamed } from './Named';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, ReplyIcon, XIcon } from 'lucide-react';
 
 /** Opens what an answer named in Cloud: a file shows its details beside, the rest is gone to. */
 function useOpenNamed(cloud: CloudUi | null) {
@@ -338,7 +338,7 @@ export function AgentChat({
         >
           {replying && (
             <div className="flex items-center gap-2 px-1">
-              <Icon name="reply" size={16} className="shrink-0 text-muted-foreground" />
+              <ReplyIcon className="size-4 shrink-0 text-muted-foreground" />
               <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
               <Button
                 aria-label="Nicht antworten"
@@ -347,7 +347,7 @@ export function AgentChat({
                 onPress={() => setReplying(null)}
                 title="Nicht antworten"
               >
-                <Icon name="close" />
+                <XIcon />
               </Button>
             </div>
           )}
@@ -422,7 +422,11 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
         onPress={() => setOpen(!open)}
         className="w-fit"
       >
-        <Icon name={open ? 'expandLess' : 'expandMore'} data-icon="inline-start" />
+        {open ? (
+          <ChevronUpIcon data-icon="inline-start" />
+        ) : (
+          <ChevronDownIcon data-icon="inline-start" />
+        )}
         {pluralize(steps.length, 'Schritt', 'Schritte')}
         {failed > 0 && ` | ${failed} nicht möglich`}
       </Button>
@@ -434,11 +438,15 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
               key={index}
               className="flex items-center gap-1.5 text-xs text-muted-foreground"
             >
-              <Icon
-                name={step.failed ? 'close' : 'check'}
-                size={14}
-                className={step.failed ? 'text-muted-foreground' : 'text-muted-foreground'}
-              />
+              {step.failed ? (
+                <XIcon
+                  className={step.failed ? 'text-muted-foreground' : 'text-muted-foreground'}
+                />
+              ) : (
+                <CheckIcon
+                  className={step.failed ? 'text-muted-foreground' : 'text-muted-foreground'}
+                />
+              )}
               <span className={step.failed ? 'text-muted-foreground line-through' : undefined}>
                 {step.label}
               </span>

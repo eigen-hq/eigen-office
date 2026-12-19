@@ -10,7 +10,6 @@ import {
 import { useDeleteCloudVersion, useLabelCloudVersion, useRestoreCloudVersion } from '@/lib/api';
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { NameDialog } from './NameDialog';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -18,6 +17,7 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { StarIcon, Trash2Icon, DownloadIcon, HistoryIcon, PencilIcon, XIcon } from 'lucide-react';
 
 /**
  * A file's versions („Fassungen“): who saved each and when, named ones starred – downloaded,
@@ -62,21 +62,21 @@ export function VersionList({
           const actions: MenuAction[] = [
             {
               label: 'Herunterladen',
-              icon: 'download',
+              icon: <DownloadIcon />,
               onSelect: () => download(version),
             },
             ...(editable
               ? [
                   {
                     label: version.label ? 'Namen ändern' : 'Fassung benennen',
-                    icon: 'edit',
+                    icon: <PencilIcon />,
                     onSelect: () => setNaming(version),
                   } satisfies MenuAction,
                   ...(version.label
                     ? [
                         {
                           label: 'Namen löschen',
-                          icon: 'close',
+                          icon: <XIcon />,
                           onSelect: () =>
                             label.mutate({ id: version.id, label: null }, { onError: failed }),
                         } satisfies MenuAction,
@@ -87,7 +87,7 @@ export function VersionList({
                     : [
                         {
                           label: 'Wiederherstellen',
-                          icon: 'history',
+                          icon: <HistoryIcon />,
                           onSelect: () =>
                             restore.mutate(version.id, {
                               onSuccess: () => {
@@ -99,7 +99,7 @@ export function VersionList({
                         } satisfies MenuAction,
                         {
                           label: 'Löschen',
-                          icon: 'delete',
+                          icon: <Trash2Icon />,
                           tone: 'danger',
                           onSelect: () => setRemoving(version),
                         } satisfies MenuAction,
@@ -119,7 +119,7 @@ export function VersionList({
                 {version.label ? (
                   <Avatar>
                     <AvatarFallback>
-                      <Icon name="star" />
+                      <StarIcon />
                     </AvatarFallback>
                   </Avatar>
                 ) : (
@@ -172,7 +172,7 @@ export function VersionList({
           title={`Fassung ${removing.number} löschen?`}
           description="Das lässt sich nicht rückgängig machen."
           confirmLabel="Löschen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           pending={remove.isPending}
           error={remove.error?.message}
           onConfirm={() =>
@@ -192,7 +192,7 @@ export function VersionList({
           placeholder="z. B. An den Vorstand"
           initialName={naming.label ?? ''}
           submitLabel="Benennen"
-          icon="star"
+          icon={StarIcon}
           pending={label.isPending}
           error={label.error?.message}
           onClose={() => setNaming(null)}

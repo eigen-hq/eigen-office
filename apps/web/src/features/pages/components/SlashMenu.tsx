@@ -5,7 +5,6 @@ import { TextSelection } from '@tiptap/pm/state';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
-import { Icon, type IconName } from '@/components/icon';
 import {
   AutocompleteEditor,
   type AutocompleteEditorField,
@@ -15,6 +14,23 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { Popover } from '@/components/ui/popover';
 import { keepPos, placeBlock } from '../lib/blocks';
 import { usePageHost, type PageHost } from './PageHost';
+import {
+  CalendarIcon,
+  CircleCheckIcon,
+  CodeIcon,
+  FileTextIcon,
+  FolderOpenIcon,
+  HeadingIcon,
+  InfoIcon,
+  ListChecksIcon,
+  ListIcon,
+  ListOrderedIcon,
+  MinusIcon,
+  QuoteIcon,
+  TypeIcon,
+  UsersIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /*
  * „/“ at the start of a line or after a space, on a page one may change: the blocks a page has, filtered by
@@ -36,7 +52,7 @@ interface Ctx {
 
 interface SlashOption {
   label: string;
-  glyph: IconName;
+  glyph: LucideIcon;
   words: string;
   run: (ctx: Ctx) => void;
 }
@@ -55,58 +71,58 @@ function placeLater(editor: Editor, at: () => number, node: PMNode) {
   editor.view.dispatch(placeBlock(editor.state.tr, at(), node, true));
 }
 
-const LIVE: { kind: LiveKind; label: string; icon: IconName; words: string }[] = [
+const LIVE: { kind: LiveKind; label: string; icon: LucideIcon; words: string }[] = [
   {
     kind: 'unterseiten',
     label: 'Seitenübersicht',
-    icon: 'article',
+    icon: FileTextIcon,
     words: 'seiten unterseiten pages liste inhalt',
   },
-  { kind: 'dateien', label: 'Dateien', icon: 'folderOpen', words: 'files ordner' },
-  { kind: 'aufgaben', label: 'Aufgaben', icon: 'checkCircle', words: 'todos tasks' },
-  { kind: 'personen', label: 'Personen', icon: 'groups', words: 'people team mitglieder' },
-  { kind: 'termine', label: 'Termine', icon: 'event', words: 'kalender calendar events' },
+  { kind: 'dateien', label: 'Dateien', icon: FolderOpenIcon, words: 'files ordner' },
+  { kind: 'aufgaben', label: 'Aufgaben', icon: CircleCheckIcon, words: 'todos tasks' },
+  { kind: 'personen', label: 'Personen', icon: UsersIcon, words: 'people team mitglieder' },
+  { kind: 'termine', label: 'Termine', icon: CalendarIcon, words: 'kalender calendar events' },
 ];
 
 function options(withPages: boolean): SlashOption[] {
-  const run = (label: string, glyph: IconName, words: string, act: (ctx: Ctx) => void) => ({
+  const run = (label: string, glyph: LucideIcon, words: string, act: (ctx: Ctx) => void) => ({
     label,
     glyph,
     words,
     run: act,
   });
   return [
-    run('Text', 'textFields', 'absatz paragraph', ({ editor }) =>
+    run('Text', TypeIcon, 'absatz paragraph', ({ editor }) =>
       editor.chain().focus().setParagraph().run(),
     ),
-    run('Überschrift 1', 'title', 'h1 heading titel', ({ editor }) =>
+    run('Überschrift 1', HeadingIcon, 'h1 heading titel', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 1 }).run(),
     ),
-    run('Überschrift 2', 'title', 'h2 heading', ({ editor }) =>
+    run('Überschrift 2', HeadingIcon, 'h2 heading', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 2 }).run(),
     ),
-    run('Überschrift 3', 'title', 'h3 heading', ({ editor }) =>
+    run('Überschrift 3', HeadingIcon, 'h3 heading', ({ editor }) =>
       editor.chain().focus().setHeading({ level: 3 }).run(),
     ),
-    run('Aufzählung', 'formatListBulleted', 'liste bullet ul', ({ editor }) =>
+    run('Aufzählung', ListIcon, 'liste bullet ul', ({ editor }) =>
       editor.chain().focus().toggleBulletList().run(),
     ),
-    run('Nummerierung', 'formatListNumbered', 'liste numbered ol', ({ editor }) =>
+    run('Nummerierung', ListOrderedIcon, 'liste numbered ol', ({ editor }) =>
       editor.chain().focus().toggleOrderedList().run(),
     ),
-    run('Checkliste', 'checklist', 'todo aufgabe check', ({ editor }) =>
+    run('Checkliste', ListChecksIcon, 'todo aufgabe check', ({ editor }) =>
       editor.chain().focus().toggleTaskList().run(),
     ),
-    run('Zitat', 'formatQuote', 'quote', ({ editor }) =>
+    run('Zitat', QuoteIcon, 'quote', ({ editor }) =>
       editor.chain().focus().toggleBlockquote().run(),
     ),
-    run('Hinweis', 'info', 'callout note box', ({ editor }) =>
+    run('Hinweis', InfoIcon, 'callout note box', ({ editor }) =>
       editor.chain().focus().setNode('callout', { tone: 'NOTE' }).run(),
     ),
-    run('Code', 'code', 'codeblock', ({ editor }) => editor.chain().focus().setCodeBlock().run()),
+    run('Code', CodeIcon, 'codeblock', ({ editor }) => editor.chain().focus().setCodeBlock().run()),
     run(
       'Trennlinie',
-      'lineSolid',
+      MinusIcon,
       'divider linie hr',
       block((nodes) => nodes.horizontalRule!.create()),
     ),
@@ -120,7 +136,7 @@ function options(withPages: boolean): SlashOption[] {
     ),
     ...(withPages
       ? [
-          run('Seite', 'article', 'page unterseite neu', ({ editor, host, at, open }) => {
+          run('Seite', FileTextIcon, 'page unterseite neu', ({ editor, host, at, open }) => {
             const place = keepPos(editor, at);
             const { nodes } = editor.schema;
             void host.createPage?.('Neue Seite').then((page) => {
@@ -262,7 +278,7 @@ export function SlashMenu({
             >
               {shown.map((option) => (
                 <ListBoxItem key={option.label} id={option.label} textValue={option.label}>
-                  <Icon name={option.glyph} />
+                  <option.glyph />
                   {option.label}
                 </ListBoxItem>
               ))}

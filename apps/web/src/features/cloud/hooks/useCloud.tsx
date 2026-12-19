@@ -52,7 +52,6 @@ import {
 import { useAccount } from '@/features/auth';
 import { handToNewMail, NEW_MAIL } from '@/features/sender';
 import { canCreateDecks } from '@/features/workspaces';
-import type { IconName } from '@/components/icon';
 import { AreaDialog } from '../components/AreaDialog';
 import { AreaPeopleDialog } from '../components/AreaPeopleDialog';
 import { showToast, type ShowToast as Notify } from '@/lib/toast';
@@ -76,6 +75,24 @@ import { shownName, useShowExtensions } from './useShowExtensions';
 import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { type MenuAction } from '@/components/action-menu';
+import {
+  DownloadIcon,
+  ExternalLinkIcon,
+  FolderOpenIcon,
+  Trash2Icon,
+  CloudIcon,
+  CopyIcon,
+  FileTextIcon,
+  FolderIcon,
+  HistoryIcon,
+  InfoIcon,
+  MailIcon,
+  PaletteIcon,
+  PencilIcon,
+  PinIcon,
+  ShareIcon,
+  SparklesIcon,
+} from 'lucide-react';
 
 /** Where something new goes; `name` is what the place is called, for messages. */
 export interface CloudTarget extends UploadTarget {
@@ -184,7 +201,7 @@ export interface CloudUi {
    * The way to the computer beside „Öffnen“: in Cloud's app „Im Finder zeigen“ (every file and
    * folder lies there), in the browser „Herunterladen“; `null` for several in the app.
    */
-  toComputer: (nodes: readonly CloudNode[]) => (MenuAction & { icon: IconName }) | null;
+  toComputer: (nodes: readonly CloudNode[]) => MenuAction | null;
   /** Made at once as „Neuer Ordner“; where this page shows it, its name is a field right away. */
   newFolder: (target: CloudTarget) => void;
   /** „Aufräumen“: the AI tidies that place, in its chat. `null` for who only looks. */
@@ -736,7 +753,7 @@ export function CloudProvider({
   );
 
   const toComputer = useCallback(
-    (nodes: readonly CloudNode[]): (MenuAction & { icon: IconName }) | null => {
+    (nodes: readonly CloudNode[]): MenuAction | null => {
       const [first] = nodes;
       if (!first) return null;
       const bridge = cloudBridge();
@@ -747,14 +764,14 @@ export function CloudProvider({
         if (nodes.length > 1) return null;
         return {
           label: `Im ${fileManagerName()} zeigen`,
-          icon: 'folderOpen',
+          icon: <FolderOpenIcon />,
           onSelect: () =>
             void bridge.reveal?.(workspace.id, first.id).then((shown) => {
               if (!shown) showToast('Auf diesem Computer nicht zu finden', 'danger');
             }),
         };
       }
-      return { label: 'Herunterladen', icon: 'download', onSelect: () => download(nodes) };
+      return { label: 'Herunterladen', icon: <DownloadIcon />, onSelect: () => download(nodes) };
     },
     [download, workspace.id],
   );
@@ -767,10 +784,10 @@ export function CloudProvider({
       const editable = nodes.every((node) => cloudAccessAtLeast(node.access, 'edit'));
       if (first.deleted) {
         return [
-          { label: 'Wiederherstellen', icon: 'history', onSelect: () => restore(nodes) },
+          { label: 'Wiederherstellen', icon: <HistoryIcon />, onSelect: () => restore(nodes) },
           {
             label: 'Endgültig löschen',
-            icon: 'deleteForever',
+            icon: <Trash2Icon />,
             tone: 'danger',
             onSelect: () => setDialog({ kind: 'purge', nodes: [...nodes] }),
           },
@@ -781,11 +798,11 @@ export function CloudProvider({
         const why = cannotOpen(first);
         actions.push({
           label: 'Öffnen',
-          icon: first.kind === 'folder' ? 'folderOpen' : 'openInNew',
+          icon: first.kind === 'folder' ? <FolderOpenIcon /> : <ExternalLinkIcon />,
           onSelect: () => open(first),
           ...(why && { disabled: true, title: why }),
         });
-        actions.push({ label: 'Details', icon: 'info', onSelect: () => openFile(first.id) });
+        actions.push({ label: 'Details', icon: <InfoIcon />, onSelect: () => openFile(first.id) });
       }
       const way = toComputer(nodes);
       if (way) actions.push(way);
@@ -793,7 +810,7 @@ export function CloudProvider({
       if (hasMailbox && nodes.every((node) => node.kind === 'file')) {
         actions.push({
           label: 'Per Mail senden',
-          icon: 'mail',
+          icon: <MailIcon />,
           onSelect: () => {
             handToNewMail(
               nodes.map((node) =>
@@ -818,7 +835,7 @@ export function CloudProvider({
         if (here.free) {
           actions.push({
             label: 'Speicherplatz freigeben',
-            icon: 'cloud',
+            icon: <CloudIcon />,
             onSelect: () =>
               void here.free?.(workspace.id, first.id).then((freed) => {
                 if (freed) showToast(`${first.name} liegt nur noch in der Cloud`);
@@ -837,7 +854,7 @@ export function CloudProvider({
         if (editable && home?.sharing) {
           actions.push({
             label: 'Teilen …',
-            icon: 'share',
+            icon: <ShareIcon />,
             onSelect: () => setDialog({ kind: 'share', node: first }),
           });
         }
@@ -845,7 +862,7 @@ export function CloudProvider({
         if (first.kind === 'folder') {
           actions.push({
             label: first.pinned ? 'Lösen' : 'Anpinnen',
-            icon: 'pushPin',
+            icon: <PinIcon />,
             onSelect: () =>
               pinNow(
                 { id: first.id, pinned: !first.pinned },
@@ -858,14 +875,14 @@ export function CloudProvider({
         if (!many) {
           actions.push({
             label: 'Umbenennen',
-            icon: 'edit',
+            icon: <PencilIcon />,
             onSelect: () => rename(first),
           });
           if (first.kind === 'folder') {
             if (canCreateDecks(workspace.role)) {
               actions.push({
                 label: 'Aufräumen',
-                icon: 'autoAwesome',
+                icon: <SparklesIcon />,
                 onSelect: () =>
                   tidy({
                     name: first.name,
@@ -876,14 +893,14 @@ export function CloudProvider({
             }
             actions.push({
               label: 'Farbe …',
-              icon: 'palette',
+              icon: <PaletteIcon />,
               onSelect: () => setDialog({ kind: 'color', node: first }),
             });
           }
         }
         actions.push({
           label: 'Verschieben …',
-          icon: 'folder',
+          icon: <FolderIcon />,
           onSelect: () => setDialog({ kind: 'place', nodes: [...nodes], copy: false }),
         });
       }
@@ -891,7 +908,7 @@ export function CloudProvider({
       if (home?.ownFiles !== false) {
         actions.push({
           label: 'Kopieren nach …',
-          icon: 'contentCopy',
+          icon: <CopyIcon />,
           onSelect: () => setDialog({ kind: 'place', nodes: [...nodes], copy: true }),
         });
       }
@@ -900,14 +917,14 @@ export function CloudProvider({
       if (editable && nodes.every((node) => node.kind === 'file' && pdfAble(node))) {
         actions.push({
           label: 'Als PDF ablegen',
-          icon: 'pictureAsPdf',
+          icon: <FileTextIcon />,
           onSelect: () => void uploads.makePdfs(nodes),
         });
       }
       if (editable) {
         actions.push({
           label: 'Löschen',
-          icon: 'delete',
+          icon: <Trash2Icon />,
           tone: 'danger',
           onSelect: () => trash(nodes),
         });
@@ -1099,7 +1116,7 @@ export function CloudProvider({
             </div>
           }
           confirmLabel="Löschen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           onConfirm={() => {
             // Gone at once, as every delete here: a refusal toasts and brings it back.
             trashNow(dialog.nodes);
@@ -1114,7 +1131,7 @@ export function CloudProvider({
           title={`${named(dialog.nodes, 'endgültig', 'endgültig')} löschen?`}
           description="Das lässt sich nicht rückgängig machen, auch alle Fassungen gehen."
           confirmLabel="Endgültig löschen"
-          confirmIcon="deleteForever"
+          confirmIcon={Trash2Icon}
           onConfirm={() => {
             // Gone at once, as every delete here: what the server refuses comes back with its
             // reason beside its name (`settle`).
@@ -1129,7 +1146,7 @@ export function CloudProvider({
           title="Alles endgültig löschen?"
           description="Alle Dateien und Ordner im Papierkorb, die du endgültig löschen darfst, gehen für immer, mit allen Fassungen."
           confirmLabel="Endgültig löschen"
-          confirmIcon="deleteForever"
+          confirmIcon={Trash2Icon}
           pending={emptyTrashNow.isPending}
           error={emptyTrashNow.error?.message}
           onConfirm={() => {
@@ -1198,7 +1215,7 @@ export function CloudProvider({
                 : 'In diesem Bereich liegt nichts.'
           }
           confirmLabel="Löschen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           pending={deleteAreaNow.isPending}
           error={
             (home?.areas ?? []).some((area) => area.parentId === dialog.area.id)

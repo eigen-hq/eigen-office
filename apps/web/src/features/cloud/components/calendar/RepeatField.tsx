@@ -8,7 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Icon } from '@/components/icon';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
 import { at } from './days';
 import { Calendar } from '@/components/ui/calendar';
@@ -16,6 +15,7 @@ import { dayValue } from '@/lib/date-values';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { RepeatIcon, Trash2Icon } from 'lucide-react';
 
 /** What „Wiederholen“ offers – a series made elsewhere (every 3 weeks) is named as it is. */
 const CHOICES: { label: string; repeat: Omit<EventRepeat, 'until'> | null }[] = [
@@ -83,7 +83,7 @@ export function RepeatField({
 }) {
   return (
     <div className="flex min-w-0 items-center gap-2 text-sm">
-      <Icon name="repeat" size="sm" className="shrink-0 text-muted-foreground" />
+      <RepeatIcon className="size-3.5 shrink-0 text-muted-foreground" />
       <Select
         className="contents"
         aria-label="Wiederholen"
@@ -96,7 +96,11 @@ export function RepeatField({
           onChange(choice.repeat && { ...choice.repeat, until: repeat?.until ?? null });
         }}
       >
-        <SelectTrigger aria-label={`Wiederholen: ${repeatLabel(repeat)}`} size="sm" className="w-fit">
+        <SelectTrigger
+          aria-label={`Wiederholen: ${repeatLabel(repeat)}`}
+          size="sm"
+          className="w-fit"
+        >
           <SelectValue className="contents">
             {() => (
               <span className={repeat ? 'text-foreground' : 'text-muted-foreground'}>
@@ -185,7 +189,7 @@ export function ScopeDialog({
       title={`„${title}“ ${deleting ? 'löschen' : 'ändern'}?`}
       description="Der Termin wiederholt sich."
       confirmLabel={deleting ? 'Löschen' : 'Ändern'}
-      confirmIcon={deleting ? 'delete' : undefined}
+      confirmIcon={deleting ? Trash2Icon : undefined}
       tone={deleting ? 'danger' : 'primary'}
       onConfirm={() => onPick(scope)}
     >

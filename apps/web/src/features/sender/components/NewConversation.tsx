@@ -5,7 +5,6 @@ import { useCreateSenderGroup, useOpenSenderDirect } from '@/lib/api';
 import { canCreateDecks } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
-import type { IconName } from '@/components/icon';
 import { useSender, type ChannelPlace } from '../hooks/useSender';
 import { newKinds, type NewKind, type PickedKind } from '../lib/new';
 import { PAGE_HEADER, PAGE_TITLE } from '../lib/title';
@@ -19,6 +18,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { UserAvatar } from '@/components/user-avatar';
+import { BotIcon, UsersIcon, type LucideIcon } from 'lucide-react';
 
 /** A form under the page's choice: what it is says the choice above, nothing more. */
 function Frame({ label, children }: { label: string; children: ReactNode }) {
@@ -120,9 +120,9 @@ function NewDirect() {
   );
 }
 
-const KIND_WORDS: Record<PickedKind, { label: string; icon: IconName }> = {
-  agent: { label: 'Agent', icon: 'agent' },
-  gruppe: { label: 'Gruppe', icon: 'groups' },
+const KIND_WORDS: Record<PickedKind, { label: string; icon: LucideIcon }> = {
+  agent: { label: 'Agent', icon: BotIcon },
+  gruppe: { label: 'Gruppe', icon: UsersIcon },
 };
 
 /**

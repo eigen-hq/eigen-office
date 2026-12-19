@@ -12,10 +12,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { ClockIcon, PencilIcon, RotateCcwIcon } from 'lucide-react';
 import { useCloud } from '../hooks/useCloud';
 import { repeatWords, WEEKDAYS } from '../lib/kinds';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
 import { Textarea } from '@/components/ui/textarea';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
 import { hhmm, timeValue } from '@/lib/date-values';
@@ -74,7 +74,7 @@ export function AgentRepeat({
           size={edit ? 'icon-sm' : 'icon-lg'}
           {...triggerProps}
         >
-          <Icon name={edit ? 'edit' : set ? 'replay' : 'schedule'} />
+          {edit ? <PencilIcon /> : set ? <RotateCcwIcon /> : <ClockIcon />}
         </Button>
         <Tooltip>{label}</Tooltip>
       </TooltipTrigger>

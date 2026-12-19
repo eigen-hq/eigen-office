@@ -3,12 +3,18 @@ import type { Attachment, CloudAgentDetail } from '@slider/shared';
 import { useCloudAgent, useMessageCloudAgent, type AgentInput } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
-import { Icon, type IconName } from '@/components/icon';
 import { AgentChat } from './AgentChat';
 import { AgentComposer } from './AgentComposer';
 import { LoadFailed } from './Empty';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  ExternalLinkIcon,
+  MessageCircleIcon,
+  PlusIcon,
+  SparklesIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /*
  * The AI's column beside a thing – „KI zur Mail“ beside a mail, the calendar's beside its days:
@@ -23,7 +29,7 @@ import { Skeleton } from '@/components/ui/skeleton';
  */
 export function AsidePart({
   label,
-  icon,
+  icon: Icon,
   danger = false,
   working = false,
   actions,
@@ -31,7 +37,7 @@ export function AsidePart({
   children,
 }: {
   label: string;
-  icon: IconName;
+  icon: LucideIcon;
   danger?: boolean;
   working?: boolean;
   /** Small buttons at the heading's end (the agent's „Als Agent öffnen“, „Neue Frage“). */
@@ -49,14 +55,12 @@ export function AsidePart({
         danger ? 'text-destructive' : 'text-muted-foreground',
       )}
     >
-      <Icon name={icon} size={16} className="shrink-0" />
+      <Icon className="size-4 shrink-0" />
       {label}
       {working && (
-        <Icon
-          name="autoAwesome"
-          size={14}
+        <SparklesIcon
+          className="size-3.5 shrink-0 text-accent-green"
           aria-label="Die KI arbeitet"
-          className="shrink-0 text-accent-green"
         />
       )}
     </h3>
@@ -161,7 +165,7 @@ export function AsideAgent(props: AsideAgentProps) {
     });
   if (props.off) {
     return (
-      <AsidePart label="Nachfragen" icon="chatBubble">
+      <AsidePart label="Nachfragen" icon={MessageCircleIcon}>
         <p className="text-xs text-muted-foreground">{props.off}</p>
       </AsidePart>
     );
@@ -214,7 +218,7 @@ function AskPart({
   children: ReactNode;
 }) {
   return (
-    <AsidePart label="Nachfragen" icon="chatBubble" working={working} last actions={actions}>
+    <AsidePart label="Nachfragen" icon={MessageCircleIcon} working={working} last actions={actions}>
       {children}
     </AsidePart>
   );
@@ -278,7 +282,7 @@ function AsideAgentThread({
             title="Als Agent öffnen"
             className="shrink-0"
           >
-            <Icon name="openInNew" data-icon="inline-start" />
+            <ExternalLinkIcon data-icon="inline-start" />
             <span className="sr-only">Als Agent öffnen</span>
           </LinkButton>
           <Button
@@ -288,7 +292,7 @@ function AsideAgentThread({
             variant="ghost"
             title="Neue Frage"
           >
-            <Icon name="add" />
+            <PlusIcon />
           </Button>
         </>
       }

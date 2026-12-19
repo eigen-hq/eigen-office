@@ -5,7 +5,7 @@ import { accentColor, ACCENT_COLOR_NAMES, onAccentClass } from '@/lib/accent';
 import { usePickAgain } from '@/hooks/use-pick-again';
 import { cn } from '@/lib/utils';
 import { ColorSwatch, ColorSwatchPicker, ColorSwatchPickerItem } from '@/components/ui/color';
-import { Icon } from '@/components/icon';
+import { CheckIcon } from 'lucide-react';
 
 interface ColorSwatchesProps {
   value: AccentColor | null | undefined;
@@ -106,7 +106,7 @@ export function ColorSwatches({
                     style={{ background: accentColor(color) }}
                   />
                   {fill && isSelected && (
-                    <Icon name="check" className={cn('absolute size-1/2', onAccentClass(color))} />
+                    <CheckIcon className={cn('absolute size-1/2', onAccentClass(color))} />
                   )}
                 </span>
               )}

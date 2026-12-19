@@ -13,12 +13,19 @@ import { formatDateTime, formatFileSize, formatRelativeTime } from '@/lib/format
 import { routes } from '@/lib/routes';
 import { referenceRoute } from '@/features/attachments';
 import { DestinationDialog, type Destination } from '@/features/cloud';
-import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { type ShowToast } from '@/lib/toast';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
+import {
+  DownloadIcon,
+  ExternalLinkIcon,
+  FilesIcon,
+  FolderIcon,
+  FolderInputIcon,
+  PaperclipIcon,
+} from 'lucide-react';
 
 /** A file in the list: a conversation's, or one put on an agent's chat (no time, not in Cloud). */
 type ChatFile = Omit<SenderFile, 'createdAt'> & { createdAt: string | null };
@@ -115,11 +122,16 @@ export function ChatFiles({
             ? referenceRoute(workspaceId, one.attachment)
             : attachmentUrl(one.attachment.id);
           const picture = !pointed && isPictureAttachment(one.attachment.type);
+          const Glyph = !pointed
+            ? PaperclipIcon
+            : one.attachment.type === CLOUD_FOLDER_TYPE
+              ? FolderIcon
+              : FilesIcon;
           const actions: MenuAction[] = pointed
             ? [
                 {
                   label: 'In Cloud öffnen',
-                  icon: 'openInNew',
+                  icon: <ExternalLinkIcon />,
                   onSelect: () => window.open(routes.inCloud(open)),
                 },
               ]
@@ -128,7 +140,7 @@ export function ChatFiles({
                   ? [
                       {
                         label: 'In Cloud öffnen',
-                        icon: 'openInNew',
+                        icon: <ExternalLinkIcon />,
                         onSelect: () =>
                           window.open(routes.inCloud(routes.cloudFile(workspaceId, one.node!.id))),
                       } satisfies MenuAction,
@@ -138,14 +150,14 @@ export function ChatFiles({
                   ? [
                       {
                         label: one.node ? 'Verschieben …' : 'In Cloud ablegen …',
-                        icon: 'driveFileMove',
+                        icon: <FolderInputIcon />,
                         onSelect: () => setPicking(one),
                       } satisfies MenuAction,
                     ]
                   : []),
                 {
                   label: 'Laden',
-                  icon: 'download',
+                  icon: <DownloadIcon />,
                   onSelect: () => window.open(attachmentUrl(one.attachment.id, true)),
                 },
               ];
@@ -170,17 +182,7 @@ export function ChatFiles({
                         className="size-full object-cover"
                       />
                     ) : (
-                      <Icon
-                        name={
-                          !pointed
-                            ? 'attachFile'
-                            : one.attachment.type === CLOUD_FOLDER_TYPE
-                              ? 'folder'
-                              : 'description'
-                        }
-                        size={20}
-                        className="text-muted-foreground"
-                      />
+                      <Glyph className="size-4 shrink-0 text-muted-foreground" />
                     )}
                   </a>
                 </ItemMedia>

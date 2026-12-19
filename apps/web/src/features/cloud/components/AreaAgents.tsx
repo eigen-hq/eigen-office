@@ -19,6 +19,7 @@ import {
 } from './AgentList';
 import { Empty, LoadFailed } from './Empty';
 import type { CloudItems } from './FileBrowser';
+import { SparklesIcon } from 'lucide-react';
 
 /**
  * The agents an area shows, and what its search leaves of them – known to the page (`CloudPage`
@@ -128,7 +129,7 @@ export function AreaAgents({
           {list.length === 0 ? (
             // As on „Agenten“: the picture, what it means, what to do.
             <Empty
-              icon="autoAwesome"
+              icon={SparklesIcon}
               title="Noch kein Agent"
               message={
                 orders

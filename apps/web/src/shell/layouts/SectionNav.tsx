@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Icon, type IconName } from '@/components/icon';
 import { useActiveSection } from './useActiveSection';
 import { Button } from '@/components/ui/button';
+import { type LucideIcon } from 'lucide-react';
 
 /**
  * The page's groups at its side, each with its icon, the one being read picked (shadcn's
@@ -14,7 +14,7 @@ export function SectionNav({
   sections,
   className,
 }: {
-  sections: readonly { id: string; title: string; icon: IconName }[];
+  sections: readonly { id: string; title: string; icon: LucideIcon }[];
   className?: string;
 }) {
   const shown = useShownSections(sections);
@@ -36,7 +36,7 @@ export function SectionNav({
                 onPress={() => go(section.id)}
                 className="w-full justify-start"
               >
-                <Icon name={section.icon} data-icon="inline-start" />
+                <section.icon data-icon="inline-start" />
                 {section.title}
               </Button>
             </li>

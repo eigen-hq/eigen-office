@@ -66,7 +66,6 @@ import {
   type TreeItemRenderProps,
 } from '@/components/ui/tree';
 import { cn } from '@/lib/utils';
-import { Icon, type IconName } from '@/components/icon';
 import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';
 import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from '../lib/areas';
 import { useBarSearch } from '../hooks/useBarSearch';
@@ -86,6 +85,24 @@ import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  BotIcon,
+  CheckIcon,
+  FolderIcon,
+  ListChecksIcon,
+  LockIcon,
+  MailIcon,
+  PencilIcon,
+  PlusIcon,
+  StickyNoteIcon,
+  UserIcon,
+  UsersIcon,
+  type LucideIcon,
+  BoxesIcon,
+  PinIcon,
+  Trash2Icon,
+  UploadIcon,
+} from 'lucide-react';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
 const FOOT_BOX = 'h-[46px] px-2.5 py-1.5';
@@ -219,7 +236,7 @@ function NavRow({
   children,
 }: {
   to: string;
-  icon: IconName;
+  icon: LucideIcon;
   count?: number;
   /** With it the row is a place to drop what is dragged in the page. */
   onNodes?: (nodes: readonly CloudNode[]) => void;
@@ -247,13 +264,13 @@ function NavRow({
 }
 
 function NavRowBody({
-  icon,
+  icon: Icon,
   count,
   onNodes,
   onFiles,
   label,
 }: {
-  icon: IconName;
+  icon: LucideIcon;
   count?: number;
   onNodes?: (nodes: readonly CloudNode[]) => void;
   onFiles?: (data: DataTransfer) => void;
@@ -264,7 +281,7 @@ function NavRowBody({
   return (
     <BarRow drop={drop} title={label}>
       <TreeLink className={barLinkClass} aria-label={folded ? label : undefined}>
-        <Icon name={icon} size={16} />
+        <Icon className="size-4 shrink-0" />
         <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{label}</span>
         <TreeCount count={count ?? 0} className={cn(folded && foldedHide)} />
       </TreeLink>
@@ -310,9 +327,8 @@ function PinRow({ pin }: { pin: CloudPin }) {
         }}
       >
         <TreeLink className={barLinkClass} aria-label={folded ? pin.name : undefined}>
-          <Icon
-            name="folder"
-            size={16}
+          <FolderIcon
+            className="size-4 shrink-0"
             style={pin.color ? { color: areaColor(pin.color) } : undefined}
           />
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{pin.name}</span>
@@ -324,7 +340,7 @@ function PinRow({ pin }: { pin: CloudPin }) {
           actions={[
             {
               label: 'Lösen',
-              icon: 'pushPin',
+              icon: <PinIcon />,
               onSelect: () =>
                 unpin.mutate(
                   { id: pin.id, pinned: false },
@@ -391,12 +407,12 @@ function AreaRow({
       ? [
           {
             label: 'Dateien hochladen …',
-            icon: 'upload',
+            icon: <UploadIcon />,
             onSelect: () => ui.pickAndUpload(target),
           } satisfies MenuAction,
           {
             label: 'Neuer Ordner',
-            icon: 'folder',
+            icon: <FolderIcon />,
             onSelect: () => ui.newFolder(target),
           } satisfies MenuAction,
         ]
@@ -405,7 +421,7 @@ function AreaRow({
       ? [
           {
             label: 'Neuer Unterbereich',
-            icon: 'workspaces',
+            icon: <BoxesIcon />,
             onSelect: () => ui.newArea(area),
           } satisfies MenuAction,
         ]
@@ -418,13 +434,13 @@ function AreaRow({
             : [
                 {
                   label: 'Personen …',
-                  icon: 'groups',
+                  icon: <UsersIcon />,
                   onSelect: () => ui.areaPeople(area),
                 } satisfies MenuAction,
               ]),
           {
             label: 'Bereich bearbeiten',
-            icon: 'edit',
+            icon: <PencilIcon />,
             onSelect: () => ui.editArea(area),
           } satisfies MenuAction,
           ...(isWorkspaceOwn(area)
@@ -432,7 +448,7 @@ function AreaRow({
             : [
                 {
                   label: 'Löschen',
-                  icon: 'delete',
+                  icon: <Trash2Icon />,
                   tone: 'danger',
                   onSelect: () => ui.deleteArea(area),
                 } satisfies MenuAction,
@@ -460,11 +476,10 @@ function AreaRow({
           </SideBarMark>
           <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
           {area.visibility === 'members' && (
-            <Icon
-              name="lock"
-              size={16}
-              className={cn('text-muted-foreground', folded && foldedHide)}
-              label="Nur für seine Personen"
+            <LockIcon
+              className={cn('size-4 shrink-0', 'text-muted-foreground', folded && foldedHide)}
+              aria-label="Nur für seine Personen"
+              role="img"
             />
           )}
         </TreeLink>
@@ -476,7 +491,7 @@ function AreaRow({
           {...itemControlProps}
           title="Neuer Bereich"
         >
-          <Icon name="add" />
+          <PlusIcon />
         </SidebarMenuAction>
       )}
       {toggles && (
@@ -615,7 +630,7 @@ function NewAreaRow({ parentId }: { parentId: string | null }) {
         {...itemControlProps}
         title="Anlegen (Enter)"
       >
-        <Icon name="check" />
+        <CheckIcon />
       </SidebarMenuAction>
       {open && (
         <Popover
@@ -710,7 +725,7 @@ function ChatRow({
   });
   // A mail a colleague is on: as a group.
   const mark = isMailChat(chat) ? (
-    <Icon name="groups" size={16} />
+    <UsersIcon className="size-4 shrink-0" />
   ) : 'title' in chat ? (
     <AgentFace
       agent={chat}
@@ -724,7 +739,7 @@ function ChatRow({
   ) : chat.person ? (
     <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />
   ) : (
-    <Icon name="groups" size={16} />
+    <UsersIcon className="size-4 shrink-0" />
   );
   const name = isMailChat(chat) ? mailGroupName(chat) : 'title' in chat ? chat.title : chat.name;
   const conversation = !isMailChat(chat) && !('title' in chat) ? chat : null;
@@ -809,7 +824,7 @@ function NewButton() {
           index === 0 ? { ...action, heading: `Nach „${ui.place.name}“` } : action,
         )
       : actions;
-  return <ActionMenu label="Neu" actions={shown} triggerIcon="add" />;
+  return <ActionMenu label="Neu" actions={shown} triggerIcon={PlusIcon} />;
 }
 
 /**
@@ -997,10 +1012,10 @@ export function CloudSidebar({
                   // What works shows on the agents' page, not as a count here.
                   id: 'agents',
                   label: 'Agenten',
-                  icon: 'agent',
+                  icon: BotIcon,
                   shown: !inSender,
                   row: (
-                    <NavRow to={routes.cloudAgents(workspace.id)} icon="agent">
+                    <NavRow to={routes.cloudAgents(workspace.id)} icon={BotIcon}>
                       Agenten
                     </NavRow>
                   ),
@@ -1008,10 +1023,14 @@ export function CloudSidebar({
                 {
                   id: 'todos',
                   label: 'Aufgaben',
-                  icon: 'checklist',
+                  icon: ListChecksIcon,
                   shown: !inSender,
                   row: (
-                    <NavRow to={routes.cloudTodos(workspace.id)} icon="checklist" count={myTodos}>
+                    <NavRow
+                      to={routes.cloudTodos(workspace.id)}
+                      icon={ListChecksIcon}
+                      count={myTodos}
+                    >
                       Aufgaben
                     </NavRow>
                   ),
@@ -1020,13 +1039,13 @@ export function CloudSidebar({
                   // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
                   id: 'files',
                   label: 'Dateien',
-                  icon: 'folder',
+                  icon: FolderIcon,
                   shown: !inSender,
                   available: home?.ownFiles !== false,
                   row: (
                     <NavRow
                       to={routes.cloudFiles(workspace.id)}
-                      icon="folder"
+                      icon={FolderIcon}
                       onNodes={(nodes) => ui.moveInto(nodes, OWN_FILES)}
                       onFiles={(data) => filesInto(data, OWN_FILES)}
                     >
@@ -1038,10 +1057,10 @@ export function CloudSidebar({
                   // Everyone of the workspace – off at first in Cloud, on in Sender, „Anpassen“.
                   id: 'contacts',
                   label: 'Kontakte',
-                  icon: 'person',
+                  icon: UserIcon,
                   shown: inSender,
                   row: (
-                    <NavRow to={routes.cloudContacts(workspace.id)} icon="person">
+                    <NavRow to={routes.cloudContacts(workspace.id)} icon={UserIcon}>
                       Kontakte
                     </NavRow>
                   ),
@@ -1051,11 +1070,11 @@ export function CloudSidebar({
                   // (the id from when they were „Seiten“, so kept orders keep them).
                   id: 'pages',
                   label: 'Notizen',
-                  icon: 'noteStack',
+                  icon: StickyNoteIcon,
                   shown: !inSender,
                   available: home?.ownFiles !== false,
                   row: (
-                    <NavRow to={routes.cloudNotes(workspace.id)} icon="noteStack">
+                    <NavRow to={routes.cloudNotes(workspace.id)} icon={StickyNoteIcon}>
                       Notizen
                     </NavRow>
                   ),
@@ -1064,12 +1083,12 @@ export function CloudSidebar({
                   // Mail from outside – a colleague's lands in the chat with them.
                   id: 'mail',
                   label: 'Post',
-                  icon: 'mail',
+                  icon: MailIcon,
                   available: !!sender,
                   row: (
                     <NavRow
                       to={routes.cloudMail(workspace.id)}
-                      icon="mail"
+                      icon={MailIcon}
                       count={unreadMailOf(threads)}
                     >
                       Post
@@ -1080,10 +1099,14 @@ export function CloudSidebar({
                   // What was written in any chat and not sent – across areas, groups and people.
                   id: 'drafts',
                   label: 'Entwürfe',
-                  icon: 'edit',
+                  icon: PencilIcon,
                   available: !!sender,
                   row: (
-                    <NavRow to={routes.cloudDrafts(workspace.id)} icon="edit" count={drafts.length}>
+                    <NavRow
+                      to={routes.cloudDrafts(workspace.id)}
+                      icon={PencilIcon}
+                      count={drafts.length}
+                    >
                       Entwürfe
                     </NavRow>
                   ),

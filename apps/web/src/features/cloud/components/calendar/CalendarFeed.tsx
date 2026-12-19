@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useCalendarFeed, useRenewCalendarFeed } from '@/lib/api';
-import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useCloud } from '../../hooks/useCloud';
 import { Button } from '@/components/ui/button';
@@ -15,6 +14,7 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
+import { CheckIcon, CopyIcon, RefreshCwIcon, RotateCwIcon } from 'lucide-react';
 
 const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
 
@@ -37,7 +37,7 @@ export function CalendarFeed() {
         <Item role="listitem" size="sm" className="flex-nowrap">
           <ItemMedia>
             <span className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
-              <Icon name="sync" size={18} />
+              <RefreshCwIcon className="size-4 shrink-0" />
             </span>
           </ItemMedia>
           <ItemContent className="min-w-0">
@@ -65,16 +65,21 @@ export function CalendarFeed() {
                 onPress={() => feed && void copy(feed.url)}
                 // On a phone the icon alone – a tick once copied – so the name keeps its room.
               >
-                <Icon
-                  name={state === 'copied' ? 'check' : 'contentCopy'}
-                  data-icon="inline-start"
-                />
+                {state === 'copied' ? (
+                  <CheckIcon data-icon="inline-start" />
+                ) : (
+                  <CopyIcon data-icon="inline-start" />
+                )}
                 <span className="max-sm:sr-only">{COPY_LABELS[state]}</span>
               </Button>
               <ActionMenu
                 label="Aktionen für das Abo"
                 actions={[
-                  { label: 'Neuer Link', icon: 'refresh', onSelect: () => setRenewing(true) },
+                  {
+                    label: 'Neuer Link',
+                    icon: <RotateCwIcon />,
+                    onSelect: () => setRenewing(true),
+                  },
                 ]}
               />
             </div>
@@ -90,7 +95,7 @@ export function CalendarFeed() {
           title="Neuen Link erstellen?"
           description="Wo der bisherige Link abonniert ist, kommen dann keine Termine mehr an."
           confirmLabel="Neuer Link"
-          confirmIcon="refresh"
+          confirmIcon={RotateCwIcon}
           pending={renew.isPending}
           onConfirm={() =>
             renew.mutate(undefined, {

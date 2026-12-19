@@ -10,7 +10,6 @@ import type { CloudArea, CloudAreaMember, Workspace } from '@slider/shared';
 import { useOpenSenderDirect } from '@/lib/api';
 import { pluralize } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { useSenderOrNull } from '@/features/sender';
 import { WorkspaceMark } from '@/features/workspaces';
 import { DOT, HUB_NAME, layoutPeopleGraph } from '../lib/people-graph';
@@ -21,6 +20,7 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { LockIcon, MinusIcon, PlusIcon } from 'lucide-react';
 
 /** Where the graph stands in its frame: moved by `x`, `y` (px), `k` times as large. */
 interface Camera {
@@ -420,11 +420,10 @@ export function PeopleGraph({
                   {pickedArea.name}
                 </UiLink>
                 {pickedArea.visibility === 'members' && (
-                  <Icon
-                    name="lock"
-                    size={14}
-                    className="shrink-0 text-muted-foreground"
-                    label="Nur für seine Personen"
+                  <LockIcon
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-label="Nur für seine Personen"
+                    role="img"
                   />
                 )}
               </span>
@@ -452,7 +451,7 @@ export function PeopleGraph({
             onPress={() => zoomBy(1 / 1.3)}
             title="Verkleinern"
           >
-            <Icon name="remove" />
+            <MinusIcon />
           </Button>
           <span className="w-10 text-center text-xs text-muted-foreground tabular-nums">
             {Math.round(camera.k * 100)} %
@@ -465,7 +464,7 @@ export function PeopleGraph({
             onPress={() => zoomBy(1.3)}
             title="Vergrößern"
           >
-            <Icon name="add" />
+            <PlusIcon />
           </Button>
           <Button variant="ghost" isDisabled={moved === null} onPress={() => setMoved(null)}>
             Alles zeigen

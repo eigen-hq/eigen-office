@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { installationHost, useInstallations } from '../hooks/useInstallations';
 import { Button } from '@/components/ui/button';
 import { SidebarMenuAction, SidebarMenuButton } from '@/components/ui/sidebar';
-import { Icon } from '@/components/icon';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
+import { GlobeIcon, PlusIcon, XIcon } from 'lucide-react';
 
 /**
  * The workspace menu's other workspaces (`WorkspaceMenu`): each another Eigen Office, by its
@@ -56,11 +56,11 @@ export function InstallationRows({
           // A row of the bar with its action at the end (shadcn's menu item).
           <div key={origin} className="group/menu-item relative">
             <SidebarMenuButton title={`Zu ${host} wechseln`} onPress={go}>
-              <Icon name="public" />
+              <GlobeIcon />
               <span>{host}</span>
             </SidebarMenuButton>
             <SidebarMenuAction {...removeProps}>
-              <Icon name="close" />
+              <XIcon />
             </SidebarMenuAction>
           </div>
         ) : (
@@ -72,11 +72,11 @@ export function InstallationRows({
               onPress={go}
               className="min-w-0 flex-1 justify-start"
             >
-              <Icon name="public" />
+              <GlobeIcon />
               <span className="truncate">{host}</span>
             </Button>
             <Button variant="ghost" size="icon-sm" {...removeProps}>
-              <Icon name="close" />
+              <XIcon />
             </Button>
           </div>
         );
@@ -114,12 +114,12 @@ export function InstallationRows({
         </form>
       ) : bar ? (
         <SidebarMenuButton onPress={() => setTyping(true)}>
-          <Icon name="add" />
+          <PlusIcon />
           <span>Workspace beitreten …</span>
         </SidebarMenuButton>
       ) : (
         <Button variant="ghost" onPress={() => setTyping(true)} className="w-full justify-start">
-          <Icon name="add" />
+          <PlusIcon />
           Workspace beitreten …
         </Button>
       )}

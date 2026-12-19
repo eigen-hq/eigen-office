@@ -22,7 +22,6 @@ import {
   highlightedRowClass,
   selectedRowClass,
 } from '@/lib/selection-classes';
-import { Icon } from '@/components/icon';
 import { useSender } from '../hooks/useSender';
 import { useWorkspaceDrafts, type DraftPlace } from '../hooks/useWorkspaceDrafts';
 import { DRAFT_KINDS, draftsOf, summary, type DraftKind, type DraftView } from '../lib/draft-kinds';
@@ -31,13 +30,15 @@ import { ConversationMark } from './ConversationSearch';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
+import { MailIcon, PencilIcon, SearchIcon, SparklesIcon, Trash2Icon } from 'lucide-react';
 
 /** A draft's mark: the conversation's, the agent's picture, a mail's or a new agent's sign. */
 function PlaceMark({ place }: { place: DraftPlace }) {
   if (place.kind === 'conversation') return <ConversationMark conversation={place.channel} />;
   if (place.kind === 'agent') return <AgentAvatar id={place.agentId} size={16} />;
-  if (place.kind === 'mail' || place.kind === 'mail-new') return <Icon name="mail" size={16} />;
-  return <Icon name="autoAwesome" size={16} />;
+  if (place.kind === 'mail' || place.kind === 'mail-new')
+    return <MailIcon className="size-4 shrink-0" />;
+  return <SparklesIcon className="size-4 shrink-0" />;
 }
 
 /**
@@ -64,7 +65,7 @@ export function DraftList({
     ids: entries.map((entry) => entry.key),
     label: 'Ausgewählte Entwürfe',
     actions: (keys) => [
-      { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting(keys) },
+      { label: 'Löschen', icon: <Trash2Icon />, tone: 'danger', onSelect: () => setDeleting(keys) },
     ],
     remove: (keys) => (keys.length > 0 ? () => setDeleting(keys) : undefined),
   });
@@ -90,7 +91,7 @@ export function DraftList({
       // In the middle in Sender; on a Cloud page at the height of every empty list there.
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
-          icon="edit"
+          icon={PencilIcon}
           title="Keine Entwürfe"
           message="Was du in einem Chat, an einen Agenten oder als Mail schreibst und nicht abschickst, steht hier."
         />
@@ -102,7 +103,7 @@ export function DraftList({
     return (
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
-          icon={query.trim() ? 'search' : 'edit'}
+          icon={query.trim() ? SearchIcon : PencilIcon}
           title={
             query.trim() ? `Keine Treffer für „${query.trim()}“` : `Keine Entwürfe unter „${label}“`
           }
@@ -142,7 +143,12 @@ export function DraftList({
       // At a row's end as small as every row's (`pageRowClass`).
       {...(row ? { triggerSize: 'icon-sm' as const } : {})}
       actions={[
-        { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting([key]) },
+        {
+          label: 'Löschen',
+          icon: <Trash2Icon />,
+          tone: 'danger',
+          onSelect: () => setDeleting([key]),
+        },
       ]}
     />
   );
@@ -249,7 +255,7 @@ export function DraftList({
               : 'Was du dort geschrieben hast, ist dann weg.'
           }
           confirmLabel="Löschen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           onConfirm={() => {
             for (const key of deleting) dropDraft(key);
             ui.notify(

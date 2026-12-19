@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty as UiEmpty } from '@/components/ui/empty';
+import { FileTextIcon, LockIcon, DownloadIcon, Trash2Icon } from 'lucide-react';
 
 /*
  * A page open in Cloud: its title, the row under it (the tools on the left, its search on the
@@ -155,7 +156,7 @@ export function PageScreen({
   // A Startseite without a file yet has nothing in its ⋯.
   const menu: MenuAction[] = node
     ? [
-        { label: 'Herunterladen', icon: 'download', onSelect: () => ui.download([node]) },
+        { label: 'Herunterladen', icon: <DownloadIcon />, onSelect: () => ui.download([node]) },
         // An area's Startseite belongs to the area – emptied, never deleted; one of that name
         // among one's notes is a note.
         ...(cloudAccessAtLeast(node.access, 'edit') &&
@@ -163,7 +164,7 @@ export function PageScreen({
           ? [
               {
                 label: 'Löschen',
-                icon: 'delete',
+                icon: <Trash2Icon />,
                 tone: 'danger' as const,
                 onSelect: () =>
                   ui.trash([node], () => {
@@ -224,13 +225,13 @@ export function PageScreen({
           </PageHostProvider>
         ) : status === 404 ? (
           <Empty
-            icon="article"
+            icon={FileTextIcon}
             title="Seite nicht gefunden"
             message="Sie wurde gelöscht oder der Link stimmt nicht."
           />
         ) : status === 403 ? (
           <Empty
-            icon="lock"
+            icon={LockIcon}
             title="Kein Zugriff"
             message="Diese Seite ist nicht für dich freigegeben."
           />

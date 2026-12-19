@@ -1,7 +1,7 @@
 import type { CallState } from '@slider/shared';
-import { Icon } from '@/components/icon';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { Badge } from '@/components/ui/badge';
+import { SparklesIcon } from 'lucide-react';
 
 /**
  * „Wird mitgeschrieben“: a call whose agent writes along, or one an agent was brought into (what
@@ -21,7 +21,7 @@ export function NotesBadge({
   return (
     <TooltipTrigger>
       <Badge variant="secondary" tabIndex={0}>
-        <Icon name="autoAwesome" />
+        <SparklesIcon />
         Wird mitgeschrieben
       </Badge>
       <Tooltip placement={`top ${align}` as const}>

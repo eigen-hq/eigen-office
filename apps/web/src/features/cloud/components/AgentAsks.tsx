@@ -2,21 +2,38 @@ import { useState } from 'react';
 import type { CloudAgentAsk } from '@slider/shared';
 import { useDecideCloudAgentAsk } from '@/lib/api/cloud-agents';
 import { cn } from '@/lib/utils';
-import { Icon, type IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent } from '@/components/ui/item';
+import {
+  CheckIcon,
+  CircleAlertIcon,
+  CopyIcon,
+  LinkIcon,
+  LogOutIcon,
+  MailXIcon,
+  SendIcon,
+  Trash2Icon,
+  UserPlusIcon,
+  XIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /** The button's icon for what it does. */
-const VERB_ICONS: Record<string, IconName> = {
-  Löschen: 'delete',
-  Senden: 'send',
-  Entfernen: 'close',
-  Verlassen: 'logout',
-  Abbestellen: 'unsubscribe',
-  Freigeben: 'link',
-  Hinzufügen: 'personAdd',
-  Kopieren: 'contentCopy',
+const VERB_ICONS: Record<string, LucideIcon> = {
+  Löschen: Trash2Icon,
+  Senden: SendIcon,
+  Entfernen: XIcon,
+  Verlassen: LogOutIcon,
+  Abbestellen: MailXIcon,
+  Freigeben: LinkIcon,
+  Hinzufügen: UserPlusIcon,
+  Kopieren: CopyIcon,
 };
+
+function VerbIcon({ verb }: { verb: string }) {
+  const Glyph = VERB_ICONS[verb] ?? CheckIcon;
+  return <Glyph data-icon="inline-start" />;
+}
 
 /**
  * What an agent wants done that cannot be undone or reaches out, under its answer: a question
@@ -78,12 +95,13 @@ export function AgentAsks({
                     ask.state === 'failed' ? 'text-destructive' : 'text-muted-foreground',
                   )}
                 >
-                  <Icon
-                    name={
-                      ask.state === 'done' ? 'check' : ask.state === 'failed' ? 'error' : 'close'
-                    }
-                    size={16}
-                  />
+                  {ask.state === 'done' ? (
+                    <CheckIcon className="size-4 shrink-0" />
+                  ) : ask.state === 'failed' ? (
+                    <CircleAlertIcon className="size-4 shrink-0" />
+                  ) : (
+                    <XIcon className="size-4 shrink-0" />
+                  )}
                   {ask.state === 'done'
                     ? ask.doneWord
                     : ask.state === 'failed'
@@ -99,7 +117,7 @@ export function AgentAsks({
                     variant={ask.verb === 'Löschen' ? 'destructive' : 'default'}
                     onPress={() => choose(ask, true)}
                   >
-                    <Icon name={VERB_ICONS[ask.verb] ?? 'check'} data-icon="inline-start" />
+                    <VerbIcon verb={ask.verb} />
                     {ask.verb}
                   </Button>
                 </span>

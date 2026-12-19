@@ -32,7 +32,6 @@ import { isApplePlatform } from '@/lib/platform';
 import { useKeyHints } from '@/lib/preferences/key-hints';
 import { routes } from '@/lib/routes';
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
-import type { IconName } from '@/components/icon';
 import { useDebounced } from '@/hooks/use-debounced';
 import { pageCommands } from '../lib/registry';
 import { showToast, type ShowToast } from '@/lib/toast';
@@ -46,7 +45,26 @@ import {
 import { type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Kbd } from '@/components/ui/kbd';
-import { CornerDownLeftIcon } from 'lucide-react';
+import {
+  CornerDownLeftIcon,
+  BotIcon,
+  CalendarIcon,
+  FolderIcon,
+  ListChecksIcon,
+  MailIcon,
+  MessageCircleIcon,
+  MonitorIcon,
+  MoonIcon,
+  PencilIcon,
+  SettingsIcon,
+  SlidersHorizontalIcon,
+  SparklesIcon,
+  SunIcon,
+  Trash2Icon,
+  UserIcon,
+  UsersIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 
 /*
@@ -68,10 +86,10 @@ interface Command extends Omit<PaletteEntry, 'title' | 'leading'> {
   words?: string;
 }
 
-const THEMES: readonly { value: ThemePreference; label: string; icon: IconName }[] = [
-  { value: 'light', label: 'Hell', icon: 'lightMode' },
-  { value: 'system', label: 'System', icon: 'desktopWindows' },
-  { value: 'dark', label: 'Dunkel', icon: 'darkMode' },
+const THEMES: readonly { value: ThemePreference; label: string; icon: LucideIcon }[] = [
+  { value: 'light', label: 'Hell', icon: SunIcon },
+  { value: 'system', label: 'System', icon: MonitorIcon },
+  { value: 'dark', label: 'Dunkel', icon: MoonIcon },
 ];
 
 /**
@@ -129,12 +147,7 @@ const fromActions = (group: string, actions: readonly MenuAction[], words?: stri
     .map((action) => ({
       key: action.key ?? action.label,
       group,
-      leading:
-        typeof action.icon === 'string' ? (
-          <PaletteMark icon={action.icon as IconName} />
-        ) : (
-          markSlot(action.icon)
-        ),
+      leading: markSlot(action.icon),
       title: action.label,
       words,
       run: action.onSelect,
@@ -264,7 +277,7 @@ function CommandBody({
       ? mails.threads.map((thread) => ({
           key: thread.id,
           group: 'Mails',
-          leading: <PaletteMark icon="mail" />,
+          leading: <PaletteMark icon={MailIcon} />,
           title: (
             <PaletteMarked
               text={thread.subject || thread.person.name.trim() || thread.person.address}
@@ -317,12 +330,12 @@ function CommandBody({
     if ('title' in chat)
       return markSlot(<AgentAvatar id={chat.id} workspaceId={workspace?.id} size={24} />);
     if (chat.person) return markSlot(<UserAvatar author={chat.person} />);
-    if (chat.kind === 'group') return <PaletteMark icon="groups" />;
+    if (chat.kind === 'group') return <PaletteMark icon={UsersIcon} />;
     const area = areas.find((each) => each.id === chat.areaId);
     return area && chat.kind === 'area' ? (
       markSlot(<AreaAvatar area={area} size={24} />)
     ) : (
-      <PaletteMark icon="chatBubble" />
+      <PaletteMark icon={MessageCircleIcon} />
     );
   };
   // A conversation opens where one is: in Sender while one is in Sender, anywhere else Cloud.
@@ -404,7 +417,7 @@ function CommandBody({
   const page = (
     key: string,
     title: string,
-    icon: IconName,
+    icon: LucideIcon,
     to: string,
     words?: string,
   ): Command => ({
@@ -430,17 +443,17 @@ function CommandBody({
             words: 'app',
             run: () => openApp(entry),
           })),
-          page('files', 'Dateien', 'folder', routes.cloudFiles(workspace.id), 'meine ordner'),
-          page('agents', 'Agenten', 'agent', routes.cloudAgents(workspace.id), 'ki'),
-          page('todos', 'Aufgaben', 'checklist', routes.cloudTodos(workspace.id), 'todo'),
-          page('calendar', 'Kalender', 'event', routes.cloudCalendar(workspace.id), 'termine'),
-          page('mail', 'Post', 'mail', routes.cloudMail(workspace.id), 'mails e-mail'),
-          page('drafts', 'Entwürfe', 'edit', routes.cloudDrafts(workspace.id)),
-          page('trash', 'Papierkorb', 'delete', routes.cloudTrash(workspace.id), 'gelöscht'),
+          page('files', 'Dateien', FolderIcon, routes.cloudFiles(workspace.id), 'meine ordner'),
+          page('agents', 'Agenten', BotIcon, routes.cloudAgents(workspace.id), 'ki'),
+          page('todos', 'Aufgaben', ListChecksIcon, routes.cloudTodos(workspace.id), 'todo'),
+          page('calendar', 'Kalender', CalendarIcon, routes.cloudCalendar(workspace.id), 'termine'),
+          page('mail', 'Post', MailIcon, routes.cloudMail(workspace.id), 'mails e-mail'),
+          page('drafts', 'Entwürfe', PencilIcon, routes.cloudDrafts(workspace.id)),
+          page('trash', 'Papierkorb', Trash2Icon, routes.cloudTrash(workspace.id), 'gelöscht'),
           {
             key: 'workspace-settings',
             group: 'Gehe zu',
-            leading: <PaletteMark icon="tune" />,
+            leading: <PaletteMark icon={SlidersHorizontalIcon} />,
             title: 'Workspace-Einstellungen',
             subtitle: workspace.name,
             words: 'personen mitglieder',
@@ -451,7 +464,7 @@ function CommandBody({
     {
       key: 'account',
       group: 'Gehe zu',
-      leading: <PaletteMark icon="person" />,
+      leading: <PaletteMark icon={UserIcon} />,
       title: 'Konto & Anmeldung',
       words: 'profil anmeldung',
       run: go(routes.account()),
@@ -459,7 +472,7 @@ function CommandBody({
     {
       key: 'preferences',
       group: 'Gehe zu',
-      leading: <PaletteMark icon="settings" />,
+      leading: <PaletteMark icon={SettingsIcon} />,
       title: 'Einstellungen',
       run: go(routes.preferences()),
     },
@@ -534,7 +547,7 @@ function CommandBody({
                 <Spinner />
               </span>
             ) : (
-              <PaletteMark icon="autoAwesome" />
+              <PaletteMark icon={SparklesIcon} />
             ),
             title: 'An die KI geben',
             subtitle: query.trim(),

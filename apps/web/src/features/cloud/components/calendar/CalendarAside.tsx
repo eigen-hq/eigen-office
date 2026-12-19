@@ -5,7 +5,6 @@ import { routes } from '@/lib/routes';
 import { createStoredStore } from '@/lib/storage';
 import { Calendar as MonthPicker } from '@/components/ui/calendar';
 import { dayValue } from '@/lib/date-values';
-import { Icon } from '@/components/icon';
 import { useCloud } from '../../hooks/useCloud';
 import { AsideAgent, AsideBullets, AsidePart } from '../AsidePart';
 import { CalendarList } from './CalendarList';
@@ -13,6 +12,7 @@ import { iso } from './days';
 import { hiddenIn } from './sources';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
+import { CalendarIcon, SendIcon, SparklesIcon, WandSparklesIcon } from 'lucide-react';
 
 /** The agent asked beside the calendar, per workspace – opened again, its chat is back. */
 const agentsStore = createStoredStore<Record<string, string>>({
@@ -95,7 +95,7 @@ export function CalendarAside({
           />
         </div>
         {data?.state !== 'off' && (
-          <AsidePart label="Überblick" icon="autoAwesome" working={overview.isFetching}>
+          <AsidePart label="Überblick" icon={SparklesIcon} working={overview.isFetching}>
             {ready && ready.bullets.length > 0 ? (
               <AsideBullets label="Die nächsten sieben Tage" items={ready.bullets} />
             ) : ready ? (
@@ -113,7 +113,7 @@ export function CalendarAside({
           </AsidePart>
         )}
         {ready && ready.suggestions.length > 0 && (
-          <AsidePart label="Vorschläge" icon="autoFixHigh">
+          <AsidePart label="Vorschläge" icon={WandSparklesIcon}>
             <ul className="flex flex-col gap-1">
               {ready.suggestions.map((text, index) => (
                 <li key={index}>
@@ -124,7 +124,7 @@ export function CalendarAside({
                     onPress={() => propose(text)}
                   >
                     <ItemMedia variant="icon">
-                      <Icon name="send" />
+                      <SendIcon />
                     </ItemMedia>
                     <ItemContent>
                       <ItemTitle>{text}</ItemTitle>
@@ -136,7 +136,7 @@ export function CalendarAside({
           </AsidePart>
         )}
         {calendars && (
-          <AsidePart label="Kalender" icon="calendar">
+          <AsidePart label="Kalender" icon={CalendarIcon}>
             <CalendarList
               calendars={calendars}
               hidden={hidden}

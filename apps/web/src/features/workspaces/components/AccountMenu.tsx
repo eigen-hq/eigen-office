@@ -8,7 +8,6 @@ import { NOTIFY_ABOUT, askToNotify, useNotifyPrefs } from '@/lib/notify-prefs';
 import { useMe, useStartCloudSignIn } from '@/lib/api';
 import { type ThemePreference, useThemePreference } from '@/lib/theme';
 import { type Segment, SegmentedControl } from '@/components/segmented-control';
-import { Icon } from '@/components/icon';
 import { useSignOut } from '../hooks/useSignOut';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { atLeast } from '../lib/roles';
@@ -21,11 +20,22 @@ import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { InlineButton } from '@/components/ui/link';
+import {
+  BellIcon,
+  LogOutIcon,
+  MonitorIcon,
+  MoonIcon,
+  SettingsIcon,
+  SunIcon,
+  Trash2Icon,
+  UserIcon,
+  XIcon,
+} from 'lucide-react';
 
 const THEMES: readonly Segment<ThemePreference>[] = [
-  { value: 'light', label: 'Hell', icon: 'lightMode' },
-  { value: 'system', label: 'System', icon: 'desktopWindows' },
-  { value: 'dark', label: 'Dunkel', icon: 'darkMode' },
+  { value: 'light', label: 'Hell', icon: SunIcon },
+  { value: 'system', label: 'System', icon: MonitorIcon },
+  { value: 'dark', label: 'Dunkel', icon: MoonIcon },
 ];
 
 /**
@@ -108,7 +118,7 @@ export function AccountMenu({
           {notifyHint && (
             // Allowed at a click only – the browser asks; once answered the card goes.
             <AccountHint
-              mark={<Icon name="notifications" />}
+              mark={<BellIcon />}
               title="Nichts verpassen"
               detail="Benachrichtigungen einschalten"
               about={NOTIFY_ABOUT}
@@ -130,17 +140,17 @@ export function AccountMenu({
             }}
           >
             <DropdownMenuItem id="account" textValue="Konto & Anmeldung">
-              <Icon name="person" />
+              <UserIcon />
               Konto & Anmeldung
             </DropdownMenuItem>
             {trash && (
               <DropdownMenuItem id="trash" textValue="Papierkorb">
-                <Icon name="delete" />
+                <Trash2Icon />
                 Papierkorb
               </DropdownMenuItem>
             )}
             <DropdownMenuItem id="preferences" textValue="Einstellungen">
-              <Icon name="settings" />
+              <SettingsIcon />
               Einstellungen
             </DropdownMenuItem>
           </Menu>
@@ -174,7 +184,7 @@ export function AccountMenu({
                       }}
                     >
                       <DropdownMenuItem id="out" textValue="Abmelden">
-                        <Icon name="logout" />
+                        <LogOutIcon />
                         Abmelden
                       </DropdownMenuItem>
                     </Menu>
@@ -186,7 +196,7 @@ export function AccountMenu({
                     onAction={() => startCloud.mutate(undefined, { onSuccess: close })}
                   >
                     <DropdownMenuItem id="in" textValue="Anmelden">
-                      <Icon name="person" />
+                      <UserIcon />
                       {/* Where it goes: another server is picked on „Konto & Anmeldung“. */}
                       <span className="flex min-w-0 flex-col">
                         <span>Anmelden</span>
@@ -211,7 +221,7 @@ export function AccountMenu({
                   onAction={() => signOutAll(close)}
                 >
                   <DropdownMenuItem id="out" textValue="Abmelden">
-                    {signingOut ? <Spinner /> : <Icon name="logout" />}
+                    {signingOut ? <Spinner /> : <LogOutIcon />}
                     Abmelden
                   </DropdownMenuItem>
                 </Menu>
@@ -262,9 +272,7 @@ function AccountHint({
       {mark}
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>
-        <InlineButton onPress={onPick}>
-          {detail}
-        </InlineButton>
+        <InlineButton onPress={onPick}>{detail}</InlineButton>
       </AlertDescription>
       <AlertAction>
         <Button
@@ -285,7 +293,7 @@ function AccountHint({
           variant="ghost"
           title="Hinweis ausblenden"
         >
-          <Icon name="close" />
+          <XIcon />
         </Button>
       </AlertAction>
     </Alert>

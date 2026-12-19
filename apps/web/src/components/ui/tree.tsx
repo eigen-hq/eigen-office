@@ -12,9 +12,9 @@ import {
   type NavigationTreeProps,
 } from 'react-aria-components';
 import { isTextTarget } from '@/lib/dom';
-import { Icon } from '@/components/icon';
 import { SidebarMenuAction, SidebarMenuBadge } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
+import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 
 /*
  * A side bar's links, nested (areas under areas): React Aria's NavigationTree in shadcn's sidebar
@@ -145,7 +145,7 @@ export function TreeExpandButton({
 }) {
   return (
     <SidebarMenuAction slot="chevron" aria-label={label} className={className}>
-      <Icon name={isExpanded ? 'expandMore' : 'chevronRight'} />
+      {isExpanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
     </SidebarMenuAction>
   );
 }

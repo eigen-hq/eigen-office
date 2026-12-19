@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { PAGE_ROW_INSET } from '@/lib/page-row';
+import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
 
 /**
  * Over a page's rows (`pageRowClass`): what each column is – a plain header, no icons, 32px as a
@@ -65,9 +65,12 @@ export function ColumnLabel({
           className="-mx-2 min-w-0 justify-start"
         >
           <span className="truncate">{label}</span>
-          {sort.on && (
-            <Icon name={sort.reversed ? 'expandMore' : 'expandLess'} data-icon="inline-end" />
-          )}
+          {sort.on &&
+            (sort.reversed ? (
+              <ChevronDownIcon data-icon="inline-end" />
+            ) : (
+              <ChevronUpIcon data-icon="inline-end" />
+            ))}
         </Button>
       ) : (
         <span className="truncate py-0.5 text-xs text-muted-foreground">{label}</span>

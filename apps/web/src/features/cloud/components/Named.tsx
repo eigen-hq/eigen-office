@@ -1,21 +1,23 @@
 import type { ReactNode } from 'react';
 import { cloudFileType } from '@slider/shared';
-import { Icon, type IconName } from '@/components/icon';
 import { NAMED, namedHref, type Named, type NamedKind } from '../lib/named';
 import { FileIcon } from './FileIcon';
 import { InlineButton, Link } from '@/components/ui/link';
+import { cn } from '@/lib/utils';
+import { BoxesIcon, FolderIcon, PresentationIcon, type LucideIcon } from 'lucide-react';
 
-const NAMED_ICONS: Record<Exclude<NamedKind, 'file'>, IconName> = {
-  folder: 'folder',
-  area: 'workspaces',
-  presentation: 'slideshow',
+const NAMED_ICONS: Record<Exclude<NamedKind, 'file'>, LucideIcon> = {
+  folder: FolderIcon,
+  area: BoxesIcon,
+  presentation: PresentationIcon,
 };
 
 export function NamedIcon({ named, size = 20 }: { named: Named; size?: 20 | 32 }) {
-  return named.kind === 'file' ? (
-    <FileIcon kind="file" type={cloudFileType(named.name)} size={size} />
-  ) : (
-    <Icon name={NAMED_ICONS[named.kind]} size={size} className="shrink-0 text-muted-foreground" />
+  if (named.kind === 'file')
+    return <FileIcon kind="file" type={cloudFileType(named.name)} size={size} />;
+  const Glyph = NAMED_ICONS[named.kind];
+  return (
+    <Glyph className={cn('shrink-0 text-muted-foreground', size === 32 ? 'size-6' : 'size-4')} />
   );
 }
 
@@ -44,19 +46,11 @@ export function WithNamed({
     const named: Named = { kind: match[1] as NamedKind, id: match[2]!, name: match[3]!.trim() };
     parts.push(
       onOpen ? (
-        <InlineButton
-          key={match.index}
-          onPress={() => onOpen(named)}
-          className={LINK}
-        >
+        <InlineButton key={match.index} onPress={() => onOpen(named)} className={LINK}>
           {named.name}
         </InlineButton>
       ) : (
-        <Link
-          key={match.index}
-          href={namedHref(workspaceId, named)}
-          className={LINK}
-        >
+        <Link key={match.index} href={namedHref(workspaceId, named)} className={LINK}>
           {named.name}
         </Link>
       ),

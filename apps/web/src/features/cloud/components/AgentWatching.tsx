@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react';
 import type { CloudAgentDetail, CloudAgentWatching } from '@slider/shared';
 import { useAutoCloudAgent, useCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { Icon, type IconName } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { AgentAvatar } from './AgentAvatar';
 import { Button } from '@/components/ui/button';
+import { CheckIcon, UploadIcon, type LucideIcon } from 'lucide-react';
 
-function Line({ icon, children }: { icon: IconName; children: string }) {
+function Line({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
     <li className="flex min-w-0 items-center gap-2">
-      <Icon name={icon} size={14} className="shrink-0" />
+      <Icon className="size-3.5 shrink-0" />
       <span className="truncate">{children}</span>
     </li>
   );
@@ -71,13 +71,15 @@ export function AgentWatching({ agent }: { agent: CloudAgentDetail }) {
           <div key={each.watchId} className="flex flex-col gap-1.5 text-xs text-muted-foreground">
             <ul className="flex flex-col gap-1">
               {each.seen.map((line) => (
-                <Line key={line} icon="check">
+                <Line key={line} icon={CheckIcon}>
                   {line}
                 </Line>
               ))}
-              {hidden > 0 && <Line icon="check">{`und ${hidden} weitere in „${each.name}“`}</Line>}
+              {hidden > 0 && (
+                <Line icon={CheckIcon}>{`und ${hidden} weitere in „${each.name}“`}</Line>
+              )}
               {each.uploading.map((name, at) => (
-                <Line key={`${name}-${at}`} icon="upload">{`„${name}“ wird hochgeladen`}</Line>
+                <Line key={`${name}-${at}`} icon={UploadIcon}>{`„${name}“ wird hochgeladen`}</Line>
               ))}
             </ul>
             <div className="flex min-h-6 items-center gap-2">

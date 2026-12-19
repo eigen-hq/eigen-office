@@ -4,12 +4,25 @@ import {
   type CloudFileType,
   type CloudNode,
 } from '@slider/shared';
-import type { IconName } from '@/components/icon';
+import {
+  FileArchiveIcon,
+  FileIcon,
+  FileTextIcon,
+  FileTypeIcon,
+  FilesIcon,
+  FilmIcon,
+  ImageIcon,
+  MusicIcon,
+  NetworkIcon,
+  PresentationIcon,
+  SheetIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /** How a kind of file is called and drawn: its name, its symbol, its tint. */
 interface Kind {
   label: string;
-  icon: IconName;
+  icon: LucideIcon;
   /** Tile fill and symbol colour (design tokens, so both themes carry them). */
   tile: string;
   ink: string;
@@ -18,37 +31,42 @@ interface Kind {
 export const FILE_KINDS: Record<CloudFileType, Kind> = {
   document: {
     label: 'Dokument',
-    icon: 'article',
+    icon: FileTextIcon,
     tile: 'bg-accent-blue/15',
     ink: 'text-accent-blue',
   },
   presentation: {
     label: 'Präsentation',
-    icon: 'slideshow',
+    icon: PresentationIcon,
     tile: 'bg-logo/15',
     ink: 'text-logo',
   },
   spreadsheet: {
     label: 'Tabelle',
-    icon: 'tableChart',
+    icon: SheetIcon,
     tile: 'bg-green-600/15',
     ink: 'text-green-600',
   },
   diagram: {
     label: 'Diagramm',
-    icon: 'accountTree',
+    icon: NetworkIcon,
     tile: 'bg-accent-blue/15',
     ink: 'text-accent-blue',
   },
-  pdf: { label: 'PDF', icon: 'pictureAsPdf', tile: 'bg-destructive/15', ink: 'text-destructive' },
-  image: { label: 'Bild', icon: 'image', tile: 'bg-accent-violet/15', ink: 'text-accent-violet' },
-  video: { label: 'Video', icon: 'movie', tile: 'bg-amber-600/15', ink: 'text-amber-600' },
-  audio: { label: 'Audio', icon: 'audiotrack', tile: 'bg-accent-cyan/15', ink: 'text-accent-cyan' },
-  archive: { label: 'Archiv', icon: 'folderZip', tile: 'bg-muted', ink: 'text-muted-foreground' },
-  text: { label: 'Text', icon: 'textSnippet', tile: 'bg-muted', ink: 'text-muted-foreground' },
+  pdf: { label: 'PDF', icon: FileTextIcon, tile: 'bg-destructive/15', ink: 'text-destructive' },
+  image: { label: 'Bild', icon: ImageIcon, tile: 'bg-accent-violet/15', ink: 'text-accent-violet' },
+  video: { label: 'Video', icon: FilmIcon, tile: 'bg-amber-600/15', ink: 'text-amber-600' },
+  audio: { label: 'Audio', icon: MusicIcon, tile: 'bg-accent-cyan/15', ink: 'text-accent-cyan' },
+  archive: {
+    label: 'Archiv',
+    icon: FileArchiveIcon,
+    tile: 'bg-muted',
+    ink: 'text-muted-foreground',
+  },
+  text: { label: 'Text', icon: FileTypeIcon, tile: 'bg-muted', ink: 'text-muted-foreground' },
   other: {
     label: 'Datei',
-    icon: 'insertDriveFile',
+    icon: FileIcon,
     tile: 'bg-muted',
     ink: 'text-muted-foreground',
   },
@@ -66,17 +84,22 @@ export function appFor(node: Pick<CloudNode, 'name' | 'fileType'>): 'page' | nul
 
 /** The chips over a list: which kinds each lets through. */
 export const TYPE_FILTERS = [
-  { value: 'all', label: 'Alle', icon: 'description', types: null },
-  { value: 'documents', label: 'Dokumente', icon: 'article', types: ['document', 'text'] },
-  { value: 'presentations', label: 'Präsentationen', icon: 'slideshow', types: ['presentation'] },
-  { value: 'pdf', label: 'PDF', icon: 'pictureAsPdf', types: ['pdf'] },
-  { value: 'spreadsheets', label: 'Tabellen', icon: 'tableChart', types: ['spreadsheet'] },
-  { value: 'diagrams', label: 'Diagramme', icon: 'accountTree', types: ['diagram'] },
-  { value: 'media', label: 'Medien', icon: 'image', types: ['image', 'video', 'audio'] },
+  { value: 'all', label: 'Alle', icon: FilesIcon, types: null },
+  { value: 'documents', label: 'Dokumente', icon: FileTextIcon, types: ['document', 'text'] },
+  {
+    value: 'presentations',
+    label: 'Präsentationen',
+    icon: PresentationIcon,
+    types: ['presentation'],
+  },
+  { value: 'pdf', label: 'PDF', icon: FileTextIcon, types: ['pdf'] },
+  { value: 'spreadsheets', label: 'Tabellen', icon: SheetIcon, types: ['spreadsheet'] },
+  { value: 'diagrams', label: 'Diagramme', icon: NetworkIcon, types: ['diagram'] },
+  { value: 'media', label: 'Medien', icon: ImageIcon, types: ['image', 'video', 'audio'] },
 ] as const satisfies readonly {
   value: string;
   label: string;
-  icon: IconName;
+  icon: LucideIcon;
   types: readonly CloudFileType[] | null;
 }[];
 export type TypeFilter = (typeof TYPE_FILTERS)[number]['value'];

@@ -1,6 +1,7 @@
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import { SegmentedControl, type Segment } from '@/components/segmented-control';
 import { Field, FieldContent, FieldDescription, FieldTitle } from '@/components/ui/field';
+import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
 
 /**
  * „Einstellungen › Darstellung“: light or dark – the same choice as in the account menu, in this
@@ -8,9 +9,9 @@ import { Field, FieldContent, FieldDescription, FieldTitle } from '@/components/
  */
 
 const MODES: readonly Segment<ThemePreference>[] = [
-  { value: 'light', label: 'Hell', icon: 'lightMode' },
-  { value: 'system', label: 'System', icon: 'desktopWindows' },
-  { value: 'dark', label: 'Dunkel', icon: 'darkMode' },
+  { value: 'light', label: 'Hell', icon: SunIcon },
+  { value: 'system', label: 'System', icon: MonitorIcon },
+  { value: 'dark', label: 'Dunkel', icon: MoonIcon },
 ];
 
 /** Hell | System | Dunkel. */

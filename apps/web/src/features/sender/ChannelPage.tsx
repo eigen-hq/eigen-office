@@ -43,7 +43,6 @@ import { CallButtons } from '@/features/calls';
 import { AgentAvatar, AreaDot } from '@/features/cloud';
 import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { AddPeople } from './components/AddPeople';
 import { Composer, type TagAgent } from './components/Composer';
 import { FileDropHint, useAttachments, useFileDrop, useHandedToChat } from '@/features/attachments';
@@ -67,6 +66,16 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
+import {
+  LogOutIcon,
+  MessageCircleIcon,
+  ReplyIcon,
+  UsersIcon,
+  XIcon,
+  FilePenIcon,
+  TextAlignStartIcon,
+  Trash2Icon,
+} from 'lucide-react';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
 function InlineField({
@@ -146,7 +155,11 @@ export function ChatMark({
         size === 28 ? 'size-7' : 'size-8',
       )}
     >
-      <Icon name={channel.kind === 'group' ? 'groups' : 'chatBubble'} size={18} />
+      {channel.kind === 'group' ? (
+        <UsersIcon className="size-4 shrink-0" />
+      ) : (
+        <MessageCircleIcon className="size-4 shrink-0" />
+      )}
     </span>
   );
 }
@@ -428,7 +441,7 @@ export function Conversation({
       ? [
           {
             label: 'Personen …',
-            icon: 'groups',
+            icon: <UsersIcon />,
             onSelect: () => setAdding(true),
           } satisfies MenuAction,
         ]
@@ -437,7 +450,7 @@ export function Conversation({
       ? [
           {
             label: 'Umbenennen',
-            icon: 'driveFileRename',
+            icon: <FilePenIcon />,
             onSelect: () => setRenaming('name'),
           } satisfies MenuAction,
         ]
@@ -447,7 +460,7 @@ export function Conversation({
       ? [
           {
             label: channel.topic ? 'Thema ändern' : 'Thema festlegen',
-            icon: 'notes',
+            icon: <TextAlignStartIcon />,
             onSelect: () => setRenaming('topic'),
           } satisfies MenuAction,
         ]
@@ -460,7 +473,7 @@ export function Conversation({
               ({
                 label: `${agent.title} entfernen`,
                 key: `remove:${agent.id}`,
-                icon: 'close',
+                icon: <XIcon />,
                 onSelect: () => dropAgent(agent),
               }) satisfies MenuAction,
           )
@@ -471,7 +484,7 @@ export function Conversation({
       ? [
           {
             label: 'Gruppe verlassen',
-            icon: 'logout',
+            icon: <LogOutIcon />,
             onSelect: () => setAsking({ kind: 'leave' }),
           } satisfies MenuAction,
         ]
@@ -480,7 +493,7 @@ export function Conversation({
       ? [
           {
             label: 'Löschen',
-            icon: 'delete',
+            icon: <Trash2Icon />,
             tone: 'danger',
             onSelect: () => setAsking({ kind: 'channel' }),
           } satisfies MenuAction,
@@ -635,7 +648,7 @@ export function Conversation({
                   />
                   {replying && (
                     <div className="flex items-center gap-2 px-1">
-                      <Icon name="reply" size={16} className="shrink-0 text-muted-foreground" />
+                      <ReplyIcon className="size-4 shrink-0 text-muted-foreground" />
                       <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
                       <Button
                         aria-label="Nicht antworten"
@@ -644,7 +657,7 @@ export function Conversation({
                         onPress={() => setReplyingTo(null)}
                         title="Nicht antworten"
                       >
-                        <Icon name="close" />
+                        <XIcon />
                       </Button>
                     </div>
                   )}
@@ -718,7 +731,7 @@ export function Conversation({
           title="Gruppe verlassen?"
           description="Du liest dann nicht mehr mit. Jemand aus der Gruppe kann dich wieder hinzufügen."
           confirmLabel="Verlassen"
-          confirmIcon="logout"
+          confirmIcon={LogOutIcon}
           pending={leave.isPending}
           onClose={() => setAsking(null)}
           onConfirm={() =>

@@ -41,7 +41,6 @@ import { draftFor, draftKeys, hasWords, setDraft, useDrafts, type DraftTarget } 
 import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { rowMarkClass } from '@/lib/page-row';
-import { Icon } from '@/components/icon';
 import { GIVE_WAY_TO_PANEL, useAgentAside } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
@@ -86,6 +85,20 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/u
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { FileDropHint } from '@/features/attachments';
+import {
+  Maximize2Icon,
+  Minimize2Icon,
+  OctagonAlertIcon,
+  PaperclipIcon,
+  UsersIcon,
+  XIcon,
+  ForwardIcon,
+  MailDotIcon,
+  Trash2Icon,
+  ReplyIcon,
+  ReplyAllIcon,
+  SparklesIcon,
+} from 'lucide-react';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 /** The AI's column beside the mail; from this width of the mail's body both stand side by side. */
@@ -150,7 +163,7 @@ function Attachments({
             // A button as „Neue Mail“ is: its look.
             className={buttonVariants({ variant: 'outline' })}
           >
-            <Icon name="attachFile" size={18} className="shrink-0 text-muted-foreground" />
+            <PaperclipIcon className="size-4 shrink-0 text-muted-foreground" />
             <MiddleName name={attachment.name} />
             <span className="shrink-0 text-muted-foreground">
               {formatFileSize(attachment.size)}
@@ -418,7 +431,7 @@ function MailCards({
                     </div>
                     {unverifiedMail(message, thread) && (
                       <span title={UNVERIFIED} className="flex h-8 items-center">
-                        <Icon name="report" size={16} className="text-destructive" />
+                        <OctagonAlertIcon className="size-4 shrink-0 text-destructive" />
                       </span>
                     )}
                     {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
@@ -526,7 +539,7 @@ function MailChat({ thread }: { thread: MailThread }) {
           <>
             {mail && unverifiedMail(mail, thread) && (
               <p className="mt-1 flex items-center gap-1.5 text-xs text-destructive">
-                <Icon name="report" size={14} className="shrink-0" />
+                <OctagonAlertIcon className="size-3.5 shrink-0" />
                 {UNVERIFIED} ({mail.from.address})
               </p>
             )}
@@ -810,20 +823,20 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             : [
                 {
                   label: 'Antworten',
-                  icon: 'reply' as const,
+                  icon: <ReplyIcon />,
                   onSelect: () => replyTo(message, false),
                 },
                 ...(othersOn(message).length > 0
                   ? [
                       {
                         label: 'Allen antworten',
-                        icon: 'replyAll' as const,
+                        icon: <ReplyAllIcon />,
                         onSelect: () => replyTo(message, true),
                       },
                     ]
                   : []),
               ]),
-          { label: 'Weiterleiten', icon: 'forward', onSelect: () => forwardMail(message) },
+          { label: 'Weiterleiten', icon: <ForwardIcon />, onSelect: () => forwardMail(message) },
         ];
   // The menu's and the keys' mail: the latest that came in, else the latest.
   const latestMail = lastIn ?? thread.messages.at(-1);
@@ -890,7 +903,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     // bold in the list.
     {
       label: 'Als ungelesen markieren',
-      icon: 'markEmailUnread',
+      icon: <MailDotIcon />,
       onSelect: () => {
         unreadAgain.mutate(threadId, { onError: fail });
         void navigate(closeHref);
@@ -901,7 +914,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       ? [
           {
             label: 'Neu einschätzen',
-            icon: 'autoAwesome' as const,
+            icon: <SparklesIcon />,
             onSelect: () => {
               setAsideOpen(true);
               assess.mutate(undefined, { onError: fail });
@@ -914,7 +927,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       spam.mutate({ threadId, spam: isSpam }, { onSuccess: () => ui.notify(toast), onError: fail }),
     ),
     ...ruleActions(threadId, thread.ruleSender, thread.spam),
-    { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting(true) },
+    { label: 'Löschen', icon: <Trash2Icon />, tone: 'danger', onSelect: () => setDeleting(true) },
   ];
   const peopleAuthors = thread.people.map((each) => mailAuthor(each, ui.home?.people ?? []));
   const composer = (
@@ -989,7 +1002,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <header className={cn(PAGE_HEADER, GIVE_WAY_TO_PANEL)}>
         <MenuButton />
         {/* The subject alone over mails: who wrote stands once, at each mail (`MailCards`). */}
-        {group && <Icon name="groups" size={18} className="text-muted-foreground" />}
+        {group && <UsersIcon className="size-4 shrink-0 text-muted-foreground" />}
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className={MAIL_SUBJECT}>{title}</h1>
         </div>
@@ -999,7 +1012,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         ) : (
           thread.spam && (
             <Badge variant="destructive">
-              <Icon name="report" size={12} />
+              <OctagonAlertIcon />
               Spam
             </Badge>
           )
@@ -1025,7 +1038,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             aria-pressed={pane.expanded}
             className="aria-pressed:bg-muted aria-pressed:text-foreground"
           >
-            <Icon name={pane.expanded ? 'closeFullscreen' : 'openInFull'} />
+            {pane.expanded ? <Minimize2Icon /> : <Maximize2Icon />}
           </Button>
         )}
         <Button
@@ -1035,7 +1048,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           onPress={() => void navigate(closeHref)}
           variant="ghost"
         >
-          <Icon name="close" />
+          <XIcon />
         </Button>
       </header>
       <div ref={bodyRef} className={cn('relative flex min-h-0 flex-1', !aside.handle && 'gap-5')}>
@@ -1053,7 +1066,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           {/* The AI's warning (phishing, spam) stands over the mail while its panel is closed. */}
           {!asideOpen && thread.context?.warning && (
             <Alert variant="destructive" className="shrink-0">
-              <Icon name="report" />
+              <OctagonAlertIcon />
               <AlertDescription>{thread.context.warning}</AlertDescription>
             </Alert>
           )}

@@ -19,7 +19,6 @@ import { useActiveWorkspace } from '@/features/workspaces';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { PageStrip } from '@/components/page-strip';
-import { Icon } from '@/components/icon';
 import type { Attachments, FieldAttachment } from './useAttachments';
 import { referenceRoute } from './useFileDrop';
 import { Button } from '@/components/ui/button';
@@ -28,10 +27,11 @@ import { FieldError } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
+import { FilesIcon, FolderIcon, ImageIcon, PaperclipIcon, XIcon } from 'lucide-react';
 
 /** A file's chip symbol: a Cloud folder or file pointed to, else the clip. */
 const chipIcon = (one: Pick<Attachment, 'type' | 'nodeId'>) =>
-  !isCloudReference(one) ? 'attachFile' : one.type === CLOUD_FOLDER_TYPE ? 'folder' : 'description';
+  !isCloudReference(one) ? PaperclipIcon : one.type === CLOUD_FOLDER_TYPE ? FolderIcon : FilesIcon;
 
 /** The ✕ of a sent file: it waits for hover (always on a phone) – in a picture's corner. */
 const OFF_ON_HOVER =
@@ -66,7 +66,7 @@ export function AttachButton({
         onPointerDown={(event) => event.preventDefault()}
         variant="ghost"
       >
-        <Icon name="attachFile" />
+        <PaperclipIcon />
       </Button>
     </FileTrigger>
   );
@@ -84,7 +84,7 @@ export function FileDropHint({ className }: { className?: string }) {
     >
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Icon name="attachFile" />
+          <PaperclipIcon />
         </EmptyMedia>
         <EmptyTitle>Zum Anhängen loslassen</EmptyTitle>
       </EmptyHeader>
@@ -103,8 +103,8 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
     one.attachment
       ? chipIcon(one.attachment)
       : isPictureAttachment(one.type)
-        ? 'image'
-        : 'attachFile';
+        ? ImageIcon
+        : PaperclipIcon;
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', className)}>
       {files.items.length > 0 && (
@@ -117,6 +117,7 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
               const going = one.progress !== null;
               const pointed = !!one.attachment && isCloudReference(one.attachment);
               const percent = going ? `${Math.round((one.progress ?? 0) * 100)} %` : null;
+              const ChipIcon = icon(one);
               return (
                 <Tag
                   id={one.key}
@@ -132,7 +133,7 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
                       className="absolute inset-y-0 left-0 bg-foreground/10"
                     />
                   )}
-                  <Icon name={icon(one)} size={12} className="relative" />
+                  <ChipIcon className="relative size-3 shrink-0" />
                   <span
                     className="relative truncate"
                     title={pointed ? `${one.name} – aus Cloud` : one.name}
@@ -188,7 +189,7 @@ export function SentAttachments({
           place === 'beside' && OFF_ON_HOVER,
         )}
       >
-        <Icon name="close" />
+        <XIcon />
       </Button>
     );
   const pictures = attachments.filter(
@@ -208,6 +209,7 @@ export function SentAttachments({
   // A file as shadcn's badge that is a link – into Cloud, or its download – its ✕ beside it.
   const chipOf = (one: Attachment) => {
     const inCloud = isCloudReference(one) && workspace;
+    const SentIcon = inCloud ? chipIcon(one) : PaperclipIcon;
     return (
       <>
         <Badge
@@ -222,7 +224,7 @@ export function SentAttachments({
             )
           }
         >
-          <Icon name={inCloud ? chipIcon(one) : 'attachFile'} data-icon="inline-start" />
+          <SentIcon data-icon="inline-start" />
           <span className="truncate">{one.name}</span>
           {one.type !== CLOUD_FOLDER_TYPE && (
             <span className="text-muted-foreground">{formatFileSize(one.size)}</span>

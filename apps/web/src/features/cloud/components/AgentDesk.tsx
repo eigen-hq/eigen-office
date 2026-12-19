@@ -11,7 +11,6 @@ import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { fileHref, namedBy, namedHref, type Named } from '../lib/named';
 import { DeskIcon, DeskPicture } from './DeskPicture';
@@ -28,6 +27,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CheckIcon, LayoutGridIcon, ListIcon, Undo2Icon, XIcon } from 'lucide-react';
 
 /** Where the desk stands: Cloud's agent page or Sender's chat with the agent. */
 type DeskNotify = (text: string, tone?: 'danger') => void;
@@ -192,7 +192,7 @@ function DeskItem({
             }
             variant="ghost"
           >
-            <Icon name="check" />
+            <CheckIcon />
           </Button>
           <Button
             aria-label={`„${file.name}“ verwerfen`}
@@ -201,7 +201,7 @@ function DeskItem({
             onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
             variant="ghost"
           >
-            <Icon name="close" />
+            <XIcon />
           </Button>
         </>
       ) : (
@@ -218,7 +218,7 @@ function DeskItem({
           }
           variant="ghost"
         >
-          <Icon name="undo" />
+          <Undo2Icon />
         </Button>
       )}
     </span>
@@ -390,8 +390,8 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
               value={view}
               onChange={setView}
               segments={[
-                { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
-                { value: 'list', label: 'Listenansicht', icon: 'viewList' },
+                { value: 'tiles', label: 'Kachelansicht', icon: LayoutGridIcon },
+                { value: 'list', label: 'Listenansicht', icon: ListIcon },
               ]}
             />
           )}

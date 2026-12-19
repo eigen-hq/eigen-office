@@ -1,8 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
 import { LinkCard, LinkChip } from '@/lib/links';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { RICH_THEME as THEME } from './rich-theme';
+import { CheckIcon } from 'lucide-react';
 
 /*
  * Rich text shown without its editor (the chat's answers): Lexical's serialised state walked into
@@ -130,7 +130,7 @@ function renderNode(node: Serialized, text: (text: string) => ReactNode): ReactN
                   : 'shadow-[inset_0_0_0_1.5px_var(--muted-foreground)]',
               )}
             >
-              {node.checked && <Icon name="check" size={10} />}
+              {node.checked && <CheckIcon className="size-3 shrink-0" />}
             </span>
             <span className="sr-only">{node.checked ? 'Erledigt: ' : 'Offen: '}</span>
             {children}

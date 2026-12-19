@@ -1,8 +1,8 @@
 import { searchFold } from '@slider/shared';
 import type { Draft } from '@/lib/drafts';
-import type { IconName } from '@/components/icon';
 import type { DraftEntry, DraftPlace } from '../hooks/useWorkspaceDrafts';
 import { markupPlain } from './markup';
+import { BotIcon, MailIcon, MessageCircleIcon, PencilIcon, type LucideIcon } from 'lucide-react';
 
 /** A draft's words in one line – a new mail without any yet: to whom it goes. */
 export const summary = (draft: Draft) =>
@@ -16,11 +16,11 @@ export const summary = (draft: Draft) =>
 
 /** The kinds a list of drafts is filtered by – as the side bar names them; to-dos have none. */
 export const DRAFT_KINDS = [
-  { value: 'all', label: 'Alle', icon: 'edit' },
-  { value: 'chats', label: 'Chats', icon: 'chatBubble' },
-  { value: 'agents', label: 'Agenten', icon: 'agent' },
-  { value: 'mails', label: 'Mails', icon: 'mail' },
-] as const satisfies readonly { value: string; label: string; icon: IconName }[];
+  { value: 'all', label: 'Alle', icon: PencilIcon },
+  { value: 'chats', label: 'Chats', icon: MessageCircleIcon },
+  { value: 'agents', label: 'Agenten', icon: BotIcon },
+  { value: 'mails', label: 'Mails', icon: MailIcon },
+] as const satisfies readonly { value: string; label: string; icon: LucideIcon }[];
 export type DraftKind = (typeof DRAFT_KINDS)[number]['value'];
 
 const kindOf = (place: DraftPlace): Exclude<DraftKind, 'all'> =>

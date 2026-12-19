@@ -3,23 +3,31 @@ import type { CloudAgentDetail } from '@slider/shared';
 import { useAutoCloudAgent, useRepeatCloudAgent } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Icon, type IconName } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { repeatWords, watchWords } from '../lib/kinds';
 import { AgentRepeat } from './AgentRepeat';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  EyeIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  UsersIcon,
+  XIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /** One thing the agent does by itself: when, what then, and its owner's ways to change it. */
 function Row({
-  icon,
+  icon: Icon,
   when,
   text,
   note,
   off,
   children,
 }: {
-  icon: IconName;
+  icon: LucideIcon;
   when: string;
   text: string;
   note?: string;
@@ -29,7 +37,7 @@ function Row({
 }) {
   return (
     <li className="group flex items-start gap-2.5">
-      <Icon name={icon} size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
+      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className={cn('flex min-w-0 flex-1 flex-col', off && 'opacity-55')}>
         <span className="text-sm font-medium text-foreground">{when}</span>
         {/* The order in one line – all of it on hover. */}
@@ -72,7 +80,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
               variant="ghost"
               title={agent.paused ? 'Weiterarbeiten lassen' : 'Pausieren'}
             >
-              <Icon name={agent.paused ? 'playArrow' : 'pause'} />
+              {agent.paused ? <PlayIcon /> : <PauseIcon />}
             </Button>
           </CardAction>
         )}
@@ -82,7 +90,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
           <ul className="flex flex-col gap-2">
             {agent.repeat && (
               <Row
-                icon="replay"
+                icon={RotateCcwIcon}
                 when={repeatWords(agent.repeat)}
                 text={agent.repeat.text}
                 note={
@@ -102,7 +110,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
                       variant="ghost"
                       title="Nicht mehr wiederholen"
                     >
-                      <Icon name="close" />
+                      <XIcon />
                     </Button>
                   </>
                 )}
@@ -111,7 +119,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
             {agent.watches.map((watch) => (
               <Row
                 key={watch.id}
-                icon={watch.on === 'people' ? 'groups' : 'visibility'}
+                icon={watch.on === 'people' ? UsersIcon : EyeIcon}
                 when={watchWords(watch)}
                 text={watch.text}
                 note={watch.until ? `Sammelt bis ${formatDateTime(watch.until)}` : undefined}
@@ -125,7 +133,7 @@ export function AgentAuto({ agent }: { agent: CloudAgentDetail }) {
                     variant="ghost"
                     title="Nicht mehr im Blick behalten"
                   >
-                    <Icon name="close" />
+                    <XIcon />
                   </Button>
                 )}
               </Row>

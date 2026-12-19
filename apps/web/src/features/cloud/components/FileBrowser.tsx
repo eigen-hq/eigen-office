@@ -24,7 +24,6 @@ import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/component
 import { gridSelectionProps, type GridSelection } from '@/hooks/use-grid-selection';
 import { useDragAndDrop, type DropItem } from 'react-aria-components';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import {
   highlightedCardClass,
   highlightedRowClass,
@@ -55,6 +54,16 @@ import { UserAvatar } from '@/components/user-avatar';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  CircleCheckIcon,
+  FilesIcon,
+  FolderIcon,
+  HistoryIcon,
+  LinkIcon,
+  LockIcon,
+  TriangleAlertIcon,
+  UsersIcon,
+} from 'lucide-react';
 
 /** What the columns beside the name say: in a folder, in a list across folders, in „Papierkorb“. */
 export type BrowserMode = 'folder' | 'across' | 'trash';
@@ -119,7 +128,7 @@ function DragPicture({ text }: { text: string }) {
   const names = text.split('\n');
   return (
     <div className="flex max-w-80 items-center gap-2.5 rounded-xl bg-popover py-2 pr-3.5 pl-3 text-sm text-foreground shadow-lg">
-      <Icon name="description" size={18} className="shrink-0 text-muted-foreground" />
+      <FilesIcon className="size-4 shrink-0 text-muted-foreground" />
       <span className="truncate">{names[0]}</span>
       {names.length > 1 && <Badge className="shrink-0 tabular-nums">{names.length}</Badge>}
     </div>
@@ -372,7 +381,7 @@ function TintedFolderGlyph({ tint }: { tint: string | null }) {
       )}
       style={tint ? { color: tint } : undefined}
     >
-      <Icon name="folder" size={18} />
+      <FolderIcon className="size-4 shrink-0" />
     </span>
   );
 }
@@ -523,11 +532,10 @@ function OnComputer({ node }: { node: CloudNode }) {
   if (!here || node.deleted) return null;
   return (
     <TooltipTrigger>
-      <Icon
-        name="offlinePin"
-        size={14}
-        className="shrink-0 text-muted-foreground"
-        label="Auf diesem Computer"
+      <CircleCheckIcon
+        className="size-3.5 shrink-0 text-muted-foreground"
+        aria-label="Auf diesem Computer"
+        role="img"
       />
       <Tooltip>Auf diesem Computer</Tooltip>
     </TooltipTrigger>
@@ -620,7 +628,11 @@ function RefusedMark({ id }: { id: string }) {
   if (!reason) return null;
   return (
     <TooltipTrigger>
-      <Icon name="warning" size={14} className="text-amber-600" label={reason} />
+      <TriangleAlertIcon
+        className="size-3.5 shrink-0 text-amber-600"
+        aria-label={reason}
+        role="img"
+      />
       <Tooltip className="max-w-64">{reason}</Tooltip>
     </TooltipTrigger>
   );
@@ -634,13 +646,21 @@ export function Marks({ node }: { node: CloudNode }) {
       <OnComputer node={node} />
       {node.shared.link && (
         <TooltipTrigger>
-          <Icon name="link" size={14} className="text-muted-foreground" label="Per Link geteilt" />
+          <LinkIcon
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-label="Per Link geteilt"
+            role="img"
+          />
           <Tooltip>Per Link geteilt</Tooltip>
         </TooltipTrigger>
       )}
       {node.shared.people > 0 && (
         <TooltipTrigger>
-          <Icon name="groups" size={14} className="text-muted-foreground" label="Geteilt" />
+          <UsersIcon
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-label="Geteilt"
+            role="img"
+          />
           <Tooltip>{`Mit ${node.shared.people === 1 ? 'einer Person' : `${node.shared.people} Personen`} geteilt`}</Tooltip>
         </TooltipTrigger>
       )}
@@ -677,7 +697,7 @@ function ItemControls({
           variant="ghost"
           className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
-          <Icon name="history" />
+          <HistoryIcon />
         </Button>
       )}
       <ActionMenu
@@ -909,7 +929,7 @@ function Sheet({
         />
       ) : (
         <span className={cn('flex size-full items-start gap-1.5 p-2', look.tile, look.ink)}>
-          <Icon name={look.icon} size={14} />
+          <look.icon className="size-3.5 shrink-0" />
           <span className="mt-1 h-1 w-10 rounded-full bg-current opacity-40" />
         </span>
       )}
@@ -1155,7 +1175,11 @@ function AreaFolder({
   const tint = areaColor(area.color);
   const files = pluralize(area.fileCount, 'Datei', 'Dateien');
   const lock = area.visibility === 'members' && (
-    <Icon name="lock" size={14} className="text-muted-foreground" label="Nur für seine Personen" />
+    <LockIcon
+      className="size-3.5 shrink-0 text-muted-foreground"
+      aria-label="Nur für seine Personen"
+      role="img"
+    />
   );
   const name = (className: string) => (
     <span title={area.name} className={cn('flex min-w-0', className)}>

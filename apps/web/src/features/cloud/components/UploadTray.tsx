@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { cloudFileType } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { Progress } from '@/components/ui/progress';
 import type { Uploads } from '../hooks/useUploads';
 import { FileIcon } from './FileIcon';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { InlineButton } from '@/components/ui/link';
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, RotateCwIcon, XIcon } from 'lucide-react';
 
 /**
  * The uploads under way, bottom right: one line saying how far they are, the files below it –
@@ -78,7 +78,7 @@ export function UploadTray({
             variant="ghost"
             title={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
           >
-            <Icon name={folded ? 'expandLess' : 'expandMore'} />
+            {folded ? <ChevronUpIcon /> : <ChevronDownIcon />}
           </Button>
           <Button
             aria-label={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
@@ -87,7 +87,7 @@ export function UploadTray({
             variant="ghost"
             title={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
           >
-            <Icon name="close" />
+            <XIcon />
           </Button>
         </CardAction>
       </CardHeader>
@@ -138,11 +138,11 @@ export function UploadTray({
                     variant="ghost"
                     title={`${item.name} noch einmal hochladen`}
                   >
-                    <Icon name="refresh" />
+                    <RotateCwIcon />
                   </Button>
                 )}
                 {item.status === 'done' ? (
-                  <Icon name="check" size={16} className="mr-1.5 shrink-0 text-green-600" />
+                  <CheckIcon className="size-4 shrink-0 mr-1.5 text-green-600" />
                 ) : item.made ? null : (
                   <Button
                     aria-label={`Upload von ${item.name} abbrechen`}
@@ -151,7 +151,7 @@ export function UploadTray({
                     variant="ghost"
                     title={`Upload von ${item.name} abbrechen`}
                   >
-                    <Icon name="close" />
+                    <XIcon />
                   </Button>
                 )}
               </li>

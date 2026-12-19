@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { useOpenSenderDirect, useSenderHome } from '@/lib/api';
 import { useCallsOrNull } from '@/features/calls';
 import { ListBoxSeparator } from '@/components/ui/list-box';
-import { Icon } from '@/components/icon';
 import { useCloud } from '../../hooks/useCloud';
 import { AreaMark } from '../AreaMark';
 import { Picker, PickItem, PickList } from '../todos/TodoList';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UserAvatar } from '@/components/user-avatar';
+import { MessageCircleIcon, PhoneIcon, UsersIcon, VideoIcon, LinkIcon, XIcon } from 'lucide-react';
 
 /** Where a meeting is held, as one says it: Sender's conversation by name, a link by its host. */
 function meetingPlace(meeting: EventMeeting, channel: SenderChannel | undefined): string {
@@ -109,10 +109,10 @@ export function useCallPlaces(workspaceId: string, enabled = true) {
 function PlaceMark({ channel }: { channel: SenderChannel }) {
   const ui = useCloud();
   if (channel.person) return <UserAvatar author={channel.person} size="sm" nativeTitle={false} />;
-  if (channel.kind === 'group') return <Icon name="groups" size="sm" />;
-  if (channel.kind === 'channel') return <Icon name="chatBubble" size="sm" />;
+  if (channel.kind === 'group') return <UsersIcon className="size-3.5 shrink-0" />;
+  if (channel.kind === 'channel') return <MessageCircleIcon className="size-3.5 shrink-0" />;
   const area = ui.home?.areas.find((each) => each.id === channel.areaId);
-  return area ? <AreaMark area={area} /> : <Icon name="call" size="sm" />;
+  return area ? <AreaMark area={area} /> : <PhoneIcon className="size-3.5 shrink-0" />;
 }
 
 /**
@@ -132,7 +132,7 @@ function JoinMeeting({
   if (meeting.kind === 'link') {
     return (
       <Button size={size} variant={variant} onPress={() => openMeetingLink(meeting.url)}>
-        <Icon name="videocam" data-icon="inline-start" />
+        <VideoIcon data-icon="inline-start" />
         Beitreten
       </Button>
     );
@@ -142,7 +142,7 @@ function JoinMeeting({
   if (snap.active?.channelId === meeting.channelId) {
     return (
       <Button size={size} variant="secondary" onPress={() => setExpanded(true)}>
-        <Icon name="call" data-icon="inline-start" />
+        <PhoneIcon data-icon="inline-start" />
         Im Anruf
       </Button>
     );
@@ -154,7 +154,7 @@ function JoinMeeting({
       isDisabled={snap.joining !== null}
       onPress={() => void client.join(meeting.channelId, { video: true })}
     >
-      <Icon name="videocam" data-icon="inline-start" />
+      <VideoIcon data-icon="inline-start" />
       Beitreten
     </Button>
   );
@@ -223,7 +223,7 @@ export function MeetingField({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex min-w-0 items-center gap-2 text-sm">
-        <Icon name="videocam" size="sm" className="shrink-0 text-muted-foreground" />
+        <VideoIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <Picker
           wide
           fluid
@@ -292,9 +292,9 @@ export function MeetingField({
                 }
               >
                 {/* Searched, only the hits: the first of them is what ↵ takes. */}
-                {!words && <PickItem id={NONE} label="Kein Meeting" icon="close" />}
+                {!words && <PickItem id={NONE} label="Kein Meeting" icon={<XIcon />} />}
                 {!words && meeting?.kind === 'link' && (
-                  <PickItem id={LINK} label={hostOf(meeting.url)} icon="link" />
+                  <PickItem id={LINK} label={hostOf(meeting.url)} icon={<LinkIcon />} />
                 )}
                 {!words && callsAllowed && (channels.length > 0 || others.length > 0) && (
                   <ListBoxSeparator />

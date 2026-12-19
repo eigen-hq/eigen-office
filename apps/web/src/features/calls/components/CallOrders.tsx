@@ -1,8 +1,8 @@
 import type { CallOrder } from '@slider/shared';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
+import { CheckIcon, CircleAlertIcon, CircleCheckIcon, ClockIcon, XIcon } from 'lucide-react';
 
 /**
  * What the agent in the call noted for agents of their own and what was sent: a noted one waits,
@@ -61,7 +61,7 @@ export function CallOrders({
                   onPress={() => onAnswer(order.id, true)}
                   title="Losschicken"
                 >
-                  <Icon name="check" />
+                  <CheckIcon />
                 </Button>
                 <Button
                   size="icon-xs"
@@ -70,7 +70,7 @@ export function CallOrders({
                   variant="ghost"
                   title="Verwerfen"
                 >
-                  <Icon name="close" />
+                  <XIcon />
                 </Button>
               </>
             )}
@@ -90,13 +90,16 @@ function Mark({ state }: { state: CallOrder['state'] }) {
         <span className="size-2 rounded-full bg-foreground" />
       </span>
     );
+  const Glyph =
+    state === 'proposed' ? ClockIcon : state === 'done' ? CircleCheckIcon : CircleAlertIcon;
   return (
-    <Icon
-      name={state === 'proposed' ? 'schedule' : state === 'done' ? 'checkCircle' : 'error'}
-      size={16}
-      label={state === 'proposed' ? 'Vorgemerkt' : state === 'done' ? 'Fertig' : 'Fehlgeschlagen'}
+    <Glyph
+      role="img"
+      aria-label={
+        state === 'proposed' ? 'Vorgemerkt' : state === 'done' ? 'Fertig' : 'Fehlgeschlagen'
+      }
       className={cn(
-        'shrink-0',
+        'size-4 shrink-0',
         state === 'proposed' && 'text-muted-foreground',
         state === 'done' && 'text-green-600',
         state === 'failed' && 'text-destructive',

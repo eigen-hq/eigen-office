@@ -7,9 +7,16 @@ import { AudioPlayer } from './MediaPlayer';
 import { LiveLevels } from './RecorderPanel';
 import { useRecorder, type Recording } from './useRecorder';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
 import { FieldError } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
+import {
+  ArrowUpIcon,
+  PauseIcon,
+  PlayIcon,
+  SparklesIcon,
+  SquareIcon,
+  Trash2Icon,
+} from 'lucide-react';
 
 /**
  * A voice memo right in a reply field, like a messenger's: recording starts at once, pause on the
@@ -93,7 +100,7 @@ export function VoiceMemoBar({
       isDisabled={disabled}
       onPress={onDiscard}
     >
-      <Icon name="delete" />
+      <Trash2Icon />
     </Button>
   );
 
@@ -131,7 +138,7 @@ export function VoiceMemoBar({
             title={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'}
             onPress={paused ? resume : pause}
           >
-            <Icon name={paused ? 'playArrow' : 'pause'} />
+            {paused ? <PlayIcon /> : <PauseIcon />}
           </Button>
           <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
           <span
@@ -159,7 +166,7 @@ export function VoiceMemoBar({
                   }}
                   variant="ghost"
                 >
-                  <Icon name="autoAwesome" />
+                  <SparklesIcon />
                 </Button>
               )}
               <Button
@@ -173,7 +180,7 @@ export function VoiceMemoBar({
                 }}
                 variant="ghost"
               >
-                <Icon name="arrowUpward" />
+                <ArrowUpIcon />
               </Button>
             </span>
           ) : (
@@ -184,7 +191,7 @@ export function VoiceMemoBar({
               title="Aufnahme beenden (↵)"
               onPress={stop}
             >
-              <Icon name="stop" />
+              <SquareIcon />
             </Button>
           )}
         </>

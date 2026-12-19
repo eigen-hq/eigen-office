@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { cloudNameSchema } from '@slider/shared';
-import type { IconName } from '@/components/icon';
 import { TextField } from '@/components/ui/text-field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { FieldError } from '@/components/ui/field';
-import { Icon } from '@/components/icon';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FolderIcon, type LucideIcon } from 'lucide-react';
 
 /**
  * A version's name: one name field. (Files and folders are named where they stand,
@@ -17,7 +16,7 @@ export function NameDialog({
   initialName = '',
   placeholder,
   submitLabel,
-  icon = 'folder',
+  icon: Icon = FolderIcon,
   pending,
   error,
   onSubmit,
@@ -29,7 +28,7 @@ export function NameDialog({
   initialName?: string;
   placeholder?: string;
   submitLabel: string;
-  icon?: IconName;
+  icon?: LucideIcon;
   pending: boolean;
   error?: string | null;
   onSubmit: (name: string) => void;
@@ -69,7 +68,7 @@ export function NameDialog({
         >
           <InputGroup>
             <InputGroupAddon>
-              <Icon name={icon} />
+              <Icon />
             </InputGroupAddon>
             <InputGroupInput
               ref={field}

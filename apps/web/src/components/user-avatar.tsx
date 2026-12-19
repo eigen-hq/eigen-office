@@ -1,7 +1,6 @@
 import type { Author } from '@slider/shared';
 import type { ReactNode } from 'react';
 import { ringColor } from '@/lib/accent';
-import { AI_ICON, Icon } from '@/components/icon';
 import { generatedAvatar } from '@/lib/generated-avatar';
 import { usePersonPicture } from '@/lib/people-pictures';
 import {
@@ -13,6 +12,7 @@ import {
 } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { SparklesIcon, UserIcon } from 'lucide-react';
 
 /** shadcn's three avatar sizes. */
 export type AvatarSize = 'sm' | 'default' | 'lg';
@@ -68,11 +68,11 @@ export function UserAvatar({
     >
       {author.type === 'ai' ? (
         <AvatarFallback>
-          <Icon name={AI_ICON} className="size-3/5" />
+          <SparklesIcon className="size-3/5" />
         </AvatarFallback>
       ) : author.type === 'deleted' ? (
         <AvatarFallback>
-          <Icon name="person" className="size-3/5" />
+          <UserIcon className="size-3/5" />
         </AvatarFallback>
       ) : (
         <>

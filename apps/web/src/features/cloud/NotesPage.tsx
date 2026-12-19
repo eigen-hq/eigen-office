@@ -45,6 +45,7 @@ import {
   WORKSPACE_SCOPE,
 } from './lib/scopes';
 import { Spinner } from '@/components/ui/spinner';
+import { LayoutGridIcon, ListIcon, SearchIcon, StickyNoteIcon } from 'lucide-react';
 
 /*
  * „Notizen“: one's own pages, quickly written. Over them a field as the to-dos' (`QuickAdd`):
@@ -226,7 +227,7 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
       {(selection) =>
         !ownFiles && at.scope === OWN_SCOPE ? (
           <Empty
-            icon="noteStack"
+            icon={StickyNoteIcon}
             title="Keine Notizen"
             message="Eigene Dateien sind in diesem Workspace aus."
           />
@@ -254,8 +255,8 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
                     value={view}
                     onChange={setView}
                     segments={[
-                      { value: 'tiles', label: 'Kachelansicht', icon: 'gridView' },
-                      { value: 'list', label: 'Listenansicht', icon: 'viewList' },
+                      { value: 'tiles', label: 'Kachelansicht', icon: LayoutGridIcon },
+                      { value: 'list', label: 'Listenansicht', icon: ListIcon },
                     ]}
                     className="shrink-0"
                   />
@@ -268,12 +269,16 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
               <LoadFailed message={listing.failed} onRetry={listing.refetch} />
             ) : notes.length === 0 ? (
               <Empty
-                icon="noteStack"
+                icon={StickyNoteIcon}
                 title="Noch keine Notiz"
                 message="Schreib oder sprich oben, was du festhalten willst."
               />
             ) : found.length === 0 ? (
-              <Empty icon="search" title="Keine Treffer" message={`Keine Notiz sagt „${query}“.`} />
+              <Empty
+                icon={SearchIcon}
+                title="Keine Treffer"
+                message={`Keine Notiz sagt „${query}“.`}
+              />
             ) : (
               <div>
                 <FileBrowser

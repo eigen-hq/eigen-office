@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
-import { type IconName, Icon } from '@/components/icon';
 import { parseInk, strokeKey, type InkColor, type InkStroke } from '../lib/ink';
 import { deleteHeld, heldStrokes, INK_EDIT, inkOf, rewriteInk } from '../lib/ink-edit';
 import { readStrokesNow, useInkRecognizer } from '../lib/ink-read';
@@ -24,6 +23,20 @@ import { usePageHost } from './PageHost';
 import { Button } from '@/components/ui/button';
 import { Toggle } from '@/components/ui/toggle';
 import { ColorSwatches } from '@/components/color-swatches';
+import {
+  CopyIcon,
+  EraserIcon,
+  EyeIcon,
+  FileTypeIcon,
+  HighlighterIcon,
+  LassoIcon,
+  PenLineIcon,
+  PencilIcon,
+  Redo2Icon,
+  Trash2Icon,
+  Undo2Icon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /*
  * The tools of a page, always there for who may change it – first in the row under its title (as
@@ -34,13 +47,13 @@ import { ColorSwatches } from '@/components/color-swatches';
  * (`lib/pen.ts`).
  */
 
-const TOOL_LOOK: Record<PenTool, { icon: IconName; label: string; key?: string }> = {
-  view: { icon: 'visibility', label: 'Ansehen', key: 'V' },
-  select: { icon: 'edit', label: 'Schreiben', key: 'T' },
-  pen: { icon: 'gesture', label: 'Stift' },
-  marker: { icon: 'marker', label: 'Marker' },
-  eraser: { icon: 'eraser', label: 'Radierer' },
-  lasso: { icon: 'highlightAlt', label: 'Lasso' },
+const TOOL_LOOK: Record<PenTool, { icon: LucideIcon; label: string; key?: string }> = {
+  view: { icon: EyeIcon, label: 'Ansehen', key: 'V' },
+  select: { icon: PencilIcon, label: 'Schreiben', key: 'T' },
+  pen: { icon: PenLineIcon, label: 'Stift' },
+  marker: { icon: HighlighterIcon, label: 'Marker' },
+  eraser: { icon: EraserIcon, label: 'Radierer' },
+  lasso: { icon: LassoIcon, label: 'Lasso' },
 };
 /** The tools as a row of choices – the one look every such row has (`SegmentedControl`). */
 const TOOLS = PEN_TOOLS.map((tool) => {
@@ -195,7 +208,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
         variant="ghost"
         title="Rückgängig"
       >
-        <Icon name="undo" />
+        <Undo2Icon />
       </Button>
       <Button
         aria-label="Wiederholen"
@@ -205,7 +218,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
         variant="ghost"
         title="Wiederholen"
       >
-        <Icon name="redo" />
+        <Redo2Icon />
       </Button>
       {colorShown && (
         <>
@@ -274,7 +287,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
             variant="ghost"
             title="Löschen"
           >
-            <Icon name="delete" />
+            <Trash2Icon />
           </Button>
           {/* What the handwriting says – only where this device reads it (`lib/ink-read.ts`). */}
           {readable && (
@@ -287,7 +300,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
                 variant="ghost"
                 title="Als Text kopieren"
               >
-                <Icon name="contentCopy" />
+                <CopyIcon />
               </Button>
               <Button
                 size="icon-sm"
@@ -297,7 +310,7 @@ export function InkPalette({ editor }: { editor: Editor }) {
                 variant="ghost"
                 title="In Text umwandeln"
               >
-                <Icon name="textSnippet" />
+                <FileTypeIcon />
               </Button>
             </>
           )}

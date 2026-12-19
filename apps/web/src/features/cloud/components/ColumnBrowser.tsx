@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass } from '@/lib/page-row';
-import { Icon } from '@/components/icon';
 import type { CloudTarget } from '../hooks/useCloud';
 import {
   Marks,
@@ -18,6 +17,7 @@ import {
   type CloudItems,
 } from './FileBrowser';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ChevronRightIcon } from 'lucide-react';
 
 /** One column: what lies in a place; `null` while it loads, a message when it could not. */
 export interface BrowserColumn {
@@ -55,10 +55,12 @@ function ColumnRow({
       </span>
       <Marks node={node} />
       {node.kind === 'folder' && (
-        <Icon
-          name="chevronRight"
-          size={16}
-          className={cn('shrink-0', open ? 'text-muted-foreground' : 'text-muted-foreground')}
+        <ChevronRightIcon
+          className={cn(
+            'size-4 shrink-0',
+            'shrink-0',
+            open ? 'text-muted-foreground' : 'text-muted-foreground',
+          )}
         />
       )}
       {menu}

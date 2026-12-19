@@ -21,7 +21,6 @@ import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/component
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
 import { highlightedRowClass, selectedRowClass } from '@/lib/selection-classes';
-import { Icon } from '@/components/icon';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { useDebounced } from '@/hooks/use-debounced';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
@@ -42,6 +41,7 @@ import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
+import { MailIcon, PlusIcon, SearchIcon, Trash2Icon, UsersIcon, MailDotIcon } from 'lucide-react';
 
 /**
  * Only „Datum“ sorts it – newest first, clicked the oldest first (by sender or subject is what the
@@ -314,19 +314,24 @@ export function MailInbox({
         unreadOnes.length > 0
           ? {
               label: 'Als gelesen markieren',
-              icon: 'mail',
+              icon: <MailIcon />,
               onSelect: () => {
                 for (const each of unreadOnes) read.mutate(each.id, { onError: fail });
               },
             }
           : {
               label: 'Als ungelesen markieren',
-              icon: 'markEmailUnread',
+              icon: <MailDotIcon />,
               onSelect: () => {
                 for (const each of picked) unreadAgain.mutate(each.id, { onError: fail });
               },
             },
-        { label: 'Löschen', icon: 'delete', tone: 'danger', onSelect: () => setDeleting(picked) },
+        {
+          label: 'Löschen',
+          icon: <Trash2Icon />,
+          tone: 'danger',
+          onSelect: () => setDeleting(picked),
+        },
       ];
     },
     remove: (ids) => {
@@ -350,12 +355,12 @@ export function MailInbox({
       // In the middle in Sender; on a Cloud page at the height of every empty list there.
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
-          icon="mail"
+          icon={MailIcon}
           title="Noch kein Postfach"
           message={noMailbox}
           action={
             <LinkButton href={ui.newMailboxPath} size="lg">
-              <Icon name="add" data-icon="inline-start" />
+              <PlusIcon data-icon="inline-start" />
               Postfach hinzufügen
             </LinkButton>
           }
@@ -370,7 +375,7 @@ export function MailInbox({
     return (
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
-          icon={query ? 'search' : 'mail'}
+          icon={query ? SearchIcon : MailIcon}
           title={
             query
               ? 'Nichts gefunden'
@@ -461,12 +466,12 @@ export function MailInbox({
             unread
               ? {
                   label: 'Als gelesen markieren',
-                  icon: 'mail',
+                  icon: <MailIcon />,
                   onSelect: () => read.mutate(thread.id, { onError: fail }),
                 }
               : {
                   label: 'Als ungelesen markieren',
-                  icon: 'markEmailUnread',
+                  icon: <MailDotIcon />,
                   onSelect: () => unreadAgain.mutate(thread.id, { onError: fail }),
                 },
             ...spamActions(thread, (isSpam, toast) =>
@@ -479,7 +484,7 @@ export function MailInbox({
             ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
             {
               label: 'Löschen',
-              icon: 'delete',
+              icon: <Trash2Icon />,
               tone: 'danger',
               onSelect: () => setDeleting([thread]),
             },
@@ -507,7 +512,7 @@ export function MailInbox({
                   the picture faded – only the unread ones stand out. */}
               <span className={cn(rowMarkClass, !unread && 'opacity-50')}>
                 {group ? (
-                  <Icon name="groups" size={20} className="text-muted-foreground" />
+                  <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
                 ) : (
                   <MailAvatar
                     person={{ ...thread.person, userId: on?.userId }}
@@ -600,7 +605,7 @@ export function MailInbox({
               : 'Sie verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
           }
           confirmLabel="Löschen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           onConfirm={() => {
             const gone = deleting;
             setDeleting(null);

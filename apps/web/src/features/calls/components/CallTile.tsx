@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react';
 import type { AccountAuthor, CallAgent } from '@slider/shared';
 import { useWorkspaceAgentAvatars } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import type { VideoAttach } from '../lib/mesh';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/user-avatar';
+import { MicOffIcon, XIcon } from 'lucide-react';
 
 /**
  * A stream shown in a `<video>` – silent: voices play in their own `<audio>` (`CallAudio`).
@@ -108,7 +108,7 @@ export function CallTile({
         </div>
       )}
       <Badge variant="secondary" className="absolute inset-x-1 bottom-1">
-        {!mic && <Icon name="micOff" label="Stumm" className="text-destructive" />}
+        {!mic && <MicOffIcon className="text-destructive" aria-label="Stumm" role="img" />}
         <span className="truncate">{label}</span>
       </Badge>
       {connecting && (
@@ -184,7 +184,7 @@ export function AgentTile({
           title="Aus dem Anruf entfernen"
           className="absolute top-1 right-1"
         >
-          <Icon name="close" />
+          <XIcon />
         </Button>
       )}
     </div>

@@ -1,9 +1,9 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { shortUrl } from '@/lib/linkify';
 import { CHIP_CLASS } from './classes';
 import { useLinkPreview, useSeen } from './preview';
+import { LinkIcon } from 'lucide-react';
 
 /**
  * A web address in running text as Notion mentions a page: its site's icon and the page's own
@@ -48,7 +48,7 @@ export function LinkChip({
           className="size-[1.05em] shrink-0 self-center rounded-[3px] object-contain"
         />
       ) : (
-        <Icon name="link" size={16} className="shrink-0 self-center text-muted-foreground" />
+        <LinkIcon className="size-4 shrink-0 self-center text-muted-foreground" />
       )}
       <span className="min-w-0 truncate">{preview?.title ?? shortUrl(url)}</span>
     </a>

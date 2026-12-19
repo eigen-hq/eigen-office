@@ -3,10 +3,10 @@ import { cn } from '@/lib/utils';
 import { searchKeyLabel } from '@/lib/platform';
 import { useSearchShortcut } from '../hooks/useSearchShortcut';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
+import { SearchIcon, TypeIcon } from 'lucide-react';
 
 interface ViewSearchProps {
   /** "Dateien durchsuchen" – the field's name, and its placeholder (with "…"). */
@@ -88,7 +88,7 @@ export function ViewSearch({
         className={cn('relative overflow-hidden', !open && 'sm:cursor-pointer')}
       >
         <InputGroupAddon>
-          <Icon name="search" size={16} />
+          <SearchIcon />
         </InputGroupAddon>
         <InputGroupInput
           ref={inputRef}
@@ -134,7 +134,7 @@ export function ViewSearch({
                 variant={content ? 'secondary' : 'ghost'}
                 title={contentLabel}
               >
-                <Icon name="textFields" />
+                <TypeIcon />
               </Button>
             )}
           </span>

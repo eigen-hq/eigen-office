@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router';
 import type { LinkedMailAccount, MailSignIn } from '@slider/shared';
 import { useLinkedMailAccounts } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { Icon } from '@/components/icon';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -17,6 +16,7 @@ import {
   ItemActions,
   ItemSeparator,
 } from '@/components/ui/item';
+import { MailIcon, CalendarIcon } from 'lucide-react';
 
 /**
  * „Verknüpfte Konten“ on `/konto`: each address at a mail server once, with
@@ -75,13 +75,13 @@ export function LinkedAccountsSection() {
       ...row.mailboxes.map((mailbox) => ({
         key: `post-${mailbox.accountId}`,
         label: `In Post verwalten${where(mailbox)}`,
-        icon: 'mail' as const,
+        icon: <MailIcon />,
         onSelect: () => void navigate(routes.cloudMailAccounts(mailbox.workspaceId)),
       })),
       ...row.mailboxes.map((mailbox) => ({
         key: `calendar-${mailbox.accountId}`,
         label: `Im Kalender verwalten${where(mailbox)}`,
-        icon: 'calendar' as const,
+        icon: <CalendarIcon />,
         onSelect: () => void navigate(routes.cloudCalendarAccounts(mailbox.workspaceId)),
       })),
     ];
@@ -103,7 +103,7 @@ export function LinkedAccountsSection() {
               {index > 0 && <ItemSeparator />}
               <Item role="listitem" size="sm" className="flex-nowrap">
                 <ItemMedia variant="icon">
-                  <Icon name="mail" />
+                  <MailIcon />
                 </ItemMedia>
                 <ItemContent className="min-w-0">
                   <ItemTitle className="max-w-full min-w-0">

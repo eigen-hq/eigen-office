@@ -7,7 +7,6 @@ import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { ViewSearch } from '@/features/workspaces';
-import { Icon } from '@/components/icon';
 import { AreaViews } from './components/AreaViews';
 import { AreaMark } from './components/AreaMark';
 import { useChatFileFiling } from './components/ChatFileFiling';
@@ -36,6 +35,20 @@ import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './li
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import {
+  CloudIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  ListFilterIcon,
+  LockIcon,
+  SearchIcon,
+  UploadIcon,
+  UserPlusIcon,
+  BoxesIcon,
+  PencilIcon,
+  Trash2Icon,
+  UsersIcon,
+} from 'lucide-react';
 
 /**
  * A place and what lies in it: one's own files, an area, or a folder in either – as rows, as
@@ -285,7 +298,7 @@ function Place({
             ? [
                 {
                   label: 'Neuer Unterbereich',
-                  icon: 'workspaces',
+                  icon: <BoxesIcon />,
                   onSelect: () => ui.newArea(area),
                 } satisfies MenuAction,
               ]
@@ -296,17 +309,17 @@ function Place({
             : [
                 {
                   label: 'Personen …',
-                  icon: 'groups',
+                  icon: <UsersIcon />,
                   onSelect: () => ui.areaPeople(area),
                 } satisfies MenuAction,
               ]),
-          { label: 'Bereich bearbeiten', icon: 'edit', onSelect: () => ui.editArea(area) },
+          { label: 'Bereich bearbeiten', icon: <PencilIcon />, onSelect: () => ui.editArea(area) },
           ...(isWorkspaceOwn(area)
             ? []
             : [
                 {
                   label: 'Löschen',
-                  icon: 'delete',
+                  icon: <Trash2Icon />,
                   tone: 'danger',
                   onSelect: () => ui.deleteArea(area),
                 } satisfies MenuAction,
@@ -348,7 +361,7 @@ function Place({
         <>
           {folder && editable && ui.home?.sharing && (
             <Button variant="outline" onPress={() => ui.share(folder)}>
-              <Icon name="personAdd" data-icon="inline-start" />
+              <UserPlusIcon data-icon="inline-start" />
               Teilen
             </Button>
           )}
@@ -389,7 +402,7 @@ function Place({
             <LoadFailed message={listing.error.message} onRetry={() => void listing.refetch()} />
           ) : all.length === 0 && (asColumns || under.length === 0) ? (
             <Empty
-              icon={folder ? 'folderOpen' : 'cloud'}
+              icon={folder ? FolderOpenIcon : CloudIcon}
               title="Noch nichts hier"
               message={
                 target
@@ -400,11 +413,11 @@ function Place({
                 target && (
                   <div className="flex gap-2">
                     <Button onPress={() => ui.pickAndUpload(target)} size="lg">
-                      <Icon name="upload" data-icon="inline-start" />
+                      <UploadIcon data-icon="inline-start" />
                       Dateien hochladen
                     </Button>
                     <Button variant="secondary" onPress={() => ui.newFolder(target)} size="lg">
-                      <Icon name="folder" data-icon="inline-start" />
+                      <FolderIcon data-icon="inline-start" />
                       Neuer Ordner
                     </Button>
                   </div>
@@ -413,7 +426,7 @@ function Place({
             />
           ) : needle && named.length === 0 && areasShown.length === 0 ? (
             <Empty
-              icon="search"
+              icon={SearchIcon}
               title={`Keine Treffer für „${query.trim()}“`}
               message="Gesucht wird in den Namen von dem, was hier liegt – überall sucht die Suche links."
             />
@@ -434,7 +447,7 @@ function Place({
             />
           ) : visible.length === 0 && areasShown.length === 0 ? (
             <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-              <Icon name="filterList" size={18} />
+              <ListFilterIcon className="size-4 shrink-0" />
               Hier liegt nichts von dieser Art.
             </p>
           ) : (
@@ -476,7 +489,11 @@ function AreasUnder({ areas }: { areas: readonly CloudArea[] }) {
                 <ItemTitle className="max-w-full">
                   <span className="truncate">{area.name}</span>
                   {area.visibility === 'members' && (
-                    <Icon name="lock" size={16} label="Nur für seine Personen" />
+                    <LockIcon
+                      className="size-4 shrink-0"
+                      aria-label="Nur für seine Personen"
+                      role="img"
+                    />
                   )}
                 </ItemTitle>
                 <ItemDescription>{pluralize(area.fileCount, 'Datei', 'Dateien')}</ItemDescription>

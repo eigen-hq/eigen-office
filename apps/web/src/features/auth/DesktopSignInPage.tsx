@@ -3,11 +3,11 @@ import { useSearchParams } from 'react-router';
 import { handCodeToDesktop, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
 import { APP_NAMES } from '@/lib/apps';
-import { Icon } from '@/components/icon';
 import { PRODUCT_COMPOUND, PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
+import { CircleCheckIcon, MonitorIcon, TabletIcon } from 'lucide-react';
 
 /**
  * Any app may claim the app's scheme and open this page with its own challenge: the page says to go
@@ -48,7 +48,7 @@ export function Component() {
     return (
       <CenteredLayout app={tablet ? null : app} docTitle={docTitle}>
         <CenteredCard
-          icon={<Icon name={tablet ? 'tabletMac' : 'desktopWindows'} />}
+          icon={tablet ? <TabletIcon /> : <MonitorIcon />}
           title="Dieser Link ist unvollständig"
           message={`Starte die Anmeldung in der ${name}-App noch einmal über „Anmelden“.`}
         />
@@ -74,7 +74,7 @@ export function Component() {
     return (
       <CenteredLayout app={tablet ? null : app} docTitle={docTitle}>
         <CenteredCard
-          icon={<Icon name="checkCircle" />}
+          icon={<CircleCheckIcon />}
           title="Zurück zur App"
           message={
             add
@@ -98,7 +98,7 @@ export function Component() {
   return (
     <CenteredLayout app={tablet ? null : app} docTitle={docTitle}>
       <CenteredCard
-        icon={<Icon name={tablet ? 'tabletMac' : 'desktopWindows'} />}
+        icon={tablet ? <TabletIcon /> : <MonitorIcon />}
         title={add ? `Konto zur ${name}-App hinzufügen` : `In der ${name}-App anmelden`}
         message={`${
           me?.user

@@ -8,13 +8,13 @@ import {
 import { useInstructCloudAgent, useRememberCloudAgent } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
 import { Progress } from '@/components/ui/progress';
-import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FilesIcon, Trash2Icon } from 'lucide-react';
 
 const tokens = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -186,7 +186,7 @@ function MemoryFile({
       <div className="group flex items-center gap-2">
         <Item size="xs" aria-expanded={open} onPress={onToggle} className="min-w-0 flex-1">
           <ItemMedia variant="icon">
-            <Icon name="description" />
+            <FilesIcon />
           </ItemMedia>
           <ItemContent className="min-w-0">
             <ItemTitle className="max-w-full truncate">{fileName(file.path)}</ItemTitle>
@@ -204,7 +204,7 @@ function MemoryFile({
             variant="ghost"
             title={`„${fileName(file.path)}“ löschen`}
           >
-            <Icon name="delete" />
+            <Trash2Icon />
           </Button>
         )}
       </div>

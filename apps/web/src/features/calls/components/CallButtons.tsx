@@ -2,8 +2,8 @@ import type { SenderChannel } from '@slider/shared';
 import { useCallsOrNull } from '../CallProvider';
 import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
 import { AvatarStack } from '@/components/user-avatar';
+import { PhoneIcon, VideoIcon } from 'lucide-react';
 
 /**
  * In a conversation's header: „Anrufen“ and „Videoanruf“ – a direct conversation or a group rings
@@ -20,7 +20,7 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
   if (snap.active?.channelId === channel.id) {
     return (
       <Button variant="secondary" onPress={() => setExpanded(true)}>
-        <Icon name="call" data-icon="inline-start" />
+        <PhoneIcon data-icon="inline-start" />
         Im Anruf
       </Button>
     );
@@ -31,7 +31,7 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
         <NotesBadge call={running} />
         <AvatarStack authors={running.peers.map((peer) => peer.author)} max={3} />
         <Button isDisabled={busy} onPress={() => void client.join(channel.id, { video: false })}>
-          <Icon name="call" data-icon="inline-start" />
+          <PhoneIcon data-icon="inline-start" />
           Beitreten
         </Button>
       </div>
@@ -48,7 +48,7 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
         onPress={() => void client.join(channel.id, { video: false })}
         title="Anrufen"
       >
-        <Icon name="call" />
+        <PhoneIcon />
       </Button>
       <Button
         variant="ghost"
@@ -58,7 +58,7 @@ export function CallButtons({ channel }: { channel: Pick<SenderChannel, 'id' | '
         onPress={() => void client.join(channel.id, { video: true })}
         title="Videoanruf"
       >
-        <Icon name="videocam" />
+        <VideoIcon />
       </Button>
     </div>
   );
@@ -75,7 +75,7 @@ export function AgentCallButton({ agent }: { agent: { id: string; canWrite: bool
   if (snap.active?.agentId === agent.id) {
     return (
       <Button variant="secondary" onPress={() => setExpanded(true)}>
-        <Icon name="call" data-icon="inline-start" />
+        <PhoneIcon data-icon="inline-start" />
         Im Anruf
       </Button>
     );
@@ -89,7 +89,7 @@ export function AgentCallButton({ agent }: { agent: { id: string; canWrite: bool
       onPress={() => void client.callAgent(agent.id)}
       title="Anrufen"
     >
-      <Icon name="call" />
+      <PhoneIcon />
     </Button>
   );
 }

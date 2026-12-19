@@ -36,7 +36,6 @@ import {
 } from '@/lib/routes';
 import { readString, writeString } from '@/lib/storage';
 import { SidePanel } from '@/components/side-panel';
-import { Icon } from '@/components/icon';
 import {
   AttachButton,
   AttachmentChips,
@@ -67,6 +66,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { pageRowsClass } from '@/lib/page-row';
+import { CalendarIcon, MapPinIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -291,7 +291,7 @@ function DayAgenda({
     <Shell title={fullDay.format(at(day))} closeLabel="Tag schließen (Esc)" onClose={onClose}>
       {calendars.some((each) => each.canEdit) && (
         <Button variant="outline" onPress={() => shown.create({ day })} className="self-start">
-          <Icon name="add" data-icon="inline-start" />
+          <PlusIcon data-icon="inline-start" />
           Neuer Termin
         </Button>
       )}
@@ -522,7 +522,7 @@ function NewEventForm({
         }
       />
       <Button onPress={put} size="lg" className="self-start">
-        <Icon name="add" data-icon="inline-start" />
+        <PlusIcon data-icon="inline-start" />
         {draft.meeting ? 'Meeting anlegen' : 'Termin anlegen'}
       </Button>
     </Shell>
@@ -627,7 +627,7 @@ function EventForm({
             actions={[
               {
                 label: 'Löschen',
-                icon: 'delete',
+                icon: <Trash2Icon />,
                 tone: 'danger',
                 onSelect: () => setDeleting(true),
               },
@@ -717,7 +717,7 @@ function EventForm({
           title={`„${event.title}“ löschen?`}
           description="Der Termin ist dann für alle weg."
           confirmLabel="Löschen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           onConfirm={() => {
             setDeleting(false);
             onClose();
@@ -766,7 +766,7 @@ function Shell({
           variant="ghost"
           title={closeLabel}
         >
-          <Icon name="close" />
+          <XIcon />
         </Button>
       </header>
       <div
@@ -911,7 +911,7 @@ function Fields({
           />
         )}
       <div className="flex min-w-0 items-center gap-2 text-sm">
-        <Icon name="calendar" size="sm" className="shrink-0 text-muted-foreground" />
+        <CalendarIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <CalendarPicker
           value={fields.calendarId}
           calendars={calendars}
@@ -926,7 +926,7 @@ function Fields({
         onChange={(meeting) => set({ meeting })}
       />
       <div className="flex items-start gap-2">
-        <Icon name="location" size="sm" className="mt-0.5 shrink-0 text-muted-foreground" />
+        <MapPinIcon className="size-3.5 shrink-0 mt-0.5 text-muted-foreground" />
         <Textarea
           rows={1}
           value={fields.location}

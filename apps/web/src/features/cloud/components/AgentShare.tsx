@@ -1,12 +1,12 @@
 import { cloudAccessAtLeast, type CloudAgentSummary } from '@slider/shared';
 import { useState } from 'react';
 import { useShareCloudAgent } from '@/lib/api';
-import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { areaTree, isWorkspaceOwn } from '../lib/areas';
 import { AreaDot } from './AreaDot';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { BoxesIcon, LockIcon, UsersIcon } from 'lucide-react';
 
 /**
  * Who sees an agent: its owner alone („Nur ich“ – it stays where it stands), the workspace, or
@@ -24,8 +24,12 @@ export function useAgentShare(agent: CloudAgentSummary) {
   const mark =
     agent.shared && area ? (
       <AreaDot color={area.color} size="md" />
+    ) : !agent.shared ? (
+      <LockIcon className="size-4 shrink-0" />
+    ) : agent.areaId ? (
+      <BoxesIcon className="size-4 shrink-0" />
     ) : (
-      <Icon name={!agent.shared ? 'lock' : agent.areaId ? 'workspaces' : 'groups'} size={18} />
+      <UsersIcon className="size-4 shrink-0" />
     );
   if (!agent.mine) return { whose, mark, actions: [] as MenuAction[], dialog: null };
 
@@ -58,13 +62,13 @@ export function useAgentShare(agent: CloudAgentSummary) {
   const actions: MenuAction[] = [
     {
       label: 'Nur ich',
-      icon: 'lock',
+      icon: <LockIcon />,
       // It stays where it stands: in its area, or in none.
       onSelect: () => pick(false, agent.areaId, 'Nur du siehst den Agenten'),
     },
     {
       label: 'Workspace',
-      icon: 'groups',
+      icon: <UsersIcon />,
       onSelect: () => pick(true, null, 'Alle im Workspace sehen den Agenten'),
     },
     // An area's: where one may change things – the workspace's own is „Workspace“ above.

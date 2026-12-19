@@ -24,9 +24,24 @@ import {
 } from 'lexical';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
-import { type IconName, Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  ALargeSmallIcon,
+  BoldIcon,
+  CheckIcon,
+  HeadingIcon,
+  TypeIcon,
+  CodeIcon,
+  ItalicIcon,
+  LinkIcon,
+  ListIcon,
+  ListOrderedIcon,
+  QuoteIcon,
+  StrikethroughIcon,
+  UnderlineIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /*
  * The buttons that format rich text being typed in Lexical – a page (`FormatBar`) and a Sender
@@ -116,7 +131,7 @@ export function RichFormatToolbar({
           kind === 'ul' ? INSERT_UNORDERED_LIST_COMMAND : INSERT_ORDERED_LIST_COMMAND,
           undefined,
         );
-  const button = (icon: IconName, label: string, on: boolean, run: () => void) => (
+  const button = (Icon: LucideIcon, label: string, on: boolean, run: () => void) => (
     <Button
       key={label}
       aria-label={label}
@@ -128,7 +143,7 @@ export function RichFormatToolbar({
       variant={on ? 'secondary' : 'ghost'}
       title={label}
     >
-      <Icon name={icon} />
+      <Icon />
     </Button>
   );
   if (linking !== null)
@@ -175,41 +190,39 @@ export function RichFormatToolbar({
           variant="ghost"
           title="Link setzen"
         >
-          <Icon name="check" />
+          <CheckIcon />
         </Button>
       </form>
     );
   const Bar = bare ? BareBar : Toolbar;
   return (
     <Bar aria-label="Text formatieren">
-      {button('formatBold', 'Fett (⌘B)', state.formats.has('bold'), () => format('bold'))}
-      {button('formatItalic', 'Kursiv (⌘I)', state.formats.has('italic'), () => format('italic'))}
-      {button('formatUnderlined', 'Unterstrichen (⌘U)', state.formats.has('underline'), () =>
+      {button(BoldIcon, 'Fett (⌘B)', state.formats.has('bold'), () => format('bold'))}
+      {button(ItalicIcon, 'Kursiv (⌘I)', state.formats.has('italic'), () => format('italic'))}
+      {button(UnderlineIcon, 'Unterstrichen (⌘U)', state.formats.has('underline'), () =>
         format('underline'),
       )}
-      {button('formatStrikethrough', 'Durchgestrichen', state.formats.has('strikethrough'), () =>
+      {button(StrikethroughIcon, 'Durchgestrichen', state.formats.has('strikethrough'), () =>
         format('strikethrough'),
       )}
-      {chat && button('code', 'Code (`)', state.formats.has('code'), () => format('code'))}
+      {chat && button(CodeIcon, 'Code (`)', state.formats.has('code'), () => format('code'))}
       <ToolbarSeparator />
-      {button('formatListBulleted', 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
-      {button('formatListNumbered', 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
+      {button(ListIcon, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
+      {button(ListOrderedIcon, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
       {chat &&
-        button('formatQuote', 'Zitat (> )', state.block === 'quote', () =>
+        button(QuoteIcon, 'Zitat (> )', state.block === 'quote', () =>
           block(state.block === 'quote' ? 'paragraph' : 'quote'),
         )}
       <ToolbarSeparator />
       {(
         [
-          ['paragraph', 'Text', 'textFields'],
-          ['h2', 'Groß (## )', 'formatSize'],
-          ['h1', 'Überschrift (# )', 'title'],
+          ['paragraph', 'Text', TypeIcon],
+          ['h2', 'Groß (## )', ALargeSmallIcon],
+          ['h1', 'Überschrift (# )', HeadingIcon],
         ] as const
-      ).map(([tag, label, icon]) =>
-        button(icon as IconName, label, state.block === tag, () => block(tag)),
-      )}
+      ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
       <ToolbarSeparator />
-      {button('link', state.link ? 'Link entfernen' : 'Link', state.link, () =>
+      {button(LinkIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
         state.link ? editor.dispatchCommand(TOGGLE_LINK_COMMAND, null) : setLinking(''),
       )}
     </Bar>

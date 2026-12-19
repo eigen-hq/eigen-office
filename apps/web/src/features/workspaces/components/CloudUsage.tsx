@@ -2,13 +2,13 @@ import { formatFileSize, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useCloudOverview } from '@/lib/api';
 import { LinkButton } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
 import { FieldError } from '@/components/ui/field';
 import { Empty } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Item, ItemContent, ItemDescription } from '@/components/ui/item';
 import { Progress } from '@/components/ui/progress';
+import { FolderIcon } from 'lucide-react';
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -63,7 +63,7 @@ function Links({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="flex flex-wrap gap-2">
       <LinkButton href={routes.cloud(workspaceId)} variant="outline">
-        <Icon name="folder" data-icon="inline-start" />
+        <FolderIcon data-icon="inline-start" />
         Zu den Dateien
       </LinkButton>
       <LinkButton href={routes.cloudAreas(workspaceId)} variant="outline">

@@ -31,7 +31,6 @@ import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { canCreateDecks } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
 import { ADD_MAILBOX_HASH } from '../../hooks/useMailView';
@@ -72,6 +71,20 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleIcon,
+  MailIcon,
+  PlusIcon,
+  SparklesIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
+  PencilIcon,
+  SettingsIcon,
+  RefreshCwIcon,
+  CalendarIcon,
+} from 'lucide-react';
 
 interface FormError {
   text: string;
@@ -172,16 +185,13 @@ function CheckSteps({ check }: { check: MailCheckFailure }) {
                   state === 'open' && 'text-muted-foreground',
                 )}
               >
-                <Icon
-                  name={
-                    state === 'ok'
-                      ? 'checkCircle'
-                      : state === 'failed'
-                        ? 'error'
-                        : 'radioButtonUnchecked'
-                  }
-                  size={14}
-                />
+                {state === 'ok' ? (
+                  <CircleCheckIcon className="size-3.5 shrink-0" />
+                ) : state === 'failed' ? (
+                  <CircleAlertIcon className="size-3.5 shrink-0" />
+                ) : (
+                  <CircleIcon className="size-3.5 shrink-0" />
+                )}
                 {state === 'failed' ? failedLabel : ok}
               </span>
             );
@@ -371,7 +381,7 @@ function AccountForm({
           domain as a warning, before the password field. */}
       {foreign.length > 0 ? (
         <Alert>
-          <Icon name="warning" />
+          <TriangleAlertIcon />
           <AlertTitle>Server prüfen</AlertTitle>
           <AlertDescription>
             {`Vom Agenten eingetragen – ${foreign.join(' und ')} ${foreign.length > 1 ? 'gehören' : 'gehört'} nicht zu ${draft.address.split('@')[1]?.trim() || 'der Adresse'}. Gib dein Passwort nur ein, wenn dein Anbieter genau diese Server nennt.`}
@@ -380,7 +390,7 @@ function AccountForm({
       ) : (
         taken && (
           <Alert>
-            <Icon name="autoAwesome" />
+            <SparklesIcon />
             <AlertDescription>
               Vom Agenten eingetragen – prüf die Angaben, gib dein Passwort ein und füge das
               Postfach hinzu.
@@ -436,7 +446,7 @@ function AccountForm({
         )}
         {noPassword && error?.text !== noPassword && (
           <Alert className="@xl:col-span-2 @4xl:col-span-3">
-            <Icon name="warning" />
+            <TriangleAlertIcon />
             <AlertTitle>{`${provider!.name} geht hier noch nicht`}</AlertTitle>
             <AlertDescription>{noPassword}</AlertDescription>
           </Alert>
@@ -506,7 +516,7 @@ function AccountForm({
       </div>
       {error && (
         <Alert role="alert" variant="destructive">
-          <Icon name="error" />
+          <CircleAlertIcon />
           <AlertDescription>{error.text}</AlertDescription>
           {error.check && (
             <div className="col-span-full mt-2">
@@ -667,7 +677,7 @@ function SignedInForm({ account, onDone }: { account: MailAccount; onDone: () =>
       </div>
       {error && (
         <Alert role="alert" variant="destructive">
-          <Icon name="error" />
+          <CircleAlertIcon />
           <AlertDescription>{error.text}</AlertDescription>
           {error.check && (
             <div className="col-span-full mt-2">
@@ -697,7 +707,7 @@ export function NewMailboxButton() {
   const ui = useSender();
   return (
     <LinkButton href={ui.newMailboxPath} variant="outline" size="lg">
-      <Icon name="add" data-icon="inline-start" />
+      <PlusIcon data-icon="inline-start" />
       {/* On a phone the plus alone, as „Neue Mail“ – the page's title keeps its room. */}
       <span className="max-sm:sr-only">Neues Postfach</span>
     </LinkButton>
@@ -779,7 +789,7 @@ export function MailAccounts() {
       ? [
           {
             label: 'Jetzt abrufen',
-            icon: 'sync' as const,
+            icon: <RefreshCwIcon />,
             onSelect: () =>
               sync.mutate(account.id, {
                 onSuccess: () => ui.notify('Abgerufen'),
@@ -790,12 +800,12 @@ export function MailAccounts() {
       : []),
     {
       label: 'Umbenennen',
-      icon: 'edit',
+      icon: <PencilIcon />,
       onSelect: () => setRenaming(account.id),
     },
     {
       label: 'Bearbeiten',
-      icon: 'settings',
+      icon: <SettingsIcon />,
       onSelect: () => setEditing(account.id),
     },
     // The firm's mailbox comes with one's account: no calendars here, none to remove.
@@ -804,12 +814,12 @@ export function MailAccounts() {
       : [
           {
             label: 'Kalender verwalten',
-            icon: 'calendar' as const,
+            icon: <CalendarIcon />,
             onSelect: () => void navigate(routes.cloudCalendarAccounts(ui.workspace.id)),
           },
           {
             label: 'Entfernen',
-            icon: 'delete' as const,
+            icon: <Trash2Icon />,
             tone: 'danger' as const,
             onSelect: () => setDeleting(account),
           },
@@ -845,7 +855,7 @@ export function MailAccounts() {
           </EmptyHeader>
           <EmptyContent>
             <LinkButton href={ui.newMailboxPath} size="lg">
-              <Icon name="add" data-icon="inline-start" />
+              <PlusIcon data-icon="inline-start" />
               Postfach hinzufügen
             </LinkButton>
           </EmptyContent>
@@ -874,7 +884,7 @@ export function MailAccounts() {
                 className="flex-nowrap"
               >
                 <ItemMedia variant="icon">
-                  <Icon name="mail" />
+                  <MailIcon />
                 </ItemMedia>
                 <ItemContent className="min-w-0">
                   <ItemTitle className="max-w-full min-w-0">
@@ -926,7 +936,7 @@ export function MailAccounts() {
           {mailboxless.map((connection) => (
             <Item key={connection.accountId} role="listitem" size="sm" className="flex-nowrap">
               <ItemMedia variant="icon">
-                <Icon name="mail" />
+                <MailIcon />
               </ItemMedia>
               <ItemContent className="min-w-0">
                 <ItemTitle className="max-w-full min-w-0 text-muted-foreground">
@@ -977,7 +987,7 @@ export function MailAccounts() {
               : 'Seine Mails verschwinden hier. Auf dem Mail-Server bleibt alles.'
           }
           confirmLabel="Entfernen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           pending={remove.isPending}
           onConfirm={() =>
             remove.mutate(deleting.id, {

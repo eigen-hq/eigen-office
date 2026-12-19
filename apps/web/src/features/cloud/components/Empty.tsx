@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Icon, type IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import {
   Empty as UiEmpty,
@@ -9,6 +8,7 @@ import {
   EmptyDescription,
   EmptyContent,
 } from '@/components/ui/empty';
+import { type LucideIcon } from 'lucide-react';
 
 /**
  * „Nothing here“ in a list (Cloud, and Sender's lists it shows): shadcn's `Empty` as it ships – its
@@ -16,12 +16,12 @@ import {
  * a page (the start page's „Zuletzt geändert“) – the same.
  */
 export function Empty({
-  icon,
+  icon: Icon,
   title,
   message,
   action,
 }: {
-  icon: IconName;
+  icon: LucideIcon;
   title: string;
   message: string;
   action?: ReactNode;
@@ -31,7 +31,7 @@ export function Empty({
     <UiEmpty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Icon name={icon} />
+          <Icon />
         </EmptyMedia>
         <EmptyTitle role="heading" aria-level={2}>
           {title}

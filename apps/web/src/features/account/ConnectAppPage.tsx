@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { answerAppRequest, useAppRequest, useMe } from '@/lib/api';
 import { CenteredCard, CenteredLayout } from '@/shell/layouts/CenteredLayout';
-import { Icon } from '@/components/icon';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
+import { CircleAlertIcon, CircleCheckIcon, SparklesIcon, XIcon } from 'lucide-react';
 
 /**
  * The connection is to all the apps (the MCP server „Eigen Office“): the page says Eigen Office, its head
@@ -34,7 +34,7 @@ export function Component() {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
         <CenteredCard
-          icon={<Icon name="error" />}
+          icon={<CircleAlertIcon />}
           title="Diese Anfrage gilt nicht mehr"
           message={asked.error?.message ?? 'Starte die Verbindung in der KI-App noch einmal.'}
         />
@@ -44,11 +44,7 @@ export function Component() {
   if (!asked.data) {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
-        <CenteredCard
-          icon={<Icon name="autoAwesome" />}
-          title="KI-App verbinden"
-          message="Einen Moment …"
-        />
+        <CenteredCard icon={<SparklesIcon />} title="KI-App verbinden" message="Einen Moment …" />
       </CenteredLayout>
     );
   }
@@ -76,7 +72,7 @@ export function Component() {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
         <CenteredCard
-          icon={<Icon name={done === 'approve' ? 'checkCircle' : 'close'} />}
+          icon={done === 'approve' ? <CircleCheckIcon /> : <XIcon />}
           title={done === 'approve' ? `${clientName} ist verbunden` : 'Abgelehnt'}
           message="Zurück zur App … Du kannst dieses Fenster schließen."
         />
@@ -87,7 +83,7 @@ export function Component() {
   return (
     <CenteredLayout docTitle={DOC_TITLE}>
       <CenteredCard
-        icon={<Icon name="autoAwesome" />}
+        icon={<SparklesIcon />}
         title={`${clientName} mit ${PRODUCT_NAME} verbinden?`}
         message={
           <>

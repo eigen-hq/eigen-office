@@ -11,7 +11,6 @@ import {
 import { flushSync } from 'react-dom';
 import { isModEnter } from '@/lib/keyboard';
 import { useKeyHints } from '@/lib/preferences/key-hints';
-import { Icon, type IconName } from '@/components/icon';
 import {
   Command,
   CommandDialog,
@@ -22,7 +21,7 @@ import {
 } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
 import { Kbd } from '@/components/ui/kbd';
-import { CornerDownLeftIcon } from 'lucide-react';
+import { CornerDownLeftIcon, type LucideIcon } from 'lucide-react';
 
 /*
  * A palette: a field on top, what it finds and can do below, ↑ ↓ pick, ↵ runs, Esc closes. Cloud's
@@ -44,8 +43,8 @@ export interface PaletteEntry {
 }
 
 /** The mark of an entry that is no file or person: a command, a page, a mail – its icon. */
-export function PaletteMark({ icon }: { icon: IconName }) {
-  return <Icon name={icon} />;
+export function PaletteMark({ icon: Mark }: { icon: LucideIcon }) {
+  return <Mark />;
 }
 
 /** The name with the first word typed set in bold. */

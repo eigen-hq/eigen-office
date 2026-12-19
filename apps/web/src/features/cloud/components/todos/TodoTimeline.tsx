@@ -22,7 +22,6 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/features/sender';
-import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { roundedPath } from '@/lib/rounded-path';
@@ -47,6 +46,15 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
+import {
+  ChevronRightIcon,
+  FlagIcon,
+  PlusIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
+  FilePenIcon,
+  CalendarIcon,
+} from 'lucide-react';
 
 /** One day's width, one line's height (px). */
 const DAY = 28;
@@ -875,11 +883,10 @@ export function TodoTimeline({
                               {todo.title}
                             </span>
                             {tooEarly && (
-                              <Icon
-                                name="warning"
-                                size="sm"
-                                label={`Beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`}
+                              <TriangleAlertIcon
                                 className="shrink-0 text-destructive"
+                                aria-label={`Beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`}
+                                role="img"
                               />
                             )}
                             <span className="text-xs text-muted-foreground tabular-nums">
@@ -1068,13 +1075,12 @@ function MilestoneLine({
           variant="ghost"
           title={folded ? 'Aufklappen' : 'Zuklappen'}
         >
-          <Icon name="chevronRight" className={cn(!folded && 'rotate-90')} />
+          <ChevronRightIcon className={cn(!folded && 'rotate-90')} />
         </Button>
         {lead}
-        <Icon
-          name="flag"
-          size="sm"
+        <FlagIcon
           className={cn(
+            'size-3.5 shrink-0',
             'shrink-0',
             milestone ? 'text-muted-foreground' : 'text-muted-foreground',
             lead && 'max-sm:hidden',
@@ -1142,7 +1148,7 @@ function MilestoneLine({
             title={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
             className="shrink-0"
           >
-            <Icon name="add" />
+            <PlusIcon />
           </Button>
         )}
         {milestone?.canEdit && (
@@ -1151,12 +1157,12 @@ function MilestoneLine({
             triggerSize="icon-xs"
             triggerClassName="opacity-0 group-hover/milestone:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
             actions={[
-              { label: 'Umbenennen', icon: 'driveFileRename', onSelect: startNaming },
+              { label: 'Umbenennen', icon: <FilePenIcon />, onSelect: startNaming },
               ...(milestone.dueOn
                 ? [
                     {
                       label: 'Datum entfernen',
-                      icon: 'event' as const,
+                      icon: <CalendarIcon />,
                       onSelect: () =>
                         rename.mutate(
                           { id: milestone.id, change: { dueOn: null } },
@@ -1167,7 +1173,7 @@ function MilestoneLine({
                 : []),
               {
                 label: 'Löschen',
-                icon: 'delete',
+                icon: <Trash2Icon />,
                 tone: 'danger' as const,
                 onSelect: () => setDeleting(true),
               },
@@ -1184,7 +1190,7 @@ function MilestoneLine({
           title={`„${milestone.name}“ löschen?`}
           description="Seine Aufgaben bleiben, nur ohne Meilenstein."
           confirmLabel="Löschen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           onConfirm={() => {
             setDeleting(false);
             remove.mutateAsync(milestone.id).then(
@@ -1219,7 +1225,7 @@ function NewMilestone({
       >
         <InputGroup className="min-w-0 flex-1">
           <InputGroupAddon>
-            <Icon name="add" />
+            <PlusIcon />
           </InputGroupAddon>
           <InputGroupInput
             value={name}

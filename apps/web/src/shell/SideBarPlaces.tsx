@@ -16,20 +16,20 @@ import {
 import { useDragAndDrop } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 import { useRowMenu } from '@/hooks/use-row-menu';
-import { type IconName, Icon } from '@/components/icon';
 import { pageRowClass } from '@/lib/page-row';
 import { useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { ActionContextMenu } from '@/components/action-menu';
+import { SlidersHorizontalIcon, type LucideIcon } from 'lucide-react';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
 interface SideBarPlace {
   /** Kept with the account – never renamed. */
   id: string;
   label: string;
-  icon: IconName;
+  icon: LucideIcon;
   /** Its row as the bar shows it: a `TreeItem` (the kit's tree). */
   row: ReactNode;
   /** Shown until one says otherwise; `false`: offered under „Anpassen“, off. */
@@ -185,7 +185,7 @@ export function SideBarPlaces({
                 }}
               />
               <Field orientation="horizontal" className="min-w-0 flex-1">
-                <Icon name={place.icon} size={16} className="shrink-0 text-muted-foreground" />
+                <place.icon className="size-4 shrink-0 text-muted-foreground" />
                 <FieldLabel htmlFor={`${switchId}-${place.id}`}>{place.label}</FieldLabel>
                 <Switch
                   id={`${switchId}-${place.id}`}
@@ -231,7 +231,7 @@ export function SideBarPlaces({
         {/* All switched off: something stays to bring them back. */}
         {shown.length === 0 && !folded && (
           <Button variant="ghost" size="xs" onPress={() => setEditing(true)} className="self-start">
-            <Icon name="tune" data-icon="inline-start" />
+            <SlidersHorizontalIcon data-icon="inline-start" />
             Orte anpassen
           </Button>
         )}
@@ -239,7 +239,13 @@ export function SideBarPlaces({
       {menu.at && (
         <ActionContextMenu
           label="Orte der Seitenleiste"
-          actions={[{ label: 'Anpassen …', icon: 'tune', onSelect: () => setEditing(true) }]}
+          actions={[
+            {
+              label: 'Anpassen …',
+              icon: <SlidersHorizontalIcon />,
+              onSelect: () => setEditing(true),
+            },
+          ]}
           at={menu.at}
           onClose={menu.close}
         />

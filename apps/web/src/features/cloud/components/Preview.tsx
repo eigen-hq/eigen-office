@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { cloneElement, isValidElement, useEffect, useEffectEvent, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { cloudAccessAtLeast, type CloudNodeDetail } from '@slider/shared';
 import { useCloudNode } from '@/lib/api';
@@ -7,7 +7,6 @@ import { isTextTarget } from '@/lib/dom';
 import { CLOUD_FILE_PARAM } from '@/lib/routes';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SidePanel } from '@/components/side-panel';
-import { Icon, type IconName } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { useOnThisComputer } from '../lib/computer';
 import { FILE_KINDS } from '../lib/kinds';
@@ -23,6 +22,15 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { ActionMenu } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
+import {
+  ExternalLinkIcon,
+  FolderOpenIcon,
+  GlobeIcon,
+  LockIcon,
+  UserPlusIcon,
+  UsersIcon,
+  XIcon,
+} from 'lucide-react';
 
 const TABS = [
   { value: 'details', label: 'Details' },
@@ -84,11 +92,11 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
           Wer es sieht
         </h3>
         <p className="flex items-center gap-2.5 text-sm text-muted-foreground">
-          <Icon
-            name={audience.kind === 'owner' ? 'lock' : 'groups'}
-            size={16}
-            className="text-muted-foreground"
-          />
+          {audience.kind === 'owner' ? (
+            <LockIcon className="size-4 shrink-0 text-muted-foreground" />
+          ) : (
+            <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+          )}
           {audience.kind === 'owner'
             ? `Nur ${node.owner.name}`
             : audience.kind === 'workspace'
@@ -109,7 +117,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
         )}
         {link && (
           <p className="flex items-center gap-2.5 text-sm text-muted-foreground">
-            <Icon name="public" size={16} className="text-muted-foreground" />
+            <GlobeIcon className="size-4 shrink-0 text-muted-foreground" />
             Jede Person mit dem Link
           </p>
         )}
@@ -249,7 +257,7 @@ export function Preview() {
             variant="ghost"
             title="Details schließen (Esc)"
           >
-            <Icon name="close" />
+            <XIcon />
           </Button>
         </div>
         {node && (
@@ -266,11 +274,10 @@ export function Preview() {
             >
               {ui.fetching.get(node.id) === 'loading' ? (
                 <Spinner data-icon="inline-start" />
+              ) : node.kind === 'folder' ? (
+                <FolderOpenIcon data-icon="inline-start" />
               ) : (
-                <Icon
-                  name={node.kind === 'folder' ? 'folderOpen' : 'openInNew'}
-                  data-icon="inline-start"
-                />
+                <ExternalLinkIcon data-icon="inline-start" />
               )}
               Öffnen
             </Button>
@@ -280,13 +287,14 @@ export function Preview() {
                 onPress={way.onSelect}
                 className="flex-1"
               >
-                <Icon name={way.icon} data-icon="inline-start" />
+                {isValidElement<{ 'data-icon'?: string }>(way.icon) &&
+                  cloneElement(way.icon, { 'data-icon': 'inline-start' })}
                 {way.label}
               </Button>
             )}
             {editable && ui.home?.sharing && (
               <Button variant="outline" onPress={() => ui.share(node)} className="flex-1">
-                <Icon name="personAdd" data-icon="inline-start" />
+                <UserPlusIcon data-icon="inline-start" />
                 Teilen
               </Button>
             )}
@@ -343,7 +351,7 @@ export function Preview() {
                 variant="ghost"
                 title={action.label.replace(' …', '')}
               >
-                <Icon name={action.icon as IconName} />
+                {action.icon}
               </Button>
             ))}
         </footer>

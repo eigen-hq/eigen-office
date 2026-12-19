@@ -6,12 +6,12 @@ import { BRAND_NAME } from '@slider/shared';
 import { APP_NAMES, desktopApp, windowForApp, useCurrentApp, type AppId } from '@/lib/apps';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { Logo, LogoMark } from '@/components/logo';
 import { AppMark } from './AppMark';
 import { Badge } from '@/components/ui/badge';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import type { Key } from 'react-aria-components';
+import { ChevronDownIcon } from 'lucide-react';
 
 /**
  * A side bar's first row, as the console's (the user, 2026-12-16): Eigen's mark, „Eigen“, a stroke
@@ -142,17 +142,17 @@ export function AppSwitcher({
         row ? (
           <>
             {logo}
-            <Icon name="expandMore" className="ml-auto" />
+            <ChevronDownIcon className="ml-auto" />
           </>
         ) : compact ? (
           logo
         ) : logo ? (
           <>
             {logo}
-            <Icon name="expandMore" />
+            <ChevronDownIcon />
           </>
         ) : (
-          <Icon name="expandMore" />
+          <ChevronDownIcon />
         )
       }
     >

@@ -4,10 +4,25 @@ import { useEditorState } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
-import { type IconName, Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover } from '@/components/ui/popover';
+import {
+  ALargeSmallIcon,
+  BoldIcon,
+  CheckIcon,
+  HeadingIcon,
+  TypeIcon,
+  CodeIcon,
+  ItalicIcon,
+  LinkIcon,
+  ListIcon,
+  ListOrderedIcon,
+  QuoteIcon,
+  StrikethroughIcon,
+  UnderlineIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote' | 'other';
 
@@ -125,7 +140,7 @@ function PageFormatToolbar({
     onLinking(next !== null);
   };
   const chain = () => editor.chain().focus();
-  const button = (icon: IconName, label: string, on: boolean, run: () => void) => (
+  const button = (Icon: LucideIcon, label: string, on: boolean, run: () => void) => (
     <Button
       key={label}
       aria-label={label}
@@ -139,7 +154,7 @@ function PageFormatToolbar({
       // Pressed: the one pressed look (`aria-pressed:bg-muted`).
       className="aria-pressed:bg-muted aria-pressed:text-foreground"
     >
-      <Icon name={icon} />
+      <Icon />
     </Button>
   );
   if (linking !== null)
@@ -185,7 +200,7 @@ function PageFormatToolbar({
           variant="ghost"
           title="Link setzen"
         >
-          <Icon name="check" />
+          <CheckIcon />
         </Button>
       </form>
     );
@@ -199,33 +214,31 @@ function PageFormatToolbar({
           .run();
   return (
     <Toolbar aria-label="Text formatieren">
-      {button('formatBold', 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}
-      {button('formatItalic', 'Kursiv (⌘I)', state.italic, () => chain().toggleItalic().run())}
-      {button('formatUnderlined', 'Unterstrichen (⌘U)', state.underline, () =>
+      {button(BoldIcon, 'Fett (⌘B)', state.bold, () => chain().toggleBold().run())}
+      {button(ItalicIcon, 'Kursiv (⌘I)', state.italic, () => chain().toggleItalic().run())}
+      {button(UnderlineIcon, 'Unterstrichen (⌘U)', state.underline, () =>
         chain().toggleUnderline().run(),
       )}
-      {button('formatStrikethrough', 'Durchgestrichen', state.strike, () =>
+      {button(StrikethroughIcon, 'Durchgestrichen', state.strike, () =>
         chain().toggleStrike().run(),
       )}
-      {button('code', 'Code (`)', state.code, () => chain().toggleCode().run())}
+      {button(CodeIcon, 'Code (`)', state.code, () => chain().toggleCode().run())}
       <ToolbarSeparator />
-      {button('formatListBulleted', 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
-      {button('formatListNumbered', 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
-      {button('formatQuote', 'Zitat (> )', state.block === 'quote', () =>
+      {button(ListIcon, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
+      {button(ListOrderedIcon, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
+      {button(QuoteIcon, 'Zitat (> )', state.block === 'quote', () =>
         chain().toggleBlockquote().run(),
       )}
       <ToolbarSeparator />
       {(
         [
-          ['paragraph', 'Text', 'textFields'],
-          ['h2', 'Groß (## )', 'formatSize'],
-          ['h1', 'Überschrift (# )', 'title'],
+          ['paragraph', 'Text', TypeIcon],
+          ['h2', 'Groß (## )', ALargeSmallIcon],
+          ['h1', 'Überschrift (# )', HeadingIcon],
         ] as const
-      ).map(([tag, label, icon]) =>
-        button(icon as IconName, label, state.block === tag, () => block(tag)),
-      )}
+      ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
       <ToolbarSeparator />
-      {button('link', state.link ? 'Link entfernen' : 'Link', state.link, () =>
+      {button(LinkIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
         state.link ? chain().extendMarkRange('link').unsetLink().run() : setLinking(''),
       )}
     </Toolbar>

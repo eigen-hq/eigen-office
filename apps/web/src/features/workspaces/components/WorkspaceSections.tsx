@@ -11,7 +11,6 @@ import { CropPanel } from '@/components/crop-panel';
 import { canRenameWorkspace, ROLE_HINTS, ROLE_LABELS } from '../lib/roles';
 import { WorkspaceMark } from './WorkspaceMark';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { TextField } from '@/components/ui/text-field';
@@ -21,6 +20,7 @@ import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { CropIcon, UploadIcon } from 'lucide-react';
 
 export function GeneralSection({
   workspace,
@@ -167,7 +167,7 @@ function LogoRow({
                 {logo.isPending && logo.variables !== null ? (
                   <Spinner data-icon="inline-start" />
                 ) : (
-                  <Icon name="upload" data-icon="inline-start" />
+                  <UploadIcon data-icon="inline-start" />
                 )}
                 {workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
               </Button>
@@ -188,7 +188,7 @@ function LogoRow({
                 }}
                 size="lg"
               >
-                <Icon name="crop" data-icon="inline-start" />
+                <CropIcon data-icon="inline-start" />
                 Zuschneiden
               </Button>
             )}

@@ -11,7 +11,6 @@ import { speechOf } from '../lib/video-digest';
 import { formatDuration } from '@/lib/format';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import {
   canCutVideo,
   cutVideo,
@@ -25,6 +24,7 @@ import { Slider, SliderThumb, SliderTrack } from 'react-aria-components';
 import { FieldError } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
+import { ScissorsIcon, SparklesIcon, XIcon } from 'lucide-react';
 
 /** A part the AI would cut, and why („Pause“, „Versprecher“). */
 export interface SuggestedCut extends TimeRange {
@@ -373,7 +373,7 @@ export function VideoEditor({
                   onPress={() => restore(cut as Cut)}
                   className="absolute inset-0 m-auto"
                 >
-                  <Icon name="close" />
+                  <XIcon />
                 </Button>
               )}
             </div>
@@ -458,7 +458,7 @@ export function VideoEditor({
         <div className="flex flex-wrap items-center gap-2">
           {cuttable && selection ? (
             <Button variant="outline" onPress={cutSelection}>
-              <Icon name="contentCut" data-icon="inline-start" />
+              <ScissorsIcon data-icon="inline-start" />
               Herausschneiden
             </Button>
           ) : cuttable && autoCut ? (
@@ -471,7 +471,7 @@ export function VideoEditor({
               {asking ? (
                 <Spinner aria-label="Die KI hört zu" data-icon="inline-start" />
               ) : (
-                <Icon name="autoAwesome" data-icon="inline-start" />
+                <SparklesIcon data-icon="inline-start" />
               )}
               KI-Schnitt
               <Badge variant="secondary">Beta</Badge>

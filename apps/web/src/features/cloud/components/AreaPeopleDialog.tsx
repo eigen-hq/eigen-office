@@ -8,7 +8,6 @@ import { Spinner } from '@/components/ui/spinner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Icon } from '@/components/icon';
 import {
   Dialog,
   DialogDescription,
@@ -18,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SearchIcon } from 'lucide-react';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung
@@ -76,7 +76,7 @@ export function AreaPeopleDialog({
       <div className="flex flex-col gap-3">
         <InputGroup>
           <InputGroupAddon>
-            <Icon name="search" />
+            <SearchIcon />
           </InputGroupAddon>
           <InputGroupInput
             aria-label="Person suchen"

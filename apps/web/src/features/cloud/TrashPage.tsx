@@ -6,7 +6,7 @@ import { AcrossPage } from './components/AcrossPage';
 import { useCloud } from './hooks/useCloud';
 import type { TypeFilter } from './lib/kinds';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
+import { Trash2Icon } from 'lucide-react';
 
 /**
  * „Papierkorb“: what was deleted, with where it lay and how long it stays; the kinds as over a
@@ -33,13 +33,13 @@ export function Component() {
       actions={(nodes) =>
         nodes.length > 0 && (
           <Button variant="ghost" onPress={ui.emptyTrash}>
-            <Icon name="deleteForever" data-icon="inline-start" />
+            <Trash2Icon data-icon="inline-start" />
             Alles endgültig löschen
           </Button>
         )
       }
       empty={{
-        icon: 'delete',
+        icon: Trash2Icon,
         title: 'Nichts im Papierkorb',
         message: `Was du löschst, liegt hier noch ${CLOUD_TRASH_DAYS} Tage, mit allem, was darin war.`,
       }}

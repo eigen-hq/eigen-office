@@ -15,7 +15,7 @@ import {
 } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
+import { GripVerticalIcon } from 'lucide-react';
 
 /*
  * Rows or tiles with keyboard navigation, actions and dragging – React Aria's GridList in shadcn's
@@ -142,7 +142,7 @@ export function GridListDragHandle({
       }}
       className={cn('cursor-grab', className)}
     >
-      <Icon name="dragIndicator" />
+      <GripVerticalIcon />
     </Button>
   );
 }

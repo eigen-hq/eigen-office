@@ -1,14 +1,14 @@
 import type { CloudFileType, CloudNodeKind } from '@slider/shared';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import solverMark from '../assets/solver-mark.svg';
 import { FILE_KINDS } from '../lib/kinds';
+import { FolderIcon } from 'lucide-react';
 
 const SIZES = {
-  20: { box: 'size-5 rounded-sm', icon: 14, mark: 14 },
-  32: { box: 'size-8 rounded-md', icon: 18, mark: 22 },
-  40: { box: 'size-10 rounded-md', icon: 22, mark: 26 },
-  56: { box: 'size-14 rounded-lg', icon: 28, mark: 36 },
+  20: { box: 'size-5 rounded-sm', icon: 'size-3.5', mark: 14 },
+  32: { box: 'size-8 rounded-md', icon: 'size-4', mark: 22 },
+  40: { box: 'size-10 rounded-md', icon: 'size-5', mark: 26 },
+  56: { box: 'size-14 rounded-lg', icon: 'size-7', mark: 36 },
 } as const;
 
 /**
@@ -31,7 +31,7 @@ export function FileIcon({
   if (kind === 'folder') {
     return (
       <span className={cn(frame, 'bg-muted text-muted-foreground')}>
-        <Icon name="folder" size={icon} />
+        <FolderIcon className={icon} />
       </span>
     );
   }
@@ -45,7 +45,7 @@ export function FileIcon({
   const look = FILE_KINDS[type ?? 'other'];
   return (
     <span className={cn(frame, look.tile, look.ink)}>
-      <Icon name={look.icon} size={icon} />
+      <look.icon className={icon} />
     </span>
   );
 }

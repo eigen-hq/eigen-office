@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { cloudFileType, type CloudAgentFile, type CloudFileType } from '@slider/shared';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
+import { FolderIcon } from 'lucide-react';
 import { FILE_KINDS } from '../lib/kinds';
 import { FileIcon } from './FileIcon';
 
@@ -36,6 +36,7 @@ export function DeskSheet({ file, className }: { file: DeskThing; className?: st
   const [failed, setFailed] = useState(false);
   const src = failed ? null : pictureOf(file);
   const look = FILE_KINDS[deskFileType(file)];
+  const Glyph = file.kind === 'folder' ? FolderIcon : look.icon;
   return (
     <span
       className={cn(
@@ -54,7 +55,7 @@ export function DeskSheet({ file, className }: { file: DeskThing; className?: st
         />
       ) : (
         <span className={cn('flex size-full items-start gap-1.5 p-2', look.tile, look.ink)}>
-          <Icon name={file.kind === 'folder' ? 'folder' : look.icon} size={14} />
+          <Glyph className="size-3.5 shrink-0" />
           <span className="mt-1 h-1 w-10 max-w-[50%] rounded-full bg-current opacity-40" />
         </span>
       )}

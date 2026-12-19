@@ -5,7 +5,6 @@ import { useCloudPublic } from '@/lib/api';
 import { ApiError } from '@/lib/api-client';
 import { formatDay, formatFileSize, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { AppLogo } from './components/AppSwitcher';
 import { FileIcon } from './components/FileIcon';
@@ -13,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { InlineButton } from '@/components/ui/link';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ChevronRightIcon, DownloadIcon, UnlinkIcon } from 'lucide-react';
 
 type PublicNode = CloudPublic['node'];
 const FOLDER_PARAM = 'ordner';
@@ -52,7 +52,7 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
         </p>
       </div>
       <Button size="lg" onPress={() => save(cloudPaths.publicContent(token, node.id, true))}>
-        <Icon name="download" data-icon="inline-start" />
+        <DownloadIcon data-icon="inline-start" />
         Herunterladen
       </Button>
     </div>
@@ -101,11 +101,11 @@ function Row({
       <span className="w-20 text-right text-sm text-muted-foreground tabular-nums">
         {formatFileSize(node.sizeBytes)}
       </span>
-      <Icon
-        name={node.kind === 'folder' ? 'chevronRight' : 'download'}
-        size={18}
-        className="text-muted-foreground"
-      />
+      {node.kind === 'folder' ? (
+        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+      ) : (
+        <DownloadIcon className="size-4 shrink-0 text-muted-foreground" />
+      )}
     </li>
   );
 }
@@ -146,7 +146,7 @@ export function Component() {
           <Skeleton aria-hidden className="h-64" />
         ) : shared.isError || !data ? (
           <div className="m-auto flex max-w-sm flex-col items-center gap-3 text-center">
-            <Icon name="linkOff" size={32} className="text-muted-foreground" />
+            <UnlinkIcon className="text-muted-foreground" />
             <h1 className="text-2xl leading-8 font-semibold text-foreground">
               Dieser Link führt nirgends hin
             </h1>
@@ -176,7 +176,7 @@ export function Component() {
                         >
                           {each.name}
                         </InlineButton>
-                        <Icon name="chevronRight" size={14} className="text-muted-foreground" />
+                        <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
                       </span>
                     ))}
                   </nav>
@@ -192,7 +192,7 @@ export function Component() {
                   onPress={() => save(cloudPaths.publicArchive(token, data.node.id))}
                   size="lg"
                 >
-                  <Icon name="download" data-icon="inline-start" />
+                  <DownloadIcon data-icon="inline-start" />
                   Alles herunterladen
                 </Button>
               )}

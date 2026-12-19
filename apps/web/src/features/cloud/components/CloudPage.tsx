@@ -45,6 +45,7 @@ import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
 import { ActionContextMenu, type MenuAction } from '@/components/action-menu';
+import { FolderIcon, FolderUpIcon, UploadIcon, SparklesIcon } from 'lucide-react';
 
 export interface Crumb {
   label: string;
@@ -459,18 +460,22 @@ export function CloudPage({
   };
   const pageActions: MenuAction[] = target
     ? [
-        { label: 'Neuer Ordner', icon: 'folder', onSelect: () => ui.newFolder(target) },
-        { label: 'Dateien hochladen …', icon: 'upload', onSelect: () => ui.pickAndUpload(target) },
+        { label: 'Neuer Ordner', icon: <FolderIcon />, onSelect: () => ui.newFolder(target) },
+        {
+          label: 'Dateien hochladen …',
+          icon: <UploadIcon />,
+          onSelect: () => ui.pickAndUpload(target),
+        },
         {
           label: 'Ordner hochladen …',
-          icon: 'driveFolderUpload',
+          icon: <FolderUpIcon />,
           onSelect: () => ui.pickAndUpload(target, true),
         },
         ...(ui.tidy
           ? [
               {
                 label: 'Aufräumen',
-                icon: 'autoAwesome' as const,
+                icon: <SparklesIcon />,
                 divider: true,
                 onSelect: () => ui.tidy?.(target),
               },

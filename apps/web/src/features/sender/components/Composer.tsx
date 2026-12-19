@@ -33,7 +33,6 @@ import { isModEnter, isModKey } from '@/lib/keyboard';
 import { useTypeInto } from '@/lib/useTypeInto';
 import { isApplePlatform } from '@/lib/platform';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
 import { dayInput, fromInputs, laterChoices, timeInput } from '../lib/later';
 import { ROW_MENU_CLASS, useRowMenu } from '../hooks/useRowMenu';
@@ -61,6 +60,20 @@ import { dayValue, hhmm, timeValue } from '@/lib/date-values';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { Spinner } from '@/components/ui/spinner';
+import {
+  ArrowUpIcon,
+  AtSignIcon,
+  ClockIcon,
+  MicIcon,
+  PaperclipIcon,
+  SparklesIcon,
+  SquareIcon,
+  TypeIcon,
+  UsersIcon,
+  VideoIcon,
+  XIcon,
+  CalendarIcon,
+} from 'lucide-react';
 const SUGGESTIONS = 8;
 
 /**
@@ -510,17 +523,17 @@ export function Composer({
       ? [
           {
             label: attach.accept === 'pictures' ? 'Bilder anhängen' : 'Datei anhängen',
-            icon: 'attachFile' as const,
+            icon: <PaperclipIcon />,
             onSelect: () => attachRef.current?.click(),
           },
         ]
       : []),
     ...(attach?.enabled && canFilm
       ? [
-          { label: 'Video aufnehmen', icon: 'videocam' as const, onSelect: () => setFilming(true) },
+          { label: 'Video aufnehmen', icon: <VideoIcon />, onSelect: () => setFilming(true) },
           {
             label: 'Sprachnachricht aufnehmen',
-            icon: 'mic' as const,
+            icon: <MicIcon />,
             onSelect: () => setVoice(true),
           },
         ]
@@ -529,7 +542,7 @@ export function Composer({
       ? [
           {
             label: 'Datei anhängen',
-            icon: 'attachFile' as const,
+            icon: <PaperclipIcon />,
             onSelect: () => pickerRef.current?.click(),
           },
         ]
@@ -538,7 +551,7 @@ export function Composer({
       ? [
           {
             label: body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen',
-            icon: 'autoAwesome' as const,
+            icon: <SparklesIcon />,
             disabled: assisting,
             onSelect: () => void write(),
           },
@@ -548,7 +561,7 @@ export function Composer({
       ? [
           {
             label: 'Formatieren',
-            icon: 'textFormat' as const,
+            icon: <TypeIcon />,
             onSelect: () => {
               setFormatting((on) => !on);
               focusField();
@@ -557,13 +570,13 @@ export function Composer({
         ]
       : []),
     ...(agents.length > 0 || people.length > 0
-      ? [{ label: 'Jemanden erwähnen', icon: 'at' as const, onSelect: atSign }]
+      ? [{ label: 'Jemanden erwähnen', icon: <AtSignIcon />, onSelect: atSign }]
       : []),
     ...(onAsk
       ? [
           {
             label: askLabel ?? 'Senden und die KI fragen',
-            icon: 'autoAwesome' as const,
+            icon: <SparklesIcon />,
             disabled: !canSend,
             onSelect: () => {
               deliver(onAsk);
@@ -650,7 +663,7 @@ export function Composer({
             }
           }}
         >
-          <Icon name="schedule" size={16} className="shrink-0 text-muted-foreground" />
+          <ClockIcon className="size-4 shrink-0 text-muted-foreground" />
           <DatePicker
             aria-label="Tag"
             autoFocus
@@ -695,7 +708,7 @@ export function Composer({
             }}
             title="Nicht planen"
           >
-            <Icon name="close" />
+            <XIcon />
           </Button>
         </div>
       )}
@@ -805,13 +818,13 @@ export function Composer({
                             <UserAvatar author={named.person} size="sm" nativeTitle={false} />
                           ) : named.kind === 'everyone' ? (
                             <span className="flex size-5 shrink-0 items-center justify-center">
-                              <Icon name="groups" size={16} />
+                              <UsersIcon />
                             </span>
                           ) : named.id ? (
                             <AgentAvatar id={named.id} size={20} />
                           ) : (
                             <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-accent">
-                              <Icon name="autoAwesome" size={14} />
+                              <SparklesIcon />
                             </span>
                           )}
                           <span className="truncate">{nameOf(named)}</span>
@@ -951,7 +964,7 @@ export function Composer({
                 variant="ghost"
                 className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
-                <Icon name="videocam" />
+                <VideoIcon />
               </Button>
             )}
             {attach?.enabled && canFilm && !filming && !crowded && (
@@ -970,7 +983,7 @@ export function Composer({
                 aria-pressed={voice}
                 className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
-                <Icon name="mic" />
+                <MicIcon />
               </Button>
             )}
             {onFiles && !voice && (
@@ -984,7 +997,7 @@ export function Composer({
                     variant="ghost"
                     title="Datei anhängen"
                   >
-                    <Icon name="attachFile" />
+                    <PaperclipIcon />
                   </Button>
                 )}
               </FileTrigger>
@@ -1007,7 +1020,7 @@ export function Composer({
                     body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
                   }
                 >
-                  <Icon name="autoAwesome" />
+                  <SparklesIcon />
                 </Button>
               ))}
             {rich && !voice && !crowded && (
@@ -1024,7 +1037,7 @@ export function Composer({
                 title="Formatieren"
                 className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
-                <Icon name="textFormat" />
+                <TypeIcon />
               </Button>
             )}
             {/* Only where someone can be named (a mail's reply has no one). */}
@@ -1037,7 +1050,7 @@ export function Composer({
                 variant="ghost"
                 title="Jemanden erwähnen"
               >
-                <Icon name="at" />
+                <AtSignIcon />
               </Button>
             )}
             {working && onStop && (
@@ -1048,7 +1061,7 @@ export function Composer({
                 variant="ghost"
                 title="Stoppen"
               >
-                <Icon name="stop" />
+                <SquareIcon />
               </Button>
             )}
             {onAsk && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
@@ -1063,7 +1076,7 @@ export function Composer({
                 }}
                 variant="ghost"
               >
-                <Icon name="autoAwesome" />
+                <SparklesIcon />
               </Button>
             )}
             {/* While the memo records, its bar has its own. */}
@@ -1090,7 +1103,7 @@ export function Composer({
                   size="icon-sm"
                   variant="ghost"
                 >
-                  <Icon name="arrowUpward" />
+                  <ArrowUpIcon />
                 </Button>
               </span>
             )}
@@ -1103,12 +1116,12 @@ export function Composer({
               actions={[
                 ...laterChoices().map(({ label, at }) => ({
                   label,
-                  icon: 'schedule' as const,
+                  icon: <ClockIcon />,
                   onSelect: () => later(at),
                 })),
                 {
                   label: 'Zeit wählen …',
-                  icon: 'calendar' as const,
+                  icon: <CalendarIcon />,
                   divider: true,
                   onSelect: () => {
                     const tomorrow = laterChoices()[1]!.at;

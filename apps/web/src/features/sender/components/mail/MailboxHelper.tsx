@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { mailKeys, useCloudAgent, useOrderCloudAgent } from '@/lib/api';
 import { AgentAvatar, AgentChat, AgentComposer, LoadFailed } from '@/features/cloud';
-import { Icon } from '@/components/icon';
 import { useSender } from '../../hooks/useSender';
 import { Button, LinkButton } from '@/components/ui/button';
 import {
@@ -14,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { SparklesIcon, XIcon } from 'lucide-react';
 
 /** The order the helping agent starts with – the person's words, in the chat as theirs. */
 const helpOrder = (said: string) =>
@@ -108,7 +108,7 @@ function Helper({ agentId, onClose }: { agentId: string; onClose: () => void }) 
           {agent ? (
             <AgentAvatar id={agent.id} size={24} />
           ) : (
-            <Icon name="autoAwesome" size={20} className="text-muted-foreground" />
+            <SparklesIcon className="size-4 shrink-0 text-muted-foreground" />
           )}
           <span className="truncate">{agent?.title ?? 'Agent hilft beim Einrichten'}</span>
         </CardTitle>
@@ -124,7 +124,7 @@ function Helper({ agentId, onClose }: { agentId: string; onClose: () => void }) 
             variant="ghost"
             title="Schließen"
           >
-            <Icon name="close" />
+            <XIcon />
           </Button>
         </CardAction>
       </CardHeader>

@@ -1,11 +1,11 @@
 import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import { useEffect, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { layoutDiagram, type Placed } from '../lib/diagram/layout';
 import { isFlowchart, parseDiagram, type Diagram } from '../lib/diagram/parse';
 import { DiagramView, MIN_SCALE } from './DiagramView';
 import { useBlockPick } from './useBlockPick';
+import { TriangleAlertIcon } from 'lucide-react';
 
 /*
  * A ```mermaid flowchart on a page (as agents and other tools write them): drawn, not edited
@@ -53,7 +53,7 @@ export function DiagramBlock({ text }: { text: string }) {
     return (
       <div className={cn('page-diagram', picked && 'page-picked')} onClick={pick}>
         <p className="page-diagram-problem">
-          <Icon name="warning" size={16} />
+          <TriangleAlertIcon className="size-4 shrink-0" />
           {drawn.line !== null ? `Zeile ${drawn.line + 1}: ` : ''}
           {drawn.error}
         </p>

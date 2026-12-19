@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import type { CallBrief, CallRecord, CallRecordLink } from '@slider/shared';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Icon, type IconName } from '@/components/icon';
 import { callMinutes, callTime, callWhen } from '../lib/calls';
 import { namedHref } from '../lib/named';
 import { AgentAvatar } from './AgentAvatar';
@@ -21,6 +20,14 @@ import {
   ItemTitle,
 } from '@/components/ui/item';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  CircleIcon,
+  DotIcon,
+  PhoneIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /*
  * A call that is over, as one's chat with an agent shows it: one entry („Anruf“, when, how long,
@@ -33,7 +40,7 @@ export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
   return (
     <Item variant="outline" href={to}>
       <ItemMedia variant="icon">
-        <Icon name="call" />
+        <PhoneIcon />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>Anruf</ItemTitle>
@@ -44,7 +51,7 @@ export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
       </ItemContent>
       <ItemActions>
         <AvatarStack authors={call.people} max={3} />
-        <Icon name="chevronRight" size={16} />
+        <ChevronRightIcon className="size-4 shrink-0" />
       </ItemActions>
     </Item>
   );
@@ -111,12 +118,12 @@ function NoteCard({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Points({ items, icon }: { items: readonly ReactNode[]; icon: IconName }) {
+function Points({ items, icon: Icon }: { items: readonly ReactNode[]; icon: LucideIcon }) {
   return (
     <ul className="flex flex-col gap-2">
       {items.map((item, index) => (
         <li key={index} className="flex items-start gap-2 text-sm text-foreground">
-          <Icon name={icon} size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
+          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1">{item}</span>
         </li>
       ))}
@@ -215,13 +222,13 @@ function Notes({
       </NoteCard>
       {notes.decisions.length > 0 && (
         <NoteCard title="Beschlüsse">
-          <Points icon="check" items={notes.decisions} />
+          <Points icon={CheckIcon} items={notes.decisions} />
         </NoteCard>
       )}
       {notes.todos.length > 0 && (
         <NoteCard title="Aufgaben">
           <Points
-            icon="radioButtonUnchecked"
+            icon={CircleIcon}
             items={notes.todos.map((todo) => (
               <>
                 {todo.text}
@@ -233,7 +240,7 @@ function Notes({
       )}
       {notes.open.length > 0 && (
         <NoteCard title="Offene Fragen">
-          <Points icon="dot" items={notes.open} />
+          <Points icon={DotIcon} items={notes.open} />
         </NoteCard>
       )}
       {notes.links.length > 0 && (

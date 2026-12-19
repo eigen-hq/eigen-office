@@ -1,9 +1,9 @@
 import type { MailAttachment } from '@slider/shared';
 import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import type { PendingUpload } from '../../hooks/useMailUploads';
 import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
+import { PaperclipIcon } from 'lucide-react';
 
 /**
  * The files on a mail being written, as shadcn's chips that wrap (`Tag`, its ✕ removes): each with
@@ -51,7 +51,7 @@ export function MailUploads({
                 className="absolute inset-y-0 left-0 bg-foreground/10"
               />
             )}
-            <Icon name="attachFile" size={12} className="relative shrink-0" />
+            <PaperclipIcon className="size-3 shrink-0 relative" />
             <span className="relative truncate">{name}</span>
             <span className="relative shrink-0 text-muted-foreground">
               {progress !== undefined ? `${Math.round(progress * 100)} %` : formatFileSize(size)}

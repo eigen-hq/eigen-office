@@ -2,7 +2,6 @@ import type { MailRule } from '@slider/shared';
 import { useState } from 'react';
 import { useDeleteMailRule, useMailRules } from '@/lib/api';
 import { formatRelativeTime } from '@/lib/format';
-import { Icon } from '@/components/icon';
 import { useSender } from '../../hooks/useSender';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import {
@@ -14,6 +13,7 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
+import { ShieldIcon, UserXIcon, Undo2Icon } from 'lucide-react';
 
 /**
  * One's rules for senders under „Postfächer“ – set in a mail's menu („Absender blockieren“,
@@ -29,7 +29,7 @@ export function MailRules() {
   const actionsFor = (rule: MailRule): MenuAction[] => [
     {
       label: rule.kind === 'block' ? 'Nicht mehr blockieren' : 'Nicht mehr vertrauen',
-      icon: 'undo',
+      icon: <Undo2Icon />,
       onSelect: () =>
         remove.mutate(rule.id, {
           onSuccess: () =>
@@ -57,7 +57,7 @@ export function MailRules() {
             className="flex-nowrap"
           >
             <ItemMedia variant="icon">
-              <Icon name={rule.kind === 'block' ? 'personRemove' : 'shield'} />
+              {rule.kind === 'block' ? <UserXIcon /> : <ShieldIcon />}
             </ItemMedia>
             <ItemContent className="min-w-0">
               <ItemTitle className="max-w-full min-w-0">

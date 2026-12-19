@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
+import { CheckIcon } from 'lucide-react';
 
 /**
  * Tick in the corner of a selected item's picture – folders, files, agents alike. `compact` for
@@ -14,7 +14,7 @@ export function SelectedMark({ compact = false }: { compact?: boolean }) {
         compact ? 'top-1 left-1 size-4' : 'top-2 left-2 size-6',
       )}
     >
-      <Icon name="check" size={compact ? 12 : 16} label="Ausgewählt" />
+      <CheckIcon aria-label="Ausgewählt" role="img" className={compact ? 'size-3' : 'size-4'} />
     </span>
   );
 }

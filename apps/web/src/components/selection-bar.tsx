@@ -1,8 +1,8 @@
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
-import { type IconName, Icon } from '@/components/icon';
+import { cloneElement, Fragment, isValidElement, useLayoutEffect, useRef, useState } from 'react';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Toolbar, type ToolbarProps } from '@/components/ui/toolbar';
 import { Button } from '@/components/ui/button';
+import { MoreVerticalIcon, XIcon } from 'lucide-react';
 
 interface SelectionBarProps extends Omit<ToolbarProps, 'aria-label' | 'role' | 'children'> {
   count: number;
@@ -105,10 +105,8 @@ export function SelectionBar({
       aria-label={action.label}
       onPress={action.onSelect}
     >
-      {/* Selection actions use icon names; a node icon (brand mark) only appears in menus. */}
-      {typeof action.icon === 'string' && (
-        <Icon name={action.icon as IconName} data-icon="inline-start" />
-      )}
+      {isValidElement<{ 'data-icon'?: string }>(action.icon) &&
+        cloneElement(action.icon, { 'data-icon': 'inline-start' })}
       {/* On phones the icons alone. */}
       <span className="max-sm:hidden">{action.label}</span>
     </Button>
@@ -125,7 +123,7 @@ export function SelectionBar({
         variant="ghost"
         title="Auswahl aufheben (Esc)"
       >
-        <Icon name="close" />
+        <XIcon />
       </Button>
       <span
         ref={countRef}
@@ -165,7 +163,7 @@ export function SelectionBar({
               variant="ghost"
               title="Weitere Aktionen"
             >
-              <Icon name="moreVert" />
+              <MoreVerticalIcon />
             </Button>
           </div>
         </div>

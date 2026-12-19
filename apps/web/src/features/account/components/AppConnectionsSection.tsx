@@ -8,7 +8,6 @@ import {
 } from '@slider/shared';
 import { useAppConnections, useCreateAppToken, useRemoveAppConnection } from '@/lib/api';
 import { formatDateTime, formatRelativeTime } from '@/lib/format';
-import { Icon } from '@/components/icon';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
@@ -41,6 +40,16 @@ import {
   ItemActions,
   ItemSeparator,
 } from '@/components/ui/item';
+import {
+  CircleCheckIcon,
+  CopyIcon,
+  KeyRoundIcon,
+  SparklesIcon,
+  XIcon,
+  Trash2Icon,
+  LinkIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /*
  * „KI-Apps“ on `/konto`: Claude, ChatGPT, Claude Code … reach Office over MCP with the person's
@@ -54,19 +63,19 @@ const COPY_LABELS = { idle: 'Kopieren', copied: 'Kopiert', failed: 'Nicht kopier
 function CopyField({
   label,
   value,
-  icon,
+  icon: Icon,
 }: {
   label: string;
   value: string;
-  icon?: 'link' | 'key';
+  icon?: LucideIcon;
 }) {
   const { state, copy } = useCopyToClipboard();
   return (
     <div className="flex gap-2">
       <InputGroup className="min-w-0 flex-1">
-        {icon && (
+        {Icon && (
           <InputGroupAddon>
-            <Icon name={icon} />
+            <Icon />
           </InputGroupAddon>
         )}
         <InputGroupInput
@@ -82,7 +91,7 @@ function CopyField({
         aria-label={`${label}: ${COPY_LABELS[state]}`}
         onPress={() => void copy(value)}
       >
-        <Icon name="contentCopy" data-icon="inline-start" />
+        <CopyIcon data-icon="inline-start" />
         <span className="max-sm:hidden">{COPY_LABELS[state]}</span>
       </Button>
     </div>
@@ -109,7 +118,7 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
         </CardDescription>
         <CardAction>
           <Button variant="outline" onPress={() => setCreating(true)}>
-            <Icon name="key" data-icon="inline-start" />
+            <KeyRoundIcon data-icon="inline-start" />
             Token erstellen
           </Button>
         </CardAction>
@@ -125,7 +134,7 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
           <>
             <div className="flex flex-col gap-2">
               <h3 className="text-xs text-muted-foreground">Adresse für KI-Apps</h3>
-              <CopyField label="MCP-Adresse" icon="link" value={data!.mcpUrl} />
+              <CopyField label="MCP-Adresse" icon={LinkIcon} value={data!.mcpUrl} />
               <McpSteps mcpUrl={data!.mcpUrl} oauth={data!.oauth} />
             </div>
 
@@ -225,7 +234,7 @@ function ConnectionRow({
   return (
     <Item role="listitem" size="sm" className="flex-nowrap">
       <ItemMedia variant="icon">
-        <Icon name={connection.kind === 'token' ? 'key' : 'autoAwesome'} />
+        {connection.kind === 'token' ? <KeyRoundIcon /> : <SparklesIcon />}
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="max-w-full min-w-0">
@@ -255,7 +264,9 @@ function ConnectionRow({
       <ItemActions>
         <ActionMenu
           label={`Aktionen für „${connection.name}“`}
-          actions={[{ label: 'Entfernen', icon: 'delete', tone: 'danger', onSelect: onRemove }]}
+          actions={[
+            { label: 'Entfernen', icon: <Trash2Icon />, tone: 'danger', onSelect: onRemove },
+          ]}
         />
       </ItemActions>
     </Item>
@@ -274,7 +285,7 @@ function CreatedToken({
 }) {
   return (
     <Alert>
-      <Icon name="checkCircle" />
+      <CircleCheckIcon />
       <AlertDescription>
         Token „{created.connection.name}“ erstellt.{' '}
         <span className="text-muted-foreground">
@@ -283,7 +294,7 @@ function CreatedToken({
       </AlertDescription>
       <div className="col-span-full mt-2">
         <div className="flex flex-col gap-2">
-          <CopyField label="Token" icon="key" value={created.token} />
+          <CopyField label="Token" icon={KeyRoundIcon} value={created.token} />
           <CopyField
             label="Befehl für Claude Code"
             value={`claude mcp add --transport http office ${mcpUrl} --header "Authorization: Bearer ${created.token}"`}
@@ -298,7 +309,7 @@ function CreatedToken({
           title="Schließen"
           onPress={onDismiss}
         >
-          <Icon name="close" />
+          <XIcon />
         </Button>
       </AlertAction>
     </Alert>

@@ -2,7 +2,7 @@ import { createContext, use, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { sidebarMenuButtonVariants } from '@/components/ui/sidebar';
-import { Icon } from '@/components/icon';
+import { PanelLeftIcon } from 'lucide-react';
 
 /*
  * What Cloud's side bar is made of, so it looks and folds alike everywhere: the rows, the marks in
@@ -85,7 +85,7 @@ export function SideBarFoldButton({
       // `aria-expanded:bg-muted` would back it always); ghost's hover stays.
       className="shrink-0 max-md:hidden aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-current"
     >
-      <Icon name={folded ? 'sidePanel' : 'sidePanelOpen'} />
+      {folded ? <PanelLeftIcon /> : <PanelLeftIcon />}
     </Button>
   );
 }

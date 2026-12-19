@@ -8,7 +8,6 @@ import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { AREA_COLORS, AreaColorPicker, freeAreaColor } from './components/AreaColorPicker';
 import { AreaDot } from './components/AreaDot';
 import { AreaMark } from './components/AreaMark';
@@ -28,14 +27,24 @@ import { UserAvatar } from '@/components/user-avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  BoxesIcon,
+  ChevronDownIcon,
+  LockIcon,
+  PlusIcon,
+  PencilIcon,
+  Trash2Icon,
+  UsersIcon,
+  FolderIcon,
+} from 'lucide-react';
 
 /** How many of an area's people its card names before „+ n weitere“. */
 const SHOWN_PEOPLE = 5;
 
 /** The two ways to look at the same tree: what lies in the areas, or who works in them. */
 const VIEWS = [
-  { value: 'folders', label: 'Ordner', icon: 'folder' },
-  { value: 'people', label: 'Personen', icon: 'groups' },
+  { value: 'folders', label: 'Ordner', icon: FolderIcon },
+  { value: 'people', label: 'Personen', icon: UsersIcon },
 ] as const;
 type View = (typeof VIEWS)[number]['value'];
 const VIEW_KEY = 'slider.cloud.areasView';
@@ -61,7 +70,7 @@ function areaActions(
           ? [
               {
                 label: 'Neuer Unterbereich',
-                icon: 'workspaces',
+                icon: <BoxesIcon />,
                 onSelect: () => ui.newArea(area),
               } satisfies MenuAction,
             ]
@@ -72,17 +81,17 @@ function areaActions(
           : [
               {
                 label: 'Personen …',
-                icon: 'groups',
+                icon: <UsersIcon />,
                 onSelect: () => ui.areaPeople(area),
               } satisfies MenuAction,
             ]),
-        { label: 'Bereich bearbeiten', icon: 'edit', onSelect: () => ui.editArea(area) },
+        { label: 'Bereich bearbeiten', icon: <PencilIcon />, onSelect: () => ui.editArea(area) },
         ...(isWorkspaceOwn(area)
           ? []
           : [
               {
                 label: 'Löschen',
-                icon: 'delete',
+                icon: <Trash2Icon />,
                 tone: 'danger',
                 onSelect: () => ui.deleteArea(area),
               } satisfies MenuAction,
@@ -119,11 +128,10 @@ function AreaCard({
                 {area.name}
               </Link>
               {area.visibility === 'members' && (
-                <Icon
-                  name="lock"
-                  size={14}
-                  className="shrink-0 text-muted-foreground"
-                  label="Nur für seine Personen"
+                <LockIcon
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                  aria-label="Nur für seine Personen"
+                  role="img"
                 />
               )}
             </span>
@@ -280,7 +288,7 @@ function NewAreaField() {
           >
             <AreaDot color={color} size="md" />
             <span className="text-muted-foreground">{colorName}</span>
-            <Icon name="expandMore" data-icon="inline-end" />
+            <ChevronDownIcon data-icon="inline-end" />
           </Button>
           {open && (
             <Popover
@@ -405,13 +413,13 @@ export function Component() {
             </div>
           ) : !shows ? (
             <Empty
-              icon="workspaces"
+              icon={BoxesIcon}
               title="Noch kein Bereich"
               message="Ein Bereich ist der Ort eines Teams: mit Farbe, Leuten und allem, woran es arbeitet."
               action={
                 ui.home.canCreateAreas && (
                   <Button onPress={() => ui.newArea()} size="lg">
-                    <Icon name="add" data-icon="inline-start" />
+                    <PlusIcon data-icon="inline-start" />
                     Neuer Bereich
                   </Button>
                 )
@@ -440,7 +448,7 @@ export function Component() {
                   ) : (
                     <Card size="sm">
                       <CardContent className="flex items-center gap-(--card-spacing)">
-                        <Icon name="workspaces" size={20} className="text-muted-foreground" />
+                        <BoxesIcon className="size-4 shrink-0 text-muted-foreground" />
                         <span className="flex flex-col">
                           <span className="text-base font-semibold text-foreground">
                             {ui.workspace.name}

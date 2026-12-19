@@ -1,13 +1,20 @@
 import { Link } from 'react-router';
-import { Icon, type IconName } from '@/components/icon';
 import type { PageLinkKind } from '@slider/shared/page';
 import { usePageHost } from './PageHost';
+import {
+  FileTextIcon,
+  FilesIcon,
+  FolderIcon,
+  PresentationIcon,
+  UsersIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
-const ICONS: Record<PageLinkKind, IconName> = {
-  file: 'description',
-  folder: 'folder',
-  area: 'groups',
-  presentation: 'slideshow',
+const ICONS: Record<PageLinkKind, LucideIcon> = {
+  file: FilesIcon,
+  folder: FolderIcon,
+  area: UsersIcon,
+  presentation: PresentationIcon,
 };
 
 const PAGE = /\.(md|markdown)$/i;
@@ -29,6 +36,7 @@ export function PageLinkChip({
   const { linkTo, nameOf } = usePageHost();
   const page = kind === 'file' && PAGE.test(name);
   const shown = (kind === 'file' && nameOf?.(target)) || name;
+  const Glyph = page ? FileTextIcon : ICONS[kind];
   return (
     <Link
       to={linkTo(kind, target, name)}
@@ -38,7 +46,7 @@ export function PageLinkChip({
       contentEditable={false}
       draggable={false}
     >
-      <Icon name={page ? 'article' : ICONS[kind]} size={16} />
+      <Glyph className="size-4" />
       <span>{page ? shown.replace(PAGE, '') : shown}</span>
     </Link>
   );

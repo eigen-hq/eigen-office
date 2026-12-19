@@ -13,10 +13,10 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { AppLogo } from './AppHeader';
 import { SideBarFoldButton, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { CalendarIcon, ChevronDownIcon, ChevronUpIcon, SearchIcon } from 'lucide-react';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
@@ -119,7 +119,7 @@ export function SideBarFoot({
       size="icon"
       {...triggerProps}
     >
-      <Icon name={open ? 'expandMore' : 'expandLess'} />
+      {open ? <ChevronDownIcon /> : <ChevronUpIcon />}
     </Button>
   );
   return (
@@ -149,7 +149,7 @@ export function SideBarFoot({
                     onSearch();
                   }}
                 >
-                  <Icon name="search" />
+                  <SearchIcon />
                 </Button>
                 <Tooltip placement="top start">Suchen</Tooltip>
               </TooltipTrigger>
@@ -162,7 +162,7 @@ export function SideBarFoot({
                     void navigate(routes.cloudCalendar(workspace.id));
                   }}
                 >
-                  <Icon name="event" />
+                  <CalendarIcon />
                 </Button>
                 <Tooltip placement="top start">Kalender öffnen</Tooltip>
               </TooltipTrigger>

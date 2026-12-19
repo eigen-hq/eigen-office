@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Navigate, useLocation, useParams } from 'react-router';
 import { routes } from '@/lib/routes';
 import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
-import type { IconName } from '@/components/icon';
 import { useAccount } from '@/features/auth';
 import { AgentAvatarsSection } from './components/AgentAvatarsSection';
 import { AiSection } from './components/AiSection';
@@ -14,16 +13,25 @@ import { Part } from './components/SettingsPart';
 import { WorkspaceMark } from './components/WorkspaceMark';
 import { useWorkspace } from './hooks/useWorkspace';
 import { showToast } from '@/lib/toast';
+import {
+  BotIcon,
+  CloudIcon,
+  FolderIcon,
+  SettingsIcon,
+  SparklesIcon,
+  UserCogIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /** The page's sections, in order – each wrapped by `Part`, listed in the nav at the side. */
 const SECTIONS = {
-  usage: { id: 'nutzung', title: 'Nutzung', icon: 'cloud' },
-  general: { id: 'allgemein', title: 'Allgemein', icon: 'settings' },
-  files: { id: 'dateien', title: 'Dateien', icon: 'folder' },
-  agents: { id: 'agenten', title: 'Agenten', icon: 'agent' },
-  ai: { id: 'ki', title: 'KI', icon: 'autoAwesome' },
-  members: { id: 'mitglieder', title: 'Mitglieder', icon: 'manageAccounts' },
-} as const satisfies Record<string, { id: string; title: string; icon: IconName }>;
+  usage: { id: 'nutzung', title: 'Nutzung', icon: CloudIcon },
+  general: { id: 'allgemein', title: 'Allgemein', icon: SettingsIcon },
+  files: { id: 'dateien', title: 'Dateien', icon: FolderIcon },
+  agents: { id: 'agenten', title: 'Agenten', icon: BotIcon },
+  ai: { id: 'ki', title: 'KI', icon: SparklesIcon },
+  members: { id: 'mitglieder', title: 'Mitglieder', icon: UserCogIcon },
+} as const satisfies Record<string, { id: string; title: string; icon: LucideIcon }>;
 type SectionKey = keyof typeof SECTIONS;
 /**
  * On eigen-platform the cell gives what these are about – its usage – and its one workspace's

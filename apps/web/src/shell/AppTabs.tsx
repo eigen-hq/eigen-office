@@ -1,5 +1,5 @@
 import { SegmentedControl } from '@/components/segmented-control';
-import type { IconName } from '@/components/icon';
+import { type LucideIcon } from 'lucide-react';
 
 /**
  * The button group at the top of the pages that speak for every app (settings, usage, the
@@ -14,7 +14,7 @@ export function AppTabs<T extends string>({
   label: string;
   value: T;
   onChange: (value: T) => void;
-  segments: readonly { value: T; label: string; icon?: IconName }[];
+  segments: readonly { value: T; label: string; icon?: LucideIcon }[];
 }) {
   return (
     <SegmentedControl<T>

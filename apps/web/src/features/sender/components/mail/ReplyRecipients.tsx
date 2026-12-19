@@ -1,10 +1,10 @@
 import { useId, type ReactNode } from 'react';
 import type { MailPerson } from '@slider/shared';
 import type { MailRecipients } from '@/lib/api';
-import { Icon } from '@/components/icon';
 import { AddressField } from './AddressField';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
+import { ChevronDownIcon, ChevronUpIcon, ReplyIcon } from 'lucide-react';
 
 const named = (addresses: string[], names: ReadonlyMap<string, string>) =>
   addresses.map((one) => names.get(one.toLowerCase()) || one).join(', ');
@@ -47,7 +47,7 @@ export function ReplyRecipients({
           size="lg"
           className="group min-w-0 flex-1 justify-start"
         >
-          <Icon name="reply" data-icon="inline-start" />
+          <ReplyIcon data-icon="inline-start" />
           <span className="min-w-0 truncate">
             {to.length > 0 ? (
               <>
@@ -70,10 +70,9 @@ export function ReplyRecipients({
               </>
             )}
           </span>
-          <Icon
-            name="expandMore"
-            data-icon="inline-end"
+          <ChevronDownIcon
             className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+            data-icon="inline-end"
           />
         </Button>
         {aside}
@@ -106,9 +105,9 @@ export function ReplyRecipients({
           size="lg"
           className="min-w-0 flex-1 justify-start"
         >
-          <Icon name="reply" data-icon="inline-start" />
+          <ReplyIcon data-icon="inline-start" />
           Empfänger
-          <Icon name="expandLess" data-icon="inline-end" />
+          <ChevronUpIcon data-icon="inline-end" />
         </Button>
         {aside}
       </div>

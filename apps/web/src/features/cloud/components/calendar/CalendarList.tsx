@@ -15,7 +15,6 @@ import {
 import { Link } from 'react-router';
 import { useCreateCalendar, useDeleteCalendar, useKept, useUpdateCalendar } from '@/lib/api';
 import { routes } from '@/lib/routes';
-import { Icon } from '@/components/icon';
 import { pageRowsClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../../hooks/useCloud';
@@ -29,6 +28,14 @@ import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  KeyRoundIcon,
+  ListChecksIcon,
+  PlusIcon,
+  Trash2Icon,
+  PaletteIcon,
+  PencilIcon,
+} from 'lucide-react';
 
 const hiddenKey = (workspaceId: string) => `slider.calendar.hidden:${workspaceId}`;
 const NONE_HIDDEN: readonly string[] = [];
@@ -165,7 +172,7 @@ export function CalendarList({
             color="var(--muted-foreground)"
             checked={!hidden.has(TODOS)}
             onChange={() => onToggle(TODOS)}
-            lead={<Icon name="checklist" size="xs" className="text-muted-foreground" />}
+            lead={<ListChecksIcon className="size-3 shrink-0 text-muted-foreground" />}
           />
         </Group>
       )}
@@ -199,7 +206,7 @@ function MineGroup({
             variant="ghost"
             title="Neuer Kalender in Meine Kalender"
           >
-            <Icon name="add" />
+            <PlusIcon />
           </Button>
         )
       }
@@ -259,7 +266,7 @@ function AccountGroup({
               aria-label={why}
               className="flex shrink-0 text-muted-foreground"
             >
-              <Icon name="key" size={12} />
+              <KeyRoundIcon className="size-3 shrink-0" />
             </Link>
             <Tooltip placement="bottom">{why}</Tooltip>
           </TooltipTrigger>
@@ -274,7 +281,7 @@ function AccountGroup({
             variant="ghost"
             title={`Neuer Kalender in ${account.name}`}
           >
-            <Icon name="add" />
+            <PlusIcon />
           </Button>
         )
       }
@@ -415,14 +422,14 @@ function Row({
   if (calendar.canManage) {
     actions.push({
       label: 'Umbenennen',
-      icon: 'edit',
+      icon: <PencilIcon />,
       onSelect: () => setRenaming(true),
     });
     // An area's calendars are in the area's colour.
     if (calendar.kind !== 'area') {
       actions.push({
         label: 'Farbe …',
-        icon: 'palette',
+        icon: <PaletteIcon />,
         onSelect: () => setColoring(true),
       });
     }
@@ -430,7 +437,7 @@ function Row({
   if (calendar.canDelete) {
     actions.push({
       label: 'Löschen',
-      icon: 'delete',
+      icon: <Trash2Icon />,
       tone: 'danger',
       onSelect: () => setDeleting('delete'),
     });
@@ -438,7 +445,7 @@ function Row({
   if (calendar.canRemove) {
     actions.push({
       label: 'Entfernen',
-      icon: 'delete',
+      icon: <Trash2Icon />,
       tone: 'danger',
       onSelect: () => setDeleting('remove'),
     });
@@ -482,7 +489,7 @@ function Row({
                     variant="ghost"
                     title={`Neuer Kalender in ${calendar.name}`}
                   >
-                    <Icon name="add" />
+                    <PlusIcon />
                   </Button>
                 )}
                 {actions.length > 0 && (
@@ -542,7 +549,7 @@ function Row({
                 : 'Der Kalender und alle seine Termine sind dann für alle weg.'
           }
           confirmLabel={deleting === 'remove' ? 'Entfernen' : 'Löschen'}
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           onConfirm={() => {
             const how = deleting;
             setDeleting(null);

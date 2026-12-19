@@ -36,7 +36,6 @@ import {
   type Named,
 } from '@/features/cloud';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { useMailAside } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
 import { hostOf } from '../../lib/mail';
@@ -51,6 +50,23 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@/components/ui/item';
+import {
+  CalendarIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  ExternalLinkIcon,
+  FilesIcon,
+  FolderInputIcon,
+  LinkIcon,
+  ListChecksIcon,
+  MailXIcon,
+  OctagonAlertIcon,
+  PanelRightIcon,
+  PaperclipIcon,
+  PlusIcon,
+  TextAlignStartIcon,
+  UsersIcon,
+} from 'lucide-react';
 
 /** What lies beside opens in a tab of its own: the mail stays where it is (as an agent's desk). */
 const BESIDE = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -119,7 +135,7 @@ export function MailAsideButton({
       variant="ghost"
       className={cn('shrink-0', className)}
     >
-      <Icon name={shown ? 'aiPanelOpen' : 'aiPanel'} />
+      {shown ? <PanelRightIcon /> : <PanelRightIcon />}
     </Button>
   );
   return button;
@@ -170,7 +186,7 @@ function DocumentRow({
               title={open ? 'Begründung ausblenden' : 'Warum passt das?'}
               className="relative z-10 shrink-0"
             >
-              <Icon name={open ? 'expandLess' : 'expandMore'} />
+              {open ? <ChevronUpIcon /> : <ChevronDownIcon />}
             </Button>
           </ItemActions>
         )}
@@ -375,16 +391,16 @@ export function MailAside({
       {/* Free on the page, level with the mail beside it; scrolls as one. */}
       <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain px-1 pt-1">
         {context?.warning && (
-          <AsidePart label="Vorsicht" icon="report" danger>
+          <AsidePart label="Vorsicht" icon={OctagonAlertIcon} danger>
             <p className="text-sm text-destructive">{context.warning}</p>
           </AsidePart>
         )}
         {(context?.todo || event) && (
-          <AsidePart label="Zu tun" icon="checklist">
+          <AsidePart label="Zu tun" icon={ListChecksIcon}>
             {context?.todo && <p className="text-sm font-medium text-foreground">{context.todo}</p>}
             {event && (
               <div className="flex items-center gap-2">
-                <Icon name="event" size={16} className="shrink-0 text-muted-foreground" />
+                <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-sm text-foreground">{event.title}</span>
                   <span className="text-xs text-muted-foreground">
@@ -397,7 +413,7 @@ export function MailAside({
             {context?.todoLink && (
               <Item size="xs" href={context.todoLink.url} {...BESIDE}>
                 <ItemMedia variant="icon">
-                  <Icon name="openInNew" className="text-muted-foreground" />
+                  <ExternalLinkIcon className="text-muted-foreground" />
                 </ItemMedia>
                 <ItemContent className="min-w-0">
                   <ItemTitle className="max-w-full truncate">{context.todoLink.label}</ItemTitle>
@@ -415,7 +431,7 @@ export function MailAside({
                   size="xs"
                   className="self-start"
                 >
-                  <Icon name="checklist" data-icon="inline-start" />
+                  <ListChecksIcon data-icon="inline-start" />
                   {`Aufgabe #${kept.number}`}
                 </LinkButton>
               ) : (
@@ -443,7 +459,7 @@ export function MailAside({
                   }
                   className="self-start"
                 >
-                  <Icon name="add" data-icon="inline-start" />
+                  <PlusIcon data-icon="inline-start" />
                   Als Aufgabe anlegen
                 </Button>
               )}
@@ -453,7 +469,7 @@ export function MailAside({
                   variant="ghost"
                   size="xs"
                 >
-                  <Icon name="event" data-icon="inline-start" />
+                  <CalendarIcon data-icon="inline-start" />
                   Im Kalender
                 </LinkButton>
               ) : (
@@ -463,7 +479,7 @@ export function MailAside({
                   isDisabled={!calendarId || event.eventId === '' || addEvent.isPending}
                   onPress={() => addEvent.mutate(calendarId, { onError: fail })}
                 >
-                  <Icon name="add" data-icon="inline-start" />
+                  <PlusIcon data-icon="inline-start" />
                   {event.eventId === '' ? 'Termin angelegt' : 'Termin anlegen'}
                 </Button>
               )}
@@ -472,10 +488,10 @@ export function MailAside({
         )}
         {/* A newsletter's own way out, from the mail itself – not to be looked for in it. */}
         {unsubscribe && (
-          <AsidePart label="Newsletter" icon="unsubscribe">
+          <AsidePart label="Newsletter" icon={MailXIcon}>
             <Item size="xs" href={unsubscribe} {...BESIDE}>
               <ItemMedia variant="icon">
-                <Icon name="openInNew" className="text-muted-foreground" />
+                <ExternalLinkIcon className="text-muted-foreground" />
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>Abbestellen</ItemTitle>
@@ -487,7 +503,7 @@ export function MailAside({
           </AsidePart>
         )}
         {(unassessed || bullets.length > 0 || summary?.state === 'ask' || summarize.isPending) && (
-          <AsidePart label="Zusammenfassung" icon="notes" working={busy}>
+          <AsidePart label="Zusammenfassung" icon={TextAlignStartIcon} working={busy}>
             {bullets.length > 0 && <AsideBullets label="Stichpunkte" items={bullets} />}
             {summaryAfter}
             {bullets.length === 0 && summarize.isPending && (
@@ -504,7 +520,7 @@ export function MailAside({
           </AsidePart>
         )}
         {(parties.length > 0 || links.length > 0) && (
-          <AsidePart label="Beteiligte" icon="groups" working={working}>
+          <AsidePart label="Beteiligte" icon={UsersIcon} working={working}>
             {parties.length > 0 && (
               <ul aria-label="Von außen" className="flex flex-col">
                 {parties.map((party, index) => (
@@ -518,7 +534,7 @@ export function MailAside({
                   <li key={link.url}>
                     <Item size="xs" href={link.url} {...BESIDE}>
                       <ItemMedia variant="icon">
-                        <Icon name="link" className="text-muted-foreground" />
+                        <LinkIcon className="text-muted-foreground" />
                       </ItemMedia>
                       <ItemContent className="min-w-0">
                         <ItemTitle className="max-w-full truncate">{link.label}</ItemTitle>
@@ -534,7 +550,7 @@ export function MailAside({
           </AsidePart>
         )}
         {documents.length > 0 && (
-          <AsidePart label="Passende Dokumente" icon="description">
+          <AsidePart label="Passende Dokumente" icon={FilesIcon}>
             <ul className="flex flex-col">
               {documents.map((document) => (
                 <DocumentRow key={document.id} document={document} workspaceId={workspaceId} />
@@ -543,7 +559,7 @@ export function MailAside({
           </AsidePart>
         )}
         {filing.length > 0 && (
-          <AsidePart label="Anhänge ablegen" icon="driveFileMove">
+          <AsidePart label="Anhänge ablegen" icon={FolderInputIcon}>
             <ul className="flex flex-col">
               {filing.map((one) => {
                 const name = attachments.get(one.attachmentId)?.name ?? 'Anhang';
@@ -555,7 +571,7 @@ export function MailAside({
                   <li key={one.attachmentId}>
                     <Item size="xs">
                       <ItemMedia variant="icon">
-                        <Icon name="attachFile" className="text-muted-foreground" />
+                        <PaperclipIcon className="text-muted-foreground" />
                       </ItemMedia>
                       <ItemContent className="min-w-0">
                         <ItemTitle className="max-w-full truncate">{name}</ItemTitle>

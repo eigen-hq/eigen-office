@@ -19,6 +19,7 @@ import { useSenderOrNull } from '../hooks/useSender';
 import { BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay } from '../lib/person';
 import { PeopleList, PersonTile } from './PeopleViews';
+import { CalendarIcon, UserIcon, UserPlusIcon, UsersIcon } from 'lucide-react';
 
 type Filter = 'all' | 'new' | 'birthday';
 type Sort = 'name' | 'joined' | 'birthday';
@@ -104,17 +105,17 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     });
 
   const segments: Segment<Filter>[] = [
-    { value: 'all', label: 'Alle', icon: 'groups', count: narrowed.length },
+    { value: 'all', label: 'Alle', icon: UsersIcon, count: narrowed.length },
     {
       value: 'new',
       label: 'Neu dabei',
-      icon: 'personAdd',
+      icon: UserPlusIcon,
       count: narrowed.filter(isNew).length,
     },
     {
       value: 'birthday',
       label: 'Geburtstag bald',
-      icon: 'calendar',
+      icon: CalendarIcon,
       count: narrowed.filter(birthdaySoon).length,
     },
   ];
@@ -209,13 +210,13 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     <div className="flex-1" aria-busy />
   ) : query.isError ? (
     <Empty
-      icon="person"
+      icon={UserIcon}
       title="Kontakte konnten nicht geladen werden"
       message={query.error.message}
     />
   ) : people.length === 0 ? (
     <Empty
-      icon="person"
+      icon={UserIcon}
       title={wanted ? 'Niemand gefunden' : 'Niemand hier'}
       message={
         wanted

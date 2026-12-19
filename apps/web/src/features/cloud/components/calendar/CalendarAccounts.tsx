@@ -13,7 +13,6 @@ import {
 } from '@/lib/api';
 import { desktopBridge } from '@/lib/desktop-bridge';
 import { routes } from '@/lib/routes';
-import { Icon } from '@/components/icon';
 import { useCloud } from '../../hooks/useCloud';
 import { CalendarFeed } from './CalendarFeed';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -39,6 +38,7 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
+import { InfoIcon, MailIcon, PlusIcon, Trash2Icon, PencilIcon } from 'lucide-react';
 
 /**
  * An account whose calendars stand in the calendar: a mailbox of Post, or calendars connected
@@ -161,7 +161,7 @@ function AccountNameInput({ account, onDone }: { account: CalendarAccount; onDon
 function AccountMark() {
   return (
     <span className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
-      <Icon name="mail" size={18} />
+      <MailIcon className="size-4 shrink-0" />
     </span>
   );
 }
@@ -210,12 +210,12 @@ export function CalendarAccounts() {
     account.connection && account.signIn === 'password';
   const actionsFor = (account: CalendarAccount): MenuAction[] => {
     const all: (MenuAction | null)[] = [
-      { label: 'Umbenennen', icon: 'edit', onSelect: () => setRenaming(account.id) },
+      { label: 'Umbenennen', icon: <PencilIcon />, onSelect: () => setRenaming(account.id) },
       account.connection
         ? canAddMailbox(account)
           ? {
               label: 'Postfach hinzufügen',
-              icon: 'mail',
+              icon: <MailIcon />,
               onSelect: () =>
                 addMailbox.mutate(account.id, {
                   onSuccess: () => ui.notify(`${account.address} in Post hinzugefügt`),
@@ -225,12 +225,12 @@ export function CalendarAccounts() {
           : null
         : {
             label: 'In Post verwalten',
-            icon: 'mail',
+            icon: <MailIcon />,
             onSelect: () => void navigate(routes.cloudMailAccounts(ui.workspace.id)),
           },
       {
         label: 'Entfernen',
-        icon: 'delete',
+        icon: <Trash2Icon />,
         tone: 'danger',
         onSelect: () => setRemoving(account),
       },
@@ -266,7 +266,7 @@ export function CalendarAccounts() {
           </EmptyHeader>
           <EmptyContent>
             <LinkButton href={routes.cloudNewMailbox(ui.workspace.id)} size="lg">
-              <Icon name="add" data-icon="inline-start" />
+              <PlusIcon data-icon="inline-start" />
               Postfach hinzufügen
             </LinkButton>
           </EmptyContent>
@@ -351,7 +351,7 @@ export function CalendarAccounts() {
             ))}
           </ItemGroup>
           <p className="flex items-start gap-2 px-2.5 text-sm text-muted-foreground">
-            <Icon name="info" size={16} className="mt-0.5 shrink-0" />
+            <InfoIcon className="size-4 shrink-0 mt-0.5" />
             <span>{addMailboxNote}</span>
           </p>
         </>
@@ -376,7 +376,7 @@ export function CalendarAccounts() {
               : `Seine Kalender verschwinden hier, das Postfach bleibt in Post. ${KEPT_AT}`
           }
           confirmLabel="Entfernen"
-          confirmIcon="delete"
+          confirmIcon={Trash2Icon}
           pending={remove.isPending}
           onConfirm={() =>
             remove.mutate(removing.id, {

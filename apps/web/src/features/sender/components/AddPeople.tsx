@@ -5,9 +5,9 @@ import { useSender } from '../hooks/useSender';
 import { PeoplePicker } from './PeoplePicker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { UserAvatar } from '@/components/user-avatar';
+import { XIcon } from 'lucide-react';
 
 /**
  * A group's „Personen …“: under its header, in the page – who is in it (who manages it takes
@@ -52,7 +52,7 @@ export function AddPeople({ channel, onDone }: { channel: SenderChannel; onDone:
                   }
                   title={`${person.name} entfernen`}
                 >
-                  <Icon name="close" />
+                  <XIcon />
                 </Button>
               )}
             </li>

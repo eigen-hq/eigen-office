@@ -10,7 +10,6 @@ import { ViewSearch } from '@/features/workspaces';
 import { agentFiles, ChatFiles, ChatViews, ProfileButton, useChatView } from '@/features/sender';
 import { AgentCallButton } from '@/features/calls';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { AgentChat } from './components/AgentChat';
 import { agentArea, agentHome } from './lib/areas';
@@ -22,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SparklesIcon, Trash2Icon } from 'lucide-react';
 
 /** The agent's one chat – its id the agent's (the chats of calls in conversations stay there). */
 function Chats({
@@ -119,7 +119,7 @@ export function Component() {
             <AgentAvatar id={agent.id} size={28} working={agent.running} />
           </ProfileButton>
         ) : (
-          <Icon name="autoAwesome" size={28} className="shrink-0 text-muted-foreground" />
+          <SparklesIcon className="shrink-0 text-muted-foreground" />
         )
       }
       crumbs={[...where.crumbs, { label: agent?.title ?? 'Agent' }]}
@@ -153,7 +153,7 @@ export function Component() {
                 onPress={() => setDeleting(true)}
                 title="Agent löschen"
               >
-                <Icon name="delete" />
+                <Trash2Icon />
               </Button>
             )}
           </>

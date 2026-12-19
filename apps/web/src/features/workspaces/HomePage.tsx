@@ -4,9 +4,9 @@ import { useAccount } from '@/features/auth';
 import { CenteredMessage } from '@/shell/CenteredMessage';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
-import { Icon } from '@/components/icon';
 import { useSignOut } from './hooks/useSignOut';
 import { pickWorkspace, readLastWorkspaceId } from './lib/last-workspace';
+import { LogOutIcon } from 'lucide-react';
 
 /**
  * `/`: opens Cloud in the last used workspace. Every login of the platform puts its person into
@@ -23,7 +23,7 @@ export function Component() {
       message="Dein Konto gehört noch zu keinem Workspace. Melde dich ab und wieder an – dabei kommst du in den Workspace eurer Firma."
     >
       <Button variant="outline" isPending={signOut.busy} onPress={() => signOut.signOutAll()}>
-        <Icon name="logout" data-icon="inline-start" />
+        <LogOutIcon data-icon="inline-start" />
         Abmelden
       </Button>
       {signOut.failed && <FieldError>{signOut.failed}</FieldError>}

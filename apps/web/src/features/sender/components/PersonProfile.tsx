@@ -7,13 +7,20 @@ import { routes } from '@/lib/routes';
 import { AreaDot, AsidePart } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
-import { Icon, type IconName } from '@/components/icon';
 import { UserAvatar } from '@/components/user-avatar';
 import { useSender } from '../hooks/useSender';
 import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
 import { Link as TextLink } from '@/components/ui/link';
 import { Badge } from '@/components/ui/badge';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
+import {
+  BoxesIcon,
+  CalendarIcon,
+  MailIcon,
+  PhoneIcon,
+  UserIcon,
+  type LucideIcon,
+} from 'lucide-react';
 
 /**
  * The other person of a direct chat, at the top of the column beside it (no tab of its own):
@@ -47,7 +54,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
       </div>
 
       {profile && (
-        <AsidePart label="Bereiche" icon="workspaces">
+        <AsidePart label="Bereiche" icon={BoxesIcon}>
           {profile.areas.length === 0 ? (
             <p className="text-xs text-muted-foreground">
               {own ? 'Du bist in keinem Bereich.' : 'In keinem Bereich, den du siehst.'}
@@ -79,26 +86,22 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
       )}
 
       {profile && (
-        <AsidePart label="Kontakt" icon="person">
+        <AsidePart label="Kontakt" icon={UserIcon}>
           <dl className="flex flex-col gap-2.5">
-            <ContactRow icon="mail" label="E-Mail">
+            <ContactRow icon={MailIcon} label="E-Mail">
               {profile.email.includes('…') ? (
                 <span className="text-foreground">{profile.email}</span>
               ) : (
-                <TextLink href={`mailto:${profile.email}`}>
-                  {profile.email}
-                </TextLink>
+                <TextLink href={`mailto:${profile.email}`}>{profile.email}</TextLink>
               )}
             </ContactRow>
             {profile.phone && (
-              <ContactRow icon="call" label="Telefon">
-                <TextLink href={telHref(profile.phone)}>
-                  {profile.phone}
-                </TextLink>
+              <ContactRow icon={PhoneIcon} label="Telefon">
+                <TextLink href={telHref(profile.phone)}>{profile.phone}</TextLink>
               </ContactRow>
             )}
             {profile.birthday && (
-              <ContactRow icon="calendar" label="Geburtstag">
+              <ContactRow icon={CalendarIcon} label="Geburtstag">
                 <span className="text-foreground">
                   {birthdayText(profile.birthday)}
                   {birthdayToday && <span className="text-muted-foreground"> | heute</span>}
@@ -136,18 +139,18 @@ export function Portrait({ person, className }: { person: AccountAuthor; classNa
 
 /** One way to reach them: its sign (its name for screen readers and on hover), the value. */
 function ContactRow({
-  icon,
+  icon: Icon,
   label,
   children,
 }: {
-  icon: IconName;
+  icon: LucideIcon;
   label: string;
   children: ReactNode;
 }) {
   return (
     <div className="flex items-center gap-3">
       <dt title={label} className="shrink-0 text-muted-foreground">
-        <Icon name={icon} size={18} />
+        <Icon className="size-4" />
         <span className="sr-only">{label}</span>
       </dt>
       <dd className="min-w-0 truncate text-sm">{children}</dd>

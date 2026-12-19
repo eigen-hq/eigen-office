@@ -4,8 +4,8 @@ import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Icon } from '@/components/icon';
 import { UserAvatar } from '@/components/user-avatar';
+import { SearchIcon } from 'lucide-react';
 
 /**
  * The workspace's people to pick from, typed into where they stand: a field filters them, a
@@ -38,7 +38,7 @@ export function PeoplePicker({
         <TextField aria-label="Personen suchen">
           <InputGroup>
             <InputGroupAddon>
-              <Icon name="search" size={16} />
+              <SearchIcon />
             </InputGroupAddon>
             <InputGroupInput
               placeholder="Name"

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { LinkButton } from '@/components/ui/button';
+import { ArrowLeftIcon } from 'lucide-react';
 
 interface PageHeaderProps {
   /** The page's `<h1>` (28px, `text-2xl`). */
@@ -79,7 +79,7 @@ export function PageHeader({
   return (
     <div className={cn('flex flex-col gap-3', centered && 'items-center', className)}>
       <LinkButton variant="link" href={back.to} className="w-fit">
-        <Icon name="arrowBack" data-icon="inline-start" />
+        <ArrowLeftIcon data-icon="inline-start" />
         {back.label ?? 'Zurück'}
       </LinkButton>
       {block}

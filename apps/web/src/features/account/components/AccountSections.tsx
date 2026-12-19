@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { PRODUCT_COMPOUND } from '@slider/shared';
 import { useCloudStatus, useStartCloudSignIn } from '@/lib/api';
-import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
@@ -17,6 +16,7 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
+import { UserIcon } from 'lucide-react';
 
 /** `/konto`'s "Anmeldung" card in the desktop app. */
 
@@ -56,7 +56,7 @@ export function CloudLoginSection() {
         <ItemGroup>
           <Item role="listitem" size="sm" className="flex-nowrap">
             <ItemMedia variant="icon">
-              <Icon name="person" />
+              <UserIcon />
             </ItemMedia>
             <ItemContent className="min-w-0">
               <ItemTitle className="max-w-full min-w-0">

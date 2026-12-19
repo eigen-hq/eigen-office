@@ -4,8 +4,8 @@ import { callTitle } from '../lib/names';
 import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Icon } from '@/components/icon';
 import { UserAvatar } from '@/components/user-avatar';
+import { PhoneIcon, PhoneOffIcon, VideoIcon } from 'lucide-react';
 
 /** A call that rings here: who calls, from where – „Ablehnen“ or „Annehmen“ (a video call with the camera on, or with sound only). */
 export function IncomingCall({ call }: { call: CallState }) {
@@ -43,7 +43,7 @@ export function IncomingCall({ call }: { call: CallState }) {
             onPress={() => client.decline(call.id)}
             className="flex-1"
           >
-            <Icon name="callEnd" data-icon="inline-start" />
+            <PhoneOffIcon data-icon="inline-start" />
             Ablehnen
           </Button>
           {call.video && (
@@ -55,7 +55,7 @@ export function IncomingCall({ call }: { call: CallState }) {
               onPress={() => void client.answer(call, { video: false })}
               title="Nur mit Ton annehmen"
             >
-              <Icon name="call" />
+              <PhoneIcon />
             </Button>
           )}
           <Button
@@ -63,7 +63,11 @@ export function IncomingCall({ call }: { call: CallState }) {
             onPress={() => void client.answer(call, { video: call.video })}
             className="flex-1"
           >
-            <Icon name={call.video ? 'videocam' : 'call'} data-icon="inline-start" />
+            {call.video ? (
+              <VideoIcon data-icon="inline-start" />
+            ) : (
+              <PhoneIcon data-icon="inline-start" />
+            )}
             Annehmen
           </Button>
         </div>

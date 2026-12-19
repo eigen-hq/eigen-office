@@ -16,10 +16,17 @@ import {
   type SenderAgent,
   type SenderChannel,
 } from '@slider/shared';
-import type { IconName } from '@/components/icon';
 import { byLatest } from './direct';
 import { pinnedFirst } from './pins';
 import { type MenuAction } from '@/components/action-menu';
+import {
+  OctagonAlertIcon,
+  Undo2Icon,
+  UserXIcon,
+  ShieldIcon,
+  type LucideIcon,
+  MailIcon,
+} from 'lucide-react';
 
 /** What a person of a mail is called, a group conversation's name – as the server sorts by. */
 export { mailGroupName, mailName } from '@slider/shared';
@@ -162,7 +169,7 @@ interface SpamMarkLook {
   title: string;
   /** The badge's look (`components/ui/badge.tsx`). */
   variant: 'destructive' | 'secondary' | 'outline';
-  icon: IconName;
+  icon: LucideIcon;
 }
 
 /** What Rspamd's symbols mean, in words – the first that fits a symbol counts. */
@@ -202,7 +209,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       title:
         'Kam im Posteingang an – die KI hält sie für Spam oder Phishing. Stimmt das nicht: „Kein Spam“.',
       variant: 'destructive',
-      icon: 'report',
+      icon: OctagonAlertIcon,
     };
   if (thread.spam && thread.spamBy === 'filter') {
     const why = filterReasons(thread.spamSymbols ?? []);
@@ -210,7 +217,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       label: 'Vom Filter aussortiert',
       title: `Kam im Posteingang an – der Spamfilter hält sie für Spam${why.length ? `: ${why.join(', ')}` : ''}. Stimmt das nicht: „Kein Spam“.`,
       variant: 'destructive',
-      icon: 'report',
+      icon: OctagonAlertIcon,
     };
   }
   if (thread.spam && thread.spamBy === 'rule')
@@ -219,7 +226,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       title:
         'Du hast den Absender blockiert – seine Mails landen hier. Aufheben im Menü oder unter Postfächer.',
       variant: 'secondary',
-      icon: 'personRemove',
+      icon: UserXIcon,
     };
   if (!thread.spam && thread.spamBy === 'ai')
     return {
@@ -227,7 +234,7 @@ export function spamMarkOf(thread: SpamPlaced): SpamMarkLook | null {
       title:
         'Dein Postfach hat sie in Spam gelegt – die KI hält sie für in Ordnung. Ist sie doch Spam: „Als Spam markieren“.',
       variant: 'outline',
-      icon: 'undo',
+      icon: Undo2Icon,
     };
   return null;
 }
@@ -243,12 +250,12 @@ export function spamActions(
 ): MenuAction[] {
   const notSpam: MenuAction = {
     label: 'Kein Spam',
-    icon: 'mail',
+    icon: <MailIcon />,
     onSelect: () => mark(false, thread.spam ? 'Zurück im Posteingang' : 'Bleibt im Posteingang'),
   };
   const isSpam: MenuAction = {
     label: 'Als Spam markieren',
-    icon: 'report',
+    icon: <OctagonAlertIcon />,
     onSelect: () => mark(true, 'Als Spam markiert'),
   };
   // A rule's placing is lifted with the rule (`ruleActions`), not kept by hand.
@@ -306,7 +313,7 @@ export function ruleActions(
               counts.kind === 'block'
                 ? `${named(counts)} nicht mehr blockieren`
                 : `${named(counts)} nicht mehr vertrauen`,
-            icon: 'undo' as const,
+            icon: <Undo2Icon />,
             onSelect: () => remove(counts),
           },
         ]
@@ -321,7 +328,7 @@ export function ruleActions(
           : one.match === 'address'
             ? 'Absender vertrauen'
             : `Allen von ${one.value} vertrauen`,
-      icon: kind === 'block' ? 'personRemove' : 'shield',
+      icon: kind === 'block' ? <UserXIcon /> : <ShieldIcon />,
       title:
         kind === 'block'
           ? 'Neue Mails landen in Spam – auch die bisherigen'

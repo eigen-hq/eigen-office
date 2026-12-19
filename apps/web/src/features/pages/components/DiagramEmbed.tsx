@@ -3,10 +3,10 @@ import { useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { apiDownload } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
-import { Icon } from '@/components/icon';
 import { usePageHost } from './PageHost';
 import { useBlockPick } from './useBlockPick';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { NetworkIcon, DownloadIcon, ExternalLinkIcon } from 'lucide-react';
 
 const titleOf = (name: string) => name.replace(/\.diagram$/i, '');
 
@@ -25,10 +25,10 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
   const title = titleOf(name);
 
   const actions: MenuAction[] = [
-    { label: 'Öffnen', icon: 'openInNew', onSelect: () => void navigate(href) },
+    { label: 'Öffnen', icon: <ExternalLinkIcon />, onSelect: () => void navigate(href) },
     {
       label: 'Herunterladen',
-      icon: 'download',
+      icon: <DownloadIcon />,
       onSelect: () =>
         void apiDownload(cloudPaths.content(id, null, true), `${title}.diagram`).catch(
           (error: unknown) =>
@@ -47,7 +47,7 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
 
   const captionInside = (
     <>
-      <Icon name="accountTree" size={16} />
+      <NetworkIcon className="size-4 shrink-0" />
       <span className="truncate">{title}</span>
     </>
   );

@@ -5,12 +5,12 @@ import { useCalendarEvents, useCloudList, useTodos, type CloudPlace } from '@/li
 import { formatDay } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import type { LiveKind, PageHost, PageLinkKind } from '@/features/pages';
-import { Icon } from '@/components/icon';
 import { useCloud } from '../hooks/useCloud';
 import { namedHref } from '../lib/named';
 import { isHomePage, isPageName, NEW_PAGE_PARAM, pageTitle, useCreatePage } from '../lib/pages';
 import { FileIcon } from './FileIcon';
 import { UserAvatar } from '@/components/user-avatar';
+import { CalendarIcon, CircleIcon, FileTextIcon } from 'lucide-react';
 
 /*
  * What a page shows of the place it lies in, as it is now (`{{dateien}}`, …): its pages under it,
@@ -87,7 +87,7 @@ function Pages({ place }: { place: PagePlace }) {
         <Row
           key={page.id}
           to={routes.cloudPage(place.workspaceId, page.id)}
-          icon={<Icon name="article" size={18} />}
+          icon={<FileTextIcon className="size-4 shrink-0" />}
           label={pageTitle(page.name)}
         />
       ))}
@@ -141,7 +141,7 @@ function Todos({ place }: { place: PagePlace }) {
           <Row
             key={todo.id}
             to={all}
-            icon={<Icon name="radioButtonUnchecked" size={18} />}
+            icon={<CircleIcon className="size-4 shrink-0" />}
             label={todo.title}
             meta={todo.dueOn ? `fällig ${formatDay(todo.dueOn)}` : undefined}
           />
@@ -191,7 +191,7 @@ function Events({ place }: { place: PagePlace }) {
           <Row
             key={event.id}
             to={routes.cloudCalendar(place.workspaceId, day)}
-            icon={<Icon name="event" size={18} />}
+            icon={<CalendarIcon className="size-4 shrink-0" />}
             label={event.title || 'Ohne Titel'}
             meta={
               event.allDay
