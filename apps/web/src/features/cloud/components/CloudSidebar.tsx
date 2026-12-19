@@ -55,7 +55,8 @@ import {
   useWorkspaceDrafts,
 } from '@/features/sender';
 import { itemControlProps, itemFieldProps } from '@/components/ui/grid-list';
-import { SidebarMenuAction } from '@/components/ui/sidebar';
+import { SidebarGroupLabel, SidebarMenuAction } from '@/components/ui/sidebar';
+import { AgentAvatar } from './AgentAvatar';
 import {
   Tree,
   TreeCount,
@@ -73,7 +74,6 @@ import { useCloudNewActions } from '../hooks/useNewActions';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { AreaColorPicker, freeAreaColor } from './AreaColorPicker';
 import { areaColor, AreaAvatar } from './AreaDot';
-import { AgentFace } from './AgentFace';
 import { useDeleteAgentAction } from './AgentActions';
 import { AreaMark } from './AreaMark';
 import { StorageBar, StorageLegend, StorageMeter, StorageRing, usedText } from './StorageMeter';
@@ -737,7 +737,7 @@ function ChatRow({
   const mark = isMailChat(chat) ? (
     <UsersIcon className="size-4 shrink-0" />
   ) : 'title' in chat ? (
-    <AgentFace agent={chat} size="sm" showArea areas={ui.home?.areas} working={chat.running} />
+    <AgentAvatar id={chat.id} />
   ) : chat.person ? (
     <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />
   ) : (
@@ -1120,14 +1120,7 @@ export function CloudSidebar({
             />
             {home && home.pins.length > 0 && (
               <>
-                <p
-                  className={cn(
-                    'flex h-8 shrink-0 items-end pb-1.5 pl-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase',
-                    folded && foldedHide,
-                  )}
-                >
-                  Angepinnt
-                </p>
+                <SidebarGroupLabel className={cn(folded && foldedHide)}>Angepinnt</SidebarGroupLabel>
                 {folded && (
                   <div className="mx-2 hidden h-8 items-center md:flex">
                     <div className="flex-1 border-t border-border" />
@@ -1164,7 +1157,7 @@ export function CloudSidebar({
             {home && home.areas.length === 0 && !draft && (
               <p
                 className={cn(
-                  'flex h-8 items-center px-2 text-xs leading-4.5 text-muted-foreground',
+                  'flex h-8 items-center px-2 text-xs text-muted-foreground',
                   folded && foldedHide,
                 )}
               >

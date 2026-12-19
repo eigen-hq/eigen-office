@@ -88,7 +88,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
         {here && <Fact label="Auf diesem Computer">Ja</Fact>}
       </dl>
       <section aria-label="Wer es sieht" className="flex flex-col gap-2.5">
-        <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+        <h3 className="text-xs font-medium text-muted-foreground">
           Wer es sieht
         </h3>
         <p className="flex items-center gap-2.5 text-sm text-muted-foreground">

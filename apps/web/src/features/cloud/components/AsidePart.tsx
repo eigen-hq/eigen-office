@@ -49,7 +49,7 @@ export function AsidePart({
   const heading = (
     <h3
       className={cn(
-        'flex min-w-0 items-center gap-2 text-xs font-semibold tracking-wider uppercase',
+        'flex min-w-0 items-center gap-2 text-xs font-medium',
         // Fills the row beside its buttons – not the column (the last part grows: it stood mid-way).
         actions && 'flex-1',
         danger ? 'text-destructive' : 'text-muted-foreground',

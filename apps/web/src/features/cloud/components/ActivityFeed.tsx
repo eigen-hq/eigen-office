@@ -105,7 +105,7 @@ export function ActivityFeed({
         return (
           <li key={event.id} className="flex flex-col">
             {heading && (
-              <h3 className="pt-4 pb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase first:pt-0">
+              <h3 className="pt-4 pb-2 text-xs font-medium text-muted-foreground first:pt-0">
                 {day}
               </h3>
             )}
@@ -116,7 +116,7 @@ export function ActivityFeed({
                 nativeTitle={false}
               />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p className="text-sm leading-4.5 text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   <span className="font-medium text-foreground">
                     {you ? 'Du' : event.actor.name}
                   </span>{' '}

@@ -285,7 +285,7 @@ export function ShareDialog({
         </div>
 
         <section aria-label="Zugriff" className="flex flex-col gap-1">
-          <h3 className="pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          <h3 className="pb-1 text-xs font-medium text-muted-foreground">
             Zugriff
           </h3>
           <Row
