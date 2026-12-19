@@ -51,9 +51,9 @@ import { FileTrigger } from '@/components/ui/file-trigger';
 import {
   InputGroup,
   InputGroupAddon,
-  InputGroupButton,
   InputGroupText,
   InputGroupTextarea,
+  inputGroupControlVariants,
 } from '@/components/ui/input-group';
 import { PopoverInline } from '@/components/ui/popover';
 import { DateFieldGroup, DateInput, TimeField } from '@/components/ui/date-field';
@@ -764,21 +764,26 @@ export function Composer({
           {leading && !tall && <InputGroupAddon align="inline-start">{leading}</InputGroupAddon>}
           <div className="flex w-full min-w-0 flex-1 flex-col">
             {voice && (
-              <VoiceMemoBar
-                onChange={setMemo}
-                onRecordingChange={setMemoRunning}
-                onDiscard={() => {
-                  closeVoice();
-                  focusField();
-                }}
-                onSend={({ askAi }) => (memoWithWords && askAi && onAsk ? deliver(onAsk) : send())}
-                onSendNow={{
-                  run: () => {
-                    sendWhenRecorded.current = true;
-                  },
-                  ai: false,
-                }}
-              />
+              // In the words' place, in their room.
+              <div className={inputGroupControlVariants({ size: tall ? 'default' : 'sm' })}>
+                <VoiceMemoBar
+                  onChange={setMemo}
+                  onRecordingChange={setMemoRunning}
+                  onDiscard={() => {
+                    closeVoice();
+                    focusField();
+                  }}
+                  onSend={({ askAi }) =>
+                    memoWithWords && askAi && onAsk ? deliver(onAsk) : send()
+                  }
+                  onSendNow={{
+                    run: () => {
+                      sendWhenRecorded.current = true;
+                    },
+                    ai: false,
+                  }}
+                />
+              </div>
             )}
             {/* Kept, not shown, while the memo stands in its place: the words come back after. */}
             <div className={voice ? 'hidden' : 'contents'}>
@@ -947,7 +952,7 @@ export function Composer({
             )}
             {attach && !voice && !crowded && <AttachButton files={attach} />}
             {attach?.enabled && canFilm && !voice && !crowded && (
-              <InputGroupButton
+              <Button
                 aria-label={filming ? 'Aufnahme schließen' : 'Video aufnehmen'}
                 title={
                   filming
@@ -962,10 +967,10 @@ export function Composer({
                 className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
                 <Icon name="videocam" />
-              </InputGroupButton>
+              </Button>
             )}
             {attach?.enabled && canFilm && !filming && !crowded && (
-              <InputGroupButton
+              <Button
                 aria-label={voice ? 'Sprachnachricht löschen' : 'Sprachnachricht aufnehmen'}
                 size="icon-sm"
                 onPointerDown={(event) => event.preventDefault()}
@@ -981,13 +986,13 @@ export function Composer({
                 className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
                 <Icon name="mic" />
-              </InputGroupButton>
+              </Button>
             )}
             {onFiles && !voice && (
               // Crowded: its button is in „Mehr“, which opens it through `pickerRef`.
               <FileTrigger ref={pickerRef} multiple onFiles={onFiles}>
                 {!crowded && (
-                  <InputGroupButton
+                  <Button
                     aria-label="Datei anhängen"
                     size="icon-sm"
                     onPointerDown={(event) => event.preventDefault()}
@@ -995,7 +1000,7 @@ export function Composer({
                     title="Datei anhängen"
                   >
                     <Icon name="attachFile" />
-                  </InputGroupButton>
+                  </Button>
                 )}
               </FileTrigger>
             )}
@@ -1005,7 +1010,7 @@ export function Composer({
               (assisting ? (
                 <Spinner aria-label="Die KI schreibt" />
               ) : (
-                <InputGroupButton
+                <Button
                   aria-label={
                     body.trim() ? 'Aus den Stichworten schreiben' : 'Von der KI schreiben lassen'
                   }
@@ -1018,10 +1023,10 @@ export function Composer({
                   }
                 >
                   <Icon name="autoAwesome" />
-                </InputGroupButton>
+                </Button>
               ))}
             {rich && !voice && !crowded && (
-              <InputGroupButton
+              <Button
                 aria-label="Formatieren"
                 size="icon-sm"
                 aria-pressed={formatting}
@@ -1035,11 +1040,11 @@ export function Composer({
                 className="aria-pressed:bg-muted aria-pressed:text-foreground"
               >
                 <Icon name="textFormat" />
-              </InputGroupButton>
+              </Button>
             )}
             {/* Only where someone can be named (a mail's reply has no one). */}
             {(agents.length > 0 || people.length > 0) && !voice && !crowded && (
-              <InputGroupButton
+              <Button
                 aria-label="Jemanden erwähnen"
                 size="icon-sm"
                 onPointerDown={(event) => event.preventDefault()}
@@ -1048,10 +1053,10 @@ export function Composer({
                 title="Jemanden erwähnen"
               >
                 <Icon name="at" />
-              </InputGroupButton>
+              </Button>
             )}
             {working && onStop && (
-              <InputGroupButton
+              <Button
                 aria-label="Stoppen"
                 size="icon-sm"
                 onPress={onStop}
@@ -1059,10 +1064,10 @@ export function Composer({
                 title="Stoppen"
               >
                 <Icon name="stop" />
-              </InputGroupButton>
+              </Button>
             )}
             {onAsk && (!voice || (memoWithWords && !memoRunning)) && !crowded && (
-              <InputGroupButton
+              <Button
                 aria-label={askLabel ?? 'Senden und die KI fragen'}
                 title={`${askLabel ?? 'Senden und die KI fragen'} (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}
                 size="icon-sm"
@@ -1075,7 +1080,7 @@ export function Composer({
                 variant="ghost"
               >
                 <Icon name="autoAwesome" />
-              </InputGroupButton>
+              </Button>
             )}
             {/* While the memo records, its bar has its own. */}
             {!(voice && memoRunning) && (
@@ -1087,7 +1092,7 @@ export function Composer({
                     ? laterMenu.props
                     : { onContextMenu: (event: MouseEvent) => event.preventDefault() })}
               >
-                <InputGroupButton
+                <Button
                   type="submit"
                   aria-label="Senden"
                   title={
@@ -1101,7 +1106,7 @@ export function Composer({
                   variant="ghost"
                 >
                   <Icon name="arrowUpward" />
-                </InputGroupButton>
+                </Button>
               </span>
             )}
           </InputGroupAddon>
