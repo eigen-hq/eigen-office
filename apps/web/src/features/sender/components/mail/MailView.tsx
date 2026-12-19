@@ -310,13 +310,13 @@ export function UnreadFilter({ view }: { view: MailViewState }) {
   const narrow = useMediaQuery('(max-width: 639px)');
   if (!view.account && !view.all) return null;
   return (
-    // Free on the page as „Postfächer“ beside it; on, it stands out as a picked choice.
+    // Secondary as every button at the head's right (the user, 2026-12-19); on, primary – as a
+    // picked row of the bar.
     <Button
-      variant="ghost"
+      variant={view.unread ? 'default' : 'secondary'}
       aria-pressed={view.unread}
       title={view.unread ? 'Nur Ungelesene – alle zeigen' : 'Nur Ungelesene zeigen'}
       onPress={() => view.setUnread(!view.unread)}
-      className="aria-pressed:bg-muted aria-pressed:text-foreground"
     >
       <MailDotIcon data-icon="inline-start" />
       <span className={cn(narrow && 'sr-only')}>Ungelesen</span>
@@ -358,7 +358,7 @@ export function FetchMailButton({ view }: { view: MailViewState }) {
   return (
     <Button
       title="Postfächer jetzt abrufen"
-      variant="ghost"
+      variant="secondary"
       aria-busy={fetching.busy}
       onPress={fetching.fetch}
       className={cn('shrink-0')}
