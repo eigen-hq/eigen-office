@@ -309,6 +309,8 @@ export interface MailThreadSummary {
   spamSymbols?: string[] | null;
   /** `null`: nobody wrote in (only one's own mails) – no rule from here. */
   ruleSender?: MailRuleSender | null;
+  /** How many files its mails carry (inline pictures not). */
+  attachments?: number;
   updatedAt: string;
   /** When its person pinned it („Anpinnen“, `senderPinSchema`): atop its list, the latest first. */
   pinnedAt?: string | null;

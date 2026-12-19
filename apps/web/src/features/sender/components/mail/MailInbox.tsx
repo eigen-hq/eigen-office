@@ -47,6 +47,7 @@ import {
   IconMail,
   IconMailExclamation,
   IconPlus,
+  IconPaperclip,
   IconSearch,
   IconTrash,
   IconUsers,
@@ -342,6 +343,7 @@ export function MailInbox({
       />
       <ColumnLabel label="Betreff" search={typeColumn('subject')} className="w-64 shrink-0" />
       <ColumnLabel label="Inhalt" search={typeColumn('text')} className="flex-1" />
+      <ColumnLabel label="Anhang" icon={IconPaperclip} className="w-4 shrink-0" />
       <span className="flex shrink-0 items-center gap-2">
         <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
         <span aria-hidden className="w-7 shrink-0" />
@@ -617,6 +619,15 @@ export function MailInbox({
                 title={thread.snippet}
               >
                 {thread.snippet}
+              </span>
+              {/* „Anhang“: a clip where its mails carry files. */}
+              <span className="flex w-4 shrink-0 justify-center text-muted-foreground">
+                {(thread.attachments ?? 0) > 0 && (
+                  <IconPaperclip
+                    className="size-4"
+                    aria-label={`${thread.attachments} ${thread.attachments === 1 ? 'Anhang' : 'Anhänge'}`}
+                  />
+                )}
               </span>
               <span {...itemControlProps} className="relative flex shrink-0 items-center gap-2">
                 <span

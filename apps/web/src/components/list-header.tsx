@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { PAGE_ROW_INSET } from '@/lib/page-row';
-import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
+import { IconChevronDown, IconChevronUp, type TablerIcon } from '@tabler/icons-react';
 
 /**
  * Over a page's rows (`pageRowClass`): what each column is – a plain header, no icons, 32px as a
@@ -50,16 +50,30 @@ export function ColumnLabel({
   label,
   sort,
   search,
+  icon: Icon,
   afterMark = false,
   className,
 }: {
   label: string;
+  /** Only its icon shows (Post's „Anhang“): the name is what screen readers and the tooltip say. */
+  icon?: TablerIcon | undefined;
   sort?: ColumnSort | undefined;
   search?: ColumnSearch | undefined;
   /** The first column: over the rows' names, after their mark (`rowMarkClass` and `gap-3`). */
   afterMark?: boolean;
   className?: string;
 }) {
+  if (Icon)
+    return (
+      <span
+        role="columnheader"
+        aria-label={label}
+        title={label}
+        className={cn('flex items-center justify-center text-muted-foreground', className)}
+      >
+        <Icon className="size-4" aria-hidden />
+      </span>
+    );
   if (search)
     return (
       <span role="columnheader" className={cn('flex min-w-0', afterMark && 'pl-9', className)}>

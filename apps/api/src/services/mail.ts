@@ -2145,6 +2145,7 @@ export async function listMailThreads(
       auth: mailMessages.auth,
       outgoing: mailMessages.outgoing,
       sentAt: mailMessages.sentAt,
+      attachments: mailMessages.attachments,
     })
     .from(mailMessages)
     .where(inArray(mailMessages.threadId, ids));
@@ -2191,6 +2192,10 @@ export async function listMailThreads(
         spamBy: thread.spamBy,
         spamSymbols: thread.spamSymbols ?? null,
         ruleSender: ruleSenderOf(mailsOf.get(thread.id) ?? [], ownAddresses),
+        attachments: (mailsOf.get(thread.id) ?? []).reduce(
+          (sum, mail) => sum + mail.attachments.length,
+          0,
+        ),
         updatedAt: thread.lastAt.toISOString(),
       },
     ];
