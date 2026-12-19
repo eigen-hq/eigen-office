@@ -21,6 +21,8 @@ export function MailFiles({ thread }: { thread: MailThreadSummary }) {
     <AvatarGroup
       aria-label={`${count} ${count === 1 ? 'Anhang' : 'Anhänge'}`}
       title={files.map((file) => file.name).join(', ')}
+      // As much over each other as shadcn's docs show at its own size (8 of 32px): a quarter.
+      className="-space-x-1.5"
     >
       {shown.map((file, index) => {
         const kind = FILE_KINDS[cloudFileType(file.name, file.type)];
