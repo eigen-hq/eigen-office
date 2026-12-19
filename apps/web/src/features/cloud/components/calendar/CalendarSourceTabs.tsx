@@ -60,7 +60,7 @@ export function CalendarSourceTabs({
             title={tab.title}
             className={cn(
               VIEW_LINK_CLASS,
-              'shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+              'shrink-0 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
             )}
           >
             {tab.label}

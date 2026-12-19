@@ -582,7 +582,7 @@ function AgentsBar({ node }: { node: CloudNode }) {
   if (!first || node.deleted) return null;
   const words = agents.length === 1 ? 'Agent arbeitet' : `${agents.length} Agenten arbeiten`;
   const label = agents.length === 1 ? `Agent „${first.title}“ arbeitet daran` : `${words} daran`;
-  const focus = 'outline-none focus-visible:ring-2 focus-visible:ring-white';
+  const focus = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
   return (
     <span className="absolute inset-x-1.5 bottom-1.5 z-10 flex items-center gap-1 rounded-lg bg-black/60 p-1 text-white backdrop-blur-sm">
       {/* The agent takes the bar's width: the way to the work copy stands at its right end. */}

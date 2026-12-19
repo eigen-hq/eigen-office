@@ -39,7 +39,7 @@ export function LinkCard({
       title={url}
       draggable={false}
       className={cn(
-        'group/card flex w-full max-w-md min-w-0 flex-col overflow-hidden rounded-lg bg-muted whitespace-normal no-underline ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
+        'group/card flex w-full max-w-md min-w-0 flex-col overflow-hidden rounded-lg bg-muted whitespace-normal no-underline ring-1 ring-border focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
         className,
       )}
     >

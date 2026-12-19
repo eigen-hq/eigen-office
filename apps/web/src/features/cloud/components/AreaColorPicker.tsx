@@ -32,12 +32,11 @@ function onFill(color: CloudAreaColor): string {
 
 /** React Aria's Radio: a label round its hidden input – the swatch; its ring where the focus is. */
 const SWATCH =
-  'flex size-7 items-center justify-center rounded-full data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-ring/50';
+  'flex size-7 items-center justify-center rounded-full outline-none data-focus-visible:ring-3 data-focus-visible:ring-ring/50';
 const SWATCH_FACE = 'flex size-full items-center justify-center';
 /** The swatches' values besides the colours: none of its own, one's own. */
 const NONE = 'none';
 const OWN = 'own';
-const PICKED = 'ring-2 ring-foreground ring-offset-2 ring-offset-popover';
 
 /**
  * An area's colour: one of the colours on offer, or – the last swatch – any colour of one's own,
@@ -117,7 +116,6 @@ export function AreaColorPicker({
               className={cn(
                 SWATCH,
                 !noneColor && 'bg-muted text-foreground inset-ring inset-ring-border',
-                value === null && PICKED,
               )}
               style={noneColor ? { backgroundColor: areaColor(noneColor) } : undefined}
             >
@@ -138,7 +136,7 @@ export function AreaColorPicker({
               value={color}
               data-swatch={color}
               aria-label={name}
-              className={cn(SWATCH, color === value && PICKED)}
+              className={SWATCH}
               style={{ backgroundColor: areaColor(color) }}
             >
               <span title={name} className={SWATCH_FACE}>
@@ -151,7 +149,7 @@ export function AreaColorPicker({
             value={OWN}
             data-swatch={OWN}
             aria-label="Eigene Farbe"
-            className={cn(SWATCH, own && PICKED)}
+            className={SWATCH}
             style={{
               // An accent no longer on offer (cyan, violet) shows as one's own, in its own tone.
               background: own

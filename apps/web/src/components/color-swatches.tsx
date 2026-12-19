@@ -68,8 +68,6 @@ export function ColorSwatches({
     const color = element.dataset.swatch as AccentColor | undefined;
     if (color && !disabled) onChange(color);
   });
-  // The picked one's ring (shadcn's swatch picker item has no picked look of its own).
-  const ring = 'ring-2 ring-ring ring-offset-2 ring-offset-background';
   const pickedKey = value ? keys[colors.indexOf(value)] : undefined;
   return (
     <div className="contents" {...pickAgain}>
@@ -101,7 +99,6 @@ export function ColorSwatches({
                   className={cn(
                     'relative flex items-center justify-center rounded-full',
                     fill ? 'size-full' : 'size-4',
-                    isSelected && ring,
                   )}
                 >
                   <ColorSwatch

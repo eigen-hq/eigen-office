@@ -106,8 +106,9 @@ function ColorSwatchPickerItem({ className, ...props }: ColorSwatchPickerItemPro
       data-slot="color-swatch-picker-item"
       className={composeRenderProps(className, (className) =>
         cn(
-          'relative flex size-7 shrink-0 items-center justify-center rounded-full outline-hidden transition-[box-shadow]',
-          'data-focus-visible:ring-3 data-focus-visible:ring-ring/50',
+          'relative flex size-7 shrink-0 items-center justify-center rounded-lg outline-hidden transition-all',
+          // shadcn's toggle (group item): its focus ring, its picked look.
+          'data-focus-visible:ring-3 data-focus-visible:ring-ring/50 data-selected:bg-muted',
           'data-disabled:cursor-wait',
           className,
         ),

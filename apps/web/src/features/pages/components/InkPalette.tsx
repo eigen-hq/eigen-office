@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { ACCENT_COLOR_NAMES } from '@/lib/accent';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
-import { cn } from '@/lib/utils';
 import { type IconName, Icon } from '@/components/icon';
 import { parseInk, strokeKey, type InkColor, type InkStroke } from '../lib/ink';
 import { deleteHeld, heldStrokes, INK_EDIT, inkOf, rewriteInk } from '../lib/ink-edit';
@@ -23,6 +22,7 @@ import {
 } from '../lib/pen';
 import { usePageHost } from './PageHost';
 import { Button } from '@/components/ui/button';
+import { Toggle } from '@/components/ui/toggle';
 import { ColorSwatches } from '@/components/color-swatches';
 
 /*
@@ -210,21 +210,14 @@ export function InkPalette({ editor }: { editor: Editor }) {
       {colorShown && (
         <>
           <ToolbarSeparator />
-          <Button
-            variant="ghost"
-            size="icon-sm"
+          <Toggle
+            size="sm"
             aria-label="Farbe Text"
-            title="Farbe Text"
-            aria-pressed={color === 'text'}
-            onPress={() => pickColor('text')}
+            isSelected={color === 'text'}
+            onChange={() => pickColor('text')}
           >
-            <span
-              className={cn(
-                'size-4 rounded-full bg-foreground inset-ring inset-ring-accent',
-                color === 'text' && 'ring-2 ring-ring ring-offset-2 ring-offset-background',
-              )}
-            />
-          </Button>
+            <span className="size-4 rounded-full bg-foreground inset-ring inset-ring-accent" />
+          </Toggle>
           <ColorSwatches
             variant="dot"
             label="Farben"
