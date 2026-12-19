@@ -375,10 +375,8 @@ function MailCards({
                   )}
                 >
                   <div className="flex items-start gap-3">
-                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list – 1px
-                        lower: the font's capitals sit 0.8px under the middle of its line (measured),
-                        so the picture beside the name looked higher (the user, 2026-12-19). */}
-                    <span className={cn(rowMarkClass, 'translate-y-px')}>
+                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
+                    <span className={rowMarkClass}>
                       {message.outgoing ? (
                         <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
                       ) : (
@@ -973,7 +971,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           <IconX />
         </Button>
       </header>
-      <div className="relative flex min-h-0 flex-1">
+      {/* 4px under the head, as the list's rows under its column names (`ListHeader`): beside
+          the list, the first mail's row stands level with the list's first (the user, 2026-12-19). */}
+      <div className="relative mt-1 flex min-h-0 flex-1">
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 motion-give">
           {dropping && <FileDropHint />}
           {/* The AI's warning (phishing, spam) stands over the mail. */}
