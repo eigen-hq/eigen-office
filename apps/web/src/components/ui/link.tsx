@@ -1,142 +1,58 @@
-import type * as React from 'react';
-import { cva, type VariantProps } from 'class-variance-authority';
+import { createElement } from 'react';
 import {
   Button as ButtonPrimitive,
   Link as LinkPrimitive,
   type ButtonProps as ButtonPrimitiveProps,
   type LinkProps as LinkPrimitiveProps,
 } from 'react-aria-components';
-import { bubblePress, renderNative, type NativeProps } from '@/lib/aria-native';
 import { cn } from '@/lib/utils';
 
 /*
- * A link in text's look – shadcn has none: its `link` button is a button-sized box
- * (`inline-flex whitespace-nowrap`), too big for running text and never wrapping. `Link` is React
- * Aria's Link (`href`: the router's way for an address in the app, `app/AriaRouter.tsx`);
- * `InlineButton` the same look on React Aria's Button – an action, not a way somewhere.
+ * shadcn has no link of its own: React Aria's Link (an address) and Button (a press) inside a line
+ * of text, in the look of shadcn's button `variant="link"` – its classes without the button's box,
+ * which would break the line. Ours: `title` – React Aria leaves it off its element.
  */
-// Its icons keep the size they are given (`Icon`'s own, 24px unless set) – a link wraps rows,
-// marks and pictures whose size is theirs, not only a glyph beside its words.
-const linkVariants = cva(
-  'has-data-[icon]:inline-flex has-data-[icon]:items-center has-data-[icon]:gap-1 [&_svg]:shrink-0',
-  {
-    variants: {
-      variant: {
-        // Back links, breadcrumbs, „Kopieren“.
-        quiet: 'text-muted-foreground',
-        // Secondary ways out („Zu den Projekten“).
-        underline: 'text-muted-foreground underline underline-offset-4',
-        // A link inside running text.
-        inline: 'text-foreground underline underline-offset-2',
-      },
-      size: {
-        inherit: '',
-        xs: 'text-xs',
-        sm: 'text-sm',
-        body: 'text-sm',
-      },
-    },
-    defaultVariants: {
-      variant: 'quiet',
-      size: 'inherit',
-    },
-  },
-);
 
-type LinkProps = Omit<
-  LinkPrimitiveProps,
-  'className' | 'onKeyDown' | 'onPointerDown' | 'onMouseDown'
-> &
-  NativeProps<HTMLAnchorElement> &
-  React.RefAttributes<HTMLAnchorElement> &
-  VariantProps<typeof linkVariants> & {
-    className?: string;
-  };
+/** shadcn's button `variant="link"` (`components/ui/button`). */
+const linkClass = 'text-primary underline-offset-4 hover:underline';
 
-function Link({
-  className,
-  variant = 'quiet',
-  size = 'inherit',
-  title,
-  tabIndex,
-  'aria-busy': ariaBusy,
-  'aria-keyshortcuts': ariaKeyShortcuts,
-  onKeyDown,
-  onPointerDown,
-  onMouseDown,
-  onPressStart,
-  onPressUp,
-  onPressEnd,
-  ...props
-}: LinkProps) {
+type LinkProps = Omit<LinkPrimitiveProps, 'className'> & {
+  className?: string;
+  /** Ours: the native hint – React Aria leaves `title` off its element. */
+  title?: string;
+};
+
+function Link({ className, title, ...props }: LinkProps) {
   return (
     <LinkPrimitive
       data-slot="link"
-      className={cn(linkVariants({ variant, size, className }))}
+      className={cn(linkClass, className)}
+      render={
+        title === undefined
+          ? undefined
+          : (theirs) =>
+              createElement('href' in theirs && theirs.href ? 'a' : 'span', { ...theirs, title })
+      }
       {...props}
-      {...bubblePress({ onPressStart, onPressUp, onPressEnd })}
-      render={renderNative(
-        {
-          title,
-          tabIndex,
-          'aria-busy': ariaBusy,
-          'aria-keyshortcuts': ariaKeyShortcuts,
-          onKeyDown,
-          onPointerDown,
-          onMouseDown,
-        },
-        'span',
-      )}
     />
   );
 }
 
-type InlineButtonProps = Omit<
-  ButtonPrimitiveProps,
-  'className' | 'onKeyDown' | 'onPointerDown' | 'onMouseDown'
-> &
-  NativeProps<HTMLButtonElement> &
-  React.RefAttributes<HTMLButtonElement> &
-  VariantProps<typeof linkVariants> & {
-    className?: string;
-  };
+type InlineButtonProps = Omit<ButtonPrimitiveProps, 'className'> & {
+  className?: string;
+  /** Ours: the native hint – React Aria leaves `title` off its element. */
+  title?: string;
+};
 
-function InlineButton({
-  className,
-  variant = 'quiet',
-  size = 'inherit',
-  title,
-  tabIndex,
-  'aria-busy': ariaBusy,
-  'aria-keyshortcuts': ariaKeyShortcuts,
-  onKeyDown,
-  onPointerDown,
-  onMouseDown,
-  onPressStart,
-  onPressUp,
-  onPressEnd,
-  ...props
-}: InlineButtonProps) {
+function InlineButton({ className, title, ...props }: InlineButtonProps) {
   return (
     <ButtonPrimitive
       data-slot="link"
-      className={cn(linkVariants({ variant, size, className }))}
+      className={cn(linkClass, className)}
+      render={title === undefined ? undefined : (theirs) => <button {...theirs} title={title} />}
       {...props}
-      {...bubblePress({ onPressStart, onPressUp, onPressEnd })}
-      render={renderNative(
-        {
-          title,
-          tabIndex,
-          'aria-busy': ariaBusy,
-          'aria-keyshortcuts': ariaKeyShortcuts,
-          onKeyDown,
-          onPointerDown,
-          onMouseDown,
-        },
-        'button',
-      )}
     />
   );
 }
 
-export { InlineButton, Link, linkVariants, type InlineButtonProps, type LinkProps };
+export { InlineButton, Link, linkClass, type InlineButtonProps, type LinkProps };

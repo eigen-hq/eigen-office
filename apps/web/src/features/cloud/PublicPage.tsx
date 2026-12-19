@@ -91,7 +91,6 @@ function Row({
       </span>
       <InlineButton
         onPress={() => onOpen(node)}
-        size="sm"
         className="block min-w-0 flex-1 truncate text-left text-foreground outline-none after:absolute after:inset-0"
       >
         {node.name}
@@ -173,7 +172,6 @@ export function Component() {
                     {data.path.map((each) => (
                       <span key={each.id} className="flex items-center gap-1">
                         <InlineButton
-                          size="body"
                           onPress={() => openFolder(each.id === data.root.id ? null : each.id)}
                         >
                           {each.name}

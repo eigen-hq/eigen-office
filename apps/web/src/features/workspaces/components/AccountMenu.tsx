@@ -262,7 +262,7 @@ function AccountHint({
       {mark}
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription>
-        <InlineButton variant="underline" onPress={onPick}>
+        <InlineButton onPress={onPick}>
           {detail}
         </InlineButton>
       </AlertDescription>

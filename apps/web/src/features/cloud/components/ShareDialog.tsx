@@ -338,8 +338,6 @@ export function ShareDialog({
               <p className="flex min-h-8 items-center justify-between gap-3 text-sm text-muted-foreground">
                 <span className="min-w-0">{detail.error.message}</span>
                 <InlineButton
-                  variant="inline"
-                  size="body"
                   onPress={() => void detail.refetch()}
                   className="shrink-0"
                 >

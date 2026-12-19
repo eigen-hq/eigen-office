@@ -159,7 +159,7 @@ export function PeopleList({
                         {person.email.includes('…') ? (
                           <span className="text-muted-foreground">{person.email}</span>
                         ) : (
-                          <Link size="sm" href={`mailto:${person.email}`}>
+                          <Link href={`mailto:${person.email}`}>
                             {person.email}
                           </Link>
                         )}
@@ -183,7 +183,7 @@ export function PeopleList({
                 </TableCell>
                 <TableCell className={cn(COLUMN.phone, 'relative z-10 truncate')}>
                   {person.phone && (
-                    <Link variant="inline" href={telHref(person.phone)}>
+                    <Link href={telHref(person.phone)}>
                       {person.phone}
                     </Link>
                   )}

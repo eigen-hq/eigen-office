@@ -158,7 +158,7 @@ export function DestinationDialog({
             <span>Wohin?</span>
           ) : (
             <>
-              <InlineButton size="body" onPress={up}>
+              <InlineButton onPress={up}>
                 <Icon name="arrowBack" size={16} data-icon="inline-start" />
                 Zurück
               </InlineButton>

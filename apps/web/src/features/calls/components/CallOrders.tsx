@@ -29,7 +29,6 @@ export function CallOrders({
             <div className="min-w-0 flex-1" title={order.text}>
               {order.agentId ? (
                 <InlineButton
-                  size="body"
                   onPress={() => onOpen(order.agentId!)}
                   className="block max-w-full truncate text-left"
                 >

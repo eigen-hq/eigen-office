@@ -46,7 +46,6 @@ export function WithNamed({
       onOpen ? (
         <InlineButton
           key={match.index}
-          variant="inline"
           onPress={() => onOpen(named)}
           className={LINK}
         >
@@ -55,7 +54,6 @@ export function WithNamed({
       ) : (
         <Link
           key={match.index}
-          variant="inline"
           href={namedHref(workspaceId, named)}
           className={LINK}
         >

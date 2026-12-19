@@ -85,14 +85,14 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
               {profile.email.includes('…') ? (
                 <span className="text-foreground">{profile.email}</span>
               ) : (
-                <TextLink variant="inline" href={`mailto:${profile.email}`}>
+                <TextLink href={`mailto:${profile.email}`}>
                   {profile.email}
                 </TextLink>
               )}
             </ContactRow>
             {profile.phone && (
               <ContactRow icon="call" label="Telefon">
-                <TextLink variant="inline" href={telHref(profile.phone)}>
+                <TextLink href={telHref(profile.phone)}>
                   {profile.phone}
                 </TextLink>
               </ContactRow>

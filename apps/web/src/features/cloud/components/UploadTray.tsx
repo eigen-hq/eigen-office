@@ -103,7 +103,6 @@ export function UploadTray({
                 <div className="flex min-w-0 flex-1 flex-col">
                   {item.node ? (
                     <InlineButton
-                      size="body"
                       onPress={() => item.node && onOpen(item.node.id)}
                       className="truncate text-left text-foreground"
                     >

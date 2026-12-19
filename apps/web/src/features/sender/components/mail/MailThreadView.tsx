@@ -176,7 +176,7 @@ function MailText({ text }: { text: string }) {
       </p>
       {fresh && quoted && (
         <>
-          <InlineButton aria-expanded={open} onPress={() => setOpen(!open)} size="xs">
+          <InlineButton aria-expanded={open} onPress={() => setOpen(!open)}>
             {open ? 'Zitat ausblenden' : 'Zitat zeigen'}
           </InlineButton>
           {open && (

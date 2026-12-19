@@ -245,7 +245,6 @@ export function CallDock({ call }: { call: CallState }) {
           <span className="size-2 shrink-0 rounded-full bg-green-600" aria-hidden />
           <InlineButton
             onPress={() => open(call)}
-            size="body"
             title={call.channelId ? 'Zur Unterhaltung' : 'Zum Chat'}
             className="min-w-0 flex-1 truncate text-left"
           >
