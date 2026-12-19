@@ -26,11 +26,13 @@ export const sideBarFoldedRow = 'bar-beside:w-8';
 /**
  * The bar itself: its width, open and folded – gliding between them as shadcn's sidebar does
  * (its `transition-[width] duration-200 ease-linear`); it jumped at once before (the user,
- * 2026-12-19: „schneller als der Default“).
+ * 2026-12-19: „schneller als der Default“). What the open bar shows comes at once but is cut at
+ * its edge (`overflow-x-clip`, shadcn's container cuts so too): it is uncovered as the bar widens,
+ * nothing stands out past it for a moment. Clip, not hidden: up and down nothing is cut.
  */
 export const sideBarNav = (folded: boolean) =>
   cn(
-    'relative flex w-57 shrink-0 flex-col gap-1 transition-[width] duration-200 ease-linear',
+    'relative flex w-57 shrink-0 flex-col gap-1 overflow-x-clip transition-[width] duration-200 ease-linear',
     folded && 'bar-beside:w-8',
   );
 
