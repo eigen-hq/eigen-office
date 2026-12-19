@@ -39,7 +39,6 @@ export function RawBlock({ text, raw }: { text: string; raw: RawKind }) {
   if (editable && typing !== null) {
     return (
       <Textarea
-        autoResize
         rows={1}
         autoFocus
         value={typing}

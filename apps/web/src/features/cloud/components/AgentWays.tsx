@@ -60,10 +60,8 @@ export function AgentWays({ agent }: { agent: CloudAgentDetail }) {
               Anweisungen
             </label>
             <Textarea
-              autoResize
               id={fieldId}
               maxLength={MAX_CLOUD_AGENT_INSTRUCTIONS}
-              maxHeight={180}
               rows={2}
               value={text}
               placeholder="Wie er arbeiten soll, etwa „Antworte kurz, in Stichpunkten.“"
@@ -213,9 +211,7 @@ function MemoryFile({
       {open &&
         (canWrite ? (
           <Textarea
-            autoResize
             aria-label={fileName(file.path)}
-            maxHeight={240}
             rows={3}
             maxLength={MAX_CLOUD_AGENT_MEMORY_FILE}
             value={text}

@@ -1129,7 +1129,6 @@ function QuickAdd({
         people={[]}
         attach={attach}
         maxLength={MAX_TODO_DESCRIPTION}
-        maxHeight={200}
         focusOnOpen={false}
         memoWithWords
         onSend={plain}
@@ -2876,7 +2875,6 @@ function TodoDetail({
       >
         {/* A long title wraps, as Linear's; it stays one line of words – Enter puts it in. */}
         <Textarea
-          autoResize
           rows={1}
           value={title}
           readOnly={!todo.canEdit}
@@ -2888,7 +2886,6 @@ function TodoDetail({
             event.currentTarget.blur();
           }}
           maxLength={300}
-          maxHeight={Infinity}
           aria-label="Titel"
         />
         {/* How it stands, right with its title. */}
@@ -2904,7 +2901,6 @@ function TodoDetail({
           onChange={(event) => setWords(event.target.value)}
           onBlur={saveWords}
           onPaste={attach.onPaste}
-          maxHeight={Infinity}
           placeholder={todo.canEdit ? 'Beschreibung hinzufügen …' : 'Keine Beschreibung'}
           aria-label="Beschreibung"
           // Markdown (agents write it so) shown formatted; a click shows it as written to type in.

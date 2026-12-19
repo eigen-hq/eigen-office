@@ -869,7 +869,6 @@ export function Composer({
                       />
                     ) : (
                       <InputGroupTextarea
-                        autoResize
                         rows={1}
                         ref={mergeRefs<HTMLTextAreaElement>(fieldRef, suggest.ref)}
                         aria-label="Nachricht"
@@ -877,7 +876,6 @@ export function Composer({
                         {...suggest.aria}
                         placeholder={placeholder}
                         maxLength={maxLength}
-                        maxHeight={maxHeight}
                         readOnly={assisting}
                         aria-busy={assisting || undefined}
                         value={body}

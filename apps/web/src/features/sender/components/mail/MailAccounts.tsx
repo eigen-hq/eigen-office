@@ -567,10 +567,8 @@ function SignatureField({ value, onChange }: { value: string; onChange: (text: s
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>Signatur</Label>
       <Textarea
-        autoResize
         id={id}
         rows={2}
-        maxHeight={240}
         maxLength={MAX_MAIL_SIGNATURE}
         placeholder={'Viele Grüße\nName, Firma, Telefon'}
         value={value}

@@ -840,7 +840,6 @@ function Fields({
   return (
     <>
       <Textarea
-        autoResize
         rows={1}
         value={fields.title}
         ref={titleRef}
@@ -856,7 +855,6 @@ function Fields({
           else event.currentTarget.blur();
         }}
         maxLength={300}
-        maxHeight={Infinity}
         placeholder="Titel"
         aria-label="Titel"
       />
@@ -930,7 +928,6 @@ function Fields({
       <div className="flex items-start gap-2">
         <Icon name="location" size="sm" className="mt-0.5 shrink-0 text-muted-foreground" />
         <Textarea
-          autoResize
           rows={1}
           value={fields.location}
           readOnly={!canEdit}
@@ -947,21 +944,18 @@ function Fields({
             );
           }}
           maxLength={500}
-          maxHeight={120}
           placeholder={canEdit ? 'Ort oder Link hinzufügen' : 'Kein Ort'}
           aria-label="Ort"
           className="flex-1"
         />
       </div>
       <Notes
-        autoResize
         rows={1}
         value={fields.notes}
         readOnly={!canEdit}
         onChange={(event) => onFields({ ...fields, notes: event.target.value })}
         onBlur={() => onKeep(fields)}
         onPaste={onPaste}
-        maxHeight={480}
         placeholder={canEdit ? 'Notizen hinzufügen …' : 'Keine Notizen'}
         aria-label="Notizen"
       />

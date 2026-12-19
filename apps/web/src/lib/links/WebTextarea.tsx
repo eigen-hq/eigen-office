@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { cn } from '@/lib/utils';
 import { WebText } from './WebText';
-import { Textarea, textareaVariants } from '@/components/ui/textarea';
+import { Textarea } from '@/components/ui/textarea';
 
 /** A web address written out somewhere in the text. */
 const HAS_WRITTEN_URL = /https?:\/\/\S/i;
@@ -69,9 +69,10 @@ export function WebTextarea({
         aria-readonly={readOnly || undefined}
         aria-label={props['aria-label']}
         tabIndex={readOnly ? undefined : 0}
-        // Shown as the field it turns into on a click (shadcn's textarea), so nothing jumps.
+        // Shown as the field it turns into on a click (shadcn's textarea, its classes), so nothing
+        // jumps.
         className={cn(
-          textareaVariants(),
+          'flex field-sizing-content min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30',
           'block break-words',
           !shown && 'whitespace-pre-wrap',
           !readOnly && 'cursor-text',
@@ -101,7 +102,6 @@ export function WebTextarea({
   }
   return (
     <Textarea
-      autoResize
       rows={1}
       ref={field}
       value={value}

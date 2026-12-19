@@ -142,10 +142,8 @@ export function AgentRepeat({
               Auftrag
             </label>
             <Textarea
-              autoResize
               id={textId}
               maxLength={MAX_CHAT_MESSAGE}
-              maxHeight={140}
               rows={2}
               value={text}
               onChange={(event) => setText(event.target.value)}
