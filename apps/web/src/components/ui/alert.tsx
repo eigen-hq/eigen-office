@@ -10,10 +10,6 @@ const alertVariants = cva(
         default: 'bg-card text-card-foreground',
         destructive:
           'bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current',
-        // TEMP until sender/integrations/workspaces are swept: not shadcn's – their callers still use them.
-        success: 'bg-card text-card-foreground *:[svg]:text-green-600',
-        warning: 'bg-card text-card-foreground *:[svg]:text-amber-600',
-        info: 'bg-card text-card-foreground *:[svg]:text-foreground',
       },
     },
     defaultVariants: {

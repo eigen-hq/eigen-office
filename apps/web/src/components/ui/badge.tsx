@@ -13,10 +13,6 @@ const badgeVariants = cva(
         outline: 'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
         link: 'text-primary underline-offset-4 hover:underline',
-        // TEMP until sender/integrations/workspaces are swept: not shadcn's – their callers still use them.
-        success: 'bg-green-600/10 text-green-600',
-        warning: 'bg-amber-600/10 text-amber-600',
-        info: 'bg-foreground/10 text-foreground',
       },
     },
     defaultVariants: {

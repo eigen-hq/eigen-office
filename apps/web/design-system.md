@@ -23,7 +23,7 @@ components/     app pieces built from ui/ (SegmentedControl, ConfirmDialog, Acti
   brand/        provider marks (Google, Microsoft, Passkey)
 hooks/          generic UI hooks (usePopover, useModal, useGridSelection, useMediaQuery, …)
 lib/            pure, app-wide code: utils (cn), aria-native, api-client, api/ (query hooks per domain, one barrel
-                api/index.ts), routes (typed URL builders), return-to, format, dom, motion,
+                api/index.ts), routes (typed URL builders), return-to, format, dom,
                 accent, palette, platform, passkeys, generated-avatar, preferences/
 styles/         index.css: shadcn's theme as it ships
 features/<f>/   <Page>.tsx at the root, components/, hooks/, lib/, index.ts (public API,
@@ -39,4 +39,3 @@ features/<f>/   <Page>.tsx at the root, components/, hooks/, lib/, index.ts (pub
 - `lib/` holds pure functions and stores; `use*` hooks live in `hooks/`.
 - Tests sit next to the module (`foo.ts` → `foo.test.ts`); component tests are `*.test.tsx`
   and run in happy-dom.
-

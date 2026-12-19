@@ -30,21 +30,11 @@ const LOOSE_MOTION = [
 
 /** Where motion or hover stands outside the catalog, and why. Nothing else may. */
 const OWN_MOTION: Record<string, string> = {
-  // „Seite weicht“: a toolbar part's width eased in script as long as its column moves.
-  'lib/useWidthMorph.ts': 'Seite weicht',
-  // The motion tokens' script side (`motionMs`).
-  'lib/motion.ts': 'tokens',
   // Follows the pointer (outside the rule, design-system.md §7).
   'hooks/use-drag-sort.ts': 'pointer',
-  // Its view transition ended on a click (a `transition` object, no motion of its own).
-  'features/workspaces/components/viewSwitch.ts': 'view transition',
   // Came over from Slider's viewer with the chat, the recorder and the reactions
   // Cloud and Sender use (2026-12-17): their own motion, not yet brought into the catalog.
-  'features/attachments/media/VoiceMemoBar.tsx': 'from Slider',
-  'features/attachments/media/Waveform.tsx': 'from Slider',
   'features/cloud/components/chat/ChatPanel.tsx': 'from Slider',
-  'features/sender/components/reactions/ReactionGlyph.tsx': 'from Slider',
-  'features/sender/components/reactions/Reactions.tsx': 'from Slider',
 };
 /** shadcn's parts (`components/ui/`), copied as they ship: their own hovers and transitions stay
  *  (the user, 2026-12-18: „alles raus“ meant our own effects, not the defaults shadcn or other
@@ -58,8 +48,8 @@ const HOVER_CATALOG: RegExp[] = [
   /^(?:[\w-]+:)*group-hover(?:\/[\w-]+)?:(?:opacity-100|opacity-0|visible|flex|inline-flex|hidden)$/,
   // „Abdunkeln“: a link or picture that is itself the button.
   /^hover:opacity-80$/,
-  // „Bildnachweis“ (`text-fg`: TEMP until sender is swept).
-  /^hover:text-(?:foreground|fg)$/,
+  // „Bildnachweis“.
+  /^hover:text-foreground$/,
 ];
 
 /** The code without its comments – a comment may name what it does not do. */

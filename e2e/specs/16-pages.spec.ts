@@ -356,40 +356,9 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await shot(page, 'area-home-written');
 
   // „Dateien“: the area's files – its Startseite is no file among them, it is the area's page.
-  // The views' labels are all of one size, each as wide as bold: a switch moves none of them.
-  const labels = () =>
-    page.locator('h1 [data-label]').evaluateAll((all) => {
-      const first = all[0]!.getBoundingClientRect().left;
-      return all.map((each) => {
-        const box = each.getBoundingClientRect();
-        return `${Math.round(box.left - first)}+${Math.round(box.width)}`;
-      });
-    });
-  const standing = await labels();
-  // What the other view brings comes in piece by piece – never as a wrapper round glass: fading,
-  // it kept the glass from blurring (the field and pills came sharp, blurred later).
-  const fadedRoundGlass = await page.evaluate(async () => {
-    const glass = '.glass, .glass-control, .glass-elevated, .glass-panel, .glass-floating';
-    [...document.querySelectorAll<HTMLElement>('h1 a[data-label]')]
-      .find((link) => link.dataset.label === 'Dateien')!
-      .click();
-    const found = new Set<string>();
-    for (let frame = 0; frame < 30; frame += 1) {
-      await new Promise(requestAnimationFrame);
-      for (const animation of document.getAnimations()) {
-        // The view transition's pictures are the root's (pseudo-elements): not the page's own.
-        const effect = animation.effect as KeyframeEffect | null;
-        const target = effect?.pseudoElement ? null : effect?.target;
-        if (target instanceof HTMLElement && !target.matches(glass) && target.querySelector(glass))
-          found.add(target.className);
-      }
-    }
-    return [...found];
-  });
-  expect(fadedRoundGlass).toEqual([]);
+  await page.locator('h1').getByRole('link', { name: 'Dateien', exact: true }).click();
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien$/);
   await expect(page.getByText('Startseite', { exact: true })).toHaveCount(0);
-  expect(await labels()).toEqual(standing);
   await shot(page, 'area-files');
   // „Notizen“: one's own pages, quickly written – the field over them makes one (its first line
   // the title) and opens it to write on; „/Seite“ makes a page from it, linked where it was typed.
