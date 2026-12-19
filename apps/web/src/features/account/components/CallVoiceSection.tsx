@@ -19,7 +19,15 @@ import {
 } from '../call-voice-choices';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { FieldError } from '@/components/ui/field';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldSeparator,
+  FieldTitle,
+} from '@/components/ui/field';
 import { type ShowToast } from '@/components/ui/sonner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
@@ -73,10 +81,9 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
       label: [each.name, genderLabel(each.gender)].filter(Boolean).join(' | '),
     }));
     rows = (
-      <div className="flex flex-col divide-y divide-hairline">
+      <FieldGroup>
         <Row
           id={languageId}
-          className="pb-3"
           label="Sprache"
           hint="Im Anruf sprechen alle Deutsch – mit ihrem Akzent."
         >
@@ -106,12 +113,8 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
             </SelectContent>
           </Select>
         </Row>
-        <Row
-          id={voiceId}
-          className={speaker && speaker.moods.length > 1 ? 'py-3' : 'pt-3'}
-          label="Stimme"
-          hint="Gilt ab dem nächsten Anruf."
-        >
+        <FieldSeparator />
+        <Row id={voiceId} label="Stimme" hint="Gilt ab dem nächsten Anruf.">
           <div className="flex min-w-0 items-center gap-2">
             <Select
               aria-labelledby={voiceId}
@@ -164,13 +167,9 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
             </Button>
           </div>
         </Row>
+        {speaker && speaker.moods.length > 1 && <FieldSeparator />}
         {speaker && speaker.moods.length > 1 && (
-          <Row
-            id={moodId}
-            className="pt-3"
-            label="Stimmung"
-            hint="Dieselbe Stimme, anders gestimmt."
-          >
+          <Row id={moodId} label="Stimmung" hint="Dieselbe Stimme, anders gestimmt.">
             <Select
               aria-labelledby={moodId}
               className="min-w-0"
@@ -192,7 +191,7 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
             </Select>
           </Row>
         )}
-      </div>
+      </FieldGroup>
     );
   }
 
@@ -213,28 +212,26 @@ export function CallVoiceSection({ onNotify }: { onNotify: ShowToast }) {
   );
 }
 
-/** A settings row: its name and a quiet line under it, the control at the right. */
+/** A settings row as shadcn's field: its name and a quiet line under it, the control beside. */
 function Row({
   id,
   label,
   hint,
-  className,
   children,
 }: {
   id: string;
   label: string;
   hint: string;
-  className: string;
   children: ReactNode;
 }) {
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 ${className}`}>
-      <span id={id} className="text-sm text-fg">
-        {label}
-        <span className="block text-xs text-fg-subtle">{hint}</span>
-      </span>
+    <Field orientation="responsive">
+      <FieldContent>
+        <FieldTitle id={id}>{label}</FieldTitle>
+        <FieldDescription>{hint}</FieldDescription>
+      </FieldContent>
       {children}
-    </div>
+    </Field>
   );
 }
 
