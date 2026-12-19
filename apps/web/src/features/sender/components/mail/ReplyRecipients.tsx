@@ -10,8 +10,7 @@ import {
 } from '@tabler/icons-react';
 import type { MailPerson } from '@slider/shared';
 import type { MailRecipients } from '@/lib/api';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { rowMarkClass } from '@/lib/page-row';
 import { AddressField } from './AddressField';
 
@@ -86,9 +85,14 @@ export function ReplyRecipients({
                   <span className="text-sm text-destructive">niemand</span>
                 ) : (
                   recipients[row.key].map((address) => (
-                    <Badge key={address} variant="secondary" title={address}>
+                    // As on the mail above (`MailPersonChip`): shadcn's button's look.
+                    <span
+                      key={address}
+                      title={address}
+                      className={buttonVariants({ variant: 'secondary', size: 'xs' })}
+                    >
                       {names.get(address.toLowerCase()) || address}
-                    </Badge>
+                    </span>
                   ))
                 )}
               </span>

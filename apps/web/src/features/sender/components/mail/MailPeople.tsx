@@ -8,8 +8,7 @@ import {
   type TablerIcon,
 } from '@tabler/icons-react';
 import type { MailPerson } from '@slider/shared';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { rowMarkClass } from '@/lib/page-row';
 import { useWriteMailTo } from '../../hooks/useWriteMailTo';
 import { mailName } from '../../lib/mail';
@@ -21,28 +20,23 @@ const plainClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /**
- * A person on an open mail as a pill – shadcn's badge (`secondary`), seen as such at rest; a link
- * to write to them, so its own hover is shadcn's (`[a]:hover`). A click: „Neue Mail“ to them, as an
+ * A person on an open mail: shadcn's button (`secondary`, `xs`) as a link to write to them – seen
+ * at rest, its hover shadcn's (the user, 2026-12-19). A click: „Neue Mail“ to them, as an
  * address in a text (`LinkedText`); ⌘ or a middle click, `mailto:` (the user, 2026-12-19).
  */
 export function MailPersonChip({ person }: { person: Person }) {
   const writeMailTo = useWriteMailTo();
   return (
-    <Badge
-      variant="secondary"
-      render={(props) => (
-        <a
-          {...props}
-          href={`mailto:${person.address}`}
-          title={person.address}
-          onClick={(event) => {
-            if (plainClick(event) && writeMailTo(person.address)) event.preventDefault();
-          }}
-        />
-      )}
+    <a
+      href={`mailto:${person.address}`}
+      title={person.address}
+      onClick={(event) => {
+        if (plainClick(event) && writeMailTo(person.address)) event.preventDefault();
+      }}
+      className={buttonVariants({ variant: 'secondary', size: 'xs' })}
     >
       {mailName(person)}
-    </Badge>
+    </a>
   );
 }
 
