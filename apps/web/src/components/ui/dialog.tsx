@@ -91,7 +91,6 @@ function Dialog({
   isKeyboardDismissDisabled,
   shouldCloseOnInteractOutside,
   overlayName,
-  overlayClassName,
   modalProps,
   dialogProps,
   ...props
@@ -102,8 +101,6 @@ function Dialog({
     showCloseButton?: boolean;
     /** Ours: the name it counts as open under (`useModal`). */
     overlayName?: string;
-    /** Ours: the veil behind it (the palette has none, only its shadow). */
-    overlayClassName?: string;
     /** Ours: props for the modal box itself (`data-*` our kit keys on). */
     modalProps?: Omit<ModalOverlayProps, 'className' | 'children'> &
       Record<`data-${string}`, string>;
@@ -120,7 +117,6 @@ function Dialog({
   });
   return (
     <DialogOverlay
-      className={overlayClassName}
       isDismissable={isDismissable}
       isOpen={isOpen}
       onOpenChange={onOpenChange}
