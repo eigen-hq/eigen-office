@@ -118,6 +118,6 @@
     color-mix(in oklch, var(--muted-foreground) 30%, transparent) 1px,
     transparent 1px
   );
-  background-size: 16px 16px;
+  background-size: 32px 32px;
   mask-image: linear-gradient(to right, transparent, black 16px);
 }
