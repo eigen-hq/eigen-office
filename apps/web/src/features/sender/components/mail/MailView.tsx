@@ -57,12 +57,12 @@ import {
   EnvelopeIcon,
   FolderIcon,
   PaperPlaneRightIcon,
+  RecycleIcon,
   PencilSimpleIcon,
   TrayIcon,
   WarningOctagonIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
-import { FolderTrashIcon } from '@/components/folder-trash-icon';
 
 /**
  * Before the switch's snapshot: the list at its top (Cloud's page, or Sender's list scrolling in
@@ -194,8 +194,8 @@ const ROLE_ICONS: Record<MailFolderRole, PhosphorIcon> = {
   sent: PaperPlaneRightIcon,
   archive: ArchiveIcon,
   spam: WarningOctagonIcon,
-  // „Papierkorb“: a folder with a bin at its corner (the user, 2026-12-20).
-  trash: FolderTrashIcon,
+  // „Papierkorb“: the recycling sign (the user, 2026-12-20).
+  trash: RecycleIcon,
 };
 
 /**
