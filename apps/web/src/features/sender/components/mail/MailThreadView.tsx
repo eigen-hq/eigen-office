@@ -52,6 +52,7 @@ import { useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
+import { useMailSnoozeActions } from '../../hooks/useMailSnoozeActions';
 import { usePinAction } from '../../hooks/usePinAction';
 import { useMailPane } from '../../hooks/useMailView';
 import { mailAfterOpen } from '../../lib/next-mail';
@@ -111,6 +112,7 @@ import {
   ArrowUUpRightIcon,
   EnvelopeSimpleIcon,
   ArrowsInLineVerticalIcon,
+  AlarmIcon,
   CaretUpDownIcon,
   CheckIcon,
   PaperclipIcon,
@@ -919,6 +921,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const unreadAgain = useUnreadMailThread(workspaceId);
   const remove = useDeleteMailThreads(workspaceId);
   const archiving = useMailArchiveActions(workspaceId, ui.notify);
+  const snoozing = useMailSnoozeActions(workspaceId, ui.notify);
   // A mail of people from outside as cards or as a chat: the page head's button (`MailViewToggle`).
   const [mailView] = useMailLook();
   const asChat = mailView === 'chat';
@@ -1332,13 +1335,19 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     outgoing: thread.messages.find((one) => one.id === openedMail)?.outgoing,
   };
   const listFolder = mailViewOf(new URLSearchParams(search)).folder;
-  const done = () => {
+  // Gone from the list (done, put off): the next one in its place – asked before the list changes.
+  const goOn = () => {
     const next = mailAfterOpen();
-    archiving.run(archived, listFolder);
     void navigate(next ? threadHrefAt(next.conversation, next.message) : closeHref, {
       replace: !!next,
     });
   };
+  const done = () => {
+    archiving.run(archived, listFolder);
+    goOn();
+  };
+  // „Später“: that mail (several: the opened one), or the conversation's in the Posteingang.
+  const snoozed = { threadId, messageId: several ? openedMail : undefined };
   const replyKeys = latestMail
     ? {
         // E as a mail program's „Erledigt“ (the user, 2026-12-20: inbox zero).
@@ -1381,6 +1390,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       },
     },
     // Out of the inbox (inbox zero) – gone from the list, the next one opens.
+    ...snoozing.actions(snoozed, listFolder, goOn),
     ...archiving.actions(archived, listFolder).map((action) => ({
       ...action,
       onSelect: () => {
@@ -1692,6 +1702,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           >
             <CheckIcon />
           </Button>
+        )}
+        {/* „Später“: its times beside the tick (inbox zero). */}
+        {listFolder === 'inbox' && (
+          <ActionMenu
+            label="Später"
+            triggerIcon={AlarmIcon}
+            actions={snoozing.times(snoozed, listFolder, goOn)}
+          />
         )}
         <ActionMenu label={`Aktionen für „${title}“`} actions={actions} />
         <Button

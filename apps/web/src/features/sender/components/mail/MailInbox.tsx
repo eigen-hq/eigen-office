@@ -34,6 +34,8 @@ import { useDebounced } from '@/hooks/use-debounced';
 import { rowLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
+import { useMailSnoozeActions } from '../../hooks/useMailSnoozeActions';
+import { whenPlanned } from '../../lib/later';
 import { usePinAction } from '../../hooks/usePinAction';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
@@ -430,6 +432,7 @@ export function MailInbox({
   const remove = useDeleteMailThreads(ui.workspace.id);
   const pinAction = usePinAction(ui.workspace.id, ui.notify);
   const archiving = useMailArchiveActions(ui.workspace.id, ui.notify);
+  const snoozing = useMailSnoozeActions(ui.workspace.id, ui.notify);
   const ruleActions = useMailRuleActions(ui.workspace.id, ui.notify);
   const labelAction = useMailLabelAction(ui.workspace.id, ui.notify);
   // Mails to delete (a row each), or `whole`: their conversations with every mail in them.
@@ -579,6 +582,15 @@ export function MailInbox({
   });
   // As Mail: the open one is the one picked – stepped to by j/k, or opened from elsewhere.
   const navigate = useNavigate();
+  // The open mail leaves the list (done, put off): the next one opens in its place – asked
+  // before it goes, done after.
+  const goOn = () => {
+    const next = mailAfterOpen();
+    return () =>
+      void navigate(next ? view.threadHref(next.conversation, next.message) : view.closeHref, {
+        replace: !!next,
+      });
+  };
   // The open row: the mail opened (`?mail=`), else its conversation's newest row.
   const openRow = view.threadId
     ? ((view.mailId && shown.find((each) => each.messageId === view.mailId)) ??
@@ -812,6 +824,12 @@ export function MailInbox({
                   },
                   folder,
                 ),
+                // „Später“: until a time back in the Posteingang; open, the next mail opens.
+                ...snoozing.actions(
+                  { threadId: thread.id, messageId: thread.messageId },
+                  folder,
+                  isOpen ? () => goOn()() : undefined,
+                ),
                 // That mail alone; the whole conversation by its own entry below.
                 ...spamActions(thread, (isSpam, toast) =>
                   spam.mutate(
@@ -992,7 +1010,10 @@ export function MailInbox({
                             : 'text-muted-foreground',
                       )}
                     >
-                      {dateTimeOf(thread.updatedAt)}
+                      {/* In „Später“: when it comes back. */}
+                      {thread.snoozedUntil
+                        ? whenPlanned(thread.snoozedUntil)
+                        : dateTimeOf(thread.updatedAt)}
                     </span>
                     {/* No count to see: its words in `fg` say it's unread; said only to screen
                     readers. */}
@@ -1008,7 +1029,7 @@ export function MailInbox({
                         aria-label={`„${name}“ erledigt`}
                         title="Erledigt (E)"
                         onPress={() => {
-                          const next = isOpen ? mailAfterOpen() : null;
+                          const then = isOpen ? goOn() : undefined;
                           archiving.run(
                             {
                               threadId: thread.id,
@@ -1017,12 +1038,7 @@ export function MailInbox({
                             },
                             folder,
                           );
-                          if (isOpen)
-                            void navigate(
-                              next
-                                ? view.threadHref(next.conversation, next.message)
-                                : view.closeHref,
-                            );
+                          then?.();
                         }}
                       >
                         <CheckIcon />

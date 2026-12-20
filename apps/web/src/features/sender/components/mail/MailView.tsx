@@ -51,6 +51,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  AlarmIcon,
   ArchiveIcon,
   ArrowsClockwiseIcon,
   ClockIcon,
@@ -190,6 +191,8 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
 
 const ROLE_ICONS: Record<MailFolderRole, PhosphorIcon> = {
   inbox: TrayIcon,
+  // „Später“: the alarm clock – the clock is the Postausgang's.
+  later: AlarmIcon,
   sent: PaperPlaneRightIcon,
   archive: ArchiveIcon,
   spam: WarningOctagonIcon,

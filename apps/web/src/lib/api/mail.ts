@@ -596,6 +596,39 @@ export function useMailArchive(workspaceId: string) {
   });
 }
 
+/**
+ * „Später“ (inbox zero): put off until `until` – gone from the Posteingang at once; `until: null`
+ * takes it out of „Später“ back into the Posteingang now.
+ */
+export function useMailSnooze(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      threadId,
+      messageId,
+      until,
+    }: {
+      threadId: string;
+      messageId?: string | undefined;
+      until: string | null;
+    }) =>
+      api.post<void>(`/mail/threads/${threadId}/snooze${mailParam({ threadId, messageId })}`, {
+        until,
+      }),
+    onMutate: ({ threadId, messageId, until }) => {
+      const leaves = until ? 'inbox' : 'later';
+      queryClient.setQueriesData<MailThreadSummary[]>(
+        {
+          queryKey: mailKeys.threads(workspaceId),
+          predicate: (query) => query.queryKey[5] === leaves,
+        },
+        (list) => list?.filter((each) => !isTarget(each, { threadId, messageId })),
+      );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
+  });
+}
+
 /** Gone from the list at once. */
 export function useDeleteMailThread(workspaceId: string) {
   const queryClient = useQueryClient();
