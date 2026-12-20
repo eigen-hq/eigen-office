@@ -2278,6 +2278,23 @@ describe('Sender – the workspace’s messages', () => {
         ?.snippet,
     ).toBe('Gern – Plan eins <b>');
     await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.id, withMarks.id));
+    // A new one as well.
+    const newMarked = await ok<{ threadId: string }>(
+      send('POST', `/workspaces/${ctx.workspaceId}/mail/send`, {
+        accountId: account.id,
+        to: ['kunde@acme.com'],
+        subject: 'Neu',
+        text: '_Hallo_',
+        rich: true,
+      }),
+      201,
+    );
+    expect(sent.at(-1)).toMatchObject({
+      text: 'Hallo',
+      html: expect.stringContaining('<em>Hallo</em>'),
+    });
+    await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.threadId, newMarked.threadId));
+    await ctx.deps.db.delete(mailThreads).where(eq(mailThreads.id, newMarked.threadId));
     await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.id, anbei.id));
     sent.splice(1);
     // „Aktualisieren“: every round unless set; only when asked (0) – the round leaves it, the

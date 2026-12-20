@@ -45,7 +45,8 @@ import { FileTrigger } from '@/components/ui/file-trigger';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
+import { InputGroup } from '@/components/ui/input-group';
+import { RichField, type RichFieldHandle } from '../RichField';
 import { Kbd } from '@/components/ui/kbd';
 import {
   IconArrowForwardUp,
@@ -92,10 +93,7 @@ export function NewMailButton({ className }: { className?: string }) {
   const ui = useSender();
   const { search } = useLocation();
   return (
-    <LinkButton
-      href={`${ui.mailThreadPath(NEW_MAIL)}${search}`}
-      className={className}
-    >
+    <LinkButton href={`${ui.mailThreadPath(NEW_MAIL)}${search}`} className={className}>
       <IconEdit data-icon="inline-start" />
       <span className="max-sm:sr-only">Neue Mail</span>
     </LinkButton>
@@ -173,7 +171,7 @@ export function MailCompose() {
     error: useId(),
   };
   const toRef = useRef<HTMLInputElement>(null);
-  const textRef = useRef<HTMLTextAreaElement>(null);
+  const textRef = useRef<RichFieldHandle>(null);
 
   interface Fields {
     accountId: string;
@@ -270,9 +268,8 @@ export function MailCompose() {
   const ready = accounts !== undefined && accounts.length > 0;
   useEffect(() => {
     if (!ready) return;
-    (latest.current.to.length > 0 ? textRef.current : toRef.current)?.focus({
-      preventScroll: true,
-    });
+    if (latest.current.to.length > 0) textRef.current?.focus();
+    else toRef.current?.focus({ preventScroll: true });
   }, [ready]);
 
   // Esc closes it, back to the list (in a field it lets go of the field first).
@@ -295,7 +292,8 @@ export function MailCompose() {
     const refused = mailRefusal(addresses, text);
     setRefusal(refused);
     if (refused) {
-      (refused.field === 'to' ? toRef : textRef).current?.focus();
+      if (refused.field === 'to') toRef.current?.focus();
+      else textRef.current?.focus();
       return;
     }
     const delay = look.delay;
@@ -304,6 +302,7 @@ export function MailCompose() {
       ...addresses,
       subject: subject.trim(),
       text,
+      rich: true,
       delay,
       ...(forward ? { forward } : {}),
       uploads,
@@ -578,33 +577,37 @@ export function MailCompose() {
           </Field>
         )}
         <div
-          className="flex min-h-0 flex-1 cursor-text flex-col overflow-y-auto"
+          className="flex min-h-0 flex-1 cursor-text flex-col"
           // The words' field ends where they do (the signature under them): below, it takes the caret.
           onClick={(event) => {
             if (event.target === event.currentTarget) textRef.current?.focus();
           }}
         >
-          <Textarea
-            rows={8}
-            ref={textRef}
-            aria-label="Text"
-            aria-invalid={refusal?.field === 'text' || undefined}
-            aria-describedby={refusal?.field === 'text' ? ids.error : undefined}
-            maxLength={MAX_MAIL_TEXT}
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-              if (refusal?.field === 'text') setRefusal(null);
-              keep({ text: event.target.value });
-            }}
-            onKeyDown={onFieldKey}
-            onPaste={(event) => {
-              const pasted = [...event.clipboardData.files];
-              if (pasted.length === 0) return;
-              event.preventDefault();
-              files.add(pasted);
-            }}
-          />
+          {/* The words over the whole form's room, the format bar over them – as a reply's
+              (`Composer` `page`); out with an HTML part made of the marks (the user, 2026-12-20). */}
+          <InputGroup className="h-auto min-h-0 flex-1 rounded-none border-0 dark:bg-transparent">
+            <RichField
+              ref={textRef}
+              label="Text"
+              placeholder=""
+              maxLength={MAX_MAIL_TEXT}
+              value={text}
+              onChange={(next) => {
+                setText(next);
+                if (refusal?.field === 'text') setRefusal(null);
+                keep({ text: next });
+              }}
+              onKeyDownCapture={onFieldKey}
+              onPasteCapture={(event) => {
+                const pasted = [...event.clipboardData.files];
+                if (pasted.length === 0) return;
+                event.preventDefault();
+                files.add(pasted);
+              }}
+              barOpen
+              fill
+            />
+          </InputGroup>
           {from?.signature && (
             // Added on sending (`withSignature`) – shown where it will stand, not typed into.
             <p

@@ -2909,6 +2909,7 @@ export async function sendNewMail(
     forward?: { threadId: string; messageId: string };
     uploads?: string[];
     delay: number;
+    rich?: boolean;
   },
 ): Promise<{ threadId: string; message: MailMessage }> {
   // A member of the workspace in the address, writing from one of their mailboxes there.
@@ -2952,6 +2953,7 @@ export async function sendNewMail(
         bcc: peopleFor(input.bcc, []),
         subject: input.subject,
         text: input.text,
+        rich: input.rich,
         inReplyTo: null,
         references: [],
         attachments,

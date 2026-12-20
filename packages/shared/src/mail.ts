@@ -649,6 +649,8 @@ export const mailSendSchema = z.object({
     .refine((subject) => !CONTROL.test(subject), 'Der Betreff hat nur eine Zeile.')
     .default(''),
   text: z.string().trim().min(1, 'Schreib etwas.').max(MAX_MAIL_TEXT),
+  /** Its words written with marks (`markup`): it goes out with an HTML part made of them. */
+  rich: z.boolean().default(false),
 });
 
 /** Puts an attachment into Cloud – where the AI said, or where the person picked. */
