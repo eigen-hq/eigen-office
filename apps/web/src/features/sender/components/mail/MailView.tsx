@@ -387,13 +387,20 @@ function useFetchMailboxes(view: MailViewState) {
  * one's mailboxes, not the open one only: as the list pulled down, from their servers now; its
  * arrows turn meanwhile.
  */
-export function FetchMailButton({ view }: { view: MailViewState }) {
+export function FetchMailButton({
+  view,
+  onCover = false,
+}: {
+  view: MailViewState;
+  onCover?: boolean;
+}) {
   const fetching = useFetchMailboxes(view);
   if (!fetching.can) return null;
   return (
     <Button
       title="Postfächer jetzt abrufen"
-      variant="ghost"
+      variant={onCover ? 'secondary' : 'ghost'}
+      size={onCover ? 'sm' : 'default'}
       aria-busy={fetching.busy}
       onPress={fetching.fetch}
       className={cn('shrink-0')}

@@ -19,7 +19,14 @@ export function useMailboxCover(view: MailViewState): MailboxCover | null {
  * Right of the open mailbox's name: its picture over the page's head – one picked from one's
  * files, or deleted (the user, 2026-12-19). Not on „Alle“: each mailbox has its own.
  */
-export function MailboxCoverButton({ view }: { view: MailViewState }) {
+export function MailboxCoverButton({
+  view,
+  onCover = false,
+}: {
+  view: MailViewState;
+  /** On the picture: small and with a ground of its own, as the head's other buttons there. */
+  onCover?: boolean;
+}) {
   const ui = useSender();
   const picker = useRef<HTMLInputElement>(null);
   const set = useSetMailboxCover(ui.workspace.id);
@@ -36,6 +43,8 @@ export function MailboxCoverButton({ view }: { view: MailViewState }) {
       <ActionMenu
         label="Hintergrundbild"
         triggerIcon={IconPhoto}
+        triggerVariant={onCover ? 'secondary' : 'ghost'}
+        triggerSize={onCover ? 'icon-sm' : 'icon'}
         actions={[
           {
             label: shown ? 'Anderes Bild wählen …' : 'Bild wählen …',

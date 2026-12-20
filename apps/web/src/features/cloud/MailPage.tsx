@@ -29,16 +29,21 @@ export function Component() {
       title={<MailboxTabs view={view} />}
       cover={cover}
       crumbs={[{ label: 'Post' }]}
-      // „Aktualisieren“ and „Postfächer“: each for every mailbox at once.
+      // „Aktualisieren“ and „Postfächer“: each for every mailbox at once. On a picture small and
+      // with a ground of their own (shadcn's `secondary`), readable on any (the user, 2026-12-20).
       actions={
         <div className="flex items-center gap-2">
-          <FetchMailButton view={view} />
-          <LinkButton href={routes.cloudMailAccounts(ui.workspace.id)} variant="ghost">
+          <FetchMailButton view={view} onCover={!!cover} />
+          <LinkButton
+            href={routes.cloudMailAccounts(ui.workspace.id)}
+            variant={cover ? 'secondary' : 'ghost'}
+            size={cover ? 'sm' : 'default'}
+          >
             <IconSettings data-icon="inline-start" />
             Postfächer
           </LinkButton>
           {/* At the very right: the open mailbox's picture over the head's rows (`cover`). */}
-          <MailboxCoverButton view={view} />
+          <MailboxCoverButton view={view} onCover={!!cover} />
         </div>
       }
       toolbar={view.account || view.all ? <MailToolbar view={view} /> : undefined}
