@@ -707,13 +707,13 @@ export function MailInbox({
             {shown.map((thread) => {
               const group = mailThreadKind(thread.people) === 'group';
               const unread = thread.unread > 0;
-              // One's own reply in the Posteingang: oneself, as its conversation and chat show it
-              // (Gesendet and Postausgang: to whom it went).
+              // One's own reply in the Posteingang: one's picture, and to whom it went (the user,
+              // 2026-12-20: „An Tom Becker +1“).
               const mine = !!thread.outgoing && folder === INBOX;
               const name = group
                 ? mailGroupName(thread)
                 : mine
-                  ? ui.me.name
+                  ? `An ${mailName(thread.person)}${thread.moreTo ? ` +${thread.moreTo}` : ''}`
                   : mailName(thread.person);
               const key = rowKey(thread);
               const picked = selection?.selected.has(key) ?? false;

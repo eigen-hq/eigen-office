@@ -351,6 +351,8 @@ export interface MailThreadSummary {
   labelSet?: boolean;
   /** A row per mail: one's own, written here – no label, nobody's to give one. */
   outgoing?: boolean;
+  /** One's own mail's further addressees in „An“ beside `person` („An Tom Becker +1“). */
+  moreTo?: number;
   /** How many files its mails carry (inline pictures not). */
   attachments?: number;
   /** The first of them (`MAIL_LISTED_FILES`), the newest mail's first: what each is. */

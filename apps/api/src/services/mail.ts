@@ -2487,6 +2487,7 @@ async function mailRowsOf(
             null),
         labelSet: !!set,
         outgoing: mail.outgoing,
+        ...(mail.outgoing && mail.to.length > 1 ? { moreTo: mail.to.length - 1 } : {}),
         attachments: mail.attachments.length,
         files: mail.attachments
           .slice(0, MAIL_LISTED_FILES)
