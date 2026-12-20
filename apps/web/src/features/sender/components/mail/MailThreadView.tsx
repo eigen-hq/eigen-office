@@ -105,9 +105,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { FileDropHint } from '@/features/attachments';
 import {
   ArrowBendDoubleUpLeftIcon,
-  AtIcon,
-  CopyIcon,
-  EyeSlashIcon,
   ArrowUUpLeftIcon,
   ArrowUUpRightIcon,
   EnvelopeSimpleIcon,
@@ -132,15 +129,15 @@ const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 /** A closed mail's sender: as the list's (`MailInbox`), plain words. */
 const CLOSED_NAME = 'block truncate text-sm font-medium text-foreground';
 
-/** To whom, by group – An, Cc, Bcc – with each one's sign, as `MailRecipientLines`. */
+/** To whom, by group – An, Cc, Bcc. */
 const recipientGroups = (message: MailMessage) =>
   (
     [
-      ['An', AtIcon, message.to],
-      ['Cc', CopyIcon, message.cc],
-      ['Bcc', EyeSlashIcon, message.bcc ?? []],
+      ['An', message.to],
+      ['Cc', message.cc],
+      ['Bcc', message.bcc ?? []],
     ] as const
-  ).filter(([, , people]) => people.length > 0);
+  ).filter(([, people]) => people.length > 0);
 
 /** A person on a mail as a colleague where the conversation knows their address as one's. */
 const knownIn = (thread: MailThread) => (person: MailMessage['to'][number]) => ({
@@ -595,17 +592,16 @@ function MailCards({
                         {!open && (
                           // Closed: to whom beside the name – An, Cc, Bcc (the user, 2026-12-21).
                           // Only their pictures – the names when it is open (the user, 2026-12-21).
-                          <span className="flex min-w-0 items-center gap-3 overflow-hidden">
-                            {recipientGroups(message).map(([label, Sign, people]) => (
+                          // As the reply field's (`ReplyPeople`): „An“, „Cc“, „Bcc“ in words, each
+                          // its people's pictures overlapping as a group.
+                          <span className="flex min-w-0 items-center gap-3 overflow-hidden text-xs text-muted-foreground">
+                            {recipientGroups(message).map(([label, people]) => (
                               <span
                                 key={label}
                                 title={`${label}: ${people.map(mailName).join(', ')}`}
-                                className="flex shrink-0 items-center gap-2"
+                                className="flex shrink-0 items-center gap-1.5"
                               >
-                                <Sign
-                                  aria-label={label}
-                                  className="size-4 shrink-0 text-muted-foreground"
-                                />
+                                {label}
                                 <AvatarStack
                                   authors={people.map((one) =>
                                     mailAuthor(known(one), ui.home?.people ?? []),
