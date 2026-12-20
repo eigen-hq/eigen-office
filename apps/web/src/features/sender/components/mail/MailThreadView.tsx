@@ -105,6 +105,9 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { FileDropHint } from '@/features/attachments';
 import {
   ArrowBendDoubleUpLeftIcon,
+  AtIcon,
+  CopyIcon,
+  EyeSlashIcon,
   ArrowUUpLeftIcon,
   ArrowUUpRightIcon,
   EnvelopeSimpleIcon,
@@ -126,6 +129,16 @@ import {
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 
 /** Who wrote a mail – as the colleague the conversation knows only where their domain signed it. */
+/** To whom, by group – An, Cc, Bcc – with each one's sign, as `MailRecipientLines`. */
+const recipientGroups = (message: MailMessage) =>
+  (
+    [
+      ['An', AtIcon, message.to],
+      ['Cc', CopyIcon, message.cc],
+      ['Bcc', EyeSlashIcon, message.bcc ?? []],
+    ] as const
+  ).filter(([, , people]) => people.length > 0);
+
 /** A person on a mail as a colleague where the conversation knows their address as one's. */
 const knownIn = (thread: MailThread) => (person: MailMessage['to'][number]) => ({
   ...person,
@@ -510,9 +523,8 @@ function MailCards({
                   className={cn('flex grow flex-col', open && 'gap-1')}
                 >
                   {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). */}
-                  {/* Closed: its words over two lines beside the name (the user, 2026-12-21) – the
-                      head as tall as they are, picture, name and time on the first line. */}
-                  <div className="relative flex min-h-8 items-start gap-3">
+                  {/* Closed: two lines – who and when, under it its words (the user, 2026-12-21). */}
+                  <div className="relative flex flex-col">
                     {/* The whole head opens and closes it; the sender's pill above stays a link. */}
                     {several && (
                       <CollapsibleTrigger
@@ -520,79 +532,107 @@ function MailCards({
                         className="absolute inset-0"
                       />
                     )}
-                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
-                    <span className={rowMarkClass}>
-                      {message.outgoing ? (
-                        <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
-                      ) : (
-                        <MailAvatar
-                          person={signedPerson(thread, message)}
-                          vouched={message.auth === 'pass'}
-                          size="sm"
-                          nativeTitle={false}
-                        />
-                      )}
-                    </span>
-                    {/* Who and from where a row, as a mail in the list; closed, its words after. */}
-                    <span className="pointer-events-none flex min-w-0 flex-1 items-start gap-2">
-                      {/* The name as it is open and closed alike, so opening moves nothing. */}
-                      {/* One's own mails too, as a pill with one's name (the user, 2026-12-20). */}
-                      {/* Several: every name of it laid unseen in the same cell, so the cell is as
+                    <div className="flex h-8 items-center gap-3">
+                      {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
+                      <span className={rowMarkClass}>
+                        {message.outgoing ? (
+                          <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
+                        ) : (
+                          <MailAvatar
+                            person={signedPerson(thread, message)}
+                            vouched={message.auth === 'pass'}
+                            size="sm"
+                            nativeTitle={false}
+                          />
+                        )}
+                      </span>
+                      {/* Who and from where a row, as a mail in the list; closed, its words after. */}
+                      <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">
+                        {/* The name as it is open and closed alike, so opening moves nothing. */}
+                        {/* One's own mails too, as a pill with one's name (the user, 2026-12-20). */}
+                        {/* Several: every name of it laid unseen in the same cell, so the cell is as
                           wide as the longest and the words after start level, as a column (the
                           user, 2026-12-20). */}
-                      <span className="pointer-events-auto relative grid h-8 shrink-0 items-center justify-items-start">
-                        {several &&
-                          chipPeople.map((person) => (
-                            <span
-                              key={person.address}
-                              aria-hidden
-                              inert
-                              className="invisible col-start-1 row-start-1"
-                            >
-                              {/* Only its width: shadcn's small button's look, no menu behind it. */}
+                        <span className="pointer-events-auto relative grid h-8 shrink-0 items-center justify-items-start">
+                          {several &&
+                            chipPeople.map((person) => (
                               <span
-                                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                                key={person.address}
+                                aria-hidden
+                                inert
+                                className="invisible col-start-1 row-start-1"
                               >
-                                {mailName(person)}
+                                {/* Only its width: shadcn's small button's look, no menu behind it. */}
+                                <span
+                                  className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                                >
+                                  {mailName(person)}
+                                </span>
                               </span>
-                            </span>
-                          ))}
-                        <span className="col-start-1 row-start-1">
-                          <MailPersonChip
-                            person={personOf(message)}
-                            // Several: the one opened from the list, as its row there (the user,
-                            // 2026-12-20).
-                            picked={several && message.id === focus}
-                          />
+                            ))}
+                          <span className="col-start-1 row-start-1">
+                            <MailPersonChip
+                              person={personOf(message)}
+                              // Several: the one opened from the list, as its row there (the user,
+                              // 2026-12-20).
+                              picked={several && message.id === focus}
+                            />
+                          </span>
                         </span>
+                        {!open && (
+                          // Closed: to whom beside the name – An, Cc, Bcc (the user, 2026-12-21).
+                          // Only their pictures – the names when it is open (the user, 2026-12-21).
+                          <span className="flex min-w-0 items-center gap-3 overflow-hidden">
+                            {recipientGroups(message).map(([label, Sign, people]) => (
+                              <span
+                                key={label}
+                                title={`${label}: ${people.map(mailName).join(', ')}`}
+                                className="flex shrink-0 items-center gap-2"
+                              >
+                                <Sign
+                                  aria-label={label}
+                                  className="size-4 shrink-0 text-muted-foreground"
+                                />
+                                <AvatarStack
+                                  authors={people.map((one) =>
+                                    mailAuthor(known(one), ui.home?.people ?? []),
+                                  )}
+                                />
+                              </span>
+                            ))}
+                          </span>
+                        )}
                       </span>
-                      {!open && (
-                        // Its first line level with the name (32px line, 20px words: 6px above).
-                        <span className="line-clamp-2 min-w-0 py-1.5 text-sm text-muted-foreground">
+                      {unverifiedMail(message, thread) && (
+                        <span title={UNVERIFIED} className="flex h-8 items-center">
+                          <WarningOctagonIcon className="size-4 shrink-0 text-destructive" />
+                        </span>
+                      )}
+                      {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
+                      <time
+                        dateTime={message.sentAt}
+                        title={formatDateTime(message.sentAt)}
+                        className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                      >
+                        {isPendingMail(message) ? (
+                          'Wird gesendet …'
+                        ) : message.outbox ? null : (
+                          <>
+                            <span>{dateAndTimeOf(message.sentAt).day}</span>
+                            <span>{dateAndTimeOf(message.sentAt).time}</span>
+                          </>
+                        )}
+                      </time>
+                    </div>
+                    {!open && (
+                      // Its words under the name, where the name starts (past the picture's mark).
+                      <div className="pointer-events-none flex gap-3">
+                        <span aria-hidden className="w-6 shrink-0" />
+                        <span className="min-w-0 truncate text-sm text-muted-foreground">
                           {splitQuote(message.text).fresh.replace(/\s+/g, ' ')}
                         </span>
-                      )}
-                    </span>
-                    {unverifiedMail(message, thread) && (
-                      <span title={UNVERIFIED} className="flex h-8 items-center">
-                        <WarningOctagonIcon className="size-4 shrink-0 text-destructive" />
-                      </span>
+                      </div>
                     )}
-                    {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
-                    <time
-                      dateTime={message.sentAt}
-                      title={formatDateTime(message.sentAt)}
-                      className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-                    >
-                      {isPendingMail(message) ? (
-                        'Wird gesendet …'
-                      ) : message.outbox ? null : (
-                        <>
-                          <span>{dateAndTimeOf(message.sentAt).day}</span>
-                          <span>{dateAndTimeOf(message.sentAt).time}</span>
-                        </>
-                      )}
-                    </time>
                   </div>
                   <CollapsibleContent className="flex grow flex-col gap-1">
                     {open && (
