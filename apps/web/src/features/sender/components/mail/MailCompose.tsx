@@ -19,7 +19,6 @@ import {
   type DraftTarget,
 } from '@/lib/drafts';
 import { isModEnter } from '@/lib/keyboard';
-import { isApplePlatform } from '@/lib/platform';
 import {
   Select,
   SelectContent,
@@ -43,12 +42,12 @@ import { MailUploads } from './MailUploads';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
+import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
 import { Field, FieldTitle } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { InputGroup } from '@/components/ui/input-group';
 import { RichField, type RichFieldHandle } from '../RichField';
-import { Kbd } from '@/components/ui/kbd';
 import { UserAvatar } from '@/components/user-avatar';
 import { rowMarkClass } from '@/lib/page-row';
 import {
@@ -57,13 +56,11 @@ import {
   IconChevronDown,
   IconChevronUp,
   IconCopy,
-  IconCornerDownLeft,
   IconEyeOff,
   IconEdit,
   IconPaperclip,
   IconPencil,
   IconPlus,
-  IconSend,
   IconX,
   type TablerIcon,
 } from '@tabler/icons-react';
@@ -387,12 +384,27 @@ export function MailCompose() {
     <header className={PAGE_HEADER}>
       <MenuButton />
       {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
-        <span className={rowMarkClass}>
-          <IconPencil className="size-4 shrink-0 text-muted-foreground" />
-        </span>
+      <span className={rowMarkClass}>
+        <IconPencil className="size-4 shrink-0 text-muted-foreground" />
+      </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
       </div>
+      {/* Its clip in the head, a button group's as a reply's (the user, 2026-12-20). */}
+      {from && (
+        <ButtonGroup>
+          <FileTrigger multiple onFiles={files.add}>
+            <Button
+              aria-label="Datei anhängen"
+              size="icon"
+              variant="outline"
+              title="Datei anhängen"
+            >
+              <IconPaperclip />
+            </Button>
+          </FileTrigger>
+        </ButtonGroup>
+      )}
       <Button
         aria-label="Schließen"
         title="Schließen (Esc)"
@@ -455,6 +467,7 @@ export function MailCompose() {
       {header}
       <form
         aria-label="Neue Mail"
+        data-mail-new
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -648,32 +661,12 @@ export function MailCompose() {
             </p>
           )}
         </div>
-        <footer className="flex shrink-0 items-center justify-end gap-3">
-          <FileTrigger multiple onFiles={files.add}>
-            <Button
-              aria-label="Datei anhängen"
-              size="icon"
-              variant="ghost"
-              title="Datei anhängen"
-              className="mr-auto"
-            >
-              <IconPaperclip />
-            </Button>
-          </FileTrigger>
-          {refusal && (
-            <p id={ids.error} role="alert" className="min-w-0 text-xs text-destructive">
-              {refusal.text}
-            </p>
-          )}
-          <Button type="submit" title={`Senden (${isApplePlatform() ? '⌘↵' : 'Strg+Enter'})`}>
-            <IconSend data-icon="inline-start" />
-            Senden
-            <Kbd className="max-sm:hidden max-sm:in-data-hovered:hidden">
-              {isApplePlatform() ? '⌘' : 'Strg'}
-              <IconCornerDownLeft />
-            </Kbd>
-          </Button>
-        </footer>
+        {/* Sent by the page's „Senden“ (`MailView`), ⌘↵ here; why not, under the words. */}
+        {refusal && (
+          <p id={ids.error} role="alert" className="min-w-0 shrink-0 text-xs text-destructive">
+            {refusal.text}
+          </p>
+        )}
       </form>
     </section>
   );

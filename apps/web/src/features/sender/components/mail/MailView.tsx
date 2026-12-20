@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
-import { INBOX } from '../../lib/mail';
+import { INBOX, NEW_MAIL } from '../../lib/mail';
 import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
@@ -337,12 +337,15 @@ export function MailToolbar({ view }: { view: MailViewState }) {
           fill
           className="max-sm:order-last"
         />
-        {view.replying ? (
-          // A draft open: the page's one action is sending it (the user, 2026-12-20).
+        {view.replying || view.threadId === NEW_MAIL ? (
+          // A draft open – a reply or a new mail: the page's one action is sending it (the user,
+          // 2026-12-20).
           <Button
             className="shrink-0"
             onPress={() =>
-              document.querySelector<HTMLFormElement>('[data-mail-reply] form')?.requestSubmit()
+              document
+                .querySelector<HTMLFormElement>('[data-mail-reply] form, form[data-mail-new]')
+                ?.requestSubmit()
             }
           >
             <IconSend data-icon="inline-start" />
