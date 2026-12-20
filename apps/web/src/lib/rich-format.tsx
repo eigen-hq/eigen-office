@@ -59,10 +59,14 @@ import {
 
 type Block = 'paragraph' | 'h1' | 'h2' | 'ul' | 'ol' | 'quote';
 
-/** The buttons without the pill around them – standing in a field („Aa“). */
+/**
+ * The buttons without the pill around them – standing in a field („Aa“). Pulled out by a ghost
+ * button's own inset (`-mx-1.5`), so the icons stand in line with the words above – as shadcn's
+ * own addons do with their buttons (`has-[>button]:ml-[-0.3rem]`; the user, 2026-12-20).
+ */
 function BareBar({ 'aria-label': label, children }: { 'aria-label': string; children: ReactNode }) {
   return (
-    <div role="toolbar" aria-label={label} className="flex flex-wrap items-center gap-1">
+    <div role="toolbar" aria-label={label} className="-mx-1.5 flex flex-wrap items-center gap-1">
       {children}
     </div>
   );
