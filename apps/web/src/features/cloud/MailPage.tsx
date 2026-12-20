@@ -5,7 +5,6 @@ import {
   MailboxCoverButton,
   MailboxTabs,
   MailToolbar,
-  UnreadFilter,
   useMailboxCover,
   useMailView,
 } from '@/features/sender';
@@ -30,10 +29,9 @@ export function Component() {
       title={<MailboxTabs view={view} />}
       cover={cover}
       crumbs={[{ label: 'Post' }]}
-      // „Ungelesen“, „Aktualisieren“ and „Postfächer“: each for every mailbox at once.
+      // „Aktualisieren“ and „Postfächer“: each for every mailbox at once.
       actions={
         <div className="flex items-center gap-2">
-          <UnreadFilter view={view} />
           <FetchMailButton view={view} />
           <LinkButton href={routes.cloudMailAccounts(ui.workspace.id)} variant="ghost">
             <IconSettings data-icon="inline-start" />

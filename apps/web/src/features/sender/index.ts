@@ -28,7 +28,6 @@ export {
   MailBody,
   MailboxTabs,
   MailToolbar,
-  UnreadFilter,
 } from './components/mail/MailView';
 export { useMailSplit, useMailView } from './hooks/useMailView';
 export { MailThreadView } from './components/mail/MailThreadView';

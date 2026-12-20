@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
+import { INBOX } from '../../lib/mail';
 import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
@@ -191,10 +192,13 @@ const ROLE_ICONS: Record<MailFolderRole, TablerIcon> = {
  * edge. On a phone (beside „Neue Mail“) icons only, the picked one backed, its name in its
  * tooltip. Tab with nothing focused steps through all.
  */
+/** The tab „Ungelesen“: no folder's key (a server's path never is). */
+const UNREAD_TAB = '\u0000ungelesen';
+
 function MailFolderPicker({ view }: { view: MailViewState }) {
   const ui = useSender();
   const narrow = useMediaQuery('(max-width: 639px)');
-  const { folders, folder, setFolder } = view;
+  const { folders, folder, setFolder, unread, setUnread } = view;
   const special = folders.filter((each) => each.role || each.key === MAIL_OUTBOX);
   const own = folders.filter((each) => !each.role && each.key !== MAIL_OUTBOX);
   // How many conversations are unread where new mail arrives (Posteingang, Spam – as the side
@@ -226,24 +230,31 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     for (const key of keys.split('\n'))
       if (key && key !== folder) prefetchMailFolder(queryClient, ui.workspace.id, scope, key);
   }, [keys, folder, scope, queryClient, ui.workspace.id]);
+  // „Ungelesen“ the first tab (the user, 2026-12-20): the Posteingang's unread ones; any other
+  // tab shows all of its folder.
+  const shown = unread ? UNREAD_TAB : folder;
   // A click or a key: the list wipes out and the next folder's in (`MailInbox`).
   const go = (key: string) => {
-    if (key !== folder) setFolder(key);
+    if (key === shown) return;
+    setUnread(key === UNREAD_TAB);
+    const next = key === UNREAD_TAB ? INBOX : key;
+    if (next !== folder) setFolder(next);
   };
+  const tabKeys = [UNREAD_TAB, ...folders.map((each) => each.key)];
 
-  const latest = useRef({ folders, folder, go });
+  const latest = useRef({ tabKeys, shown, go });
   useEffect(() => {
-    latest.current = { folders, folder, go };
+    latest.current = { tabKeys, shown, go };
   });
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const step = tabStep(event);
       const now = latest.current;
-      if (!step || now.folders.length < 2) return;
+      if (!step || now.tabKeys.length < 2) return;
       event.preventDefault();
-      const at = now.folders.findIndex((each) => each.key === now.folder);
-      const next = now.folders[(at + step + now.folders.length) % now.folders.length];
-      if (next) now.go(next.key);
+      const at = now.tabKeys.indexOf(now.shown);
+      const next = now.tabKeys[(at + step + now.tabKeys.length) % now.tabKeys.length];
+      if (next) now.go(next);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -255,15 +266,25 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
       <div className="flex max-w-full min-w-0">
         <SegmentedControl
           label="Ordner"
-          value={folder}
+          value={shown}
           onChange={go}
-          segments={special.map((each) => ({
-            value: each.key,
-            label: each.name,
-            icon: each.key === MAIL_OUTBOX ? IconClock : ROLE_ICONS[each.role ?? 'inbox'],
-            count: countOf(each.key),
-            iconOnly: narrow,
-          }))}
+          segments={[
+            {
+              value: UNREAD_TAB,
+              label: 'Ungelesen',
+              icon: IconMailExclamation,
+              count: countOf('inbox'),
+              iconOnly: narrow,
+            },
+            ...special.map((each) => ({
+              value: each.key,
+              label: each.name,
+              icon: each.key === MAIL_OUTBOX ? IconClock : ROLE_ICONS[each.role ?? 'inbox'],
+              // The Posteingang's unread ones counted on „Ungelesen“.
+              count: each.key === 'inbox' ? undefined : countOf(each.key),
+              iconOnly: narrow,
+            })),
+          ]}
         />
       </div>
       {own.length > 0 && (
@@ -331,28 +352,6 @@ export function MailToolbar({ view }: { view: MailViewState }) {
         )}
       </div>
     </div>
-  );
-}
-
-/**
- * „Ungelesen“: only the unread mails – one press on, one off, as a comment filter. In the page's
- * head beside „Postfächer“: it holds for every mailbox and folder (`useMailView`).
- */
-export function UnreadFilter({ view }: { view: MailViewState }) {
-  const narrow = useMediaQuery('(max-width: 639px)');
-  if (!view.account && !view.all) return null;
-  return (
-    // Free on the page as „Postfächer“ beside it; on, it stands out as a picked choice.
-    <Button
-      variant="ghost"
-      aria-pressed={view.unread}
-      title={view.unread ? 'Nur Ungelesene – alle zeigen' : 'Nur Ungelesene zeigen'}
-      onPress={() => view.setUnread(!view.unread)}
-      className="aria-pressed:bg-muted aria-pressed:text-foreground"
-    >
-      <IconMailExclamation data-icon="inline-start" />
-      <span className={cn(narrow && 'sr-only')}>Ungelesen</span>
-    </Button>
   );
 }
 
