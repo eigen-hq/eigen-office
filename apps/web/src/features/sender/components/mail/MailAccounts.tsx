@@ -59,7 +59,6 @@ import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Button, LinkButton } from '@/components/ui/button';
-import { ButtonGroup } from '@/components/ui/button-group';
 import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
@@ -1055,6 +1054,11 @@ function MailboxBody({
           event.preventDefault();
           onDone();
         }
+        // Enter in a field saves, as a form with its submit button would.
+        if (editing && event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+          event.preventDefault();
+          event.currentTarget.requestSubmit();
+        }
       }}
     >
       {error && (
@@ -1241,11 +1245,11 @@ function MailboxDetails({
           </h2>
         </div>
         {editing ? (
-          // Changing it: given up or kept, one group of icons where Abrufen and Bearbeiten stood
+          // Changing it: given up or kept, plain icons as the others, where Abrufen and Bearbeiten stood
           // (the user, 2026-12-20); Speichern sends its form (`MailboxBody`).
-          <ButtonGroup>
+          <>
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               aria-label="Abbrechen"
               onPress={() => setEditing(false)}
@@ -1253,16 +1257,19 @@ function MailboxDetails({
               <XIcon />
             </Button>
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               aria-label="Speichern"
-              type="submit"
-              form={formId}
+              // Not a submit button: the click that opened it (Bearbeiten, at this place) lands
+              // on it once it shows and would send it at once. A press of its own sends the form.
+              onPress={() =>
+                (document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit()
+              }
               isPending={update.isPending}
             >
               <CheckIcon />
             </Button>
-          </ButtonGroup>
+          </>
         ) : (
           <>
             {account.state !== 'signin' && (
