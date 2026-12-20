@@ -200,7 +200,7 @@ function MailText({ text }: { text: string }) {
         <>
           {/* A button across the words' width, small (the user, 2026-12-20). */}
           <Button
-            variant="secondary"
+            variant="ghost"
             size="xs"
             aria-expanded={open}
             onPress={() => setOpen(!open)}
