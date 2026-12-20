@@ -1709,6 +1709,7 @@ export async function ingestMail(
               headers: headerPairs(parsed.headerLines),
               from,
               subject,
+              text,
               files: parsed.attachments.map((one) => ({
                 filename: one.filename,
                 contentType: one.contentType,
@@ -2437,7 +2438,10 @@ function threadLabel(
       null,
     );
   if (!latest) return null;
-  return latest.label ?? keptLabelOf({ ...latest, subject });
+  // „newsletter“ is gone (split into „news“ and „promotion“, 2026-12-20): kept ones anew.
+  return latest.label && latest.label !== 'newsletter'
+    ? latest.label
+    : keptLabelOf({ ...latest, subject });
 }
 
 /** A conversation and its mailbox, for its person alone (anyone else: 404). */

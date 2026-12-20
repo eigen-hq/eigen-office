@@ -334,7 +334,7 @@ export interface MailThreadSummary {
   /** `null`: nobody wrote in (only one's own mails) – no rule from here. */
   ruleSender?: MailRuleSender | null;
   /**
-   * What kind of mail its latest received one is (`@eigen/mail-labels`: newsletter, promotion,
+   * What kind of mail its latest received one is (`@eigen/mail-labels`: news, promotion,
    * notification, invoice, calendar, social, person) – `null`: not sure, or only one's own.
    */
   label?: string | null;

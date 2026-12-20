@@ -19,15 +19,15 @@ export const MAIL_LABELS: Record<string, { name: string; icon: PhosphorIcon; abo
     icon: UserIcon,
     about: 'Ein Mensch hat dir geschrieben – kein Verteiler, kein Dienst.',
   },
-  newsletter: {
-    name: 'Newsletter',
+  news: {
+    name: 'News',
     icon: NewspaperIcon,
-    about: 'Regelmäßige Post eines Absenders, den du abonniert hast.',
+    about: 'Newsletter zum Lesen: von Zeitungen, Magazinen und Autoren, Ausgaben voller Artikel.',
   },
   promotion: {
     name: 'Werbung',
     icon: MegaphoneIcon,
-    about: 'Angebote, Rabatte und Aktionen von Shops und Firmen.',
+    about: 'Massenpost, die nichts als News ausweist: Angebote, Rabatte, Shop-Newsletter.',
   },
   notification: {
     name: 'Benachrichtigung',

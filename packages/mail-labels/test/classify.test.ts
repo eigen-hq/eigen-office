@@ -14,14 +14,54 @@ const label = (mail: MailInput) => classify(mail).label;
 
 describe('mail-labels', () => {
   it('labels mail from its headers, sender and attachments – and says why', () => {
-    // A newsletter: sent to a list, with an unsubscribe link.
+    // Sent to a list, nothing more said: an offer – mail to many is selling by default.
     expect(
       label({
-        from: 'Acme News <newsletter@acme.com>',
+        from: 'Acme <newsletter@acme.com>',
         subject: 'Was es Neues gibt im Dezember',
         headers: { 'List-Unsubscribe': '<https://acme.com/u>', 'List-Id': 'news.acme.com' },
       }),
-    ).toBe('newsletter');
+    ).toBe('promotion');
+    // News: a newsroom, a writer's platform, an issue full of links into articles.
+    const list = { 'List-Unsubscribe': '<https://x.example/u>' };
+    expect(
+      label({
+        from: 'DER SPIEGEL <newsletter@newsletter.spiegel.de>',
+        subject: 'Die Lage am Morgen',
+        headers: list,
+      }),
+    ).toBe('news');
+    expect(
+      label({
+        from: 'Anna Schreibt <annaschreibt@substack.com>',
+        subject: 'Über das Warten',
+        headers: { 'List-Unsubscribe': '<https://annaschreibt.substack.com/action/disable_email>' },
+      }),
+    ).toBe('news');
+    expect(
+      label({
+        from: 'Klimabrief <post@klimabrief.org>',
+        subject: 'Ausgabe 42: Wärmepumpen im Winter',
+        headers: { ...list, 'X-Mailchimp-Id': '1' },
+        text: 'Studie zu Pumpen … weiterlesen\nNeue Förderung … weiterlesen\nZum Schluss … weiterlesen',
+      }),
+    ).toBe('news');
+    // The shop's „Newsletter“ that sells stays an offer; the newsroom's own sale too.
+    expect(
+      label({
+        from: 'Mode Shop <newsletter@modeshop.de>',
+        subject: 'Unser Dezember-Newsletter',
+        headers: list,
+        text: 'Mantel 129,90 € – jetzt kaufen',
+      }),
+    ).toBe('promotion');
+    expect(
+      label({ from: 'abo@spiegel.de', subject: '50 % Rabatt auf SPIEGEL+', headers: list }),
+    ).toBe('promotion');
+    // A shipping note with an unsubscribe link is still about one's own order.
+    expect(
+      label({ from: 'versand@shop.de', subject: 'Ihre Bestellung wurde versandt', headers: list }),
+    ).toBe('notification');
     // Selling: the same headers, but a discount in the subject and a marketing sender.
     expect(
       label({
@@ -120,10 +160,7 @@ describe('mail-labels', () => {
       headers: { 'List-Unsubscribe': '<x>', 'List-Id': 'x' },
     };
     // A weight changed by its rule's id; 0 switches a rule off.
-    expect(
-      createClassifier({ weights: { 'newsletter.list-id': 0, 'newsletter.sender': 0 } })(newsletter)
-        .label,
-    ).toBeNull();
+    expect(createClassifier({ weights: { 'promotion.bulk': 0 } })(newsletter).label).toBeNull();
     // A label left out: its rules are gone, the next best wins.
     expect(
       createClassifier({ labels: ['notification', 'person'] })({
@@ -133,7 +170,7 @@ describe('mail-labels', () => {
     ).toBe('notification');
     // A label of one's own with one's own rule.
     const own = createClassifier({
-      labels: ['job', ...['newsletter', 'person']],
+      labels: ['job', ...['promotion', 'person']],
       addRules: [
         {
           id: 'job.portal',
@@ -164,8 +201,8 @@ describe('mail-labels', () => {
     expect(createClassifier({ threshold: 5 })(newsletter).label).toBeNull();
     expect(
       createClassifier({ margin: 2 })({
-        from: 'shop@acme.com',
-        subject: 'Sale',
+        from: 'newsletter@acme.com',
+        subject: 'Weekly',
         headers: { 'List-Unsubscribe': '<x>' },
       }).label,
     ).toBeNull();

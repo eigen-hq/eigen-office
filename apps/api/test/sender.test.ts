@@ -3466,11 +3466,12 @@ describe('Sender – the workspace’s messages', () => {
       .select({ label: mailMessages.label })
       .from(mailMessages)
       .where(eq(mailMessages.threadId, newsThread!));
-    expect(newsLabel?.label).toBe('newsletter');
+    // Sent to a list and nothing says news: an offer (`promotion`).
+    expect(newsLabel?.label).toBe('promotion');
     const newsListed = await ok<MailThreadSummary[]>(
       send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox`),
     );
-    expect(newsListed.find((one) => one.id === newsThread)?.label).toBe('newsletter');
+    expect(newsListed.find((one) => one.id === newsThread)?.label).toBe('promotion');
     sites['https://news.de/leave?u=1'] = () => new Response('ok');
     const leftList = await ok<MailUnsubscribed[]>(
       send('POST', `/workspaces/${ctx.workspaceId}/mail/unsubscribe`, { threadIds: [newsThread] }),

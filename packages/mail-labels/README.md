@@ -1,6 +1,6 @@
 # @eigen/mail-labels
 
-Label mail as **newsletter, promotion, notification, invoice, calendar, social or person** – from
+Label mail as **news, promotion, notification, invoice, calendar, social or person** – from
 its headers, its sender and its attachments. No AI, no network, no dependencies: it runs as mail
 comes in, costs nothing, and says why it chose a label.
 
@@ -18,7 +18,7 @@ const result = classify({
 });
 
 result.label; // 'notification'
-result.scores; // { calendar: 0, invoice: 0, social: 0, notification: 2.5, promotion: 0.4, newsletter: 0.5, person: -1 }
+result.scores; // { calendar: 0, invoice: 0, social: 0, notification: 2.5, promotion: 1, news: 0, person: -1 }
 result.matches; // [{ rule: 'notification.service-header', label: 'notification', weight: 0.8, reason: 'carries a notification header …' }, …]
 ```
 
@@ -40,18 +40,20 @@ result.matches; // [{ rule: 'notification.service-header', label: 'notification'
 Each rule adds its weight to one label when it matches; the label with the highest score wins if it
 reaches the threshold (default `1`) – so a label needs about two signs.
 
-| Label          | Signs                                                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `calendar`     | a `text/calendar` part or `.ics` file                                                                              |
-| `invoice`      | a ZUGFeRD / Factur-X / XRechnung XML (certain), a PDF named invoice/Rechnung/receipt, the subject                  |
-| `social`       | a social network as sender (LinkedIn, Xing, Instagram …)                                                           |
-| `notification` | `Auto-Submitted`, a noreply address, a known service (GitHub, Stripe, DHL …) or its own header, subject            |
-| `promotion`    | sent to many, a marketing service's headers, a discount in the subject, a marketing sender                         |
-| `newsletter`   | `List-Unsubscribe` (and its one-click `List-Unsubscribe-Post`), `List-Id`, `Precedence: bulk`, a newsletter sender |
-| `person`       | `known`, a reply without bulk signs; counted against when sent to many or by a machine                             |
+| Label          | Signs                                                                                                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `calendar`     | a `text/calendar` part or `.ics` file                                                                                                                                                                                      |
+| `invoice`      | a ZUGFeRD / Factur-X / XRechnung XML (certain), a PDF named invoice/Rechnung/receipt, the subject                                                                                                                          |
+| `social`       | a social network as sender (LinkedIn, Xing, Instagram …)                                                                                                                                                                   |
+| `notification` | `Auto-Submitted`, a noreply address, a known service (GitHub, Stripe, DHL …) or its own header, subject                                                                                                                    |
+| `promotion`    | sent to many (`List-Unsubscribe`, `List-Id`, `Precedence: bulk`, a sending service) – the default for bulk mail; a discount in the subject, prices in the text, a marketing sender                                         |
+| `news`         | bulk mail that shows it is news: a newsroom's domain (Spiegel, Zeit, NYT …), a writers' platform (Substack, beehiiv, Ghost, Steady …), an issue in the subject, links into articles in the text; selling counts against it |
+| `person`       | `known`, a reply without bulk signs; counted against when sent to many or by a machine                                                                                                                                     |
 
-A notification often carries an unsubscribe link too (GitHub, banks) – its service signs outweigh
-the newsletter's, which is where header rules alone usually go wrong.
+Mail sent to a list is an offer unless it shows it is news – the headers of a shop's mailing and a
+newspaper's are the same, so news must bring its own signs. A notification often carries an
+unsubscribe link too (GitHub, banks, a shop's shipping note) – its service and subject signs
+outweigh the list's, which is where header rules alone usually go wrong.
 
 ## Make it yours
 
@@ -60,9 +62,9 @@ import { createClassifier, from, subject } from '@eigen/mail-labels';
 
 const classify = createClassifier({
   // The labels there are, in the order they win a tie – leave one out to switch it off.
-  labels: ['job', 'invoice', 'notification', 'newsletter', 'person'],
+  labels: ['job', 'invoice', 'notification', 'news', 'person'],
   // A rule's weight by its id; 0 switches it off.
-  weights: { 'newsletter.sender': 0, 'invoice.subject': 1 },
+  weights: { 'news.sender': 0, 'invoice.subject': 1 },
   // Rules of your own (or `rules` to replace the defaults).
   addRules: [
     {
@@ -74,7 +76,7 @@ const classify = createClassifier({
     },
   ],
   // A person's corrections: these senders always get this label.
-  senders: { person: ['newsletter@friend.org'], newsletter: ['acme.com'] },
+  senders: { person: ['newsletter@friend.org'], news: ['acme.com'] },
   // How sure it must be: the least score, and the lead over the runner-up.
   threshold: 1,
   margin: 0.3,

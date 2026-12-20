@@ -2,7 +2,7 @@ import { classify } from '@eigen/mail-labels';
 import type { MailPerson } from '@slider/shared';
 
 /*
- * What kind of mail it is (`@eigen/mail-labels`: newsletter, promotion, notification, invoice,
+ * What kind of mail it is (`@eigen/mail-labels`: news, promotion, notification, invoice,
  * calendar, social, person) – no AI, from its headers, sender and files. `null`: not sure (the AI
  * or its person decides later). Kept on each mail as it comes in; a conversation shows its latest
  * received mail's.
@@ -33,6 +33,8 @@ export function labelOf(mail: {
   headers: [string, string][];
   from: MailPerson;
   subject: string;
+  /** Its plain text – links into articles say news, prices say an offer. */
+  text: string;
   files: readonly { filename?: string; contentType?: string }[];
   /** Someone the mailbox has written to – only where the sender's domain vouched (`auth` pass). */
   known: boolean;
@@ -41,6 +43,7 @@ export function labelOf(mail: {
     headers: mail.headers,
     from: { address: mail.from.address, name: mail.from.name },
     subject: mail.subject,
+    text: mail.text,
     attachments: mail.files,
     known: mail.known,
   }).label;
