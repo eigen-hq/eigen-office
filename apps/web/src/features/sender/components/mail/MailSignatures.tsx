@@ -25,7 +25,9 @@ import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
+import { initialsOf } from './MailAccounts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -104,7 +106,9 @@ const COLUMNS = {
 function SignatureHeader() {
   return (
     <ListHeader className="flex gap-3">
-      <ColumnLabel label="Name" afterMark className={COLUMNS.name} />
+      {/* Over the rows' mark, so each name stands over its column. */}
+      <span aria-hidden className={rowMarkClass} />
+      <ColumnLabel label="Name" className={COLUMNS.name} />
       <ColumnLabel label="Standard bei" className={COLUMNS.mailboxes} />
       <ColumnLabel label="Inhalt" className={COLUMNS.text} />
       <span aria-hidden className="w-7 shrink-0" />
@@ -121,7 +125,8 @@ function SignatureRow({
   actions,
 }: {
   signature: MailSignature;
-  mailboxes: string;
+  /** The mailboxes taking it as their own: their names. */
+  mailboxes: string[];
   text: string;
   isOpen: boolean;
   actions: MenuAction[];
@@ -132,14 +137,35 @@ function SignatureRow({
       id={signature.id}
       textValue={signature.name}
       {...menu.props}
-      className={cn(pageRowClass, 'flex cursor-pointer gap-3', ROW_MENU_CLASS, isOpen && openRowClass)}
+      className={cn(
+        pageRowClass,
+        'flex cursor-pointer gap-3',
+        ROW_MENU_CLASS,
+        isOpen && openRowClass,
+      )}
     >
       <span className={rowMarkClass}>
         <SignatureIcon className="size-4 shrink-0 text-muted-foreground" />
       </span>
       <span className={cn('text-sm font-medium', COLUMNS.name)}>{signature.name}</span>
-      <span className={cn('text-sm', COLUMNS.mailboxes, !isOpen && 'text-muted-foreground')}>
-        {mailboxes}
+      {/* Each mailbox's picture, as in „Postfächer“; its whole name on hover (the user). */}
+      <span className={cn('flex items-center', COLUMNS.mailboxes)}>
+        {mailboxes.length === 0 ? (
+          <span className={cn('truncate text-sm', !isOpen && 'text-muted-foreground')}>
+            Keinem Postfach
+          </span>
+        ) : (
+          <AvatarGroup>
+            {mailboxes.map((name) => (
+              <TooltipTrigger key={name}>
+                <Avatar size="sm" role="img" aria-label={name} className={SQUARE_AVATAR}>
+                  <AvatarFallback>{initialsOf(name)}</AvatarFallback>
+                </Avatar>
+                <Tooltip>{name}</Tooltip>
+              </TooltipTrigger>
+            ))}
+          </AvatarGroup>
+        )}
       </span>
       <span className={cn('text-sm', COLUMNS.text, !isOpen && 'text-muted-foreground')}>
         {text}
@@ -298,7 +324,7 @@ export function MailSignatures() {
   const labels = mailboxLabels(mailboxes);
   const open = list.find((each) => each.id === openId) ?? null;
   const mailboxesOf = (signature: MailSignature) =>
-    signature.mailboxes.map((id) => labels.get(id) ?? id).join(', ') || 'Keinem Postfach';
+    signature.mailboxes.map((id) => labels.get(id) ?? id);
   const actionsFor = (signature: MailSignature): MenuAction[] => [
     {
       label: 'Löschen',

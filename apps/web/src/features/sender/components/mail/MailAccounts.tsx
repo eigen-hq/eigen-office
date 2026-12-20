@@ -807,7 +807,7 @@ const signInText = (account: MailAccount) =>
       : `Mit deinem Konto bei ${MAIL_OAUTH_LABELS[account.signIn]}`;
 
 /** Two letters of its name, as a person's picture („Arbeit“ → AR, „Tom Becker“ → TB). */
-const initialsOf = (text: string) => {
+export const initialsOf = (text: string) => {
   const words = text
     .replace(/@.*/, '')
     .split(/[\s._-]+/)
