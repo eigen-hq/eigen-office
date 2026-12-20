@@ -9,12 +9,18 @@
  */
 export const PAGE_ROW_INSET = 'pr-1 pl-1';
 /**
+ * Its buttons (tick, menu) a step past the row's own ground under the pointer and while open: the
+ * ghost's `bg-muted` is the hovered row's, so it showed nothing there (the user, 2026-12-20).
+ */
+const ROW_BUTTONS =
+  '[&_[data-slot=button]]:hover:bg-foreground/8 [&_[data-slot=button]]:aria-expanded:bg-foreground/8';
+/**
  * Under the pointer: as the ghost button's, `hover:bg-muted` (whole in dark too) – one hover for
  * buttons and rows (the user, 2026-12-19). Reached by the keys it looks just the same – no ring,
  * „ganz aus“ (the user, 2026-12-19); a row lit (picked, open) keeps its look, those grounds are `!`
  * (`selection-classes`).
  */
-export const pageRowClass = `group relative h-8 items-center rounded-md hover:bg-muted data-focus-visible:bg-muted data-focus-visible:ring-0 ${PAGE_ROW_INSET}`;
+export const pageRowClass = `group relative h-8 items-center rounded-md hover:bg-muted data-focus-visible:bg-muted data-focus-visible:ring-0 ${ROW_BUTTONS} ${PAGE_ROW_INSET}`;
 /** Where a row's mark stands: 24px wide, the row's 32 high, the mark in its middle. */
 export const rowMarkClass = 'flex h-8 w-6 shrink-0 items-center justify-center';
 /** A row without a mark (`plain` notes): its words where the head's are, 10px in. */

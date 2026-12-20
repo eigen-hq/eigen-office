@@ -18,6 +18,6 @@ export const openRowClass = [
   // while open, as shadcn's primary button – a ghost's `bg-muted` stood there as a white box (the
   // user, 2026-12-20).
   '[&_[data-slot=button]]:text-primary-foreground',
-  '[&_[data-slot=button]]:hover:bg-primary-foreground/15 [&_[data-slot=button]]:hover:text-primary-foreground',
-  '[&_[data-slot=button]]:aria-expanded:bg-primary-foreground/15 [&_[data-slot=button]]:aria-expanded:text-primary-foreground',
+  '[&_[data-slot=button]]:hover:bg-primary-foreground/15! [&_[data-slot=button]]:hover:text-primary-foreground',
+  '[&_[data-slot=button]]:aria-expanded:bg-primary-foreground/15! [&_[data-slot=button]]:aria-expanded:text-primary-foreground',
 ].join(' ');
