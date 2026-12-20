@@ -321,6 +321,13 @@ function MailCards({
   const listRef = useRef<HTMLOListElement>(null);
   const last = thread.messages.at(-1);
   const several = thread.messages.length > 1;
+  // Who a mail's pill names: one's own with one's name.
+  const personOf = (message: MailMessage) =>
+    message.outgoing ? { ...message.from, name: ui.me.name } : signedPerson(thread, message);
+  // Every name of it once: the pills' column is as wide as the longest.
+  const chipPeople = [
+    ...new Map(thread.messages.map((one) => [personOf(one).address, personOf(one)])).values(),
+  ];
   // Several mails: a list of them, each opened and closed by its head – the one opened open
   // (`?mail=`, else the latest), the others closed (the user, 2026-12-20).
   const focus =
@@ -503,17 +510,29 @@ function MailCards({
                     <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">
                       {/* The name as it is open and closed alike, so opening moves nothing. */}
                       {/* One's own mails too, as a pill with one's name (the user, 2026-12-20). */}
-                      <span className="pointer-events-auto relative shrink-0">
-                        <MailPersonChip
-                          person={
-                            message.outgoing
-                              ? { ...message.from, name: ui.me.name }
-                              : signedPerson(thread, message)
-                          }
-                          // Several: the one opened from the list, as its row there (the user,
-                          // 2026-12-20).
-                          picked={several && message.id === focus}
-                        />
+                      {/* Several: every name of it laid unseen in the same cell, so the cell is as
+                          wide as the longest and the words after start level, as a column (the
+                          user, 2026-12-20). */}
+                      <span className="pointer-events-auto relative grid shrink-0 justify-items-start">
+                        {several &&
+                          chipPeople.map((person) => (
+                            <span
+                              key={person.address}
+                              aria-hidden
+                              inert
+                              className="invisible col-start-1 row-start-1"
+                            >
+                              <MailPersonChip person={person} />
+                            </span>
+                          ))}
+                        <span className="col-start-1 row-start-1">
+                          <MailPersonChip
+                            person={personOf(message)}
+                            // Several: the one opened from the list, as its row there (the user,
+                            // 2026-12-20).
+                            picked={several && message.id === focus}
+                          />
+                        </span>
                       </span>
                       {!open && (
                         <span className="min-w-0 truncate text-sm text-muted-foreground">
