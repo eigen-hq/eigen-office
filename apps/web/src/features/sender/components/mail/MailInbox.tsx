@@ -493,6 +493,18 @@ export function MailInbox({
     // Only as a mail opens or closes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
+  // Coming to Post: the top mail picked and open beside, as Mail (the user, 2026-12-20). Once
+  // per visit – closed by the person, it stays closed; on a phone the list stays the page.
+  const pickedFirst = useRef(false);
+  const top = shown[0]?.id;
+  useEffect(() => {
+    if (pickedFirst.current || !listed) return;
+    pickedFirst.current = true;
+    if (openId || query || !view.wide || !top) return;
+    void navigate(view.threadHref(top), { replace: true });
+    // Only as the list first comes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listed]);
   if (!view.accounts) return null;
   if (!scope) {
     return (
