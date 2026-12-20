@@ -37,6 +37,8 @@ import { MenuButton, SenderMenuContext } from '@/features/sender';
 import { cn } from '@/lib/utils';
 import { SelectionBar } from '@/components/selection-bar';
 import { useGridSelection } from '@/hooks/use-grid-selection';
+import { useDayPart } from '@/hooks/use-day-part';
+import { bannerUrl } from '@/lib/cover-banner';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { carriesNodes, NODES_DRAG } from '../lib/drag';
 import { useFilesInto, useRowDrop } from './CloudSidebar';
@@ -391,6 +393,8 @@ export function CloudPage({
   children,
 }: CloudPageProps) {
   const ui = useCloud();
+  // A banner of the hour shows the part of the day's picture (`bannerUrl`).
+  const dayPart = useDayPart();
   // Where the page's own first row goes (`headRow`).
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   const [pathEnd, setPathEnd] = useState<HTMLElement | null>(null);
@@ -741,11 +745,11 @@ export function CloudPage({
                   // crossing with the theme (the user, 2026-12-20).
                   <>
                     <CoverLayers
-                      url={`/covers/${cover.preset}-hell.webp`}
+                      url={bannerUrl(cover.preset, 'hell', dayPart)}
                       className="opacity-100 transition-opacity duration-700 dark:opacity-0"
                     />
                     <CoverLayers
-                      url={`/covers/${cover.preset}-dunkel.webp`}
+                      url={bannerUrl(cover.preset, 'dunkel', dayPart)}
                       className="opacity-0 transition-opacity duration-700 dark:opacity-100"
                     />
                   </>

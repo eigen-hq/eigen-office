@@ -4,14 +4,16 @@ import { ImageIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import type { MenuAction } from '@/components/action-menu';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { useMailboxCovers, useSetMailboxCover } from '@/lib/api';
+import { useDayPart } from '@/hooks/use-day-part';
+import { bannerUrl } from '@/lib/cover-banner';
 import { useSender } from '../../hooks/useSender';
 import type { MailViewState } from '../../hooks/useMailView';
 
-/** Where one picked none (and on „Alle“): the evening clouds (the user, 2026-12-20). */
+/** Where one picked none (and on „Alle“): the clouds of the hour (the user, 2026-12-20). */
 const DEFAULT_COVER: MailboxCover = {
-  url: '/covers/wolken-abend-hell.webp',
+  url: '/covers/wolken-tag-abend-hell.webp',
   dark: null,
-  preset: 'wolken-abend',
+  preset: 'wolken-tag',
 };
 
 /** The mailbox's own picture, if one was picked – `null`: none, or „Alle“. */
@@ -35,9 +37,11 @@ export function useMailboxCover(view: MailViewState): MailboxCover | null {
 /**
  * Banners of our own to pick (`scripts/cover-images.ts`): ten motifs drawn from seeded code, two
  * colourings each, every one with a light and a dark picture the head crosses between with the
- * theme (the user, 2026-12-20). Kept by name (`MailboxCover.preset`), not as an upload.
+ * theme (the user, 2026-12-20); the clouds of the hour in each part of the day's light
+ * (`bannerUrl`). Kept by name (`MailboxCover.preset`), not as an upload.
  */
 const BANNERS = [
+  { preset: 'wolken-tag', label: 'Wolken Tageszeit' },
   { preset: 'strom-glut', label: 'Strömung Glut' },
   { preset: 'strom-polar', label: 'Strömung Polar' },
   { preset: 'aquarell-wald', label: 'Aquarell Wald' },
@@ -62,7 +66,8 @@ const BANNERS = [
 
 /** A banner's small picture for the menu: the light one, the dark one by night. */
 function BannerPreview({ preset }: { preset: string }) {
-  const at = (mode: string) => `/covers/klein/${preset}-${mode}.webp`;
+  const part = useDayPart();
+  const at = (mode: 'hell' | 'dunkel') => bannerUrl(preset, mode, part, true);
   return (
     <span className="relative h-5 w-16 shrink-0 overflow-hidden rounded-sm">
       <img

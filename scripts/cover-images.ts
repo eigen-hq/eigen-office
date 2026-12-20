@@ -100,6 +100,57 @@ const COLOURINGS: Record<string, { hell: Palette; dunkel: Palette }> = {
   },
 };
 
+/**
+ * The clouds through the day (`wolken-tag`, the user, 2026-12-20): one sky in six lights, each by
+ * day and by night – the head shows the one of the hour (`lib/cover-banner.ts`). Roles as the
+ * clouds read them: 0 the sky low, 1 the glow under the clouds, 3 their pale tops, 4 the sky high.
+ */
+const DAY_PARTS: Record<string, { hell: Palette; dunkel: Palette }> = {
+  morgen: {
+    hell: { ground: '#f7f1f1', colors: ['#f2a7a0', '#ffc9a3', '#c9b8d8', '#fff0d9', '#9db3d9'] },
+    dunkel: {
+      ground: '#120f17',
+      colors: ['#c66f7b', '#f0a07e', '#6a5a8a', '#f6d0b0', '#2c3866'],
+      dark: true,
+    },
+  },
+  vormittag: {
+    hell: { ground: '#eef4f9', colors: ['#86bbe8', '#d4e8f7', '#a9d0ee', '#ffffff', '#4a86c8'] },
+    dunkel: {
+      ground: '#0b1119',
+      colors: ['#3a6fa3', '#82abd0', '#2c5580', '#cadcef', '#1c3962'],
+      dark: true,
+    },
+  },
+  mittag: {
+    hell: { ground: '#edf3fa', colors: ['#5ea4ea', '#e8f1fb', '#8cc0f0', '#ffffff', '#2c6cc4'] },
+    dunkel: {
+      ground: '#0a1018',
+      colors: ['#2f74c0', '#9cc4ea', '#2a5e9c', '#e0ebf7', '#16396c'],
+      dark: true,
+    },
+  },
+  nachmittag: {
+    hell: { ground: '#f4f2ea', colors: ['#93b6d8', '#f4d7a0', '#c3cfa0', '#fff5df', '#5a86b8'] },
+    dunkel: {
+      ground: '#100f0e',
+      colors: ['#4d6f96', '#d9a85e', '#6c6a4a', '#f0d8a8', '#23375a'],
+      dark: true,
+    },
+  },
+  abend: COLOURINGS.abend!,
+  nacht: {
+    hell: { ground: '#eceef5', colors: ['#5a6698', '#9197c9', '#7a82b0', '#e1e5f4', '#2d3766'] },
+    dunkel: {
+      ground: '#080a12',
+      colors: ['#1f2a52', '#575d98', '#2a3260', '#a9b2df', '#0e1330'],
+      dark: true,
+    },
+  },
+};
+/** Banners that follow the hour: preset → its motif, drawn with the seed of that motif's first. */
+const TIMED: Record<string, Motif> = { 'wolken-tag': 'wolken' };
+
 type Motif =
   | 'strom'
   | 'aquarell'
@@ -701,6 +752,35 @@ for (const [motif, colourings] of Object.entries(MOTIFS) as [Motif, [string, str
         style: motif,
         palette,
         seed,
+        width: WIDTH,
+        height: HEIGHT,
+      });
+      await writeFile(`${OUT}/${name}-${mode}.webp`, Buffer.from(full.split(',')[1]!, 'base64'));
+      await writeFile(
+        `${OUT}/klein/${name}-${mode}.webp`,
+        Buffer.from(small.split(',')[1]!, 'base64'),
+      );
+    }
+    made.push(name);
+    console.log(name);
+  }
+}
+// The banners of the hour: the same composition as their motif's first, in each part's light.
+let motifSeed = SEED * 1000;
+const firstSeed: Partial<Record<Motif, number>> = {};
+for (const [motif, colourings] of Object.entries(MOTIFS) as [Motif, [string, string]][]) {
+  firstSeed[motif] = motifSeed + 1;
+  motifSeed += colourings.length;
+}
+for (const [preset, motif] of Object.entries(TIMED)) {
+  if (ONLY && !ONLY.includes(motif)) continue;
+  for (const [part, pair] of Object.entries(DAY_PARTS)) {
+    const name = `${preset}-${part}`;
+    for (const mode of ['hell', 'dunkel'] as const) {
+      const [full, small] = await page.evaluate(draw, {
+        style: motif,
+        palette: pair[mode],
+        seed: firstSeed[motif]!,
         width: WIDTH,
         height: HEIGHT,
       });
