@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-  useId,
-} from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useId } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import {
   API_PREFIX,
@@ -87,6 +79,7 @@ import {
   IconArrowForwardUp,
   IconMailExclamation,
   IconPaperclip,
+  IconPencil,
   IconTrash,
   IconUsers,
   IconX,
@@ -130,9 +123,6 @@ function MiddleName({ name }: { name: string }) {
  * A mail's attachments: each opens in a tab of its own, as a file would. Under who wrote and to
  * whom – before the words.
  */
-/** Between the mails and the reply: a row of the list, its 32px and the 4px after it (`gap-9`). */
-const REPLY_GAP = 36;
-
 function Attachments({
   threadId,
   attachments,
@@ -205,7 +195,6 @@ const PEOPLE_CHOICES = ['hidden', 'shown'] as const;
 
 function MailCards({
   thread,
-  reply,
   onTakeBack,
   onSendAgain,
   actionsFor,
@@ -215,7 +204,6 @@ function MailCards({
   thread: MailThread;
   /** Who wrote, to whom: shown only when opened in the head (`MAIL_PEOPLE`). */
   peopleShown: boolean;
-  reply: ReactNode;
   /** A mail of one's own still in the outbox: back into the field. */
   onTakeBack: (message: MailMessage) => void;
   onSendAgain: (message: MailMessage) => void;
@@ -243,33 +231,7 @@ function MailCards({
   }, [keys]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
-  const columnRef = useRef<HTMLDivElement>(null);
-  const replyRef = useRef<HTMLDivElement>(null);
-  // The reply's height at its smallest (one line): the frame keeps the rest of the column, so a
-  // reply that grows never takes room from the mail – it stands under it, the column scrolls.
-  const [replyBase, setReplyBase] = useState<number | null>(null);
   const last = thread.messages.at(-1);
-  useLayoutEffect(() => {
-    const column = columnRef.current;
-    const reply = replyRef.current;
-    if (!column || !reply) return;
-    let base = Infinity;
-    let was = 0;
-    const observer = new ResizeObserver(() => {
-      const height = reply.offsetHeight;
-      if (height < base) {
-        base = height;
-        setReplyBase(height);
-      }
-      // Writing, the words stay in sight as the field grows under the mail.
-      if (height > was && reply.contains(document.activeElement)) {
-        column.scrollTop = column.scrollHeight;
-      }
-      was = height;
-    });
-    observer.observe(reply);
-    return () => observer.disconnect();
-  }, [thread.id]);
   // Read from the top as a mail is: one mail opens at its start, a long thread at the start of
   // its latest mail (not its end), and goes there when one comes or is sent. Sheets above it that
   // grow once measured keep it there – until one scrolls oneself.
@@ -294,186 +256,127 @@ function MailCards({
     for (const type of own) scroller.addEventListener(type, release, { passive: true });
     return release;
   }, [thread.id, thread.messages.length, last?.id]);
-  // The mail and the reply under it scroll as one: down, the mail to its end, then on to the reply;
-  // up, back to the whole mail, then up it – the reply's first line under the frame all along.
-  useEffect(() => {
-    const column = columnRef.current;
-    const inner = scrollRef.current;
-    if (!column || !inner) return;
-    const onWheel = (event: WheelEvent) => {
-      if (event.defaultPrevented || event.ctrlKey) return;
-      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-      const unit =
-        event.deltaMode === WheelEvent.DOM_DELTA_LINE
-          ? 16
-          : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
-            ? column.clientHeight
-            : 1;
-      const delta = event.deltaY * unit;
-      if (delta === 0) return;
-      const room = (element: Element) =>
-        delta > 0
-          ? element.scrollHeight - element.clientHeight - element.scrollTop
-          : element.scrollTop;
-      // Something under the pointer that scrolls itself this way (a long field, a list): its own.
-      for (
-        let node = event.target instanceof Element ? event.target : null;
-        node && node !== inner && node !== column;
-        node = node.parentElement
-      ) {
-        if (/auto|scroll/.test(getComputedStyle(node).overflowY) && room(node) >= 1) return;
-      }
-      const [first, second] = delta > 0 ? [inner, column] : [column, inner];
-      if (room(first) + room(second) < 1) return;
-      event.preventDefault();
-      const step = Math.sign(delta) * Math.min(Math.abs(delta), Math.max(0, room(first)));
-      first.scrollTop += step;
-      second.scrollTop += delta - step;
-    };
-    column.addEventListener('wheel', onWheel, { passive: false });
-    return () => column.removeEventListener('wheel', onWheel);
-  }, [thread.id]);
   const nameOf = (message: MailMessage) => (message.outgoing ? ui.me.name : mailName(message.from));
   // No frame: the mails stand on the page, parted by a line, and scroll in a part of the column
   // that stands still; the latest fills the rest of it, a mail's own sheet (its HTML) to its foot.
-  // The reply stands under it, a row of the list apart (`REPLY_GAP`), grown under it (the column
-  // scrolls). Its head in the list's rows, each level with one of them (32px, 4px apart): who
+  // Its reply is drafted in a column beside (the user, 2026-12-20). Its head in the list's rows, each level with one of them (32px, 4px apart): who
   // wrote and when, Cc and Bcc, to whom, the attachments – then the words (the user, 2026-12-19).
   return (
-    // No bar of its own (`no-scrollbar`): the mails scroll in their part with theirs; this one
-    // only keeps the reply at the foot – its bar lay over the reply's chevron and took its clicks.
-    <div
-      ref={columnRef}
-      className="no-scrollbar flex min-h-0 flex-1 flex-col gap-9 overflow-y-auto overscroll-contain"
-    >
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <div
-        // As tall as the column less the reply as it opens and the gap – until measured, the rest.
-        style={
-          replyBase === null ? undefined : { height: `calc(100% - ${replyBase + REPLY_GAP}px)` }
-        }
-        className={cn(
-          'relative flex shrink-0 flex-col overflow-hidden',
-          replyBase === null && 'min-h-0 flex-1',
-        )}
+        ref={scrollRef}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
       >
-        <div
-          ref={scrollRef}
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
-        >
-          <ol aria-label="Mails" ref={listRef} className="flex grow flex-col">
-            {thread.messages.map((message, index) => {
-              return (
-                <li
-                  key={message.id}
-                  onContextMenu={(event) => {
-                    if (event.shiftKey || isPendingMail(message)) return;
-                    // Words picked in it: the browser's own menu, to copy them.
-                    const picked = window.getSelection();
-                    if (picked && !picked.isCollapsed) return;
-                    event.preventDefault();
-                    setMenu({ message, at: { x: event.clientX, y: event.clientY } });
-                  }}
-                  className={cn(
-                    'flex flex-col gap-1 pb-4',
-                    index > 0 && 'border-t border-border',
-                    message === last && 'grow',
-                    message.html && 'pb-0',
-                    isPendingMail(message) && 'opacity-60',
-                  )}
-                >
-                  {/* Closed (as it starts): the mail begins with its files or its words – one
+        <ol aria-label="Mails" ref={listRef} className="flex grow flex-col">
+          {thread.messages.map((message, index) => {
+            return (
+              <li
+                key={message.id}
+                onContextMenu={(event) => {
+                  if (event.shiftKey || isPendingMail(message)) return;
+                  // Words picked in it: the browser's own menu, to copy them.
+                  const picked = window.getSelection();
+                  if (picked && !picked.isCollapsed) return;
+                  event.preventDefault();
+                  setMenu({ message, at: { x: event.clientX, y: event.clientY } });
+                }}
+                className={cn(
+                  'flex flex-col gap-1 pb-4',
+                  index > 0 && 'border-t border-border',
+                  message === last && 'grow',
+                  message.html && 'pb-0',
+                  isPendingMail(message) && 'opacity-60',
+                )}
+              >
+                {/* Closed (as it starts): the mail begins with its files or its words – one
                       not vouched for keeps its head, with the warning (the user, 2026-12-19). */}
-                  {(peopleShown || unverifiedMail(message, thread)) && (
-                    <div className="flex h-8 items-center gap-3">
-                      {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
-                      <span className={rowMarkClass}>
-                        {message.outgoing ? (
-                          <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
-                        ) : (
-                          <MailAvatar
-                            person={signedPerson(thread, message)}
-                            vouched={message.auth === 'pass'}
-                            size="sm"
-                            nativeTitle={false}
-                          />
-                        )}
-                      </span>
-                      {/* Who and from where a row, as a mail in the list. */}
-                      <span className="flex min-w-0 flex-1 items-center gap-2">
-                        {message.outgoing ? (
-                          <span className="min-w-0 truncate text-sm font-semibold text-foreground">
-                            {nameOf(message)}
-                          </span>
-                        ) : (
-                          <MailPersonChip person={signedPerson(thread, message)} />
-                        )}
-                      </span>
-                      {unverifiedMail(message, thread) && (
-                        <span title={UNVERIFIED} className="flex h-8 items-center">
-                          <IconAlertOctagon className="size-4 shrink-0 text-destructive" />
-                        </span>
-                      )}
-                      {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
-                      <time
-                        dateTime={message.sentAt}
-                        title={formatDateTime(message.sentAt)}
-                        className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-                      >
-                        {isPendingMail(message) ? (
-                          'Wird gesendet …'
-                        ) : message.outbox ? null : (
-                          <>
-                            <span>{dateAndTimeOf(message.sentAt).day}</span>
-                            <span>{dateAndTimeOf(message.sentAt).time}</span>
-                          </>
-                        )}
-                      </time>
-                    </div>
-                  )}
-                  {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
-                  {peopleShown && (
-                    <MailRecipientLines to={message.to} cc={message.cc} bcc={message.bcc ?? []} />
-                  )}
-                  {message.outbox && (
-                    <div className="flex items-center gap-3">
-                      <span className={rowMarkClass} />
-                      <div className="min-w-0 flex-1">
-                        <MailOutboxLine
-                          outbox={message.outbox}
-                          onTakeBack={() => onTakeBack(message)}
-                          onSendAgain={() => onSendAgain(message)}
+                {(peopleShown || unverifiedMail(message, thread)) && (
+                  <div className="flex h-8 items-center gap-3">
+                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
+                    <span className={rowMarkClass}>
+                      {message.outgoing ? (
+                        <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
+                      ) : (
+                        <MailAvatar
+                          person={signedPerson(thread, message)}
+                          vouched={message.auth === 'pass'}
+                          size="sm"
+                          nativeTitle={false}
                         />
-                      </div>
+                      )}
+                    </span>
+                    {/* Who and from where a row, as a mail in the list. */}
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      {message.outgoing ? (
+                        <span className="min-w-0 truncate text-sm font-semibold text-foreground">
+                          {nameOf(message)}
+                        </span>
+                      ) : (
+                        <MailPersonChip person={signedPerson(thread, message)} />
+                      )}
+                    </span>
+                    {unverifiedMail(message, thread) && (
+                      <span title={UNVERIFIED} className="flex h-8 items-center">
+                        <IconAlertOctagon className="size-4 shrink-0 text-destructive" />
+                      </span>
+                    )}
+                    {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
+                    <time
+                      dateTime={message.sentAt}
+                      title={formatDateTime(message.sentAt)}
+                      className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                    >
+                      {isPendingMail(message) ? (
+                        'Wird gesendet …'
+                      ) : message.outbox ? null : (
+                        <>
+                          <span>{dateAndTimeOf(message.sentAt).day}</span>
+                          <span>{dateAndTimeOf(message.sentAt).time}</span>
+                        </>
+                      )}
+                    </time>
+                  </div>
+                )}
+                {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
+                {peopleShown && (
+                  <MailRecipientLines to={message.to} cc={message.cc} bcc={message.bcc ?? []} />
+                )}
+                {message.outbox && (
+                  <div className="flex items-center gap-3">
+                    <span className={rowMarkClass} />
+                    <div className="min-w-0 flex-1">
+                      <MailOutboxLine
+                        outbox={message.outbox}
+                        onTakeBack={() => onTakeBack(message)}
+                        onSendAgain={() => onSendAgain(message)}
+                      />
                     </div>
-                  )}
-                  <Attachments threadId={thread.id} attachments={message.attachments} />
-                  {message.html ? (
-                    // Its sheet the column's width.
-                    <div className="flex min-w-0 grow flex-col">
-                      <MailHtml threadId={thread.id} message={message} />
-                    </div>
-                  ) : (
-                    // The words from the left edge, flush with the picture above them.
-                    <div className="min-w-0">
-                      <MailText text={message.text} />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          {menu && (
-            <ActionContextMenu
-              label={`Aktionen für die Mail von ${nameOf(menu.message)}`}
-              actions={actionsFor(menu.message)}
-              at={menu.at}
-              onClose={() => setMenu(null)}
-            />
-          )}
-        </div>
-      </div>
-      <div ref={replyRef} data-mail-reply className="flex shrink-0 flex-col gap-0.5">
-        {reply}
+                  </div>
+                )}
+                <Attachments threadId={thread.id} attachments={message.attachments} />
+                {message.html ? (
+                  // Its sheet the column's width.
+                  <div className="flex min-w-0 grow flex-col">
+                    <MailHtml threadId={thread.id} message={message} />
+                  </div>
+                ) : (
+                  // The words from the left edge, flush with the picture above them.
+                  <div className="min-w-0">
+                    <MailText text={message.text} />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {menu && (
+          <ActionContextMenu
+            label={`Aktionen für die Mail von ${nameOf(menu.message)}`}
+            actions={actionsFor(menu.message)}
+            at={menu.at}
+            onClose={() => setMenu(null)}
+          />
+        )}
       </div>
     </div>
   );
@@ -554,6 +457,12 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // Beside the list the focus stays there, so ↑/↓ go on to the next mail.
   const pane = useMailPane();
   const split = pane?.split ?? false;
+  // R or „Antworten“: its draft in a column of its own beside the mail (the user, 2026-12-20);
+  // as the page, or where there is no room beside, in the mail's place.
+  const [replyingHere, setReplyingHere] = useState(false);
+  const replying = pane ? pane.replying : replyingHere;
+  const setReplying = pane ? pane.setReplying : setReplyingHere;
+  const beside = pane?.beside ?? false;
   // The list's mailbox and folder (`?postfach=&ordner=`), kept when it closes.
   const { search } = useLocation();
   const workspaceId = ui.workspace.id;
@@ -612,19 +521,32 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // A refused answer comes back into the field: the field starts anew with it as its draft.
   const [round, setRound] = useState(0);
 
-  // Esc closes it, back to the list – beside the list and where it is the page.
+  // Esc closes its draft first (from its fields too, as „Neue Mail“'s), then the mail, back to
+  // the list – beside the list and where it is the page. The draft stays kept.
   const closeHref = `${ui.mailPath}${search}`;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (isTextTarget(event.target)) return;
       if (overlayOpen()) return;
+      const inDraft =
+        event.target instanceof Element && !!event.target.closest('[data-mail-reply]');
+      if (isTextTarget(event.target) && !inDraft) return;
       event.preventDefault();
-      void navigate(closeHref);
+      if (replying) setReplying(false);
+      else void navigate(closeHref);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [navigate, closeHref]);
+  }, [navigate, closeHref, replying, setReplying]);
+  // Opened with a reply begun (words or files kept): its draft open beside it (a mail, not a
+  // colleagues' chat – its field stays under it).
+  const loaded = !!thread;
+  useEffect(() => {
+    if (!thread || mailThreadKind(thread.people) === 'group') return;
+    if (hasWords(draftFor(replyKey)) || uploads.length > 0) setReplying(true);
+    // Only as the mail opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [threadId, loaded]);
 
   const count = thread?.messages.length ?? 0;
   const { mutate: markRead } = read;
@@ -632,15 +554,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     if (count > 0) markRead(threadId);
   }, [threadId, count, markRead]);
 
-  // „Empfänger“ opened or closed: the reply stays at the column's foot – the fields open upwards
-  // over the line „An“ (the user, 2026-12-19), before the frame is drawn, no jump after it.
-  const recipientsWere = useRef(recipientsOpen);
-  useLayoutEffect(() => {
-    if (recipientsWere.current === recipientsOpen) return;
-    recipientsWere.current = recipientsOpen;
-    const column = document.querySelector('[data-mail-reply]')?.parentElement;
-    if (column) column.scrollTop = column.scrollHeight;
-  }, [recipientsOpen]);
   // Who wrote and to whom over each mail: closed as it starts – the list says who (the user,
   // 2026-12-19); the head's chevron opens it, kept in this browser.
   const [people, setPeople] = useStoredChoice(MAIL_PEOPLE, PEOPLE_CHOICES, 'hidden');
@@ -715,6 +628,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             if (taken.bcc.length > 0) setRecipientsOpen(true);
           }
           setRound((now) => now + 1);
+          setReplying(true);
           ui.notify('Zurück im Entwurf');
         },
         onError: fail,
@@ -743,6 +657,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       const cc = toEveryone ? othersOn(message).filter((address) => !to.includes(address)) : [];
       setRecipients({ to, cc, bcc: [] });
     }
+    setReplying(true);
     focusReply();
   };
   // Passed on: a new mail from this mailbox with its words (and its attachments along).
@@ -830,6 +745,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       onSuccess: (message) => {
         pick();
         setRecipientsOpen(false);
+        setReplying(false);
         if (message.outbox?.state === 'queued')
           ui.notify(
             `Im Postausgang – geht ${whenItGoes(message.outbox.at, Date.now())} raus`,
@@ -888,7 +804,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       people={[]}
       onSend={send}
       signature={group ? null : signature}
-      focusOnOpen={!split}
+      // Beside the list the focus stays there; a draft opened by R or „Antworten“ takes it
+      // (`focusReply`).
+      focusOnOpen={group && !split}
+      // Esc in the draft's field closes the draft (kept), as from its other fields.
+      onEscape={group ? undefined : () => setReplying(false)}
       // A mail's reply grows with its words under the mail (`MailCards`); a group's keeps its cap.
       maxHeight={group ? undefined : Infinity}
       // Under the mail in its column (which cuts what sticks out): no shadow to be cut.
@@ -919,7 +839,62 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     />
   );
 
-  return (
+  // The reply's draft, a column of its own: whom it goes to, its files, its words.
+  const replyFields = (
+    <>
+      <ReplyRecipients
+        recipients={recipients}
+        onChange={setRecipients}
+        open={recipientsOpen}
+        onOpenChange={setRecipientsOpen}
+        names={names}
+        book={book.data}
+        aside={
+          others.length > 0 && (
+            <Field orientation="horizontal">
+              <FieldLabel htmlFor={switchId}>{`Allen antworten (${others.length + 1})`}</FieldLabel>
+              <Switch
+                id={switchId}
+                size="sm"
+                isSelected={all}
+                onChange={(next) => {
+                  setAll(next);
+                  // The choice anew: whom it picks, not what was set by hand.
+                  pick();
+                }}
+              />
+            </Field>
+          )
+        }
+      />
+      <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
+      {composer}
+    </>
+  );
+  const draft = (
+    <section aria-label="Antwort" data-mail-reply className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <header className={PAGE_HEADER}>
+        {!beside && <MenuButton />}
+        <IconPencil className="size-4 shrink-0 text-muted-foreground" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h2 className={MAIL_SUBJECT}>Antwort</h2>
+        </div>
+        <Button
+          aria-label="Entwurf schließen"
+          title="Entwurf schließen (Esc)"
+          size="icon"
+          variant="ghost"
+          onPress={() => setReplying(false)}
+        >
+          <IconX />
+        </Button>
+      </header>
+      <div className="mt-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain">
+        {replyFields}
+      </div>
+    </section>
+  );
+  const mailColumn = (
     <section
       aria-label={title}
       onDragOver={(event) => {
@@ -936,10 +911,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         event.preventDefault();
         setDropping(false);
         files.add([...event.dataTransfer.files]);
+        if (!group) setReplying(true);
         focusReply();
       }}
       // A mail's frame right under the subject's row, as the list's first row under its head.
-      className={cn('@container flex min-h-0 flex-1 flex-col', group ? 'gap-3' : 'gap-0')}
+      className={cn('@container flex min-h-0 min-w-0 flex-1 flex-col', group ? 'gap-3' : 'gap-0')}
     >
       {/* Over the column too: under a panel lying over it it gives way all the way. */}
       <header className={cn(PAGE_HEADER, GIVE_WAY_TO_PANEL)}>
@@ -962,6 +938,18 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         )}
         {group && peopleAuthors.length > 0 && (
           <AvatarStack authors={peopleAuthors} max={4} size="sm" interactive />
+        )}
+        {!group && latestMail && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Antworten"
+            title="Antworten (R)"
+            aria-expanded={replying}
+            onPress={() => replyTo(latestMail, false)}
+          >
+            <IconArrowBackUp />
+          </Button>
         )}
         <Button
           variant="ghost"
@@ -1034,39 +1022,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                   },
                 )
               }
-              reply={
-                <>
-                  <ReplyRecipients
-                    recipients={recipients}
-                    onChange={setRecipients}
-                    open={recipientsOpen}
-                    onOpenChange={setRecipientsOpen}
-                    names={names}
-                    book={book.data}
-                    aside={
-                      others.length > 0 && (
-                        <Field orientation="horizontal">
-                          <FieldLabel
-                            htmlFor={switchId}
-                          >{`Allen antworten (${others.length + 1})`}</FieldLabel>
-                          <Switch
-                            id={switchId}
-                            size="sm"
-                            isSelected={all}
-                            onChange={(next) => {
-                              setAll(next);
-                              // The choice anew: whom it picks, not what was set by hand.
-                              pick();
-                            }}
-                          />
-                        </Field>
-                      )
-                    }
-                  />
-                  <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
-                  {composer}
-                </>
-              }
             />
           )}
         </div>
@@ -1100,5 +1055,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         />
       )}
     </section>
+  );
+  // A colleagues' chat keeps its field under it. A mail: its draft beside it, the mail and the
+  // draft alike wide; without room, the draft in the mail's place.
+  if (group || !replying) return mailColumn;
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 gap-4">
+      {beside && mailColumn}
+      {draft}
+    </div>
   );
 }

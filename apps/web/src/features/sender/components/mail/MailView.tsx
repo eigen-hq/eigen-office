@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -504,15 +505,25 @@ const HANDLE = 16;
 const LIST_MIN = 188;
 /** What the open mail keeps at least when the list is pulled wide. */
 const MAIL_MIN = 300;
-/** Not pulled: the open mail's share of the window (the user, 2026-12-20). */
+/**
+ * Not pulled: the open mail's share of the window – and its reply's, a column beside it (the
+ * user, 2026-12-20).
+ */
 const MAIL_SHARE = 0.3;
+/** Between the mail and its reply: as between list and mail. */
+const REPLY_GAP = 16;
 
 /**
  * Not pulled (or double-clicked back): the list as wide as leaves the open mail 30 % of the
  * window – measured again as the window changes or the side bar folds (where its slide will end, so the
  * list has its width from the slide's first frame).
  */
-function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolean) {
+function useListToMiddle(
+  columnRef: RefObject<HTMLDivElement | null>,
+  on: boolean,
+  /** Its reply beside the mail: a third column. */
+  replying: boolean,
+) {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (!on) return;
@@ -521,7 +532,15 @@ function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolea
       if (!column) return;
       const left = column.getBoundingClientRect().left;
       setWidth(
-        Math.max(LIST_MIN, Math.round(window.innerWidth * (1 - MAIL_SHARE) - HANDLE - left)),
+        Math.max(
+          LIST_MIN,
+          Math.round(
+            window.innerWidth * (1 - MAIL_SHARE * (replying ? 2 : 1)) -
+              HANDLE -
+              (replying ? REPLY_GAP : 0) -
+              left,
+          ),
+        ),
       );
     };
     fit();
@@ -531,7 +550,7 @@ function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolea
       window.removeEventListener('resize', fit);
       off();
     };
-  }, [columnRef, on]);
+  }, [columnRef, on, replying]);
   return width;
 }
 
@@ -558,15 +577,39 @@ export function MailBody({ view }: { view: MailViewState }) {
   const open = !!view.threadId && view.wide;
   useDotsEnd(mailRef, open);
   const still = useReducedMotion();
-  const half = useListToMiddle(columnRef, open && listWidth === null);
+  // R or „Antworten“: the reply's draft in a column beside the mail – by its mail, so another one
+  // opened starts without (`MailThreadView` opens it again where a draft has words).
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const replying = !!view.threadId && replyingTo === view.threadId;
+  const threadId = view.threadId;
+  const setReplying = useCallback(
+    (on: boolean) => setReplyingTo(on && threadId ? threadId : null),
+    [threadId],
+  );
+  // Three columns only where the list keeps its least and the mail and the draft 300px each;
+  // else the draft takes the mail's place.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [rowWidth, setRowWidth] = useState(0);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const observer = new ResizeObserver(() => setRowWidth(row.clientWidth));
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+  const beside = open && rowWidth >= LIST_MIN + HANDLE + 2 * MAIL_MIN + REPLY_GAP;
+  const three = replying && beside;
+  // What the open mail and its draft keep at least beside the list.
+  const mailMin = three ? 2 * MAIL_MIN + REPLY_GAP : MAIL_MIN;
+  const half = useListToMiddle(columnRef, open && listWidth === null, three);
   // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
   const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can);
-  const pane: MailOutlet = { split: true };
+  const pane: MailOutlet = { split: true, replying, setReplying, beside };
   // Closing, its route is gone at once: AnimatePresence keeps the leaving mail as it was.
   const outlet = useOutlet(pane);
   return (
     // `relative` for the closing mail's place (`popLayout`), clipped: it slides out of the window.
-    <div className="relative flex min-h-0 flex-1 overflow-x-clip">
+    <div ref={rowRef} className="relative flex min-h-0 flex-1 overflow-x-clip">
       <>
         <div
           ref={columnRef}
@@ -574,7 +617,7 @@ export function MailBody({ view }: { view: MailViewState }) {
             open
               ? {
                   width: listWidth ?? half ?? LIST_WIDTH,
-                  maxWidth: `calc(100% - ${MAIL_MIN}px)`,
+                  maxWidth: `calc(100% - ${mailMin}px)`,
                 }
               : undefined
           }
@@ -612,7 +655,7 @@ export function MailBody({ view }: { view: MailViewState }) {
             target={columnRef}
             min={LIST_MIN}
             max={() =>
-              Math.max(LIST_MIN, (columnRef.current?.parentElement?.clientWidth ?? 0) - MAIL_MIN)
+              Math.max(LIST_MIN, (columnRef.current?.parentElement?.clientWidth ?? 0) - mailMin)
             }
             onSize={setListWidth}
             onReset={() => setListWidth(null)}

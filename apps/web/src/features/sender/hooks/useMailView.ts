@@ -127,6 +127,11 @@ export function useMailView(): MailViewState {
 /** What the conversation route hears from the list around it: it stands in the pane beside. */
 export interface MailOutlet {
   split: boolean;
+  /** The open mail's reply drafted in a column of its own (R, „Antworten“). */
+  replying: boolean;
+  setReplying: (replying: boolean) => void;
+  /** Room for the draft beside the mail; without, the draft takes the mail's place. */
+  beside: boolean;
 }
 
 /** Whether the opened mail stands beside the list (the pane gives its height) or as the page. */
