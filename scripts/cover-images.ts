@@ -107,26 +107,26 @@ const COLOURINGS: Record<string, { hell: Palette; dunkel: Palette }> = {
  */
 const DAY_PARTS: Record<string, { hell: Palette; dunkel: Palette }> = {
   morgen: {
-    hell: { ground: '#f7f1f1', colors: ['#f2a7a0', '#ffc9a3', '#c9b8d8', '#fff0d9', '#9db3d9'] },
+    hell: { ground: '#faf0ec', colors: ['#f2897a', '#ffb085', '#c9b8d8', '#ffe4c2', '#b7a3d6'] },
     dunkel: {
-      ground: '#120f17',
-      colors: ['#c66f7b', '#f0a07e', '#6a5a8a', '#f6d0b0', '#2c3866'],
+      ground: '#130f18',
+      colors: ['#d9707a', '#ff9e78', '#6a5a8a', '#ffd3ae', '#3a2f6a'],
       dark: true,
     },
   },
   vormittag: {
-    hell: { ground: '#eef4f9', colors: ['#86bbe8', '#d4e8f7', '#a9d0ee', '#ffffff', '#4a86c8'] },
+    hell: { ground: '#f0f6f7', colors: ['#9fd6e4', '#fbf1d8', '#b8e0e6', '#ffffff', '#7fb2d6'] },
     dunkel: {
-      ground: '#0b1119',
-      colors: ['#3a6fa3', '#82abd0', '#2c5580', '#cadcef', '#1c3962'],
+      ground: '#0a1316',
+      colors: ['#3f8ea0', '#b9c9b4', '#2c5f6a', '#d8e8ea', '#1f4a5e'],
       dark: true,
     },
   },
   mittag: {
-    hell: { ground: '#edf3fa', colors: ['#5ea4ea', '#e8f1fb', '#8cc0f0', '#ffffff', '#2c6cc4'] },
+    hell: { ground: '#e8f1fb', colors: ['#3a8ce8', '#ffffff', '#6fb0f2', '#ffffff', '#1858bd'] },
     dunkel: {
-      ground: '#0a1018',
-      colors: ['#2f74c0', '#9cc4ea', '#2a5e9c', '#e0ebf7', '#16396c'],
+      ground: '#08101c',
+      colors: ['#2a6fd0', '#d2e3f8', '#2358a8', '#f0f5fb', '#0e2c6a'],
       dark: true,
     },
   },
