@@ -35,7 +35,7 @@ export interface MailViewState {
   folder: string;
   /** Only the unread ones – one switch for every mailbox and folder, remembered in this browser. */
   unread: boolean;
-  /** Only mails of this label (the toolbar's filter, `mail-labels`) – `null`: all. */
+  /** Only mails of this label (the toolbar's filter, `mail-labels`), kept in this browser – `null`: all. */
   kind: string | null;
   setKind: (kind: string | null) => void;
   /**
@@ -67,6 +67,13 @@ const unreadStore = createStoredStore<boolean>({
   key: 'slider.mail.unread',
   parse: (value) => value === true,
   fallback: false,
+});
+
+/** The label filter (`MailLabelFilter`): kept through a switch of tab or mailbox and the next visit. */
+const kindStore = createStoredStore<string | null>({
+  key: 'slider.mail.label',
+  parse: (value) => (typeof value === 'string' && /^[a-z]{2,20}$/.test(value) ? value : null),
+  fallback: null,
 });
 
 /**
@@ -104,7 +111,7 @@ export function useMailView(): MailViewState {
   // A folder that is not (any more, as „Übersicht“'s `uebersicht`): the Posteingang.
   const folder = folders.some((each) => each.key === asked.folder) ? asked.folder : INBOX;
   const unread = useSyncExternalStore(unreadStore.subscribe, unreadStore.getSnapshot);
-  const [kind, setKind] = useState<string | null>(null);
+  const kind = useSyncExternalStore(kindStore.subscribe, kindStore.getSnapshot);
   const [query, setQuery] = useState('');
   // By its mail: another one opened starts without (`MailThreadView` opens it again where a draft
   // has words).
@@ -126,7 +133,7 @@ export function useMailView(): MailViewState {
     folder,
     unread,
     kind,
-    setKind,
+    setKind: kindStore.set,
     query,
     setQuery,
     threadId,
