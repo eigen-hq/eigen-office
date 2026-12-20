@@ -701,7 +701,7 @@ export function CloudPage({
                   src={cover.url}
                   alt=""
                   draggable={false}
-                  className="size-full rounded-lg object-cover"
+                  className="size-full rounded-t-lg object-cover"
                   style={{ maskImage: COVER_FADE }}
                 />
               </div>
