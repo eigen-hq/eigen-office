@@ -245,35 +245,15 @@ function MailCards({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [keys]);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLOListElement>(null);
   const last = thread.messages.at(-1);
-  // Read from the top as a mail is: one mail opens at its start, a long thread at the start of
-  // its latest mail (not its end), and goes there when one comes or is sent. Sheets above it that
-  // grow once measured keep it there – until one scrolls oneself.
+  // The latest on top (the user, 2026-12-20): it opens at the top, and goes back there when one
+  // comes or is sent.
   useLayoutEffect(() => {
-    const scroller = scrollRef.current;
-    const list = listRef.current;
-    if (!scroller || !list) return;
-    const toLatest = () => {
-      const latest = list.lastElementChild;
-      if (!latest) return;
-      scroller.scrollTop +=
-        latest.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    };
-    toLatest();
-    const observer = new ResizeObserver(toLatest);
-    observer.observe(list);
-    const own = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-    const release = () => {
-      observer.disconnect();
-      for (const type of own) scroller.removeEventListener(type, release);
-    };
-    for (const type of own) scroller.addEventListener(type, release, { passive: true });
-    return release;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [thread.id, thread.messages.length, last?.id]);
   const nameOf = (message: MailMessage) => (message.outgoing ? ui.me.name : mailName(message.from));
   // No frame: the mails stand on the page, parted by a line, and scroll in a part of the column
-  // that stands still; the latest fills the rest of it, a mail's own sheet (its HTML) to its foot.
+  // that stands still; the lowest fills the rest of it, a mail's own sheet (its HTML) to its foot.
   // Its reply is drafted in a column beside (the user, 2026-12-20). Its head in the list's rows, each level with one of them (32px, 4px apart): who
   // wrote and when, Cc and Bcc, to whom, the attachments – then the words (the user, 2026-12-19).
   return (
@@ -282,8 +262,11 @@ function MailCards({
         ref={scrollRef}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
       >
-        <ol aria-label="Mails" ref={listRef} className="flex grow flex-col">
-          {thread.messages.map((message, index) => {
+        <ol aria-label="Mails" className="flex grow flex-col">
+          {thread.messages.map((_, at) => {
+            // The latest first; `index` counts in time, so „before“ is the mail one answered.
+            const index = thread.messages.length - 1 - at;
+            const message = thread.messages[index]!;
             // A conversation of several mails lists each one's head – who and when; to whom at
             // its start and wherever that changes; its subject where it is another one (the
             // user, 2026-12-20). One mail alone keeps it behind the head's chevron.
@@ -311,8 +294,9 @@ function MailCards({
                 className={cn(
                   'flex flex-col gap-1 pb-4',
                   // No line between them: the head with its picture starts each one (the user, 2026-12-20).
-                  index > 0 && 'pt-4',
-                  message === last && 'grow',
+                  at > 0 && 'pt-4',
+                  // The oldest, at the foot, fills the rest of the column.
+                  index === 0 && 'grow',
                   message.html && 'pb-0',
                   isPendingMail(message) && 'opacity-60',
                 )}
