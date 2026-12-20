@@ -41,12 +41,14 @@ import { MailFiles } from './MailFiles';
 import { MailLabel } from './MailLabel';
 import { SpamMark } from './SpamMark';
 import type { MailViewState } from '../../hooks/useMailView';
-import { LinkButton } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
+  ArrowsInSimpleIcon,
+  ArrowsOutSimpleIcon,
   EnvelopeSimpleIcon,
   MagnifyingGlassIcon,
   PlusIcon,
@@ -407,16 +409,45 @@ export function MailInbox({
   };
   // The columns' names – over the scroller where it has a place for them, so they stay as the
   // rows scroll. As every page's list head (`DraftList`): the name after the rows' mark, the date.
+  // An open conversation of several mails: its rows alone, or all again – by the button where the
+  // rows' mark stands, left of „Absender“ (the user, 2026-12-20). Another one opened: all again.
+  const [onlyThread, setOnlyThread] = useState<string | null>(null);
+  const threadRows = view.threadId
+    ? (listed ?? []).filter((each) => each.id === view.threadId).length
+    : 0;
+  const onlyOpen = !!view.threadId && onlyThread === view.threadId;
   const columnNames = (
     // A table (the user, 2026-12-19): sender, subject, its words, date – as wide as the rows'
     // columns (`AgentList`'s way). Absender: the mark (24px) and its gap (12px) plus the name's 144.
     <ListHeader className="flex gap-3">
-      <ColumnLabel
-        label="Absender"
-        search={typeColumn('person')}
-        afterMark
-        className={cn('w-45 shrink-0', COLUMNS.person)}
-      />
+      {threadRows > 1 || onlyOpen ? (
+        <>
+          <span className={rowMarkClass}>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={onlyOpen ? 'Alle Mails zeigen' : 'Nur diesen Verlauf zeigen'}
+              title={onlyOpen ? 'Alle Mails zeigen' : 'Nur diesen Verlauf zeigen'}
+              aria-pressed={onlyOpen}
+              onPress={() => setOnlyThread(onlyOpen ? null : (view.threadId ?? null))}
+            >
+              {onlyOpen ? <ArrowsOutSimpleIcon /> : <ArrowsInSimpleIcon />}
+            </Button>
+          </span>
+          <ColumnLabel
+            label="Absender"
+            search={typeColumn('person')}
+            className={cn('w-36 shrink-0', COLUMNS.person)}
+          />
+        </>
+      ) : (
+        <ColumnLabel
+          label="Absender"
+          search={typeColumn('person')}
+          afterMark
+          className={cn('w-45 shrink-0', COLUMNS.person)}
+        />
+      )}
       <ColumnLabel
         label="Betreff"
         search={typeColumn('subject')}
@@ -446,7 +477,8 @@ export function MailInbox({
             : isSpam
               ? each.spam
               : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
-          (!view.unread || each.unread > 0 || kept.ids.has(rowKey(each))),
+          (!view.unread || each.unread > 0 || kept.ids.has(rowKey(each))) &&
+          (!onlyOpen || each.id === view.threadId),
       ),
       oldestFirst,
     ),
