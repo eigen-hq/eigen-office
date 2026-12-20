@@ -554,6 +554,10 @@ export function CloudPage({
     },
   };
 
+  // A page that can have a picture (`cover`): its path and its actions in the head's first row,
+  // over the picture's top; a row of the picture alone; its title under it, on the tools – as
+  // high with a picture or without (the user, 2026-12-20).
+  const coverPage = cover !== undefined;
   const header = (
     <header
       className={cn(
@@ -589,7 +593,9 @@ export function CloudPage({
         {typeof subtitle === 'string' ? null : subtitle}
       </div>
       {/* Pushed to the right also where a long title wraps them onto a line of their own. */}
-      {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && !coverPage && (
+        <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
+      )}
     </header>
   );
   // The path, in the row under the title – level with the side bar's fold button and search, so
@@ -600,7 +606,8 @@ export function CloudPage({
     <div
       className={cn(
         // The side bar's fold row's height and place (44–76): its words in that row's middle.
-        'mt-1 flex h-8 min-w-0 shrink-0 items-center pl-2.5',
+        'flex h-8 min-w-0 shrink-0 items-center pl-2.5',
+        !coverPage && 'mt-1',
         'ml-[calc(0px-var(--head-shift,0px))]',
         GIVE_WAY_TO_PANEL,
       )}
@@ -625,6 +632,9 @@ export function CloudPage({
       {/* The page's search, at the row's end (`ViewSearch`, `usePathEnd`): open, it grows into
           all the room the breadcrumbs leave, a row's height (32px) apart from them. */}
       <div ref={setPathEnd} className="flex min-w-0 flex-1 items-center justify-end pl-8" />
+      {coverPage && actions && (
+        <div className="ml-2 flex shrink-0 items-center gap-2">{actions}</div>
+      )}
     </div>
   );
   const tools = (
@@ -679,11 +689,18 @@ export function CloudPage({
               </div>
             </>
           )}
-          {/* Its row for the picture, there whether one is picked or not: the head as high either
-              way (the user, 2026-12-20). */}
-          {cover !== undefined && <div aria-hidden className="h-9 shrink-0" />}
-          {header}
-          {path}
+          {coverPage ? (
+            <>
+              {path}
+              <div aria-hidden className="mt-1 h-8 shrink-0" />
+              <div className="mt-1 flex flex-col">{header}</div>
+            </>
+          ) : (
+            <>
+              {header}
+              {path}
+            </>
+          )}
           {tools}
         </div>
         <div
