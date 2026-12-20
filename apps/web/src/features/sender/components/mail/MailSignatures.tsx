@@ -16,7 +16,8 @@ import {
   useUpdateMailSignature,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { pageRowClass, pageRowsClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { openRowClass } from '@/lib/selection-classes';
 import { useSender } from '../../hooks/useSender';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
@@ -91,15 +92,36 @@ export function NewSignatureButton() {
   );
 }
 
-/** A signature as a row: its name, under it its words in one line and where it is the own. */
+/** Its columns, the head's over the rows' (the user, 2026-12-20): name, where it is the own, its words. */
+const COLUMNS = {
+  name: 'w-48 min-w-0 truncate',
+  mailboxes: 'w-56 min-w-0 truncate',
+  text: 'min-w-0 flex-1 truncate',
+};
+
+/** „Name“, „Standard bei“, „Inhalt“ over the rows, as Post's list. */
+function SignatureHeader() {
+  return (
+    <ListHeader className="flex gap-3">
+      <ColumnLabel label="Name" afterMark className={COLUMNS.name} />
+      <ColumnLabel label="Standard bei" className={COLUMNS.mailboxes} />
+      <ColumnLabel label="Inhalt" className={COLUMNS.text} />
+      <span aria-hidden className="w-7 shrink-0" />
+    </ListHeader>
+  );
+}
+
+/** A signature as a page row (32px, level with Post's): its name, where it is the own, its words. */
 function SignatureRow({
   signature,
-  line,
+  mailboxes,
+  text,
   isOpen,
   actions,
 }: {
   signature: MailSignature;
-  line: string;
+  mailboxes: string;
+  text: string;
   isOpen: boolean;
   actions: MenuAction[];
 }) {
@@ -109,16 +131,17 @@ function SignatureRow({
       id={signature.id}
       textValue={signature.name}
       {...menu.props}
-      className={cn(pageRowClass, 'flex h-12 gap-3', ROW_MENU_CLASS, isOpen && openRowClass)}
+      className={cn(pageRowClass, 'flex gap-3', ROW_MENU_CLASS, isOpen && openRowClass)}
     >
-      <Avatar>
-        <AvatarFallback>
-          <SignatureIcon />
-        </AvatarFallback>
-      </Avatar>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-medium">{signature.name}</span>
-        <span className={cn('truncate text-xs', !isOpen && 'text-muted-foreground')}>{line}</span>
+      <span className={rowMarkClass}>
+        <SignatureIcon className="size-4 shrink-0 text-muted-foreground" />
+      </span>
+      <span className={cn('text-sm font-medium', COLUMNS.name)}>{signature.name}</span>
+      <span className={cn('text-sm', COLUMNS.mailboxes, !isOpen && 'text-muted-foreground')}>
+        {mailboxes}
+      </span>
+      <span className={cn('text-sm', COLUMNS.text, !isOpen && 'text-muted-foreground')}>
+        {text}
       </span>
       <ActionMenu
         label={`Aktionen für „${signature.name}“`}
@@ -273,15 +296,8 @@ export function MailSignatures() {
   const list = signatures.data;
   const labels = mailboxLabels(mailboxes);
   const open = list.find((each) => each.id === openId) ?? null;
-  const lineOf = (signature: MailSignature) =>
-    [
-      signature.mailboxes.length > 0
-        ? `Standard bei ${signature.mailboxes.map((id) => labels.get(id) ?? id).join(', ')}`
-        : null,
-      oneLine(signature.text) || 'Noch ohne Text',
-    ]
-      .filter(Boolean)
-      .join(' | ');
+  const mailboxesOf = (signature: MailSignature) =>
+    signature.mailboxes.map((id) => labels.get(id) ?? id).join(', ') || 'Keinem Postfach';
   const actionsFor = (signature: MailSignature): MenuAction[] => [
     {
       label: 'Löschen',
@@ -317,21 +333,25 @@ export function MailSignatures() {
             </EmptyContent>
           </Empty>
         ) : (
-          <GridList
-            aria-label="Signaturen"
-            className={pageRowsClass}
-            onAction={(key) => setOpen(open?.id === key ? null : String(key))}
-          >
-            {list.map((signature) => (
-              <SignatureRow
-                key={signature.id}
-                signature={signature}
-                line={lineOf(signature)}
-                isOpen={signature.id === open?.id}
-                actions={actionsFor(signature)}
-              />
-            ))}
-          </GridList>
+          <>
+            <SignatureHeader />
+            <GridList
+              aria-label="Signaturen"
+              className={pageRowsClass}
+              onAction={(key) => setOpen(open?.id === key ? null : String(key))}
+            >
+              {list.map((signature) => (
+                <SignatureRow
+                  key={signature.id}
+                  signature={signature}
+                  mailboxes={mailboxesOf(signature)}
+                  text={oneLine(signature.text) || 'Noch ohne Text'}
+                  isOpen={signature.id === open?.id}
+                  actions={actionsFor(signature)}
+                />
+              ))}
+            </GridList>
+          </>
         )}
       </div>
       {open && (
