@@ -1,4 +1,4 @@
-import { ArrowsInLineVerticalIcon, CaretUpDownIcon, FunnelIcon } from '@phosphor-icons/react';
+import { CaretUpDownIcon, FunnelIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import type { MailViewState } from '../../hooks/useMailView';
-import { useMailListLook, type MailThreads } from '../../hooks/useMailListLook';
+import { useMailListLook } from '../../hooks/useMailListLook';
 
 /**
  * „Filter“ beside „Neue Mail“ (the user, 2026-12-20): only the mails of the labels picked – several
@@ -34,6 +34,22 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
         {named && <span className="max-sm:sr-only">{named}</span>}
       </Button>
       <DropdownMenu placement="bottom end" className="w-auto">
+        {/* On top, one switch: a conversation opens with all its mails open, else the one opened
+            alone – kept in this browser (the user, 2026-12-20). */}
+        <DropdownMenuGroup
+          aria-label="Verlauf"
+          selectionMode="multiple"
+          selectedKeys={look.threads === 'open' ? ['open'] : []}
+          onSelectionChange={(keys) =>
+            setLook({ threads: keys === 'all' || keys.has('open') ? 'open' : 'latest' })
+          }
+        >
+          <DropdownMenuItem id="open" textValue="Verlauf aufgeklappt">
+            <CaretUpDownIcon />
+            <span>Verlauf aufgeklappt</span>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
         {/* Each part under its heading (the user, 2026-12-20). */}
         <DropdownMenuGroup
           aria-label="Label"
@@ -52,29 +68,6 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
               <span title={about}>{name}</span>
             </DropdownMenuItem>
           ))}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        {/* How a conversation opens: all its mails open (as it starts) or the one opened alone –
-            kept in this browser (the user, 2026-12-20). */}
-        <DropdownMenuGroup
-          aria-label="Verlauf"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[look.threads]}
-          onSelectionChange={(keys) => {
-            const [key] = keys === 'all' ? [] : [...keys];
-            if (key) setLook({ threads: key as MailThreads });
-          }}
-        >
-          <DropdownMenuLabel>Verlauf</DropdownMenuLabel>
-          <DropdownMenuItem id="open" textValue="Aufgeklappt">
-            <CaretUpDownIcon />
-            <span>Aufgeklappt</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem id="latest" textValue="Zugeklappt">
-            <ArrowsInLineVerticalIcon />
-            <span>Zugeklappt</span>
-          </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenu>
     </DropdownMenuTrigger>
