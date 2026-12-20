@@ -2171,6 +2171,7 @@ describe('Sender – the workspace’s messages', () => {
       send('POST', `/mail/threads/${offer.id}/reply`, {
         text: 'Jetzt aber.',
         bcc: ['archiv@firma.de'],
+        subject: 'Angebot, neu',
         delay: 30,
       }),
       201,
@@ -2179,7 +2180,11 @@ describe('Sender – the workspace’s messages', () => {
     expect(sent).toHaveLength(1);
     ctx.clock.advance(31_000);
     await sendDueMail(ctx.deps);
-    expect(sent[1]).toMatchObject({ text: 'Jetzt aber.', bcc: ['archiv@firma.de'] });
+    expect(sent[1]).toMatchObject({
+      text: 'Jetzt aber.',
+      bcc: ['archiv@firma.de'],
+      subject: 'Angebot, neu',
+    });
     expect(sent[1]?.messageId).toMatch(/^<.+@firma\.de>$/);
     expect(
       (await outboxThread()).messages.find((one) => one.id === due.id)?.outbox,

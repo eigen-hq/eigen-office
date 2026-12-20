@@ -2769,6 +2769,8 @@ export async function replyMail(
     uploads?: string[];
     delay: number;
     rich?: boolean;
+    /** As typed; none, the conversation's with „Re:“. */
+    subject?: string;
   },
 ): Promise<MailMessage> {
   const { thread, account } = await ownThread(deps, userId, threadId);
@@ -2804,7 +2806,7 @@ export async function replyMail(
         to,
         cc,
         bcc: peopleFor(input.bcc ?? [], known),
-        subject: reSubject(last.subject || thread.subject),
+        subject: input.subject || reSubject(last.subject || thread.subject),
         text: input.text,
         rich: input.rich,
         inReplyTo: last.messageId,

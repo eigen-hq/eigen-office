@@ -632,6 +632,13 @@ export const mailReplySchema = z.object({
   delay: mailDelay,
   /** Its words written with marks (`markup`): it goes out with an HTML part made of them. */
   rich: z.boolean().default(false),
+  /** Its subject as one typed it; none, the conversation's with „Re:“. */
+  subject: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((subject) => !CONTROL.test(subject), 'Der Betreff hat nur eine Zeile.')
+    .optional(),
 });
 
 /** A line break or other control sign: in a header it would start a header of its own. */

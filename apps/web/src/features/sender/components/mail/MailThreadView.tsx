@@ -72,6 +72,7 @@ import { ReplyRecipients } from './ReplyRecipients';
 import { SpamMark } from './SpamMark';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { InlineButton } from '@/components/ui/link';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -522,6 +523,22 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const replyKey = draftKeys.mail(threadId);
   const replyDraft = useDrafts()[replyKey];
   const uploads = (replyDraft?.target?.kind === 'mail' && replyDraft.target.uploads) || [];
+  // Its subject as typed in its title (the user, 2026-12-20); none, the conversation's with „Re:“.
+  const replySubject = (replyDraft?.target?.kind === 'mail' && replyDraft.target.subject) || '';
+  const keepSubject = (subject: string) => {
+    const target = draftFor(replyKey)?.target;
+    if (target?.kind === 'mail')
+      setDraft(replyKey, draftFor(replyKey)?.text ?? '', { ...target, subject });
+    else if (thread)
+      setDraft(replyKey, draftFor(replyKey)?.text ?? '', {
+        kind: 'mail',
+        workspaceId,
+        threadId: thread.id,
+        name: thread.subject,
+        uploads,
+        subject,
+      });
+  };
   const files = useMailUploads({
     accountId: thread?.account.id ?? '',
     uploads,
@@ -767,7 +784,15 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     if (sentFiles.length > 0) setDraft(conversationId, '', { ...draftTarget, uploads: [] });
     const input = group
       ? { text, all: true, delay, uploads: sentFiles }
-      : { text, all: toAll, ...chosen, delay, uploads: sentFiles, rich: true };
+      : {
+          text,
+          all: toAll,
+          ...chosen,
+          delay,
+          uploads: sentFiles,
+          rich: true,
+          ...(replySubject.trim() && { subject: replySubject.trim() }),
+        };
     reply.mutate(input, {
       onSuccess: (message) => {
         pick();
@@ -795,6 +820,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     threadId: thread.id,
     name: title,
     uploads,
+    subject: replySubject,
   };
   const actions: MenuAction[] = [
     ...(latestMail ? actionsFor(latestMail) : []),
@@ -916,10 +942,23 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     >
       <header className={PAGE_HEADER}>
         {!beside && <MenuButton />}
-        <IconPencil className="size-4 shrink-0 text-muted-foreground" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className={MAIL_SUBJECT}>Antwort</h2>
-        </div>
+        {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
+        <span className={rowMarkClass}>
+          <IconPencil className="size-4 shrink-0 text-muted-foreground" />
+        </span>
+        {/* Its subject, typed where it stands as a new mail's (`MailCompose`): no frame, its word
+            as placeholder (the user, 2026-12-20); left empty, the conversation's with „Re:“. */}
+        <Input
+          aria-label="Betreff"
+          placeholder="Betreff"
+          value={replySubject}
+          maxLength={500}
+          onChange={(event) => keepSubject(event.target.value)}
+          className={cn(
+            MAIL_SUBJECT,
+            'h-auto min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
+          )}
+        />
         {/* Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20). */}
         <Button
           aria-label="Entwurf löschen"

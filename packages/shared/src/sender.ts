@@ -445,6 +445,8 @@ export const senderDraftTargetSchema = z.discriminatedUnion('kind', [
     name: draftName,
     /** Files put on the reply, waiting for it (`MailUpload`). */
     uploads: z.array(mailUploadSchema).max(MAX_MAIL_UPLOADS).default([]),
+    /** Its subject as typed (none: the conversation's with „Re:“). */
+    subject: z.string().max(500).optional(),
   }),
   z.object({
     kind: z.literal('agent'),

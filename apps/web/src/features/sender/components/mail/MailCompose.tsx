@@ -386,7 +386,10 @@ export function MailCompose() {
   const header = (
     <header className={PAGE_HEADER}>
       <MenuButton />
-      <IconPencil className="size-4 shrink-0 text-muted-foreground" />
+      {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
+        <span className={rowMarkClass}>
+          <IconPencil className="size-4 shrink-0 text-muted-foreground" />
+        </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
       </div>
