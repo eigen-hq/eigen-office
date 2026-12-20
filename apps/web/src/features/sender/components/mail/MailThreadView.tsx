@@ -327,7 +327,33 @@ function MailCards({
   };
   // All at once: open each, or back to the one opened from the list alone.
   const allOpen = thread.messages.every((message) => opened.has(message.id));
-  const toggleAll = () => {
+  // The mail whose line was pressed stays where it stands on the screen: what opens or closes
+  // above it moves the scroll by as much (the user, 2026-12-20).
+  const anchor = useRef<{ id: string; top: number } | null>(null);
+  const topOf = (id: string) => {
+    const item = listRef.current?.querySelector<HTMLElement>(`[data-mail="${CSS.escape(id)}"]`);
+    const scroller = scrollRef.current;
+    return item && scroller
+      ? item.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+      : null;
+  };
+  useLayoutEffect(() => {
+    const held = anchor.current;
+    anchor.current = null;
+    const scroller = scrollRef.current;
+    if (!held || !scroller) return;
+    const hold = () => {
+      const top = topOf(held.id);
+      if (top !== null) scroller.scrollTop += top - held.top;
+    };
+    hold();
+    // Once more after the opened ones took their whole rows (`OnRows` sets them a step later).
+    const frame = requestAnimationFrame(hold);
+    return () => cancelAnimationFrame(frame);
+  }, [opened]);
+  const toggleAll = (from: string) => {
+    const top = topOf(from);
+    anchor.current = top === null ? null : { id: from, top };
     if (allOpen) {
       setOpened(new Set(focus ? [focus] : []));
       return;
@@ -536,7 +562,7 @@ function MailCards({
                 {several && open && (
                   <div className="flex h-8 items-center gap-3">
                     <Separator className="flex-1" />
-                    <Button variant="ghost" size="xs" onPress={toggleAll}>
+                    <Button variant="ghost" size="xs" onPress={() => toggleAll(message.id)}>
                       {allOpen ? (
                         <ArrowsInLineVerticalIcon data-icon="inline-start" />
                       ) : (
