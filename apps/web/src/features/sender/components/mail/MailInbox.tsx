@@ -149,6 +149,13 @@ const COLUMNS = {
   files: 'w-16 shrink-0 @max-4xl:hidden',
   date: '@max-xs:flex-1 @max-xs:justify-between',
 };
+/** The files' rings (`MailFiles`) in the ground of their row (`pageRowClass`, `selection-classes`). */
+const FILE_RINGS = {
+  open: '[&_[data-slot=avatar]]:ring-primary [&_[data-slot=avatar-group-count]]:ring-primary',
+  lit: '[&_[data-slot=avatar]]:ring-accent [&_[data-slot=avatar-group-count]]:ring-accent',
+  plain:
+    '[&_[data-slot=avatar]]:ring-background [&_[data-slot=avatar-group-count]]:ring-background group-hover:[&_[data-slot=avatar]]:ring-muted group-hover:[&_[data-slot=avatar-group-count]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar-group-count]]:ring-muted',
+};
 const SEARCHED_MS = 10 * 60_000;
 
 /**
@@ -756,12 +763,18 @@ export function MailInbox({
                   </span>
                   {/* „Anhang“: its files, as avatars (`MailFiles`). Read: faded as the picture,
                       the stack as one (opacity on it, not on each: no file shows through the one
-                      over it). */}
+                      over it). Their rings in the row's own ground, not seen as a frame (the
+                      user, 2026-12-20): open, lit, under the pointer or none. */}
                   <span
                     className={cn(
                       'flex items-center',
                       COLUMNS.files,
                       !unread && !isOpen && 'opacity-50',
+                      isOpen
+                        ? FILE_RINGS.open
+                        : picked || closed?.id === thread.id
+                          ? FILE_RINGS.lit
+                          : FILE_RINGS.plain,
                     )}
                   >
                     <MailFiles thread={thread} />
