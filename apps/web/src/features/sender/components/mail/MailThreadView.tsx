@@ -715,9 +715,12 @@ function MailChat({
   onTakeBack,
   onSendAgain,
   focus,
+  answering,
   signature,
 }: {
   thread: MailThread;
+  /** The mail being answered: the others step back. */
+  answering?: string | null;
   /** The mailbox's signature: cut exactly off the mails written from it. */
   signature?: string | null;
   /** The mail picked in the list: the chat stands there. */
@@ -785,6 +788,7 @@ function MailChat({
       conversationId={`mail:${thread.id}`}
       focusId={focus}
       picked={focus ?? null}
+      answering={answering}
       messages={messages}
       readSeq={messages.length}
       me={ui.me}
@@ -1654,6 +1658,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                 thread={thread}
                 asMail
                 focus={pickedMail}
+                answering={answered?.id}
                 signature={signature}
                 keys={replyKeys}
                 // As a chat: everyone on it, its Cc along (the user, 2026-12-20).

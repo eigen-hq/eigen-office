@@ -283,6 +283,7 @@ export function MessageList({
   aiName,
   focusId,
   picked,
+  answering,
 }: {
   conversationId: string;
   messages: SenderMessage[];
@@ -296,6 +297,8 @@ export function MessageList({
    * user, 2026-12-20). Left out, the own ones stand out.
    */
   picked?: string | null;
+  /** Answering this one (Post's mails as a chat): all others step back (the user, 2026-12-20). */
+  answering?: string | null;
   /** What was read when it opened: the „Neu“ line stands after it. */
   readSeq: number;
   me: AccountAuthor;
@@ -523,7 +526,7 @@ export function MessageList({
           data-message={message.id}
           onClick={showHit(message.id)}
           className={cn(
-            'group/message relative flex max-w-full min-w-0 flex-col gap-1',
+            'group/message relative flex max-w-full min-w-0 flex-col gap-1 transition-opacity',
             // Editing, or a call over: as wide as the conversation.
             editing === message.id || (message.call && !message.deleted)
               ? 'self-stretch'
@@ -532,6 +535,7 @@ export function MessageList({
                 : 'mr-12 items-start self-start sm:mr-24',
             head ? 'mt-4' : 'mt-1',
             isPending(message) && notSent === undefined && 'opacity-60',
+            answering && message.id !== answering && 'opacity-50',
             searching && 'cursor-pointer',
           )}
         >
