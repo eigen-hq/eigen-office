@@ -26,7 +26,15 @@ import {
   type MailRecipients,
 } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
-import { draftFor, draftKeys, hasWords, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';
+import {
+  draftFor,
+  draftKeys,
+  dropDraft,
+  hasWords,
+  setDraft,
+  useDrafts,
+  type DraftTarget,
+} from '@/lib/drafts';
 import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { rowMarkClass } from '@/lib/page-row';
@@ -912,6 +920,30 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 className={MAIL_SUBJECT}>Antwort</h2>
         </div>
+        {/* Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20). */}
+        <Button
+          aria-label="Entwurf löschen"
+          title="Entwurf löschen"
+          size="icon"
+          variant="ghost"
+          onPress={() => {
+            const was = draftFor(replyKey);
+            dropDraft(replyKey);
+            setCustom(null);
+            setRound((now) => now + 1);
+            setReplying(false);
+            ui.notify('Entwurf gelöscht', 'neutral', {
+              label: 'Rückgängig',
+              run: () => {
+                if (was) setDraft(replyKey, was.text, was.target);
+                setRound((now) => now + 1);
+                setReplying(true);
+              },
+            });
+          }}
+        >
+          <IconTrash />
+        </Button>
         <Button
           aria-label="Entwurf schließen"
           title="Entwurf schließen (Esc)"
