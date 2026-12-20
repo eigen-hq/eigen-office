@@ -2251,6 +2251,8 @@ export async function countMailInbox(
   workspaceId: string,
   accountId?: string,
   own = true,
+  /** „Archiv“: how many lie there (the user, 2026-12-20) – what came in, as its list shows. */
+  folder: 'inbox' | 'archive' = 'inbox',
 ): Promise<number> {
   await cloudContext(deps.db, workspaceId, userId);
   const [row] = await deps.db
@@ -2264,7 +2266,9 @@ export async function countMailInbox(
         eq(mailAccounts.userId, userId),
         accountId ? eq(mailAccounts.id, accountId) : undefined,
         // Without one's own replies (the user's „Filter“): what came in only.
-        sql`(not ${mailThreads.spam} and ${own ? inInbox : sql`(${mailMessages.folder} in ('inbox', 'spam') or ${reminded})`})`,
+        folder === 'archive'
+          ? sql`(not ${mailThreads.spam} and ${mailMessages.folder} = 'archive' and not ${mailMessages.outgoing})`
+          : sql`(not ${mailThreads.spam} and ${own ? inInbox : sql`(${mailMessages.folder} in ('inbox', 'spam') or ${reminded})`})`,
       ),
     );
   return row?.mails ?? 0;

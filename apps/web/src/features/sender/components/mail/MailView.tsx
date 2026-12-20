@@ -219,6 +219,8 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   const outbox = useMailFolder(ui.workspace.id, scope, MAIL_OUTBOX).data ?? [];
   // The Posteingang's every mail, read or not (the user, 2026-12-20).
   const inboxCount = useMailInboxCount(ui.workspace.id, scope).data?.count;
+  // „Archiv“: how many lie there (the user, 2026-12-20).
+  const archiveCount = useMailInboxCount(ui.workspace.id, scope, 'archive').data?.count;
   const here = threads.filter(
     (each) => each.unread > 0 && (view.all || each.accountId === view.account?.id),
   );
@@ -290,7 +292,12 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
               label: each.name,
               icon: each.key === MAIL_OUTBOX ? ClockIcon : ROLE_ICONS[each.role ?? 'inbox'],
               // The Posteingang: all its mails – what is still to do, read or not.
-              count: each.key === 'inbox' ? inboxCount || undefined : countOf(each.key),
+              count:
+                each.key === 'inbox'
+                  ? inboxCount || undefined
+                  : each.key === 'archive'
+                    ? archiveCount || undefined
+                    : countOf(each.key),
               // „Postausgang“ and „Papierkorb“: their sign (and count) are enough (the user,
               // 2026-12-20).
               iconOnly: narrow || each.key === MAIL_OUTBOX || each.role === 'trash',

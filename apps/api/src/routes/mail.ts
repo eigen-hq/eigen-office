@@ -269,6 +269,7 @@ export function mailRoutes(deps: AppDeps) {
             c.req.param('workspaceId'),
             c.req.query('account') || undefined,
             c.req.query('own') !== '0',
+            c.req.query('folder') === 'archive' ? 'archive' : 'inbox',
           ),
         }),
       )

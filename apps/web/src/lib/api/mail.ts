@@ -52,9 +52,9 @@ export const mailKeys = {
     ['sender', workspaceId, 'mail', 'threads', 'search', accountId, inText, query] as const,
   thread: (workspaceId: string, threadId: string) =>
     ['sender', workspaceId, 'mail', 'thread', threadId] as const,
-  /** How many mails lie in the Posteingang – under `threads`, told as the list is. */
-  inboxCount: (workspaceId: string, accountId: string) =>
-    ['sender', workspaceId, 'mail', 'threads', 'inbox-count', accountId] as const,
+  /** How many mails lie in the Posteingang (or „Archiv“) – under `threads`, told as the list is. */
+  inboxCount: (workspaceId: string, accountId: string, folder: 'inbox' | 'archive' = 'inbox') =>
+    ['sender', workspaceId, 'mail', 'threads', 'inbox-count', accountId, folder] as const,
   /** The AI panel beside it – under its conversation: what tells that (a new mail) tells this. */
   /** Whom one wrote with, offered as an address is typed. */
   addresses: (workspaceId: string) => ['sender', workspaceId, 'mail', 'addresses'] as const,
@@ -110,13 +110,21 @@ export const useMailThreads = (workspaceId: string) =>
     refetchInterval: THREADS_MS,
   });
 
-/** How many mails lie in one mailbox's Posteingang, or every one's (`ALL_MAILBOXES`). */
-export const useMailInboxCount = (workspaceId: string, accountId: string) =>
+/**
+ * How many mails lie in one mailbox's Posteingang, or every one's (`ALL_MAILBOXES`); with
+ * `archive`, in its „Archiv“.
+ */
+export const useMailInboxCount = (
+  workspaceId: string,
+  accountId: string,
+  folder: 'inbox' | 'archive' = 'inbox',
+) =>
   useQuery({
-    queryKey: mailKeys.inboxCount(workspaceId, accountId),
+    queryKey: mailKeys.inboxCount(workspaceId, accountId, folder),
     queryFn: () => {
       const asked = new URLSearchParams();
       if (accountId !== ALL_MAILBOXES) asked.set('account', accountId);
+      if (folder === 'archive') asked.set('folder', 'archive');
       // Without one's own sent mails: as the list shows it (they stand in „Gesendet“).
       asked.set('own', '0');
       const search = asked.toString();

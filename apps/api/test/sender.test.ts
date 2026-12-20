@@ -3224,9 +3224,18 @@ describe('Sender – the workspace’s messages', () => {
     const inboxCount = async () =>
       (await ok<{ count: number }>(send('GET', `/workspaces/${ctx.workspaceId}/mail/inbox-count`)))
         .count;
+    // „Archiv“ counted as the Posteingang is: one more there, one less here.
+    const archiveCount = async () =>
+      (
+        await ok<{ count: number }>(
+          send('GET', `/workspaces/${ctx.workspaceId}/mail/inbox-count?folder=archive`),
+        )
+      ).count;
     const inboxBefore = await inboxCount();
+    const archiveBefore = await archiveCount();
     await ok(send('POST', archiveUrl, { archive: true }), 204);
     expect(await inboxCount()).toBe(inboxBefore - 1);
+    expect(await archiveCount()).toBe(archiveBefore + 1);
     expect(
       (
         await ok<MailThreadSummary[]>(
