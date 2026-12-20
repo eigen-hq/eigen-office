@@ -426,6 +426,9 @@ function MailCards({
             // user, 2026-12-20). One mail alone keeps it behind the head's chevron.
             const before = index > 0 ? thread.messages[index - 1] : undefined;
             const open = !several || opened.has(message.id);
+            // The newer one over it (the list is latest first), open or not.
+            const above = thread.messages[index + 1];
+            const aboveOpen = !!above && opened.has(above.id);
             const recipientsShown = !before || otherRecipients(message, before);
             const subject = message.subject.trim();
             const subjectShown =
@@ -454,6 +457,13 @@ function MailCards({
                   isPendingMail(message) && 'opacity-60',
                 )}
               >
+                {/* Open: the line over it too, where a closed one stands above (an open one
+                    above already ends in its line; the user, 2026-12-20). */}
+                {several && open && above && !aboveOpen && (
+                  <div className="flex h-8 items-center">
+                    <Separator />
+                  </div>
+                )}
                 <Collapsible
                   isExpanded={open}
                   onExpandedChange={(next) => toggle(message.id, next)}
