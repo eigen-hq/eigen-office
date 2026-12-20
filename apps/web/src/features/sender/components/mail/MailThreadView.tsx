@@ -85,6 +85,7 @@ import { UserAvatar, AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FileDropHint } from '@/features/attachments';
 import {
   IconAlertOctagon,
@@ -215,8 +216,11 @@ function MailCards({
   actionsFor,
   keys,
   peopleShown,
+  focusId,
 }: {
   thread: MailThread;
+  /** The mail one opened (`?mail=`): open, the others of the conversation closed. */
+  focusId?: string;
   /** Who wrote, to whom: shown only when opened in the head (`MAIL_PEOPLE`). */
   peopleShown: boolean;
   /** A mail of one's own still in the outbox: back into the field. */
@@ -245,12 +249,46 @@ function MailCards({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [keys]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
   const last = thread.messages.at(-1);
+  const several = thread.messages.length > 1;
+  // Several mails: a list of them, each opened and closed by its head – the one opened open
+  // (`?mail=`, else the latest), the others closed (the user, 2026-12-20).
+  const focus =
+    focusId && thread.messages.some((message) => message.id === focusId) ? focusId : last?.id;
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(focus ? [focus] : []));
+  const [openedFor, setOpenedFor] = useState(`${thread.id} ${focus}`);
+  if (openedFor !== `${thread.id} ${focus}`) {
+    setOpenedFor(`${thread.id} ${focus}`);
+    setOpened(new Set(focus ? [focus] : []));
+  }
+  const toggle = (id: string, open: boolean) =>
+    setOpened((now) => {
+      const next = new Set(now);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   // The latest on top (the user, 2026-12-20): it opens at the top, and goes back there when one
-  // comes or is sent.
+  // comes or is sent. One opened further down: there, with the closed one above it in sight.
   useLayoutEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = 0;
-  }, [thread.id, thread.messages.length, last?.id]);
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const item =
+      focus && focus !== last?.id
+        ? listRef.current?.querySelector<HTMLElement>(`[data-mail="${CSS.escape(focus)}"]`)
+        : null;
+    const from = (item?.previousElementSibling as HTMLElement | null) ?? item;
+    scroller.scrollTop = from
+      ? scroller.scrollTop + from.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+      : 0;
+  }, [thread.id, focus, last?.id]);
+  // A mail that comes or is sent opens.
+  const [lastSeen, setLastSeen] = useState(last?.id);
+  if (last && lastSeen !== last.id) {
+    setLastSeen(last.id);
+    if (!opened.has(last.id)) setOpened(new Set([...opened, last.id]));
+  }
   const nameOf = (message: MailMessage) => (message.outgoing ? ui.me.name : mailName(message.from));
   // No frame: the mails stand on the page, parted by a line, and scroll in a part of the column
   // that stands still; the lowest fills the rest of it, a mail's own sheet (its HTML) to its foot.
@@ -262,7 +300,7 @@ function MailCards({
         ref={scrollRef}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
       >
-        <ol aria-label="Mails" className="flex grow flex-col">
+        <ol aria-label="Mails" ref={listRef} className="flex grow flex-col gap-1">
           {thread.messages.map((_, at) => {
             // The latest first; `index` counts in time, so „before“ is the mail one answered.
             const index = thread.messages.length - 1 - at;
@@ -271,7 +309,7 @@ function MailCards({
             // its start and wherever that changes; its subject where it is another one (the
             // user, 2026-12-20). One mail alone keeps it behind the head's chevron.
             const before = index > 0 ? thread.messages[index - 1] : undefined;
-            const several = thread.messages.length > 1;
+            const open = !several || opened.has(message.id);
             const headShown = peopleShown || several || unverifiedMail(message, thread);
             const recipientsShown =
               peopleShown || (several && (!before || otherRecipients(message, before)));
@@ -283,6 +321,7 @@ function MailCards({
             return (
               <li
                 key={message.id}
+                data-mail={message.id}
                 onContextMenu={(event) => {
                   if (event.shiftKey || isPendingMail(message)) return;
                   // Words picked in it: the browser's own menu, to copy them.
@@ -292,100 +331,141 @@ function MailCards({
                   setMenu({ message, at: { x: event.clientX, y: event.clientY } });
                 }}
                 className={cn(
-                  'flex flex-col gap-1 pb-4',
-                  // No line between them: the head with its picture starts each one (the user, 2026-12-20).
-                  at > 0 && 'pt-4',
+                  'flex flex-col',
+                  // No line between them: the head with its picture starts each one (the user,
+                  // 2026-12-20); an open one with room around it, closed ones a list's rows.
+                  open && 'pb-4',
+                  open && at > 0 && 'pt-4',
                   // The oldest, at the foot, fills the rest of the column.
                   index === 0 && 'grow',
                   message.html && 'pb-0',
                   isPendingMail(message) && 'opacity-60',
                 )}
               >
-                {/* Closed (as it starts): the mail begins with its files or its words – one
+                <Collapsible
+                  isExpanded={open}
+                  onExpandedChange={(next) => toggle(message.id, next)}
+                  className="flex flex-col gap-1"
+                >
+                  {/* Closed (as it starts): the mail begins with its files or its words – one
                       not vouched for keeps its head, with the warning (the user, 2026-12-19). */}
-                {headShown && (
-                  <div className="flex h-8 items-center gap-3">
-                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
-                    <span className={rowMarkClass}>
-                      {message.outgoing ? (
-                        <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
-                      ) : (
-                        <MailAvatar
-                          person={signedPerson(thread, message)}
-                          vouched={message.auth === 'pass'}
-                          size="sm"
-                          nativeTitle={false}
+                  {headShown && (
+                    <div className="relative flex h-8 items-center gap-3">
+                      {/* The whole head opens and closes it; the sender's pill above stays a link. */}
+                      {several && (
+                        <CollapsibleTrigger
+                          aria-label={`Mail von ${nameOf(message)} ${open ? 'zuklappen' : 'aufklappen'}`}
+                          className="absolute inset-0"
                         />
                       )}
-                    </span>
-                    {/* Who and from where a row, as a mail in the list. */}
-                    <span className="flex min-w-0 flex-1 items-center gap-2">
-                      {message.outgoing ? (
-                        <span className="min-w-0 truncate text-sm font-semibold text-foreground">
-                          {nameOf(message)}
-                        </span>
-                      ) : (
-                        <MailPersonChip person={signedPerson(thread, message)} />
-                      )}
-                    </span>
-                    {unverifiedMail(message, thread) && (
-                      <span title={UNVERIFIED} className="flex h-8 items-center">
-                        <IconAlertOctagon className="size-4 shrink-0 text-destructive" />
+                      {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
+                      <span className={rowMarkClass}>
+                        {message.outgoing ? (
+                          <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
+                        ) : (
+                          <MailAvatar
+                            person={signedPerson(thread, message)}
+                            vouched={message.auth === 'pass'}
+                            size="sm"
+                            nativeTitle={false}
+                          />
+                        )}
                       </span>
-                    )}
-                    {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
-                    <time
-                      dateTime={message.sentAt}
-                      title={formatDateTime(message.sentAt)}
-                      className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-                    >
-                      {isPendingMail(message) ? (
-                        'Wird gesendet …'
-                      ) : message.outbox ? null : (
-                        <>
-                          <span>{dateAndTimeOf(message.sentAt).day}</span>
-                          <span>{dateAndTimeOf(message.sentAt).time}</span>
-                        </>
+                      {/* Who and from where a row, as a mail in the list; closed, its words after. */}
+                      <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">
+                        {!open ? (
+                          <>
+                            <span className="shrink-0 truncate text-sm font-semibold text-foreground">
+                              {nameOf(message)}
+                            </span>
+                            <span className="min-w-0 truncate text-sm text-muted-foreground">
+                              {splitQuoted(message.text).fresh.replace(/\s+/g, ' ')}
+                            </span>
+                          </>
+                        ) : message.outgoing ? (
+                          <span className="min-w-0 truncate text-sm font-semibold text-foreground">
+                            {nameOf(message)}
+                          </span>
+                        ) : (
+                          <span className="pointer-events-auto relative">
+                            <MailPersonChip person={signedPerson(thread, message)} />
+                          </span>
+                        )}
+                      </span>
+                      {unverifiedMail(message, thread) && (
+                        <span title={UNVERIFIED} className="flex h-8 items-center">
+                          <IconAlertOctagon className="size-4 shrink-0 text-destructive" />
+                        </span>
                       )}
-                    </time>
-                  </div>
-                )}
-                {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
-                {recipientsShown && (
-                  <MailRecipientLines to={message.to} cc={message.cc} bcc={message.bcc ?? []} />
-                )}
-                {subjectShown && (
-                  <div className="flex h-8 min-w-0 items-center gap-3">
-                    <span className={rowMarkClass} role="img" aria-label="Betreff" title="Betreff">
-                      <IconMail className="size-4 shrink-0 text-muted-foreground" />
-                    </span>
-                    <span className="min-w-0 truncate text-sm font-medium">{subject}</span>
-                  </div>
-                )}
-                {message.outbox && (
-                  <div className="flex items-center gap-3">
-                    <span className={rowMarkClass} />
-                    <div className="min-w-0 flex-1">
-                      <MailOutboxLine
-                        outbox={message.outbox}
-                        onTakeBack={() => onTakeBack(message)}
-                        onSendAgain={() => onSendAgain(message)}
-                      />
+                      {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
+                      <time
+                        dateTime={message.sentAt}
+                        title={formatDateTime(message.sentAt)}
+                        className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                      >
+                        {isPendingMail(message) ? (
+                          'Wird gesendet …'
+                        ) : message.outbox ? null : (
+                          <>
+                            <span>{dateAndTimeOf(message.sentAt).day}</span>
+                            <span>{dateAndTimeOf(message.sentAt).time}</span>
+                          </>
+                        )}
+                      </time>
                     </div>
-                  </div>
-                )}
-                <Attachments threadId={thread.id} attachments={message.attachments} />
-                {message.html ? (
-                  // Its sheet the column's width.
-                  <div className="flex min-w-0 grow flex-col">
-                    <MailHtml threadId={thread.id} message={message} />
-                  </div>
-                ) : (
-                  // The words from the left edge, flush with the picture above them.
-                  <div className="min-w-0">
-                    <MailText text={message.text} />
-                  </div>
-                )}
+                  )}
+                  <CollapsibleContent className="flex flex-col gap-1">
+                    {open && (
+                      <>
+                        {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
+                        {recipientsShown && (
+                          <MailRecipientLines
+                            to={message.to}
+                            cc={message.cc}
+                            bcc={message.bcc ?? []}
+                          />
+                        )}
+                        {subjectShown && (
+                          <div className="flex h-8 min-w-0 items-center gap-3">
+                            <span
+                              className={rowMarkClass}
+                              role="img"
+                              aria-label="Betreff"
+                              title="Betreff"
+                            >
+                              <IconMail className="size-4 shrink-0 text-muted-foreground" />
+                            </span>
+                            <span className="min-w-0 truncate text-sm font-medium">{subject}</span>
+                          </div>
+                        )}
+                        {message.outbox && (
+                          <div className="flex items-center gap-3">
+                            <span className={rowMarkClass} />
+                            <div className="min-w-0 flex-1">
+                              <MailOutboxLine
+                                outbox={message.outbox}
+                                onTakeBack={() => onTakeBack(message)}
+                                onSendAgain={() => onSendAgain(message)}
+                              />
+                            </div>
+                          </div>
+                        )}
+                        <Attachments threadId={thread.id} attachments={message.attachments} />
+                        {message.html ? (
+                          // Its sheet the column's width.
+                          <div className="flex min-w-0 grow flex-col">
+                            <MailHtml threadId={thread.id} message={message} />
+                          </div>
+                        ) : (
+                          // The words from the left edge, flush with the picture above them.
+                          <div className="min-w-0">
+                            <MailText text={message.text} />
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </CollapsibleContent>
+                </Collapsible>
               </li>
             );
           })}
@@ -1141,6 +1221,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           ) : (
             <MailCards
               thread={thread}
+              focusId={new URLSearchParams(search).get('mail') ?? undefined}
               peopleShown={peopleShown}
               actionsFor={actionsFor}
               keys={
