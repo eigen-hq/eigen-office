@@ -319,6 +319,29 @@ export const LIST_AT_FOOT = '-mb-6';
  */
 export const LIST_FOOT_ROOM = 'pb-2';
 
+/**
+ * The cover fades in at the top (behind the path and buttons) and out at the bottom, both eased
+ * (smooth-step stops – a straight gradient shows a hard edge) and as a mask, so the page's own
+ * ground shows through, dots and all (the user, 2026-12-20).
+ */
+const COVER_FADE = `linear-gradient(to bottom, ${[
+  [0, 0],
+  [8, 0.1],
+  [16, 0.35],
+  [24, 0.65],
+  [32, 0.88],
+  [40, 1],
+  [50, 1],
+  [58, 0.9],
+  [66, 0.7],
+  [74, 0.45],
+  [82, 0.22],
+  [90, 0.07],
+  [96, 0],
+]
+  .map(([at, alpha]) => `rgb(0 0 0 / ${alpha}) ${at}%`)
+  .join(', ')})`;
+
 export function CloudPage({
   docTitle,
   title,
@@ -684,8 +707,8 @@ export function CloudPage({
                   alt=""
                   draggable={false}
                   className="size-full rounded-lg object-cover"
+                  style={{ maskImage: COVER_FADE }}
                 />
-                <div className="absolute inset-0 bg-linear-to-b from-background via-transparent via-45% to-background to-85%" />
               </div>
             </>
           )}
