@@ -1025,13 +1025,9 @@ export function MailInbox({
                     {thread.reminded && (
                       <AlarmIcon aria-label="Keine Antwort gekommen" className="size-4 shrink-0" />
                     )}
-                    {/* A person's name: a click brings what one can do with them, as every name
-                        (the user, 2026-12-21); a group's names stay words. */}
-                    {group ? (
-                      <span className="min-w-0 truncate">{name}</span>
-                    ) : (
-                      <MailPersonChip person={thread.person} plain="block min-w-0 truncate" />
-                    )}
+                    {/* The name opens the mail as the row does; its picture brings the person's menu (the
+                        user, 2026-12-21). */}
+                    <span className="min-w-0 truncate">{name}</span>
                     {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
                   </span>
                   {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}

@@ -531,9 +531,9 @@ function MailCards({
                       <span className={rowMarkClass}>
                         {message.outgoing ? (
                           <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
-                        ) : open ? (
-                          // Open, its picture as its name: the sender's menu on a click (the
-                          // user, 2026-12-21) – over the head's own trigger.
+                        ) : (
+                          // Its picture: the sender's menu on a click, open or closed (the user,
+                          // 2026-12-21) – over the head's own trigger.
                           <span className="relative flex">
                             <MailPersonChip
                               person={personOf(message)}
@@ -548,13 +548,6 @@ function MailCards({
                               }
                             />
                           </span>
-                        ) : (
-                          <MailAvatar
-                            person={signedPerson(thread, message)}
-                            vouched={message.auth === 'pass'}
-                            size="sm"
-                            nativeTitle={false}
-                          />
                         )}
                       </span>
                       {/* Who and from where a row, as a mail in the list; closed, its words after. */}
@@ -564,7 +557,7 @@ function MailCards({
                         {/* Several: every name of it laid unseen in the same cell, so the cell is as
                           wide as the longest and the words after start level, as a column (the
                           user, 2026-12-20). */}
-                        <span className="pointer-events-auto relative grid h-8 shrink-0 items-center justify-items-start">
+                        <span className="relative grid h-8 shrink-0 items-center justify-items-start">
                           {several &&
                             chipPeople.map((person) => (
                               <span
@@ -578,14 +571,9 @@ function MailCards({
                               </span>
                             ))}
                           <span className="col-start-1 row-start-1">
-                            {/* The sender as the list's, not a button – open and closed alike (the
-                                user, 2026-12-21). Open, a click on it brings what one can do with
-                                them (the user, 2026-12-21); closed, the whole head opens it. */}
-                            {open ? (
-                              <MailPersonChip person={personOf(message)} plain={CLOSED_NAME} />
-                            ) : (
-                              <span className={CLOSED_NAME}>{mailName(personOf(message))}</span>
-                            )}
+                            {/* The sender as the list's, plain words: a click opens and closes the mail, its
+                                picture brings the person's menu (the user, 2026-12-21). */}
+                            <span className={CLOSED_NAME}>{mailName(personOf(message))}</span>
                           </span>
                         </span>
                         {!open && (
