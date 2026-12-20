@@ -2168,6 +2168,37 @@ export async function listMailThreads(
   if (byColumns?.found.length === 0) return [];
   const limit = Math.min(Math.max(filter.limit ?? LISTED, 1), MAX_LISTED);
   const oldestFirst = filter.oldestFirst === true;
+  // A row per mail, the folder as it is (no words): the newest `limit` mails that lie in it – not
+  // the newest conversations, whose older mails would crowd out others' newer ones.
+  const mailLies =
+    folder === undefined
+      ? sql`(case when ${mailThreads.spam} then not ${mailMessages.outgoing} else ${arrivedHere} end)`
+      : folder === 'spam'
+        ? sql`(${mailThreads.spam} and not ${mailMessages.outgoing})`
+        : folder === MAIL_OUTBOX
+          ? sql`${mailMessages.sendState} is not null`
+          : folder === 'inbox'
+            ? sql`(not ${mailThreads.spam} and ${arrivedOrSent})`
+            : sql`(not ${mailThreads.spam} and ${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null)`;
+  const pickedMails =
+    filter.perMail && !found && !byColumns
+      ? await deps.db
+          .select({ id: mailMessages.id, threadId: mailMessages.threadId })
+          .from(mailMessages)
+          .innerJoin(mailThreads, eq(mailThreads.id, mailMessages.threadId))
+          .innerJoin(mailAccounts, eq(mailAccounts.id, mailThreads.accountId))
+          .where(and(mine, mailLies))
+          .orderBy(
+            ...(oldestFirst
+              ? [asc(mailMessages.sentAt), asc(mailMessages.id)]
+              : [desc(mailMessages.sentAt), desc(mailMessages.id)]),
+          )
+          .limit(limit)
+      : null;
+  if (pickedMails?.length === 0) return [];
+  const pickedThreads = pickedMails && [
+    ...new Set(pickedMails.flatMap((one) => (one.threadId ? [one.threadId] : []))),
+  ];
   const threads = await deps.db
     .select({ thread: mailThreads })
     .from(mailThreads)
@@ -2175,11 +2206,13 @@ export async function listMailThreads(
     .where(
       and(
         mine,
-        byColumns
-          ? and(inFolder, inArray(mailThreads.id, byColumns.found))
-          : found
-            ? inArray(mailThreads.id, found)
-            : inFolder,
+        pickedThreads
+          ? inArray(mailThreads.id, pickedThreads)
+          : byColumns
+            ? and(inFolder, inArray(mailThreads.id, byColumns.found))
+            : found
+              ? inArray(mailThreads.id, found)
+              : inFolder,
         byColumns && found ? inArray(mailThreads.id, found) : undefined,
       ),
     )
@@ -2189,7 +2222,7 @@ export async function listMailThreads(
         ? [asc(mailThreads.lastAt), asc(mailThreads.id)]
         : [desc(mailThreads.lastAt), desc(mailThreads.id)]),
     )
-    .limit(limit);
+    .limit(pickedThreads ? pickedThreads.length : limit);
   if (threads.length === 0) return [];
   const ids = threads.map((row) => row.thread.id);
   const latest = await deps.db
@@ -2289,7 +2322,10 @@ export async function listMailThreads(
     ];
   });
   if (!filter.perMail) return summaries;
-  return mailRowsOf(deps, summaries, filter, { searched: !!found, ownAddresses });
+  return mailRowsOf(deps, summaries, filter, {
+    searched: !!found,
+    only: pickedMails ? new Set(pickedMails.map((one) => one.id)) : null,
+  });
 }
 
 /**
@@ -2300,7 +2336,14 @@ async function mailRowsOf(
   deps: AppDeps,
   summaries: MailThreadSummary[],
   filter: MailThreadFilter,
-  { searched }: { searched: boolean; ownAddresses: Set<string> },
+  {
+    searched,
+    only,
+  }: {
+    searched: boolean;
+    /** The mails picked as the newest of the folder: those alone. */
+    only: Set<string> | null;
+  },
 ): Promise<MailThreadSummary[]> {
   if (summaries.length === 0) return [];
   const mails = await deps.db
@@ -2345,7 +2388,7 @@ async function mailRowsOf(
   const byId = new Map(summaries.map((one) => [one.id, one]));
   const rows = mails.flatMap((mail) => {
     const summary = mail.threadId ? byId.get(mail.threadId) : undefined;
-    if (!summary || !lies(mail, summary.spam)) return [];
+    if (!summary || (only ? !only.has(mail.id) : !lies(mail, summary.spam))) return [];
     const words = mail.outgoing && mail.html ? markupPlain(mail.text) : mail.text;
     return [
       {

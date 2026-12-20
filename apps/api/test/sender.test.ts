@@ -2094,6 +2094,12 @@ describe('Sender – the workspace’s messages', () => {
       'Angebot Messestand',
     ]);
     const [oneRow, otherRow] = rows;
+    // As many rows as mails asked for: the newest mails, not the newest conversations' all.
+    expect(
+      await ok<MailThreadSummary[]>(
+        send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?rows=mail&folder=inbox&limit=1`),
+      ),
+    ).toHaveLength(1);
     expect(oneRow?.messageId).not.toBe(otherRow?.messageId);
     const unreadOf = async (row?: MailThreadSummary) =>
       (await offerRows()).find((each) => each.messageId === row?.messageId)?.unread;

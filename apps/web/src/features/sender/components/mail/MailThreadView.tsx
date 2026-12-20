@@ -12,7 +12,7 @@ import {
 } from '@slider/shared';
 import {
   isPendingMail,
-  useDeleteMailThread,
+  useDeleteMailThreads,
   useDraftMailReply,
   useMailSpam,
   useMailThread,
@@ -88,20 +88,20 @@ import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FileDropHint } from '@/features/attachments';
 import {
-  IconAlertOctagon,
-  IconArrowBackUp,
-  IconArrowBackUpDouble,
-  IconArrowForwardUp,
-  IconMailExclamation,
-  IconPaperclip,
-  IconPencil,
-  IconTrash,
-  IconUsers,
-  IconX,
-  IconChevronDown,
-  IconChevronUp,
-  IconMail,
-} from '@tabler/icons-react';
+  ArrowBendDoubleUpLeftIcon,
+  ArrowUUpLeftIcon,
+  ArrowUUpRightIcon,
+  CaretDownIcon,
+  CaretUpIcon,
+  EnvelopeSimpleIcon,
+  PaperclipIcon,
+  PencilSimpleIcon,
+  ProhibitIcon,
+  TrashIcon,
+  UsersIcon,
+  WarningOctagonIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 
@@ -164,7 +164,7 @@ function Attachments({
             // A button as „Neue Mail“ is: its look, a size smaller to fit the row.
             className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
-            <IconPaperclip data-icon="inline-start" />
+            <PaperclipIcon data-icon="inline-start" />
             <MiddleName name={attachment.name} />
             <span className="shrink-0 text-muted-foreground">
               {formatFileSize(attachment.size)}
@@ -400,7 +400,7 @@ function MailCards({
                       </span>
                       {unverifiedMail(message, thread) && (
                         <span title={UNVERIFIED} className="flex h-8 items-center">
-                          <IconAlertOctagon className="size-4 shrink-0 text-destructive" />
+                          <WarningOctagonIcon className="size-4 shrink-0 text-destructive" />
                         </span>
                       )}
                       {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
@@ -439,7 +439,7 @@ function MailCards({
                               aria-label="Betreff"
                               title="Betreff"
                             >
-                              <IconMail className="size-4 shrink-0 text-muted-foreground" />
+                              <EnvelopeSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
                             </span>
                             <span className="min-w-0 truncate text-sm font-medium">{subject}</span>
                           </div>
@@ -540,7 +540,7 @@ function MailChat({ thread }: { thread: MailThread }) {
           <>
             {mail && unverifiedMail(mail, thread) && (
               <p className="mt-1 flex items-center gap-1.5 text-xs text-destructive">
-                <IconAlertOctagon className="size-3.5 shrink-0" />
+                <WarningOctagonIcon className="size-3.5 shrink-0" />
                 {UNVERIFIED} ({mail.from.address})
               </p>
             )}
@@ -592,7 +592,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const read = useReadMailThread(workspaceId);
   const spam = useMailSpam(workspaceId);
   const unreadAgain = useUnreadMailThread(workspaceId);
-  const remove = useDeleteMailThread(workspaceId);
+  const remove = useDeleteMailThreads(workspaceId);
   const own = thread
     ? { address: thread.account.address, name: ui.me.name }
     : { address: '', name: '' };
@@ -605,7 +605,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const draftReply = useDraftMailReply(threadId);
   const sendAgain = useSendMailAgain(workspaceId);
   const [look] = useMailListLook();
-  const [deleting, setDeleting] = useState(false);
+  // The opened mail (`mail`), or the whole conversation (`thread`).
+  const [deleting, setDeleting] = useState<false | 'mail' | 'thread'>(false);
   const [all, setAll] = useState(true);
   // Whom the reply goes to, once set by hand (else as „Allen antworten“ picks) – and its fields open.
   const [custom, setCustom] = useState<MailRecipients | null>(null);
@@ -847,14 +848,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             : [
                 {
                   label: 'Antworten',
-                  icon: <IconArrowBackUp />,
+                  icon: <ArrowUUpLeftIcon />,
                   onSelect: () => replyTo(message, false),
                 },
                 ...(othersOn(message).length > 0
                   ? [
                       {
                         label: 'Allen antworten',
-                        icon: <IconArrowBackUpDouble />,
+                        icon: <ArrowBendDoubleUpLeftIcon />,
                         onSelect: () => replyTo(message, true),
                       },
                     ]
@@ -862,7 +863,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               ]),
           {
             label: 'Weiterleiten',
-            icon: <IconArrowForwardUp />,
+            icon: <ArrowUUpRightIcon />,
             onSelect: () => forwardMail(message),
           },
         ];
@@ -934,24 +935,70 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     uploads,
     subject: replySubject,
   };
+  const several = thread.messages.length > 1;
+  // The conversation without a mail named (the one deleted): its newest open.
+  const threadHrefOf = (id: string) => {
+    const params = new URLSearchParams(search);
+    params.delete('mail');
+    const rest = params.toString();
+    return `${ui.mailThreadPath(id)}${rest ? `?${rest}` : ''}`;
+  };
   const actions: MenuAction[] = [
     ...(latestMail ? actionsFor(latestMail) : []),
-    pinAction('mail', thread.id, thread.pinnedAt),
+    // Several mails: the head's actions are the opened mail's (`?mail=`, else the newest), each
+    // with one for the whole conversation (the user, 2026-12-20); pinned is the conversation.
+    several
+      ? {
+          ...pinAction('mail', thread.id, thread.pinnedAt),
+          label: thread.pinnedAt ? 'Verlauf lösen' : 'Verlauf anpinnen',
+        }
+      : pinAction('mail', thread.id, thread.pinnedAt),
     // New again, as a mail program does it: it closes (open, it would be read at once), its row
     // bold in the list.
     {
       label: 'Als ungelesen markieren',
-      icon: <IconMailExclamation />,
+      icon: <ProhibitIcon />,
       onSelect: () => {
-        unreadAgain.mutate(threadId, { onError: fail });
+        unreadAgain.mutate(several ? { threadId, messageId: openedMail } : threadId, {
+          onError: fail,
+        });
         void navigate(closeHref);
       },
     },
     ...spamActions(thread, (isSpam, toast) =>
-      spam.mutate({ threadId, spam: isSpam }, { onSuccess: () => ui.notify(toast), onError: fail }),
+      spam.mutate(
+        { threadId, messageId: several ? openedMail : undefined, spam: isSpam },
+        {
+          onSuccess: () => ui.notify(toast),
+          onError: fail,
+        },
+      ),
     ),
+    ...(several && !thread.spam
+      ? [
+          {
+            label: 'Verlauf als Spam markieren',
+            icon: <WarningOctagonIcon />,
+            onSelect: () =>
+              spam.mutate(
+                { threadId, spam: true },
+                { onSuccess: () => ui.notify('Verlauf als Spam markiert'), onError: fail },
+              ),
+          },
+        ]
+      : []),
     ...ruleActions(threadId, thread.ruleSender, thread.spam),
-    { label: 'Löschen', icon: <IconTrash />, tone: 'danger', onSelect: () => setDeleting(true) },
+    { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting('mail') },
+    ...(several
+      ? [
+          {
+            label: 'Verlauf löschen',
+            icon: <TrashIcon />,
+            tone: 'danger' as const,
+            onSelect: () => setDeleting('thread'),
+          },
+        ]
+      : []),
   ];
   const peopleAuthors = thread.people.map((each) => mailAuthor(each, ui.home?.people ?? []));
   // Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20): last in
@@ -978,7 +1025,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         });
       }}
     >
-      <IconTrash />
+      <TrashIcon />
     </Button>
   );
   const composer = (
@@ -1090,7 +1137,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         {!beside && <MenuButton />}
         {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
         <span className={rowMarkClass}>
-          <IconPencil className="size-4 shrink-0 text-muted-foreground" />
+          <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
         </span>
         {/* Its subject, typed where it stands as a new mail's (`MailCompose`): no frame, its word
             as placeholder (the user, 2026-12-20); left empty, the conversation's with „Re:“. As high as
@@ -1116,7 +1163,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           variant="ghost"
           onPress={() => setReplying(false)}
         >
-          <IconX />
+          <XIcon />
         </Button>
       </header>
       <div className="mt-1 flex min-h-0 flex-1 flex-col gap-0.5">{replyFields}</div>
@@ -1151,7 +1198,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <header className={cn(PAGE_HEADER, GIVE_WAY_TO_PANEL)}>
         <MenuButton />
         {/* The subject alone over mails: who wrote stands once, at each mail (`MailCards`). */}
-        {group && <IconUsers className="size-4 shrink-0 text-muted-foreground" />}
+        {group && <UsersIcon className="size-4 shrink-0 text-muted-foreground" />}
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className={MAIL_SUBJECT}>{title}</h1>
         </div>
@@ -1161,7 +1208,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         ) : (
           thread.spam && (
             <Badge variant="destructive">
-              <IconAlertOctagon />
+              <WarningOctagonIcon />
               Spam
             </Badge>
           )
@@ -1178,7 +1225,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             aria-expanded={replying}
             onPress={() => replyTo(latestMail, false)}
           >
-            <IconArrowBackUp />
+            <ArrowUUpLeftIcon />
           </Button>
         )}
         <Button
@@ -1193,7 +1240,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           }
           onPress={() => setPeople(peopleShown ? 'hidden' : 'shown')}
         >
-          {peopleShown ? <IconChevronUp /> : <IconChevronDown />}
+          {peopleShown ? <CaretUpIcon /> : <CaretDownIcon />}
         </Button>
         <ActionMenu
           label={`Aktionen für „${title}“`}
@@ -1207,7 +1254,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           onPress={() => void navigate(closeHref)}
           variant="ghost"
         >
-          <IconX />
+          <XIcon />
         </Button>
       </header>
       {/* 4px under the head, as the list's rows under its column names (`ListHeader`): beside
@@ -1218,7 +1265,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           {/* The AI's warning (phishing, spam) stands over the mail. */}
           {thread.context?.warning && (
             <Alert variant="destructive" className="shrink-0">
-              <IconAlertOctagon />
+              <WarningOctagonIcon />
               <AlertDescription>{thread.context.warning}</AlertDescription>
             </Alert>
           )}
@@ -1274,17 +1321,24 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       )}
       {deleting && (
         <ConfirmDialog
-          title="Mail löschen?"
-          description="Sie verschwindet hier. Im Postfach auf dem Mail-Server bleibt sie."
+          title={deleting === 'thread' ? 'Verlauf löschen?' : 'Mail löschen?'}
+          description={
+            deleting === 'thread'
+              ? 'Alle Mails darin verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
+              : 'Sie verschwindet hier. Im Postfach auf dem Mail-Server bleibt sie.'
+          }
           confirmLabel="Löschen"
           onClose={() => setDeleting(false)}
           onConfirm={() => {
+            // One mail of several: the conversation stays open without it.
+            const one = deleting === 'mail' && several && openedMail;
             setDeleting(false);
-            remove.mutate(threadId, {
-              onSuccess: () => ui.notify('Mail gelöscht'),
+            remove.mutate([one ? { threadId, messageId: one } : threadId], {
+              onSuccess: () =>
+                ui.notify(deleting === 'thread' ? 'Verlauf gelöscht' : 'Mail gelöscht'),
               onError: fail,
             });
-            void navigate(closeHref, { replace: true });
+            void navigate(one ? threadHrefOf(threadId) : closeHref, { replace: true });
           }}
         />
       )}
