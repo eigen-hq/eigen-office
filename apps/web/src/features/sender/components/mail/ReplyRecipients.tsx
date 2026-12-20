@@ -100,7 +100,8 @@ export function ReplyRecipients({
             </span>
           ))}
         </ButtonPrimitive>
-        {aside}
+        {/* Its own width, as open: a shadcn Field is full width and took the whole line. */}
+        {aside && <span className="flex shrink-0">{aside}</span>}
         {toggle}
       </div>
     );
