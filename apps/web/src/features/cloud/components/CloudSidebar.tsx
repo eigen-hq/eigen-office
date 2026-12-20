@@ -69,7 +69,7 @@ import { isMine } from './todos/order';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import {
   CalendarBlankIcon,
-  ChatCircleDotsIcon,
+  PersonSimpleTaiChiIcon,
   FolderIcon,
   ListChecksIcon,
   MailboxIcon,
@@ -651,10 +651,10 @@ export function CloudSidebar({
                   // What works shows on the agents' page, not as a count here.
                   id: 'agents',
                   label: 'Agenten',
-                  icon: ChatCircleDotsIcon,
+                  icon: PersonSimpleTaiChiIcon,
                   shown: !inSender,
                   row: (
-                    <NavRow to={routes.cloudAgents(workspace.id)} icon={ChatCircleDotsIcon}>
+                    <NavRow to={routes.cloudAgents(workspace.id)} icon={PersonSimpleTaiChiIcon}>
                       Agenten
                     </NavRow>
                   ),

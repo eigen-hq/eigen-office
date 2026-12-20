@@ -704,7 +704,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - shadcn's icon library set to `tabler` (`components.json`), `@tabler/icons-react` imported
   directly per file (`IconTrash`, `IconX` …); lucide is gone (it came before, the Material Symbols
   `Icon` before that). Tried in the side bar first: Phosphor Fill (too angular for the user).
-  The AI's sign `IconSparkles`, the agents' place `IconMessageChatbot`, the side bar's fold
+  The AI's sign `IconSparkles`, the agents' place `IconMessageChatbot` (now `PersonSimpleTaiChiIcon`, the user's pick), the side bar's fold
   `IconLayoutSidebar`, Post `IconMailbox`.
 - Moved by a table lucide → Tabler (most by name: `XIcon` → `IconX`; the rest by hand, e.g.
   `EllipsisVerticalIcon` → `IconDotsVertical`, `MoreHorizontalIcon` → `IconDots`,
