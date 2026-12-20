@@ -1,0 +1,24 @@
+{
+  "name": "@eigen/mail-labels",
+  "version": "0.1.0",
+  "description": "Label mail as newsletter, promotion, notification, invoice, calendar, social or person – from its headers, sender and attachments, no AI. Weights, rules and labels are yours to change.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "keywords": [
+    "email",
+    "mail",
+    "classification",
+    "newsletter",
+    "inbox",
+    "labels",
+    "zugferd",
+    "xrechnung"
+  ]
+}
