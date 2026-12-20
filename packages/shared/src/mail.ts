@@ -370,6 +370,11 @@ export interface MailThreadSummary {
   snoozedUntil?: string;
   /** Back from „Später“ (sorted by when it came back, `updatedAt`): when it was sent, as shown. */
   sentAt?: string;
+  /**
+   * One's own mail, no answer by its reminder („Erinnern, wenn keine Antwort kommt“): in the
+   * Posteingang until done. Its reminder still set: `snoozedUntil`, listed in „Später“.
+   */
+  reminded?: boolean;
   /** When its person pinned it („Anpinnen“, `senderPinSchema`): atop its list, the latest first. */
   pinnedAt?: string | null;
   /** A row per mail: when its conversation as a whole was pinned („Verlauf anpinnen“). */

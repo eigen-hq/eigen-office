@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, lte, sql } from 'drizzle-orm';
 import {
   mailAccounts,
   mailMessages,
@@ -53,7 +53,19 @@ export async function snoozeMail(
   const { thread, account } = await ownThread(deps, userId, threadId);
   if (until && until.getTime() <= deps.clock.now().getTime())
     throw badRequest('Die Zeit ist schon vorbei.');
-  const rows = (await threadMessages(deps, thread.id)).filter(
+  const all = await threadMessages(deps, thread.id);
+  // One's own mail named: its reminder („Erinnern, wenn keine Antwort kommt“) – at `until` in the
+  // Posteingang unless an answer came; `null` takes the reminder away.
+  const own = messageId ? all.find((one) => one.id === messageId && one.outgoing) : undefined;
+  if (own) {
+    await deps.db
+      .update(mailMessages)
+      .set({ snoozedUntil: until, wokeAt: null })
+      .where(eq(mailMessages.id, own.id));
+    tell(account, thread.id);
+    return;
+  }
+  const rows = all.filter(
     (one) =>
       (until ? one.folder === 'inbox' || one.folder === 'later' : one.folder === 'later') &&
       !one.outgoing &&
@@ -88,11 +100,34 @@ export async function wakeSnoozedMail(deps: AppDeps): Promise<void> {
       threadId: mailMessages.threadId,
       folders: mailMessages.folders,
       uid: mailMessages.uid,
+      outgoing: mailMessages.outgoing,
+      sentAt: mailMessages.sentAt,
     })
     .from(mailMessages)
     .where(and(isNotNull(mailMessages.snoozedUntil), lte(mailMessages.snoozedUntil, now)))
     .limit(PER_ROUND);
-  for (const one of due)
+  for (const one of due) {
+    if (one.outgoing) {
+      // A reminder: an answer came meanwhile – nothing to remind of; else in the Posteingang.
+      const [answer] = one.threadId
+        ? await deps.db
+            .select({ id: mailMessages.id })
+            .from(mailMessages)
+            .where(
+              and(
+                eq(mailMessages.threadId, one.threadId),
+                eq(mailMessages.outgoing, false),
+                gt(mailMessages.sentAt, one.sentAt),
+              ),
+            )
+            .limit(1)
+        : [];
+      await deps.db
+        .update(mailMessages)
+        .set({ snoozedUntil: null, ...(answer ? {} : { wokeAt: now }) })
+        .where(eq(mailMessages.id, one.id));
+      continue;
+    }
     await deps.db
       .update(mailMessages)
       .set({
@@ -104,6 +139,7 @@ export async function wakeSnoozedMail(deps: AppDeps): Promise<void> {
         ...(one.uid === null ? { folders: placed(one.folders, 'later', 'inbox') } : {}),
       })
       .where(eq(mailMessages.id, one.id));
+  }
   const woken = new Set(due.map((one) => one.accountId));
   // What still differs on the server – woken now, or (once a minute, as the mailboxes are read) a
   // move that did not go through before.

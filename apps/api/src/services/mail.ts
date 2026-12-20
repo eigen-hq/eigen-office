@@ -1937,7 +1937,14 @@ const listedAt = sql`coalesce(${mailMessages.wokeAt}, ${mailMessages.sentAt})`;
  * came in, beside what it answers (the user, 2026-12-20: as its conversation and its chat show
  * it). A mail written here that no one answered: Gesendet only.
  */
-const inInbox = sql`(${mailMessages.folder} in ('inbox', 'spam') or (${mailMessages.outgoing} and ${mailMessages.sendState} is null and exists (select 1 from ${mailMessages} as ${sql.identifier('inbound')} where ${inbound.threadId} = ${mailMessages.threadId} and ${inbound.folder} in ('inbox', 'spam') and not ${inbound.outgoing})))`;
+/**
+ * One's own mail whose reminder came with no answer („Erinnern, wenn keine Antwort kommt“,
+ * `mail-snooze`): it stands in the Posteingang until it is done.
+ */
+const reminded = sql`(${mailMessages.outgoing} and ${mailMessages.wokeAt} is not null)`;
+const inInbox = sql`(${mailMessages.folder} in ('inbox', 'spam') or ${reminded} or (${mailMessages.outgoing} and ${mailMessages.sendState} is null and exists (select 1 from ${mailMessages} as ${sql.identifier('inbound')} where ${inbound.threadId} = ${mailMessages.threadId} and ${inbound.folder} in ('inbox', 'spam') and not ${inbound.outgoing})))`;
+/** „Später“: put off – and one's own mails waiting for an answer, their reminder set. */
+const inLater = sql`(${mailMessages.folder} = 'later' or (${mailMessages.outgoing} and ${mailMessages.snoozedUntil} is not null))`;
 
 /** Which conversations a list shows: one mailbox's, one folder's (by its key). */
 interface MailThreadFilter {
@@ -2212,7 +2219,7 @@ export async function countMailInbox(
         eq(mailAccounts.userId, userId),
         accountId ? eq(mailAccounts.id, accountId) : undefined,
         // Without one's own replies (the user's „Filter“): what came in only.
-        sql`(not ${mailThreads.spam} and ${own ? inInbox : sql`${mailMessages.folder} in ('inbox', 'spam')`})`,
+        sql`(not ${mailThreads.spam} and ${own ? inInbox : sql`(${mailMessages.folder} in ('inbox', 'spam') or ${reminded})`})`,
       ),
     );
   return row?.mails ?? 0;
@@ -2257,7 +2264,7 @@ export async function listMailThreads(
           : folder === 'inbox'
             ? sql`(not ${mailThreads.spam} and ${has(inInbox)})`
             : folder === 'later'
-              ? sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folder} = 'later'`)})`
+              ? sql`(not ${mailThreads.spam} and ${has(inLater)})`
               : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null`)})`;
   // The column heads: within the folder shown (with words in the toolbar's field as well: those
   // of its hits that lie there).
@@ -2279,7 +2286,7 @@ export async function listMailThreads(
           : folder === 'inbox'
             ? sql`(not ${mailThreads.spam} and ${inInbox})`
             : folder === 'later'
-              ? sql`(not ${mailThreads.spam} and ${mailMessages.folder} = 'later')`
+              ? sql`(not ${mailThreads.spam} and ${inLater})`
               : sql`(not ${mailThreads.spam} and ${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null)`;
   const pickedMails =
     filter.perMail && !found && !byColumns
@@ -2502,12 +2509,13 @@ async function mailRowsOf(
           ? mail.sendState !== null
           : folder === 'inbox'
             ? ARRIVES.includes(mail.folder) ||
+              (mail.outgoing && mail.wokeAt !== null) ||
               (mail.outgoing &&
                 mail.sendState === null &&
                 mail.threadId !== null &&
                 answered.has(mail.threadId))
             : folder === 'later'
-              ? mail.folder === 'later'
+              ? mail.folder === 'later' || (mail.outgoing && mail.snoozedUntil !== null)
               : mail.folders.includes(folder) && mail.sendState === null;
   // Conversations where something came in: one's own mails of them lie in the Posteingang too.
   const answered = new Set(
@@ -2549,6 +2557,8 @@ async function mailRowsOf(
         // Back from „Später“: on top by when it came back, its date still when it was sent.
         updatedAt: (mail.wokeAt ?? mail.sentAt).toISOString(),
         ...(mail.wokeAt ? { sentAt: mail.sentAt.toISOString() } : {}),
+        // One's own, no answer by its reminder: in the Posteingang until done.
+        ...(mail.outgoing && mail.wokeAt ? { reminded: true } : {}),
         ...(mail.snoozedUntil ? { snoozedUntil: mail.snoozedUntil.toISOString() } : {}),
       },
     ];
@@ -2772,7 +2782,17 @@ export async function archiveMail(
   const { thread, account } = await ownThread(deps, userId, threadId);
   const from = archive ? 'inbox' : 'archive';
   const to = archive ? 'archive' : 'inbox';
-  const rows = (await threadMessages(deps, thread.id)).filter(
+  const all = await threadMessages(deps, thread.id);
+  // Done: one's own mails reminded of (no answer came) leave the Posteingang too.
+  const remindedHere = archive ? all.filter((one) => one.outgoing && one.wokeAt !== null) : [];
+  if (remindedHere.length > 0) {
+    await deps.db
+      .update(mailMessages)
+      .set({ wokeAt: null })
+      .where(inArray(mailMessages.id, remindedHere.map((one) => one.id)));
+    tell(account, thread.id);
+  }
+  const rows = all.filter(
     (one) => one.folder === from && !one.outgoing && (!messageId || one.id === messageId),
   );
   if (rows.length === 0) return;

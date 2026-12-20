@@ -2770,8 +2770,8 @@ describe('Sender – the workspace’s messages', () => {
     ).toEqual([
       'Posteingang',
       'Später',
-      'Gesendet',
       'Archiv',
+      'Gesendet',
       'Spam',
       'Papierkorb',
       'Kunden',
@@ -3320,6 +3320,51 @@ describe('Sender – the workspace’s messages', () => {
       expect.objectContaining({ path: 'Später', to: 'INBOX' }),
     ]);
     expect(await snoozedPending(ctx.deps, account.id)).toBe(0);
+    // „Erinnern, wenn keine Antwort kommt“: one's own mail – in „Später“ while it waits; no answer
+    // by its time, in the Posteingang until done; an answer came, nothing.
+    const ownMails = await ctx.deps.db
+      .select({
+        id: mailMessages.id,
+        threadId: mailMessages.threadId,
+        sentAt: mailMessages.sentAt,
+        outgoing: mailMessages.outgoing,
+      })
+      .from(mailMessages)
+      .where(eq(mailMessages.accountId, account.id));
+    const answeredLater = (mail: (typeof ownMails)[number]) =>
+      ownMails.some(
+        (one) => one.threadId === mail.threadId && !one.outgoing && one.sentAt > mail.sentAt,
+      );
+    const unanswered = ownMails.find((one) => one.outgoing && one.threadId && !answeredLater(one))!;
+    const gotAnswer = ownMails.find((one) => one.outgoing && one.threadId && answeredLater(one));
+    const remindIn = new Date(ctx.deps.clock.now().getTime() + 600_000).toISOString();
+    for (const mail of [unanswered, ...(gotAnswer ? [gotAnswer] : [])])
+      await ok(
+        send('POST', `/mail/threads/${mail.threadId}/snooze?mail=${mail.id}`, { until: remindIn }),
+        204,
+      );
+    const laterRows = await ok<MailThreadSummary[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=later&rows=mail`),
+    );
+    expect(laterRows.find((one) => one.messageId === unanswered.id)?.snoozedUntil).toBe(remindIn);
+    ctx.clock.advance(600_001);
+    await wakeSnoozedMail(ctx.deps);
+    const reminders = (await inLater()).filter((one) => one.reminded);
+    expect(reminders.map((one) => one.messageId)).toEqual([unanswered.id]);
+    // Counted as the Posteingang shows it (own replies left out, `own=0`): one more.
+    const shownCount = async () =>
+      (
+        await ok<{ count: number }>(
+          send('GET', `/workspaces/${ctx.workspaceId}/mail/inbox-count?own=0`),
+        )
+      ).count;
+    const withReminder = await shownCount();
+    await ok(send('POST', `/mail/threads/${unanswered.threadId}/archive`, { archive: true }), 204);
+    expect(await shownCount()).toBeLessThan(withReminder);
+    expect((await inLater()).some((one) => one.reminded)).toBe(false);
+    await ok(send('POST', `/mail/threads/${unanswered.threadId}/archive`, { archive: false }), 204);
+    await ctx.deps.background?.idle();
+    movedOnServer.splice(0);
     // The AI's verdict: spam from someone never answered goes out of the way; the provider's spam
     // comes back where the AI finds it fine and the domain vouched – both marked `ai`; its
     // person's word stands.
