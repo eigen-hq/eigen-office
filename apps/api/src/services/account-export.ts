@@ -32,6 +32,7 @@ import {
   mailMessages,
   mailInsights,
   mailRules,
+  mailContacts,
   mailThreads,
   mailUploads,
   media,
@@ -1227,6 +1228,28 @@ async function buildExport(
           name: signature.name,
           text: signature.text,
           createdAt: signature.createdAt.toISOString(),
+        })),
+      ),
+    );
+  // Their own contacts (people outside, „Als Kontakt speichern“), each with its workspace.
+  const contactRows = await db
+    .select({ contact: mailContacts, workspace: workspaces.name })
+    .from(mailContacts)
+    .leftJoin(workspaces, eq(workspaces.id, mailContacts.workspaceId))
+    .where(eq(mailContacts.userId, userId))
+    .orderBy(asc(mailContacts.createdAt));
+  if (contactRows.length > 0)
+    zip.file(
+      'mail-kontakte.json',
+      json(
+        contactRows.map(({ contact, workspace }) => ({
+          workspace: { id: contact.workspaceId, name: workspace },
+          name: contact.name,
+          address: contact.address,
+          company: contact.company,
+          phone: contact.phone,
+          note: contact.note,
+          createdAt: contact.createdAt.toISOString(),
         })),
       ),
     );

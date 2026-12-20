@@ -126,6 +126,12 @@ import {
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 
 /** Who wrote a mail – as the colleague the conversation knows only where their domain signed it. */
+/** A person on a mail as a colleague where the conversation knows their address as one's. */
+const knownIn = (thread: MailThread) => (person: MailMessage['to'][number]) => ({
+  ...person,
+  userId: person.userId ?? thread.people.find((each) => each.address === person.address)?.userId,
+});
+
 const signedPerson = (thread: MailThread, message: MailMessage) => ({
   ...message.from,
   userId:
@@ -324,6 +330,7 @@ function MailCards({
   const listRef = useRef<HTMLOListElement>(null);
   const last = thread.messages.at(-1);
   const several = thread.messages.length > 1;
+  const known = knownIn(thread);
   // Who a mail's pill names: one's own with one's name.
   const personOf = (message: MailMessage) =>
     message.outgoing ? { ...message.from, name: ui.me.name } : signedPerson(thread, message);
@@ -590,9 +597,9 @@ function MailCards({
                         {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
                         {recipientsShown && (
                           <MailRecipientLines
-                            to={message.to}
-                            cc={message.cc}
-                            bcc={message.bcc ?? []}
+                            to={message.to.map(known)}
+                            cc={message.cc.map(known)}
+                            bcc={(message.bcc ?? []).map(known)}
                           />
                         )}
                         {subjectShown && (

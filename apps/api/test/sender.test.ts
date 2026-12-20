@@ -2260,7 +2260,7 @@ describe('Sender – the workspace’s messages', () => {
       await ok<MailAccount>(send('PATCH', `/mail/accounts/${account.id}`, { signature: '' })),
     ).toMatchObject({ signature: null });
     // Own contacts („Als Kontakt speichern“): one per address, the same address again gives that
-    // one; changed, deleted; another's is not one's own.
+    // one; changed, deleted.
     const contactsUrl = `/workspaces/${ctx.workspaceId}/mail/contacts`;
     const savedContact = await ok<MailContact>(
       send('POST', contactsUrl, { name: 'Lena Wolf', address: 'Lena@Wolf-Druck.example' }),

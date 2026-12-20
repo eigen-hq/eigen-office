@@ -12,7 +12,7 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import type { MailContact, MailPerson } from '@slider/shared';
-import { useAddMailContact, useMailContacts } from '@/lib/api';
+import { useAddMailContact, useMailAccounts, useMailContacts } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { rowMarkClass } from '@/lib/page-row';
@@ -42,6 +42,7 @@ export function MailPersonChip({
   const openPerson = useOpenPerson();
   const openProfile = useOpenProfile();
   const contacts = useMailContacts(ui.workspace.id).data;
+  const mailboxes = useMailAccounts(ui.workspace.id).data ?? [];
   const addContact = useAddMailContact(ui.workspace.id);
   const name = mailName(person);
   const colleague =
@@ -101,7 +102,9 @@ export function MailPersonChip({
             onSelect: () => openProfile('person', colleague.id),
           },
         ]
-      : person.userId === ui.me.id
+      : // Oneself: no contact of one's own (one's id, or one's mailbox's address).
+        person.userId === ui.me.id ||
+          mailboxes.some((each) => each.address.trim().toLowerCase() === address)
         ? []
         : [{ ...contactAction, divider: true }]),
   ];

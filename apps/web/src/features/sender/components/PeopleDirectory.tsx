@@ -203,24 +203,27 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
         />
       }
       sort={
-        <Select
-          aria-label="Sortieren nach"
-          value={sort}
-          onChange={(key) => setSort(key as typeof sort)}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {SORTS.map((option) => (
-                <SelectItem key={option.value} id={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        // „Von außen“: by name only.
+        outside ? undefined : (
+          <Select
+            aria-label="Sortieren nach"
+            value={sort}
+            onChange={(key) => setSort(key as typeof sort)}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {SORTS.map((option) => (
+                  <SelectItem key={option.value} id={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        )
       }
       view={view}
       onViewChange={setView}
@@ -230,6 +233,12 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
   const body: ReactNode = outside ? (
     contactsQuery.isPending ? (
       <div className="flex-1" aria-busy />
+    ) : contactsQuery.isError ? (
+      <Empty
+        icon={AddressBookIcon}
+        title="Kontakte konnten nicht geladen werden"
+        message={contactsQuery.error.message}
+      />
     ) : contacts.length === 0 ? (
       <Empty
         icon={AddressBookIcon}
