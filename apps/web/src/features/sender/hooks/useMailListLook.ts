@@ -15,12 +15,20 @@ export type MailPictures = (typeof MAIL_PICTURES)[number];
 export const MAIL_DELAYS = [0, 10, 30, 60, 300] as const;
 export type MailDelay = (typeof MAIL_DELAYS)[number];
 
+/**
+ * A conversation's mails as it opens (Filter › „Verlauf“, the user, 2026-12-20): every one open,
+ * or only the one opened.
+ */
+export const MAIL_THREADS = ['open', 'latest'] as const;
+export type MailThreads = (typeof MAIL_THREADS)[number];
+
 interface MailListLook {
   pictures: MailPictures;
   delay: MailDelay;
+  threads: MailThreads;
 }
 
-const FALLBACK: MailListLook = { pictures: 'ask', delay: 10 };
+const FALLBACK: MailListLook = { pictures: 'ask', delay: 10, threads: 'open' };
 
 const lookStore = createStoredStore<MailListLook>({
   key: 'slider.mail.list',
@@ -29,6 +37,7 @@ const lookStore = createStoredStore<MailListLook>({
     return {
       pictures: MAIL_PICTURES.find((each) => each === said.pictures) ?? FALLBACK.pictures,
       delay: MAIL_DELAYS.find((each) => each === said.delay) ?? FALLBACK.delay,
+      threads: MAIL_THREADS.find((each) => each === said.threads) ?? FALLBACK.threads,
     };
   },
   fallback: FALLBACK,

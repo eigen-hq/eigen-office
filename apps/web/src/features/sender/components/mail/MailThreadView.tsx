@@ -293,9 +293,12 @@ function MailCards({
   onOpened,
   allControl,
   onAllOpen,
+  startOpen,
 }: {
   /** All of them opened or closed at once: counts the head's button's presses. */
   allControl: number;
+  /** Every mail of it open to begin with – else only the one opened (Filter › „Verlauf“). */
+  startOpen: boolean;
   /** Whether all of them are open – the head's button says which way it goes. */
   onAllOpen: (all: boolean) => void;
   thread: MailThread;
@@ -324,12 +327,15 @@ function MailCards({
   // (`?mail=`, else the latest), the others closed (the user, 2026-12-20).
   const focus =
     focusId && thread.messages.some((message) => message.id === focusId) ? focusId : last?.id;
-  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(focus ? [focus] : []));
+  // Every one open, as set in „Filter“ (the user, 2026-12-20) – else the one opened alone.
+  const first = () =>
+    new Set(startOpen ? thread.messages.map((message) => message.id) : focus ? [focus] : []);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(first);
   // Another mail of it opened: that one open, the rest closed (a new one coming keeps them).
   const [openedFor, setOpenedFor] = useState(focusId);
   if (openedFor !== focusId) {
     setOpenedFor(focusId);
-    setOpened(new Set(focus ? [focus] : []));
+    setOpened(first());
   }
   const toggle = (id: string, open: boolean) => {
     if (open) onOpened(id);
@@ -1040,14 +1046,17 @@ export function MailThreadView({ threadId }: { threadId: string }) {
 
   const count = thread?.messages.length ?? 0;
   const { mutate: markRead } = read;
+  const allRead = look.threads === 'open';
   // Read is the mail opened (`?mail=`, else the newest) – and each one opened in it after
   // (`MailCards`); the others stay new (the user, 2026-12-20: a row per mail).
   const openedMail =
     new URLSearchParams(search).get('mail') ?? thread?.messages.at(-1)?.id ?? undefined;
   useEffect(() => {
     // As a chat each mail of it is there to read: all of them read.
-    if (count > 0) markRead(asChat ? threadId : { threadId, messageId: openedMail });
-  }, [threadId, count, openedMail, markRead, asChat]);
+    // All of them open (`look.threads`): all of them read too.
+    if (count > 0)
+      markRead(asChat || allRead ? threadId : { threadId, messageId: openedMail });
+  }, [threadId, count, openedMail, markRead, asChat, allRead]);
   // As a chat, the mail picked in the list: the chat stands there (`MessageList` `focusId`).
   const pickedMail = new URLSearchParams(search).get('mail');
 
@@ -1720,6 +1729,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                 onOpened={(messageId) => markRead({ threadId, messageId })}
                 allControl={allControl}
                 onAllOpen={setAllOpen}
+                startOpen={look.threads === 'open'}
                 thread={thread}
                 focusId={new URLSearchParams(search).get('mail') ?? undefined}
                 actionsFor={actionsFor}
