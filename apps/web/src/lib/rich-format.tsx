@@ -30,7 +30,6 @@ import {
   MailClearButton,
   MailColorButtons,
   MailFontMenus,
-  MailHistoryButtons,
   MailParagraphButtons,
 } from './rich-format-mail';
 import {
@@ -77,7 +76,7 @@ export function RichFormatToolbar({
   /** A message's: code and a quote too. */
   chat?: boolean;
   /**
-   * A mail's, as Gmail's: undo, a font, a size, colours, where a paragraph stands, a quote,
+   * A mail's, as Gmail's: a font, a size, colours, where a paragraph stands, a quote,
    * taking it all off (`rich-format-mail.tsx`) – no headings (the size is the mail's).
    */
   mail?: boolean;
@@ -238,8 +237,6 @@ export function RichFormatToolbar({
     return (
       <Bar aria-label="Text formatieren">
         <div role="group" aria-label="Zeichen" className="flex w-full items-center gap-1">
-          <MailHistoryButtons />
-          <ToolbarSeparator />
           <MailFontMenus />
           <ToolbarSeparator />
           {marks}

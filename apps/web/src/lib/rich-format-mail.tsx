@@ -10,8 +10,6 @@ import {
   FORMAT_ELEMENT_COMMAND,
   INDENT_CONTENT_COMMAND,
   OUTDENT_CONTENT_COMMAND,
-  REDO_COMMAND,
-  UNDO_COMMAND,
   type ElementFormatType,
   type LexicalEditor,
 } from 'lexical';
@@ -27,8 +25,6 @@ import {
   IconAlignCenter,
   IconAlignLeft,
   IconAlignRight,
-  IconArrowBackUp,
-  IconArrowForwardUp,
   IconCheck,
   IconClearFormatting,
   IconHighlight,
@@ -42,7 +38,7 @@ import {
 
 /*
  * What a mail's bar has beyond a message's (`RichFormatToolbar` `mail`), as Gmail's and Outlook's:
- * undo and redo, a font and a size, the words' colour and their ground, where a paragraph stands
+ * a font and a size, the words' colour and their ground, where a paragraph stands
  * and how far in, and taking all that off again. Written as inline styles (`$patchStyleText`,
  * Lexical's element formats) – what a mail's HTML part keeps (`rich-html.ts`).
  */
@@ -153,29 +149,6 @@ function BarButton({
     >
       <Icon />
     </Button>
-  );
-}
-
-/**
- * Rückgängig, Wiederholen – the field's own history (`HistoryPlugin`). Never greyed out: a
- * disabled button would grey the whole field (shadcn's `InputGroup` `has-disabled`), and with
- * nothing to take back they do nothing.
- */
-export function MailHistoryButtons() {
-  const [editor] = useLexicalComposerContext();
-  return (
-    <>
-      <BarButton
-        icon={IconArrowBackUp}
-        label="Rückgängig (⌘Z)"
-        run={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
-      />
-      <BarButton
-        icon={IconArrowForwardUp}
-        label="Wiederholen (⇧⌘Z)"
-        run={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
-      />
-    </>
   );
 }
 
