@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   MAIL_CHECK_STEPS,
+  MAIL_OAUTH_LABELS,
   mailboxDefaultLabel,
   mailboxLabels,
   mailProviderOf,
@@ -37,6 +38,19 @@ import { ADD_MAILBOX_HASH } from '../../hooks/useMailView';
 import { MailboxHelper } from './MailboxHelper';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
+import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
+import { PAGE_ROW_INSET, pageRowClass, pageRowsClass } from '@/lib/page-row';
+import { openRowClass } from '@/lib/selection-classes';
+import { GridList, GridListItem } from '@/components/ui/grid-list';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
@@ -63,20 +77,10 @@ import {
 } from '@/components/ui/empty';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import {
-  ItemGroup,
-  Item,
-  ItemContent,
-  ItemTitle,
-  ItemMedia,
-  ItemDescription,
-  ItemActions,
-} from '@/components/ui/item';
-import {
   ArrowsClockwiseIcon,
   CalendarBlankIcon,
   CheckCircleIcon,
   CircleIcon,
-  EnvelopeSimpleIcon,
   GearSixIcon,
   PencilSimpleIcon,
   PlusIcon,
@@ -84,6 +88,7 @@ import {
   TrashIcon,
   WarningCircleIcon,
   WarningIcon,
+  XIcon,
 } from '@phosphor-icons/react';
 
 interface FormError {
@@ -759,9 +764,325 @@ export function NewMailbox() {
   );
 }
 
+/** Which mailbox stands open beside the list (`?offen=`): its details in the right half. */
+const OPEN_PARAM = 'offen';
+
+/** How a mailbox signs in, said in its details. */
+const signInText = (account: MailAccount) =>
+  account.signIn === 'password'
+    ? 'Mit Passwort'
+    : account.signIn === 'cell'
+      ? `Mit deiner Anmeldung bei ${PRODUCT_NAME}`
+      : `Mit deinem Konto bei ${MAIL_OAUTH_LABELS[account.signIn]}`;
+
+/** Two letters of its name, as a person's picture („Arbeit“ → AR, „Tom Becker“ → TB). */
+const initialsOf = (text: string) => {
+  const words = text
+    .replace(/@.*/, '')
+    .split(/[\s._-]+/)
+    .filter(Boolean);
+  return (
+    words.length > 1 ? `${words[0]![0]}${words[1]![0]}` : (words[0] ?? '?').slice(0, 2)
+  ).toUpperCase();
+};
+
 /**
- * „Postfächer“: one's mailboxes in this workspace – how each is doing, read now, changed or
- * removed here (on the server everything stays; its calendars stay in the calendar). Below,
+ * A mailbox in „Postfächer“ as a mail in the list: its picture, its name and under it its
+ * address and how it does – two lines high (the user, 2026-12-20); its menu at the pointer too.
+ */
+function MailboxRow({
+  account,
+  label,
+  line,
+  isOpen,
+  renaming,
+  onRenamed,
+  actions,
+}: {
+  account: MailAccount;
+  label: string;
+  line: string;
+  isOpen: boolean;
+  renaming: boolean;
+  onRenamed: () => void;
+  actions: MenuAction[];
+}) {
+  const menu = useRowMenu();
+  const broken = account.state === 'error' || account.state === 'signin';
+  return (
+    <GridListItem
+      id={account.id}
+      textValue={label}
+      {...menu.props}
+      className={cn(pageRowClass, 'flex h-12 gap-3', ROW_MENU_CLASS, isOpen && openRowClass)}
+    >
+      <Avatar>
+        <AvatarFallback>{initialsOf(label)}</AvatarFallback>
+      </Avatar>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+          {renaming ? (
+            <MailboxNameInput
+              account={account}
+              shown={label}
+              onDone={onRenamed}
+              className="mx-0 w-full max-w-80 ring-inset"
+            />
+          ) : (
+            <span className="truncate">{label}</span>
+          )}
+          {account.state === 'error' ? (
+            <Badge variant="destructive">Fehler</Badge>
+          ) : account.state === 'signin' ? (
+            <Badge variant="outline">Nicht verbunden</Badge>
+          ) : null}
+        </span>
+        <span
+          className={cn('truncate text-xs', !isOpen && 'text-muted-foreground')}
+          title={broken ? (account.error ?? undefined) : undefined}
+        >
+          {line}
+        </span>
+      </span>
+      <ActionMenu
+        label={`Aktionen für ${account.address}`}
+        actions={actions}
+        triggerSize="icon-sm"
+      />
+      {menu.at && (
+        <ActionContextMenu
+          label={`Aktionen für ${account.address}`}
+          actions={actions}
+          at={menu.at}
+          onClose={menu.close}
+        />
+      )}
+    </GridListItem>
+  );
+}
+
+/** One line of a mailbox's details: what, and its value muted beside it. */
+function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    // Narrow (its card's width, `@container`): what above its value.
+    <div className="grid gap-0.5 text-sm @md:grid-cols-[9rem_minmax(0,1fr)] @md:gap-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * One mailbox's details beside the list (the user, 2026-12-20): how it does, what it sends
+ * under, how it gets in, its folders, the AI and its calendars – „Bearbeiten“ turns it into its
+ * form, in its place.
+ */
+function MailboxDetails({
+  account,
+  label,
+  calendars,
+  onClose,
+  onDelete,
+}: {
+  account: MailAccount;
+  label: string;
+  calendars: boolean;
+  onClose: () => void;
+  onDelete: () => void;
+}) {
+  const ui = useSender();
+  const sync = useSyncMailAccount(ui.workspace.id);
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState(false);
+  const fail = (error: Error) => ui.notify(error.message, 'danger');
+  const broken = account.state === 'error' || account.state === 'signin';
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      {/* Its head stays; what is under it rolls. */}
+      <div className="flex shrink-0 items-start gap-3">
+        <Avatar size="lg">
+          <AvatarFallback>{initialsOf(label)}</AvatarFallback>
+        </Avatar>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h2 className="flex min-w-0 items-center gap-2 font-semibold">
+            <span className="truncate">{label}</span>
+            {account.state === 'error' ? (
+              <Badge variant="destructive">Fehler</Badge>
+            ) : account.state === 'signin' ? (
+              <Badge variant="outline">Nicht verbunden</Badge>
+            ) : (
+              <Badge variant="secondary">Verbunden</Badge>
+            )}
+          </h2>
+          <span className="truncate text-sm text-muted-foreground">{account.address}</span>
+        </div>
+        {account.state !== 'signin' && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Jetzt abrufen"
+            onPress={() =>
+              sync.mutate(account.id, {
+                onSuccess: () => ui.notify('Abgerufen'),
+                onError: fail,
+              })
+            }
+          >
+            <ArrowsClockwiseIcon />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={editing ? 'Nicht bearbeiten' : 'Bearbeiten'}
+          aria-pressed={editing}
+          onPress={() => setEditing((now) => !now)}
+        >
+          <PencilSimpleIcon />
+        </Button>
+        <Button variant="ghost" size="icon" aria-label="Schließen" onPress={onClose}>
+          <XIcon />
+        </Button>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4">
+        {broken && (
+          <Alert variant="destructive">
+            <WarningCircleIcon />
+            <AlertTitle>
+              {account.state === 'signin' ? 'Nicht verbunden' : 'Nicht erreichbar'}
+            </AlertTitle>
+            <AlertDescription>
+              {account.error ?? 'Das Postfach antwortet gerade nicht.'}
+            </AlertDescription>
+          </Alert>
+        )}
+        {editing ? (
+          <Card>
+            <CardContent>
+              {account.signIn === 'password' ? (
+                <AccountForm account={account} onDone={() => setEditing(false)} titled={false} />
+              ) : (
+                <SignedInForm account={account} onDone={() => setEditing(false)} />
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle>Senden</CardTitle>
+                <CardDescription>So kommen deine Mails bei anderen an.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <dl className="@container flex flex-col gap-3">
+                  <DetailRow label="Absender">
+                    {account.name && account.name !== account.address
+                      ? `${account.name} <${account.address}>`
+                      : account.address}
+                  </DetailRow>
+                  <DetailRow label="Signatur">
+                    {account.signature ? (
+                      <span className="whitespace-pre-wrap">{account.signature}</span>
+                    ) : (
+                      <span className="text-muted-foreground">Keine</span>
+                    )}
+                  </DetailRow>
+                </dl>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Zugang</CardTitle>
+                <CardDescription>{signInText(account)}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <dl className="@container flex flex-col gap-3">
+                  <DetailRow label="Zuletzt abgerufen">
+                    {account.lastSyncAt ? formatRelativeTime(account.lastSyncAt) : 'Noch nie'}
+                  </DetailRow>
+                  {account.signIn === 'password' && (
+                    <>
+                      <DetailRow label="Benutzername">
+                        {account.username || account.address}
+                      </DetailRow>
+                      <DetailRow label="Eingang (IMAP)">
+                        {`${account.imapHost}:${account.imapPort}${account.imapSecure ? ' | SSL' : ''}`}
+                      </DetailRow>
+                      <DetailRow label="Ausgang (SMTP)">
+                        {`${account.smtpHost}:${account.smtpPort}${account.smtpSecure ? ' | SSL' : ''}`}
+                      </DetailRow>
+                      <DetailRow label="Passwort">
+                        <span className="text-muted-foreground">Verschlüsselt gespeichert</span>
+                      </DetailRow>
+                    </>
+                  )}
+                </dl>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Ordner</CardTitle>
+                <CardDescription>
+                  {account.folders.length === 1
+                    ? 'Ein Ordner wird gelesen.'
+                    : `${account.folders.length} Ordner werden gelesen.`}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {account.folders.map((folder) => (
+                    <Badge key={folder.key} variant={folder.role ? 'secondary' : 'outline'}>
+                      {folder.name}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>KI und Kalender</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="@container flex flex-col gap-3">
+                  <DetailRow label="KI liest mit">
+                    {account.aiReads
+                      ? 'Ja – neue Mails liest die KI von selbst.'
+                      : 'Nein – nur wenn du sie darum bittest.'}
+                  </DetailRow>
+                  {account.signIn !== 'cell' && (
+                    <DetailRow label="Kalender">
+                      {calendars ? 'Seine Kalender stehen im Kalender.' : 'Keine'}
+                    </DetailRow>
+                  )}
+                </dl>
+              </CardContent>
+              {account.signIn !== 'cell' && (
+                <CardFooter className="gap-2">
+                  <Button
+                    variant="outline"
+                    onPress={() => void navigate(routes.cloudCalendarAccounts(ui.workspace.id))}
+                  >
+                    <CalendarBlankIcon data-icon="inline-start" />
+                    Kalender verwalten
+                  </Button>
+                  <Button variant="ghost" className="ml-auto" onPress={onDelete}>
+                    <TrashIcon data-icon="inline-start" />
+                    Postfach entfernen
+                  </Button>
+                </CardFooter>
+              )}
+            </Card>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * „Postfächer“: one's mailboxes in this workspace as the mail list – a row each, two lines high
+ * (the user, 2026-12-20); one opened, its details in the right half (`MailboxDetails`). Changed
+ * or removed here (on the server everything stays; its calendars stay in the calendar). Below,
  * dimmed, calendars connected without their mailbox – „Verbinden“ adds it. A new one is added on
  * its own page.
  */
@@ -781,9 +1102,20 @@ export function MailAccounts() {
     account.calendars && calendars.some((each) => each.mailAccountId === account.id);
   const location = useLocation();
   const navigate = useNavigate();
-  const [editing, setEditing] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<MailAccount | null>(null);
+  const openId = params.get(OPEN_PARAM);
+  const setOpen = (id: string | null) =>
+    setParams(
+      (now) => {
+        const next = new URLSearchParams(now);
+        if (id) next.set(OPEN_PARAM, id);
+        else next.delete(OPEN_PARAM);
+        return next;
+      },
+      { replace: true },
+    );
   const actionsFor = (account: MailAccount): MenuAction[] => [
     ...(account.state !== 'signin'
       ? [
@@ -804,9 +1136,9 @@ export function MailAccounts() {
       onSelect: () => setRenaming(account.id),
     },
     {
-      label: 'Bearbeiten',
+      label: 'Öffnen',
       icon: <GearSixIcon />,
-      onSelect: () => setEditing(account.id),
+      onSelect: () => setOpen(account.id),
     },
     // The firm's mailbox comes with one's account: no calendars here, none to remove.
     ...(account.signIn === 'cell'
@@ -825,17 +1157,13 @@ export function MailAccounts() {
           },
         ]),
   ];
-  // A mailbox's menu at the pointer (right click on its row) – the same as its „…“ one.
-  const [menu, setMenu] = useState<{ account: MailAccount; at: { x: number; y: number } } | null>(
-    null,
-  );
   const fail = (error: Error) => ui.notify(error.message, 'danger');
-  const done = () => setEditing(null);
   // `#hinzufuegen` was the form under the list: links with it go on to its page.
   if (location.hash === ADD_MAILBOX_HASH) return <Navigate to={ui.newMailboxPath} replace />;
   if (!accounts.data) return null;
   const list = accounts.data;
   const labels = mailboxLabels(list);
+  const open = list.find((each) => each.id === openId) ?? null;
   // Calendars alone whose mailbox can be added here: by its password.
   const mailboxless = connections.filter((one) => one.signIn === 'password');
   const addMailboxOf = (connection: (typeof connections)[number]) =>
@@ -844,115 +1172,94 @@ export function MailAccounts() {
       onError: fail,
     });
   return (
-    <div className="flex flex-col gap-6">
-      {list.length === 0 && mailboxless.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle role="heading" aria-level={2}>
-              Noch kein Postfach
-            </EmptyTitle>
-            <EmptyDescription>{noMailbox}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <LinkButton href={ui.newMailboxPath} size="lg">
-              <PlusIcon data-icon="inline-start" />
-              Postfach hinzufügen
-            </LinkButton>
-          </EmptyContent>
-        </Empty>
-      ) : (
-        <ItemGroup aria-label="Postfächer">
-          {list.map((account) =>
-            editing === account.id ? (
-              <li key={account.id} className="p-2">
-                {account.signIn === 'password' ? (
-                  <AccountForm account={account} onDone={done} />
-                ) : (
-                  <SignedInForm account={account} onDone={done} />
-                )}
-              </li>
-            ) : (
-              <Item
-                key={account.id}
-                role="listitem"
-                size="sm"
-                onContextMenu={(event) => {
-                  if (event.shiftKey || renaming === account.id) return;
-                  event.preventDefault();
-                  setMenu({ account, at: { x: event.clientX, y: event.clientY } });
-                }}
-                className="flex-nowrap"
-              >
-                <ItemMedia variant="icon">
-                  <EnvelopeSimpleIcon />
-                </ItemMedia>
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="max-w-full min-w-0">
-                    <span className="truncate">
-                      {renaming === account.id ? (
-                        <MailboxNameInput
-                          account={account}
-                          shown={labels.get(account.id) ?? account.address}
-                          onDone={() => setRenaming(null)}
-                          // Inside the row's truncated title: a ring outside it would be cut off.
-                          className="mx-0 w-full max-w-80 ring-inset"
-                        />
-                      ) : (
-                        (labels.get(account.id) ?? account.address)
-                      )}
-                    </span>
-                    {account.state === 'error' ? (
-                      <Badge variant="destructive">Fehler</Badge>
-                    ) : account.state === 'signin' ? (
-                      <Badge variant="outline">Nicht verbunden</Badge>
-                    ) : null}
-                  </ItemTitle>
-                  <ItemDescription
-                    className="line-clamp-none truncate"
-                    title={account.error ?? undefined}
-                  >
-                    {account.state === 'error' || account.state === 'signin'
-                      ? (account.error ?? 'Nicht erreichbar')
-                      : [
-                          account.address,
-                          account.lastSyncAt
-                            ? `Abgerufen ${formatRelativeTime(account.lastSyncAt)}`
-                            : null,
-                          hasCalendars(account) ? 'Auch Kalender' : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' | ')}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <ActionMenu
-                    label={`Aktionen für ${account.address}`}
+    <div className="flex min-h-0 flex-1 gap-4">
+      <div
+        className={cn(
+          'flex min-h-0 min-w-0 flex-col gap-6 overflow-y-auto',
+          open ? 'w-1/2 shrink-0' : 'flex-1',
+        )}
+      >
+        {list.length === 0 && mailboxless.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle role="heading" aria-level={2}>
+                Noch kein Postfach
+              </EmptyTitle>
+              <EmptyDescription>{noMailbox}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <LinkButton href={ui.newMailboxPath} size="lg">
+                <PlusIcon data-icon="inline-start" />
+                Postfach hinzufügen
+              </LinkButton>
+            </EmptyContent>
+          </Empty>
+        ) : (
+          <div
+            className={pageRowsClass}
+            // Esc closes the open one, as a mail's.
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && open) setOpen(null);
+            }}
+          >
+            <GridList
+              aria-label="Postfächer"
+              className={pageRowsClass}
+              onAction={(key) => setOpen(open?.id === key ? null : String(key))}
+            >
+              {list.map((account) => {
+                const isOpen = account.id === open?.id;
+                const label = labels.get(account.id) ?? account.address;
+                return (
+                  <MailboxRow
+                    key={account.id}
+                    account={account}
+                    label={label}
+                    isOpen={isOpen}
+                    renaming={renaming === account.id}
+                    onRenamed={() => setRenaming(null)}
                     actions={actionsFor(account)}
+                    line={
+                      account.state === 'error' || account.state === 'signin'
+                        ? (account.error ?? 'Nicht erreichbar')
+                        : [
+                            account.address,
+                            account.lastSyncAt
+                              ? `Abgerufen ${formatRelativeTime(account.lastSyncAt)}`
+                              : null,
+                            hasCalendars(account) ? 'Auch Kalender' : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' | ')
+                    }
                   />
-                </ItemActions>
-              </Item>
-            ),
-          )}
-          {mailboxless.map((connection) => (
-            <Item key={connection.accountId} role="listitem" size="sm" className="flex-nowrap">
-              <ItemMedia variant="icon">
-                <EnvelopeSimpleIcon />
-              </ItemMedia>
-              <ItemContent className="min-w-0">
-                <ItemTitle className="max-w-full min-w-0 text-muted-foreground">
-                  <span className="truncate">{connection.label || connection.address}</span>
-                </ItemTitle>
-                <ItemDescription className="line-clamp-none truncate">
-                  {[
-                    connection.label ? connection.address : null,
-                    'Postfach nicht verbunden',
-                    'Auch Kalender',
-                  ]
-                    .filter(Boolean)
-                    .join(' | ')}
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions>
+                );
+              })}
+            </GridList>
+            {mailboxless.map((connection) => (
+              <div
+                key={connection.accountId}
+                className={cn('flex h-12 items-center gap-3', PAGE_ROW_INSET)}
+              >
+                <Avatar className="opacity-50">
+                  <AvatarFallback>
+                    {initialsOf(connection.label || connection.address)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex min-w-0 flex-1 flex-col text-muted-foreground">
+                  <span className="truncate text-sm font-medium">
+                    {connection.label || connection.address}
+                  </span>
+                  <span className="truncate text-xs">
+                    {[
+                      connection.label ? connection.address : null,
+                      'Postfach nicht verbunden',
+                      'Auch Kalender',
+                    ]
+                      .filter(Boolean)
+                      .join(' | ')}
+                  </span>
+                </div>
                 <Button
                   variant="outline"
                   isPending={addMailbox.isPending && addMailbox.variables === connection.accountId}
@@ -963,19 +1270,23 @@ export function MailAccounts() {
                   )}
                   Verbinden
                 </Button>
-              </ItemActions>
-            </Item>
-          ))}
-        </ItemGroup>
-      )}
-      {list.length > 0 && <MailRules />}
-      {menu && (
-        <ActionContextMenu
-          label={`Aktionen für ${menu.account.address}`}
-          at={menu.at}
-          onClose={() => setMenu(null)}
-          actions={actionsFor(menu.account)}
-        />
+              </div>
+            ))}
+          </div>
+        )}
+        {list.length > 0 && <MailRules />}
+      </div>
+      {open && (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <MailboxDetails
+            key={open.id}
+            account={open}
+            label={labels.get(open.id) ?? open.address}
+            calendars={hasCalendars(open)}
+            onClose={() => setOpen(null)}
+            onDelete={() => setDeleting(open)}
+          />
+        </div>
       )}
       {deleting && (
         <ConfirmDialog
@@ -993,6 +1304,7 @@ export function MailAccounts() {
             remove.mutate(deleting.id, {
               onSuccess: () => {
                 ui.notify(`${deleting.address} entfernt`);
+                if (deleting.id === openId) setOpen(null);
                 setDeleting(null);
               },
               onError: fail,
