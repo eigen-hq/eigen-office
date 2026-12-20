@@ -1,0 +1,1 @@
+ALTER TABLE "sender_drafts" ADD COLUMN "html" text;

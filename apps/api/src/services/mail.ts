@@ -2511,10 +2511,41 @@ interface Outgoing {
   text: string;
   /** Its words written with marks: kept as typed, sent with an HTML part made of them. */
   rich?: boolean;
+  /** Its words as written with fonts, colours and places: its HTML part, cleaned (`text` plain). */
+  html?: string;
   inReplyTo: string | null;
   references: string[];
   /** Kept for it already (a forwarded mail's, copied): they go along. */
   attachments: MailAttachmentRow[];
+}
+
+/** The signature under a mail written with fonts and colours, as its own paragraphs. */
+const signatureHtml = (signature: string | null | undefined): string =>
+  signature ? markupHtml(signature) : '';
+
+/**
+ * A mail's HTML part: as written (fonts, colours, places – cleaned as any mail's HTML) or made of
+ * its marks, the signature under it; `null`: plain words alone.
+ */
+function writtenHtml(mail: Outgoing, signature: string | null | undefined): string | null {
+  if (mail.html !== undefined) {
+    const body = keptMailHtml(mail.html);
+    return body === null ? null : body + signatureHtml(signature);
+  }
+  return mail.rich ? keptMailHtml(markupHtml(withSignature(mail.text, signature))) : null;
+}
+
+/**
+ * A mail taken back: its words as written with fonts and colours, without the signature put
+ * under them – `null` where its HTML was only made of its marks (or it had none).
+ */
+function writtenHtmlBack(
+  row: { text: string; html: string | null },
+  signature: string | null | undefined,
+): string | null {
+  if (!row.html || row.html === keptMailHtml(markupHtml(row.text))) return null;
+  const tail = signatureHtml(signature);
+  return tail && row.html.endsWith(tail) ? row.html.slice(0, -tail.length) : row.html;
 }
 
 /** A `sending` mail this long ago: the server stopped while it went – whether it did is unclear. */
@@ -2555,7 +2586,7 @@ async function queueMail(
       subject: mail.subject,
       text,
       // Written with marks: shown here as it goes out, its HTML part (the plain one at sending).
-      html: mail.rich ? keptMailHtml(markupHtml(text)) : null,
+      html: writtenHtml(mail, account.signature),
       attachments: mail.attachments,
       attachmentBytes: mail.attachments.reduce((sum, one) => sum + one.size, 0),
       auth: 'pass',
@@ -2718,6 +2749,8 @@ export async function takeBackMail(
   tell(account, gone ? null : thread.id);
   return {
     text: withoutSignature(taken.text, account.signature),
+    // As written (fonts, colours) again, without the signature put under it; `null`: plain.
+    html: writtenHtmlBack(taken, account.signature),
     subject: taken.subject,
     to: taken.to.map((one) => one.address),
     cc: taken.cc.map((one) => one.address),
@@ -2769,6 +2802,7 @@ export async function replyMail(
     uploads?: string[];
     delay: number;
     rich?: boolean;
+    html?: string;
     /** As typed; none, the conversation's with „Re:“. */
     subject?: string;
   },
@@ -2809,6 +2843,7 @@ export async function replyMail(
         subject: input.subject || reSubject(last.subject || thread.subject),
         text: input.text,
         rich: input.rich,
+        html: input.html,
         inReplyTo: last.messageId,
         references: [...last.references, last.messageId].slice(-20),
         attachments,
@@ -2984,6 +3019,7 @@ export async function sendNewMail(
     uploads?: string[];
     delay: number;
     rich?: boolean;
+    html?: string;
   },
 ): Promise<{ threadId: string; message: MailMessage }> {
   // A member of the workspace in the address, writing from one of their mailboxes there.
@@ -3028,6 +3064,7 @@ export async function sendNewMail(
         subject: input.subject,
         text: input.text,
         rich: input.rich,
+        html: input.html,
         inReplyTo: null,
         references: [],
         attachments,

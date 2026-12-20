@@ -2300,6 +2300,34 @@ describe('Sender – the workspace’s messages', () => {
     });
     await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.threadId, newMarked.threadId));
     await ctx.deps.db.delete(mailThreads).where(eq(mailThreads.id, newMarked.threadId));
+    // Written with fonts, colours and places: its HTML as written, cleaned (no script), the plain
+    // words as its text; taken back from the outbox, the same HTML into the field again.
+    const written =
+      '<p style="text-align: center; padding-inline-start: 40px;"><span style="color: #ff0000; font-family: Georgia, serif; font-size: 20px; background-color: #ffff00;">Hallo</span></p><script>alert(1)</script>';
+    const styled = await ok<{ id: string }>(
+      send('POST', `/mail/threads/${offer.id}/reply`, { text: 'Hallo', html: written }),
+      201,
+    );
+    for (const kept of [
+      'text-align:center',
+      'color:#ff0000',
+      'font-family:Georgia',
+      'font-size:20px',
+      'background-color:#ffff00',
+    ])
+      expect(sent.at(-1)?.html?.replace(/\s/g, '')).toContain(kept.replace(/\s/g, ''));
+    expect(sent.at(-1)?.html).not.toContain('script');
+    expect(sent.at(-1)?.text).toBe('Hallo');
+    await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.id, styled.id));
+    const styledLater = await ok<{ id: string }>(
+      send('POST', `/mail/threads/${offer.id}/reply`, { text: 'Hallo', html: written, delay: 30 }),
+      201,
+    );
+    const styledBack = await ok<{ html: string | null }>(
+      send('DELETE', `/mail/threads/${offer.id}/messages/${styledLater.id}/outbox`),
+    );
+    expect(styledBack.html?.replace(/\s/g, '')).toContain('color:#ff0000');
+    expect(styledBack.html).not.toContain('script');
     await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.id, anbei.id));
     sent.splice(1);
     // „Aktualisieren“: every round unless set; only when asked (0) – the round leaves it, the

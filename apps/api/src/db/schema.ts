@@ -2968,6 +2968,11 @@ export const senderDrafts = pgTable(
     /** Its place and names (an agent's, a mail's subject, an address), sealed like its words. */
     target: encryptedJson<SenderDraftTarget>('sender_drafts', 'target').notNull(),
     text: encryptedText('sender_drafts', 'text').notNull(),
+    /**
+     * A mail's words as written with fonts, colours and places (`MailSend.html`): the field shows
+     * them so; `text` is the same words without. `null`: none but `text` (any other draft).
+     */
+    html: encryptedText('sender_drafts', 'html'),
     updatedAt: timestamptz('updated_at').notNull(),
   },
   (t) => [uniqueIndex('sender_drafts_person_key_idx').on(t.userId, t.workspaceId, t.key)],

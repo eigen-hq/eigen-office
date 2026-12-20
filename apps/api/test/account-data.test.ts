@@ -375,10 +375,19 @@ describe('data export (BER-145)', () => {
     ] as const) {
       const kept = await ctx.request(`/api/workspaces/${ctx.workspaceId}/drafts/${direct.id}`, {
         method: 'PUT',
-        json: { text, target: { kind: 'conversation' }, at: new Date().toISOString() },
+        json: {
+          text,
+          // Words with fonts and colours (a mail's) kept beside the plain ones, as written.
+          html: cookie ? null : '<p style="color: #ff0000">Roberts Entwurf</p>',
+          target: { kind: 'conversation' },
+          at: new Date().toISOString(),
+        },
         cookie,
       });
       expect(kept.status).toBe(200);
+      expect(((await kept.json()) as { html: string | null }).html).toBe(
+        cookie ? null : '<p style="color: #ff0000">Roberts Entwurf</p>',
+      );
     }
     // Her message planned for later, with a file: in the archive; gone with her when she leaves.
     {
@@ -1021,13 +1030,11 @@ describe('own account settings', () => {
     expect(cover.dark).toBe(true);
     expect(await coverOf()).toEqual({ [boxId]: cover });
     // One kept before its tone was measured is measured once on the next list, and kept.
-    await ctx.deps.db
-      .update(headCovers)
-      .set({
-        cover: {
-          key: ((await ctx.deps.db.select().from(headCovers))[0]!.cover as { key: string }).key,
-        },
-      });
+    await ctx.deps.db.update(headCovers).set({
+      cover: {
+        key: ((await ctx.deps.db.select().from(headCovers))[0]!.cover as { key: string }).key,
+      },
+    });
     expect(await coverOf()).toEqual({ [boxId]: cover });
     expect((await ctx.deps.db.select().from(headCovers))[0]!.cover).toMatchObject({ dark: true });
     const coverPic = await loadImage(

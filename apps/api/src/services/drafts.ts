@@ -20,6 +20,7 @@ import { requireRole } from './workspaces/roles';
 const dto = (row: SenderDraftRow): SenderDraft => ({
   key: row.key,
   text: row.text,
+  html: row.html ?? null,
   target: row.target,
   at: row.updatedAt.toISOString(),
 });
@@ -61,7 +62,7 @@ export async function putDraft(
   userId: string,
   workspaceId: string,
   rawKey: string,
-  input: { text: string; target: SenderDraftTarget; at: string },
+  input: { text: string; html?: string | null; target: SenderDraftTarget; at: string },
 ): Promise<SenderDraft | null> {
   const key = keyOf(rawKey);
   await requireRole(deps.db, workspaceId, userId);
@@ -100,6 +101,7 @@ export async function putDraft(
       kind: input.target.kind,
       target: input.target,
       text: input.text,
+      html: input.html ?? null,
       updatedAt: at,
     })
     .onConflictDoUpdate({
@@ -108,6 +110,7 @@ export async function putDraft(
         kind: sql`excluded.kind`,
         target: sql`excluded.target`,
         text: sql`excluded.text`,
+        html: sql`excluded.html`,
         updatedAt: sql`excluded.updated_at`,
       },
       // The newer wins: an older write (a device catching up) leaves the kept one.

@@ -544,6 +544,13 @@ export const mailGroupName = (thread: Pick<MailThreadSummary, 'people' | 'subjec
   thread.subject || thread.people.map((each) => mailName(each).split(/\s+/)[0]).join(', ');
 
 export const MAX_MAIL_TEXT = 100_000;
+/**
+ * A mail's words as written with fonts, colours and places (the mail field's HTML): its styles
+ * make it longer than its `text`.
+ */
+export const MAX_WRITTEN_MAIL_HTML = 1_000_000;
+/** A mail's words with fonts, colours and places (`html` of a send, a reply, a draft). */
+export const writtenMailHtml = z.string().max(MAX_WRITTEN_MAIL_HTML);
 export const MAX_MAIL_SIGNATURE = 2000;
 
 /**
@@ -632,6 +639,11 @@ export const mailReplySchema = z.object({
   delay: mailDelay,
   /** Its words written with marks (`markup`): it goes out with an HTML part made of them. */
   rich: z.boolean().default(false),
+  /**
+   * Its words as written with fonts, colours and places: its HTML part, cleaned (in place of one
+   * made of `text`, which goes as its plain part).
+   */
+  html: writtenMailHtml.optional(),
   /** Its subject as one typed it; none, the conversation's with „Re:“. */
   subject: z
     .string()
@@ -663,6 +675,8 @@ export const mailSendSchema = z.object({
   text: z.string().trim().min(1, 'Schreib etwas.').max(MAX_MAIL_TEXT),
   /** Its words written with marks (`markup`): it goes out with an HTML part made of them. */
   rich: z.boolean().default(false),
+  /** As `mailReplySchema`'s: its HTML part as written, `text` its plain one. */
+  html: writtenMailHtml.optional(),
 });
 
 /** Puts an attachment into Cloud – where the AI said, or where the person picked. */

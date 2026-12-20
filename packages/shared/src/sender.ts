@@ -6,7 +6,12 @@ import {
   type CommentReaction,
 } from './model';
 import type { CloudAreaColor } from './cloud';
-import { MAX_MAIL_UPLOADS, mailUploadSchema, type SenderMessageMail } from './mail';
+import {
+  MAX_MAIL_UPLOADS,
+  mailUploadSchema,
+  writtenMailHtml,
+  type SenderMessageMail,
+} from './mail';
 import type { CallBrief } from './calls';
 import { attachmentIdsSchema, type Attachment } from './attachments';
 
@@ -480,6 +485,8 @@ export const senderDraftKeySchema = z.string().regex(/^[\w:-]{1,300}$/);
 /** A draft kept (`PUT /workspaces/:id/drafts/:key`): the newer one wins (`at`). */
 export const senderDraftInputSchema = z.object({
   text: z.string().max(MAX_DRAFT_TEXT),
+  /** A mail's words with fonts, colours and places (`MailSend.html`) – `text` the same plain. */
+  html: writtenMailHtml.nullable().optional(),
   target: senderDraftTargetSchema,
   /** When it was written – the server never takes one from its future. */
   at: z.iso.datetime(),
@@ -489,6 +496,8 @@ export const senderDraftInputSchema = z.object({
 export interface SenderDraft {
   key: string;
   text: string;
+  /** A mail's words with fonts, colours and places; `null`: `text` alone. */
+  html: string | null;
   target: SenderDraftTarget;
   at: string;
 }

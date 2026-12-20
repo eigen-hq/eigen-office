@@ -1478,6 +1478,13 @@
       "when": 1802952000000,
       "tag": "0210_mail_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1797772510669,
+      "tag": "0211_draft_html",
+      "breakpoints": true
     }
   ]
 }
