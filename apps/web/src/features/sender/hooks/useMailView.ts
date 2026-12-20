@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router';
 import {
   ALL_MAILBOXES,
@@ -52,6 +52,9 @@ export interface MailViewState {
   closeHref: string;
   setFolder: (folder: string) => void;
   setUnread: (unread: boolean) => void;
+  /** The open mail's reply drafted beside it (R, „Antworten“): „Neue Mail“ is then „Senden“. */
+  replying: boolean;
+  setReplying: (replying: boolean) => void;
 }
 
 /** „Ungelesen“ on or off: for every mailbox and folder, kept through a switch and the next visit. */
@@ -97,6 +100,13 @@ export function useMailView(): MailViewState {
   const folder = folders.some((each) => each.key === asked.folder) ? asked.folder : INBOX;
   const unread = useSyncExternalStore(unreadStore.subscribe, unreadStore.getSnapshot);
   const [query, setQuery] = useState('');
+  // By its mail: another one opened starts without (`MailThreadView` opens it again where a draft
+  // has words).
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const setReplying = useCallback(
+    (on: boolean) => setReplyingTo(on && threadId ? threadId : null),
+    [threadId],
+  );
   const searchOf = (accountId: string, key: string) =>
     mailViewSearch({ accountId, folder: key }, accountId === fallback);
   const search = current ? searchOf(current, folder) : '';
@@ -121,6 +131,8 @@ export function useMailView(): MailViewState {
     },
     // The open mail stays open: only the list beside it changes.
     setUnread: unreadStore.set,
+    replying: !!threadId && replyingTo === threadId,
+    setReplying,
   };
 }
 

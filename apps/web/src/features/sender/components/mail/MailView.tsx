@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -316,7 +315,20 @@ export function MailToolbar({ view }: { view: MailViewState }) {
           fill
           className="max-sm:order-last"
         />
-        <NewMailButton className="shrink-0" />
+        {view.replying ? (
+          // A draft open: the page's one action is sending it (the user, 2026-12-20).
+          <Button
+            className="shrink-0"
+            onPress={() =>
+              document.querySelector<HTMLFormElement>('[data-mail-reply] form')?.requestSubmit()
+            }
+          >
+            <IconSend data-icon="inline-start" />
+            <span className="max-sm:sr-only">Senden</span>
+          </Button>
+        ) : (
+          <NewMailButton className="shrink-0" />
+        )}
       </div>
     </div>
   );
@@ -577,15 +589,8 @@ export function MailBody({ view }: { view: MailViewState }) {
   const open = !!view.threadId && view.wide;
   useDotsEnd(mailRef, open);
   const still = useReducedMotion();
-  // R or „Antworten“: the reply's draft in a column beside the mail – by its mail, so another one
-  // opened starts without (`MailThreadView` opens it again where a draft has words).
-  const [replyingTo, setReplyingTo] = useState<string | null>(null);
-  const replying = !!view.threadId && replyingTo === view.threadId;
-  const threadId = view.threadId;
-  const setReplying = useCallback(
-    (on: boolean) => setReplyingTo(on && threadId ? threadId : null),
-    [threadId],
-  );
+  // R or „Antworten“: the reply's draft in a column beside the mail (`useMailView`).
+  const { replying, setReplying } = view;
   // Three columns only where the list keeps its least and the mail and the draft 300px each;
   // else the draft takes the mail's place.
   const rowRef = useRef<HTMLDivElement>(null);
