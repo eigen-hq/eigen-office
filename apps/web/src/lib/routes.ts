@@ -107,6 +107,8 @@ export const routes = {
   cloudMailThread: (workspaceId: string, threadId: string) =>
     `${place(workspaceId)}/mail/${threadId}`,
   cloudMailAccounts: (workspaceId: string) => `${place(workspaceId)}/mail/postfaecher`,
+  /** „Labels“: every label Post gives a conversation, and what it means. */
+  cloudMailLabels: (workspaceId: string) => `${place(workspaceId)}/mail/labels`,
   /** „Neues Postfach“: the form alone, a page of its own (agent beside it). */
   cloudNewMailbox: (workspaceId: string) => `${place(workspaceId)}/mail/postfaecher/neu`,
   /** „Agenten“: the orders the AI works on in the server, and one of them. */

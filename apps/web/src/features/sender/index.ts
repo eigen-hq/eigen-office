@@ -23,6 +23,7 @@ export { searchConversations } from './lib/search';
 export { SenderProvider, useSenderOrNull } from './hooks/useSender';
 export { isNewKind } from './lib/new';
 export { MailAccounts, NewMailbox, NewMailboxButton } from './components/mail/MailAccounts';
+export { MailLabels } from './components/mail/MailLabels';
 export { MailBody, MailboxTabs, MailToolbar } from './components/mail/MailView';
 export { useMailSplit, useMailView } from './hooks/useMailView';
 export { MailThreadView } from './components/mail/MailThreadView';

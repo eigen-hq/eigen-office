@@ -70,6 +70,10 @@ const cloudPages: RouteObject[] = [
     lazy: () => import('@/features/cloud/MailAccountsPage'),
   },
   {
+    path: 'mail/labels',
+    lazy: () => import('@/features/cloud/MailLabelsPage'),
+  },
+  {
     path: 'mail/postfaecher/neu',
     lazy: () => import('@/features/cloud/NewMailboxPage'),
   },
