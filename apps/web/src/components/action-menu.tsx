@@ -208,11 +208,22 @@ function useActionItems(
           {group.map((action) =>
             action.submenu ? (
               <Sub key={action.key ?? action.label}>
-                <SubTrigger id={action.key ?? action.label} textValue={action.label}>
+                {/* The menu hangs leftwards from its trigger (`bottom end`), so its sub menus
+                    open to the left too – and the trigger's chevron points there (the user,
+                    2026-12-20). At the pointer (a right click) the default, rightwards. */}
+                <SubTrigger
+                  id={action.key ?? action.label}
+                  textValue={action.label}
+                  className={context ? undefined : '[&>svg:last-child]:rotate-180'}
+                >
                   {action.icon}
                   <span>{action.label}</span>
                 </SubTrigger>
-                <SubContent aria-label={action.label} className="w-max">
+                <SubContent
+                  aria-label={action.label}
+                  className="w-max"
+                  {...(!context && { placement: 'start top' as const })}
+                >
                   {render(action.submenu)}
                 </SubContent>
               </Sub>
