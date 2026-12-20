@@ -2101,6 +2101,37 @@ describe('Sender – the workspace’s messages', () => {
     expect([await unreadOf(oneRow), await unreadOf(otherRow)]).toEqual([1, 0]);
     await ok(send('POST', `/mail/threads/${offer.id}/read?mail=${oneRow?.messageId}`), 204);
     expect([await unreadOf(oneRow), await unreadOf(otherRow)]).toEqual([0, 0]);
+    // Pinned alone: its row atop, the other not; let go again.
+    const pinnedOf = async (row?: MailThreadSummary) =>
+      (await offerRows()).find((each) => each.messageId === row?.messageId)?.pinnedAt ?? null;
+    await ok(
+      send('POST', '/sender/pins', { kind: 'mail-message', id: oneRow?.messageId, pinned: true }),
+    );
+    expect(await pinnedOf(oneRow)).not.toBeNull();
+    expect(await pinnedOf(otherRow)).toBeNull();
+    await ok(
+      send('POST', '/sender/pins', { kind: 'mail-message', id: oneRow?.messageId, pinned: false }),
+    );
+    expect(await pinnedOf(oneRow)).toBeNull();
+    // Spam alone: the first mail leaves for a conversation of its own, which is spam.
+    const first = rows.find((row) => row.subject === 'Angebot Messestand');
+    await ok(
+      send('POST', `/mail/threads/${offer.id}/spam?mail=${first?.messageId}`, { spam: true }),
+      204,
+    );
+    const [splitOff] = await ctx.deps.db
+      .select({ threadId: mailMessages.threadId })
+      .from(mailMessages)
+      .where(eq(mailMessages.id, first!.messageId!));
+    expect(splitOff?.threadId).not.toBe(offer.id);
+    expect((await ok<MailThread>(send('GET', `/mail/threads/${splitOff?.threadId}`))).spam).toBe(true);
+    expect((await ok<MailThread>(send('GET', `/mail/threads/${offer.id}`))).spam).toBe(false);
+    // Back where it was, for what follows.
+    await ctx.deps.db
+      .update(mailMessages)
+      .set({ threadId: offer.id })
+      .where(eq(mailMessages.id, first!.messageId!));
+    await ctx.deps.db.execute(sql`delete from mail_threads where id = ${splitOff?.threadId}`);
     await ok(send('POST', `/mail/threads/${offer.id}/read`), 204);
     await ctx.deps.background?.idle();
     marked.splice(0);

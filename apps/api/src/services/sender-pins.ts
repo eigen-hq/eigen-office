@@ -1,7 +1,8 @@
 import { and, eq, inArray } from 'drizzle-orm';
+import { notFound } from '../http/errors';
 import type { SenderPin, SenderPinKind } from '@slider/shared';
 import type { Executor } from '../db/client';
-import { senderPins } from '../db/schema';
+import { mailMessages, senderPins } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { agentFor } from './cloud-agents';
 import { ownThread } from './mail';
@@ -16,7 +17,24 @@ const COLUMN = {
   channel: senderPins.channelId,
   agent: senderPins.agentId,
   mail: senderPins.threadId,
+  'mail-message': senderPins.messageId,
 } as const;
+const FIELD = {
+  channel: 'channelId',
+  agent: 'agentId',
+  mail: 'threadId',
+  'mail-message': 'messageId',
+} as const;
+
+/** A mail's conversation, for the one whose mailbox it is in (anyone else: 404). */
+async function threadOfMail(deps: AppDeps, userId: string, messageId: string) {
+  const [row] = await deps.db
+    .select({ threadId: mailMessages.threadId })
+    .from(mailMessages)
+    .where(eq(mailMessages.id, messageId));
+  if (!row?.threadId) throw notFound('Diese Mail gibt es nicht.');
+  return ownThread(deps, userId, row.threadId);
+}
 
 /** When the caller pinned these (by id) – only the pinned ones. */
 export async function pinnedAtOf(
@@ -40,6 +58,7 @@ export async function pinnedAtOf(
 async function workspaceOf(deps: AppDeps, userId: string, { kind, id }: SenderPin) {
   if (kind === 'channel') return (await seenChannel(deps, userId, id)).workspaceId;
   if (kind === 'agent') return (await agentFor(deps, userId, id)).workspaceId;
+  if (kind === 'mail-message') return (await threadOfMail(deps, userId, id)).account.workspaceId;
   return (await ownThread(deps, userId, id)).account.workspaceId;
 }
 
@@ -61,8 +80,7 @@ export async function pinSender(
       .values({
         id: crypto.randomUUID(),
         userId,
-        [input.kind === 'channel' ? 'channelId' : input.kind === 'agent' ? 'agentId' : 'threadId']:
-          input.id,
+        [FIELD[input.kind]]: input.id,
         pinnedAt: deps.clock.now(),
       })
       .onConflictDoNothing();
@@ -76,7 +94,11 @@ export async function pinSender(
     senderLive.publish(
       workspaceId,
       new Set([userId]),
-      input.kind === 'mail' ? { type: 'mail', threadId: input.id } : { type: 'channels' },
+      input.kind === 'mail'
+        ? { type: 'mail', threadId: input.id }
+        : input.kind === 'mail-message'
+          ? { type: 'mail', threadId: (await threadOfMail(deps, userId, input.id)).thread.id }
+          : { type: 'channels' },
     );
   }
   return { pinnedAt };

@@ -693,7 +693,18 @@ export function MailInbox({
                 ) : undefined;
               // The same in its „…“ menu and at the pointer: pin it first.
               const actions: MenuAction[] = [
-                pinAction('mail', thread.id, thread.pinnedAt),
+                // That mail alone (a row per mail); the whole conversation by its own entry.
+                thread.messageId
+                  ? pinAction('mail-message', thread.messageId, thread.pinnedAt)
+                  : pinAction('mail', thread.id, thread.pinnedAt),
+                ...(thread.messageId
+                  ? [
+                      {
+                        ...pinAction('mail', thread.id, thread.threadPinnedAt),
+                        label: thread.threadPinnedAt ? 'Verlauf lösen' : 'Verlauf anpinnen',
+                      },
+                    ]
+                  : []),
                 // As a mail program: read or new again, its row bold at once.
                 unread
                   ? {

@@ -560,10 +560,21 @@ export function usePinSender(workspaceId: string) {
             agents: home.agents.map((each) => (each.id === id ? { ...each, pinnedAt } : each)),
           },
       );
+    } else if (kind === 'mail-message') {
+      // One mail of a conversation (a row per mail): its row alone.
+      queryClient.setQueriesData<MailThreadSummary[]>(
+        { queryKey: mailKeys.threads(workspaceId) },
+        (list) => list?.map((each) => (each.messageId === id ? { ...each, pinnedAt } : each)),
+      );
     } else {
       queryClient.setQueriesData<MailThreadSummary[]>(
         { queryKey: mailKeys.threads(workspaceId) },
-        (list) => list?.map((each) => (each.id === id ? { ...each, pinnedAt } : each)),
+        (list) =>
+          list?.map((each) =>
+            each.id === id
+              ? { ...each, pinnedAt, ...(each.messageId && { threadPinnedAt: pinnedAt }) }
+              : each,
+          ),
       );
       // The open mail's menu says it too.
       queryClient.setQueryData<MailThread>(
@@ -573,7 +584,9 @@ export function usePinSender(workspaceId: string) {
     }
   };
   const listOf = (input: SenderPin) =>
-    input.kind === 'mail' ? mailKeys.threads(workspaceId) : senderKeys.home(workspaceId);
+    input.kind === 'mail' || input.kind === 'mail-message'
+      ? mailKeys.threads(workspaceId)
+      : senderKeys.home(workspaceId);
   const mutationKey = ['sender-pin', workspaceId];
   return useMutation({
     mutationKey,

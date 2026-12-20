@@ -1485,6 +1485,13 @@
       "when": 1797772510669,
       "tag": "0211_draft_html",
       "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1797775880137,
+      "tag": "0212_mail_message_pins",
+      "breakpoints": true
     }
   ]
 }

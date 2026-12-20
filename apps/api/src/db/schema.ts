@@ -2994,15 +2994,18 @@ export const senderPins = pgTable(
     channelId: text('channel_id').references(() => senderChannels.id, { onDelete: 'cascade' }),
     agentId: text('agent_id').references(() => cloudAgents.id, { onDelete: 'cascade' }),
     threadId: text('thread_id').references(() => mailThreads.id, { onDelete: 'cascade' }),
+    /** One mail of a conversation, pinned alone (a row per mail in Post, 0212). */
+    messageId: text('message_id').references(() => mailMessages.id, { onDelete: 'cascade' }),
     pinnedAt: timestamptz('pinned_at').notNull(),
   },
   (t) => [
     uniqueIndex('sender_pins_channel_idx').on(t.userId, t.channelId),
     uniqueIndex('sender_pins_agent_idx').on(t.userId, t.agentId),
     uniqueIndex('sender_pins_thread_idx').on(t.userId, t.threadId),
+    uniqueIndex('sender_pins_message_idx').on(t.userId, t.messageId),
     check(
       'sender_pins_target_check',
-      sql`num_nonnulls(${t.channelId}, ${t.agentId}, ${t.threadId}) = 1`,
+      sql`num_nonnulls(${t.channelId}, ${t.agentId}, ${t.threadId}, ${t.messageId}) = 1`,
     ),
   ],
 );

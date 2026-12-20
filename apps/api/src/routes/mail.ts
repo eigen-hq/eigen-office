@@ -270,8 +270,23 @@ export function mailRoutes(deps: AppDeps) {
           'mail',
           threads.map((thread) => thread.id),
         );
+        // A row per mail: pinned itself, or its conversation as a whole.
+        const mailPins = await pinnedAtOf(
+          deps.db,
+          userId,
+          'mail-message',
+          threads.flatMap((thread) => (thread.messageId ? [thread.messageId] : [])),
+        );
         return c.json(
-          threads.map((thread) => ({ ...thread, pinnedAt: pins.get(thread.id) ?? null })),
+          threads.map((thread) =>
+            thread.messageId
+              ? {
+                  ...thread,
+                  pinnedAt: mailPins.get(thread.messageId) ?? pins.get(thread.id) ?? null,
+                  threadPinnedAt: pins.get(thread.id) ?? null,
+                }
+              : { ...thread, pinnedAt: pins.get(thread.id) ?? null },
+          ),
         );
       })
       // The list's end: older mails from the server (`?account=&folder=` as the list's).

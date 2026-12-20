@@ -338,7 +338,8 @@ export const senderReadSchema = z.object({ seq: z.number().int().min(0) });
  * „Anpinnen“ / „Lösen“ a chat or a mail for oneself: a conversation (`channel`), an agent, a mail
  * conversation (`mail`). Pinned ones stand at the top of their list, the latest pinned first.
  */
-export const SENDER_PIN_KINDS = ['channel', 'agent', 'mail'] as const;
+/** `mail-message`: one mail of a conversation, pinned alone (a row per mail in Post). */
+export const SENDER_PIN_KINDS = ['channel', 'agent', 'mail', 'mail-message'] as const;
 export type SenderPinKind = (typeof SENDER_PIN_KINDS)[number];
 export const senderPinSchema = z.object({
   kind: z.enum(SENDER_PIN_KINDS),
