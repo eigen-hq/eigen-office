@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   MAIL_CHECK_STEPS,
@@ -848,53 +856,54 @@ function MailboxRow({
 /** One line of a mailbox's details: what, and its value muted beside it. */
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    // Narrow (its card's width, `@container`): what above its value.
-    <div className="grid gap-0.5 text-sm @md:grid-cols-[9rem_minmax(0,1fr)] @md:items-baseline @md:gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
+    // Narrow (its part's width, `@container`): what above its value. Each a row high, as a
+    // field (`h-8`): the same in view and changing.
+    <div className="grid items-start gap-0.5 text-sm @md:grid-cols-[9rem_minmax(0,1fr)] @md:gap-4">
+      <dt className="flex min-h-8 items-center text-muted-foreground">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
   );
 }
 
+/** The rows of a part. */
+const DETAIL_ROWS = 'flex flex-col gap-2';
+
 /**
- * A part of a mailbox's details: its title, a line under it, its rows – no box of its own, the
- * parts parted by a line (the user, 2026-12-20: „cleaner“, fewer boxes).
+ * A value in view, its text where a field's text stands (inside its border and padding, as
+ * `Input` and `SelectTrigger`): changing it, nothing moves.
  */
-function DetailSection({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: ReactNode;
-  children: ReactNode;
-}) {
+function DetailValue({ muted = false, children }: { muted?: boolean; children: ReactNode }) {
   return (
-    <section className="@container flex flex-col gap-3">
-      <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-medium">{title}</h3>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
-      </div>
+    <div
+      className={cn(
+        'flex min-h-8 items-center border border-transparent px-2.5 py-1',
+        muted && 'text-muted-foreground',
+      )}
+    >
       {children}
-    </section>
+    </div>
   );
 }
 
 /**
- * A mailbox's details as they stand, made to be changed (the user, 2026-12-20): the same parts
- * and rows, each value its field where it stands; „Abbrechen | Speichern“ in the head
- * (`MailboxDetails`, its form by `formId`). Address and servers only where it signs in with a
- * password – another server asks for the password again.
+ * A mailbox's details – looked at or changed in the same parts and rows (the user, 2026-12-20:
+ * „basically die gleiche, nur bearbeitbar“): every row one row high (`DetailRow`), a value in
+ * view where its field's text stands, a field's placeholder what the view shows dimmed – nothing
+ * moves between the two. Changing: „Abbrechen | Speichern“ in the head send this form (`formId`).
+ * Address and servers change only where it signs in with a password; another server asks for
+ * the password again.
  */
-function MailboxEdit({
+function MailboxBody({
   account,
   calendars,
+  editing,
   formId,
   update,
   onDone,
 }: {
   account: MailAccount;
   calendars: boolean;
+  editing: boolean;
   formId: string;
   update: ReturnType<typeof useUpdateMailAccount>;
   onDone: () => void;
@@ -902,6 +911,8 @@ function MailboxEdit({
   const ui = useSender();
   const signatures = useMailSignatures(ui.workspace.id).data ?? [];
   const byPassword = account.signIn === 'password';
+  const switchId = useId();
+  // Taken anew each time it opens for changing (`key` in `MailboxDetails`).
   const [draft, setDraft] = useState(() => ({
     name: account.name === account.address ? '' : account.name,
     label: account.label ?? '',
@@ -918,10 +929,12 @@ function MailboxEdit({
     aiReads: account.aiReads,
   }));
   const [error, setError] = useState<FormError | null>(null);
+  const fail = (failure: Error) => ui.notify(failure.message, 'danger');
   const set = <K extends keyof typeof draft>(key: K, value: (typeof draft)[K]) =>
     setDraft((now) => ({ ...now, [key]: value }));
   // Another server: the kept password does not go there – typed again (as the server compares).
   const moves =
+    editing &&
     byPassword &&
     (
       [
@@ -964,45 +977,79 @@ function MailboxEdit({
       },
     );
   };
-  const signature = signatures.find((one) => one.id === draft.signatureId);
+  const address = editing ? draft.address : account.address;
+  const signatureId = editing ? draft.signatureId : account.signatureId;
+  const signature = signatures.find((one) => one.id === signatureId)?.text ?? null;
+  const aiReads = editing ? draft.aiReads : account.aiReads;
+  /** A text field where the view's value stands; its placeholder what the view shows dimmed. */
+  const field = (
+    key: 'label' | 'name' | 'address' | 'username' | 'password',
+    label: string,
+    shown: string,
+    placeholder: string,
+    input: Partial<ComponentProps<typeof Input>> = {},
+  ) =>
+    editing ? (
+      <TextField
+        aria-label={label}
+        value={draft[key]}
+        onChange={(text) => set(key, text)}
+        isRequired={key === 'address' || (key === 'password' && moves)}
+      >
+        <Input placeholder={placeholder} {...input} />
+      </TextField>
+    ) : (
+      <DetailValue muted={!shown}>{shown || placeholder}</DetailValue>
+    );
   const server = (kind: 'imap' | 'smtp', label: string) => (
     <DetailRow label={label}>
-      <span className="flex min-w-0 flex-wrap items-center gap-3">
-        <TextField
-          aria-label={`${label}: Server`}
-          isRequired
-          value={draft[`${kind}Host`]}
-          onChange={(text) => set(`${kind}Host`, text)}
-          className="min-w-0 flex-1"
-        >
-          <Input placeholder={`${kind}.beispiel.de`} />
-        </TextField>
-        <TextField
-          aria-label={`${label}: Port`}
-          value={draft[`${kind}Port`]}
-          onChange={(text) => set(`${kind}Port`, text.replace(/\D/g, ''))}
-          className="w-20"
-        >
-          <Input inputMode="numeric" />
-        </TextField>
-        <Switch
-          size="sm"
-          isSelected={draft[`${kind}Secure`]}
-          onChange={(on) => set(`${kind}Secure`, on)}
-        >
-          SSL
-        </Switch>
-      </span>
+      {editing ? (
+        <span className="flex min-w-0 items-center gap-3">
+          <TextField
+            aria-label={`${label}: Server`}
+            isRequired
+            value={draft[`${kind}Host`]}
+            onChange={(text) => set(`${kind}Host`, text)}
+            className="min-w-0 flex-1"
+          >
+            <Input placeholder={`${kind}.beispiel.de`} />
+          </TextField>
+          <TextField
+            aria-label={`${label}: Port`}
+            value={draft[`${kind}Port`]}
+            onChange={(text) => set(`${kind}Port`, text.replace(/\D/g, ''))}
+            className="w-20"
+          >
+            <Input inputMode="numeric" />
+          </TextField>
+          <span className="flex shrink-0">
+            <Field orientation="horizontal">
+              <Switch
+                id={`${switchId}-${kind}`}
+                size="sm"
+                isSelected={draft[`${kind}Secure`]}
+                onChange={(on) => set(`${kind}Secure`, on)}
+              />
+              <FieldLabel htmlFor={`${switchId}-${kind}`}>SSL</FieldLabel>
+            </Field>
+          </span>
+        </span>
+      ) : (
+        <DetailValue>
+          {`${account[`${kind}Host`]}:${account[`${kind}Port`]}${account[`${kind}Secure`] ? ' | SSL' : ''}`}
+        </DetailValue>
+      )}
     </DetailRow>
   );
   return (
     <form
       id={formId}
       onSubmit={submit}
-      aria-label={`${account.address} ändern`}
-      className="flex flex-col gap-6"
+      aria-label={editing ? `${account.address} ändern` : undefined}
+      // Its width decides: labels beside the values, or over them (`DetailRow`).
+      className="@container flex flex-col gap-6"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && !event.defaultPrevented) {
+        if (editing && event.key === 'Escape' && !event.defaultPrevented) {
           event.preventDefault();
           onDone();
         }
@@ -1019,133 +1066,127 @@ function MailboxEdit({
           )}
         </Alert>
       )}
-      <DetailSection title="Senden" description="So kommen deine Mails bei anderen an.">
-        <dl className="flex flex-col gap-3">
-          <DetailRow label="Postfach">
-            <TextField
-              aria-label="Name des Postfachs"
-              value={draft.label}
-              onChange={(text) => set('label', text)}
-            >
-              <Input
-                placeholder={mailboxDefaultLabel({
-                  address: draft.address,
-                  signIn: account.signIn,
-                })}
-                maxLength={MAX_MAILBOX_LABEL}
-              />
-            </TextField>
-          </DetailRow>
-          <DetailRow label="Name beim Senden">
-            <TextField
-              aria-label="Name beim Senden"
-              value={draft.name}
-              onChange={(text) => set('name', text)}
-            >
-              <Input placeholder={ui.me.name} />
-            </TextField>
-          </DetailRow>
-          <DetailRow label="Adresse">
-            {byPassword ? (
-              <TextField
-                aria-label="E-Mail-Adresse"
-                isRequired
-                value={draft.address}
-                onChange={(text) => set('address', text)}
-              >
-                <Input type="email" autoComplete="email" />
-              </TextField>
-            ) : (
-              account.address
-            )}
-          </DetailRow>
-          <DetailRow label="Signatur">
-            <SignaturePicker
-              labelled={false}
-              value={draft.signatureId}
-              onChange={(id) => set('signatureId', id)}
-            />
-          </DetailRow>
-          <DetailRow label="Unter jeder Mail">
-            {signature?.text ? (
-              <span className="whitespace-pre-wrap">{signature.text}</span>
-            ) : (
-              <span className="text-muted-foreground">Keine Signatur</span>
-            )}
-          </DetailRow>
-        </dl>
-      </DetailSection>
-      <Separator />
-      <DetailSection title="Zugang" description={signInText(account)}>
-        <dl className="flex flex-col gap-3">
-          <DetailRow label="Zuletzt abgerufen">
-            {account.lastSyncAt ? formatRelativeTime(account.lastSyncAt) : 'Noch nie'}
-          </DetailRow>
-          {byPassword && (
-            <>
-              <DetailRow label="Benutzername">
-                <TextField
-                  aria-label="Benutzername"
-                  value={draft.username}
-                  onChange={(text) => set('username', text)}
-                >
-                  <Input placeholder={draft.address || 'meist die Adresse'} />
-                </TextField>
-              </DetailRow>
-              {server('imap', 'Eingang (IMAP)')}
-              {server('smtp', 'Ausgang (SMTP)')}
-              <DetailRow label="Passwort">
-                <TextField
-                  aria-label="Passwort"
-                  isRequired={moves}
-                  value={draft.password}
-                  onChange={(text) => set('password', text)}
-                >
-                  <Input
-                    type="password"
-                    autoComplete="current-password"
-                    placeholder={moves ? 'Für den neuen Server' : 'Nur wenn es sich ändert'}
-                  />
-                </TextField>
-              </DetailRow>
-            </>
+      <dl className={DETAIL_ROWS}>
+        <DetailRow label="Postfach">
+          {field(
+            'label',
+            'Name des Postfachs',
+            account.label ?? '',
+            mailboxDefaultLabel({ address, signIn: account.signIn }),
+            { maxLength: MAX_MAILBOX_LABEL },
           )}
-        </dl>
-      </DetailSection>
+        </DetailRow>
+        <DetailRow label="Name beim Senden">
+          {field(
+            'name',
+            'Name beim Senden',
+            account.name === account.address ? '' : account.name,
+            ui.me.name,
+          )}
+        </DetailRow>
+        <DetailRow label="Adresse">
+          {byPassword ? (
+            field('address', 'E-Mail-Adresse', account.address, '', {
+              type: 'email',
+              autoComplete: 'email',
+            })
+          ) : (
+            <DetailValue>{account.address}</DetailValue>
+          )}
+        </DetailRow>
+        {/* In view picked at once – the words under it change with it. */}
+        <DetailRow label="Signatur">
+          <SignaturePicker
+            labelled={false}
+            value={signatureId}
+            onChange={(id) =>
+              editing
+                ? set('signatureId', id)
+                : update.mutate({ id: account.id, signatureId: id }, { onError: fail })
+            }
+          />
+        </DetailRow>
+        <DetailRow label="Unter jeder Mail">
+          <DetailValue muted={!signature}>
+            <span className="whitespace-pre-wrap">{signature ?? 'Keine Signatur'}</span>
+          </DetailValue>
+        </DetailRow>
+      </dl>
       <Separator />
-      <DetailSection
-        title="Ordner"
-        description={
-          account.folders.length === 1
-            ? 'Ein Ordner wird gelesen.'
-            : `${account.folders.length} Ordner werden gelesen.`
-        }
-      >
-        <div className="flex flex-wrap gap-2">
-          {account.folders.map((folder) => (
-            <Badge key={folder.key} variant={folder.role ? 'secondary' : 'outline'}>
-              {folder.name}
-            </Badge>
-          ))}
-        </div>
-      </DetailSection>
+      <dl className={DETAIL_ROWS}>
+        <DetailRow label="Anmeldung">
+          <DetailValue>{signInText(account)}</DetailValue>
+        </DetailRow>
+        <DetailRow label="Zuletzt abgerufen">
+          <DetailValue>
+            {account.lastSyncAt ? formatRelativeTime(account.lastSyncAt) : 'Noch nie'}
+          </DetailValue>
+        </DetailRow>
+        {byPassword && (
+          <>
+            <DetailRow label="Benutzername">
+              {field(
+                'username',
+                'Benutzername',
+                account.username === account.address ? '' : (account.username ?? ''),
+                address,
+              )}
+            </DetailRow>
+            {server('imap', 'Eingang (IMAP)')}
+            {server('smtp', 'Ausgang (SMTP)')}
+            <DetailRow label="Passwort">
+              {field(
+                'password',
+                'Passwort',
+                '',
+                moves ? 'Für den neuen Server' : 'Verschlüsselt gespeichert',
+                { type: 'password', autoComplete: 'current-password' },
+              )}
+            </DetailRow>
+          </>
+        )}
+      </dl>
       <Separator />
-      <DetailSection title="KI und Kalender">
-        <dl className="flex flex-col gap-3">
-          <DetailRow label="KI liest mit">
-            <Switch size="sm" isSelected={draft.aiReads} onChange={(on) => set('aiReads', on)}>
-              {draft.aiReads
+      <dl className={DETAIL_ROWS}>
+        <DetailRow label="Ordner">
+          {/* Its folders as they are read: the row's height, the pills where a value's text starts. */}
+          <DetailValue>
+            <span className="flex flex-wrap gap-2">
+              {account.folders.map((folder) => (
+                <Badge key={folder.key} variant={folder.role ? 'secondary' : 'outline'}>
+                  {folder.name}
+                </Badge>
+              ))}
+            </span>
+          </DetailValue>
+        </DetailRow>
+      </dl>
+      <Separator />
+      <dl className={DETAIL_ROWS}>
+        <DetailRow label="KI liest mit">
+          {/* The words where they stand in view; the switch after them. */}
+          <DetailValue>
+            <span className="flex items-center gap-3">
+              {aiReads
                 ? 'Ja – neue Mails liest die KI von selbst.'
                 : 'Nein – nur wenn du sie darum bittest.'}
-            </Switch>
+              {editing && (
+                <Switch
+                  aria-label="KI liest mit"
+                  size="sm"
+                  isSelected={draft.aiReads}
+                  onChange={(on) => set('aiReads', on)}
+                />
+              )}
+            </span>
+          </DetailValue>
+        </DetailRow>
+        {account.signIn !== 'cell' && (
+          <DetailRow label="Kalender">
+            <DetailValue>{calendars ? 'Seine Kalender stehen im Kalender.' : 'Keine'}</DetailValue>
           </DetailRow>
-          {account.signIn !== 'cell' && (
-            <DetailRow label="Kalender">
-              {calendars ? 'Seine Kalender stehen im Kalender.' : 'Keine'}
-            </DetailRow>
-          )}
-        </dl>
-      </DetailSection>
+        )}
+      </dl>
     </form>
   );
 }
@@ -1205,7 +1246,6 @@ function MailboxDetails({
               Abbrechen
             </Button>
             <Button variant="outline" type="submit" form={formId} isPending={update.isPending}>
-              {update.isPending && <Spinner data-icon="inline-start" />}
               Speichern
             </Button>
           </ButtonGroup>
@@ -1273,100 +1313,16 @@ function MailboxDetails({
               </AlertDescription>
             </Alert>
           )}
-          {editing ? (
-            <MailboxEdit
-              account={account}
-              calendars={calendars}
-              formId={formId}
-              update={update}
-              onDone={() => setEditing(false)}
-            />
-          ) : (
-            <>
-              <DetailSection title="Senden" description="So kommen deine Mails bei anderen an.">
-                <dl className="flex flex-col gap-3">
-                  <DetailRow label="Absender">
-                    {account.name && account.name !== account.address
-                      ? `${account.name} <${account.address}>`
-                      : account.address}
-                  </DetailRow>
-                  {/* Picked here at once – the words under it change with it. */}
-                  <DetailRow label="Signatur">
-                    <SignaturePicker
-                      labelled={false}
-                      value={account.signatureId}
-                      onChange={(signatureId) =>
-                        update.mutate({ id: account.id, signatureId }, { onError: fail })
-                      }
-                    />
-                  </DetailRow>
-                  <DetailRow label="Unter jeder Mail">
-                    {account.signature ? (
-                      <span className="whitespace-pre-wrap">{account.signature}</span>
-                    ) : (
-                      <span className="text-muted-foreground">Keine Signatur</span>
-                    )}
-                  </DetailRow>
-                </dl>
-              </DetailSection>
-              <Separator />
-              <DetailSection title="Zugang" description={signInText(account)}>
-                <dl className="flex flex-col gap-3">
-                  <DetailRow label="Zuletzt abgerufen">
-                    {account.lastSyncAt ? formatRelativeTime(account.lastSyncAt) : 'Noch nie'}
-                  </DetailRow>
-                  {account.signIn === 'password' && (
-                    <>
-                      <DetailRow label="Benutzername">
-                        {account.username || account.address}
-                      </DetailRow>
-                      <DetailRow label="Eingang (IMAP)">
-                        {`${account.imapHost}:${account.imapPort}${account.imapSecure ? ' | SSL' : ''}`}
-                      </DetailRow>
-                      <DetailRow label="Ausgang (SMTP)">
-                        {`${account.smtpHost}:${account.smtpPort}${account.smtpSecure ? ' | SSL' : ''}`}
-                      </DetailRow>
-                      <DetailRow label="Passwort">
-                        <span className="text-muted-foreground">Verschlüsselt gespeichert</span>
-                      </DetailRow>
-                    </>
-                  )}
-                </dl>
-              </DetailSection>
-              <Separator />
-              <DetailSection
-                title="Ordner"
-                description={
-                  account.folders.length === 1
-                    ? 'Ein Ordner wird gelesen.'
-                    : `${account.folders.length} Ordner werden gelesen.`
-                }
-              >
-                <div className="flex flex-wrap gap-2">
-                  {account.folders.map((folder) => (
-                    <Badge key={folder.key} variant={folder.role ? 'secondary' : 'outline'}>
-                      {folder.name}
-                    </Badge>
-                  ))}
-                </div>
-              </DetailSection>
-              <Separator />
-              <DetailSection title="KI und Kalender">
-                <dl className="flex flex-col gap-3">
-                  <DetailRow label="KI liest mit">
-                    {account.aiReads
-                      ? 'Ja – neue Mails liest die KI von selbst.'
-                      : 'Nein – nur wenn du sie darum bittest.'}
-                  </DetailRow>
-                  {account.signIn !== 'cell' && (
-                    <DetailRow label="Kalender">
-                      {calendars ? 'Seine Kalender stehen im Kalender.' : 'Keine'}
-                    </DetailRow>
-                  )}
-                </dl>
-              </DetailSection>
-            </>
-          )}
+          <MailboxBody
+            // Changing starts from what it is now, each time.
+            key={editing ? 'changing' : 'view'}
+            account={account}
+            calendars={calendars}
+            editing={editing}
+            formId={formId}
+            update={update}
+            onDone={() => setEditing(false)}
+          />
         </div>
       </div>
     </div>
