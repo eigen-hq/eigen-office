@@ -101,7 +101,8 @@ test('Sender: a message is formatted, answered with its quote, found from the he
 
   // Sender's own address leads to its bar's first place, „Kontakte“ (no „Aktuell“ any more). Sender
   // is Cloud's side bar with its own places on (Kontakte, Post, Entwürfe – no Agenten, Aufgaben,
-  // Dateien or Notizen); an area's row opens its chat, „Dateien“ beside it the files sent there.
+  // Dateien or Notizen); „Bereiche“ lists the areas, a row opens its chat, „Dateien“ beside it the
+  // files sent there.
   await page.goto(`/w/${workspace!.id}/nachrichten`);
   await expect(page).toHaveURL(/\/nachrichten\/kontakte$/);
   const bar = page.getByRole('navigation', { name: 'Sender' });
@@ -109,7 +110,10 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(bar.getByRole('link', { name: /^Aufgaben/ })).toHaveCount(0);
   await expect(bar.getByRole('link', { name: 'Notizen' })).toHaveCount(0);
   await expect(bar.getByRole('link', { name: 'Agenten' })).toHaveCount(0);
-  await bar.locator('a[href*="/nachrichten/bereich/"]').first().click();
+  // The areas: one entry „Bereiche“ in the bar, the page lists them (the workspace's own first).
+  await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
+  await expect(page).toHaveURL(/\/nachrichten\/bereiche$/);
+  await page.getByRole('grid', { name: 'Bereiche' }).getByRole('row').first().click();
   await expect(page).toHaveURL(/\/nachrichten\/bereich\/[^/]+\/chat$/);
   await page.getByRole('link', { name: 'Dateien', exact: true }).last().click();
   await expect(page).toHaveURL(/\/chat\?ansicht=dateien$/);
