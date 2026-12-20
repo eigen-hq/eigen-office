@@ -83,7 +83,7 @@ export function ReplyPeople({
                         author={person}
                         size="sm"
                         nativeTitle={false}
-                        className="ring-2 ring-background"
+                        className="ring-2 ring-background dark:ring-card"
                       />
                     </ButtonPrimitive>
                     <Tooltip>{`${person.name} entfernen`}</Tooltip>
@@ -100,7 +100,10 @@ export function ReplyPeople({
                     }}
                     className={cn('flex', SQUARE_AVATAR, FOCUS)}
                   >
-                    <Avatar size="sm" className={cn('ring-2 ring-background', SQUARE_AVATAR)}>
+                    <Avatar
+                      size="sm"
+                      className={cn('ring-2 ring-background dark:ring-card', SQUARE_AVATAR)}
+                    >
                       <AvatarFallback>
                         <PlusIcon />
                       </AvatarFallback>
