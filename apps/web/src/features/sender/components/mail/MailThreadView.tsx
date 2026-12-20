@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useId } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useId,
+  type ReactNode,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { BarHandle } from '@/shell/BarHandle';
 import { useKeptWidth } from '@/features/cloud';
@@ -209,6 +217,37 @@ function MailText({ text }: { text: string }) {
 const MAIL_PEOPLE = 'slider.mail.people';
 const PEOPLE_CHOICES = ['hidden', 'shown'] as const;
 
+/** A row (`h-8`) and the gap after it (`gap-1`): the grid the heads stand on. */
+const ROW_PITCH = 32 + 4;
+
+/**
+ * A mail's words or sheet, as high as whole rows (the user, 2026-12-20): its height rounded up
+ * so that what comes after it stands on the rows again.
+ */
+function OnRows({ className, children }: { className?: string; children: ReactNode }) {
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+  useLayoutEffect(() => {
+    const inner = innerRef.current;
+    if (!inner) return;
+    const measure = () => {
+      const natural = inner.getBoundingClientRect().height;
+      setHeight(Math.ceil((natural + 4) / ROW_PITCH) * ROW_PITCH - 4);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className={className} style={{ minHeight: height }}>
+      <div ref={innerRef} className="flex min-w-0 grow flex-col">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function MailCards({
   thread,
   onTakeBack,
@@ -339,9 +378,10 @@ function MailCards({
                 className={cn(
                   'flex flex-col',
                   // No line between them: the head with its picture starts each one (the user,
-                  // 2026-12-20); an open one with room around it, closed ones a list's rows.
-                  open && 'pb-4',
-                  open && at > 0 && 'pt-4',
+                  // 2026-12-20); an open one with room below it, closed ones a list's rows. Room
+                  // only below: opened, its head stays where it was (the user, 2026-12-20).
+                  // One row's room under it: the next head on the rows again.
+                  open && 'pb-8',
                   // The oldest, at the foot, fills the rest of the column.
                   index === 0 && 'grow',
                   message.html && 'pb-0',
@@ -379,22 +419,19 @@ function MailCards({
                       </span>
                       {/* Who and from where a row, as a mail in the list; closed, its words after. */}
                       <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">
-                        {!open ? (
-                          <>
-                            <span className="shrink-0 truncate text-sm font-semibold text-foreground">
-                              {nameOf(message)}
-                            </span>
-                            <span className="min-w-0 truncate text-sm text-muted-foreground">
-                              {splitQuoted(message.text).fresh.replace(/\s+/g, ' ')}
-                            </span>
-                          </>
-                        ) : message.outgoing ? (
-                          <span className="min-w-0 truncate text-sm font-semibold text-foreground">
+                        {/* The name as it is open and closed alike, so opening moves nothing. */}
+                        {message.outgoing ? (
+                          <span className="shrink-0 truncate text-sm font-semibold text-foreground">
                             {nameOf(message)}
                           </span>
                         ) : (
-                          <span className="pointer-events-auto relative">
+                          <span className="pointer-events-auto relative shrink-0">
                             <MailPersonChip person={signedPerson(thread, message)} />
+                          </span>
+                        )}
+                        {!open && (
+                          <span className="min-w-0 truncate text-sm text-muted-foreground">
+                            {splitQuoted(message.text).fresh.replace(/\s+/g, ' ')}
                           </span>
                         )}
                       </span>
@@ -459,14 +496,14 @@ function MailCards({
                         <Attachments threadId={thread.id} attachments={message.attachments} />
                         {message.html ? (
                           // Its sheet the column's width.
-                          <div className="flex min-w-0 grow flex-col">
+                          <OnRows className="flex min-w-0 grow flex-col">
                             <MailHtml threadId={thread.id} message={message} />
-                          </div>
+                          </OnRows>
                         ) : (
                           // The words from the left edge, flush with the picture above them.
-                          <div className="min-w-0">
+                          <OnRows className="min-w-0">
                             <MailText text={message.text} />
-                          </div>
+                          </OnRows>
                         )}
                       </>
                     )}
