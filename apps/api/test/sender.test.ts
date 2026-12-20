@@ -132,7 +132,7 @@ import JSZip from 'jszip';
 import { firmSite, foundWhy, mailParties, sweepMailInsights } from '../src/services/mail-insights';
 import { safeSvg, sweepMailLogos, type SenderLogoNetwork } from '../src/services/mail-logos';
 import { keptMailHtml, MAX_MAIL_HTML } from '../src/services/mail-html';
-import { wakeSnoozedMail } from '../src/services/mail-snooze';
+import { snoozedPending, wakeSnoozedMail } from '../src/services/mail-snooze';
 import { senderLive } from '../src/services/sender';
 import { sendDueScheduled } from '../src/services/sender-scheduled';
 import { sweepAttachments } from '../src/services/attachments';
@@ -160,6 +160,8 @@ const flagChanges: SeenFlag[] = [];
 const marked: SeenMark[] = [];
 /** What was moved on the server (to another folder), each given a new UID. */
 const movedOnServer: MailMove[] = [];
+/** The server away: moves fail. */
+const serverAway = { on: false };
 /** The header fields the server gives when asked again, by UID (any folder). */
 const serverHeaders = new Map<number, string>();
 /** Older mails on the server than all read – fetched when asked (`older`), as asked. */
@@ -188,6 +190,7 @@ const servers: MailServers = {
     return [...marks];
   },
   move: async (_login, moves) => {
+    if (serverAway.on) throw new Error('Server nicht erreichbar');
     movedOnServer.push(...moves);
     return moves.map((one) => ({ ...one, newUid: one.uid + 50_000 }));
   },
@@ -3255,9 +3258,26 @@ describe('Sender – the workspace’s messages', () => {
       .set({ folders: withFolders!.folders })
       .where(eq(mailAccounts.id, account.id));
     // „Später“ (inbox zero): out of the inbox until its time – on the server into „Später“, made
-    // there as the first mail goes in; at its time back in the inbox, unread, on top and on the
-    // server again; a time gone by is refused.
+    // there as the first mail goes in; taken back, where it was (not on top); at its time back in
+    // the inbox, unread, on top (its date still when sent) and on the server again – the server
+    // away meanwhile, it follows a round later; a time gone by is refused.
     const snoozeUrl = `/mail/threads/${archived.id}/snooze?mail=${archived.messageId}`;
+    const inLater = () =>
+      ok<MailThreadSummary[]>(
+        send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&rows=mail`),
+      );
+    await ok(
+      send('POST', snoozeUrl, {
+        until: new Date(ctx.deps.clock.now().getTime() + 60_000).toISOString(),
+      }),
+      204,
+    );
+    await ok(send('POST', snoozeUrl, { until: null }), 204);
+    expect((await inLater()).find((one) => one.messageId === archived.messageId)?.sentAt).toBe(
+      undefined,
+    );
+    await ctx.deps.background?.idle();
+    movedOnServer.splice(0);
     const soon = new Date(ctx.deps.clock.now().getTime() + 3_600_000).toISOString();
     await ok(send('POST', snoozeUrl, { until: soon }), 204);
     expect(await inboxCount()).toBe(inboxBefore - 1);
@@ -3277,23 +3297,29 @@ describe('Sender – the workspace’s messages', () => {
       .where(eq(mailAccounts.id, account.id));
     expect(withLater!.folders.find((one) => one.key === 'later')?.path).toBe('Später');
     await ok(
-      send('POST', snoozeUrl, { until: new Date(ctx.deps.clock.now().getTime() - 1000).toISOString() }),
+      send('POST', snoozeUrl, {
+        until: new Date(ctx.deps.clock.now().getTime() - 1000).toISOString(),
+      }),
       400,
     );
-    await ctx.deps.db
-      .update(mailMessages)
-      .set({ snoozedUntil: new Date(ctx.deps.clock.now().getTime() - 1000) })
-      .where(eq(mailMessages.id, archived.messageId!));
+    ctx.clock.advance(3_600_001);
+    serverAway.on = true;
     await wakeSnoozedMail(ctx.deps);
+    serverAway.on = false;
     expect(await inboxCount()).toBe(inboxBefore);
-    const wokeList = await ok<MailThreadSummary[]>(
-      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&rows=mail`),
-    );
-    expect([wokeList[0]?.messageId, wokeList[0]?.unread]).toEqual([archived.messageId, 1]);
-    await ctx.deps.background?.idle();
+    const wokeList = await inLater();
+    expect([wokeList[0]?.messageId, wokeList[0]?.unread, !!wokeList[0]?.sentAt]).toEqual([
+      archived.messageId,
+      1,
+      true,
+    ]);
+    expect(await snoozedPending(ctx.deps, account.id)).toBe(1);
+    ctx.clock.advance(61_000);
+    await wakeSnoozedMail(ctx.deps);
     expect(movedOnServer.splice(0)).toEqual([
       expect.objectContaining({ path: 'Später', to: 'INBOX' }),
     ]);
+    expect(await snoozedPending(ctx.deps, account.id)).toBe(0);
     // The AI's verdict: spam from someone never answered goes out of the way; the provider's spam
     // comes back where the AI finds it fine and the domain vouched – both marked `ai`; its
     // person's word stands.

@@ -368,6 +368,8 @@ export interface MailThreadSummary {
   updatedAt: string;
   /** A row per mail in „Später“: when it comes back to the Posteingang. */
   snoozedUntil?: string;
+  /** Back from „Später“ (sorted by when it came back, `updatedAt`): when it was sent, as shown. */
+  sentAt?: string;
   /** When its person pinned it („Anpinnen“, `senderPinSchema`): atop its list, the latest first. */
   pinnedAt?: string | null;
   /** A row per mail: when its conversation as a whole was pinned („Verlauf anpinnen“). */

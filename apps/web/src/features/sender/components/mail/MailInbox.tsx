@@ -1013,7 +1013,7 @@ export function MailInbox({
                       {/* In „Später“: when it comes back. */}
                       {thread.snoozedUntil
                         ? whenPlanned(thread.snoozedUntil)
-                        : dateTimeOf(thread.updatedAt)}
+                        : dateTimeOf(thread.sentAt ?? thread.updatedAt)}
                     </span>
                     {/* No count to see: its words in `fg` say it's unread; said only to screen
                     readers. */}

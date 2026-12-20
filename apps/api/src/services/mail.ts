@@ -10,6 +10,7 @@ import {
   isNull,
   lt,
   lte,
+  not,
   ne,
   or,
   sql,
@@ -938,7 +939,15 @@ async function pushSeen(deps: AppDeps, accountId: string): Promise<void> {
         seen: mailMessages.seen,
       })
       .from(mailMessages)
-      .where(and(eq(mailMessages.accountId, accountId), eq(mailMessages.seenPending, true)))
+      .where(
+        and(
+          eq(mailMessages.accountId, accountId),
+          eq(mailMessages.seenPending, true),
+          // Put off or back, not yet so on the server (`mail-snooze`): its UID is the other
+          // folder's – set once it got there.
+          not(laterPending),
+        ),
+      )
       .limit(500);
     if (pending.length === 0) return;
     const pathOf = new Map(row.folders.map((one) => [one.key, one.path]));
@@ -1637,7 +1646,9 @@ export async function ingestMail(
     const change = {
       ...(!known.folders.includes(mail.folder) ? { folders: [...known.folders, mail.folder] } : {}),
       ...(mail.seen && !known.seen && !known.seenPending ? { seen: true } : {}),
-      ...(known.folder === mail.folder && ARRIVES.includes(mail.folder) && known.uid !== mail.uid
+      ...(known.folder === mail.folder &&
+      (ARRIVES.includes(mail.folder) || mail.folder === 'later') &&
+      known.uid !== mail.uid
         ? { uid: mail.uid }
         : {}),
       ...(html
@@ -1914,6 +1925,11 @@ const otherSide = (row: Pick<MailMessageRow, 'outgoing' | 'from' | 'to'>): MailP
 /** A mail that came in where new mail arrives (`ARRIVES`), or was written here. */
 const arrivedHere = sql`(${mailMessages.folder} in ('inbox', 'spam') or ${mailMessages.uid} is null)`;
 const inbound = alias(mailMessages, 'inbound');
+/**
+ * „Später“ (`mail-snooze`): `folder` is where the mail belongs, `folders` where it lies on the
+ * server – put off or back and not there yet, the two differ until the move went through.
+ */
+export const laterPending = sql`((${mailMessages.folder} = 'later' and not ${mailMessages.folders} @> '["later"]'::jsonb) or (${mailMessages.folder} <> 'later' and ${mailMessages.folders} @> '["later"]'::jsonb))`;
 /** When a mail stands in the list: when it came back from „Später“, else when it was sent. */
 const listedAt = sql`coalesce(${mailMessages.wokeAt}, ${mailMessages.sentAt})`;
 /**
@@ -2240,7 +2256,9 @@ export async function listMailThreads(
           ? has(sql`${mailMessages.sendState} is not null`)
           : folder === 'inbox'
             ? sql`(not ${mailThreads.spam} and ${has(inInbox)})`
-            : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null`)})`;
+            : folder === 'later'
+              ? sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folder} = 'later'`)})`
+              : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null`)})`;
   // The column heads: within the folder shown (with words in the toolbar's field as well: those
   // of its hits that lie there).
   const byColumns = searchesColumns(filter.columns)
@@ -2260,7 +2278,9 @@ export async function listMailThreads(
           ? sql`${mailMessages.sendState} is not null`
           : folder === 'inbox'
             ? sql`(not ${mailThreads.spam} and ${inInbox})`
-            : sql`(not ${mailThreads.spam} and ${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null)`;
+            : folder === 'later'
+              ? sql`(not ${mailThreads.spam} and ${mailMessages.folder} = 'later')`
+              : sql`(not ${mailThreads.spam} and ${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null)`;
   const pickedMails =
     filter.perMail && !found && !byColumns
       ? await deps.db
@@ -2486,7 +2506,9 @@ async function mailRowsOf(
                 mail.sendState === null &&
                 mail.threadId !== null &&
                 answered.has(mail.threadId))
-            : mail.folders.includes(folder) && mail.sendState === null;
+            : folder === 'later'
+              ? mail.folder === 'later'
+              : mail.folders.includes(folder) && mail.sendState === null;
   // Conversations where something came in: one's own mails of them lie in the Posteingang too.
   const answered = new Set(
     mails.flatMap((mail) =>
@@ -2524,7 +2546,9 @@ async function mailRowsOf(
         files: mail.attachments
           .slice(0, MAIL_LISTED_FILES)
           .map((file) => ({ id: file.id, name: file.name, type: file.type })),
+        // Back from „Später“: on top by when it came back, its date still when it was sent.
         updatedAt: (mail.wokeAt ?? mail.sentAt).toISOString(),
+        ...(mail.wokeAt ? { sentAt: mail.sentAt.toISOString() } : {}),
         ...(mail.snoozedUntil ? { snoozedUntil: mail.snoozedUntil.toISOString() } : {}),
       },
     ];

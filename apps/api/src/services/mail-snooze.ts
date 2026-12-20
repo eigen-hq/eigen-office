@@ -1,80 +1,47 @@
-import { and, eq, isNotNull, lte } from 'drizzle-orm';
-import { mailAccounts, mailMessages, type MailAccountRow, type MailFolderEntry } from '../db/schema';
+import { and, eq, isNotNull, lte, sql } from 'drizzle-orm';
+import {
+  mailAccounts,
+  mailMessages,
+  type MailAccountRow,
+  type MailFolderEntry,
+} from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest } from '../http/errors';
 import { LATER_FOLDER } from '../mail/servers';
 import { MailSignInNeeded } from '../mail/sign-in-needed';
-import { later, loginFor, mailServersOf, ownThread, tell, threadMessages } from './mail';
+import {
+  laterPending,
+  later,
+  loginFor,
+  mailServersOf,
+  ownThread,
+  tell,
+  threadMessages,
+} from './mail';
 
 /*
  * „Später“ (inbox zero, the user, 2026-12-20): a mail put off leaves the Posteingang for the
- * folder „Später“ – here at once, on the server in the background (the folder made there as the
- * first mail goes in) – and comes back at its time: in the Posteingang again, unread, on top
- * (`wokeAt`). As „Erledigt“ (`archiveMail`): what is here is what the person sees; the server
- * follows.
+ * folder „Später“ and comes back at its time – in the Posteingang again, unread, on top
+ * (`wokeAt`). Here at once: `folder` is where it belongs. On the server it follows: `folders` says
+ * where it lies there, and `pushSnoozed` moves what differs (the folder „Später“ made there as the
+ * first mail goes in) – round after round until it got there, as `pushSeen` does with read marks.
  */
 
-/** Mails woken per round at most. */
-const WAKE_PER_ROUND = 200;
+/** Mails woken, moved on the server per round at most. */
+const PER_ROUND = 200;
+/** A move that did not go through is tried again this often. */
+const RETRY_MS = 60_000;
+let lastRetry = 0;
 
-/** The path of a folder by its key on the server, as the mailbox knows its folders. */
-function pathsOf(account: Pick<MailAccountRow, 'folders'>) {
-  const pathOf = new Map(account.folders.map((one) => [one.key, one.path]));
-  if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
-  return pathOf;
-}
-
-/** „Später“ on the server: the mailbox's own, else made there now (and kept with its folders). */
-async function laterPath(deps: AppDeps, account: MailAccountRow): Promise<string | null> {
-  const known = account.folders.find((one) => one.key === 'later');
-  if (known) return known.path;
-  const servers = mailServersOf(deps);
-  if (!servers.makeFolder) return null;
-  const path = await servers.makeFolder(await loginFor(deps, account), LATER_FOLDER);
-  const entry: MailFolderEntry = { key: 'later', path, name: 'Später', role: 'later' };
-  const [now] = await deps.db
-    .select({ folders: mailAccounts.folders })
-    .from(mailAccounts)
-    .where(eq(mailAccounts.id, account.id));
-  const folders = now?.folders ?? account.folders;
-  if (!folders.some((one) => one.key === 'later'))
-    await deps.db
-      .update(mailAccounts)
-      .set({ folders: [...folders, entry] })
-      .where(eq(mailAccounts.id, account.id));
-  return path;
-}
-
-/** Moves mails on the server; their new UIDs kept where it tells them. */
-async function moveOnServer(
-  deps: AppDeps,
-  account: MailAccountRow,
-  moves: { id: string; path: string; uid: number; to: string; toKey: string }[],
-  /** Once there: unread there too (woken). */
-  unread: boolean,
-) {
-  const servers = mailServersOf(deps);
-  if (moves.length === 0 || !servers.move) return;
-  const moved = await servers.move(
-    await loginFor(deps, account),
-    moves.map(({ path, uid, to }) => ({ path, uid, to })),
-  );
-  const newUid = new Map(moved.map((one) => [`${one.path}\n${one.uid}`, one.newUid]));
-  for (const one of moves) {
-    const key = `${one.path}\n${one.uid}`;
-    if (!newUid.has(key)) continue;
-    const uid = newUid.get(key) ?? null;
-    await deps.db
-      .update(mailMessages)
-      // Unread on the server by `pushSeen`, once its UID there is known.
-      .set({ uid, ...(unread ? { seenPending: uid !== null } : {}) })
-      .where(and(eq(mailMessages.id, one.id), eq(mailMessages.folder, one.toKey)));
-  }
-}
+/** Where it lies on the server, once it got there (or has no place there: no UID). */
+const placed = (folders: readonly string[], from: string, to: string) => [
+  ...new Set([...folders.filter((each) => each !== from), to]),
+];
 
 /**
- * Puts mails off until `until` – that mail (`messageId`) or the conversation's in the Posteingang;
- * `until: null` takes them out of „Später“ back into the Posteingang now.
+ * Puts mails off until `until` – that mail (`messageId`) or the conversation's in the Posteingang
+ * (already in „Später“: a new time); `until: null` takes them out of „Später“ back where they were
+ * in the Posteingang (no new place on top: that is the wake's).
  */
 export async function snoozeMail(
   deps: AppDeps,
@@ -86,130 +53,183 @@ export async function snoozeMail(
   const { thread, account } = await ownThread(deps, userId, threadId);
   if (until && until.getTime() <= deps.clock.now().getTime())
     throw badRequest('Die Zeit ist schon vorbei.');
-  const from = until ? 'inbox' : 'later';
-  const to = until ? 'later' : 'inbox';
   const rows = (await threadMessages(deps, thread.id)).filter(
     (one) =>
-      (one.folder === from || (until && one.folder === 'later')) &&
+      (until ? one.folder === 'inbox' || one.folder === 'later' : one.folder === 'later') &&
       !one.outgoing &&
       (!messageId || one.id === messageId),
   );
   if (rows.length === 0) return;
+  const to = until ? 'later' : 'inbox';
   for (const one of rows)
     await deps.db
       .update(mailMessages)
       .set({
         folder: to,
-        folders: [...new Set(one.folders.map((each) => (each === one.folder ? to : each)))],
         snoozedUntil: until,
-        wokeAt: until ? null : deps.clock.now(),
+        // Not on the server: nothing to follow there.
+        ...(one.uid === null ? { folders: placed(one.folders, one.folder, to) } : {}),
       })
       .where(eq(mailMessages.id, one.id));
   tell(account, thread.id);
-  // Already in „Später“ (a new time): it stays where it is on the server.
-  const onServer = rows.filter((one) => one.uid !== null && one.folder !== to);
-  if (onServer.length === 0) return;
-  later(deps, async () => {
-    try {
-      const pathOf = pathsOf(account);
-      const laterAt = await laterPath(deps, account);
-      if (!laterAt) return;
-      pathOf.set('later', laterAt);
-      await moveOnServer(
-        deps,
-        account,
-        onServer.map((one) => ({
-          id: one.id,
-          path: pathOf.get(one.folder)!,
-          uid: one.uid!,
-          to: pathOf.get(to)!,
-          toKey: to,
-        })),
-        false,
-      );
-    } catch (error) {
-      if (!(error instanceof MailSignInNeeded))
-        deps.log.warn('Mail: a mail put off did not get to the server', {
-          accountId: account.id,
-          error,
-        });
-    }
-  });
+  later(deps, () => pushSnoozed(deps, account.id));
 }
 
 /**
  * The mails whose time has come: back in the Posteingang, unread, on top – here at once, on the
- * server in the background. Run every few seconds (`server.ts`).
+ * server by `pushSnoozed`. Run every few seconds (`server.ts`), with the server's moves after.
  */
 export async function wakeSnoozedMail(deps: AppDeps): Promise<void> {
+  const now = deps.clock.now();
   const due = await deps.db
     .select({
       id: mailMessages.id,
       accountId: mailMessages.accountId,
       threadId: mailMessages.threadId,
-      folder: mailMessages.folder,
       folders: mailMessages.folders,
       uid: mailMessages.uid,
     })
     .from(mailMessages)
-    .where(
-      and(
-        isNotNull(mailMessages.snoozedUntil),
-        lte(mailMessages.snoozedUntil, deps.clock.now()),
-      ),
-    )
-    .limit(WAKE_PER_ROUND);
-  if (due.length === 0) return;
-  const now = deps.clock.now();
+    .where(and(isNotNull(mailMessages.snoozedUntil), lte(mailMessages.snoozedUntil, now)))
+    .limit(PER_ROUND);
   for (const one of due)
     await deps.db
       .update(mailMessages)
       .set({
         folder: 'inbox',
-        folders: [
-          ...new Set(one.folders.map((each) => (each === one.folder ? 'inbox' : each))),
-        ],
         snoozedUntil: null,
         wokeAt: now,
         seen: false,
         seenPending: false,
+        ...(one.uid === null ? { folders: placed(one.folders, 'later', 'inbox') } : {}),
       })
       .where(eq(mailMessages.id, one.id));
-  for (const accountId of new Set(due.map((one) => one.accountId))) {
+  const woken = new Set(due.map((one) => one.accountId));
+  // What still differs on the server – woken now, or (once a minute, as the mailboxes are read) a
+  // move that did not go through before.
+  const retry = now.getTime() - lastRetry >= RETRY_MS;
+  if (retry) lastRetry = now.getTime();
+  const differing = retry
+    ? await deps.db
+        .selectDistinct({ accountId: mailMessages.accountId })
+        .from(mailMessages)
+        .where(and(laterPending, isNotNull(mailMessages.uid)))
+        .limit(PER_ROUND)
+    : [];
+  for (const accountId of new Set([...woken, ...differing.map((one) => one.accountId)])) {
+    if (woken.has(accountId)) {
+      const [account] = await deps.db
+        .select()
+        .from(mailAccounts)
+        .where(eq(mailAccounts.id, accountId));
+      if (account) {
+        tell(account, null);
+        for (const one of due)
+          if (one.accountId === accountId && one.threadId) tell(account, one.threadId);
+      }
+    }
+    await pushSnoozed(deps, accountId);
+  }
+}
+
+const pushing = new Set<string>();
+
+/**
+ * „Später“ on the server as it is here: what was put off from the Posteingang into the folder
+ * „Später“ (made there now where the mailbox has none), what came back out of it – unread there
+ * too. A shared mailbox gets no folder of its own: there it stays here only.
+ */
+export async function pushSnoozed(deps: AppDeps, accountId: string): Promise<void> {
+  const servers = mailServersOf(deps);
+  if (!servers.move || pushing.has(accountId)) return;
+  pushing.add(accountId);
+  try {
     const [account] = await deps.db
       .select()
       .from(mailAccounts)
       .where(eq(mailAccounts.id, accountId));
-    if (!account) continue;
-    const mine = due.filter((one) => one.accountId === accountId);
-    tell(account, null);
-    for (const one of mine) if (one.threadId) tell(account, one.threadId);
-    const pathOf = pathsOf(account);
-    const onServer = mine.filter(
-      (one) => one.uid !== null && one.folder === 'later' && pathOf.has('later'),
-    );
-    if (onServer.length === 0 || account.state === 'signin') continue;
-    later(deps, async () => {
-      try {
-        await moveOnServer(
-          deps,
-          account,
-          onServer.map((one) => ({
-            id: one.id,
-            path: pathOf.get('later')!,
-            uid: one.uid!,
-            to: pathOf.get('inbox')!,
-            toKey: 'inbox',
-          })),
-          true,
-        );
-      } catch (error) {
-        if (!(error instanceof MailSignInNeeded))
-          deps.log.warn('Mail: a mail back from „Später“ did not get to the server', {
-            accountId,
-            error,
-          });
+    if (!account || account.state === 'signin' || account.calendarOnly) return;
+    const rows = await deps.db
+      .select({
+        id: mailMessages.id,
+        folder: mailMessages.folder,
+        folders: mailMessages.folders,
+        uid: mailMessages.uid,
+        seen: mailMessages.seen,
+      })
+      .from(mailMessages)
+      .where(
+        and(
+          eq(mailMessages.accountId, accountId),
+          eq(mailMessages.outgoing, false),
+          isNotNull(mailMessages.uid),
+          laterPending,
+        ),
+      )
+      .limit(PER_ROUND);
+    if (rows.length === 0) return;
+    const login = await loginFor(deps, account);
+    const pathOf = new Map(account.folders.map((one) => [one.key, one.path]));
+    if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
+    if (!pathOf.has('later')) {
+      if (login.shared || !servers.makeFolder) {
+        for (const one of rows)
+          await deps.db
+            .update(mailMessages)
+            .set({
+              folders: placed(one.folders, one.folder === 'later' ? 'inbox' : 'later', one.folder),
+            })
+            .where(eq(mailMessages.id, one.id));
+        return;
       }
+      const path = await servers.makeFolder(login, LATER_FOLDER);
+      pathOf.set('later', path);
+      const entry: MailFolderEntry = { key: 'later', path, name: 'Später', role: 'later' };
+      await deps.db
+        .update(mailAccounts)
+        .set({ folders: [...account.folders.filter((one) => one.key !== 'later'), entry] })
+        .where(eq(mailAccounts.id, accountId));
+    }
+    // Where it lies there: put off – the Posteingang; back – „Später“.
+    const moves = rows.flatMap((one) => {
+      const from = one.folder === 'later' ? 'inbox' : 'later';
+      const path = pathOf.get(from);
+      const to = pathOf.get(one.folder);
+      return path && to ? [{ ...one, from, path, to, uid: one.uid! }] : [];
     });
+    const moved = await servers.move(
+      login,
+      moves.map(({ path, uid, to }) => ({ path, uid, to })),
+    );
+    const newUid = new Map(moved.map((one) => [`${one.path}\n${one.uid}`, one.newUid]));
+    for (const one of moves) {
+      const key = `${one.path}\n${one.uid}`;
+      if (!newUid.has(key)) continue;
+      const uid = newUid.get(key) ?? null;
+      await deps.db
+        .update(mailMessages)
+        .set({
+          folders: placed(one.folders, one.from, one.folder),
+          uid,
+          // Back and unread: unread there too (`pushSeen`), once its UID there is known.
+          ...(one.folder !== 'later' && !one.seen && uid !== null ? { seenPending: true } : {}),
+        })
+        // Changed again meanwhile: that goes next.
+        .where(and(eq(mailMessages.id, one.id), eq(mailMessages.folder, one.folder)));
+    }
+  } catch (error) {
+    if (!(error instanceof MailSignInNeeded))
+      deps.log.warn('Mail: „Später“ did not get to the server', { accountId, error });
+  } finally {
+    pushing.delete(accountId);
   }
+}
+
+/** For tests: whether anything still differs on the server. */
+export async function snoozedPending(deps: AppDeps, accountId: string): Promise<number> {
+  const [row] = await deps.db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(mailMessages)
+    .where(and(eq(mailMessages.accountId, accountId), laterPending));
+  return row?.count ?? 0;
 }

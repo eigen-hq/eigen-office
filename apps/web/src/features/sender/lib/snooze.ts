@@ -10,8 +10,8 @@ const atHour = (from: Date, days: number, hour: number) => {
 };
 
 /**
- * „In 3 Stunden“, „Heute Abend“ (before 17:00), „Morgen früh“, „Am Wochenende“ (Saturday 9:00,
- * not on a weekend), „Nächste Woche“ (Monday 9:00).
+ * „In 3 Stunden“, „Heute um 18:00“ (before 17:00), „Morgen um 9:00“, „Samstag um 9:00“ (not on a
+ * weekend), „Montag um 9:00“ – 9:00 as „Später senden“'s (`laterChoices`).
  */
 export function snoozeChoices(now = new Date()): { label: string; at: Date }[] {
   const weekday = now.getDay();
@@ -19,11 +19,11 @@ export function snoozeChoices(now = new Date()): { label: string; at: Date }[] {
   const toMonday = (8 - weekday) % 7 || 7;
   return [
     { label: 'In 3 Stunden', at: new Date(now.getTime() + 3 * 3_600_000) },
-    ...(now.getHours() < 17 ? [{ label: 'Heute Abend', at: atHour(now, 0, 18) }] : []),
-    { label: 'Morgen früh', at: atHour(now, 1, 8) },
+    ...(now.getHours() < 17 ? [{ label: 'Heute um 18:00', at: atHour(now, 0, 18) }] : []),
+    { label: 'Morgen um 9:00', at: atHour(now, 1, 9) },
     ...(weekday >= 1 && weekday <= 4
-      ? [{ label: 'Am Wochenende', at: atHour(now, toSaturday, 9) }]
+      ? [{ label: 'Samstag um 9:00', at: atHour(now, toSaturday, 9) }]
       : []),
-    ...(toMonday > 1 ? [{ label: 'Nächste Woche', at: atHour(now, toMonday, 8) }] : []),
+    ...(toMonday > 1 ? [{ label: 'Montag um 9:00', at: atHour(now, toMonday, 9) }] : []),
   ];
 }
