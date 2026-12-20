@@ -26,7 +26,7 @@ export { MailAccounts, NewMailbox, NewMailboxButton } from './components/mail/Ma
 export { MailBody, MailboxTabs, MailToolbar } from './components/mail/MailView';
 export { useMailSplit, useMailView } from './hooks/useMailView';
 export { MailThreadView } from './components/mail/MailThreadView';
-export { MailboxCoverButton, useMailboxCover } from './components/mail/MailboxCover';
+export { useMailboxCover, useMailboxCoverActions } from './components/mail/MailboxCover';
 export { MailCompose } from './components/mail/MailCompose';
 export { MailPreferences } from './components/mail/MailPreferences';
 export { isMailChat, mailGroupName, NEW_MAIL, unreadMailOf, withMailChats } from './lib/mail';

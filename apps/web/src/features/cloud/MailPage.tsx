@@ -1,17 +1,17 @@
-import { Outlet } from 'react-router';
+import { Outlet, useNavigate } from 'react-router';
 import {
   MailBody,
-  MailboxCoverButton,
   MailboxTabs,
   MailToolbar,
   useMailboxCover,
+  useMailboxCoverActions,
   useMailView,
 } from '@/features/sender';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
-import { LinkButton } from '@/components/ui/button';
-import { IconSettings } from '@tabler/icons-react';
+import { ActionMenu } from '@/components/action-menu';
+import { IconMail, IconSettings } from '@tabler/icons-react';
 
 /**
  * Cloud's „Post“, as in Sender: the mailboxes as the title, the open one's folders, its mail
@@ -21,6 +21,8 @@ export function Component() {
   const ui = useCloud();
   const view = useMailView();
   const cover = useMailboxCover(view);
+  const coverActions = useMailboxCoverActions(view);
+  const navigate = useNavigate();
   if (view.threadId && !view.wide) return <Outlet />;
   return (
     <CloudPage
@@ -28,21 +30,28 @@ export function Component() {
       title={<MailboxTabs view={view} />}
       cover={cover}
       crumbs={[{ label: 'Post' }]}
-      // „Postfächer“: for every mailbox at once. On a picture small and
-      // with a ground of their own (shadcn's `secondary`), readable on any (the user, 2026-12-20).
+      // One menu at the head's end: the mailboxes, the open one's picture (the user, 2026-12-20).
+      // On a picture small and with a ground of its own (shadcn's `secondary`), readable on any.
       actions={
-        <div className="flex items-center gap-2">
-          <LinkButton
-            href={routes.cloudMailAccounts(ui.workspace.id)}
-            variant={cover ? 'secondary' : 'ghost'}
-            size={cover ? 'sm' : 'default'}
-          >
-            <IconSettings data-icon="inline-start" />
-            Postfächer
-          </LinkButton>
-          {/* At the very right: the open mailbox's picture over the head's rows (`cover`). */}
-          <MailboxCoverButton view={view} onCover={!!cover} />
-        </div>
+        <>
+          <ActionMenu
+            label="Einstellungen"
+            triggerIcon={IconSettings}
+            triggerVariant={cover ? 'secondary' : 'ghost'}
+            triggerSize={cover ? 'icon-sm' : 'icon'}
+            actions={[
+              {
+                label: 'Postfächer',
+                icon: <IconMail />,
+                onSelect: () => navigate(routes.cloudMailAccounts(ui.workspace.id)),
+              },
+              ...coverActions.actions.map((action, index) =>
+                index === 0 ? { ...action, divider: true } : action,
+              ),
+            ]}
+          />
+          {coverActions.picker}
+        </>
       }
       toolbar={view.account || view.all ? <MailToolbar view={view} /> : undefined}
       nodes={[]}
