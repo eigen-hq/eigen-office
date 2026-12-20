@@ -1,3 +1,4 @@
+import { Separator } from '@/components/ui/separator';
 import {
   useEffect,
   useLayoutEffect,
@@ -390,14 +391,11 @@ function MailCards({
                 }}
                 className={cn(
                   'flex flex-col',
-                  // No line between them: the head with its picture starts each one (the user,
-                  // 2026-12-20); an open one with room below it, closed ones a list's rows. Room
-                  // only below: opened, its head stays where it was (the user, 2026-12-20).
-                  // One row's room under it: the next head on the rows again.
-                  open && 'pb-8',
+                  // Closed ones a list's rows; an open one ends in a row with a line in it (the
+                  // user, 2026-12-20), its head staying where it was when opened.
+                  'gap-1',
                   // The oldest, at the foot, fills the rest of the column.
                   index === 0 && 'grow',
-                  message.html && 'pb-0',
                   isPendingMail(message) && 'opacity-60',
                 )}
               >
@@ -526,6 +524,12 @@ function MailCards({
                     )}
                   </CollapsibleContent>
                 </Collapsible>
+                {/* Open, with a mail after it: a row with the line in it (the user, 2026-12-20). */}
+                {several && open && index > 0 && (
+                  <div className="flex h-8 items-center">
+                    <Separator />
+                  </div>
+                )}
               </li>
             );
           })}
