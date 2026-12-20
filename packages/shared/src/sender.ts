@@ -453,6 +453,8 @@ export const senderDraftTargetSchema = z.discriminatedUnion('kind', [
     uploads: z.array(mailUploadSchema).max(MAX_MAIL_UPLOADS).default([]),
     /** Its subject as typed (none: the conversation's with „Re:“). */
     subject: z.string().max(500).optional(),
+    /** The signature picked for it (`SignatureChoice`): `null` none; not there, the mailbox's. */
+    signatureId: z.string().max(100).nullable().optional(),
   }),
   z.object({
     kind: z.literal('agent'),
@@ -476,6 +478,8 @@ export const senderDraftTargetSchema = z.discriminatedUnion('kind', [
     /** Passed on: that mail's attachments go along. */
     forward: z.object({ threadId: draftId, messageId: draftId }).nullable().default(null),
     uploads: z.array(mailUploadSchema).max(MAX_MAIL_UPLOADS).default([]),
+    /** The signature picked for it (`SignatureChoice`): `null` none; not there, the mailbox's. */
+    signatureId: z.string().max(100).nullable().optional(),
   }),
 ]);
 export type SenderDraftTarget = z.input<typeof senderDraftTargetSchema>;

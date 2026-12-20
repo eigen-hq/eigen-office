@@ -166,7 +166,9 @@ export function MailCompose() {
   const [html, setHtml] = useState<string | null>(kept?.html ?? null);
   const [picked, setPicked] = useState(keptTarget?.accountId ?? '');
   // The signature for this mail (`SignatureChoice`): not picked, the mailbox's.
-  const [signatureId, setSignatureId] = useState<string | null | undefined>(undefined);
+  const [signatureId, setSignatureId] = useState<string | null | undefined>(
+    keptTarget?.signatureId,
+  );
   const signatures = useMailSignatures(workspaceId).data;
   const [refusal, setRefusal] = useState<{ field: 'to' | 'text'; text: string } | null>(null);
   // The mailbox: the one picked for this mail, else the list's tab.
@@ -191,6 +193,8 @@ export function MailCompose() {
     cc: string;
     bcc: string;
     subject: string;
+    /** `SignatureChoice`'s: not there, the mailbox's. */
+    signatureId?: string | null;
   }
   // The files put on it, as the draft keeps them now.
   const keptUploads = (): MailUpload[] => {
@@ -215,6 +219,7 @@ export function MailCompose() {
       cc: next.cc ?? joined(latest.current.cc),
       bcc: next.bcc ?? joined(latest.current.bcc),
       subject: next.subject ?? subject,
+      signatureId: 'signatureId' in next ? next.signatureId : signatureId,
     };
     setDraft(
       key,
@@ -277,6 +282,7 @@ export function MailCompose() {
       setBccState(addressesIn(storedTarget?.bcc ?? ''));
       if (storedTarget?.cc || storedTarget?.bcc) setCopies(true);
       setSubject(storedTarget?.subject ?? '');
+      setSignatureId(storedTarget?.signatureId);
       setText(stored?.text ?? '');
       setHtml(stored?.html ?? null);
     }
@@ -334,6 +340,7 @@ export function MailCompose() {
       cc: joined(addresses.cc),
       bcc: joined(addresses.bcc),
       subject,
+      signatureId,
     };
     // Back in the form, if one is still at the list it closed to.
     const reopen = () => {
@@ -368,6 +375,10 @@ export function MailCompose() {
                           cc: joined(taken.cc),
                           bcc: joined(taken.bcc),
                           subject: taken.subject,
+                          signatureId:
+                            taken.signatureId === (from?.signatureId ?? null)
+                              ? undefined
+                              : taken.signatureId,
                         },
                         null,
                         taken.uploads,
@@ -536,7 +547,7 @@ export function MailCompose() {
                   setPicked(id);
                   // Another mailbox: its own signature.
                   setSignatureId(undefined);
-                  keep({ accountId: id });
+                  keep({ accountId: id, signatureId: undefined });
                 }}
               >
                 <SelectTrigger id={ids.from} onKeyDown={onFieldKey} size="sm">
@@ -705,7 +716,10 @@ export function MailCompose() {
                 workspaceId={workspaceId}
                 mailboxDefault={from.signatureId}
                 value={signatureId}
-                onChange={setSignatureId}
+                onChange={(next) => {
+                  setSignatureId(next);
+                  keep({ signatureId: next });
+                }}
               />
               {signatureText(signatures, signatureId, from.signature) && (
                 // Added on sending (`withSignature`) – shown where it will stand, not typed into.

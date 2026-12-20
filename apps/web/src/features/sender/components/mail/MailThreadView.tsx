@@ -913,16 +913,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const own = thread
     ? { address: thread.account.address, name: ui.me.name }
     : { address: '', name: '' };
-  // Its mailbox's signature – or the one picked for this reply (`SignatureChoice`): under the
-  // words being written, and under the sent one at once.
-  const mailbox = useMailAccounts(workspaceId).data?.find((one) => one.id === thread?.account.id);
-  const [signatureId, setSignatureId] = useState<string | null | undefined>(undefined);
-  const signature = signatureText(
-    useMailSignatures(workspaceId).data,
-    signatureId,
-    mailbox?.signature ?? null,
-  );
-  const reply = useReplyMail(workspaceId, threadId, own, signature);
   const takeBack = useTakeBackMail(workspaceId);
   const draftReply = useDraftMailReply(threadId);
   const sendAgain = useSendMailAgain(workspaceId);
@@ -953,18 +943,33 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const uploads = (replyDraft?.target?.kind === 'mail' && replyDraft.target.uploads) || [];
   // Its subject as typed in its title (the user, 2026-12-20); none, the conversation's with „Re:“.
   const replySubject = (replyDraft?.target?.kind === 'mail' && replyDraft.target.subject) || '';
-  const keepSubject = (subject: string) => {
-    const target = draftFor(replyKey)?.target;
+  // The signature picked for it (`SignatureChoice`), kept with the draft as its subject is;
+  // `undefined`, the mailbox's.
+  const signatureId =
+    replyDraft?.target?.kind === 'mail' ? replyDraft.target.signatureId : undefined;
+  // Its mailbox's signature – or the one picked: under the words being written, and under the
+  // sent one at once.
+  const mailbox = useMailAccounts(workspaceId).data?.find((one) => one.id === thread?.account.id);
+  const signature = signatureText(
+    useMailSignatures(workspaceId).data,
+    signatureId,
+    mailbox?.signature ?? null,
+  );
+  const reply = useReplyMail(workspaceId, threadId, own, signature);
+  const keepReply = (patch: { subject?: string; signatureId?: string | null | undefined }) => {
+    const draft = draftFor(replyKey);
+    const target = draft?.target;
     if (target?.kind === 'mail')
-      setDraft(replyKey, draftFor(replyKey)?.text ?? '', { ...target, subject });
+      setDraft(replyKey, draft?.text ?? '', { ...target, ...patch }, draft?.html);
     else if (thread)
-      setDraft(replyKey, draftFor(replyKey)?.text ?? '', {
+      setDraft(replyKey, draft?.text ?? '', {
         kind: 'mail',
         workspaceId,
         threadId: thread.id,
         name: thread.subject,
         uploads,
-        subject,
+        subject: replySubject,
+        ...patch,
       });
   };
   const files = useMailUploads({
@@ -1096,13 +1101,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             {
               ...draftTarget,
               uploads: [...(kept?.kind === 'mail' ? (kept.uploads ?? []) : []), ...taken.uploads],
+              // As it went: the signature picked again.
+              signatureId:
+                taken.signatureId === (mailbox?.signatureId ?? null)
+                  ? undefined
+                  : taken.signatureId,
             },
             // As written, fonts and colours – where nothing else stands in the field.
             there ? null : taken.html,
-          );
-          // As it went: the signature picked again.
-          setSignatureId(
-            taken.signatureId === (mailbox?.signatureId ?? null) ? undefined : taken.signatureId,
           );
           if (!group) {
             setRecipients({ to: taken.to, cc: taken.cc, bcc: taken.bcc });
@@ -1247,7 +1253,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     reply.mutate(input, {
       onSuccess: (message) => {
         pick();
-        setSignatureId(undefined);
         setAnswering(null);
         setRecipientsOpen(false);
         setReplying(false);
@@ -1274,6 +1279,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     name: title,
     uploads,
     subject: replySubject,
+    signatureId,
   };
   const several = thread.messages.length > 1;
   // The conversation without a mail named (the one deleted): its newest open.
@@ -1438,7 +1444,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             workspaceId={workspaceId}
             mailboxDefault={mailbox?.signatureId ?? null}
             value={signatureId}
-            onChange={setSignatureId}
+            onChange={(next) => keepReply({ signatureId: next })}
           />
         )
       }
@@ -1552,7 +1558,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               placeholder="Betreff"
               value={replySubject}
               maxLength={500}
-              onChange={(event) => keepSubject(event.target.value)}
+              onChange={(event) => keepReply({ subject: event.target.value })}
               className={cn(
                 MAIL_SUBJECT,
                 'h-8 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
