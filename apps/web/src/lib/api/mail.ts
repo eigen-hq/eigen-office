@@ -515,6 +515,8 @@ export type MailRecipients = {
 /** A reply as written: to whom (`all`, or the addresses as set) and how long it waits. */
 type MailReplyInput = Partial<MailRecipients> & {
   text: string;
+  /** Its words with fonts, colours and places – its HTML part (`text` its plain one). */
+  html?: string;
   all: boolean;
   delay: number;
   /** Files put on it – sent as their ids, shown on it at once. */
@@ -596,6 +598,8 @@ export const useSendMail = (workspaceId: string) =>
         accountId: string;
         subject: string;
         text: string;
+        /** Its words with fonts, colours and places – its HTML part (`text` its plain one). */
+        html?: string;
         delay: number;
         forward?: { threadId: string; messageId: string };
         uploads?: MailUpload[];
@@ -610,6 +614,8 @@ export const useSendMail = (workspaceId: string) =>
 /** What a mail taken back out of the outbox said – for its field again. */
 interface MailTakenBack extends MailRecipients {
   text: string;
+  /** Its words as written with fonts and colours; `null`: `text` alone. */
+  html: string | null;
   /** Its files, back on the mail being written. */
   uploads: MailUpload[];
   subject: string;

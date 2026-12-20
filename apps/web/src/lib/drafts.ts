@@ -14,6 +14,8 @@ export type DraftTarget = SenderDraftTarget & { workspaceId: string };
 /** What was written and not sent, when it was last changed, and where it goes. */
 export interface Draft {
   text: string;
+  /** A mail's words with fonts, colours and places (`MailSend.html`); none: `text` alone. */
+  html?: string | null;
   at: string;
   /** None: an older one of this browser, kept before drafts went to the server. */
   target?: DraftTarget;
@@ -89,16 +91,29 @@ export const draftOf = (key: string): string => store().getSnapshot()[key]?.text
 /** The whole draft (a new mail's fields are in its target). */
 export const draftFor = (key: string): Draft | undefined => store().getSnapshot()[key];
 
+/** A mail draft's words as written with fonts and colours – `null`: its text alone. */
+export const draftHtmlOf = (key: string): string | null => store().getSnapshot()[key]?.html ?? null;
+
 /**
  * Keeps what is written; nothing written (or only spaces) is no draft. `target` says where it
  * goes – the one kept before stays when none is given.
  */
-export function setDraft(key: string, text: string, target?: DraftTarget): void {
+export function setDraft(
+  key: string,
+  text: string,
+  target?: DraftTarget,
+  html: string | null = null,
+): void {
   const drafts = store();
   const all = drafts.getSnapshot();
   const before = all[key];
   const kept = target ?? before?.target;
-  const next: Draft = { text, at: new Date().toISOString(), ...(kept ? { target: kept } : {}) };
+  const next: Draft = {
+    text,
+    ...(html ? { html } : {}),
+    at: new Date().toISOString(),
+    ...(kept ? { target: kept } : {}),
+  };
   if (!hasWords(next)) {
     if (!before || (!hasWords(before) && !before.synced)) return;
     if (!kept) {
@@ -112,7 +127,12 @@ export function setDraft(key: string, text: string, target?: DraftTarget): void 
     schedule(key);
     return;
   }
-  if (before?.text === text && JSON.stringify(before.target) === JSON.stringify(kept)) return;
+  if (
+    before?.text === text &&
+    (before.html ?? null) === html &&
+    JSON.stringify(before.target) === JSON.stringify(kept)
+  )
+    return;
   drafts.set({ ...all, [key]: next });
   // One of this browser from before drafts went to the server stays here (`mergeDrafts`).
   if (kept) schedule(key);
@@ -194,6 +214,7 @@ async function push(key: string): Promise<void> {
       answer =
         (await api.put<SenderDraft | undefined>(draftPath(workspaceId, key), {
           text: draft.text,
+          html: draft.html ?? null,
           target: serverTarget(draft.target),
           at: draft.at,
         })) ?? undefined;
@@ -233,6 +254,7 @@ async function push(key: string): Promise<void> {
 
 const fromServer = (workspaceId: string, draft: SenderDraft): Draft => ({
   text: draft.text,
+  ...(draft.html ? { html: draft.html } : {}),
   at: draft.at,
   target: { ...draft.target, workspaceId } as DraftTarget,
   synced: true,

@@ -27,6 +27,13 @@ import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+  MailClearButton,
+  MailColorButtons,
+  MailFontMenus,
+  MailHistoryButtons,
+  MailParagraphButtons,
+} from './rich-format-mail';
+import {
   IconCheck,
   IconCode,
   IconItalic,
@@ -63,11 +70,17 @@ function BareBar({ 'aria-label': label, children }: { 'aria-label': string; chil
 
 export function RichFormatToolbar({
   chat = false,
+  mail = false,
   bare = false,
   onLinking,
 }: {
   /** A message's: code and a quote too. */
   chat?: boolean;
+  /**
+   * A mail's, as Gmail's: undo, a font, a size, colours, where a paragraph stands, a quote,
+   * taking it all off (`rich-format-mail.tsx`) – no headings (the size is the mail's).
+   */
+  mail?: boolean;
   /** No pill of its own: it stands in a field. */
   bare?: boolean;
   /** The link's address is being typed (its field has the focus, the text not). */
@@ -197,6 +210,14 @@ export function RichFormatToolbar({
   const Bar = bare ? BareBar : Toolbar;
   return (
     <Bar aria-label="Text formatieren">
+      {mail && (
+        <>
+          <MailHistoryButtons />
+          <ToolbarSeparator />
+          <MailFontMenus />
+          <ToolbarSeparator />
+        </>
+      )}
       {button(IconLetterB, 'Fett (⌘B)', state.formats.has('bold'), () => format('bold'))}
       {button(IconItalic, 'Kursiv (⌘I)', state.formats.has('italic'), () => format('italic'))}
       {button(IconUnderline, 'Unterstrichen (⌘U)', state.formats.has('underline'), () =>
@@ -206,25 +227,29 @@ export function RichFormatToolbar({
         format('strikethrough'),
       )}
       {chat && button(IconCode, 'Code (`)', state.formats.has('code'), () => format('code'))}
+      {mail && <MailColorButtons />}
       <ToolbarSeparator />
+      {mail && <MailParagraphButtons />}
       {button(IconList, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
       {button(IconListNumbers, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
-      {chat &&
+      {(chat || mail) &&
         button(IconQuote, 'Zitat (> )', state.block === 'quote', () =>
           block(state.block === 'quote' ? 'paragraph' : 'quote'),
         )}
-      <ToolbarSeparator />
-      {(
-        [
-          ['paragraph', 'Text', IconTypography],
-          ['h2', 'Groß (## )', IconTextSize],
-          ['h1', 'Überschrift (# )', IconLetterH],
-        ] as const
-      ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
+      {!mail && <ToolbarSeparator />}
+      {!mail &&
+        (
+          [
+            ['paragraph', 'Text', IconTypography],
+            ['h2', 'Groß (## )', IconTextSize],
+            ['h1', 'Überschrift (# )', IconLetterH],
+          ] as const
+        ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
       <ToolbarSeparator />
       {button(IconLink, state.link ? 'Link entfernen' : 'Link', state.link, () =>
         state.link ? editor.dispatchCommand(TOGGLE_LINK_COMMAND, null) : setLinking(''),
       )}
+      {mail && <MailClearButton />}
     </Bar>
   );
 }

@@ -159,6 +159,8 @@ export function MailCompose() {
   }, [to, cc, bcc]);
   const [subject, setSubject] = useState(keptTarget?.subject ?? '');
   const [text, setText] = useState(kept?.text ?? '');
+  // The words as written with fonts and colours – `null`: `text` alone.
+  const [html, setHtml] = useState<string | null>(kept?.html ?? null);
   const [picked, setPicked] = useState(keptTarget?.accountId ?? '');
   const [refusal, setRefusal] = useState<{ field: 'to' | 'text'; text: string } | null>(null);
   // The mailbox: the one picked for this mail, else the list's tab.
@@ -195,7 +197,7 @@ export function MailCompose() {
     uploads: files,
   });
   const keep = (
-    next: Partial<Fields & { text: string }>,
+    next: Partial<Fields & { text: string; html: string | null }>,
     along = forward,
     files = keptUploads(),
   ) => {
@@ -206,7 +208,12 @@ export function MailCompose() {
       bcc: next.bcc ?? joined(latest.current.bcc),
       subject: next.subject ?? subject,
     };
-    setDraft(key, next.text ?? text, targetOf(fields, along, files));
+    setDraft(
+      key,
+      next.text ?? text,
+      targetOf(fields, along, files),
+      next.html !== undefined ? next.html : html,
+    );
   };
   const setAddresses = (field: keyof Addresses, addresses: string[]) => {
     latest.current = { ...latest.current, [field]: addresses };
@@ -263,6 +270,7 @@ export function MailCompose() {
       if (storedTarget?.cc || storedTarget?.bcc) setCopies(true);
       setSubject(storedTarget?.subject ?? '');
       setText(stored?.text ?? '');
+      setHtml(stored?.html ?? null);
     }
   }
 
@@ -305,6 +313,8 @@ export function MailCompose() {
       subject: subject.trim(),
       text,
       rich: true,
+      // Written with fonts and colours: its HTML part as written (the user, 2026-12-20).
+      ...(html ? { html } : {}),
       delay,
       ...(forward ? { forward } : {}),
       uploads,
@@ -353,6 +363,7 @@ export function MailCompose() {
                         null,
                         taken.uploads,
                       ),
+                      taken.html,
                     );
                     reopen();
                   },
@@ -364,7 +375,7 @@ export function MailCompose() {
       },
       // Refused by the server or the mailbox's: back as it was.
       (error: Error) => {
-        setDraft(key, text, targetOf(fields, forward, uploads));
+        setDraft(key, text, targetOf(fields, forward, uploads), html);
         ui.notify(`Nicht gesendet: ${error.message}`, 'danger');
         reopen();
       },
@@ -417,7 +428,7 @@ export function MailCompose() {
               ui.notify('Entwurf gelöscht', 'neutral', {
                 label: 'Rückgängig',
                 run: () => {
-                  if (was) setDraft(key, was.text, was.target);
+                  if (was) setDraft(key, was.text, was.target, was.html ?? null);
                   void navigate(`${ui.mailThreadPath(NEW_MAIL)}${search}`);
                 },
               });
@@ -657,10 +668,13 @@ export function MailCompose() {
               placeholder=""
               maxLength={MAX_MAIL_TEXT}
               value={text}
-              onChange={(next) => {
+              html={html}
+              styled
+              onChange={(next, written) => {
                 setText(next);
+                setHtml(written);
                 if (refusal?.field === 'text') setRefusal(null);
-                keep({ text: next });
+                keep({ text: next, html: written });
               }}
               onKeyDownCapture={onFieldKey}
               onPasteCapture={(event) => {

@@ -663,10 +663,16 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         onSuccess: (taken) => {
           const there = draftFor(conversationId)?.text.trim();
           const kept = draftFor(conversationId)?.target;
-          setDraft(conversationId, there ? `${taken.text}\n\n${there}` : taken.text, {
-            ...draftTarget,
-            uploads: [...(kept?.kind === 'mail' ? (kept.uploads ?? []) : []), ...taken.uploads],
-          });
+          setDraft(
+            conversationId,
+            there ? `${taken.text}\n\n${there}` : taken.text,
+            {
+              ...draftTarget,
+              uploads: [...(kept?.kind === 'mail' ? (kept.uploads ?? []) : []), ...taken.uploads],
+            },
+            // As written, fonts and colours – where nothing else stands in the field.
+            there ? null : taken.html,
+          );
           if (!group) {
             setRecipients({ to: taken.to, cc: taken.cc, bcc: taken.bcc });
             if (taken.bcc.length > 0) setRecipientsOpen(true);
@@ -761,7 +767,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         ];
   // The menu's and the keys' mail: the latest that came in, else the latest.
   const latestMail = lastIn ?? thread.messages.at(-1);
-  const send = (text: string) => {
+  const send = (text: string, _files?: unknown, html?: string | null) => {
     const chosen = recipients;
     if (!group) {
       const wrong = [...chosen.to, ...chosen.cc, ...chosen.bcc].find(
@@ -774,7 +780,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             ? `„${wrong}“ ist keine E-Mail-Adresse.`
             : null;
       if (refusal) {
-        setDraft(conversationId, text, draftTarget);
+        setDraft(conversationId, text, draftTarget, html);
         setRound((now) => now + 1);
         setRecipientsOpen(true);
         ui.notify(refusal, 'danger');
@@ -794,6 +800,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           delay,
           uploads: sentFiles,
           rich: true,
+          // Written with fonts and colours: its HTML part as written (the user, 2026-12-20).
+          ...(html ? { html } : {}),
           ...(replySubject.trim() && { subject: replySubject.trim() }),
         };
     reply.mutate(input, {
@@ -809,7 +817,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           );
       },
       onError: (error) => {
-        setDraft(conversationId, text, draftTarget);
+        setDraft(conversationId, text, draftTarget, html);
         setRound((now) => now + 1);
         ui.notify(`Nicht gesendet: ${error.message}`, 'danger');
       },
@@ -886,6 +894,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       }
       people={[]}
       onSend={send}
+      // A mail's: fonts, sizes, colours, places (a group's chat stays a message).
+      styled={!group}
       signature={group ? null : signature}
       // Beside the list the focus stays there; a draft opened by R or „Antworten“ takes it
       // (`focusReply`).

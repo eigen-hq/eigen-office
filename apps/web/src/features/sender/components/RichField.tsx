@@ -36,6 +36,7 @@ import {
   KEY_ENTER_COMMAND,
   PASTE_COMMAND,
   type Klass,
+  type LexicalEditor,
   type LexicalNode,
 } from 'lexical';
 import {
@@ -58,6 +59,7 @@ import { InputGroupAddon } from '@/components/ui/input-group';
 import { TEXTAREA_CONTROL } from '../lib/field';
 import { MARKUP_LOOK } from '../lib/markup';
 import { $getMarkup, $markupNodes, $setMarkup, RICH_MARKUP_NODES } from '../lib/rich-markup';
+import { $getHtml, $setHtml, styledImport } from '../lib/rich-html';
 
 /*
  * The field a Sender message is typed in, as it will show (`MessageText`): bold, italic,
@@ -125,6 +127,8 @@ export function RichField({
   ref,
   fieldRef,
   value,
+  html = null,
+  styled = false,
   onChange,
   onMention,
   label,
@@ -147,7 +151,14 @@ export function RichField({
   fieldRef?: Ref<HTMLDivElement>;
   /** The message's text; a new one from outside (a draft, cleared on sending) is shown. */
   value: string;
-  onChange: (text: string) => void;
+  /** A mail's words with fonts, colours and places (`styled`): shown so in place of `value`. */
+  html?: string | null;
+  /**
+   * A mail's field: fonts, sizes, colours, places in its bar – its words go out as `html` beside
+   * the plain `text` (`MailSend.html`).
+   */
+  styled?: boolean;
+  onChange: (text: string, html: string | null) => void;
   /** The `@…` typed before the caret, `null` once there is none. */
   onMention?: (query: string | null) => void;
   label: string;
@@ -184,7 +195,10 @@ export function RichField({
     namespace: 'sender',
     theme: THEME,
     nodes: RICH_MARKUP_NODES as Klass<LexicalNode>[],
-    editorState: () => $setMarkup(value),
+    // A mail's words as written: read with their fonts and colours (`styledImport`).
+    ...(styled ? { html: { import: styledImport() } } : {}),
+    editorState: (editor: LexicalEditor) =>
+      styled && html ? $setHtml(editor, html) : $setMarkup(value),
     onError: (error: Error) => {
       throw error;
     },
@@ -254,13 +268,13 @@ export function RichField({
             ErrorBoundary={LexicalErrorBoundary}
           />
         </div>
-        {!barOpen && <FloatingBar side={barSide} />}
+        {!barOpen && <FloatingBar side={barSide} styled={styled} />}
       </div>
       {/* The format bar open: the input group's addon under the words, parted by its line – as
           Gmail's and Outlook's (the user, 2026-12-20). */}
       {barOpen && (
         <InputGroupAddon align="block-end" className="border-t">
-          <RichFormatToolbar chat bare />
+          <RichFormatToolbar chat={!styled} mail={styled} bare />
         </InputGroupAddon>
       )}
       <HistoryPlugin />
@@ -270,6 +284,8 @@ export function RichField({
       <Bridge
         handleRef={ref}
         value={value}
+        html={styled ? html : null}
+        styled={styled}
         onChange={onChange}
         onMention={onMention}
         readOnly={readOnly}
@@ -283,6 +299,8 @@ export function RichField({
 function Bridge({
   handleRef,
   value,
+  html,
+  styled,
   onChange,
   onMention,
   readOnly,
@@ -290,7 +308,9 @@ function Bridge({
 }: {
   handleRef: Ref<RichFieldHandle> | undefined;
   value: string;
-  onChange: (text: string) => void;
+  html: string | null;
+  styled: boolean;
+  onChange: (text: string, html: string | null) => void;
   onMention: ((query: string | null) => void) | undefined;
   readOnly: boolean;
   maxLength: number | undefined;
@@ -298,6 +318,7 @@ function Bridge({
   const [editor] = useLexicalComposerContext();
   // The text last shown or sent out: a value from outside that differs is put in.
   const emitted = useRef(value);
+  const emittedHtml = useRef(html);
   const latest = useRef({ onChange, onMention, maxLength });
   useEffect(() => {
     latest.current = { onChange, onMention, maxLength };
@@ -305,18 +326,20 @@ function Bridge({
   const mention = useRef<string | null>(null);
 
   useEffect(() => {
-    if (value === emitted.current) return;
+    if (value === emitted.current && html === emittedHtml.current) return;
     emitted.current = value;
+    emittedHtml.current = html;
     editor.update(
       () => {
-        $setMarkup(value);
+        if (html) $setHtml(editor, html);
+        else $setMarkup(value);
         if (document.activeElement === editor.getRootElement()) $getRoot().selectEnd();
         else $setSelection(null);
       },
       { tag: 'external' },
     );
     editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
-  }, [editor, value]);
+  }, [editor, value, html]);
 
   useEffect(() => editor.setEditable(!readOnly), [editor, readOnly]);
 
@@ -346,9 +369,12 @@ function Bridge({
               editor.setEditorState(prevEditorState, { tag: 'too-long' });
               return;
             }
-            if (text === emitted.current) return;
+            // A mail's: its words as written too – a font or colour changes them alone.
+            const written = styled ? editorState.read(() => $getHtml(editor)) : null;
+            if (text === emitted.current && written === emittedHtml.current) return;
             emitted.current = text;
-            latest.current.onChange(text);
+            emittedHtml.current = written;
+            latest.current.onChange(text, written);
           },
         ),
         // ⇧↵: a new line – a paragraph of its own, so `- `, `1. `, `> ` and `# ` start one there.
@@ -448,7 +474,7 @@ function Bridge({
 }
 
 /** The format bar over the field while words in it are selected (or a link's address typed). */
-function FloatingBar({ side }: { side: 'top' | 'bottom' }) {
+function FloatingBar({ side, styled }: { side: 'top' | 'bottom'; styled: boolean }) {
   const [editor] = useLexicalComposerContext();
   const [selected, setSelected] = useState(false);
   const [linking, setLinking] = useState(false);
@@ -485,7 +511,7 @@ function FloatingBar({ side }: { side: 'top' | 'bottom' }) {
       placement={side === 'top' ? 'top start' : 'bottom start'}
       className="w-auto"
     >
-      <RichFormatToolbar chat onLinking={setLinking} />
+      <RichFormatToolbar chat={!styled} mail={styled} onLinking={setLinking} />
     </Popover>
   );
 }

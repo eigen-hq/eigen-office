@@ -1,0 +1,352 @@
+import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
+import { $getSelectionStyleValueForProperty, $patchStyleText } from '@lexical/selection';
+import { $findMatchingParent } from '@lexical/utils';
+import {
+  $getSelection,
+  $isElementNode,
+  $isRangeSelection,
+  $isRootOrShadowRoot,
+  $isTextNode,
+  FORMAT_ELEMENT_COMMAND,
+  INDENT_CONTENT_COMMAND,
+  OUTDENT_CONTENT_COMMAND,
+  REDO_COMMAND,
+  UNDO_COMMAND,
+  type ElementFormatType,
+  type LexicalEditor,
+} from 'lexical';
+import { useEffect, useId, useState } from 'react';
+import { Dialog } from 'react-aria-components';
+import type { CloudAreaColor } from '@slider/shared';
+import { ActionMenu } from '@/components/action-menu';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
+import { AreaColorPicker } from '@/features/cloud/components/AreaColorPicker';
+import { areaColor } from '@/features/cloud/components/AreaDot';
+import {
+  IconAlignCenter,
+  IconAlignLeft,
+  IconAlignRight,
+  IconArrowBackUp,
+  IconArrowForwardUp,
+  IconCheck,
+  IconClearFormatting,
+  IconHighlight,
+  IconIndentDecrease,
+  IconIndentIncrease,
+  IconLetterCase,
+  IconTextColor,
+  IconTextSize,
+  type TablerIcon,
+} from '@tabler/icons-react';
+
+/*
+ * What a mail's bar has beyond a message's (`RichFormatToolbar` `mail`), as Gmail's and Outlook's:
+ * undo and redo, a font and a size, the words' colour and their ground, where a paragraph stands
+ * and how far in, and taking all that off again. Written as inline styles (`$patchStyleText`,
+ * Lexical's element formats) – what a mail's HTML part keeps (`rich-html.ts`).
+ */
+
+/** Fonts every mail program has (a web font of ours would not be there): Gmail's choice. */
+const FONTS: readonly { label: string; css: string }[] = [
+  { label: 'Sans Serif', css: 'Arial, Helvetica, sans-serif' },
+  { label: 'Serif', css: "Georgia, 'Times New Roman', serif" },
+  { label: 'Feste Breite', css: "'Courier New', Courier, monospace" },
+  { label: 'Breit', css: "'Arial Black', Arial, sans-serif" },
+  { label: 'Schmal', css: "'Arial Narrow', Arial, sans-serif" },
+  { label: 'Garamond', css: "Garamond, 'Times New Roman', serif" },
+  { label: 'Georgia', css: 'Georgia, serif' },
+  { label: 'Tahoma', css: 'Tahoma, Verdana, sans-serif' },
+  { label: 'Trebuchet MS', css: "'Trebuchet MS', Arial, sans-serif" },
+  { label: 'Verdana', css: 'Verdana, Geneva, sans-serif' },
+];
+
+/** Gmail's four sizes; „Normal“ is none of its own (the reader's). */
+const SIZES: readonly { label: string; css: string }[] = [
+  { label: 'Klein', css: '12px' },
+  { label: 'Normal', css: '' },
+  { label: 'Groß', css: '18px' },
+  { label: 'Riesig', css: '28px' },
+];
+
+const ALIGNS: readonly { label: string; format: ElementFormatType; icon: TablerIcon }[] = [
+  { label: 'Linksbündig', format: 'left', icon: IconAlignLeft },
+  { label: 'Zentriert', format: 'center', icon: IconAlignCenter },
+  { label: 'Rechtsbündig', format: 'right', icon: IconAlignRight },
+];
+
+interface Picked {
+  font: string;
+  size: string;
+  color: string;
+  ground: string;
+  align: ElementFormatType;
+}
+
+/** Where the caret is: its words' style and its paragraph's place. */
+function usePicked(editor: LexicalEditor): Picked {
+  const [picked, setPicked] = useState<Picked>({
+    font: '',
+    size: '',
+    color: '',
+    ground: '',
+    align: 'left',
+  });
+  useEffect(
+    () =>
+      editor.registerUpdateListener(({ editorState }) =>
+        editorState.read(() => {
+          const selection = $getSelection();
+          if (!$isRangeSelection(selection)) return;
+          const style = (name: string) => $getSelectionStyleValueForProperty(selection, name, '');
+          const anchor = selection.anchor.getNode();
+          const block = $findMatchingParent(
+            anchor,
+            (node) =>
+              $isElementNode(node) && !node.isInline() && $isRootOrShadowRoot(node.getParent()),
+          );
+          setPicked({
+            font: style('font-family'),
+            size: style('font-size'),
+            color: style('color'),
+            ground: style('background-color'),
+            align: ($isElementNode(block) && block.getFormatType()) || 'left',
+          });
+        }),
+      ),
+    [editor],
+  );
+  return picked;
+}
+
+/** A colour as the reader's mail program takes it: an accent of ours as its value, not a token. */
+function cssColor(color: CloudAreaColor): string {
+  const probe = document.createElement('span');
+  probe.style.color = areaColor(color);
+  document.body.append(probe);
+  const value = getComputedStyle(probe).color;
+  probe.remove();
+  return value;
+}
+
+/** A button of the bar, in its look (`RichFormatToolbar`): the caret stays in the words. */
+function BarButton({
+  icon: Icon,
+  label,
+  on = false,
+  run,
+}: {
+  icon: TablerIcon;
+  label: string;
+  on?: boolean;
+  run: () => void;
+}) {
+  return (
+    <Button
+      aria-label={label}
+      size="icon-sm"
+      aria-pressed={on}
+      onMouseDown={(event) => event.preventDefault()}
+      onPress={run}
+      variant={on ? 'secondary' : 'ghost'}
+      title={label}
+    >
+      <Icon />
+    </Button>
+  );
+}
+
+/**
+ * Rückgängig, Wiederholen – the field's own history (`HistoryPlugin`). Never greyed out: a
+ * disabled button would grey the whole field (shadcn's `InputGroup` `has-disabled`), and with
+ * nothing to take back they do nothing.
+ */
+export function MailHistoryButtons() {
+  const [editor] = useLexicalComposerContext();
+  return (
+    <>
+      <BarButton
+        icon={IconArrowBackUp}
+        label="Rückgängig (⌘Z)"
+        run={() => editor.dispatchCommand(UNDO_COMMAND, undefined)}
+      />
+      <BarButton
+        icon={IconArrowForwardUp}
+        label="Wiederholen (⇧⌘Z)"
+        run={() => editor.dispatchCommand(REDO_COMMAND, undefined)}
+      />
+    </>
+  );
+}
+
+/** A style on the words picked (or on what is typed next, at the caret); `null` takes it off. */
+function useStyle(editor: LexicalEditor) {
+  return (styles: Record<string, string | null>) => {
+    editor.update(() => {
+      const selection = $getSelection();
+      if ($isRangeSelection(selection)) $patchStyleText(selection, styles);
+    });
+    editor.focus();
+  };
+}
+
+/** Schriftart, Schriftgröße – menus as the app's others (`ActionMenu`). */
+export function MailFontMenus() {
+  const [editor] = useLexicalComposerContext();
+  const picked = usePicked(editor);
+  const style = useStyle(editor);
+  return (
+    <>
+      <ActionMenu
+        label="Schriftart"
+        triggerIcon={IconLetterCase}
+        triggerSize="icon-sm"
+        actions={FONTS.map(({ label, css }) => ({
+          label,
+          icon: picked.font === css ? <IconCheck /> : null,
+          onSelect: () => style({ 'font-family': css }),
+        }))}
+      />
+      <ActionMenu
+        label="Schriftgröße"
+        triggerIcon={IconTextSize}
+        triggerSize="icon-sm"
+        actions={SIZES.map(({ label, css }) => ({
+          label,
+          icon: picked.size === css ? <IconCheck /> : null,
+          onSelect: () => style({ 'font-size': css || null }),
+        }))}
+      />
+    </>
+  );
+}
+
+/** One colour of the words: the swatches and one's own (`AreaColorPicker`), or none. */
+function ColorButton({
+  icon: Icon,
+  label,
+  value,
+  onChange,
+}: {
+  icon: TablerIcon;
+  label: string;
+  value: string;
+  onChange: (color: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const labelId = useId();
+  return (
+    <PopoverTrigger isOpen={open} onOpenChange={setOpen}>
+      <Button
+        aria-label={label}
+        size="icon-sm"
+        variant={value ? 'secondary' : 'ghost'}
+        title={label}
+        onMouseDown={(event) => event.preventDefault()}
+      >
+        <Icon />
+      </Button>
+      <Popover placement="top" className="w-auto">
+        <Dialog aria-labelledby={labelId} className="flex flex-col gap-2 outline-none">
+          <span id={labelId} className="text-muted-foreground">
+            {label}
+          </span>
+          <AreaColorPicker
+            labelledBy={labelId}
+            none
+            value={(value || null) as CloudAreaColor | null}
+            onChange={(color) => onChange(color ? cssColor(color) : null)}
+            onDone={() => setOpen(false)}
+          />
+        </Dialog>
+      </Popover>
+    </PopoverTrigger>
+  );
+}
+
+/** Textfarbe, Hintergrundfarbe. */
+export function MailColorButtons() {
+  const [editor] = useLexicalComposerContext();
+  const picked = usePicked(editor);
+  const style = useStyle(editor);
+  return (
+    <>
+      <ColorButton
+        icon={IconTextColor}
+        label="Textfarbe"
+        value={picked.color}
+        onChange={(color) => style({ color })}
+      />
+      <ColorButton
+        icon={IconHighlight}
+        label="Hintergrundfarbe"
+        value={picked.ground}
+        onChange={(color) => style({ 'background-color': color })}
+      />
+    </>
+  );
+}
+
+/** Ausrichtung (a menu), Einzug weniger und mehr. */
+export function MailParagraphButtons() {
+  const [editor] = useLexicalComposerContext();
+  const picked = usePicked(editor);
+  const current = ALIGNS.find((one) => one.format === picked.align) ?? ALIGNS[0]!;
+  return (
+    <>
+      <ActionMenu
+        label="Ausrichtung"
+        triggerIcon={current.icon}
+        triggerSize="icon-sm"
+        actions={ALIGNS.map(({ label, format, icon: Icon }) => ({
+          label,
+          icon: <Icon />,
+          onSelect: () => {
+            editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, format);
+            editor.focus();
+          },
+        }))}
+      />
+      <BarButton
+        icon={IconIndentDecrease}
+        label="Einzug verkleinern"
+        run={() => editor.dispatchCommand(OUTDENT_CONTENT_COMMAND, undefined)}
+      />
+      <BarButton
+        icon={IconIndentIncrease}
+        label="Einzug vergrößern"
+        run={() => editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined)}
+      />
+    </>
+  );
+}
+
+/** Formatierung entfernen: the words picked plain again, their paragraphs left and not in. */
+export function MailClearButton() {
+  const [editor] = useLexicalComposerContext();
+  return (
+    <BarButton
+      icon={IconClearFormatting}
+      label="Formatierung entfernen"
+      run={() =>
+        editor.update(() => {
+          const selection = $getSelection();
+          if (!$isRangeSelection(selection)) return;
+          for (const node of selection.getNodes()) {
+            if ($isTextNode(node)) {
+              node.setFormat(0);
+              node.setStyle('');
+            }
+            const block = $isElementNode(node)
+              ? node
+              : $findMatchingParent(node, (one) => $isElementNode(one) && !one.isInline());
+            if ($isElementNode(block) && !$isRootOrShadowRoot(block)) {
+              block.setFormat('left');
+              block.setIndent(0);
+            }
+          }
+        })
+      }
+    />
+  );
+}

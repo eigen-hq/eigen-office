@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils';
 import { useFocusLoop } from '@/hooks/use-focus-loop';
 import { dayInput, fromInputs, laterChoices, timeInput } from '../lib/later';
 import { ROW_MENU_CLASS, useRowMenu } from '../hooks/useRowMenu';
-import { draftOf, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';
+import { draftHtmlOf, draftOf, setDraft, useDrafts, type DraftTarget } from '@/lib/drafts';
 import { markupTrim } from '../lib/markup';
 import { Autocomplete } from 'react-aria-components';
 import { ListBox, ListBoxItem, ListBoxSeparator } from '@/components/ui/list-box';
@@ -161,6 +161,7 @@ export function Composer({
   signature,
   everyone = false,
   rich = true,
+  styled = false,
   onAsk,
   askLabel,
   memoWithWords = false,
@@ -173,7 +174,7 @@ export function Composer({
   /** `false`: what is written is not kept (an agent asked beside a mail). */
   keepDraft?: boolean;
   /** A text to start from, put into the field each time it is another one (a picked example). */
-  prefill?: { text: string } | null;
+  prefill?: { text: string; html?: string | null } | null;
   /** The form's name for screen readers (`Nachricht an den Agenten`). */
   label?: string;
   placeholder: string;
@@ -185,7 +186,12 @@ export function Composer({
    * The words – and the files put on them, where `attach` is. A promise of `false`: refused – the
    * words and the files go back into the field.
    */
-  onSend: (text: string, attachments: Attachment[]) => void | Promise<boolean>;
+  onSend: (
+    text: string,
+    attachments: Attachment[],
+    /** A mail's words with fonts, colours and places (`styled`); `null`: `text` alone. */
+    html?: string | null,
+  ) => void | Promise<boolean>;
   /**
    * „Später senden“ (a right click on „Senden“, the menu key on it): the words and files go at
    * `at` instead – as `onSend`, a promise of `false` puts them back.
@@ -249,6 +255,11 @@ export function Composer({
    */
   rich?: boolean;
   /**
+   * A mail's field: fonts, sizes, colours and places in its bar (`RichField` `styled`) – its words
+   * go to `onSend` as `html` too, and wait in the draft so.
+   */
+  styled?: boolean;
+  /**
    * ⌘↵ (and the spark beside „Senden“): sent as `onSend`, and the workspace's AI answers it in the
    * conversation – for everyone there. Enter sends alone.
    */
@@ -275,6 +286,11 @@ export function Composer({
   // What was written and not sent – back when one returns to the conversation (`Entwürfe`).
   const draftIn = (key: string) => (keepDraft ? draftOf(key) : '');
   const [body, setBody] = useState(() => draftIn(conversationId) || (prefill?.text ?? ''));
+  // A mail's words as written with fonts and colours (`styled`) – `null`: `body` alone.
+  const htmlIn = (key: string) => (keepDraft && styled ? draftHtmlOf(key) : null);
+  const [html, setHtml] = useState<string | null>(() =>
+    draftIn(conversationId) ? htmlIn(conversationId) : (prefill?.html ?? null),
+  );
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
   // „Aa“: the format bar stands in the field.
   const [formatting, setFormatting] = useState(variant === 'page');
@@ -295,6 +311,7 @@ export function Composer({
   if (shown !== conversationId) {
     setShown(conversationId);
     setBody(draftIn(conversationId));
+    setHtml(htmlIn(conversationId));
     setSaved(draftIn(conversationId));
     setMention(null);
     closeVoice();
@@ -309,6 +326,7 @@ export function Composer({
     setSeen(stored);
     if (body === saved || !body.trim()) {
       setBody(stored);
+      setHtml(styled ? (kept?.html ?? null) : null);
       setSaved(stored);
     }
   }
@@ -320,7 +338,10 @@ export function Composer({
   const [taken, setTaken] = useState(prefill);
   if (prefill !== taken) {
     setTaken(prefill);
-    if (prefill) setBody(prefill.text);
+    if (prefill) {
+      setBody(prefill.text);
+      setHtml(styled ? (prefill.html ?? null) : null);
+    }
   }
   useEffect(() => {
     if (prefill) focusField();
@@ -384,9 +405,11 @@ export function Composer({
         ? named.kind
         : `agent:${named.id ?? ''}`;
 
-  const change = (text: string) => {
+  const change = (text: string, written: string | null = null) => {
     setBody(text);
-    if (keepDraft) setDraft(conversationId, text, target);
+    const kept = styled && text ? written : null;
+    setHtml(kept);
+    if (keepDraft) setDraft(conversationId, text, target, kept);
   };
   const look = () => {
     const field = fieldRef.current;
@@ -427,18 +450,22 @@ export function Composer({
     closeVoice();
     focusField();
   };
-  const deliver = (go: (text: string, files: Attachment[]) => void | Promise<boolean>) => {
+  const deliver = (
+    go: (text: string, files: Attachment[], html?: string | null) => void | Promise<boolean>,
+  ) => {
     const text = rich ? markupTrim(body) : body.trim();
+    const written = styled ? html : null;
     if (voice) return sendMemo(undefined, go === onAsk);
     if (!sendable) return;
     change('');
     setMention(null);
     attach?.clear();
-    void go(text, files)?.then((sent) => {
+    void go(text, files, written)?.then((sent) => {
       if (sent) return;
       setBody((now) => now || text);
+      setHtml((now) => now ?? written);
       attach?.restore(files);
-      if (keepDraft && !draftOf(conversationId)) setDraft(conversationId, text, target);
+      if (keepDraft && !draftOf(conversationId)) setDraft(conversationId, text, target, written);
     });
   };
   const send = () => deliver(onSend);
@@ -918,8 +945,10 @@ export function Composer({
                         label="Nachricht"
                         placeholder={placeholder}
                         value={body}
-                        onChange={(text) => {
-                          change(text);
+                        html={html}
+                        styled={styled}
+                        onChange={(text, written) => {
+                          change(text, written);
                           if (text.trim()) onTyping?.();
                         }}
                         onMention={(query) =>
