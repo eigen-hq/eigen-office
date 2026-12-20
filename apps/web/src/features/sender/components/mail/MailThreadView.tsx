@@ -9,8 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { BarHandle } from '@/shell/BarHandle';
-import { useKeptWidth } from '@/features/cloud';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   API_PREFIX,
   mailThreadKind,
@@ -869,10 +868,6 @@ function MailChat({
  * with them or not), as mail. Answered below (to everyone on it, or its sender), what the AI makes of
  * it beside it. Opened, it is read.
  */
-/** What the draft and the mail beside it keep at least (as the mail beside the list). */
-const DRAFT_MIN = 300;
-/** Where the draft's dragged width is kept. */
-const DRAFT_WIDTH_KEY = 'slider.mail.draftWidth';
 
 export function MailThreadView({ threadId }: { threadId: string }) {
   const switchId = useId();
@@ -881,18 +876,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // Beside the list the focus stays there, so ↑/↓ go on to the next mail.
   const pane = useMailPane();
   const split = pane?.split ?? false;
-  // R or „Antworten“: its draft in a column of its own beside the mail (the user, 2026-12-20);
-  // as the page, or where there is no room beside, in the mail's place.
+  // R or „Antworten“: its draft in a box over the mails (the user, 2026-12-20).
   const [replyingHere, setReplyingHere] = useState(false);
   const replying = pane ? pane.replying : replyingHere;
   const setReplying = pane ? pane.setReplying : setReplyingHere;
-  const beside = pane?.beside ?? false;
-  // The draft's width as dragged beside the mail, kept in this browser (as the list's) – till then
-  // the two alike.
-  const draftRef = useRef<HTMLElement>(null);
-  const [draftWidth, setDraftWidth] = useKeptWidth(DRAFT_WIDTH_KEY);
-  // The mail's width before the draft pressed it narrower: dragged back, it comes back to it.
-  const mailWas = useRef<number | null>(null);
   // Opened by R or „Antworten“: its field takes the focus as it comes (one opened by a kept
   // draft leaves it in the list).
   const [focusDraft, setFocusDraft] = useState(false);
@@ -1499,59 +1486,49 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       {composer}
     </>
   );
+  // A box over the mails, the one answered right under it (the user, 2026-12-20).
   const draft = (
-    <section
-      ref={draftRef}
-      aria-label="Antwort"
-      data-mail-reply
-      // Kept from a wider window: never more than leaves the mail its least.
-      style={
-        beside && draftWidth !== null
-          ? { width: draftWidth, maxWidth: `calc(100% - ${DRAFT_MIN + 16}px)` }
-          : undefined
-      }
-      className={cn(
-        'flex min-h-0 min-w-0 flex-col',
-        beside && draftWidth !== null ? 'shrink-0' : 'flex-1',
-      )}
-    >
-      <header className={PAGE_HEADER}>
-        {!beside && <MenuButton />}
-        {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
-        <span className={rowMarkClass}>
-          <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
-        </span>
-        {/* Its subject, typed where it stands as a new mail's (`MailCompose`): no frame, its word
+    <Card size="sm" className="shrink-0">
+      <CardContent>
+        <section aria-label="Antwort" data-mail-reply className="flex min-w-0 flex-col">
+          <header className={PAGE_HEADER}>
+            {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
+            <span className={rowMarkClass}>
+              <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
+            </span>
+            {/* Its subject, typed where it stands as a new mail's (`MailCompose`): no frame, its word
             as placeholder (the user, 2026-12-20); left empty, the conversation's with „Re:“. As high as
             the mail's head beside it (32px): its close on the same line. */}
-        <Input
-          aria-label="Betreff"
-          placeholder="Betreff"
-          value={replySubject}
-          maxLength={500}
-          onChange={(event) => keepSubject(event.target.value)}
-          className={cn(
-            MAIL_SUBJECT,
-            'h-8 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
-          )}
-        />
-        {/* Clip, AI and delete as one button group, put here by the field (`headTools`). */}
-        {/* The field's buttons straight in the group: its first and last as shadcn rounds them. */}
-        <ButtonGroup ref={setHeadTools} />
-        <Button
-          aria-label="Entwurf schließen"
-          title="Entwurf schließen (Esc)"
-          size="icon"
-          variant="ghost"
-          onPress={() => setReplying(false)}
-        >
-          <XIcon />
-        </Button>
-      </header>
-      <div className="mt-1 flex min-h-0 flex-1 flex-col gap-0.5">{replyFields}</div>
-      {/* The format bar's rows: at the column's bottom whatever its height (`formatBar`). */}
-      <div ref={setFormatBar} className="shrink-0" />
-    </section>
+            <Input
+              aria-label="Betreff"
+              placeholder="Betreff"
+              value={replySubject}
+              maxLength={500}
+              onChange={(event) => keepSubject(event.target.value)}
+              className={cn(
+                MAIL_SUBJECT,
+                'h-8 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
+              )}
+            />
+            {/* Clip, AI and delete as one button group, put here by the field (`headTools`). */}
+            {/* The field's buttons straight in the group: its first and last as shadcn rounds them. */}
+            <ButtonGroup ref={setHeadTools} />
+            <Button
+              aria-label="Entwurf schließen"
+              title="Entwurf schließen (Esc)"
+              size="icon"
+              variant="ghost"
+              onPress={() => setReplying(false)}
+            >
+              <XIcon />
+            </Button>
+          </header>
+          <div className="mt-1 flex min-w-0 flex-col gap-0.5">{replyFields}</div>
+          {/* The format bar's rows: under its field (`formatBar`). */}
+          <div ref={setFormatBar} className="shrink-0" />
+        </section>
+      </CardContent>
+    </Card>
   );
   const mailColumn = (
     <section
@@ -1682,19 +1659,22 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               {composer}
             </>
           ) : (
-            <MailCards
-              // Each conversation its own: what was opened in one is not carried to the next.
-              key={thread.id}
-              onOpened={(messageId) => markRead({ threadId, messageId })}
-              allControl={allControl}
-              onAllOpen={setAllOpen}
-              thread={thread}
-              focusId={new URLSearchParams(search).get('mail') ?? undefined}
-              actionsFor={actionsFor}
-              keys={replyKeys}
-              onTakeBack={(message) => restore(message.id)}
-              onSendAgain={sendMailAgain}
-            />
+            <>
+              {replying && draft}
+              <MailCards
+                // Each conversation its own: what was opened in one is not carried to the next.
+                key={thread.id}
+                onOpened={(messageId) => markRead({ threadId, messageId })}
+                allControl={allControl}
+                onAllOpen={setAllOpen}
+                thread={thread}
+                focusId={new URLSearchParams(search).get('mail') ?? undefined}
+                actionsFor={actionsFor}
+                keys={replyKeys}
+                onTakeBack={(message) => restore(message.id)}
+                onSendAgain={sendMailAgain}
+              />
+            </>
           )}
         </div>
       </div>
@@ -1735,53 +1715,5 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       )}
     </section>
   );
-  // A colleagues' chat keeps its field under it. A mail: its draft beside it, the mail and the
-  // draft alike wide; without room, the draft in the mail's place.
-  // As a chat its field is under it, as in a group: no draft beside.
-  if (chatLike || !replying) return mailColumn;
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1">
-      {beside && (
-        <>
-          {mailColumn}
-          {/* Between the mail and its draft as between the list and the mail (the user,
-              2026-12-20): 16px, the grip in its middle; each keeps 300px. */}
-          <BarHandle
-            axis="x"
-            even
-            label="Breite des Entwurfs"
-            target={draftRef}
-            min={DRAFT_MIN}
-            max={() =>
-              Math.max(
-                DRAFT_MIN,
-                pane?.draftMax?.() ??
-                  (draftRef.current?.parentElement?.clientWidth ?? 0) - DRAFT_MIN - 16,
-              )
-            }
-            onSize={(size) => {
-              const draftNow = draftRef.current?.getBoundingClientRect().width ?? size;
-              const mailNow = (draftRef.current?.parentElement?.clientWidth ?? 0) - draftNow - 16;
-              const delta = size - draftNow;
-              if (delta > 0) {
-                // Wider: the list makes the room first, the mail moving along as wide as it is;
-                // only the list at its least, the mail narrows – its width kept to come back to.
-                mailWas.current = Math.max(mailWas.current ?? 0, mailNow);
-                pane?.shiftList?.(delta);
-              } else if (delta < 0) {
-                // Narrower: the mail first grows back to what it was, then the list widens
-                // (the user, 2026-12-20).
-                const back = Math.min(-delta, Math.max(0, (mailWas.current ?? 0) - mailNow));
-                if (mailNow + back >= (mailWas.current ?? 0)) mailWas.current = null;
-                pane?.shiftList?.(delta + back);
-              }
-              setDraftWidth(size);
-            }}
-            onReset={() => setDraftWidth(null)}
-          />
-        </>
-      )}
-      {draft}
-    </div>
-  );
+  return mailColumn;
 }

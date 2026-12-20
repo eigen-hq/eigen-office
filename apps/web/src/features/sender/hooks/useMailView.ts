@@ -177,18 +177,9 @@ export function useMailView(): MailViewState {
 /** What the conversation route hears from the list around it: it stands in the pane beside. */
 export interface MailOutlet {
   split: boolean;
-  /** The open mail's reply drafted in a column of its own (R, „Antworten“). */
+  /** The open mail's reply drafted in a box over its mails (R, „Antworten“). */
   replying: boolean;
   setReplying: (replying: boolean) => void;
-  /** Room for the draft beside the mail; without, the draft takes the mail's place. */
-  beside: boolean;
-  /**
-   * The draft dragged wider by `delta` px (narrower: less than 0): the list gives it first, the
-   * mail moving along as it is – only the list at its least, the mail narrows (the user, 2026-12-20).
-   */
-  shiftList?: (delta: number) => void;
-  /** The widest the draft may be: the list at its least, the mail at its least. */
-  draftMax?: () => number;
 }
 
 /** Whether the opened mail stands beside the list (the pane gives its height) or as the page. */
