@@ -633,7 +633,6 @@ export function CloudSidebar({
             <SideBarHead />
             <SideBarSearchRow
               search={search}
-              onFold={onFold}
               // Who only looks (by their role in the workspace) makes nothing: no „Neu“.
               after={home?.ownFiles !== false ? <NewButton /> : undefined}
             />
@@ -809,7 +808,7 @@ export function CloudSidebar({
         </div>
         {/* At its foot: the storage, under it one's profile with the date and the workspace (`SideBarFoot`). */}
         {search ? (
-          <SideBarFoot onSearch={openSearch}>{folded ? footRing : footStorage}</SideBarFoot>
+          <SideBarFoot onSearch={openSearch} onFold={onFold}>{folded ? footRing : footStorage}</SideBarFoot>
         ) : (
           <div className="mt-auto flex flex-col gap-1 pt-8">{storage}</div>
         )}

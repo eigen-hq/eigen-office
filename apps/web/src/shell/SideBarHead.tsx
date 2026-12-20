@@ -66,23 +66,20 @@ export function SideBarHead() {
 }
 
 /**
- * The row under it, level with the page's path: the fold button and the search. Folded the search
- * is the magnifier at the foot (`SideBarFoot`): it opens the search page as the field does.
+ * The row under it, level with the page's path: the search. Folded the search is the magnifier at
+ * the foot (`SideBarFoot`): it opens the search page as the field does.
  */
 export function SideBarSearchRow({
   search,
-  onFold,
   after,
 }: {
   search: ReactNode;
-  onFold?: ((folded: boolean) => void) | undefined;
   /** Beside the search at the row's end, open only: Cloud's „Neu“. */
   after?: ReactNode;
 }) {
   const folded = useSideBarFolded();
   return (
     <div className="flex h-8 shrink-0 items-center gap-1">
-      {onFold && <SideBarFoldButton folded={folded} onFold={onFold} />}
       {!folded && <div className="flex min-w-0 flex-1">{search}</div>}
       {!folded && after}
     </div>
@@ -99,9 +96,12 @@ export function SideBarSearchRow({
  */
 export function SideBarFoot({
   onSearch,
+  onFold,
   children,
 }: {
   onSearch: () => void;
+  /** The fold button, over the arrow (the user, 2026-12-20): open and folded in the same place. */
+  onFold?: ((folded: boolean) => void) | undefined;
   /** Over the profile: Cloud's storage. */
   children?: ReactNode;
 }) {
@@ -124,6 +124,11 @@ export function SideBarFoot({
   );
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
+      {onFold && (
+        <div className="flex">
+          <SideBarFoldButton folded={folded} onFold={onFold} />
+        </div>
+      )}
       {/* The arrow first, open and folded – it never moves as the bar folds; open one's own
           picture (the profile) and the workspace's (its menu) together at the right end. Folded
           only the arrow; its menu holds all. */}
