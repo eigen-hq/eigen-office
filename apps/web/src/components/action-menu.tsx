@@ -121,7 +121,7 @@ export function ActionMenu({
             ref={triggerRef}
             aria-label={label}
             className={cn(
-              'min-w-0 cursor-default rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+              'min-w-0 cursor-pointer rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
               triggerClassName,
             )}
           >
