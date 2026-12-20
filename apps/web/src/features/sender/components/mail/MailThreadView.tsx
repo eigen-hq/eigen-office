@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useId } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { BarHandle } from '@/shell/BarHandle';
 import {
   API_PREFIX,
   mailThreadKind,
@@ -450,6 +451,9 @@ function MailChat({ thread }: { thread: MailThread }) {
  * with them or not), as mail. Answered below (to everyone on it, or its sender), what the AI makes of
  * it beside it. Opened, it is read.
  */
+/** What the draft and the mail beside it keep at least (as the mail beside the list). */
+const DRAFT_MIN = 300;
+
 export function MailThreadView({ threadId }: { threadId: string }) {
   const switchId = useId();
   const ui = useSender();
@@ -463,6 +467,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const replying = pane ? pane.replying : replyingHere;
   const setReplying = pane ? pane.setReplying : setReplyingHere;
   const beside = pane?.beside ?? false;
+  // The draft's width as dragged beside the mail – till then the two alike.
+  const draftRef = useRef<HTMLElement>(null);
+  const [draftWidth, setDraftWidth] = useState<number | null>(null);
   // Opened by R or „Antworten“: its field takes the focus as it comes (one opened by a kept
   // draft leaves it in the list).
   const [focusDraft, setFocusDraft] = useState(false);
@@ -878,7 +885,16 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     </>
   );
   const draft = (
-    <section aria-label="Antwort" data-mail-reply className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <section
+      ref={draftRef}
+      aria-label="Antwort"
+      data-mail-reply
+      style={beside && draftWidth !== null ? { width: draftWidth } : undefined}
+      className={cn(
+        'flex min-h-0 min-w-0 flex-col',
+        beside && draftWidth !== null ? 'shrink-0' : 'flex-1',
+      )}
+    >
       <header className={PAGE_HEADER}>
         {!beside && <MenuButton />}
         <IconPencil className="size-4 shrink-0 text-muted-foreground" />
@@ -1064,8 +1080,29 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // draft alike wide; without room, the draft in the mail's place.
   if (group || !replying) return mailColumn;
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 gap-4">
-      {beside && mailColumn}
+    <div className="flex min-h-0 min-w-0 flex-1">
+      {beside && (
+        <>
+          {mailColumn}
+          {/* Between the mail and its draft as between the list and the mail (the user,
+              2026-12-20): 16px, the grip in its middle; each keeps 300px. */}
+          <BarHandle
+            axis="x"
+            even
+            label="Breite des Entwurfs"
+            target={draftRef}
+            min={DRAFT_MIN}
+            max={() =>
+              Math.max(
+                DRAFT_MIN,
+                (draftRef.current?.parentElement?.clientWidth ?? 0) - DRAFT_MIN - 16,
+              )
+            }
+            onSize={setDraftWidth}
+            onReset={() => setDraftWidth(null)}
+          />
+        </>
+      )}
       {draft}
     </div>
   );
