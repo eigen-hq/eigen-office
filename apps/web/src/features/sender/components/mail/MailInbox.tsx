@@ -23,11 +23,7 @@ import { Empty, usePagePicks, useStoredChoice } from '@/features/cloud';
 import { GridList, GridListItem, itemControlProps, SELECT_ID } from '@/components/ui/grid-list';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import { cn } from '@/lib/utils';
-import {
-  highlightedRowClass,
-  openRowClass,
-  selectedRowClass,
-} from '@/lib/selection-classes';
+import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { useDebounced } from '@/hooks/use-debounced';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
@@ -493,15 +489,21 @@ export function MailInbox({
     // Only as a mail opens or closes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
-  // Coming to Post: the top mail picked and open beside, as Mail (the user, 2026-12-20). Once
-  // per visit – closed by the person, it stays closed; on a phone the list stays the page.
+  // Coming to Post: the top mail picked and focused, Enter opens it (the user, 2026-12-20). Once
+  // per visit.
   const pickedFirst = useRef(false);
   const top = shown[0]?.id;
   useEffect(() => {
     if (pickedFirst.current || !listed) return;
     pickedFirst.current = true;
-    if (openId || query || !view.wide || !top) return;
-    void navigate(view.threadHref(top), { replace: true });
+    if (openId || query || !top) return;
+    pickOne?.(top);
+    setTimeout(() => {
+      const row = document.querySelector<HTMLElement>(
+        `[data-mail-list] [data-key="${CSS.escape(top)}"]`,
+      );
+      row?.focus();
+    });
     // Only as the list first comes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listed]);
@@ -619,14 +621,17 @@ export function MailInbox({
               const group = mailThreadKind(thread.people) === 'group';
               const unread = thread.unread > 0;
               const name = group ? mailGroupName(thread) : mailName(thread.person);
-              const isOpen = thread.id === view.threadId;
+              const picked = selection?.selected.has(thread.id) ?? false;
+              // Open, or picked alone: lit as the open one (the user, 2026-12-20: „gewählt“ is
+              // marked strongly, not as the pointer's hover).
+              const isOpen =
+                thread.id === view.threadId || (picked && (selection?.selected.size ?? 0) === 1);
               // Its words: open, all alike on the black ground, read or not (the user, 2026-12-19).
               const tone = isOpen
                 ? 'text-primary-foreground'
                 : unread
                   ? 'text-foreground'
                   : 'text-muted-foreground';
-              const picked = selection?.selected.has(thread.id) ?? false;
               // Who it is with, as the conversation knows them: a colleague's id, signed or not.
               const on = thread.people.find((each) => each.address === thread.person.address);
               // Unread: all its words in `fg` – read, a step back each. The subject bold and the name
