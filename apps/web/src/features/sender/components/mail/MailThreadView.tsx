@@ -47,7 +47,7 @@ import {
 import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { rowMarkClass } from '@/lib/page-row';
-import { GIVE_WAY_TO_PANEL } from '@/features/cloud';
+import { GIVE_WAY_TO_PANEL, useStoredChoice } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
@@ -65,6 +65,7 @@ import {
   spamActions,
   spamMarkOf,
   splitQuoted,
+  splitSignature,
   unverifiedMail,
 } from '../../lib/mail';
 import { MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
@@ -103,7 +104,9 @@ import {
   EnvelopeSimpleIcon,
   ArrowsInLineVerticalIcon,
   CaretUpDownIcon,
+  ChatCircleTextIcon,
   PaperclipIcon,
+  SignatureIcon,
   QuotesIcon,
   PencilSimpleIcon,
   EnvelopeIcon,
@@ -223,6 +226,10 @@ function MailText({ text }: { text: string }) {
 }
 
 /** Only people from outside on it: each mail as a mail – who, to whom, when, its words, its files. */
+
+/** Whether a mail of people from outside shows as cards or as a chat, kept in this browser. */
+const MAIL_VIEW = 'slider.mail.view';
+const MAIL_VIEWS = ['mail', 'chat'] as const;
 
 /** A row (`h-8`) and the gap after it (`gap-1`): the grid the heads stand on. */
 const ROW_PITCH = 32 + 4;
@@ -579,7 +586,65 @@ function MailCards({
 }
 
 /** Colleagues only: its mails as a group chat's messages. */
-function MailChat({ thread }: { thread: MailThread }) {
+/**
+ * A mail's words in the chat view: its signature folded away, opened by its button in the
+ * message (the user, 2026-12-20). Quotes are gone already (`splitQuoted`).
+ */
+function MailChatWords({ text }: { text: string }) {
+  const [shown, setShown] = useState(false);
+  const { body, signature } = splitSignature(text);
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <div className="text-sm break-words whitespace-pre-wrap text-foreground select-text">
+        <LinkedText text={body || signature} />
+      </div>
+      {body && signature && shown && (
+        <div className="text-sm break-words whitespace-pre-wrap text-muted-foreground select-text">
+          <LinkedText text={signature} />
+        </div>
+      )}
+      {body && signature && (
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-expanded={shown}
+          aria-label={shown ? 'Signatur ausblenden' : 'Signatur zeigen'}
+          title={shown ? 'Signatur ausblenden' : 'Signatur zeigen'}
+          onPress={() => setShown(!shown)}
+        >
+          <SignatureIcon />
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Under a mail in the chat view: to whom and in Cc, as small groups of pictures. */
+function MailChatRecipients({ mail }: { mail: MailMessage }) {
+  const ui = useSender();
+  const people = ui.home?.people ?? [];
+  const groups = [
+    { label: 'An', list: mail.to },
+    { label: 'Cc', list: mail.cc },
+  ].filter((group) => group.list.length > 0);
+  if (groups.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-3 pt-1.5 text-xs text-muted-foreground">
+      {groups.map((group) => (
+        <span key={group.label} className="flex items-center gap-1.5">
+          {group.label}
+          <AvatarStack
+            authors={group.list.map((person) => mailAuthor(person, people))}
+            size="sm"
+            interactive
+          />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function MailChat({ thread, asMail = false }: { thread: MailThread; asMail?: boolean }) {
   const ui = useSender();
   const home = ui.home;
   const byId = new Map(thread.messages.map((message) => [message.id, message]));
@@ -616,17 +681,22 @@ function MailChat({ thread }: { thread: MailThread }) {
       older={{ more: false, loading: false, load: () => {} }}
       intro={
         <p className="px-3 pt-6 pb-4 text-sm text-muted-foreground">
-          Eine Mail mit Leuten von außerhalb. Was du hier schreibst, geht als Mail an alle darauf.
+          {asMail
+            ? 'Der Verlauf als Chat: ohne Zitate, die Signaturen auf Knopfdruck.'
+            : 'Eine Mail mit Leuten von außerhalb. Was du hier schreibst, geht als Mail an alle darauf.'}
         </p>
       }
       readOnly
       onEditing={() => {}}
       onSave={() => {}}
       onDelete={() => {}}
+      // The chat view of a mail: its words without the signature (one button brings it).
+      body={asMail ? (message) => <MailChatWords text={message.text} /> : undefined}
       below={(message) => {
         const mail = byId.get(message.id);
         return (
           <>
+            {asMail && mail && <MailChatRecipients mail={mail} />}
             {mail && unverifiedMail(mail, thread) && (
               <p className="mt-1 flex items-center gap-1.5 text-xs text-destructive">
                 <WarningOctagonIcon className="size-3.5 shrink-0" />
@@ -682,6 +752,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const spam = useMailSpam(workspaceId);
   const unreadAgain = useUnreadMailThread(workspaceId);
   const remove = useDeleteMailThreads(workspaceId);
+  // A mail of people from outside as cards or as a chat (the head's button), kept in this browser.
+  const [mailView, setMailView] = useStoredChoice(MAIL_VIEW, MAIL_VIEWS, 'mail');
+  const asChat = mailView === 'chat';
   const own = thread
     ? { address: thread.account.address, name: ui.me.name }
     : { address: '', name: '' };
@@ -1320,6 +1393,19 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             <ArrowUUpLeftIcon />
           </Button>
         )}
+        {/* A mail of people from outside: as cards, or as a chat (the user, 2026-12-20). */}
+        {!group && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-pressed={asChat}
+            aria-label={asChat ? 'Als Mails zeigen' : 'Als Chat zeigen'}
+            title={asChat ? 'Als Mails zeigen' : 'Als Chat zeigen'}
+            onPress={() => setMailView(asChat ? 'mail' : 'chat')}
+          >
+            {asChat ? <EnvelopeSimpleIcon /> : <ChatCircleTextIcon />}
+          </Button>
+        )}
         <ActionMenu
           label={`Aktionen für „${title}“`}
           actions={actions}
@@ -1353,6 +1439,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
               {composer}
             </>
+          ) : asChat ? (
+            <MailChat thread={thread} asMail />
           ) : (
             <MailCards
               // Each conversation its own: what was opened in one is not carried to the next.
