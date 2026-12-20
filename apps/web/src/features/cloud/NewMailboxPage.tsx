@@ -12,7 +12,7 @@ export function Component() {
       title="Neues Postfach"
       crumbs={[
         { label: 'Post', to: routes.cloudMail(ui.workspace.id) },
-        { label: 'Postfächer', to: routes.cloudMailAccounts(ui.workspace.id) },
+        { label: 'Einstellungen', to: routes.cloudMailAccounts(ui.workspace.id) },
         { label: 'Neues Postfach' },
       ]}
       nodes={[]}

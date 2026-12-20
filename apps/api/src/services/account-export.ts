@@ -28,6 +28,7 @@ import {
   cloudAgentFiles,
   cloudAgents,
   mailAccounts,
+  mailSignatures,
   mailMessages,
   mailInsights,
   mailRules,
@@ -1210,6 +1211,25 @@ async function buildExport(
     });
   }
   zip.file('mail.json', json(mailEntries));
+  // Their signatures (Einstellungen › Signaturen), each with its workspace.
+  const signatureRows = await db
+    .select({ signature: mailSignatures, workspace: workspaces.name })
+    .from(mailSignatures)
+    .leftJoin(workspaces, eq(workspaces.id, mailSignatures.workspaceId))
+    .where(eq(mailSignatures.userId, userId))
+    .orderBy(asc(mailSignatures.createdAt));
+  if (signatureRows.length > 0)
+    zip.file(
+      'mail-signatures.json',
+      json(
+        signatureRows.map(({ signature, workspace }) => ({
+          workspace: { id: signature.workspaceId, name: workspace },
+          name: signature.name,
+          text: signature.text,
+          createdAt: signature.createdAt.toISOString(),
+        })),
+      ),
+    );
   // Their own rules for senders (blocked, trusted), per workspace.
   const ruleRows = await db
     .select({ rule: mailRules, workspace: workspaces.name })

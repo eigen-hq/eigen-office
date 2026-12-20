@@ -7,7 +7,6 @@ import {
   mailboxLabels,
   mailProviderOf,
   mailServersToCheck,
-  MAX_MAIL_SIGNATURE,
   MAX_MAILBOX_LABEL,
   PRODUCT_NAME,
   type MailAccount,
@@ -24,6 +23,7 @@ import {
   useDeleteMailAccount,
   useMailAccounts,
   useMailPrepared,
+  useMailSignatures,
   useSyncMailAccount,
   useUpdateMailAccount,
 } from '@/lib/api';
@@ -63,8 +63,15 @@ import {
   Field,
   FieldLabel,
 } from '@/components/ui/field';
-import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Badge } from '@/components/ui/badge';
@@ -102,8 +109,8 @@ interface Draft {
   name: string;
   /** Its own name; empty: its default. */
   label: string;
-  /** Under every mail it sends; empty: none. */
-  signature: string;
+  /** Under every mail it sends: one of one's signatures (`MailSignature`); `null`: none. */
+  signatureId: string | null;
   username: string;
   imapHost: string;
   imapPort: string;
@@ -119,7 +126,7 @@ const EMPTY: Draft = {
   password: '',
   name: '',
   label: '',
-  signature: '',
+  signatureId: null,
   username: '',
   imapHost: '',
   imapPort: '993',
@@ -135,7 +142,7 @@ const draftOf = (account: MailAccount): Draft => ({
   password: '',
   name: account.name === account.address ? '' : account.name,
   label: account.label ?? '',
-  signature: account.signature ?? '',
+  signatureId: account.signatureId,
   username: account.username,
   imapHost: account.imapHost,
   imapPort: String(account.imapPort),
@@ -333,7 +340,10 @@ function AccountForm({
       address: draft.address.trim(),
       name: draft.name.trim(),
       label: draft.label.trim(),
-      ...(account ? { signature: draft.signature.trim() } : {}),
+      // Changed only.
+      ...(account && draft.signatureId !== account.signatureId
+        ? { signatureId: draft.signatureId }
+        : {}),
       username: (manual && draft.username.trim()) || draft.address.trim(),
       password: draft.password,
       ...servers,
@@ -447,7 +457,7 @@ function AccountForm({
           signIn={account?.signIn}
         />
         {account && (
-          <SignatureField value={draft.signature} onChange={(text) => set('signature', text)} />
+          <SignaturePicker value={draft.signatureId} onChange={(id) => set('signatureId', id)} />
         )}
         {noPassword && error?.text !== noPassword && (
           <Alert className="@xl:col-span-2 @4xl:col-span-3">
@@ -572,24 +582,42 @@ function MailboxLabelField({
   );
 }
 
+/** „Keine“ in the picker: no signature under its mails. */
+const NO_SIGNATURE = 'keine';
+
 /**
- * What stands under every mail the mailbox sends – plain text, as many lines as it has; added on
- * sending (`withSignature`), so the mail being written shows it under its words.
+ * What stands under every mail the mailbox sends: one of one's signatures (Einstellungen ›
+ * Signaturen, the user, 2026-12-20), or none.
  */
-function SignatureField({ value, onChange }: { value: string; onChange: (text: string) => void }) {
-  const id = useId();
+function SignaturePicker({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (id: string | null) => void;
+}) {
+  const ui = useSender();
+  const signatures = useMailSignatures(ui.workspace.id).data ?? [];
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>Signatur</Label>
-      <Textarea
-        id={id}
-        rows={2}
-        maxLength={MAX_MAIL_SIGNATURE}
-        placeholder={'Viele Grüße\nName, Firma, Telefon'}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </div>
+    <Select
+      value={value ?? NO_SIGNATURE}
+      onChange={(key) => onChange(key === NO_SIGNATURE || key === null ? null : String(key))}
+    >
+      <Label>Signatur</Label>
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          <SelectItem id={NO_SIGNATURE}>Keine</SelectItem>
+          {signatures.map((each) => (
+            <SelectItem key={each.id} id={each.id} textValue={each.name}>
+              {each.name}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -621,7 +649,7 @@ function SignedInForm({ account, onDone }: { account: MailAccount; onDone: () =>
   const update = useUpdateMailAccount(ui.workspace.id);
   const [name, setName] = useState(account.name === account.address ? '' : account.name);
   const [label, setLabel] = useState(account.label ?? '');
-  const [signature, setSignature] = useState(account.signature ?? '');
+  const [signatureId, setSignatureId] = useState(account.signatureId);
   const [aiReads, setAiReads] = useState(account.aiReads);
   const [error, setError] = useState<FormError | null>(null);
   const submit = (event: FormEvent) => {
@@ -632,7 +660,7 @@ function SignedInForm({ account, onDone }: { account: MailAccount; onDone: () =>
         id: account.id,
         name: name.trim(),
         label: label.trim(),
-        signature: signature.trim(),
+        ...(signatureId !== account.signatureId ? { signatureId } : {}),
         aiReads,
       },
       {
@@ -675,7 +703,7 @@ function SignedInForm({ account, onDone }: { account: MailAccount; onDone: () =>
           address={account.address}
           signIn={account.signIn}
         />
-        <SignatureField value={signature} onChange={setSignature} />
+        <SignaturePicker value={signatureId} onChange={setSignatureId} />
       </div>
       <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
         <AiReads on={aiReads} onChange={setAiReads} />
@@ -892,6 +920,7 @@ function MailboxDetails({
 }) {
   const ui = useSender();
   const sync = useSyncMailAccount(ui.workspace.id);
+  const update = useUpdateMailAccount(ui.workspace.id);
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
@@ -944,136 +973,147 @@ function MailboxDetails({
           <XIcon />
         </Button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4">
-        {broken && (
-          <Alert variant="destructive">
-            <WarningCircleIcon />
-            <AlertTitle>
-              {account.state === 'signin' ? 'Nicht verbunden' : 'Nicht erreichbar'}
-            </AlertTitle>
-            <AlertDescription>
-              {account.error ?? 'Das Postfach antwortet gerade nicht.'}
-            </AlertDescription>
-          </Alert>
-        )}
-        {editing ? (
-          <Card>
-            <CardContent>
-              {account.signIn === 'password' ? (
-                <AccountForm account={account} onDone={() => setEditing(false)} titled={false} />
-              ) : (
-                <SignedInForm account={account} onDone={() => setEditing(false)} />
-              )}
-            </CardContent>
-          </Card>
-        ) : (
-          <>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+        <div className="flex flex-col gap-4">
+          {broken && (
+            <Alert variant="destructive">
+              <WarningCircleIcon />
+              <AlertTitle>
+                {account.state === 'signin' ? 'Nicht verbunden' : 'Nicht erreichbar'}
+              </AlertTitle>
+              <AlertDescription>
+                {account.error ?? 'Das Postfach antwortet gerade nicht.'}
+              </AlertDescription>
+            </Alert>
+          )}
+          {editing ? (
             <Card>
-              <CardHeader>
-                <CardTitle>Senden</CardTitle>
-                <CardDescription>So kommen deine Mails bei anderen an.</CardDescription>
-              </CardHeader>
               <CardContent>
-                <dl className="@container flex flex-col gap-3">
-                  <DetailRow label="Absender">
-                    {account.name && account.name !== account.address
-                      ? `${account.name} <${account.address}>`
-                      : account.address}
-                  </DetailRow>
-                  <DetailRow label="Signatur">
-                    {account.signature ? (
-                      <span className="whitespace-pre-wrap">{account.signature}</span>
-                    ) : (
-                      <span className="text-muted-foreground">Keine</span>
-                    )}
-                  </DetailRow>
-                </dl>
+                {account.signIn === 'password' ? (
+                  <AccountForm account={account} onDone={() => setEditing(false)} titled={false} />
+                ) : (
+                  <SignedInForm account={account} onDone={() => setEditing(false)} />
+                )}
               </CardContent>
             </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Zugang</CardTitle>
-                <CardDescription>{signInText(account)}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <dl className="@container flex flex-col gap-3">
-                  <DetailRow label="Zuletzt abgerufen">
-                    {account.lastSyncAt ? formatRelativeTime(account.lastSyncAt) : 'Noch nie'}
-                  </DetailRow>
-                  {account.signIn === 'password' && (
-                    <>
-                      <DetailRow label="Benutzername">
-                        {account.username || account.address}
-                      </DetailRow>
-                      <DetailRow label="Eingang (IMAP)">
-                        {`${account.imapHost}:${account.imapPort}${account.imapSecure ? ' | SSL' : ''}`}
-                      </DetailRow>
-                      <DetailRow label="Ausgang (SMTP)">
-                        {`${account.smtpHost}:${account.smtpPort}${account.smtpSecure ? ' | SSL' : ''}`}
-                      </DetailRow>
-                      <DetailRow label="Passwort">
-                        <span className="text-muted-foreground">Verschlüsselt gespeichert</span>
-                      </DetailRow>
-                    </>
-                  )}
-                </dl>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Ordner</CardTitle>
-                <CardDescription>
-                  {account.folders.length === 1
-                    ? 'Ein Ordner wird gelesen.'
-                    : `${account.folders.length} Ordner werden gelesen.`}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {account.folders.map((folder) => (
-                    <Badge key={folder.key} variant={folder.role ? 'secondary' : 'outline'}>
-                      {folder.name}
-                    </Badge>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>KI und Kalender</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <dl className="@container flex flex-col gap-3">
-                  <DetailRow label="KI liest mit">
-                    {account.aiReads
-                      ? 'Ja – neue Mails liest die KI von selbst.'
-                      : 'Nein – nur wenn du sie darum bittest.'}
-                  </DetailRow>
-                  {account.signIn !== 'cell' && (
-                    <DetailRow label="Kalender">
-                      {calendars ? 'Seine Kalender stehen im Kalender.' : 'Keine'}
+          ) : (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Senden</CardTitle>
+                  <CardDescription>So kommen deine Mails bei anderen an.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <dl className="@container flex flex-col gap-3">
+                    <DetailRow label="Absender">
+                      {account.name && account.name !== account.address
+                        ? `${account.name} <${account.address}>`
+                        : account.address}
                     </DetailRow>
-                  )}
-                </dl>
-              </CardContent>
-              {account.signIn !== 'cell' && (
-                <CardFooter className="gap-2">
-                  <Button
-                    variant="outline"
-                    onPress={() => void navigate(routes.cloudCalendarAccounts(ui.workspace.id))}
-                  >
-                    <CalendarBlankIcon data-icon="inline-start" />
-                    Kalender verwalten
-                  </Button>
-                  <Button variant="ghost" className="ml-auto" onPress={onDelete}>
-                    <TrashIcon data-icon="inline-start" />
-                    Postfach entfernen
-                  </Button>
+                    <DetailRow label="Unter jeder Mail">
+                      {account.signature ? (
+                        <span className="whitespace-pre-wrap">{account.signature}</span>
+                      ) : (
+                        <span className="text-muted-foreground">Keine Signatur</span>
+                      )}
+                    </DetailRow>
+                  </dl>
+                </CardContent>
+                {/* Picked here at once, as a row's choice – the words above change with it. */}
+                <CardFooter>
+                  <SignaturePicker
+                    value={account.signatureId}
+                    onChange={(signatureId) =>
+                      update.mutate({ id: account.id, signatureId }, { onError: fail })
+                    }
+                  />
                 </CardFooter>
-              )}
-            </Card>
-          </>
-        )}
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Zugang</CardTitle>
+                  <CardDescription>{signInText(account)}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <dl className="@container flex flex-col gap-3">
+                    <DetailRow label="Zuletzt abgerufen">
+                      {account.lastSyncAt ? formatRelativeTime(account.lastSyncAt) : 'Noch nie'}
+                    </DetailRow>
+                    {account.signIn === 'password' && (
+                      <>
+                        <DetailRow label="Benutzername">
+                          {account.username || account.address}
+                        </DetailRow>
+                        <DetailRow label="Eingang (IMAP)">
+                          {`${account.imapHost}:${account.imapPort}${account.imapSecure ? ' | SSL' : ''}`}
+                        </DetailRow>
+                        <DetailRow label="Ausgang (SMTP)">
+                          {`${account.smtpHost}:${account.smtpPort}${account.smtpSecure ? ' | SSL' : ''}`}
+                        </DetailRow>
+                        <DetailRow label="Passwort">
+                          <span className="text-muted-foreground">Verschlüsselt gespeichert</span>
+                        </DetailRow>
+                      </>
+                    )}
+                  </dl>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Ordner</CardTitle>
+                  <CardDescription>
+                    {account.folders.length === 1
+                      ? 'Ein Ordner wird gelesen.'
+                      : `${account.folders.length} Ordner werden gelesen.`}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {account.folders.map((folder) => (
+                      <Badge key={folder.key} variant={folder.role ? 'secondary' : 'outline'}>
+                        {folder.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>KI und Kalender</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <dl className="@container flex flex-col gap-3">
+                    <DetailRow label="KI liest mit">
+                      {account.aiReads
+                        ? 'Ja – neue Mails liest die KI von selbst.'
+                        : 'Nein – nur wenn du sie darum bittest.'}
+                    </DetailRow>
+                    {account.signIn !== 'cell' && (
+                      <DetailRow label="Kalender">
+                        {calendars ? 'Seine Kalender stehen im Kalender.' : 'Keine'}
+                      </DetailRow>
+                    )}
+                  </dl>
+                </CardContent>
+                {account.signIn !== 'cell' && (
+                  <CardFooter className="gap-2">
+                    <Button
+                      variant="outline"
+                      onPress={() => void navigate(routes.cloudCalendarAccounts(ui.workspace.id))}
+                    >
+                      <CalendarBlankIcon data-icon="inline-start" />
+                      Kalender verwalten
+                    </Button>
+                    <Button variant="ghost" className="ml-auto" onPress={onDelete}>
+                      <TrashIcon data-icon="inline-start" />
+                      Postfach entfernen
+                    </Button>
+                  </CardFooter>
+                )}
+              </Card>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

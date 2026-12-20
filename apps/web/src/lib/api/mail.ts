@@ -13,6 +13,7 @@ import type {
   MailRuleAdded,
   MailRuleKind,
   MailRuleMatch,
+  MailSignature,
   MailSync,
   MailThread,
   MailThreadSummary,
@@ -39,6 +40,8 @@ const THREADS_MS = 60_000;
 export const mailKeys = {
   all: (workspaceId: string) => ['sender', workspaceId, 'mail'] as const,
   accounts: (workspaceId: string) => ['sender', workspaceId, 'mail', 'accounts'] as const,
+  /** One's signatures (Einstellungen › Signaturen) – under `all`: a mailbox's change tells it. */
+  signatures: (workspaceId: string) => ['sender', workspaceId, 'mail', 'signatures'] as const,
   covers: (workspaceId: string) => ['sender', workspaceId, 'mail', 'covers'] as const,
   threads: (workspaceId: string) => ['sender', workspaceId, 'mail', 'threads'] as const,
   /** One mailbox's folder – under `threads`, so whatever tells the list tells these too. */
@@ -358,6 +361,28 @@ export const useAddMailAccount = (workspaceId: string) =>
   useMailChange(workspaceId, (input: MailAccountInput) =>
     api.post<MailAccount>(`/workspaces/${workspaceId}/mail/accounts`, input),
   );
+
+/** One's signatures, as many as one likes; a mailbox has one (`MailAccount.signatureId`). */
+export const useMailSignatures = (workspaceId: string) =>
+  useQuery({
+    queryKey: mailKeys.signatures(workspaceId),
+    queryFn: () => api.get<MailSignature[]>(`/workspaces/${workspaceId}/mail/signatures`),
+    enabled: workspaceId !== '',
+  });
+
+export const useAddMailSignature = (workspaceId: string) =>
+  useMailChange(workspaceId, (input: { name: string; text: string }) =>
+    api.post<MailSignature>(`/workspaces/${workspaceId}/mail/signatures`, input),
+  );
+
+/** Renamed or reworded – its words go into every mailbox that has it (the server). */
+export const useUpdateMailSignature = (workspaceId: string) =>
+  useMailChange(workspaceId, ({ id, ...patch }: { id: string; name?: string; text?: string }) =>
+    api.patch<MailSignature>(`/mail/signatures/${id}`, patch),
+  );
+
+export const useDeleteMailSignature = (workspaceId: string) =>
+  useMailChange(workspaceId, (id: string) => api.delete(`/mail/signatures/${id}`));
 
 export const useUpdateMailAccount = (workspaceId: string) =>
   useMailChange(workspaceId, ({ id, ...input }: Partial<MailAccountInput> & { id: string }) =>

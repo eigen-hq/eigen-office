@@ -28,6 +28,7 @@ import type {
   WorkspaceRole,
   LinkedMailAccount,
   MailAccount,
+  MailSignature,
   MailSignIn,
   MailInsights,
   MailRule,
@@ -2252,6 +2253,40 @@ describe('Sender – the workspace’s messages', () => {
     expect(
       await ok<MailAccount>(send('PATCH', `/mail/accounts/${account.id}`, { signature: '' })),
     ).toMatchObject({ signature: null });
+    // Signatures (Einstellungen › Signaturen): a mailbox's from before becomes one of the list,
+    // its own; another picked, its words go under its mails; reworded, there too; deleted, none.
+    await ok(send('PATCH', `/mail/accounts/${account.id}`, { signature: 'Alt' }));
+    const signatures = () =>
+      ok<MailSignature[]>(send('GET', `/workspaces/${ctx.workspaceId}/mail/signatures`));
+    const [taken] = await signatures();
+    expect(taken).toMatchObject({ text: 'Alt', mailboxes: [account.id] });
+    const short = await ok<MailSignature>(
+      send('POST', `/workspaces/${ctx.workspaceId}/mail/signatures`, { name: 'Kurz', text: 'LG' }),
+      201,
+    );
+    expect(
+      await ok<MailAccount>(
+        send('PATCH', `/mail/accounts/${account.id}`, { signatureId: short.id }),
+      ),
+    ).toMatchObject({ signature: 'LG', signatureId: short.id });
+    await ok(send('PATCH', `/mail/signatures/${short.id}`, { text: 'Liebe Grüße' }));
+    const mailboxNow = async () =>
+      (await ok<MailAccount[]>(send('GET', `/workspaces/${ctx.workspaceId}/mail/accounts`))).find(
+        (one) => one.id === account.id,
+      );
+    expect(await mailboxNow()).toMatchObject({ signature: 'Liebe Grüße' });
+    expect((await signatures()).map((one) => [one.name, one.mailboxes])).toEqual([
+      [taken?.name, []],
+      ['Kurz', [account.id]],
+    ]);
+    // Someone else's is none of one's own.
+    expect(
+      (await send('PATCH', `/mail/accounts/${account.id}`, { signatureId: 'nobody' })).status,
+    ).toBe(404);
+    await ok(send('DELETE', `/mail/signatures/${short.id}`), 204);
+    await ok(send('DELETE', `/mail/signatures/${taken?.id}`), 204);
+    expect(await mailboxNow()).toMatchObject({ signature: null, signatureId: null });
+    expect(await signatures()).toEqual([]);
     expect((await outboxThread()).messages.some((one) => one.id === waiting.id)).toBe(false);
     expect(await outboxList()).toEqual([]);
     // Left in the outbox it goes once due – with its blind copy and its own Message-ID; taken back

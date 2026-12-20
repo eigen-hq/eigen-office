@@ -2597,6 +2597,29 @@ export interface MailFolderEntry {
  * A mailbox of a person in a workspace: IMAP to read, SMTP to send. Its sign-in is theirs alone,
  * sealed. `sync`: how far each read folder is read.
  */
+/**
+ * A person's mail signatures in a workspace (0213, the user, 2026-12-20): as many as they like,
+ * each named; a mailbox takes one as its own (`mail_accounts.signature_id`).
+ */
+export const mailSignatures = pgTable(
+  'mail_signatures',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: encryptedText('mail_signatures', 'name').notNull(),
+    text: encryptedText('mail_signatures', 'text').notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('mail_signatures_person_idx').on(t.workspaceId, t.userId)],
+);
+export type MailSignatureRow = typeof mailSignatures.$inferSelect;
+
 export const mailAccounts = pgTable(
   'mail_accounts',
   {
@@ -2616,6 +2639,14 @@ export const mailAccounts = pgTable(
      * (`queueMail`), so agents' mails carry it too.
      */
     signature: encryptedText('mail_accounts', 'signature'),
+    /**
+     * Its signature among its person's (0213, `mail_signatures`): `signature` holds that one's
+     * words, kept in step as it changes. `null` with words in `signature`: one from before 0213,
+     * made one of the list once the list is read (`listMailSignatures`).
+     */
+    signatureId: text('signature_id').references(() => mailSignatures.id, {
+      onDelete: 'set null',
+    }),
     imapHost: text('imap_host').notNull(),
     imapPort: integer('imap_port').notNull(),
     imapSecure: boolean('imap_secure').notNull(),

@@ -60,6 +60,8 @@ export interface MailAccount {
   label: string | null;
   /** What stands under every mail it sends (`withSignature`) – `null`: none. */
   signature: string | null;
+  /** Which of one's signatures that is (`MailSignature`) – `null`: none, or one from before. */
+  signatureId: string | null;
   imapHost: string;
   imapPort: number;
   imapSecure: boolean;
@@ -617,7 +619,31 @@ const mailAccountFields = {
   label: mailboxLabelSchema.optional(),
   /** What stands under every mail it sends; empty: none. Absent: unchanged. */
   signature: z.string().trim().max(MAX_MAIL_SIGNATURE).optional(),
+  /**
+   * Its signature among one's own (`MailSignature`) – its words go under its mails; `null`:
+   * none. Absent: unchanged.
+   */
+  signatureId: z.string().max(100).nullable().optional(),
 };
+
+/**
+ * One of a person's mail signatures (Einstellungen › Signaturen, the user, 2026-12-20): as many
+ * as they like; a mailbox takes one as its own (`MailAccount.signatureId`).
+ */
+export interface MailSignature {
+  id: string;
+  name: string;
+  text: string;
+  /** The mailboxes whose own it is. */
+  mailboxes: string[];
+}
+
+export const MAX_MAIL_SIGNATURE_NAME = 80;
+export const mailSignatureInputSchema = z.object({
+  name: z.string().trim().min(1, 'Gib der Signatur einen Namen.').max(MAX_MAIL_SIGNATURE_NAME),
+  text: z.string().trim().max(MAX_MAIL_SIGNATURE),
+});
+export const mailSignaturePatchSchema = mailSignatureInputSchema.partial();
 
 export const mailAccountInputSchema = z.object({
   ...mailAccountFields,

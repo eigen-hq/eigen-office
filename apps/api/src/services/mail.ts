@@ -86,6 +86,7 @@ import { dropAccountCalendars, syncMailCalendars } from './calendar/mail-calenda
 import { cloudContext } from './cloud/context';
 import { filePreview } from './cloud/pictures';
 import { requireRole } from './workspaces/roles';
+import { mailboxSignature, takeOverOldSignatures } from './mail-signatures';
 import { filterCheck, filterLearn } from './mail-filter';
 import { headerPairs, keptLabelOf, labelOf } from './mail-label';
 import { senderLabelOf, senderLabels } from './mail-sender-labels';
@@ -132,6 +133,7 @@ export function accountDto(row: MailAccountRow): MailAccount {
     name: row.name,
     label: row.label || null,
     signature: row.signature || null,
+    signatureId: row.signatureId,
     imapHost: row.imapHost,
     imapPort: row.imapPort,
     imapSecure: row.imapSecure,
@@ -223,6 +225,8 @@ export async function listMailAccounts(
 ): Promise<MailAccount[]> {
   await cloudContext(deps.db, workspaceId, userId);
   await ensureCellMailbox(deps, userId, workspaceId);
+  // Signatures from before the list (0213) made ones of it: every mailbox's is one.
+  await takeOverOldSignatures(deps, userId, workspaceId);
   const rows = await deps.db
     .select()
     .from(mailAccounts)
@@ -364,8 +368,13 @@ export async function addMailAccount(
   input: MailAccountInput,
 ): Promise<MailAccount> {
   await cloudContext(deps.db, workspaceId, userId);
-  const { label, signature, ...rest } = input;
+  const { label, signature, signatureId, ...rest } = input;
   const login = { ...rest, name: input.name || input.address };
+  // One of one's own signatures, its words with it – or words of its own (made one of the list
+  // once the list is read, `listMailSignatures`).
+  const signed = signatureId
+    ? await mailboxSignature(deps, userId, workspaceId, signatureId)
+    : { signature: signature || null };
   await checked(deps, login);
   const now = deps.clock.now();
   // Its calendars here already (the mailbox removed, they stayed): the same account again.
@@ -389,7 +398,7 @@ export async function addMailAccount(
         .set({
           ...login,
           ...(label ? { label } : {}),
-          ...(signature ? { signature } : {}),
+          ...(signed.signature ? signed : {}),
           calendarOnly: false,
           state: 'ok',
           error: null,
@@ -405,7 +414,7 @@ export async function addMailAccount(
           userId,
           ...login,
           label: label || null,
-          signature: signature || null,
+          ...signed,
           state: 'ok',
           createdAt: now,
           updatedAt: now,
@@ -425,16 +434,20 @@ export async function updateMailAccount(
   deps: AppDeps,
   userId: string,
   accountId: string,
-  { label, signature, ...patch }: Partial<MailAccountInput>,
+  { label, signature, signatureId, ...patch }: Partial<MailAccountInput>,
 ): Promise<MailAccount> {
   // A calendar alone („Kalender › Konten“) changes its own name only.
   const row = await ownAccount(deps, userId, accountId, {
     calendar: Object.values(patch).every((value) => value === undefined),
   });
-  // Its own name: trimmed by the schema; empty is its default again.
+  // Its own name: trimmed by the schema; empty is its default again. Its signature one of one's
+  // own (`signatureId`, its words with it), or words of its own – then none of the list.
   const named = {
     ...(label !== undefined ? { label: label || null } : {}),
-    ...(signature !== undefined ? { signature: signature || null } : {}),
+    ...(signature !== undefined ? { signature: signature || null, signatureId: null } : {}),
+    ...(signatureId !== undefined
+      ? await mailboxSignature(deps, userId, row.workspaceId, signatureId)
+      : {}),
   };
   if (row.auth !== 'password') {
     // Signed in through the provider: address, servers and sign-in are its – only the name and
