@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { searchFold, type WorkspacePerson } from '@slider/shared';
-import { useOpenSenderDirect, useWorkspacePeople } from '@/lib/api';
+import { useMailContacts, useOpenSenderDirect, useWorkspacePeople } from '@/lib/api';
 import { CLOUD_PROFILE_PARAM, routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { Empty, TILE_GRID, TILES_HEAD_ROOM } from '@/features/cloud';
@@ -19,14 +19,17 @@ import { useSenderOrNull } from '../hooks/useSender';
 import { BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay } from '../lib/person';
 import { PeopleList, PersonTile } from './PeopleViews';
+import { ContactList, ContactTile } from './ContactViews';
+import { useOpenProfile } from './ProfilePanel';
 import {
+  AddressBookIcon,
   CalendarBlankIcon,
   UserIcon,
   UserPlusIcon,
   UsersIcon,
 } from '@phosphor-icons/react';
 
-type Filter = 'all' | 'new' | 'birthday';
+type Filter = 'all' | 'new' | 'birthday' | 'outside';
 type Sort = 'name' | 'joined' | 'birthday';
 
 const VIEWS = ['grid', 'list'] as const;
@@ -70,6 +73,9 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
   const openDirect = useOpenSenderDirect(workspaceId);
   const query = useWorkspacePeople(workspaceId);
   const everyone = query.data ?? [];
+  // One's own contacts – people outside, kept from a mail („Als Kontakt speichern“).
+  const contactsQuery = useMailContacts(workspaceId);
+  const openProfile = useOpenProfile();
   const [filter, setFilter] = useState<Filter>('all');
   const [area, setArea] = useState('');
   const [sort, setSort] = useState<Sort>('name');
@@ -109,6 +115,17 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
       return a.name.localeCompare(b.name, 'de');
     });
 
+  const contacts = (contactsQuery.data ?? []).filter(
+    (contact) =>
+      !wanted ||
+      searchFold([contact.name, contact.address, contact.company, contact.note].join(' ')).includes(
+        wanted,
+      ) ||
+      (wantedDigits.length >= 3 && digits(contact.phone).includes(wantedDigits)),
+  );
+  const outside = filter === 'outside';
+  const shownCount = outside ? contacts.length : people.length;
+
   const segments: Segment<Filter>[] = [
     { value: 'all', label: 'Alle', icon: UsersIcon, count: narrowed.length },
     {
@@ -123,6 +140,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
       icon: CalendarBlankIcon,
       count: narrowed.filter(birthdaySoon).length,
     },
+    { value: 'outside', label: 'Von außen', icon: AddressBookIcon, count: contacts.length },
   ];
 
   const open = (person: WorkspacePerson) => {
@@ -152,7 +170,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
         />
       )}
       action={
-        areas.length > 0
+        areas.length > 0 && !outside
           ? () => (
               <Select
                 aria-label="Bereich"
@@ -181,9 +199,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
           label="Kontakte durchsuchen"
           value={words}
           onChange={setWords}
-          count={
-            wanted ? (people.length === 1 ? '1 Person' : `${people.length} Personen`) : undefined
-          }
+          count={wanted ? (shownCount === 1 ? '1 Person' : `${shownCount} Personen`) : undefined}
         />
       }
       sort={
@@ -211,7 +227,33 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     />
   );
 
-  const body: ReactNode = query.isPending ? (
+  const body: ReactNode = outside ? (
+    contactsQuery.isPending ? (
+      <div className="flex-1" aria-busy />
+    ) : contacts.length === 0 ? (
+      <Empty
+        icon={AddressBookIcon}
+        title={wanted ? 'Niemand gefunden' : 'Noch keine Kontakte von außen'}
+        message={
+          wanted
+            ? `Niemand passt zu „${words.trim()}“.`
+            : 'An einer Mail: auf den Namen einer Person, dann „Als Kontakt speichern“.'
+        }
+      />
+    ) : view === 'grid' ? (
+      <ul aria-label="Kontakte von außen" className={`${TILE_GRID} pb-6 ${TILES_HEAD_ROOM}`}>
+        {contacts.map((contact) => (
+          <ContactTile
+            key={contact.id}
+            contact={contact}
+            onOpen={() => openProfile('contact', contact.id)}
+          />
+        ))}
+      </ul>
+    ) : (
+      <ContactList contacts={contacts} onOpen={(contact) => openProfile('contact', contact.id)} />
+    )
+  ) : query.isPending ? (
     <div className="flex-1" aria-busy />
   ) : query.isError ? (
     <Empty
