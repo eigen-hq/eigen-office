@@ -77,32 +77,6 @@ export const unreadMailOf = (threads: readonly MailThreadSummary[] | undefined) 
     (each) => !each.spam && each.unread > 0 && mailThreadKind(each.people) === 'mail',
   ).length;
 
-/**
- * A mail's own words and what it quotes below them („Am … schrieb …:“, „> …“) – the quote
- * folded away, as mail programs do.
- */
-export function splitQuoted(text: string): { fresh: string; quoted: string } {
-  const lines = text.replace(/\r\n/g, '\n').split('\n');
-  const cut = lines.findIndex(
-    (line, index) =>
-      /^(am|on)\s.+(schrieb|wrote)[^:]*:\s*$/i.test(line.trim()) ||
-      /^-{2,}\s*(original message|ursprüngliche nachricht|weitergeleitete nachricht)/i.test(
-        line.trim(),
-      ) ||
-      (/^(von|from):\s/i.test(line.trim()) &&
-        index > 0 &&
-        lines[index - 1]?.trim() === '' &&
-        /^(gesendet|sent|date|datum):/i.test(lines[index + 1]?.trim() ?? '')) ||
-      (line.startsWith('>') &&
-        lines.slice(index).every((rest) => rest.startsWith('>') || !rest.trim())),
-  );
-  if (cut <= 0) return { fresh: text.trim(), quoted: '' };
-  return {
-    fresh: lines.slice(0, cut).join('\n').trim(),
-    quoted: lines.slice(cut).join('\n').trim(),
-  };
-}
-
 /** A web address's host, without „www.“ – under a link's name. */
 export const hostOf = (url: string): string => {
   try {

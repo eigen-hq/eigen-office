@@ -1,7 +1,7 @@
 {
   "name": "@eigen/mail-signature",
   "version": "0.1.0",
-  "description": "Find where a mail's signature starts – from its own markers, the sender's other mails, the mailbox's own signature, separators and closings (German too) – and fold it away. When in doubt it cuts nothing.",
+  "description": "Find where a mail's signature starts – from its own markers, the sender's other mails, the mailbox's own signature, separators and closings (German too) – and fold it away; and the quote below its words. When in doubt it cuts nothing.",
   "license": "MIT",
   "private": true,
   "type": "module",

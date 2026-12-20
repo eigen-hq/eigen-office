@@ -64,7 +64,6 @@ import {
   NEW_MAIL,
   spamActions,
   spamMarkOf,
-  splitQuoted,
   unverifiedMail,
 } from '../../lib/mail';
 import { MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
@@ -82,7 +81,7 @@ import { MailOutboxLine } from './MailOutboxLine';
 import { MailUploads } from './MailUploads';
 import { ReplyRecipients } from './ReplyRecipients';
 import { ReplyPeople } from './ReplyPeople';
-import { splitSignature, type SignatureSplit } from '@eigen/mail-signature';
+import { splitQuote, splitSignature, type SignatureSplit } from '@eigen/mail-signature';
 import { useMailLook } from '../../hooks/useMailLook';
 import { SpamMark } from './SpamMark';
 import { overlayOpen } from '@/lib/overlays';
@@ -196,7 +195,7 @@ function Attachments({
  */
 function MailText({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
-  const { fresh, quoted } = splitQuoted(text);
+  const { fresh, quoted } = splitQuote(text);
   return (
     <div className="flex flex-col items-start gap-1">
       <p className="w-full text-sm wrap-anywhere whitespace-pre-wrap text-foreground select-text">
@@ -496,7 +495,7 @@ function MailCards({
                       </span>
                       {!open && (
                         <span className="min-w-0 truncate text-sm text-muted-foreground">
-                          {splitQuoted(message.text).fresh.replace(/\s+/g, ' ')}
+                          {splitQuote(message.text).fresh.replace(/\s+/g, ' ')}
                         </span>
                       )}
                     </span>
@@ -626,7 +625,7 @@ function MailAnswering({
   onClear: () => void;
 }) {
   const words = splitSignature({
-    text: splitQuoted(message.text).fresh || message.text,
+    text: splitQuote(message.text).fresh || message.text,
     marked: message.signatureLine,
   })
     .body.replace(/\s+/g, ' ')
@@ -651,7 +650,7 @@ function MailAnswering({
 
 /**
  * A mail's words in the chat view: its signature folded away, opened by its button in the
- * message (the user, 2026-12-20). Quotes are gone already (`splitQuoted`).
+ * message (the user, 2026-12-20). Quotes are gone already (`splitQuote`).
  */
 function MailChatWords({ split }: { split: SignatureSplit }) {
   const [shown, setShown] = useState(false);
@@ -741,7 +740,7 @@ function MailChat({
     const fresh = new Map(
       thread.messages.map((message) => [
         message.id,
-        splitQuoted(message.text).fresh || message.text,
+        splitQuote(message.text).fresh || message.text,
       ]),
     );
     const sender = (message: MailMessage) => message.from.address.toLowerCase();
@@ -773,7 +772,7 @@ function MailChat({
           seq: index + 1,
           author: message.outgoing ? ui.me : mailAuthor(known ?? from, home?.people ?? []),
           agent: null,
-          text: splitQuoted(message.text).fresh || message.text,
+          text: splitQuote(message.text).fresh || message.text,
           createdAt: message.sentAt,
           editedAt: null,
           deleted: false,

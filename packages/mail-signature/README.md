@@ -18,8 +18,23 @@ split.signature; // 'Beste Grüße\nLena Wolf\nWolf Design'
 split.source; // 'closing' – which sign decided
 ```
 
-`text` is the mail's own words: cut its quote off first (`email-reply-parser`'s `getQuotedText`,
-or your own).
+`text` is the mail's own words: cut its quote off first – `splitQuote` below.
+
+## Quotes
+
+```ts
+import { splitQuote } from '@eigen/mail-signature';
+
+splitQuote('Passt!\n\nAm 3. März 2026 schrieb Tom <tom@becker.de>:\n> Geht Freitag?');
+// { fresh: 'Passt!', quoted: 'Am 3. März 2026 schrieb Tom <tom@becker.de>:\n> Geht Freitag?' }
+```
+
+The quote is what ends the mail, from its head on: what
+[email-reply-parser](https://github.com/crisp-oss/email-reply-parser) knows – „Am … schrieb …:“,
+„On … wrote:“, Outlook's „Von: … Gesendet: …“ and „-----Ursprüngliche Nachricht-----“ in many
+languages, „> …“ lines – and forwarded mails' heads („---------- Weitergeleitete Nachricht“,
+„Begin forwarded message:“). Quoted lines answered in between stay words, and a mail that is all
+quote stays whole.
 
 ## The signs, surest first
 

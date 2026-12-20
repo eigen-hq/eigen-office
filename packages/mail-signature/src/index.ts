@@ -7,3 +7,4 @@ export {
 } from './split';
 export { markedSignature, SIGNATURE_MARKERS } from './marked';
 export { CLOSING, isClosing } from './closing';
+export { splitQuote, type QuoteSplit } from './quote';
