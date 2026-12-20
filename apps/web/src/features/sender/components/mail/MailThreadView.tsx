@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useId,
   type ReactNode,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -92,8 +91,6 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
-import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { UserAvatar, AvatarStack } from '@/components/user-avatar';
@@ -885,7 +882,6 @@ function MailChat({
  */
 
 export function MailThreadView({ threadId }: { threadId: string }) {
-  const switchId = useId();
   const ui = useSender();
   const navigate = useNavigate();
   // Beside the list the focus stays there, so ↑/↓ go on to the next mail.
@@ -1523,23 +1519,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       onOpenChange={setRecipientsOpen}
       names={names}
       book={book.data}
-      aside={
-        others.length > 0 && (
-          <Field orientation="horizontal">
-            <FieldLabel htmlFor={switchId}>{`Allen antworten (${others.length + 1})`}</FieldLabel>
-            <Switch
-              id={switchId}
-              size="sm"
-              isSelected={all}
-              onChange={(next) => {
-                setAll(next);
-                // The choice anew: whom it picks, not what was set by hand.
-                pick();
-              }}
-            />
-          </Field>
-        )
-      }
     />
   );
   // The reply's draft, a column of its own: whom it goes to, its files, its words.
