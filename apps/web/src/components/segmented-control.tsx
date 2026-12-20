@@ -70,9 +70,10 @@ export function SegmentedControl<T extends string>({
         aria-label={label}
         {...data}
         // shadcn's 32px, as everything standing in one of the side bar's rows (design-system.md,
-        // „Rows and edges“); wider than its room it scrolls.
+        // „Rows and edges“); wider than its room it scrolls – from its start (`safe`: centred, the
+        // first ones stood out to the left where no scroll reaches).
         className={cn(
-          'no-scrollbar max-w-full min-w-0 overflow-x-auto',
+          'no-scrollbar max-w-full min-w-0 justify-center-safe overflow-x-auto',
           fill && 'w-full',
           className,
         )}
