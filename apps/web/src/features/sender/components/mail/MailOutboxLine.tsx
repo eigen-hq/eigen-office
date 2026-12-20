@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { MailOutbox } from '@slider/shared';
 import { whenItGoes } from '../../lib/mail-address';
 import { InlineButton } from '@/components/ui/link';
-import { IconAlertCircle, IconClock } from '@tabler/icons-react';
+import { ClockIcon, WarningCircleIcon } from '@phosphor-icons/react';
 
 /** Now, anew each second while `on` – for a countdown. */
 function useNow(on: boolean) {
@@ -36,7 +36,7 @@ export function MailOutboxLine({
         role="alert"
         className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-destructive"
       >
-        <IconAlertCircle className="size-4 shrink-0" />
+        <WarningCircleIcon className="size-4 shrink-0" />
         <span className="min-w-0">Nicht gesendet{outbox.error ? `: ${outbox.error}` : ''}</span>
         <InlineButton onPress={onSendAgain}>Erneut senden</InlineButton>
         <InlineButton onPress={onTakeBack}>Bearbeiten</InlineButton>
@@ -45,7 +45,7 @@ export function MailOutboxLine({
   }
   return (
     <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-      <IconClock className="size-4 shrink-0 text-muted-foreground" />
+      <ClockIcon className="size-4 shrink-0 text-muted-foreground" />
       {outbox.state === 'sending' ? (
         <span>Wird gesendet …</span>
       ) : (

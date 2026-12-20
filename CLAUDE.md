@@ -84,7 +84,7 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
   Spinners only for downloads and the AI.
 - Every shortcut works wherever the focus is (typing, a menu, a picked row) – use `isTextTarget`.
 - No emoji in the product's own UI or texts (labels, previews, system/briefing messages, mails we
-  write): a Tabler icon instead. Only free language may have them – a person's or an agent's message.
+  write): a Phosphor icon instead. Only free language may have them – a person's or an agent's message.
 - Colours a person picks (areas, own colour): the swatches (`ColorSwatches`) plus „Eigene“ (`ColorMixer`).
 - What is in the UI kit: [`apps/web/design-system.md`](apps/web/design-system.md).
 - Minimal fixes, measure before rebuilding; complicated additions that don't help get reverted.

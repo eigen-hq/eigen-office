@@ -10,7 +10,7 @@ import {
   type LinkProps,
 } from 'react-aria-components';
 
-import { IconChevronRight, IconDots } from '@tabler/icons-react';
+import { CaretRightIcon, DotsThreeIcon } from '@phosphor-icons/react';
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<'nav'>) {
   return <nav aria-label="Pfad" data-slot="breadcrumb" className={cn(className)} {...props} />;
@@ -51,7 +51,7 @@ function BreadcrumbItem({
               aria-hidden="true"
               className={cn('[&>svg]:size-3.5', separatorClassName)}
             >
-              <IconChevronRight />
+              <CaretRightIcon />
             </span>
           )}
         </>
@@ -93,7 +93,7 @@ function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<'span'
       className={cn('flex size-5 items-center justify-center [&>svg]:size-4', className)}
       {...props}
     >
-      <IconDots />
+      <DotsThreeIcon />
       <span className="sr-only">Mehr</span>
     </span>
   );

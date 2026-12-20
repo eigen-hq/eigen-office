@@ -23,7 +23,7 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { IconChevronDown, IconDotsVertical, type TablerIcon } from '@tabler/icons-react';
+import { CaretDownIcon, DotsThreeVerticalIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
 export interface MenuAction {
   label: string;
@@ -64,7 +64,7 @@ interface MenuProps {
    */
   triggerText?: ReactNode;
   /** The text trigger's leading icon, e.g. `add` for "Hinzufügen" – the icon trigger's in place of "…". */
-  triggerIcon?: TablerIcon;
+  triggerIcon?: PhosphorIcon;
   /** The first item is marked on open by a click too – the one meant most often (↵ picks it). */
   pickFirst?: boolean;
 }
@@ -99,7 +99,7 @@ export function ActionMenu({
           <Button ref={triggerRef} variant="outline" className={triggerClassName}>
             {TriggerIcon && <TriggerIcon data-icon="inline-start" />}
             {triggerText}
-            <IconChevronDown data-icon="inline-end" />
+            <CaretDownIcon data-icon="inline-end" />
           </Button>
         ) : (
           <Button
@@ -110,7 +110,7 @@ export function ActionMenu({
             title={label}
             className={triggerClassName}
           >
-            {TriggerIcon ? <TriggerIcon /> : <IconDotsVertical />}
+            {TriggerIcon ? <TriggerIcon /> : <DotsThreeVerticalIcon />}
           </Button>
         )}
         <DropdownMenu

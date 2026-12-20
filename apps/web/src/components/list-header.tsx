@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { PAGE_ROW_INSET } from '@/lib/page-row';
-import { IconChevronDown, IconChevronUp, type TablerIcon } from '@tabler/icons-react';
+import { CaretDownIcon, CaretUpIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
 /**
  * Over a page's rows (`pageRowClass`): what each column is – a plain header, no icons, 32px as a
@@ -56,7 +56,7 @@ export function ColumnLabel({
 }: {
   label: string;
   /** Only its icon shows (Post's „Anhang“): the name is what screen readers and the tooltip say. */
-  icon?: TablerIcon | undefined;
+  icon?: PhosphorIcon | undefined;
   sort?: ColumnSort | undefined;
   search?: ColumnSearch | undefined;
   /** The first column: over the rows' names, after their mark (`rowMarkClass` and `gap-3`). */
@@ -100,9 +100,9 @@ export function ColumnLabel({
           <span className="truncate">{label}</span>
           {sort.on &&
             (sort.reversed ? (
-              <IconChevronDown data-icon="inline-end" />
+              <CaretDownIcon data-icon="inline-end" />
             ) : (
-              <IconChevronUp data-icon="inline-end" />
+              <CaretUpIcon data-icon="inline-end" />
             ))}
         </Button>
       ) : (

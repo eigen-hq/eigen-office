@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 
 import { Button } from '@/components/ui/button';
-import { IconX } from '@tabler/icons-react';
+import { XIcon } from '@phosphor-icons/react';
 
 function DialogTrigger({ ...props }: DialogTriggerPrimitiveProps) {
   return <DialogTriggerPrimitive data-slot="dialog-trigger" {...props} />;
@@ -86,7 +86,7 @@ function Dialog({
           {children}
           {showCloseButton && (
             <DialogClose variant="ghost" className="absolute top-2 right-2" size="icon-sm">
-              <IconX />
+              <XIcon />
               <span className="sr-only">Schließen</span>
             </DialogClose>
           )}

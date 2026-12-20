@@ -17,29 +17,29 @@ import { showToast } from '@/lib/toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { FieldGroup, FieldSeparator } from '@/components/ui/field';
 import {
-  IconBell,
-  IconFolder,
-  IconGripHorizontal,
-  IconInfoCircle,
-  IconMail,
-  IconPalette,
-  IconPhone,
-  IconRotateClockwise,
-  IconSettings,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  ArrowClockwiseIcon,
+  BellIcon,
+  DotsSixIcon,
+  EnvelopeSimpleIcon,
+  FolderIcon,
+  GearSixIcon,
+  InfoIcon,
+  PaletteIcon,
+  PhoneIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
 /** The page's sections, in order, for the nav at the side. */
 const NAV = [
-  { id: 'darstellung', title: 'Darstellung', icon: IconPalette },
-  { id: 'anrufe', title: 'Anrufe', icon: IconPhone },
-  { id: 'benachrichtigungen', title: 'Benachrichtigungen', icon: IconBell },
+  { id: 'darstellung', title: 'Darstellung', icon: PaletteIcon },
+  { id: 'anrufe', title: 'Anrufe', icon: PhoneIcon },
+  { id: 'benachrichtigungen', title: 'Benachrichtigungen', icon: BellIcon },
   // Cloud's app only: where each app's pages open.
-  ...(canPlaceApps() ? ([{ id: 'apps', title: 'Apps', icon: IconGripHorizontal }] as const) : []),
-  { id: 'dateien', title: 'Dateien', icon: IconFolder },
-  { id: 'mail', title: 'Post', icon: IconMail },
-  { id: 'version', title: 'Version', icon: IconInfoCircle },
-] as const satisfies readonly { id: string; title: string; icon: TablerIcon }[];
+  ...(canPlaceApps() ? ([{ id: 'apps', title: 'Apps', icon: DotsSixIcon }] as const) : []),
+  { id: 'dateien', title: 'Dateien', icon: FolderIcon },
+  { id: 'mail', title: 'Post', icon: EnvelopeSimpleIcon },
+  { id: 'version', title: 'Version', icon: InfoIcon },
+] as const satisfies readonly { id: string; title: string; icon: PhosphorIcon }[];
 
 /**
  * `/einstellungen` – "Einstellungen": one page for all your own, whichever app you came from –
@@ -59,7 +59,7 @@ export function Component() {
     <SettingsLayout
       docTitle="Einstellungen | Slider"
       title="Einstellungen"
-      leading={<IconSettings className="text-muted-foreground" />}
+      leading={<GearSixIcon className="text-muted-foreground" />}
       back="app"
       nav={NAV}
     >
@@ -104,7 +104,7 @@ export function Component() {
             </p>
             {newer && (
               <Button onPress={() => window.location.reload()}>
-                <IconRotateClockwise data-icon="inline-start" />
+                <ArrowClockwiseIcon data-icon="inline-start" />
                 Neu laden
               </Button>
             )}

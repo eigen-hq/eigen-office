@@ -96,7 +96,7 @@ import {
   EnvelopeSimpleIcon,
   PaperclipIcon,
   PencilSimpleIcon,
-  ProhibitIcon,
+  EnvelopeIcon,
   TrashIcon,
   UsersIcon,
   WarningOctagonIcon,
@@ -957,7 +957,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     // bold in the list.
     {
       label: 'Als ungelesen markieren',
-      icon: <ProhibitIcon />,
+      icon: <EnvelopeIcon />,
       onSelect: () => {
         unreadAgain.mutate(several ? { threadId, messageId: openedMail } : threadId, {
           onError: fail,

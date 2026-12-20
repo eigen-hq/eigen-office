@@ -10,13 +10,13 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import {
-  IconArrowUp,
-  IconPlayerPause,
-  IconPlayerPlay,
-  IconSparkles,
-  IconSquare,
-  IconTrash,
-} from '@tabler/icons-react';
+  ArrowUpIcon,
+  PauseIcon,
+  PlayIcon,
+  SparkleIcon,
+  SquareIcon,
+  TrashIcon,
+} from '@phosphor-icons/react';
 
 /**
  * A voice memo right in a reply field, like a messenger's: recording starts at once, pause on the
@@ -100,7 +100,7 @@ export function VoiceMemoBar({
       isDisabled={disabled}
       onPress={onDiscard}
     >
-      <IconTrash />
+      <TrashIcon />
     </Button>
   );
 
@@ -138,7 +138,7 @@ export function VoiceMemoBar({
             title={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'}
             onPress={paused ? resume : pause}
           >
-            {paused ? <IconPlayerPlay /> : <IconPlayerPause />}
+            {paused ? <PlayIcon /> : <PauseIcon />}
           </Button>
           <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
           <span
@@ -166,7 +166,7 @@ export function VoiceMemoBar({
                   }}
                   variant="ghost"
                 >
-                  <IconSparkles />
+                  <SparkleIcon />
                 </Button>
               )}
               <Button
@@ -180,7 +180,7 @@ export function VoiceMemoBar({
                 }}
                 variant="ghost"
               >
-                <IconArrowUp />
+                <ArrowUpIcon />
               </Button>
             </span>
           ) : (
@@ -191,7 +191,7 @@ export function VoiceMemoBar({
               title="Aufnahme beenden (↵)"
               onPress={stop}
             >
-              <IconSquare />
+              <SquareIcon />
             </Button>
           )}
         </>

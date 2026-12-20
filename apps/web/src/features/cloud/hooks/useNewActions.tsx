@@ -7,17 +7,17 @@ import { isWorkspaceOwn } from '../lib/areas';
 import { useCloud } from './useCloud';
 import { type MenuAction } from '@/components/action-menu';
 import {
-  IconBoxMultiple,
-  IconCalendar,
-  IconFileUpload,
-  IconFolderPlus,
-  IconFolderUp,
-  IconListCheck,
-  IconMail,
-  IconRobot,
-  IconUsers,
-  IconVideo,
-} from '@tabler/icons-react';
+  CalendarBlankIcon,
+  EnvelopeSimpleIcon,
+  FileArrowUpIcon,
+  FolderPlusIcon,
+  FolderSimplePlusIcon,
+  ListChecksIcon,
+  RobotIcon,
+  StackIcon,
+  UsersIcon,
+  VideoCameraIcon,
+} from '@phosphor-icons/react';
 
 /**
  * „Neu“: what can be made or brought here – into the open folder or area. One list for the side
@@ -35,13 +35,13 @@ export function useCloudNewActions(): MenuAction[] {
   const area = place.areaId ? ui.home?.areas.find((each) => each.id === place.areaId) : undefined;
   const made: MenuAction[] = [
     ...(ui.home?.canCreateAreas
-      ? [{ label: 'Neuer Bereich', icon: <IconBoxMultiple />, onSelect: () => ui.newArea() }]
+      ? [{ label: 'Neuer Bereich', icon: <StackIcon />, onSelect: () => ui.newArea() }]
       : []),
   ];
   const done: MenuAction[] = [
     {
       label: 'Neue Aufgabe',
-      icon: <IconListCheck />,
+      icon: <ListChecksIcon />,
       onSelect: () =>
         // There, the field over the list takes the focus, ready to type.
         void navigate(
@@ -51,19 +51,19 @@ export function useCloudNewActions(): MenuAction[] {
     },
     {
       label: 'Neuer Termin',
-      icon: <IconCalendar />,
+      icon: <CalendarBlankIcon />,
       onSelect: () => event.create({ day: new Date().toLocaleDateString('sv-SE') }),
     },
     {
       label: 'Neues Meeting',
-      icon: <IconVideo />,
+      icon: <VideoCameraIcon />,
       onSelect: () => event.create({ day: new Date().toLocaleDateString('sv-SE'), meeting: true }),
     },
     ...(makes
       ? [
           {
             label: 'Neuer Agent',
-            icon: <IconRobot />,
+            icon: <RobotIcon />,
             onSelect: () =>
               void navigate(
                 area && !isWorkspaceOwn(area)
@@ -78,12 +78,12 @@ export function useCloudNewActions(): MenuAction[] {
     ? [
         {
           label: 'Neue Gruppe',
-          icon: <IconUsers />,
+          icon: <UsersIcon />,
           onSelect: () => void navigate(sender.newPath('gruppe')),
         },
         {
           label: 'Neue Mail',
-          icon: <IconMail />,
+          icon: <EnvelopeSimpleIcon />,
           onSelect: () => void navigate(sender.mailThreadPath(NEW_MAIL)),
         },
       ]
@@ -93,15 +93,15 @@ export function useCloudNewActions(): MenuAction[] {
   return [
     {
       label: 'Dateien hochladen',
-      icon: <IconFileUpload />,
+      icon: <FileArrowUpIcon />,
       onSelect: () => ui.pickAndUpload(place),
     },
     {
       label: 'Ordner hochladen',
-      icon: <IconFolderUp />,
+      icon: <FolderSimplePlusIcon />,
       onSelect: () => ui.pickAndUpload(place, true),
     },
-    { label: 'Neuer Ordner', icon: <IconFolderPlus />, onSelect: () => ui.newFolder(place) },
+    { label: 'Neuer Ordner', icon: <FolderPlusIcon />, onSelect: () => ui.newFolder(place) },
     ...startsGroup(made),
     ...startsGroup(done),
     ...startsGroup(talk),

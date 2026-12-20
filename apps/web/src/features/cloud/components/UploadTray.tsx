@@ -9,12 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { InlineButton } from '@/components/ui/link';
 import {
-  IconCheck,
-  IconChevronDown,
-  IconChevronUp,
-  IconRotateClockwise,
-  IconX,
-} from '@tabler/icons-react';
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  CaretUpIcon,
+  CheckIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 /**
  * The uploads under way, bottom right: one line saying how far they are, the files below it –
@@ -84,7 +84,7 @@ export function UploadTray({
             variant="ghost"
             title={folded ? 'Uploads zeigen' : 'Uploads einklappen'}
           >
-            {folded ? <IconChevronUp /> : <IconChevronDown />}
+            {folded ? <CaretUpIcon /> : <CaretDownIcon />}
           </Button>
           <Button
             aria-label={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
@@ -93,7 +93,7 @@ export function UploadTray({
             variant="ghost"
             title={stoppable ? 'Alle Uploads abbrechen' : 'Schließen'}
           >
-            <IconX />
+            <XIcon />
           </Button>
         </CardAction>
       </CardHeader>
@@ -144,11 +144,11 @@ export function UploadTray({
                     variant="ghost"
                     title={`${item.name} noch einmal hochladen`}
                   >
-                    <IconRotateClockwise />
+                    <ArrowClockwiseIcon />
                   </Button>
                 )}
                 {item.status === 'done' ? (
-                  <IconCheck className="size-4 shrink-0 mr-1.5 text-green-600" />
+                  <CheckIcon className="size-4 shrink-0 mr-1.5 text-green-600" />
                 ) : item.made ? null : (
                   <Button
                     aria-label={`Upload von ${item.name} abbrechen`}
@@ -157,7 +157,7 @@ export function UploadTray({
                     variant="ghost"
                     title={`Upload von ${item.name} abbrechen`}
                   >
-                    <IconX />
+                    <XIcon />
                   </Button>
                 )}
               </li>

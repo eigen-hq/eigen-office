@@ -30,7 +30,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { ActionContextMenu } from '@/components/action-menu';
-import { IconAdjustmentsHorizontal } from '@tabler/icons-react';
+import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 
 /** One of the places at the top of a side bar – „Post“, „Entwürfe“ … */
 /** A row's icon in the bar: Tabler's. */
@@ -242,7 +242,7 @@ export function SideBarPlaces({
         {/* All switched off: something stays to bring them back. */}
         {shown.length === 0 && !folded && (
           <Button variant="ghost" size="xs" onPress={() => setEditing(true)} className="self-start">
-            <IconAdjustmentsHorizontal data-icon="inline-start" />
+            <SlidersHorizontalIcon data-icon="inline-start" />
             Orte anpassen
           </Button>
         )}
@@ -253,7 +253,7 @@ export function SideBarPlaces({
           actions={[
             {
               label: 'Anpassen …',
-              icon: <IconAdjustmentsHorizontal />,
+              icon: <SlidersHorizontalIcon />,
               onSelect: () => setEditing(true),
             },
           ]}

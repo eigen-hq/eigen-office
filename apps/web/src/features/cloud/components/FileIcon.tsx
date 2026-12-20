@@ -2,7 +2,7 @@ import type { CloudFileType, CloudNodeKind } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import solverMark from '../assets/solver-mark.svg';
 import { FILE_KINDS } from '../lib/kinds';
-import { IconFolder } from '@tabler/icons-react';
+import { FolderIcon } from '@phosphor-icons/react';
 
 const SIZES = {
   20: { box: 'size-5 rounded-sm', icon: 'size-3.5', mark: 14 },
@@ -31,7 +31,7 @@ export function FileIcon({
   if (kind === 'folder') {
     return (
       <span className={cn(frame, 'bg-muted text-muted-foreground')}>
-        <IconFolder className={icon} />
+        <FolderIcon className={icon} />
       </span>
     );
   }

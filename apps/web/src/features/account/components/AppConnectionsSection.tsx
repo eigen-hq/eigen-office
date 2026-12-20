@@ -41,15 +41,15 @@ import {
   ItemSeparator,
 } from '@/components/ui/item';
 import {
-  IconCircleCheck,
-  IconCopy,
-  IconKey,
-  IconLink,
-  IconSparkles,
-  IconTrash,
-  IconX,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  CheckCircleIcon,
+  CopyIcon,
+  KeyIcon,
+  LinkSimpleIcon,
+  SparkleIcon,
+  TrashIcon,
+  XIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
 /*
  * „KI-Apps“ on `/konto`: Claude, ChatGPT, Claude Code … reach Office over MCP with the person's
@@ -67,7 +67,7 @@ function CopyField({
 }: {
   label: string;
   value: string;
-  icon?: TablerIcon;
+  icon?: PhosphorIcon;
 }) {
   const { state, copy } = useCopyToClipboard();
   return (
@@ -91,7 +91,7 @@ function CopyField({
         aria-label={`${label}: ${COPY_LABELS[state]}`}
         onPress={() => void copy(value)}
       >
-        <IconCopy data-icon="inline-start" />
+        <CopyIcon data-icon="inline-start" />
         <span className="max-sm:hidden">{COPY_LABELS[state]}</span>
       </Button>
     </div>
@@ -118,7 +118,7 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
         </CardDescription>
         <CardAction>
           <Button variant="outline" onPress={() => setCreating(true)}>
-            <IconKey data-icon="inline-start" />
+            <KeyIcon data-icon="inline-start" />
             Token erstellen
           </Button>
         </CardAction>
@@ -134,7 +134,7 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
           <>
             <div className="flex flex-col gap-2">
               <h3 className="text-xs text-muted-foreground">Adresse für KI-Apps</h3>
-              <CopyField label="MCP-Adresse" icon={IconLink} value={data!.mcpUrl} />
+              <CopyField label="MCP-Adresse" icon={LinkSimpleIcon} value={data!.mcpUrl} />
               <McpSteps mcpUrl={data!.mcpUrl} oauth={data!.oauth} />
             </div>
 
@@ -234,7 +234,7 @@ function ConnectionRow({
   return (
     <Item role="listitem" size="sm" className="flex-nowrap">
       <ItemMedia variant="icon">
-        {connection.kind === 'token' ? <IconKey /> : <IconSparkles />}
+        {connection.kind === 'token' ? <KeyIcon /> : <SparkleIcon />}
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="max-w-full min-w-0">
@@ -265,7 +265,7 @@ function ConnectionRow({
         <ActionMenu
           label={`Aktionen für „${connection.name}“`}
           actions={[
-            { label: 'Entfernen', icon: <IconTrash />, tone: 'danger', onSelect: onRemove },
+            { label: 'Entfernen', icon: <TrashIcon />, tone: 'danger', onSelect: onRemove },
           ]}
         />
       </ItemActions>
@@ -285,7 +285,7 @@ function CreatedToken({
 }) {
   return (
     <Alert>
-      <IconCircleCheck />
+      <CheckCircleIcon />
       <AlertDescription>
         Token „{created.connection.name}“ erstellt.{' '}
         <span className="text-muted-foreground">
@@ -294,7 +294,7 @@ function CreatedToken({
       </AlertDescription>
       <div className="col-span-full mt-2">
         <div className="flex flex-col gap-2">
-          <CopyField label="Token" icon={IconKey} value={created.token} />
+          <CopyField label="Token" icon={KeyIcon} value={created.token} />
           <CopyField
             label="Befehl für Claude Code"
             value={`claude mcp add --transport http office ${mcpUrl} --header "Authorization: Bearer ${created.token}"`}
@@ -309,7 +309,7 @@ function CreatedToken({
           title="Schließen"
           onPress={onDismiss}
         >
-          <IconX />
+          <XIcon />
         </Button>
       </AlertAction>
     </Alert>

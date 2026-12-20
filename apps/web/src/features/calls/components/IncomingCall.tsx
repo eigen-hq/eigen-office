@@ -5,7 +5,7 @@ import { NotesBadge } from './NotesBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { UserAvatar } from '@/components/user-avatar';
-import { IconPhone, IconPhoneOff, IconVideo } from '@tabler/icons-react';
+import { PhoneDisconnectIcon, PhoneIcon, VideoCameraIcon } from '@phosphor-icons/react';
 
 /** A call that rings here: who calls, from where – „Ablehnen“ or „Annehmen“ (a video call with the camera on, or with sound only). */
 export function IncomingCall({ call }: { call: CallState }) {
@@ -43,7 +43,7 @@ export function IncomingCall({ call }: { call: CallState }) {
             onPress={() => client.decline(call.id)}
             className="flex-1"
           >
-            <IconPhoneOff data-icon="inline-start" />
+            <PhoneDisconnectIcon data-icon="inline-start" />
             Ablehnen
           </Button>
           {call.video && (
@@ -55,7 +55,7 @@ export function IncomingCall({ call }: { call: CallState }) {
               onPress={() => void client.answer(call, { video: false })}
               title="Nur mit Ton annehmen"
             >
-              <IconPhone />
+              <PhoneIcon />
             </Button>
           )}
           <Button
@@ -64,9 +64,9 @@ export function IncomingCall({ call }: { call: CallState }) {
             className="flex-1"
           >
             {call.video ? (
-              <IconVideo data-icon="inline-start" />
+              <VideoCameraIcon data-icon="inline-start" />
             ) : (
-              <IconPhone data-icon="inline-start" />
+              <PhoneIcon data-icon="inline-start" />
             )}
             Annehmen
           </Button>

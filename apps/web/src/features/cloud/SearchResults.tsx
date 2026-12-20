@@ -41,7 +41,7 @@ import { useCloud } from './hooks/useCloud';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UserAvatar } from '@/components/user-avatar';
-import { IconMail, IconMessageCircle, IconUsers } from '@tabler/icons-react';
+import { ChatCircleIcon, EnvelopeSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 
 /** A hit: shadcn's ghost button (or link) as a row of the page. */
 const rowClass = 'h-14 w-full justify-start gap-3 px-3 text-left font-normal';
@@ -221,13 +221,13 @@ export function SearchResults() {
   const markOf = (chat: SenderChannel | SenderAgent) => {
     if ('title' in chat) return <AgentAvatar id={chat.id} size="default" />;
     if (chat.person) return <UserAvatar author={chat.person} size="default" />;
-    if (chat.kind === 'group') return <IconUsers className="size-4 shrink-0" />;
-    if (chat.kind === 'channel') return <IconMessageCircle className="size-4 shrink-0" />;
+    if (chat.kind === 'group') return <UsersIcon className="size-4 shrink-0" />;
+    if (chat.kind === 'channel') return <ChatCircleIcon className="size-4 shrink-0" />;
     const area = areaOf(chat.areaId);
     return area ? (
       <AreaMark area={area} size="lg" />
     ) : (
-      <IconMessageCircle className="size-4 shrink-0" />
+      <ChatCircleIcon className="size-4 shrink-0" />
     );
   };
   // Nothing typed yet (just opened): the page waits, empty.
@@ -376,7 +376,7 @@ export function SearchResults() {
                       className={rowClass}
                     >
                       <span className="flex size-8 shrink-0 items-center justify-center text-muted-foreground">
-                        <IconMail />
+                        <EnvelopeSimpleIcon />
                       </span>
                       <Lines
                         title={thread.subject || name}

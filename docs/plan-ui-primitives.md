@@ -6,7 +6,7 @@
 > und werden direkt importiert (`@/components/ui/button`), mit shadcns Varianten und Größen und
 > React Arias Props (`onPress`, `isDisabled` …); was shadcn fehlt, steht als shadcn-artige Datei
 > daneben (`link`, `toolbar`, `list-box`, `tree`, `grid-list` …). Zusammengesetzte Teile
-> (`SegmentedControl`, `ConfirmDialog`, `ActionMenu` …) liegen in `components/`, Icons sind shadcns Tabler (`@tabler/icons-react`, vorher lucide), Verhalten
+> (`SegmentedControl`, `ConfirmDialog`, `ActionMenu` …) liegen in `components/`, Icons sind Phosphor regular (`@phosphor-icons/react`, vorher Tabler, davor lucide), Verhalten
 > in `hooks/`, Hilfen in `lib/` (`lib/aria-native.tsx`, `lib/utils.ts`). Aktuelle Übersicht:
 > [`apps/web/design-system.md`](../apps/web/design-system.md) §10. Der Text unten ist der
 > Stand vom 2026-12-17 und nennt Pfade, die es nicht mehr gibt.

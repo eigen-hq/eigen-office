@@ -12,7 +12,7 @@ import {
 } from '@/lib/api';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { type MenuAction } from '@/components/action-menu';
-import { IconLogout } from '@tabler/icons-react';
+import { SignOutIcon } from '@phosphor-icons/react';
 
 /**
  * Signing out, as the account menu offers it – in the browser, in the desktop app's server pages
@@ -58,13 +58,13 @@ export function useSignOut() {
     ? []
     : desktop
       ? cloudAccount
-        ? [{ key: 'sign-out', label: 'Abmelden', icon: <IconLogout />, onSelect: askCloudSignOut }]
+        ? [{ key: 'sign-out', label: 'Abmelden', icon: <SignOutIcon />, onSelect: askCloudSignOut }]
         : []
       : [
           {
             key: 'sign-out',
             label: 'Abmelden',
-            icon: <IconLogout />,
+            icon: <SignOutIcon />,
             onSelect: () => signOutAll(),
           },
         ];
@@ -78,7 +78,7 @@ export function useSignOut() {
             new URL(cloud.data.server).host
           }. Was hier erstellt wurde, bleibt hier.`}
           confirmLabel="Abmelden"
-          confirmIcon={IconLogout}
+          confirmIcon={SignOutIcon}
           pending={cloudSignOut.isPending}
           error={cloudSignOut.error?.message}
           onClose={() => {
@@ -97,7 +97,7 @@ export function useSignOut() {
             desktopState?.account?.email ? `von ${desktopState.account.email}` : 'des Kontos'
           } verschwinden von diesem Computer und bleiben auf ${window.location.host}. Was hier erstellt wurde, bleibt hier.`}
           confirmLabel="Abmelden"
-          confirmIcon={IconLogout}
+          confirmIcon={SignOutIcon}
           pending={bridgeSigningOut}
           error={
             bridgeSignOutFailed ? 'Abmelden hat nicht geklappt. Bitte erneut versuchen.' : undefined

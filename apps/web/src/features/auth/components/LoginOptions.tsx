@@ -6,7 +6,7 @@ import { PRODUCT_COMPOUND } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { IconAlertTriangle, IconKey } from '@tabler/icons-react';
+import { KeyIcon, WarningIcon } from '@phosphor-icons/react';
 
 /** The platform's login button – or why there is nothing to sign in with. */
 export function LoginOptions({ config, returnTo }: { config: AuthProviders; returnTo: string }) {
@@ -14,7 +14,7 @@ export function LoginOptions({ config, returnTo }: { config: AuthProviders; retu
   if (!login) {
     return (
       <Alert>
-        <IconAlertTriangle />
+        <WarningIcon />
         <AlertTitle>Anmeldung nicht eingerichtet</AlertTitle>
         <AlertDescription>
           Für diese {PRODUCT_COMPOUND}-Instanz ist keine Anmeldung eingerichtet. Das richtet die
@@ -42,7 +42,7 @@ function ProviderButton({ provider, returnTo }: { provider: LoginProvider; retur
       }}
       className="w-full"
     >
-      {leaving ? <Spinner data-icon="inline-start" /> : <IconKey data-icon="inline-start" />}
+      {leaving ? <Spinner data-icon="inline-start" /> : <KeyIcon data-icon="inline-start" />}
       {provider.label}
     </Button>
   );

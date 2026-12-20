@@ -11,7 +11,7 @@ import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { ActionMenu } from '@/components/action-menu';
-import { IconMail, IconSettings } from '@tabler/icons-react';
+import { EnvelopeSimpleIcon, GearSixIcon } from '@phosphor-icons/react';
 
 /**
  * Cloud's „Post“, as in Sender: the mailboxes as the title, the open one's folders, its mail
@@ -35,11 +35,11 @@ export function Component() {
         <>
           <ActionMenu
             label="Einstellungen"
-            triggerIcon={IconSettings}
+            triggerIcon={GearSixIcon}
             actions={[
               {
                 label: 'Postfächer',
-                icon: <IconMail />,
+                icon: <EnvelopeSimpleIcon />,
                 onSelect: () => navigate(routes.cloudMailAccounts(ui.workspace.id)),
               },
               ...coverActions.actions.map((action, index) =>

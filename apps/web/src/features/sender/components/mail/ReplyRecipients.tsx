@@ -1,27 +1,27 @@
 import { useId, type ReactNode } from 'react';
 import { Button as ButtonPrimitive } from 'react-aria-components';
 import {
-  IconAt,
-  IconChevronDown,
-  IconChevronUp,
-  IconCopy,
-  IconEyeOff,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  AtIcon,
+  CaretDownIcon,
+  CaretUpIcon,
+  CopyIcon,
+  EyeSlashIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 import type { MailPerson } from '@slider/shared';
 import type { MailRecipients } from '@/lib/api';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { rowMarkClass } from '@/lib/page-row';
 import { AddressField } from './AddressField';
 
-const ROWS: { key: keyof MailRecipients; label: string; icon: TablerIcon }[] = [
-  { key: 'to', label: 'An', icon: IconAt },
-  { key: 'cc', label: 'Cc', icon: IconCopy },
-  { key: 'bcc', label: 'Bcc', icon: IconEyeOff },
+const ROWS: { key: keyof MailRecipients; label: string; icon: PhosphorIcon }[] = [
+  { key: 'to', label: 'An', icon: AtIcon },
+  { key: 'cc', label: 'Cc', icon: CopyIcon },
+  { key: 'bcc', label: 'Bcc', icon: EyeSlashIcon },
 ];
 
 /** A row's sign where a picture stands, as on the mail above (`MailRecipientLines`). */
-function Mark({ label, icon: Icon }: { label: string; icon: TablerIcon }) {
+function Mark({ label, icon: Icon }: { label: string; icon: PhosphorIcon }) {
   return (
     <span className={rowMarkClass} role="img" aria-label={label} title={label}>
       <Icon className="size-4 shrink-0 text-muted-foreground" />
@@ -65,7 +65,7 @@ export function ReplyRecipients({
       onPress={() => onOpenChange(!open)}
     >
       {/* Opens downwards (Cc and Bcc under „An“): down while closed, up to close. */}
-      {open ? <IconChevronUp /> : <IconChevronDown />}
+      {open ? <CaretUpIcon /> : <CaretDownIcon />}
     </Button>
   );
   if (!open) {

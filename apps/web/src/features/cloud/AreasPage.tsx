@@ -36,20 +36,20 @@ import { usePopover } from '@/hooks/use-popover';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  IconBoxMultiple,
-  IconChevronDown,
-  IconList,
-  IconLock,
-  IconPencil,
-  IconPlus,
-  IconTrash,
-  IconUsers,
-} from '@tabler/icons-react';
+  CaretDownIcon,
+  ListBulletsIcon,
+  LockSimpleIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  StackIcon,
+  TrashIcon,
+  UsersIcon,
+} from '@phosphor-icons/react';
 
 /** The two ways to look at the areas: one under the other as a list, or who works in them. */
 const VIEWS = [
-  { value: 'list', label: 'Liste', icon: IconList },
-  { value: 'people', label: 'Personen', icon: IconUsers },
+  { value: 'list', label: 'Liste', icon: ListBulletsIcon },
+  { value: 'people', label: 'Personen', icon: UsersIcon },
 ] as const;
 type View = (typeof VIEWS)[number]['value'];
 const VIEW_KEY = 'slider.cloud.areasView';
@@ -66,7 +66,7 @@ function areaActions(
           ? [
               {
                 label: 'Neuer Unterbereich',
-                icon: <IconBoxMultiple />,
+                icon: <StackIcon />,
                 onSelect: () => ui.newArea(area),
               } satisfies MenuAction,
             ]
@@ -77,17 +77,17 @@ function areaActions(
           : [
               {
                 label: 'Personen …',
-                icon: <IconUsers />,
+                icon: <UsersIcon />,
                 onSelect: () => ui.areaPeople(area),
               } satisfies MenuAction,
             ]),
-        { label: 'Bereich bearbeiten', icon: <IconPencil />, onSelect: () => ui.editArea(area) },
+        { label: 'Bereich bearbeiten', icon: <PencilSimpleIcon />, onSelect: () => ui.editArea(area) },
         ...(isWorkspaceOwn(area)
           ? []
           : [
               {
                 label: 'Löschen',
-                icon: <IconTrash />,
+                icon: <TrashIcon />,
                 tone: 'danger',
                 onSelect: () => ui.deleteArea(area),
               } satisfies MenuAction,
@@ -127,7 +127,7 @@ function AreaItem({ area, areas }: { area: CloudArea; areas: readonly CloudArea[
           <ItemTitle className="max-w-full min-w-0">
             <span className="truncate">{area.name}</span>
             {area.visibility === 'members' && (
-              <IconLock
+              <LockSimpleIcon
                 className="size-3.5 shrink-0 text-muted-foreground"
                 aria-label="Nur für seine Personen"
                 role="img"
@@ -224,7 +224,7 @@ function NewAreaField() {
           >
             <AreaDot color={color} size="md" />
             <span className="text-muted-foreground">{colorName}</span>
-            <IconChevronDown data-icon="inline-end" />
+            <CaretDownIcon data-icon="inline-end" />
           </Button>
           {open && (
             <Popover
@@ -346,13 +346,13 @@ export function Component() {
             </div>
           ) : !shows ? (
             <Empty
-              icon={IconBoxMultiple}
+              icon={StackIcon}
               title="Noch kein Bereich"
               message="Ein Bereich ist der Ort eines Teams: mit Farbe, Leuten und allem, woran es arbeitet."
               action={
                 ui.home.canCreateAreas && (
                   <Button onPress={() => ui.newArea()} size="lg">
-                    <IconPlus data-icon="inline-start" />
+                    <PlusIcon data-icon="inline-start" />
                     Neuer Bereich
                   </Button>
                 )

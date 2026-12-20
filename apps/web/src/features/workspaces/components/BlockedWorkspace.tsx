@@ -4,7 +4,7 @@ import { SettingsLayout } from '@/shell/layouts/SettingsLayout';
 import { WorkspaceMark } from './WorkspaceMark';
 import { PRODUCT_NAME } from '@slider/shared';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { IconLock } from '@tabler/icons-react';
+import { LockSimpleIcon } from '@phosphor-icons/react';
 
 /**
  * Every page of a workspace the instance admin blocked (BER-167): why nothing opens. What is in
@@ -21,7 +21,7 @@ export function BlockedWorkspace({ workspace }: { workspace: Workspace }) {
       back={back}
     >
       <Alert>
-        <IconLock />
+        <LockSimpleIcon />
         <AlertTitle>Dieser Workspace ist gesperrt</AlertTitle>
         <AlertDescription>
           Die Person, die {PRODUCT_NAME} hier betreibt, hat ihn gesperrt. Was darin liegt, lässt

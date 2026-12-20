@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { shortUrl } from '@/lib/linkify';
 import { CHIP_CLASS } from './classes';
 import { useLinkPreview, useSeen } from './preview';
-import { IconLink } from '@tabler/icons-react';
+import { LinkSimpleIcon } from '@phosphor-icons/react';
 
 /**
  * A web address in running text as Notion mentions a page: its site's icon and the page's own
@@ -48,7 +48,7 @@ export function LinkChip({
           className="size-[1.05em] shrink-0 self-center rounded-[3px] object-contain"
         />
       ) : (
-        <IconLink className="size-4 shrink-0 self-center text-muted-foreground" />
+        <LinkSimpleIcon className="size-4 shrink-0 self-center text-muted-foreground" />
       )}
       <span className="min-w-0 truncate">{preview?.title ?? shortUrl(url)}</span>
     </a>

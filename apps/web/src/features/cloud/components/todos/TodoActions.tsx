@@ -6,7 +6,7 @@ import { useCloud } from '../../hooks/useCloud';
 import type { CloudPicks } from '../CloudPage';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
-import { IconTrash } from '@tabler/icons-react';
+import { TrashIcon } from '@phosphor-icons/react';
 
 /**
  * „Aufgabe löschen?“ – asked the same for one (its menu) and for several picked together. Their
@@ -38,7 +38,7 @@ function DeleteTodosDialog({ todos, onClose }: { todos: readonly Todo[]; onClose
         )
       }
       confirmLabel="Löschen"
-      confirmIcon={IconTrash}
+      confirmIcon={TrashIcon}
       onConfirm={() => {
         onClose();
         remove.mutateAsync(todos.map((todo) => todo.id)).then(
@@ -70,7 +70,7 @@ export function TodoActions({
   const [deleting, setDeleting] = useState(false);
   if (!todo.canEdit) return null;
   const actions: MenuAction[] = [
-    { label: 'Löschen', icon: <IconTrash />, tone: 'danger', onSelect: () => setDeleting(true) },
+    { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting(true) },
   ];
   return (
     <>
@@ -108,7 +108,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
         return [
           {
             label: withCount('Löschen', deletable.length, picked.length),
-            icon: <IconTrash />,
+            icon: <TrashIcon />,
             tone: 'danger',
             disabled: deletable.length === 0,
             onSelect: () => setDeleting(deletable),

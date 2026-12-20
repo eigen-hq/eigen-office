@@ -8,7 +8,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Item, ItemContent, ItemDescription } from '@/components/ui/item';
 import { Progress } from '@/components/ui/progress';
-import { IconFolder } from '@tabler/icons-react';
+import { FolderIcon } from '@phosphor-icons/react';
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -63,7 +63,7 @@ function Links({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="flex flex-wrap gap-2">
       <LinkButton href={routes.cloud(workspaceId)} variant="outline">
-        <IconFolder data-icon="inline-start" />
+        <FolderIcon data-icon="inline-start" />
         Zu den Dateien
       </LinkButton>
       <LinkButton href={routes.cloudAreas(workspaceId)} variant="outline">

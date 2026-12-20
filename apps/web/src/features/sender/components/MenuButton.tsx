@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { Button } from '@/components/ui/button';
-import { IconMenu } from '@tabler/icons-react';
+import { ListIcon } from '@phosphor-icons/react';
 
 interface SenderMenu {
   open: boolean;
@@ -29,7 +29,7 @@ export function MenuButton() {
       title={menu.label ?? 'Unterhaltungen zeigen'}
       className="lg:hidden"
     >
-      <IconMenu />
+      <ListIcon />
     </Button>
   );
 }

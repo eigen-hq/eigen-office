@@ -29,13 +29,13 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import {
-  IconKey,
-  IconListCheck,
-  IconPalette,
-  IconPencil,
-  IconPlus,
-  IconTrash,
-} from '@tabler/icons-react';
+  KeyIcon,
+  ListChecksIcon,
+  PaletteIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TrashIcon,
+} from '@phosphor-icons/react';
 
 const hiddenKey = (workspaceId: string) => `slider.calendar.hidden:${workspaceId}`;
 const NONE_HIDDEN: readonly string[] = [];
@@ -172,7 +172,7 @@ export function CalendarList({
             color="var(--muted-foreground)"
             checked={!hidden.has(TODOS)}
             onChange={() => onToggle(TODOS)}
-            lead={<IconListCheck className="size-3 shrink-0 text-muted-foreground" />}
+            lead={<ListChecksIcon className="size-3 shrink-0 text-muted-foreground" />}
           />
         </Group>
       )}
@@ -206,7 +206,7 @@ function MineGroup({
             variant="ghost"
             title="Neuer Kalender in Meine Kalender"
           >
-            <IconPlus />
+            <PlusIcon />
           </Button>
         )
       }
@@ -266,7 +266,7 @@ function AccountGroup({
               aria-label={why}
               className="flex shrink-0 text-muted-foreground"
             >
-              <IconKey className="size-3 shrink-0" />
+              <KeyIcon className="size-3 shrink-0" />
             </Link>
             <Tooltip placement="bottom">{why}</Tooltip>
           </TooltipTrigger>
@@ -281,7 +281,7 @@ function AccountGroup({
             variant="ghost"
             title={`Neuer Kalender in ${account.name}`}
           >
-            <IconPlus />
+            <PlusIcon />
           </Button>
         )
       }
@@ -422,14 +422,14 @@ function Row({
   if (calendar.canManage) {
     actions.push({
       label: 'Umbenennen',
-      icon: <IconPencil />,
+      icon: <PencilSimpleIcon />,
       onSelect: () => setRenaming(true),
     });
     // An area's calendars are in the area's colour.
     if (calendar.kind !== 'area') {
       actions.push({
         label: 'Farbe …',
-        icon: <IconPalette />,
+        icon: <PaletteIcon />,
         onSelect: () => setColoring(true),
       });
     }
@@ -437,7 +437,7 @@ function Row({
   if (calendar.canDelete) {
     actions.push({
       label: 'Löschen',
-      icon: <IconTrash />,
+      icon: <TrashIcon />,
       tone: 'danger',
       onSelect: () => setDeleting('delete'),
     });
@@ -445,7 +445,7 @@ function Row({
   if (calendar.canRemove) {
     actions.push({
       label: 'Entfernen',
-      icon: <IconTrash />,
+      icon: <TrashIcon />,
       tone: 'danger',
       onSelect: () => setDeleting('remove'),
     });
@@ -489,7 +489,7 @@ function Row({
                     variant="ghost"
                     title={`Neuer Kalender in ${calendar.name}`}
                   >
-                    <IconPlus />
+                    <PlusIcon />
                   </Button>
                 )}
                 {actions.length > 0 && (
@@ -549,7 +549,7 @@ function Row({
                 : 'Der Kalender und alle seine Termine sind dann für alle weg.'
           }
           confirmLabel={deleting === 'remove' ? 'Entfernen' : 'Löschen'}
-          confirmIcon={IconTrash}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             const how = deleting;
             setDeleting(null);

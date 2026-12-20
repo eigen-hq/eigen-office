@@ -1,7 +1,7 @@
 import { useThemePreference, type ThemePreference } from '@/lib/theme';
 import { SegmentedControl, type Segment } from '@/components/segmented-control';
 import { Field, FieldContent, FieldDescription, FieldTitle } from '@/components/ui/field';
-import { IconDeviceDesktop, IconMoon, IconSun } from '@tabler/icons-react';
+import { DesktopIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 
 /**
  * „Einstellungen › Darstellung“: light or dark – the same choice as in the account menu, in this
@@ -9,9 +9,9 @@ import { IconDeviceDesktop, IconMoon, IconSun } from '@tabler/icons-react';
  */
 
 const MODES: readonly Segment<ThemePreference>[] = [
-  { value: 'light', label: 'Hell', icon: IconSun },
-  { value: 'system', label: 'System', icon: IconDeviceDesktop },
-  { value: 'dark', label: 'Dunkel', icon: IconMoon },
+  { value: 'light', label: 'Hell', icon: SunIcon },
+  { value: 'system', label: 'System', icon: DesktopIcon },
+  { value: 'dark', label: 'Dunkel', icon: MoonIcon },
 ];
 
 /** Hell | System | Dunkel. */

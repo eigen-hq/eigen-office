@@ -26,13 +26,13 @@ tab's count – `shadcn.css` sets shadcn's count parts (`sidebar-menu-badge`, `a
 `font-mono`, our own counts carry `font-mono` themselves. Dates, times, sizes and free text stay
 Plus Jakarta; figures that should not jump keep `tabular-nums`.
 
-**Icons are shadcn's: Tabler** (`components.json` `iconLibrary`), imported straight from
-`@tabler/icons-react` as shadcn's examples do (`import { IconX } from '@tabler/icons-react'`), Tabler's own names.
+**Icons are Phosphor, weight regular** (`components.json` `iconLibrary` `phosphor`), imported straight from
+`@phosphor-icons/react` with the `…Icon` names (`import { XIcon } from '@phosphor-icons/react'`; the bare names are deprecated).
 Inside a shadcn part the part sizes them (`[&_svg:not([class*='size-'])]:size-4`, a button's
 `data-icon="inline-start"`); outside one only where placement needs it, with shadcn's sizes
 (`size-4`, `size-3.5`/`size-3` where upstream has them) and `shrink-0` in a flex row. Data that
-names an icon holds the component (`icon: TablerIcon`, drawn as `<item.icon />`); `MenuAction.icon`
-is a node (`<IconTrash />`). No own icon component, no name table, no own drawings.
+names an icon holds the component (`icon: PhosphorIcon`, `import { type Icon as PhosphorIcon }`, drawn as `<item.icon />`); `MenuAction.icon`
+is a node (`<TrashIcon />`). No own icon component, no name table, no own drawings.
 
 ## File structure (`apps/web/src`)
 

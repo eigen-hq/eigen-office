@@ -45,7 +45,12 @@ import {
   WORKSPACE_SCOPE,
 } from './lib/scopes';
 import { Spinner } from '@/components/ui/spinner';
-import { IconLayoutGrid, IconList, IconNote, IconSearch } from '@tabler/icons-react';
+import {
+  ListBulletsIcon,
+  MagnifyingGlassIcon,
+  NoteIcon,
+  SquaresFourIcon,
+} from '@phosphor-icons/react';
 
 /*
  * „Notizen“: one's own pages, quickly written. Over them a field as the to-dos' (`QuickAdd`):
@@ -227,7 +232,7 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
       {(selection) =>
         !ownFiles && at.scope === OWN_SCOPE ? (
           <Empty
-            icon={IconNote}
+            icon={NoteIcon}
             title="Keine Notizen"
             message="Eigene Dateien sind in diesem Workspace aus."
           />
@@ -255,8 +260,8 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
                     value={view}
                     onChange={setView}
                     segments={[
-                      { value: 'tiles', label: 'Kachelansicht', icon: IconLayoutGrid },
-                      { value: 'list', label: 'Listenansicht', icon: IconList },
+                      { value: 'tiles', label: 'Kachelansicht', icon: SquaresFourIcon },
+                      { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon },
                     ]}
                     className="shrink-0"
                   />
@@ -269,13 +274,13 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
               <LoadFailed message={listing.failed} onRetry={listing.refetch} />
             ) : notes.length === 0 ? (
               <Empty
-                icon={IconNote}
+                icon={NoteIcon}
                 title="Noch keine Notiz"
                 message="Schreib oder sprich oben, was du festhalten willst."
               />
             ) : found.length === 0 ? (
               <Empty
-                icon={IconSearch}
+                icon={MagnifyingGlassIcon}
                 title="Keine Treffer"
                 message={`Keine Notiz sagt „${query}“.`}
               />

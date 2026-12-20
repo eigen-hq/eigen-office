@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { useSignOut } from './hooks/useSignOut';
 import { pickWorkspace, readLastWorkspaceId } from './lib/last-workspace';
-import { IconLogout } from '@tabler/icons-react';
+import { SignOutIcon } from '@phosphor-icons/react';
 
 /**
  * `/`: opens Cloud in the last used workspace. Every login of the platform puts its person into
@@ -23,7 +23,7 @@ export function Component() {
       message="Dein Konto gehört noch zu keinem Workspace. Melde dich ab und wieder an – dabei kommst du in den Workspace eurer Firma."
     >
       <Button variant="outline" isPending={signOut.busy} onPress={() => signOut.signOutAll()}>
-        <IconLogout data-icon="inline-start" />
+        <SignOutIcon data-icon="inline-start" />
         Abmelden
       </Button>
       {signOut.failed && <FieldError>{signOut.failed}</FieldError>}

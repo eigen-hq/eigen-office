@@ -43,18 +43,18 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  IconAlertOctagon,
-  IconCircleCheck,
-  IconClock,
-  IconFolder,
-  IconMail,
-  IconMailExclamation,
-  IconPencil,
-  IconRefresh,
-  IconSend,
-  IconTrash,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  ArchiveIcon,
+  ArrowsClockwiseIcon,
+  ClockIcon,
+  EnvelopeIcon,
+  FolderIcon,
+  PaperPlaneRightIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+  TrayIcon,
+  WarningOctagonIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
 /**
  * Before the switch's snapshot: the list at its top (Cloud's page, or Sender's list scrolling in
@@ -169,7 +169,7 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
           at={menu.at}
           onClose={() => setMenu(null)}
           actions={[
-            { label: 'Umbenennen', icon: <IconPencil />, onSelect: () => setRenaming(named.id) },
+            { label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => setRenaming(named.id) },
           ]}
         />
       )}
@@ -177,13 +177,12 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
   );
 }
 
-const ROLE_ICONS: Record<MailFolderRole, TablerIcon> = {
-  inbox: IconMail,
-  sent: IconSend,
-  // What is done goes there: a check, not a box (the user, 2026-12-20).
-  archive: IconCircleCheck,
-  spam: IconAlertOctagon,
-  trash: IconTrash,
+const ROLE_ICONS: Record<MailFolderRole, PhosphorIcon> = {
+  inbox: TrayIcon,
+  sent: PaperPlaneRightIcon,
+  archive: ArchiveIcon,
+  spam: WarningOctagonIcon,
+  trash: TrashIcon,
 };
 
 /**
@@ -275,14 +274,14 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
             {
               value: UNREAD_TAB,
               label: 'Ungelesen',
-              icon: IconMailExclamation,
+              icon: EnvelopeIcon,
               count: countOf('inbox'),
               iconOnly: narrow,
             },
             ...special.map((each) => ({
               value: each.key,
               label: each.name,
-              icon: each.key === MAIL_OUTBOX ? IconClock : ROLE_ICONS[each.role ?? 'inbox'],
+              icon: each.key === MAIL_OUTBOX ? ClockIcon : ROLE_ICONS[each.role ?? 'inbox'],
               // The Posteingang's unread ones counted on „Ungelesen“.
               count: each.key === 'inbox' ? undefined : countOf(each.key),
               iconOnly: narrow,
@@ -300,7 +299,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
           }}
         >
           <SelectTrigger>
-            <IconFolder />
+            <FolderIcon />
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -350,7 +349,7 @@ export function MailToolbar({ view }: { view: MailViewState }) {
                 ?.requestSubmit()
             }
           >
-            <IconSend data-icon="inline-start" />
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <span className="max-sm:sr-only">Senden</span>
           </Button>
         ) : (
@@ -403,7 +402,7 @@ function PullSign({ pull, busy }: { pull: number; busy: boolean }) {
           transform: busy ? undefined : `rotate(${(pull / PULL_AT) * 270}deg)`,
         }}
       >
-        <IconRefresh
+        <ArrowsClockwiseIcon
           className={cn('size-4 shrink-0', pull >= PULL_AT && 'text-muted-foreground')}
         />
       </span>

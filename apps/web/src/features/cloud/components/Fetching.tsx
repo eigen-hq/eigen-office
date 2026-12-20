@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { IconCheck } from '@tabler/icons-react';
+import { CheckIcon } from '@phosphor-icons/react';
 
 /** A file on its way to this computer, and that it arrived. */
 export type FetchState = 'loading' | 'done';
@@ -45,7 +45,7 @@ export function Fetching({
         />
       </svg>
       {done ? (
-        <IconCheck size={size * 0.5} />
+        <CheckIcon size={size * 0.5} />
       ) : (
         <span className="flex overflow-hidden" style={{ height: size * 0.5 }}>
           <svg

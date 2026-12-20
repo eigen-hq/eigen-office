@@ -2,19 +2,19 @@ import { Link } from 'react-router';
 import type { PageLinkKind } from '@slider/shared/page';
 import { usePageHost } from './PageHost';
 import {
-  IconFiles,
-  IconFileText,
-  IconFolder,
-  IconPresentation,
-  IconUsers,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  FileTextIcon,
+  FilesIcon,
+  FolderIcon,
+  PresentationIcon,
+  UsersIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
-const ICONS: Record<PageLinkKind, TablerIcon> = {
-  file: IconFiles,
-  folder: IconFolder,
-  area: IconUsers,
-  presentation: IconPresentation,
+const ICONS: Record<PageLinkKind, PhosphorIcon> = {
+  file: FilesIcon,
+  folder: FolderIcon,
+  area: UsersIcon,
+  presentation: PresentationIcon,
 };
 
 const PAGE = /\.(md|markdown)$/i;
@@ -36,7 +36,7 @@ export function PageLinkChip({
   const { linkTo, nameOf } = usePageHost();
   const page = kind === 'file' && PAGE.test(name);
   const shown = (kind === 'file' && nameOf?.(target)) || name;
-  const Glyph = page ? IconFileText : ICONS[kind];
+  const Glyph = page ? FileTextIcon : ICONS[kind];
   return (
     <Link
       to={linkTo(kind, target, name)}

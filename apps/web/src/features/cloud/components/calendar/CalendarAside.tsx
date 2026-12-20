@@ -12,7 +12,12 @@ import { iso } from './days';
 import { hiddenIn } from './sources';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
-import { IconCalendar, IconSend, IconSparkles, IconWand } from '@tabler/icons-react';
+import {
+  CalendarBlankIcon,
+  MagicWandIcon,
+  PaperPlaneRightIcon,
+  SparkleIcon,
+} from '@phosphor-icons/react';
 
 /** The agent asked beside the calendar, per workspace – opened again, its chat is back. */
 const agentsStore = createStoredStore<Record<string, string>>({
@@ -95,7 +100,7 @@ export function CalendarAside({
           />
         </div>
         {data?.state !== 'off' && (
-          <AsidePart label="Überblick" icon={IconSparkles} working={overview.isFetching}>
+          <AsidePart label="Überblick" icon={SparkleIcon} working={overview.isFetching}>
             {ready && ready.bullets.length > 0 ? (
               <AsideBullets label="Die nächsten sieben Tage" items={ready.bullets} />
             ) : ready ? (
@@ -113,7 +118,7 @@ export function CalendarAside({
           </AsidePart>
         )}
         {ready && ready.suggestions.length > 0 && (
-          <AsidePart label="Vorschläge" icon={IconWand}>
+          <AsidePart label="Vorschläge" icon={MagicWandIcon}>
             <ul className="flex flex-col gap-1">
               {ready.suggestions.map((text, index) => (
                 <li key={index}>
@@ -124,7 +129,7 @@ export function CalendarAside({
                     onPress={() => propose(text)}
                   >
                     <ItemMedia variant="icon">
-                      <IconSend />
+                      <PaperPlaneRightIcon />
                     </ItemMedia>
                     <ItemContent>
                       <ItemTitle>{text}</ItemTitle>
@@ -136,7 +141,7 @@ export function CalendarAside({
           </AsidePart>
         )}
         {calendars && (
-          <AsidePart label="Kalender" icon={IconCalendar}>
+          <AsidePart label="Kalender" icon={CalendarBlankIcon}>
             <CalendarList
               calendars={calendars}
               hidden={hidden}

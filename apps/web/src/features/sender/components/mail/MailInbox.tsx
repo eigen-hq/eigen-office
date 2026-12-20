@@ -47,14 +47,14 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
-  IconMail,
-  IconMailExclamation,
-  IconPlus,
-  IconSearch,
-  IconTrash,
-  IconUsers,
-  IconAlertOctagon,
-} from '@tabler/icons-react';
+  EnvelopeSimpleIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  EnvelopeIcon,
+  TrashIcon,
+  UsersIcon,
+  WarningOctagonIcon,
+} from '@phosphor-icons/react';
 
 /**
  * Only „Datum“ sorts it – newest first, clicked the oldest first (by sender or subject is what the
@@ -472,21 +472,21 @@ export function MailInbox({
         unreadOnes.length > 0
           ? {
               label: 'Als gelesen markieren',
-              icon: <IconMail />,
+              icon: <EnvelopeSimpleIcon />,
               onSelect: () => {
                 for (const each of unreadOnes) read.mutate(targetOf(each), { onError: fail });
               },
             }
           : {
               label: 'Als ungelesen markieren',
-              icon: <IconMailExclamation />,
+              icon: <EnvelopeIcon />,
               onSelect: () => {
                 for (const each of picked) unreadAgain.mutate(targetOf(each), { onError: fail });
               },
             },
         {
           label: 'Löschen',
-          icon: <IconTrash />,
+          icon: <TrashIcon />,
           tone: 'danger',
           onSelect: () => setDeleting({ rows: picked, whole: false }),
         },
@@ -553,12 +553,12 @@ export function MailInbox({
       // In the middle in Sender; on a Cloud page at the height of every empty list there.
       <div className="m-auto in-data-empty-frame:my-0">
         <Empty
-          icon={IconMail}
+          icon={EnvelopeSimpleIcon}
           title="Noch kein Postfach"
           message={noMailbox}
           action={
             <LinkButton href={ui.newMailboxPath} size="lg">
-              <IconPlus data-icon="inline-start" />
+              <PlusIcon data-icon="inline-start" />
               Postfach hinzufügen
             </LinkButton>
           }
@@ -583,7 +583,7 @@ export function MailInbox({
         {header}
         <div className="m-auto in-data-empty-frame:my-0">
           <Empty
-            icon={query || byColumns ? IconSearch : IconMail}
+            icon={query || byColumns ? MagnifyingGlassIcon : EnvelopeSimpleIcon}
             title={
               query || byColumns
                 ? 'Nichts gefunden'
@@ -709,12 +709,12 @@ export function MailInbox({
                 unread
                   ? {
                       label: 'Als gelesen markieren',
-                      icon: <IconMail />,
+                      icon: <EnvelopeSimpleIcon />,
                       onSelect: () => read.mutate(targetOf(thread), { onError: fail }),
                     }
                   : {
                       label: 'Als ungelesen markieren',
-                      icon: <IconMailExclamation />,
+                      icon: <EnvelopeIcon />,
                       onSelect: () => unreadAgain.mutate(targetOf(thread), { onError: fail }),
                     },
                 // That mail alone; the whole conversation by its own entry below.
@@ -728,7 +728,7 @@ export function MailInbox({
                   ? [
                       {
                         label: 'Verlauf als Spam markieren',
-                        icon: <IconAlertOctagon />,
+                        icon: <WarningOctagonIcon />,
                         onSelect: () =>
                           spam.mutate(
                             { threadId: thread.id, spam: true },
@@ -744,7 +744,7 @@ export function MailInbox({
                 ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
                 {
                   label: 'Löschen',
-                  icon: <IconTrash />,
+                  icon: <TrashIcon />,
                   tone: 'danger',
                   onSelect: () => setDeleting({ rows: [thread], whole: false }),
                 },
@@ -753,7 +753,7 @@ export function MailInbox({
                   ? [
                       {
                         label: 'Verlauf löschen',
-                        icon: <IconTrash />,
+                        icon: <TrashIcon />,
                         tone: 'danger' as const,
                         onSelect: () => setDeleting({ rows: [thread], whole: true }),
                       },
@@ -795,7 +795,7 @@ export function MailInbox({
                   the picture faded – only the unread ones stand out. */}
                   <span className={cn(rowMarkClass, !unread && !isOpen && 'opacity-50')}>
                     {group ? (
-                      <IconUsers className="size-4 shrink-0 text-muted-foreground" />
+                      <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
                     ) : (
                       <MailAvatar
                         person={{ ...thread.person, userId: on?.userId }}
@@ -930,7 +930,7 @@ export function MailInbox({
                 : 'Sie verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
           }
           confirmLabel="Löschen"
-          confirmIcon={IconTrash}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             const { rows, whole } = deleting;
             setDeleting(null);

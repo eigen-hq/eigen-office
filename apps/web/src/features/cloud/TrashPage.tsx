@@ -6,7 +6,7 @@ import { AcrossPage } from './components/AcrossPage';
 import { useCloud } from './hooks/useCloud';
 import type { TypeFilter } from './lib/kinds';
 import { Button } from '@/components/ui/button';
-import { IconTrash } from '@tabler/icons-react';
+import { TrashIcon } from '@phosphor-icons/react';
 
 /**
  * „Papierkorb“: what was deleted, with where it lay and how long it stays; the kinds as over a
@@ -33,13 +33,13 @@ export function Component() {
       actions={(nodes) =>
         nodes.length > 0 && (
           <Button variant="ghost" onPress={ui.emptyTrash}>
-            <IconTrash data-icon="inline-start" />
+            <TrashIcon data-icon="inline-start" />
             Alles endgültig löschen
           </Button>
         )
       }
       empty={{
-        icon: IconTrash,
+        icon: TrashIcon,
         title: 'Nichts im Papierkorb',
         message: `Was du löschst, liegt hier noch ${CLOUD_TRASH_DAYS} Tage, mit allem, was darin war.`,
       }}

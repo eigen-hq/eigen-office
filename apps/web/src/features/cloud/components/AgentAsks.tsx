@@ -5,33 +5,33 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent } from '@/components/ui/item';
 import {
-  IconAlertCircle,
-  IconCheck,
-  IconCopy,
-  IconLink,
-  IconLogout,
-  IconMailX,
-  IconSend,
-  IconTrash,
-  IconUserPlus,
-  IconX,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  CheckIcon,
+  CopyIcon,
+  EnvelopeSimpleOpenIcon,
+  LinkSimpleIcon,
+  PaperPlaneRightIcon,
+  SignOutIcon,
+  TrashIcon,
+  UserPlusIcon,
+  WarningCircleIcon,
+  XIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
 /** The button's icon for what it does. */
-const VERB_ICONS: Record<string, TablerIcon> = {
-  Löschen: IconTrash,
-  Senden: IconSend,
-  Entfernen: IconX,
-  Verlassen: IconLogout,
-  Abbestellen: IconMailX,
-  Freigeben: IconLink,
-  Hinzufügen: IconUserPlus,
-  Kopieren: IconCopy,
+const VERB_ICONS: Record<string, PhosphorIcon> = {
+  Löschen: TrashIcon,
+  Senden: PaperPlaneRightIcon,
+  Entfernen: XIcon,
+  Verlassen: SignOutIcon,
+  Abbestellen: EnvelopeSimpleOpenIcon,
+  Freigeben: LinkSimpleIcon,
+  Hinzufügen: UserPlusIcon,
+  Kopieren: CopyIcon,
 };
 
 function VerbIcon({ verb }: { verb: string }) {
-  const Glyph = VERB_ICONS[verb] ?? IconCheck;
+  const Glyph = VERB_ICONS[verb] ?? CheckIcon;
   return <Glyph data-icon="inline-start" />;
 }
 
@@ -96,11 +96,11 @@ export function AgentAsks({
                   )}
                 >
                   {ask.state === 'done' ? (
-                    <IconCheck className="size-4 shrink-0" />
+                    <CheckIcon className="size-4 shrink-0" />
                   ) : ask.state === 'failed' ? (
-                    <IconAlertCircle className="size-4 shrink-0" />
+                    <WarningCircleIcon className="size-4 shrink-0" />
                   ) : (
-                    <IconX className="size-4 shrink-0" />
+                    <XIcon className="size-4 shrink-0" />
                   )}
                   {ask.state === 'done'
                     ? ask.doneWord

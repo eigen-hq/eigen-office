@@ -16,7 +16,7 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
-import { IconUser } from '@tabler/icons-react';
+import { UserIcon } from '@phosphor-icons/react';
 
 /** `/konto`'s "Anmeldung" card in the desktop app. */
 
@@ -56,7 +56,7 @@ export function CloudLoginSection() {
         <ItemGroup>
           <Item role="listitem" size="sm" className="flex-nowrap">
             <ItemMedia variant="icon">
-              <IconUser />
+              <UserIcon />
             </ItemMedia>
             <ItemContent className="min-w-0">
               <ItemTitle className="max-w-full min-w-0">

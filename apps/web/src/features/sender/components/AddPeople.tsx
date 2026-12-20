@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { UserAvatar } from '@/components/user-avatar';
-import { IconX } from '@tabler/icons-react';
+import { XIcon } from '@phosphor-icons/react';
 
 /**
  * A group's „Personen …“: under its header, in the page – who is in it (who manages it takes
@@ -52,7 +52,7 @@ export function AddPeople({ channel, onDone }: { channel: SenderChannel; onDone:
                   }
                   title={`${person.name} entfernen`}
                 >
-                  <IconX />
+                  <XIcon />
                 </Button>
               )}
             </li>

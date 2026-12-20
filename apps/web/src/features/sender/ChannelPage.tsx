@@ -68,15 +68,15 @@ import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import {
-  IconAlignLeft,
-  IconArrowBackUp,
-  IconFilePencil,
-  IconLogout,
-  IconMessageCircle,
-  IconTrash,
-  IconUsers,
-  IconX,
-} from '@tabler/icons-react';
+  ArrowUUpLeftIcon,
+  ChatCircleIcon,
+  NotePencilIcon,
+  SignOutIcon,
+  TextAlignLeftIcon,
+  TrashIcon,
+  UsersIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /** A field in the header in place of the name: Enter keeps it, Esc leaves it. */
@@ -139,9 +139,9 @@ export function ChatMark({ channel }: { channel: SenderChannel }) {
     <Avatar aria-hidden className={SQUARE_AVATAR}>
       <AvatarFallback>
         {channel.kind === 'group' ? (
-          <IconUsers className="size-4" />
+          <UsersIcon className="size-4" />
         ) : (
-          <IconMessageCircle className="size-4" />
+          <ChatCircleIcon className="size-4" />
         )}
       </AvatarFallback>
     </Avatar>
@@ -425,7 +425,7 @@ export function Conversation({
       ? [
           {
             label: 'Personen …',
-            icon: <IconUsers />,
+            icon: <UsersIcon />,
             onSelect: () => setAdding(true),
           } satisfies MenuAction,
         ]
@@ -434,7 +434,7 @@ export function Conversation({
       ? [
           {
             label: 'Umbenennen',
-            icon: <IconFilePencil />,
+            icon: <NotePencilIcon />,
             onSelect: () => setRenaming('name'),
           } satisfies MenuAction,
         ]
@@ -444,7 +444,7 @@ export function Conversation({
       ? [
           {
             label: channel.topic ? 'Thema ändern' : 'Thema festlegen',
-            icon: <IconAlignLeft />,
+            icon: <TextAlignLeftIcon />,
             onSelect: () => setRenaming('topic'),
           } satisfies MenuAction,
         ]
@@ -457,7 +457,7 @@ export function Conversation({
               ({
                 label: `${agent.title} entfernen`,
                 key: `remove:${agent.id}`,
-                icon: <IconX />,
+                icon: <XIcon />,
                 onSelect: () => dropAgent(agent),
               }) satisfies MenuAction,
           )
@@ -468,7 +468,7 @@ export function Conversation({
       ? [
           {
             label: 'Gruppe verlassen',
-            icon: <IconLogout />,
+            icon: <SignOutIcon />,
             onSelect: () => setAsking({ kind: 'leave' }),
           } satisfies MenuAction,
         ]
@@ -477,7 +477,7 @@ export function Conversation({
       ? [
           {
             label: 'Löschen',
-            icon: <IconTrash />,
+            icon: <TrashIcon />,
             tone: 'danger',
             onSelect: () => setAsking({ kind: 'channel' }),
           } satisfies MenuAction,
@@ -632,7 +632,7 @@ export function Conversation({
                   />
                   {replying && (
                     <div className="flex items-center gap-2 px-1">
-                      <IconArrowBackUp className="size-4 shrink-0 text-muted-foreground" />
+                      <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
                       <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
                       <Button
                         aria-label="Nicht antworten"
@@ -641,7 +641,7 @@ export function Conversation({
                         onPress={() => setReplyingTo(null)}
                         title="Nicht antworten"
                       >
-                        <IconX />
+                        <XIcon />
                       </Button>
                     </div>
                   )}
@@ -715,7 +715,7 @@ export function Conversation({
           title="Gruppe verlassen?"
           description="Du liest dann nicht mehr mit. Jemand aus der Gruppe kann dich wieder hinzufügen."
           confirmLabel="Verlassen"
-          confirmIcon={IconLogout}
+          confirmIcon={SignOutIcon}
           pending={leave.isPending}
           onClose={() => setAsking(null)}
           onConfirm={() =>

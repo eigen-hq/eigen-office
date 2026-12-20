@@ -1,12 +1,12 @@
 import { useState, type MouseEvent } from 'react';
 import {
-  IconAt,
-  IconChevronDown,
-  IconChevronUp,
-  IconCopy,
-  IconEyeOff,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  AtIcon,
+  CaretDownIcon,
+  CaretUpIcon,
+  CopyIcon,
+  EyeSlashIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 import type { MailPerson } from '@slider/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { rowMarkClass } from '@/lib/page-row';
@@ -43,7 +43,7 @@ export function MailPersonChip({ person }: { person: Person }) {
 interface Group {
   key: string;
   label: string;
-  icon: TablerIcon;
+  icon: PhosphorIcon;
   people: readonly Person[];
 }
 
@@ -63,9 +63,9 @@ export function MailRecipientLines({
 }) {
   const [parted, setParted] = useState(false);
   const groups: Group[] = [
-    { key: 'cc', label: 'Cc', icon: IconCopy, people: cc },
-    { key: 'bcc', label: 'Bcc', icon: IconEyeOff, people: bcc },
-    { key: 'to', label: 'An', icon: IconAt, people: to },
+    { key: 'cc', label: 'Cc', icon: CopyIcon, people: cc },
+    { key: 'bcc', label: 'Bcc', icon: EyeSlashIcon, people: bcc },
+    { key: 'to', label: 'An', icon: AtIcon, people: to },
   ].filter((group) => group.people.length > 0);
   if (groups.length === 0) return null;
   const many = groups.length > 1;
@@ -78,7 +78,7 @@ export function MailRecipientLines({
       onPress={() => setParted(!parted)}
       className="ml-auto"
     >
-      {parted ? <IconChevronUp /> : <IconChevronDown />}
+      {parted ? <CaretUpIcon /> : <CaretDownIcon />}
     </Button>
   );
   const mark = (group: Group) => (

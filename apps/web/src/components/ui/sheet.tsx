@@ -12,7 +12,7 @@ import {
 } from 'react-aria-components';
 
 import { Button } from '@/components/ui/button';
-import { IconX } from '@tabler/icons-react';
+import { XIcon } from '@phosphor-icons/react';
 
 function SheetTrigger({ ...props }: SheetTriggerPrimitiveProps) {
   return <SheetTriggerPrimitive data-slot="sheet-trigger" {...props} />;
@@ -89,7 +89,7 @@ function Sheet({
           {children}
           {showCloseButton && (
             <SheetClose variant="ghost" className="absolute top-3 right-3" size="icon-sm">
-              <IconX />
+              <XIcon />
               <span className="sr-only">Schließen</span>
             </SheetClose>
           )}

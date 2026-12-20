@@ -5,7 +5,7 @@ import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { TextField } from '@/components/ui/text-field';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { UserAvatar } from '@/components/user-avatar';
-import { IconSearch } from '@tabler/icons-react';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 
 /**
  * The workspace's people to pick from, typed into where they stand: a field filters them, a
@@ -38,7 +38,7 @@ export function PeoplePicker({
         <TextField aria-label="Personen suchen">
           <InputGroup>
             <InputGroupAddon>
-              <IconSearch />
+              <MagnifyingGlassIcon />
             </InputGroupAddon>
             <InputGroupInput
               placeholder="Name"

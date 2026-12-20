@@ -5,7 +5,7 @@ import { SidebarMenuAction, SidebarMenuButton } from '@/components/ui/sidebar';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
-import { IconGlobe, IconPlus, IconX } from '@tabler/icons-react';
+import { GlobeIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 
 /**
  * The workspace menu's other workspaces (`WorkspaceMenu`): each another Eigen Office, by its
@@ -56,11 +56,11 @@ export function InstallationRows({
           // A row of the bar with its action at the end (shadcn's menu item).
           <div key={origin} className="group/menu-item relative">
             <SidebarMenuButton title={`Zu ${host} wechseln`} onPress={go}>
-              <IconGlobe />
+              <GlobeIcon />
               <span>{host}</span>
             </SidebarMenuButton>
             <SidebarMenuAction {...removeProps}>
-              <IconX />
+              <XIcon />
             </SidebarMenuAction>
           </div>
         ) : (
@@ -72,11 +72,11 @@ export function InstallationRows({
               onPress={go}
               className="min-w-0 flex-1 justify-start"
             >
-              <IconGlobe />
+              <GlobeIcon />
               <span className="truncate">{host}</span>
             </Button>
             <Button variant="ghost" size="icon-sm" {...removeProps}>
-              <IconX />
+              <XIcon />
             </Button>
           </div>
         );
@@ -114,12 +114,12 @@ export function InstallationRows({
         </form>
       ) : bar ? (
         <SidebarMenuButton onPress={() => setTyping(true)}>
-          <IconPlus />
+          <PlusIcon />
           <span>Workspace beitreten …</span>
         </SidebarMenuButton>
       ) : (
         <Button variant="ghost" onPress={() => setTyping(true)} className="w-full justify-start">
-          <IconPlus />
+          <PlusIcon />
           Workspace beitreten …
         </Button>
       )}

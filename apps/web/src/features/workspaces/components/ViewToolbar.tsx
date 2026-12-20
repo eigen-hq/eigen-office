@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { onSidePanelMoved } from '@/lib/page-give';
 import { SegmentedControl } from '@/components/segmented-control';
-import { IconLayoutGrid, IconList } from '@tabler/icons-react';
+import { ListBulletsIcon, SquaresFourIcon } from '@phosphor-icons/react';
 
 type CollectionView = 'grid' | 'list';
 
@@ -165,8 +165,8 @@ export function ViewToolbar({
           value={listOnly ? 'list' : view}
           onChange={onViewChange}
           segments={[
-            { value: 'grid', label: 'Kachelansicht', icon: IconLayoutGrid, disabled: listOnly },
-            { value: 'list', label: 'Listenansicht', icon: IconList, disabled: listOnly },
+            { value: 'grid', label: 'Kachelansicht', icon: SquaresFourIcon, disabled: listOnly },
+            { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon, disabled: listOnly },
           ]}
           data-view-part="view"
         />

@@ -21,13 +21,13 @@ import {
 } from '@/components/ui/item';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  IconCheck,
-  IconChevronRight,
-  IconCircle,
-  IconPhone,
-  IconPointFilled,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  CaretRightIcon,
+  CheckIcon,
+  CircleIcon,
+  DotIcon,
+  PhoneIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
 /*
  * A call that is over, as one's chat with an agent shows it: one entry („Anruf“, when, how long,
@@ -40,7 +40,7 @@ export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
   return (
     <Item variant="outline" href={to}>
       <ItemMedia variant="icon">
-        <IconPhone />
+        <PhoneIcon />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>Anruf</ItemTitle>
@@ -51,7 +51,7 @@ export function CallEntry({ call, to }: { call: CallBrief; to: string }) {
       </ItemContent>
       <ItemActions>
         <AvatarStack authors={call.people} max={3} />
-        <IconChevronRight className="size-4 shrink-0" />
+        <CaretRightIcon className="size-4 shrink-0" />
       </ItemActions>
     </Item>
   );
@@ -116,7 +116,7 @@ function NoteCard({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Points({ items, icon: Icon }: { items: readonly ReactNode[]; icon: TablerIcon }) {
+function Points({ items, icon: Icon }: { items: readonly ReactNode[]; icon: PhosphorIcon }) {
   return (
     <ul className="flex flex-col gap-2">
       {items.map((item, index) => (
@@ -220,13 +220,13 @@ function Notes({
       </NoteCard>
       {notes.decisions.length > 0 && (
         <NoteCard title="Beschlüsse">
-          <Points icon={IconCheck} items={notes.decisions} />
+          <Points icon={CheckIcon} items={notes.decisions} />
         </NoteCard>
       )}
       {notes.todos.length > 0 && (
         <NoteCard title="Aufgaben">
           <Points
-            icon={IconCircle}
+            icon={CircleIcon}
             items={notes.todos.map((todo) => (
               <>
                 {todo.text}
@@ -238,7 +238,7 @@ function Notes({
       )}
       {notes.open.length > 0 && (
         <NoteCard title="Offene Fragen">
-          <Points icon={IconPointFilled} items={notes.open} />
+          <Points icon={DotIcon} items={notes.open} />
         </NoteCard>
       )}
       {notes.links.length > 0 && (

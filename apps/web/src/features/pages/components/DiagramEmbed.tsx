@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { usePageHost } from './PageHost';
 import { useBlockPick } from './useBlockPick';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
-import { IconDownload, IconExternalLink, IconNetwork } from '@tabler/icons-react';
+import { ArrowSquareOutIcon, DownloadSimpleIcon, GraphIcon } from '@phosphor-icons/react';
 
 const titleOf = (name: string) => name.replace(/\.diagram$/i, '');
 
@@ -25,10 +25,10 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
   const title = titleOf(name);
 
   const actions: MenuAction[] = [
-    { label: 'Öffnen', icon: <IconExternalLink />, onSelect: () => void navigate(href) },
+    { label: 'Öffnen', icon: <ArrowSquareOutIcon />, onSelect: () => void navigate(href) },
     {
       label: 'Herunterladen',
-      icon: <IconDownload />,
+      icon: <DownloadSimpleIcon />,
       onSelect: () =>
         void apiDownload(cloudPaths.content(id, null, true), `${title}.diagram`).catch(
           (error: unknown) =>
@@ -47,7 +47,7 @@ export function DiagramEmbed({ id, name }: { id: string; name: string }) {
 
   const captionInside = (
     <>
-      <IconNetwork className="size-4 shrink-0" />
+      <GraphIcon className="size-4 shrink-0" />
       <span className="truncate">{title}</span>
     </>
   );

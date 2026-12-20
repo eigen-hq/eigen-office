@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { IconSearch } from '@tabler/icons-react';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 
 /**
  * „Personen …“ of an area: tick who belongs to it and say what each does there („Leitung
@@ -76,7 +76,7 @@ export function AreaPeopleDialog({
       <div className="flex flex-col gap-3">
         <InputGroup>
           <InputGroupAddon>
-            <IconSearch />
+            <MagnifyingGlassIcon />
           </InputGroupAddon>
           <InputGroupInput
             aria-label="Person suchen"

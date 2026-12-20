@@ -35,21 +35,21 @@ import {
   MailParagraphButtons,
 } from './rich-format-mail';
 import {
-  IconCheck,
-  IconCode,
-  IconItalic,
-  IconLetterB,
-  IconLetterH,
-  IconLink,
-  IconList,
-  IconListNumbers,
-  IconQuote,
-  IconStrikethrough,
-  IconTextSize,
-  IconTypography,
-  IconUnderline,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  CheckIcon,
+  CodeIcon,
+  LinkSimpleIcon,
+  ListBulletsIcon,
+  ListNumbersIcon,
+  QuotesIcon,
+  TextBIcon,
+  TextHOneIcon,
+  TextHTwoIcon,
+  TextItalicIcon,
+  TextStrikethroughIcon,
+  TextTIcon,
+  TextUnderlineIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
 /*
  * The buttons that format rich text being typed in Lexical – a page (`FormatBar`) and a Sender
@@ -145,7 +145,7 @@ export function RichFormatToolbar({
           kind === 'ul' ? INSERT_UNORDERED_LIST_COMMAND : INSERT_ORDERED_LIST_COMMAND,
           undefined,
         );
-  const button = (Icon: TablerIcon, label: string, on: boolean, run: () => void) =>
+  const button = (Icon: PhosphorIcon, label: string, on: boolean, run: () => void) =>
     // A mail's: on or off, in a button group (shadcn's toggle, as the group's outlined buttons).
     mail ? (
       <Toggle
@@ -221,34 +221,34 @@ export function RichFormatToolbar({
           variant="ghost"
           title="Link setzen"
         >
-          <IconCheck />
+          <CheckIcon />
         </Button>
       </form>
     );
   const Bar = bare ? BareBar : Toolbar;
   const marks = (
     <>
-      {button(IconLetterB, 'Fett (⌘B)', state.formats.has('bold'), () => format('bold'))}
-      {button(IconItalic, 'Kursiv (⌘I)', state.formats.has('italic'), () => format('italic'))}
-      {button(IconUnderline, 'Unterstrichen (⌘U)', state.formats.has('underline'), () =>
+      {button(TextBIcon, 'Fett (⌘B)', state.formats.has('bold'), () => format('bold'))}
+      {button(TextItalicIcon, 'Kursiv (⌘I)', state.formats.has('italic'), () => format('italic'))}
+      {button(TextUnderlineIcon, 'Unterstrichen (⌘U)', state.formats.has('underline'), () =>
         format('underline'),
       )}
-      {button(IconStrikethrough, 'Durchgestrichen', state.formats.has('strikethrough'), () =>
+      {button(TextStrikethroughIcon, 'Durchgestrichen', state.formats.has('strikethrough'), () =>
         format('strikethrough'),
       )}
     </>
   );
   const lists = (
     <>
-      {button(IconList, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
-      {button(IconListNumbers, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
+      {button(ListBulletsIcon, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
+      {button(ListNumbersIcon, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
       {(chat || mail) &&
-        button(IconQuote, 'Zitat (> )', state.block === 'quote', () =>
+        button(QuotesIcon, 'Zitat (> )', state.block === 'quote', () =>
           block(state.block === 'quote' ? 'paragraph' : 'quote'),
         )}
     </>
   );
-  const link = button(IconLink, state.link ? 'Link entfernen' : 'Link', state.link, () =>
+  const link = button(LinkSimpleIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
     state.link ? editor.dispatchCommand(TOGGLE_LINK_COMMAND, null) : setLinking(''),
   );
   // A mail's: two rows – the words (how they look), then the paragraphs (where they stand).
@@ -271,15 +271,15 @@ export function RichFormatToolbar({
   return (
     <Bar aria-label="Text formatieren">
       {marks}
-      {chat && button(IconCode, 'Code (`)', state.formats.has('code'), () => format('code'))}
+      {chat && button(CodeIcon, 'Code (`)', state.formats.has('code'), () => format('code'))}
       <ToolbarSeparator />
       {lists}
       <ToolbarSeparator />
       {(
         [
-          ['paragraph', 'Text', IconTypography],
-          ['h2', 'Groß (## )', IconTextSize],
-          ['h1', 'Überschrift (# )', IconLetterH],
+          ['paragraph', 'Text', TextTIcon],
+          ['h2', 'Groß (## )', TextHTwoIcon],
+          ['h1', 'Überschrift (# )', TextHOneIcon],
         ] as const
       ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
       <ToolbarSeparator />

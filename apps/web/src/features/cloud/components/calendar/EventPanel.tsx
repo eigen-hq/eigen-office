@@ -66,7 +66,13 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu } from '@/components/action-menu';
 import { pageRowsClass } from '@/lib/page-row';
-import { IconCalendar, IconMapPin, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
+import {
+  CalendarBlankIcon,
+  MapPinIcon,
+  PlusIcon,
+  TrashIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 /** A new event's start, from where it was asked for: a day, and on a time grid its minute. */
 export interface NewEvent {
@@ -291,7 +297,7 @@ function DayAgenda({
     <Shell title={fullDay.format(at(day))} closeLabel="Tag schließen (Esc)" onClose={onClose}>
       {calendars.some((each) => each.canEdit) && (
         <Button variant="outline" onPress={() => shown.create({ day })} className="self-start">
-          <IconPlus data-icon="inline-start" />
+          <PlusIcon data-icon="inline-start" />
           Neuer Termin
         </Button>
       )}
@@ -522,7 +528,7 @@ function NewEventForm({
         }
       />
       <Button onPress={put} size="lg" className="self-start">
-        <IconPlus data-icon="inline-start" />
+        <PlusIcon data-icon="inline-start" />
         {draft.meeting ? 'Meeting anlegen' : 'Termin anlegen'}
       </Button>
     </Shell>
@@ -627,7 +633,7 @@ function EventForm({
             actions={[
               {
                 label: 'Löschen',
-                icon: <IconTrash />,
+                icon: <TrashIcon />,
                 tone: 'danger',
                 onSelect: () => setDeleting(true),
               },
@@ -717,7 +723,7 @@ function EventForm({
           title={`„${event.title}“ löschen?`}
           description="Der Termin ist dann für alle weg."
           confirmLabel="Löschen"
-          confirmIcon={IconTrash}
+          confirmIcon={TrashIcon}
           onConfirm={() => {
             setDeleting(false);
             onClose();
@@ -766,7 +772,7 @@ function Shell({
           variant="ghost"
           title={closeLabel}
         >
-          <IconX />
+          <XIcon />
         </Button>
       </header>
       <div
@@ -911,7 +917,7 @@ function Fields({
           />
         )}
       <div className="flex min-w-0 items-center gap-2 text-sm">
-        <IconCalendar className="size-3.5 shrink-0 text-muted-foreground" />
+        <CalendarBlankIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <CalendarPicker
           value={fields.calendarId}
           calendars={calendars}
@@ -926,7 +932,7 @@ function Fields({
         onChange={(meeting) => set({ meeting })}
       />
       <div className="flex items-start gap-2">
-        <IconMapPin className="size-3.5 shrink-0 mt-0.5 text-muted-foreground" />
+        <MapPinIcon className="size-3.5 shrink-0 mt-0.5 text-muted-foreground" />
         <Textarea
           rows={1}
           value={fields.location}

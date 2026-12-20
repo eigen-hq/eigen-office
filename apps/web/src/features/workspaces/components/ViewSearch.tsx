@@ -8,7 +8,7 @@ import { useSearchShortcut } from '../hooks/useSearchShortcut';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
-import { IconSearch, IconTypography } from '@tabler/icons-react';
+import { MagnifyingGlassIcon, TextTIcon } from '@phosphor-icons/react';
 
 interface ViewSearchProps {
   /** "Dateien durchsuchen" – the field's name, and its placeholder (with "…"). */
@@ -118,7 +118,7 @@ export function ViewSearch({
           // Grey while folded, black when open (the user: the other way round looked wrong).
           className="text-muted-foreground"
         >
-          <IconSearch />
+          <MagnifyingGlassIcon />
         </Button>
       ) : (
         // Right-aligned, its icon at the right end, no frame: where the search's button stood
@@ -170,11 +170,11 @@ export function ViewSearch({
                   variant={content ? 'secondary' : 'ghost'}
                   title={contentLabel}
                 >
-                  <IconTypography />
+                  <TextTIcon />
                 </Button>
               )}
             </span>
-            <IconSearch className="text-foreground" />
+            <MagnifyingGlassIcon className="text-foreground" />
           </InputGroupAddon>
         </InputGroup>
       )}

@@ -9,7 +9,7 @@ import { useBusyDays } from './useBusyDays';
 import { Button } from '@/components/ui/button';
 import { sideBarRow } from '@/shell/SideBar';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
-import { IconCalendar } from '@tabler/icons-react';
+import { CalendarBlankIcon } from '@phosphor-icons/react';
 
 const labelFormat = new Intl.DateTimeFormat('de-DE', {
   weekday: 'short',
@@ -72,7 +72,7 @@ export function DateButton({
           aria-label={`Kalender öffnen, heute ${dayFormat.format(today)}`}
           className={cn(sideBarRow({ isActive: false }), 'flex-1 tabular-nums')}
         >
-          <IconCalendar />
+          <CalendarBlankIcon />
           {/* With the bar's width: the weekday written out, the date at the right end. */}
           <span className="truncate">{weekdayFormat.format(today)}</span>
           <span className="ml-auto shrink-0">{labelParts(today)[1]}</span>
@@ -86,7 +86,7 @@ export function DateButton({
           size="lg"
           className="tabular-nums"
         >
-          <IconCalendar className="min-[360px]:hidden" />
+          <CalendarBlankIcon className="min-[360px]:hidden" />
           <span className="whitespace-pre max-sm:hidden">{labelParts(today)[0]}</span>
           <span className="max-[359px]:hidden">{labelParts(today)[1]}</span>
         </Button>

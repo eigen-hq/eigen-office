@@ -14,7 +14,12 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
-import { IconCheck, IconCopy, IconRefresh, IconRotateClockwise } from '@tabler/icons-react';
+import {
+  ArrowClockwiseIcon,
+  ArrowsClockwiseIcon,
+  CheckIcon,
+  CopyIcon,
+} from '@phosphor-icons/react';
 
 const COPY_LABELS = { idle: 'Link kopieren', copied: 'Kopiert', failed: 'Nicht kopiert' } as const;
 
@@ -37,7 +42,7 @@ export function CalendarFeed() {
         <Item role="listitem" size="sm" className="flex-nowrap">
           <ItemMedia>
             <span className="flex size-8 items-center justify-center rounded-md bg-muted text-muted-foreground">
-              <IconRefresh className="size-4 shrink-0" />
+              <ArrowsClockwiseIcon className="size-4 shrink-0" />
             </span>
           </ItemMedia>
           <ItemContent className="min-w-0">
@@ -66,9 +71,9 @@ export function CalendarFeed() {
                 // On a phone the icon alone – a tick once copied – so the name keeps its room.
               >
                 {state === 'copied' ? (
-                  <IconCheck data-icon="inline-start" />
+                  <CheckIcon data-icon="inline-start" />
                 ) : (
-                  <IconCopy data-icon="inline-start" />
+                  <CopyIcon data-icon="inline-start" />
                 )}
                 <span className="max-sm:sr-only">{COPY_LABELS[state]}</span>
               </Button>
@@ -77,7 +82,7 @@ export function CalendarFeed() {
                 actions={[
                   {
                     label: 'Neuer Link',
-                    icon: <IconRotateClockwise />,
+                    icon: <ArrowClockwiseIcon />,
                     onSelect: () => setRenewing(true),
                   },
                 ]}
@@ -95,7 +100,7 @@ export function CalendarFeed() {
           title="Neuen Link erstellen?"
           description="Wo der bisherige Link abonniert ist, kommen dann keine Termine mehr an."
           confirmLabel="Neuer Link"
-          confirmIcon={IconRotateClockwise}
+          confirmIcon={ArrowClockwiseIcon}
           pending={renew.isPending}
           onConfirm={() =>
             renew.mutate(undefined, {

@@ -46,7 +46,12 @@ import { tabTitle } from '../lib/tab-title';
 import type { CloudItems } from './FileBrowser';
 import { overlayOpen } from '@/lib/overlays';
 import { ActionContextMenu, type MenuAction } from '@/components/action-menu';
-import { IconFolder, IconFolderUp, IconSparkles, IconUpload } from '@tabler/icons-react';
+import {
+  FolderIcon,
+  FolderSimplePlusIcon,
+  SparkleIcon,
+  UploadSimpleIcon,
+} from '@phosphor-icons/react';
 
 export interface Crumb {
   label: string;
@@ -529,22 +534,22 @@ export function CloudPage({
   };
   const pageActions: MenuAction[] = target
     ? [
-        { label: 'Neuer Ordner', icon: <IconFolder />, onSelect: () => ui.newFolder(target) },
+        { label: 'Neuer Ordner', icon: <FolderIcon />, onSelect: () => ui.newFolder(target) },
         {
           label: 'Dateien hochladen …',
-          icon: <IconUpload />,
+          icon: <UploadSimpleIcon />,
           onSelect: () => ui.pickAndUpload(target),
         },
         {
           label: 'Ordner hochladen …',
-          icon: <IconFolderUp />,
+          icon: <FolderSimplePlusIcon />,
           onSelect: () => ui.pickAndUpload(target, true),
         },
         ...(ui.tidy
           ? [
               {
                 label: 'Aufräumen',
-                icon: <IconSparkles />,
+                icon: <SparkleIcon />,
                 divider: true,
                 onSelect: () => ui.tidy?.(target),
               },

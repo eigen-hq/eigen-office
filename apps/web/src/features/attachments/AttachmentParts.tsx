@@ -27,11 +27,17 @@ import { FieldError } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Tag, TagGroup, TagList } from '@/components/ui/tag-group';
-import { IconFiles, IconFolder, IconPaperclip, IconPhoto, IconX } from '@tabler/icons-react';
+import {
+  FilesIcon,
+  FolderIcon,
+  ImageIcon,
+  PaperclipIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 /** A file's chip symbol: a Cloud folder or file pointed to, else the clip. */
 const chipIcon = (one: Pick<Attachment, 'type' | 'nodeId'>) =>
-  !isCloudReference(one) ? IconPaperclip : one.type === CLOUD_FOLDER_TYPE ? IconFolder : IconFiles;
+  !isCloudReference(one) ? PaperclipIcon : one.type === CLOUD_FOLDER_TYPE ? FolderIcon : FilesIcon;
 
 /** The ✕ of a sent file: it waits for hover (always on a phone) – in a picture's corner. */
 const OFF_ON_HOVER =
@@ -66,7 +72,7 @@ export function AttachButton({
         onPointerDown={(event) => event.preventDefault()}
         variant="ghost"
       >
-        <IconPaperclip />
+        <PaperclipIcon />
       </Button>
     </FileTrigger>
   );
@@ -84,7 +90,7 @@ export function FileDropHint({ className }: { className?: string }) {
     >
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <IconPaperclip />
+          <PaperclipIcon />
         </EmptyMedia>
         <EmptyTitle>Zum Anhängen loslassen</EmptyTitle>
       </EmptyHeader>
@@ -103,8 +109,8 @@ export function AttachmentChips({ files, className }: { files: Attachments; clas
     one.attachment
       ? chipIcon(one.attachment)
       : isPictureAttachment(one.type)
-        ? IconPhoto
-        : IconPaperclip;
+        ? ImageIcon
+        : PaperclipIcon;
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', className)}>
       {files.items.length > 0 && (
@@ -189,7 +195,7 @@ export function SentAttachments({
           place === 'beside' && OFF_ON_HOVER,
         )}
       >
-        <IconX />
+        <XIcon />
       </Button>
     );
   const pictures = attachments.filter(
@@ -209,7 +215,7 @@ export function SentAttachments({
   // A file as shadcn's badge that is a link – into Cloud, or its download – its ✕ beside it.
   const chipOf = (one: Attachment) => {
     const inCloud = isCloudReference(one) && workspace;
-    const SentIcon = inCloud ? chipIcon(one) : IconPaperclip;
+    const SentIcon = inCloud ? chipIcon(one) : PaperclipIcon;
     return (
       <>
         <Badge

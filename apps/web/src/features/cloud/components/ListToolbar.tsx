@@ -17,7 +17,7 @@ import {
   type TypeFilter,
 } from '../lib/kinds';
 import { onSidePanelMoved } from '@/lib/page-give';
-import { IconColumns3, IconLayoutGrid, IconList } from '@tabler/icons-react';
+import { ColumnsIcon, ListBulletsIcon, SquaresFourIcon } from '@phosphor-icons/react';
 
 /** The row's gap (`gap-x-4`). */
 const GAP = 16;
@@ -216,14 +216,14 @@ export function ListToolbar({
             value={view === 'columns' && !columns ? 'list' : view}
             onChange={onViewChange}
             segments={[
-              { value: 'tiles', label: 'Kachelansicht', icon: IconLayoutGrid },
-              { value: 'list', label: 'Listenansicht', icon: IconList },
+              { value: 'tiles', label: 'Kachelansicht', icon: SquaresFourIcon },
+              { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon },
               ...(columns
                 ? [
                     {
                       value: 'columns' as const,
                       label: 'Spaltenansicht',
-                      icon: IconColumns3,
+                      icon: ColumnsIcon,
                     },
                   ]
                 : []),

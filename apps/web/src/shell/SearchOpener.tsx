@@ -4,7 +4,7 @@ import { searchKeyLabel } from '@/lib/platform';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
-import { IconSearch } from '@tabler/icons-react';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 
 const SEARCH_LABEL = 'Dateien, Bereiche, Chats, Personen und Mails suchen';
 
@@ -33,7 +33,7 @@ export function SearchOpener({
         size="icon-lg"
         onPress={onOpen}
       >
-        <IconSearch />
+        <MagnifyingGlassIcon />
       </Button>
     );
   return (
@@ -47,7 +47,7 @@ export function SearchOpener({
       className="ml-auto"
     >
       <Kbd>{searchKeyLabel('main')}</Kbd>
-      <IconSearch data-icon="inline-end" />
+      <MagnifyingGlassIcon data-icon="inline-end" />
     </Button>
   );
 }

@@ -5,16 +5,16 @@ import { FileIcon } from './FileIcon';
 import { InlineButton, Link } from '@/components/ui/link';
 import { cn } from '@/lib/utils';
 import {
-  IconBoxMultiple,
-  IconFolder,
-  IconPresentation,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  FolderIcon,
+  PresentationIcon,
+  StackIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
-const NAMED_ICONS: Record<Exclude<NamedKind, 'file'>, TablerIcon> = {
-  folder: IconFolder,
-  area: IconBoxMultiple,
-  presentation: IconPresentation,
+const NAMED_ICONS: Record<Exclude<NamedKind, 'file'>, PhosphorIcon> = {
+  folder: FolderIcon,
+  area: StackIcon,
+  presentation: PresentationIcon,
 };
 
 export function NamedIcon({ named, size = 20 }: { named: Named; size?: 20 | 32 }) {

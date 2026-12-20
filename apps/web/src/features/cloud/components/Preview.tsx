@@ -23,14 +23,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { ActionMenu } from '@/components/action-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import {
-  IconExternalLink,
-  IconFolderOpen,
-  IconGlobe,
-  IconLock,
-  IconUserPlus,
-  IconUsers,
-  IconX,
-} from '@tabler/icons-react';
+  ArrowSquareOutIcon,
+  FolderOpenIcon,
+  GlobeIcon,
+  LockSimpleIcon,
+  UserPlusIcon,
+  UsersIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 const TABS = [
   { value: 'details', label: 'Details' },
@@ -91,9 +91,9 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
         <h3 className="text-xs font-medium text-muted-foreground">Wer es sieht</h3>
         <p className="flex items-center gap-2.5 text-sm text-muted-foreground">
           {audience.kind === 'owner' ? (
-            <IconLock className="size-4 shrink-0 text-muted-foreground" />
+            <LockSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
           ) : (
-            <IconUsers className="size-4 shrink-0 text-muted-foreground" />
+            <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
           )}
           {audience.kind === 'owner'
             ? `Nur ${node.owner.name}`
@@ -115,7 +115,7 @@ function Details({ detail }: { detail: CloudNodeDetail }) {
         )}
         {link && (
           <p className="flex items-center gap-2.5 text-sm text-muted-foreground">
-            <IconGlobe className="size-4 shrink-0 text-muted-foreground" />
+            <GlobeIcon className="size-4 shrink-0 text-muted-foreground" />
             Jede Person mit dem Link
           </p>
         )}
@@ -255,7 +255,7 @@ export function Preview() {
             variant="ghost"
             title="Details schließen (Esc)"
           >
-            <IconX />
+            <XIcon />
           </Button>
         </div>
         {node && (
@@ -273,9 +273,9 @@ export function Preview() {
               {ui.fetching.get(node.id) === 'loading' ? (
                 <Spinner data-icon="inline-start" />
               ) : node.kind === 'folder' ? (
-                <IconFolderOpen data-icon="inline-start" />
+                <FolderOpenIcon data-icon="inline-start" />
               ) : (
-                <IconExternalLink data-icon="inline-start" />
+                <ArrowSquareOutIcon data-icon="inline-start" />
               )}
               Öffnen
             </Button>
@@ -292,7 +292,7 @@ export function Preview() {
             )}
             {editable && ui.home?.sharing && (
               <Button variant="outline" onPress={() => ui.share(node)} className="flex-1">
-                <IconUserPlus data-icon="inline-start" />
+                <UserPlusIcon data-icon="inline-start" />
                 Teilen
               </Button>
             )}

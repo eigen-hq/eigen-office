@@ -9,12 +9,12 @@ import { LoadFailed } from './Empty';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  IconExternalLink,
-  IconMessageCircle,
-  IconPlus,
-  IconSparkles,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  ArrowSquareOutIcon,
+  ChatCircleIcon,
+  PlusIcon,
+  SparkleIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
 /*
  * The AI's column beside a thing – „KI zur Mail“ beside a mail, the calendar's beside its days:
@@ -37,7 +37,7 @@ export function AsidePart({
   children,
 }: {
   label: string;
-  icon: TablerIcon;
+  icon: PhosphorIcon;
   danger?: boolean;
   working?: boolean;
   /** Small buttons at the heading's end (the agent's „Als Agent öffnen“, „Neue Frage“). */
@@ -58,7 +58,7 @@ export function AsidePart({
       <Icon className="size-4 shrink-0" />
       {label}
       {working && (
-        <IconSparkles
+        <SparkleIcon
           className="size-3.5 shrink-0 text-accent-green"
           aria-label="Die KI arbeitet"
         />
@@ -165,7 +165,7 @@ export function AsideAgent(props: AsideAgentProps) {
     });
   if (props.off) {
     return (
-      <AsidePart label="Nachfragen" icon={IconMessageCircle}>
+      <AsidePart label="Nachfragen" icon={ChatCircleIcon}>
         <p className="text-xs text-muted-foreground">{props.off}</p>
       </AsidePart>
     );
@@ -218,7 +218,7 @@ function AskPart({
   children: ReactNode;
 }) {
   return (
-    <AsidePart label="Nachfragen" icon={IconMessageCircle} working={working} last actions={actions}>
+    <AsidePart label="Nachfragen" icon={ChatCircleIcon} working={working} last actions={actions}>
       {children}
     </AsidePart>
   );
@@ -282,7 +282,7 @@ function AsideAgentThread({
             title="Als Agent öffnen"
             className="shrink-0"
           >
-            <IconExternalLink data-icon="inline-start" />
+            <ArrowSquareOutIcon data-icon="inline-start" />
             <span className="sr-only">Als Agent öffnen</span>
           </LinkButton>
           <Button
@@ -292,7 +292,7 @@ function AsideAgentThread({
             variant="ghost"
             title="Neue Frage"
           >
-            <IconPlus />
+            <PlusIcon />
           </Button>
         </>
       }

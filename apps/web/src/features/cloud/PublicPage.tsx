@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { InlineButton } from '@/components/ui/link';
 import { Skeleton } from '@/components/ui/skeleton';
-import { IconChevronRight, IconDownload, IconUnlink } from '@tabler/icons-react';
+import { CaretRightIcon, DownloadSimpleIcon, LinkBreakIcon } from '@phosphor-icons/react';
 
 type PublicNode = CloudPublic['node'];
 const FOLDER_PARAM = 'ordner';
@@ -52,7 +52,7 @@ function SharedFile({ token, node }: { token: string; node: PublicNode }) {
         </p>
       </div>
       <Button size="lg" onPress={() => save(cloudPaths.publicContent(token, node.id, true))}>
-        <IconDownload data-icon="inline-start" />
+        <DownloadSimpleIcon data-icon="inline-start" />
         Herunterladen
       </Button>
     </div>
@@ -102,9 +102,9 @@ function Row({
         {formatFileSize(node.sizeBytes)}
       </span>
       {node.kind === 'folder' ? (
-        <IconChevronRight className="size-4 shrink-0 text-muted-foreground" />
+        <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />
       ) : (
-        <IconDownload className="size-4 shrink-0 text-muted-foreground" />
+        <DownloadSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
       )}
     </li>
   );
@@ -146,7 +146,7 @@ export function Component() {
           <Skeleton aria-hidden className="h-64" />
         ) : shared.isError || !data ? (
           <div className="m-auto flex max-w-sm flex-col items-center gap-3 text-center">
-            <IconUnlink className="text-muted-foreground" />
+            <LinkBreakIcon className="text-muted-foreground" />
             <h1 className="text-2xl font-semibold text-foreground">
               Dieser Link führt nirgends hin
             </h1>
@@ -176,7 +176,7 @@ export function Component() {
                         >
                           {each.name}
                         </InlineButton>
-                        <IconChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                        <CaretRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
                       </span>
                     ))}
                   </nav>
@@ -192,7 +192,7 @@ export function Component() {
                   onPress={() => save(cloudPaths.publicArchive(token, data.node.id))}
                   size="lg"
                 >
-                  <IconDownload data-icon="inline-start" />
+                  <DownloadSimpleIcon data-icon="inline-start" />
                   Alles herunterladen
                 </Button>
               )}

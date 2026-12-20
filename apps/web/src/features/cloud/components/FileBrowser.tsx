@@ -56,15 +56,15 @@ import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  IconAlertTriangle,
-  IconCircleCheck,
-  IconFiles,
-  IconFolder,
-  IconHistory,
-  IconLink,
-  IconLock,
-  IconUsers,
-} from '@tabler/icons-react';
+  CheckCircleIcon,
+  ClockCounterClockwiseIcon,
+  FilesIcon,
+  FolderIcon,
+  LinkSimpleIcon,
+  LockSimpleIcon,
+  UsersIcon,
+  WarningIcon,
+} from '@phosphor-icons/react';
 
 /** What the columns beside the name say: in a folder, in a list across folders, in „Papierkorb“. */
 export type BrowserMode = 'folder' | 'across' | 'trash';
@@ -129,7 +129,7 @@ function DragPicture({ text }: { text: string }) {
   const names = text.split('\n');
   return (
     <Badge variant="secondary">
-      <IconFiles data-icon="inline-start" />
+      <FilesIcon data-icon="inline-start" />
       {names[0]}
       {names.length > 1 && ` +${names.length - 1}`}
     </Badge>
@@ -382,7 +382,7 @@ function TintedFolderGlyph({ tint }: { tint: string | null }) {
       )}
       style={tint ? { color: tint } : undefined}
     >
-      <IconFolder className="size-4 shrink-0" />
+      <FolderIcon className="size-4 shrink-0" />
     </span>
   );
 }
@@ -533,7 +533,7 @@ function OnComputer({ node }: { node: CloudNode }) {
   if (!here || node.deleted) return null;
   return (
     <TooltipTrigger>
-      <IconCircleCheck
+      <CheckCircleIcon
         className="size-3.5 shrink-0 text-muted-foreground"
         aria-label="Auf diesem Computer"
         role="img"
@@ -624,7 +624,7 @@ function RefusedMark({ id }: { id: string }) {
   if (!reason) return null;
   return (
     <TooltipTrigger>
-      <IconAlertTriangle
+      <WarningIcon
         className="size-3.5 shrink-0 text-amber-600"
         aria-label={reason}
         role="img"
@@ -642,7 +642,7 @@ export function Marks({ node }: { node: CloudNode }) {
       <OnComputer node={node} />
       {node.shared.link && (
         <TooltipTrigger>
-          <IconLink
+          <LinkSimpleIcon
             className="size-3.5 shrink-0 text-muted-foreground"
             aria-label="Per Link geteilt"
             role="img"
@@ -652,7 +652,7 @@ export function Marks({ node }: { node: CloudNode }) {
       )}
       {node.shared.people > 0 && (
         <TooltipTrigger>
-          <IconUsers
+          <UsersIcon
             className="size-3.5 shrink-0 text-muted-foreground"
             aria-label="Geteilt"
             role="img"
@@ -693,7 +693,7 @@ function ItemControls({
           variant="ghost"
           className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
-          <IconHistory />
+          <ClockCounterClockwiseIcon />
         </Button>
       )}
       <ActionMenu
@@ -1169,7 +1169,7 @@ function AreaFolder({
   const tint = areaColor(area.color);
   const files = pluralize(area.fileCount, 'Datei', 'Dateien');
   const lock = area.visibility === 'members' && (
-    <IconLock
+    <LockSimpleIcon
       className="size-3.5 shrink-0 text-muted-foreground"
       aria-label="Nur für seine Personen"
       role="img"

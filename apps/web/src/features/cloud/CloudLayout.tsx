@@ -32,7 +32,7 @@ import { PageBefore, usePageBefore } from './hooks/useOpenedFrom';
 import { SIDEBAR_KEY, SIDEBAR_STATES } from './lib/kinds';
 import { Button } from '@/components/ui/button';
 import { PageDots } from '@/components/page-dots';
-import { IconX } from '@tabler/icons-react';
+import { XIcon } from '@phosphor-icons/react';
 
 /**
  * Cloud – the workspace's files, below the app's header: the side bar with the places, the
@@ -117,7 +117,7 @@ export function Component() {
                         variant="ghost"
                         title="Schließen (Esc)"
                       >
-                        <IconX />
+                        <XIcon />
                       </Button>
                     </div>
                   </SidePanelHeader>

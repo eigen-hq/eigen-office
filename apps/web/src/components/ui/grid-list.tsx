@@ -15,7 +15,7 @@ import {
 } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { IconGripVertical } from '@tabler/icons-react';
+import { DotsSixVerticalIcon } from '@phosphor-icons/react';
 
 /*
  * Rows or tiles with keyboard navigation, actions and dragging – React Aria's GridList in shadcn's
@@ -142,7 +142,7 @@ export function GridListDragHandle({
       }}
       className={cn('cursor-grab', className)}
     >
-      <IconGripVertical />
+      <DotsSixVerticalIcon />
     </Button>
   );
 }

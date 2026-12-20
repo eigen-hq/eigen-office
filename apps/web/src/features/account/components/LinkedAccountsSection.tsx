@@ -16,7 +16,7 @@ import {
   ItemActions,
   ItemSeparator,
 } from '@/components/ui/item';
-import { IconCalendar, IconMail } from '@tabler/icons-react';
+import { CalendarBlankIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react';
 
 /**
  * „Verknüpfte Konten“ on `/konto`: each address at a mail server once, with
@@ -75,13 +75,13 @@ export function LinkedAccountsSection() {
       ...row.mailboxes.map((mailbox) => ({
         key: `post-${mailbox.accountId}`,
         label: `In Post verwalten${where(mailbox)}`,
-        icon: <IconMail />,
+        icon: <EnvelopeSimpleIcon />,
         onSelect: () => void navigate(routes.cloudMailAccounts(mailbox.workspaceId)),
       })),
       ...row.mailboxes.map((mailbox) => ({
         key: `calendar-${mailbox.accountId}`,
         label: `Im Kalender verwalten${where(mailbox)}`,
-        icon: <IconCalendar />,
+        icon: <CalendarBlankIcon />,
         onSelect: () => void navigate(routes.cloudCalendarAccounts(mailbox.workspaceId)),
       })),
     ];
@@ -103,7 +103,7 @@ export function LinkedAccountsSection() {
               {index > 0 && <ItemSeparator />}
               <Item role="listitem" size="sm" className="flex-nowrap">
                 <ItemMedia variant="icon">
-                  <IconMail />
+                  <EnvelopeSimpleIcon />
                 </ItemMedia>
                 <ItemContent className="min-w-0">
                   <ItemTitle className="max-w-full min-w-0">

@@ -68,19 +68,19 @@ import { StorageBar, StorageLegend, StorageMeter, StorageRing, usedText } from '
 import { isMine } from './todos/order';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import {
-  IconBoxMultiple,
-  IconCalendar,
-  IconFolder,
-  IconListCheck,
-  IconMailbox,
-  IconMessageChatbot,
-  IconNote,
-  IconPencil,
-  IconPin,
-  IconPlus,
-  IconUser,
-  IconUsers,
-} from '@tabler/icons-react';
+  CalendarBlankIcon,
+  ChatCircleDotsIcon,
+  FolderIcon,
+  ListChecksIcon,
+  MailboxIcon,
+  NoteIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  PushPinIcon,
+  StackIcon,
+  UserIcon,
+  UsersIcon,
+} from '@phosphor-icons/react';
 import type { BarIcon } from '@/shell/SideBarPlaces';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -320,7 +320,7 @@ function PinRow({ pin }: { pin: CloudPin }) {
         }}
       >
         <TreeLink className={barLinkClass} aria-label={folded ? pin.name : undefined}>
-          <IconFolder
+          <FolderIcon
             className={sideBarIcon}
             style={pin.color ? { color: areaColor(pin.color) } : undefined}
           />
@@ -333,7 +333,7 @@ function PinRow({ pin }: { pin: CloudPin }) {
           actions={[
             {
               label: 'Lösen',
-              icon: <IconPin />,
+              icon: <PushPinIcon />,
               onSelect: () =>
                 unpin.mutate(
                   { id: pin.id, pinned: false },
@@ -400,13 +400,13 @@ function ChatRow({
   });
   // A mail a colleague is on: as a group.
   const mark = isMailChat(chat) ? (
-    <IconUsers className={sideBarIcon} />
+    <UsersIcon className={sideBarIcon} />
   ) : 'title' in chat ? (
     <AgentAvatar id={chat.id} />
   ) : chat.person ? (
     <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />
   ) : (
-    <IconUsers className={sideBarIcon} />
+    <UsersIcon className={sideBarIcon} />
   );
   const name = isMailChat(chat) ? mailGroupName(chat) : 'title' in chat ? chat.title : chat.name;
   const conversation = !isMailChat(chat) && !('title' in chat) ? chat : null;
@@ -491,7 +491,7 @@ function NewButton() {
           index === 0 ? { ...action, heading: `Nach „${ui.place.name}“` } : action,
         )
       : actions;
-  return <ActionMenu label="Neu" actions={shown} triggerIcon={IconPlus} />;
+  return <ActionMenu label="Neu" actions={shown} triggerIcon={PlusIcon} />;
 }
 
 /**
@@ -651,10 +651,10 @@ export function CloudSidebar({
                   // What works shows on the agents' page, not as a count here.
                   id: 'agents',
                   label: 'Agenten',
-                  icon: IconMessageChatbot,
+                  icon: ChatCircleDotsIcon,
                   shown: !inSender,
                   row: (
-                    <NavRow to={routes.cloudAgents(workspace.id)} icon={IconMessageChatbot}>
+                    <NavRow to={routes.cloudAgents(workspace.id)} icon={ChatCircleDotsIcon}>
                       Agenten
                     </NavRow>
                   ),
@@ -662,12 +662,12 @@ export function CloudSidebar({
                 {
                   id: 'todos',
                   label: 'Aufgaben',
-                  icon: IconListCheck,
+                  icon: ListChecksIcon,
                   shown: !inSender,
                   row: (
                     <NavRow
                       to={routes.cloudTodos(workspace.id)}
-                      icon={IconListCheck}
+                      icon={ListChecksIcon}
                       count={myTodos}
                     >
                       Aufgaben
@@ -678,13 +678,13 @@ export function CloudSidebar({
                   // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
                   id: 'files',
                   label: 'Dateien',
-                  icon: IconFolder,
+                  icon: FolderIcon,
                   shown: !inSender,
                   available: home?.ownFiles !== false,
                   row: (
                     <NavRow
                       to={routes.cloudFiles(workspace.id)}
-                      icon={IconFolder}
+                      icon={FolderIcon}
                       onNodes={(nodes) => ui.moveInto(nodes, OWN_FILES)}
                       onFiles={(data) => filesInto(data, OWN_FILES)}
                     >
@@ -696,10 +696,10 @@ export function CloudSidebar({
                   // Everyone of the workspace – off at first in Cloud, on in Sender, „Anpassen“.
                   id: 'contacts',
                   label: 'Kontakte',
-                  icon: IconUser,
+                  icon: UserIcon,
                   shown: inSender,
                   row: (
-                    <NavRow to={routes.cloudContacts(workspace.id)} icon={IconUser}>
+                    <NavRow to={routes.cloudContacts(workspace.id)} icon={UserIcon}>
                       Kontakte
                     </NavRow>
                   ),
@@ -709,11 +709,11 @@ export function CloudSidebar({
                   // (the id from when they were „Seiten“, so kept orders keep them).
                   id: 'pages',
                   label: 'Notizen',
-                  icon: IconNote,
+                  icon: NoteIcon,
                   shown: !inSender,
                   available: home?.ownFiles !== false,
                   row: (
-                    <NavRow to={routes.cloudNotes(workspace.id)} icon={IconNote}>
+                    <NavRow to={routes.cloudNotes(workspace.id)} icon={NoteIcon}>
                       Notizen
                     </NavRow>
                   ),
@@ -722,9 +722,9 @@ export function CloudSidebar({
                   // Over „Post“ (the user, 2026-12-19) – besides the button in the side bar's head.
                   id: 'calendar',
                   label: 'Kalender',
-                  icon: IconCalendar,
+                  icon: CalendarBlankIcon,
                   row: (
-                    <NavRow to={routes.cloudCalendar(workspace.id)} icon={IconCalendar}>
+                    <NavRow to={routes.cloudCalendar(workspace.id)} icon={CalendarBlankIcon}>
                       Kalender
                     </NavRow>
                   ),
@@ -733,12 +733,12 @@ export function CloudSidebar({
                   // Mail from outside – a colleague's lands in the chat with them.
                   id: 'mail',
                   label: 'Post',
-                  icon: IconMailbox,
+                  icon: MailboxIcon,
                   available: !!sender,
                   row: (
                     <NavRow
                       to={routes.cloudMail(workspace.id)}
-                      icon={IconMailbox}
+                      icon={MailboxIcon}
                       count={unreadMailOf(threads)}
                     >
                       Post
@@ -750,9 +750,9 @@ export function CloudSidebar({
                   // for them, folded or not – no area of its own in it.
                   id: 'areas',
                   label: 'Bereiche',
-                  icon: IconBoxMultiple,
+                  icon: StackIcon,
                   row: (
-                    <NavRow to={routes.cloudAreas(workspace.id)} icon={IconBoxMultiple}>
+                    <NavRow to={routes.cloudAreas(workspace.id)} icon={StackIcon}>
                       Bereiche
                     </NavRow>
                   ),
@@ -761,12 +761,12 @@ export function CloudSidebar({
                   // What was written in any chat and not sent – across areas, groups and people.
                   id: 'drafts',
                   label: 'Entwürfe',
-                  icon: IconPencil,
+                  icon: PencilSimpleIcon,
                   available: !!sender,
                   row: (
                     <NavRow
                       to={routes.cloudDrafts(workspace.id)}
-                      icon={IconPencil}
+                      icon={PencilSimpleIcon}
                       count={drafts.length}
                     >
                       Entwürfe

@@ -38,12 +38,12 @@ import { WithNamed } from './Named';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
-  IconArrowBackUp,
-  IconCheck,
-  IconChevronDown,
-  IconChevronUp,
-  IconX,
-} from '@tabler/icons-react';
+  ArrowUUpLeftIcon,
+  CaretDownIcon,
+  CaretUpIcon,
+  CheckIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 /** Opens what an answer named in Cloud: a file shows its details beside, the rest is gone to. */
 function useOpenNamed(cloud: CloudUi | null) {
@@ -344,7 +344,7 @@ export function AgentChat({
         >
           {replying && (
             <div className="flex items-center gap-2 px-1">
-              <IconArrowBackUp className="size-4 shrink-0 text-muted-foreground" />
+              <ArrowUUpLeftIcon className="size-4 shrink-0 text-muted-foreground" />
               <ReplyQuote quote={quoteOf(replying)} className="flex-1" />
               <Button
                 aria-label="Nicht antworten"
@@ -353,7 +353,7 @@ export function AgentChat({
                 onPress={() => setReplying(null)}
                 title="Nicht antworten"
               >
-                <IconX />
+                <XIcon />
               </Button>
             </div>
           )}
@@ -429,9 +429,9 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
         className="w-fit"
       >
         {open ? (
-          <IconChevronUp data-icon="inline-start" />
+          <CaretUpIcon data-icon="inline-start" />
         ) : (
-          <IconChevronDown data-icon="inline-start" />
+          <CaretDownIcon data-icon="inline-start" />
         )}
         {pluralize(steps.length, 'Schritt', 'Schritte')}
         {failed > 0 && ` | ${failed} nicht möglich`}
@@ -445,11 +445,11 @@ function AgentSteps({ steps }: { steps: CloudAgentStep[] }) {
               className="flex items-center gap-1.5 text-xs text-muted-foreground"
             >
               {step.failed ? (
-                <IconX
+                <XIcon
                   className={step.failed ? 'text-muted-foreground' : 'text-muted-foreground'}
                 />
               ) : (
-                <IconCheck
+                <CheckIcon
                   className={step.failed ? 'text-muted-foreground' : 'text-muted-foreground'}
                 />
               )}

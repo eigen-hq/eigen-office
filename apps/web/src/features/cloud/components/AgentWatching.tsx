@@ -5,9 +5,9 @@ import { formatDateTime } from '@/lib/format';
 import { useCloud } from '../hooks/useCloud';
 import { AgentAvatar } from './AgentAvatar';
 import { Button } from '@/components/ui/button';
-import { IconCheck, IconUpload, type TablerIcon } from '@tabler/icons-react';
+import { CheckIcon, UploadSimpleIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
-function Line({ icon: Icon, children }: { icon: TablerIcon; children: string }) {
+function Line({ icon: Icon, children }: { icon: PhosphorIcon; children: string }) {
   return (
     <li className="flex min-w-0 items-center gap-2">
       <Icon className="size-3.5 shrink-0" />
@@ -71,15 +71,15 @@ export function AgentWatching({ agent }: { agent: CloudAgentDetail }) {
           <div key={each.watchId} className="flex flex-col gap-1.5 text-xs text-muted-foreground">
             <ul className="flex flex-col gap-1">
               {each.seen.map((line) => (
-                <Line key={line} icon={IconCheck}>
+                <Line key={line} icon={CheckIcon}>
                   {line}
                 </Line>
               ))}
               {hidden > 0 && (
-                <Line icon={IconCheck}>{`und ${hidden} weitere in „${each.name}“`}</Line>
+                <Line icon={CheckIcon}>{`und ${hidden} weitere in „${each.name}“`}</Line>
               )}
               {each.uploading.map((name, at) => (
-                <Line key={`${name}-${at}`} icon={IconUpload}>{`„${name}“ wird hochgeladen`}</Line>
+                <Line key={`${name}-${at}`} icon={UploadSimpleIcon}>{`„${name}“ wird hochgeladen`}</Line>
               ))}
             </ul>
             <div className="flex min-h-6 items-center gap-2">

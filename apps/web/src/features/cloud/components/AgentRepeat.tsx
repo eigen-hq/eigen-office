@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { IconClock, IconPencil, IconRotate } from '@tabler/icons-react';
+import { ArrowCounterClockwiseIcon, ClockIcon, PencilSimpleIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 import { repeatWords, WEEKDAYS } from '../lib/kinds';
 import { Button } from '@/components/ui/button';
@@ -74,7 +74,7 @@ export function AgentRepeat({
           size={edit ? 'icon-sm' : 'icon-lg'}
           {...triggerProps}
         >
-          {edit ? <IconPencil /> : set ? <IconRotate /> : <IconClock />}
+          {edit ? <PencilSimpleIcon /> : set ? <ArrowCounterClockwiseIcon /> : <ClockIcon />}
         </Button>
         <Tooltip>{label}</Tooltip>
       </TooltipTrigger>

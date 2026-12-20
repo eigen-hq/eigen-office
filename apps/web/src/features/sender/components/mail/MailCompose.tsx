@@ -51,20 +51,20 @@ import { RichField, type RichFieldHandle } from '../RichField';
 import { UserAvatar } from '@/components/user-avatar';
 import { rowMarkClass } from '@/lib/page-row';
 import {
-  IconArrowForwardUp,
-  IconAt,
-  IconChevronDown,
-  IconChevronUp,
-  IconCopy,
-  IconEyeOff,
-  IconEdit,
-  IconPaperclip,
-  IconPencil,
-  IconPlus,
-  IconTrash,
-  IconX,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  ArrowUUpRightIcon,
+  AtIcon,
+  CaretDownIcon,
+  CaretUpIcon,
+  CopyIcon,
+  EyeSlashIcon,
+  PaperclipIcon,
+  PencilSimpleIcon,
+  PencilSimpleLineIcon,
+  PlusIcon,
+  TrashIcon,
+  XIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 import {
   Empty,
   EmptyHeader,
@@ -101,14 +101,14 @@ export function NewMailButton({ className }: { className?: string }) {
   const { search } = useLocation();
   return (
     <LinkButton href={`${ui.mailThreadPath(NEW_MAIL)}${search}`} className={className}>
-      <IconEdit data-icon="inline-start" />
+      <PencilSimpleLineIcon data-icon="inline-start" />
       <span className="max-sm:sr-only">Neue Mail</span>
     </LinkButton>
   );
 }
 
 /** A head line's sign where a picture stands, as on a mail and its reply (`ReplyRecipients`). */
-function Mark({ label, icon: Icon }: { label: string; icon: TablerIcon }) {
+function Mark({ label, icon: Icon }: { label: string; icon: PhosphorIcon }) {
   return (
     <span className={rowMarkClass} role="img" aria-label={label} title={label}>
       <Icon className="size-4 shrink-0 text-muted-foreground" />
@@ -399,7 +399,7 @@ export function MailCompose() {
       <MenuButton />
       {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
       <span className={rowMarkClass}>
-        <IconPencil className="size-4 shrink-0 text-muted-foreground" />
+        <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
@@ -414,7 +414,7 @@ export function MailCompose() {
               variant="outline"
               title="Datei anhängen"
             >
-              <IconPaperclip />
+              <PaperclipIcon />
             </Button>
           </FileTrigger>
           {/* Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20). */}
@@ -436,7 +436,7 @@ export function MailCompose() {
               });
             }}
           >
-            <IconTrash />
+            <TrashIcon />
           </Button>
         </ButtonGroup>
       )}
@@ -447,7 +447,7 @@ export function MailCompose() {
         onPress={() => void navigate(closeHref)}
         variant="ghost"
       >
-        <IconX />
+        <XIcon />
       </Button>
     </header>
   );
@@ -469,7 +469,7 @@ export function MailCompose() {
             </EmptyHeader>
             <EmptyContent>
               <LinkButton href={ui.newMailboxPath} variant="outline" size="lg">
-                <IconPlus data-icon="inline-start" />
+                <PlusIcon data-icon="inline-start" />
                 Neues Postfach
               </LinkButton>
             </EmptyContent>
@@ -550,7 +550,7 @@ export function MailCompose() {
             )}
           </div>
           <div className="flex min-h-8 min-w-0 items-center gap-3">
-            <Mark label="An" icon={IconAt} />
+            <Mark label="An" icon={AtIcon} />
             <AddressField
               inputRef={toRef}
               id={ids.to}
@@ -573,13 +573,13 @@ export function MailCompose() {
               onPress={() => setCopies(!copies)}
               className="shrink-0"
             >
-              {copies ? <IconChevronUp /> : <IconChevronDown />}
+              {copies ? <CaretUpIcon /> : <CaretDownIcon />}
             </Button>
           </div>
           {copies && (
             <>
               <div className="flex min-h-8 min-w-0 items-center gap-3">
-                <Mark label="Cc" icon={IconCopy} />
+                <Mark label="Cc" icon={CopyIcon} />
                 <AddressField
                   id={ids.cc}
                   book={book}
@@ -591,7 +591,7 @@ export function MailCompose() {
                 />
               </div>
               <div className="flex min-h-8 min-w-0 items-center gap-3">
-                <Mark label="Bcc" icon={IconEyeOff} />
+                <Mark label="Bcc" icon={EyeSlashIcon} />
                 <AddressField
                   id={ids.bcc}
                   book={book}
@@ -632,7 +632,7 @@ export function MailCompose() {
                 <span className="inline-flex max-w-full min-w-0 items-center gap-1">
                   {forwarded.attachments.map((attachment) => (
                     <Badge key={attachment.id} variant="secondary" className="max-w-full min-w-0">
-                      <IconArrowForwardUp data-icon="inline-start" />
+                      <ArrowUUpRightIcon data-icon="inline-start" />
                       <span className="truncate">{attachment.name}</span>
                     </Badge>
                   ))}
@@ -646,7 +646,7 @@ export function MailCompose() {
                     variant="ghost"
                     title="Ohne weitergeleitete Anhänge senden"
                   >
-                    <IconX />
+                    <XIcon />
                   </Button>
                 </span>
               )}

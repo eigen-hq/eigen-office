@@ -6,7 +6,12 @@ import { PRODUCT_NAME } from '@slider/shared';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { FieldError } from '@/components/ui/field';
-import { IconAlertCircle, IconCircleCheck, IconSparkles, IconX } from '@tabler/icons-react';
+import {
+  CheckCircleIcon,
+  SparkleIcon,
+  WarningCircleIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 /**
  * The connection is to all the apps (the MCP server „Eigen Office“): the page says Eigen Office, its head
@@ -34,7 +39,7 @@ export function Component() {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
         <CenteredCard
-          icon={<IconAlertCircle />}
+          icon={<WarningCircleIcon />}
           title="Diese Anfrage gilt nicht mehr"
           message={asked.error?.message ?? 'Starte die Verbindung in der KI-App noch einmal.'}
         />
@@ -44,7 +49,7 @@ export function Component() {
   if (!asked.data) {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
-        <CenteredCard icon={<IconSparkles />} title="KI-App verbinden" message="Einen Moment …" />
+        <CenteredCard icon={<SparkleIcon />} title="KI-App verbinden" message="Einen Moment …" />
       </CenteredLayout>
     );
   }
@@ -72,7 +77,7 @@ export function Component() {
     return (
       <CenteredLayout docTitle={DOC_TITLE}>
         <CenteredCard
-          icon={done === 'approve' ? <IconCircleCheck /> : <IconX />}
+          icon={done === 'approve' ? <CheckCircleIcon /> : <XIcon />}
           title={done === 'approve' ? `${clientName} ist verbunden` : 'Abgelehnt'}
           message="Zurück zur App … Du kannst dieses Fenster schließen."
         />
@@ -83,7 +88,7 @@ export function Component() {
   return (
     <CenteredLayout docTitle={DOC_TITLE}>
       <CenteredCard
-        icon={<IconSparkles />}
+        icon={<SparkleIcon />}
         title={`${clientName} mit ${PRODUCT_NAME} verbinden?`}
         message={
           <>

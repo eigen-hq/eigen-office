@@ -10,7 +10,7 @@ import { agentArea, agentHome } from './lib/areas';
 import { useCloud } from './hooks/useCloud';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
 import { Skeleton } from '@/components/ui/skeleton';
-import { IconPhone } from '@tabler/icons-react';
+import { PhoneIcon } from '@phosphor-icons/react';
 
 /** A call with an agent, over: what was said like a chat, and the notes after it beside. */
 export function Component() {
@@ -30,7 +30,7 @@ export function Component() {
     <CloudPage
       docTitle={call ? `Anruf vom ${callWhen(call.startedAt)}` : 'Anruf'}
       title={record.isPending ? ' ' : 'Anruf'}
-      lead={<IconPhone className="shrink-0 text-muted-foreground" />}
+      lead={<PhoneIcon className="shrink-0 text-muted-foreground" />}
       crumbs={[
         ...where.crumbs,
         { label: agent?.title ?? 'Agent', to: routes.cloudAgent(ui.workspace.id, agentId) },

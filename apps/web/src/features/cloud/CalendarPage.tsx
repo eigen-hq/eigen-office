@@ -51,11 +51,11 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty } from '@/components/ui/empty';
 import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconLayoutSidebarRight,
-  IconSettings,
-} from '@tabler/icons-react';
+  CaretLeftIcon,
+  CaretRightIcon,
+  GearSixIcon,
+  SidebarSimpleIcon,
+} from '@phosphor-icons/react';
 
 const VIEWS = {
   tag: TimeGridView,
@@ -237,7 +237,7 @@ export function Component() {
       // As „Postfächer“ beside Post: the accounts whose calendars stand here.
       actions={
         <LinkButton href={routes.cloudCalendarAccounts(workspaceId)} variant="ghost">
-          <IconSettings data-icon="inline-start" />
+          <GearSixIcon data-icon="inline-start" />
           Konten
         </LinkButton>
       }
@@ -292,7 +292,7 @@ export function Component() {
                       variant="ghost"
                       title="Zurück (←)"
                     >
-                      <IconChevronLeft />
+                      <CaretLeftIcon />
                     </Button>
                     <Button
                       aria-label="Weiter (→)"
@@ -301,7 +301,7 @@ export function Component() {
                       variant="ghost"
                       title="Weiter (→)"
                     >
-                      <IconChevronRight />
+                      <CaretRightIcon />
                     </Button>
                   </div>
                 </div>
@@ -471,7 +471,7 @@ function AsideButton({ shown, onToggle }: { shown: boolean; onToggle: () => void
       onPress={onToggle}
       variant="ghost"
     >
-      <IconLayoutSidebarRight data-icon="inline-start" />
+      <SidebarSimpleIcon data-icon="inline-start" />
       KI
     </Button>
   );

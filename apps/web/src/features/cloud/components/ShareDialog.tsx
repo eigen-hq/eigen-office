@@ -43,13 +43,13 @@ import { TextField } from '@/components/ui/text-field';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  IconGlobe,
-  IconLink,
-  IconLock,
-  IconUnlink,
-  IconUserPlus,
-  IconX,
-} from '@tabler/icons-react';
+  GlobeIcon,
+  LinkBreakIcon,
+  LinkSimpleIcon,
+  LockSimpleIcon,
+  UserPlusIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 const ROLES = [
   { value: 'view', label: 'Kann ansehen' },
@@ -199,7 +199,7 @@ export function ShareDialog({
             <TextField aria-label="Person aus dem Workspace">
               <InputGroup>
                 <InputGroupAddon>
-                  <IconUserPlus />
+                  <UserPlusIcon />
                 </InputGroupAddon>
                 <InputGroupInput
                   placeholder="Name oder E-Mail"
@@ -350,9 +350,9 @@ export function ShareDialog({
               <div className="flex items-center gap-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
                   {link ? (
-                    <IconGlobe className="size-4 shrink-0" />
+                    <GlobeIcon className="size-4 shrink-0" />
                   ) : (
-                    <IconLock className="size-4 shrink-0" />
+                    <LockSimpleIcon className="size-4 shrink-0" />
                   )}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -369,12 +369,12 @@ export function ShareDialog({
                 </div>
                 {link?.url ? (
                   <Button variant="secondary" onPress={() => link.url && copy(link.url)}>
-                    <IconLink data-icon="inline-start" />
+                    <LinkSimpleIcon data-icon="inline-start" />
                     {clipboard.state === 'copied' ? 'Kopiert' : 'Link kopieren'}
                   </Button>
                 ) : (
                   <Button variant="secondary" isDisabled={create.isPending} onPress={openLink}>
-                    <IconLink data-icon="inline-start" />
+                    <LinkSimpleIcon data-icon="inline-start" />
                     Link erstellen
                   </Button>
                 )}
@@ -431,7 +431,7 @@ export function ShareDialog({
                     })
                   }
                 >
-                  <IconUnlink data-icon="inline-start" />
+                  <LinkBreakIcon data-icon="inline-start" />
                   Link entfernen
                 </Button>
               </div>
@@ -513,7 +513,7 @@ function PersonShare({
             variant="ghost"
             title={`Freigabe für ${share.user.name} entfernen`}
           >
-            <IconX />
+            <XIcon />
           </Button>
         </span>
       }

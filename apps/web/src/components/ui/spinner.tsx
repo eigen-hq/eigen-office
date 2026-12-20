@@ -1,10 +1,10 @@
 import { cn } from '@/lib/utils';
 
-import { IconLoader2 } from '@tabler/icons-react';
+import { SpinnerGapIcon } from '@phosphor-icons/react';
 
 function Spinner({ className, ...props }: React.ComponentProps<'svg'>) {
   return (
-    <IconLoader2
+    <SpinnerGapIcon
       data-slot="spinner"
       role="status"
       aria-label="Lädt"

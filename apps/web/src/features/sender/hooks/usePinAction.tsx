@@ -1,7 +1,7 @@
 import type { SenderPinKind } from '@slider/shared';
 import { usePinSender } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
-import { IconPin } from '@tabler/icons-react';
+import { PushPinIcon } from '@phosphor-icons/react';
 
 /**
  * The menu's „Anpinnen“ / „Lösen“ for a chat or a mail – label and icon as a Cloud folder's;
@@ -14,7 +14,7 @@ export function usePinAction(
   const pin = usePinSender(workspaceId);
   return (kind: SenderPinKind, id: string, pinnedAt: string | null | undefined): MenuAction => ({
     label: pinnedAt ? 'Lösen' : 'Anpinnen',
-    icon: <IconPin />,
+    icon: <PushPinIcon />,
     onSelect: () =>
       pin.mutate(
         { kind, id, pinned: !pinnedAt },

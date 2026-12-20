@@ -23,21 +23,20 @@ import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { AreaColorPicker } from '@/features/cloud/components/AreaColorPicker';
 import { areaColor } from '@/features/cloud/components/AreaDot';
 import {
-  IconAlignCenter,
-  IconAlignLeft,
-  IconAlignRight,
-  IconCheck,
-  IconChevronDown,
-  IconClearFormatting,
-  IconIndentDecrease,
-  IconIndentIncrease,
-  IconLetterA,
-  IconLetterCase,
-  IconSquareLetterA,
-  IconSquareLetterAFilled,
-  IconTextSize,
-  type TablerIcon,
-} from '@tabler/icons-react';
+  CaretDownIcon,
+  CheckIcon,
+  HighlighterIcon,
+  TextAUnderlineIcon,
+  TextAaIcon,
+  TextAlignCenterIcon,
+  TextAlignLeftIcon,
+  TextAlignRightIcon,
+  TextHTwoIcon,
+  TextIndentIcon,
+  TextOutdentIcon,
+  TextTSlashIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
 /*
  * What a mail's bar has beyond a message's (`RichFormatToolbar` `mail`), as Gmail's and Outlook's:
@@ -68,10 +67,10 @@ const SIZES: readonly { label: string; css: string }[] = [
   { label: 'Riesig', css: '28px' },
 ];
 
-const ALIGNS: readonly { label: string; format: ElementFormatType; icon: TablerIcon }[] = [
-  { label: 'Linksbündig', format: 'left', icon: IconAlignLeft },
-  { label: 'Zentriert', format: 'center', icon: IconAlignCenter },
-  { label: 'Rechtsbündig', format: 'right', icon: IconAlignRight },
+const ALIGNS: readonly { label: string; format: ElementFormatType; icon: PhosphorIcon }[] = [
+  { label: 'Linksbündig', format: 'left', icon: TextAlignLeftIcon },
+  { label: 'Zentriert', format: 'center', icon: TextAlignCenterIcon },
+  { label: 'Rechtsbündig', format: 'right', icon: TextAlignRightIcon },
 ];
 
 interface Picked {
@@ -134,7 +133,7 @@ function BarButton({
   label,
   run,
 }: {
-  icon: TablerIcon;
+  icon: PhosphorIcon;
   label: string;
   run: () => void;
 }) {
@@ -183,7 +182,7 @@ function MenuButton({
   text,
   items,
 }: {
-  icon: TablerIcon;
+  icon: PhosphorIcon;
   label: string;
   /** Shown on the button in place of its icon – what is picked now (the font's name). */
   text?: string;
@@ -205,7 +204,7 @@ function MenuButton({
         onMouseDown={(event) => event.preventDefault()}
       >
         {text ?? <Icon />}
-        {text && <IconChevronDown data-icon="inline-end" />}
+        {text && <CaretDownIcon data-icon="inline-end" />}
       </Button>
       <DropdownMenu aria-label={label} placement="bottom start" className="w-max">
         {items.map((item) => (
@@ -243,21 +242,21 @@ export function MailFontMenus() {
   return (
     <ButtonGroup>
       <MenuButton
-        icon={IconLetterCase}
+        icon={TextAaIcon}
         label="Schriftart"
         text={FONTS.find((font) => font.css === picked.font)?.label ?? FONTS[0]!.label}
         items={FONTS.map(({ label, css }) => ({
           label,
-          icon: picked.font === css ? <IconCheck /> : null,
+          icon: picked.font === css ? <CheckIcon /> : null,
           run: () => style({ 'font-family': css }),
         }))}
       />
       <MenuButton
-        icon={IconTextSize}
+        icon={TextHTwoIcon}
         label="Schriftgröße"
         items={SIZES.map(({ label, css }) => ({
           label,
-          icon: picked.size === css ? <IconCheck /> : null,
+          icon: picked.size === css ? <CheckIcon /> : null,
           run: () => style({ 'font-size': css || null }),
         }))}
       />
@@ -274,9 +273,9 @@ function ColorButton({
   onChange,
 }: {
   /** Drawn in the colour picked – what the button sets shows on it. */
-  icon: TablerIcon;
+  icon: PhosphorIcon;
   /** Drawn while none is picked (in the text's own colour). */
-  unset?: TablerIcon;
+  unset?: PhosphorIcon;
   label: string;
   /** The words' colour now – checked among the swatches. */
   value: string;
@@ -332,14 +331,14 @@ export function MailColorButtons() {
   return (
     <ButtonGroup>
       <ColorButton
-        icon={IconLetterA}
+        icon={TextAUnderlineIcon}
         label="Textfarbe"
         value={picked.color}
         onChange={(color) => style({ color })}
       />
       <ColorButton
-        icon={IconSquareLetterAFilled}
-        unset={IconSquareLetterA}
+        icon={HighlighterIcon}
+        unset={HighlighterIcon}
         label="Hintergrundfarbe"
         value={picked.ground}
         onChange={(color) => style({ 'background-color': color })}
@@ -368,12 +367,12 @@ export function MailParagraphButtons() {
         }))}
       />
       <BarButton
-        icon={IconIndentDecrease}
+        icon={TextOutdentIcon}
         label="Einzug verkleinern"
         run={() => editor.dispatchCommand(OUTDENT_CONTENT_COMMAND, undefined)}
       />
       <BarButton
-        icon={IconIndentIncrease}
+        icon={TextIndentIcon}
         label="Einzug vergrößern"
         run={() => editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined)}
       />
@@ -387,7 +386,7 @@ export function MailClearButton() {
   return (
     <ButtonGroup>
       <BarButton
-        icon={IconClearFormatting}
+        icon={TextTSlashIcon}
         label="Formatierung entfernen"
         run={() =>
           editor.update(() => {

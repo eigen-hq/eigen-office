@@ -18,13 +18,13 @@ import { UserAvatar } from '@/components/user-avatar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
-  IconDownload,
-  IconHistory,
-  IconPencil,
-  IconStar,
-  IconTrash,
-  IconX,
-} from '@tabler/icons-react';
+  ClockCounterClockwiseIcon,
+  DownloadSimpleIcon,
+  PencilSimpleIcon,
+  StarIcon,
+  TrashIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 
 /**
@@ -70,21 +70,21 @@ export function VersionList({
           const actions: MenuAction[] = [
             {
               label: 'Herunterladen',
-              icon: <IconDownload />,
+              icon: <DownloadSimpleIcon />,
               onSelect: () => download(version),
             },
             ...(editable
               ? [
                   {
                     label: version.label ? 'Namen ändern' : 'Fassung benennen',
-                    icon: <IconPencil />,
+                    icon: <PencilSimpleIcon />,
                     onSelect: () => setNaming(version),
                   } satisfies MenuAction,
                   ...(version.label
                     ? [
                         {
                           label: 'Namen löschen',
-                          icon: <IconX />,
+                          icon: <XIcon />,
                           onSelect: () =>
                             label.mutate({ id: version.id, label: null }, { onError: failed }),
                         } satisfies MenuAction,
@@ -95,7 +95,7 @@ export function VersionList({
                     : [
                         {
                           label: 'Wiederherstellen',
-                          icon: <IconHistory />,
+                          icon: <ClockCounterClockwiseIcon />,
                           onSelect: () =>
                             restore.mutate(version.id, {
                               onSuccess: () => {
@@ -107,7 +107,7 @@ export function VersionList({
                         } satisfies MenuAction,
                         {
                           label: 'Löschen',
-                          icon: <IconTrash />,
+                          icon: <TrashIcon />,
                           tone: 'danger',
                           onSelect: () => setRemoving(version),
                         } satisfies MenuAction,
@@ -127,7 +127,7 @@ export function VersionList({
                 {version.label ? (
                   <Avatar className={SQUARE_AVATAR}>
                     <AvatarFallback>
-                      <IconStar />
+                      <StarIcon />
                     </AvatarFallback>
                   </Avatar>
                 ) : (
@@ -180,7 +180,7 @@ export function VersionList({
           title={`Fassung ${removing.number} löschen?`}
           description="Das lässt sich nicht rückgängig machen."
           confirmLabel="Löschen"
-          confirmIcon={IconTrash}
+          confirmIcon={TrashIcon}
           pending={remove.isPending}
           error={remove.error?.message}
           onConfirm={() =>
@@ -200,7 +200,7 @@ export function VersionList({
           placeholder="z. B. An den Vorstand"
           initialName={naming.label ?? ''}
           submitLabel="Benennen"
-          icon={IconStar}
+          icon={StarIcon}
           pending={label.isPending}
           error={label.error?.message}
           onClose={() => setNaming(null)}

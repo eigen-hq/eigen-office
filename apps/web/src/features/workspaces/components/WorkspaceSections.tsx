@@ -20,7 +20,7 @@ import { FieldError } from '@/components/ui/field';
 import { type ShowToast } from '@/lib/toast';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { IconCrop, IconUpload } from '@tabler/icons-react';
+import { CropIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 
 export function GeneralSection({
   workspace,
@@ -167,7 +167,7 @@ function LogoRow({
                 {logo.isPending && logo.variables !== null ? (
                   <Spinner data-icon="inline-start" />
                 ) : (
-                  <IconUpload data-icon="inline-start" />
+                  <UploadSimpleIcon data-icon="inline-start" />
                 )}
                 {workspace.logoUrl ? 'Logo ersetzen' : 'Logo hochladen'}
               </Button>
@@ -188,7 +188,7 @@ function LogoRow({
                 }}
                 size="lg"
               >
-                <IconCrop data-icon="inline-start" />
+                <CropIcon data-icon="inline-start" />
                 Zuschneiden
               </Button>
             )}

@@ -680,7 +680,26 @@ there last; „Liste“/„Kacheln“ open every page so, and a switch holds onl
 (`tiles` or `grid`); a page without rows/tiles (Bereiche' Ordner/Personen, Kalender) keeps its own.
 Cloud's own „Darstellung“ row is gone – one setting for all.
 
-## Icons – Tabler (2026-12-19, the user: „nimm mal überall tabler icons“)
+## Icons – Phosphor regular (2026-12-20, the user: „stell eigen office auch auf phosphor um“, as the console of eigen-platform)
+
+- `@phosphor-icons/react` 2.1, weight regular (the default; never mixed with fill – Phosphor Fill was
+  tried in the side bar before and was too angular for the user). `components.json` `iconLibrary`
+  `phosphor`. Names with the `Icon` suffix (`TrashIcon`, `XIcon`); the bare names are deprecated.
+  The type for data holding an icon: `import { type Icon as PhosphorIcon }` (`Icon` alone clashes with
+  the `icon: Icon` destructuring in many files).
+- Moved from Tabler by a table (codemod, all 161 names). Not by name: `IconMail` → `EnvelopeSimpleIcon`,
+  `IconSparkles` → `SparkleIcon` (the AI), `IconSearch` → `MagnifyingGlassIcon`, `IconList` →
+  `ListBulletsIcon` (Phosphor's `ListIcon` is the menu, from `IconMenu`), `IconChevron*` → `Caret*Icon`,
+  `IconArrowBackUp` → `ArrowUUpLeftIcon`, `IconSettings` → `GearSixIcon`, `IconAlertTriangle` →
+  `WarningIcon`, `IconBoxMultiple` (areas) → `StackIcon`, „Ungelesen“ and „Als ungelesen markieren“ → `EnvelopeIcon`, the Posteingang `TrayIcon`, Archiv `ArchiveIcon` (the user's picks),
+  `IconLetterH`/`IconTextSize` → `TextHOneIcon`/`TextHTwoIcon`, `IconLetterA` → `TextAUnderlineIcon`,
+  `IconSquareLetterA(Filled)` → `HighlighterIcon`, `IconLoader2` → `SpinnerGapIcon`, `IconPointFilled`
+  → `DotIcon`, `IconMessageChatbot` → `ChatCircleDotsIcon`, `IconScreenShareOff` → `ScreencastIcon`
+  (Phosphor has no slashed one), `IconFolderUp` → `FolderSimplePlusIcon`, `IconUserX` → `UserMinusIcon`.
+- Phosphor draws `1em` (Tabler drew 24 px): inside a shadcn part the part sizes it; outside give
+  `size-4 shrink-0`. No `stroke` prop – thickness is `weight`.
+
+## Icons – Tabler, before Phosphor (2026-12-19, the user: „nimm mal überall tabler icons“)
 
 - shadcn's icon library set to `tabler` (`components.json`), `@tabler/icons-react` imported
   directly per file (`IconTrash`, `IconX` …); lucide is gone (it came before, the Material Symbols

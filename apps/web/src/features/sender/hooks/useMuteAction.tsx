@@ -1,7 +1,7 @@
 import type { SenderChannel } from '@slider/shared';
 import { useMuteSenderChannel } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
-import { IconBell, IconBellOff } from '@tabler/icons-react';
+import { BellIcon, BellSlashIcon } from '@phosphor-icons/react';
 
 /**
  * The menu's „Stummschalten“ / „Laut schalten“ for a conversation, beside „Anpinnen“: no count
@@ -15,7 +15,7 @@ export function useMuteAction(
   return (channel: Pick<SenderChannel, 'id' | 'muted'>): MenuAction => ({
     label: channel.muted ? 'Laut schalten' : 'Stummschalten',
     key: 'mute',
-    icon: channel.muted ? <IconBell /> : <IconBellOff />,
+    icon: channel.muted ? <BellIcon /> : <BellSlashIcon />,
     onSelect: () =>
       mute.mutate(
         { id: channel.id, muted: !channel.muted },

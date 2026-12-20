@@ -8,7 +8,7 @@ import {
   EmptyDescription,
   EmptyContent,
 } from '@/components/ui/empty';
-import { type TablerIcon } from '@tabler/icons-react';
+import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
 /**
  * „Nothing here“ in a list (Cloud, and Sender's lists it shows): shadcn's `Empty` as it ships – its
@@ -21,7 +21,7 @@ export function Empty({
   message,
   action,
 }: {
-  icon: TablerIcon;
+  icon: PhosphorIcon;
   title: string;
   message: string;
   action?: ReactNode;

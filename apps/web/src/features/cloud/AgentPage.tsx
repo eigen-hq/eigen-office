@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { IconSparkles, IconTrash } from '@tabler/icons-react';
+import { SparkleIcon, TrashIcon } from '@phosphor-icons/react';
 
 /** The agent's one chat – its id the agent's (the chats of calls in conversations stay there). */
 function Chats({
@@ -120,7 +120,7 @@ export function Component() {
             <AgentAvatar id={agent.id} size="default" />
           </ProfileButton>
         ) : (
-          <IconSparkles className="shrink-0 text-muted-foreground" />
+          <SparkleIcon className="shrink-0 text-muted-foreground" />
         )
       }
       crumbs={[...where.crumbs, { label: agent?.title ?? 'Agent' }]}
@@ -148,7 +148,7 @@ export function Component() {
             {agent.canDelete && (
               // As quiet as „Anrufen“ beside it.
               <Button variant="ghost" onPress={() => setDeleting(true)} title="Agent löschen">
-                <IconTrash data-icon="inline-start" />
+                <TrashIcon data-icon="inline-start" />
                 Löschen
               </Button>
             )}

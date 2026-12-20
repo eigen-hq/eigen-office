@@ -19,7 +19,12 @@ import { useSenderOrNull } from '../hooks/useSender';
 import { BIRTHDAY_DAYS } from '../lib/people';
 import { birthdayText, daysToBirthday, longDay } from '../lib/person';
 import { PeopleList, PersonTile } from './PeopleViews';
-import { IconCalendar, IconUser, IconUserPlus, IconUsers } from '@tabler/icons-react';
+import {
+  CalendarBlankIcon,
+  UserIcon,
+  UserPlusIcon,
+  UsersIcon,
+} from '@phosphor-icons/react';
 
 type Filter = 'all' | 'new' | 'birthday';
 type Sort = 'name' | 'joined' | 'birthday';
@@ -105,17 +110,17 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     });
 
   const segments: Segment<Filter>[] = [
-    { value: 'all', label: 'Alle', icon: IconUsers, count: narrowed.length },
+    { value: 'all', label: 'Alle', icon: UsersIcon, count: narrowed.length },
     {
       value: 'new',
       label: 'Neu dabei',
-      icon: IconUserPlus,
+      icon: UserPlusIcon,
       count: narrowed.filter(isNew).length,
     },
     {
       value: 'birthday',
       label: 'Geburtstag bald',
-      icon: IconCalendar,
+      icon: CalendarBlankIcon,
       count: narrowed.filter(birthdaySoon).length,
     },
   ];
@@ -210,13 +215,13 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
     <div className="flex-1" aria-busy />
   ) : query.isError ? (
     <Empty
-      icon={IconUser}
+      icon={UserIcon}
       title="Kontakte konnten nicht geladen werden"
       message={query.error.message}
     />
   ) : people.length === 0 ? (
     <Empty
-      icon={IconUser}
+      icon={UserIcon}
       title={wanted ? 'Niemand gefunden' : 'Niemand hier'}
       message={
         wanted

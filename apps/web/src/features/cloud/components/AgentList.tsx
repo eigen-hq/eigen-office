@@ -35,13 +35,13 @@ import { UserAvatar } from '@/components/user-avatar';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  IconEye,
-  IconLayoutGrid,
-  IconList,
-  IconPlayerPause,
-  IconRotate,
-  IconSearch,
-} from '@tabler/icons-react';
+  ArrowCounterClockwiseIcon,
+  EyeIcon,
+  ListBulletsIcon,
+  MagnifyingGlassIcon,
+  PauseIcon,
+  SquaresFourIcon,
+} from '@phosphor-icons/react';
 
 /*
  * Agents as a list – on „Agenten“ (one's own, the workspace's) and in an area (its own): the
@@ -62,7 +62,7 @@ export function agentsSaying(agents: readonly CloudAgentSummary[], query: string
 export function AgentsNoHits({ query }: { query: string }) {
   return (
     <Empty
-      icon={IconSearch}
+      icon={MagnifyingGlassIcon}
       title={`Keine Treffer für „${query.trim()}“`}
       message="Gesucht wird im Auftrag, in der letzten Antwort und nach wem."
     />
@@ -82,7 +82,7 @@ const SHEETS = ['-ml-5 translate-y-1', '-ml-5 translate-y-2'] as const;
 function Repeats({ agent }: { agent: CloudAgentSummary }) {
   const label = autoWords(agent);
   if (!label) return null;
-  const Glyph = agent.paused ? IconPlayerPause : agent.repeat ? IconRotate : IconEye;
+  const Glyph = agent.paused ? PauseIcon : agent.repeat ? ArrowCounterClockwiseIcon : EyeIcon;
   return (
     <TooltipTrigger>
       <Glyph role="img" aria-label={label} className="relative z-10 size-3.5 shrink-0" />
@@ -306,8 +306,8 @@ export function AgentViewToggle({
       value={view}
       onChange={onChange}
       segments={[
-        { value: 'tiles', label: 'Kachelansicht', icon: IconLayoutGrid },
-        { value: 'list', label: 'Listenansicht', icon: IconList },
+        { value: 'tiles', label: 'Kachelansicht', icon: SquaresFourIcon },
+        { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon },
       ]}
       className="ml-auto shrink-0"
     />

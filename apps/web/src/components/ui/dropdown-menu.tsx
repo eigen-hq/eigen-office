@@ -15,7 +15,7 @@ import {
   type MenuSectionProps as MenuSectionPrimitiveProps,
 } from 'react-aria-components';
 
-import { IconCheck, IconChevronRight } from '@tabler/icons-react';
+import { CaretRightIcon, CheckIcon } from '@phosphor-icons/react';
 
 function DropdownMenuTrigger({ ...props }: React.ComponentProps<typeof MenuTriggerPrimitive>) {
   return <MenuTriggerPrimitive data-slot="dropdown-menu-trigger" {...props} />;
@@ -131,7 +131,7 @@ function DropdownMenuItem({
                   : 'dropdown-menu-checkbox-item-indicator'
               }
             >
-              {isSelected ? <IconCheck /> : null}
+              {isSelected ? <CheckIcon /> : null}
             </span>
           ) : null}
           {children}
@@ -167,7 +167,7 @@ function DropdownMenuSubTrigger({
       {composeRenderProps(children, (children) => (
         <>
           {children}
-          <IconChevronRight className="ml-auto" />
+          <CaretRightIcon className="ml-auto" />
         </>
       ))}
     </MenuItemPrimitive>

@@ -1,12 +1,12 @@
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 import {
-  IconAlertTriangle,
-  IconCircleCheck,
-  IconCircleX,
-  IconInfoCircle,
-  IconLoader2,
-} from '@tabler/icons-react';
+  CheckCircleIcon,
+  InfoIcon,
+  SpinnerGapIcon,
+  WarningIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react';
 import { useThemePreference } from '@/lib/theme';
 
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -18,11 +18,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps['theme']}
       className="toaster group"
       icons={{
-        success: <IconCircleCheck className="size-4" />,
-        info: <IconInfoCircle className="size-4" />,
-        warning: <IconAlertTriangle className="size-4" />,
-        error: <IconCircleX className="size-4" />,
-        loading: <IconLoader2 className="size-4 animate-spin" />,
+        success: <CheckCircleIcon className="size-4" />,
+        info: <InfoIcon className="size-4" />,
+        warning: <WarningIcon className="size-4" />,
+        error: <XCircleIcon className="size-4" />,
+        loading: <SpinnerGapIcon className="size-4 animate-spin" />,
       }}
       style={
         {

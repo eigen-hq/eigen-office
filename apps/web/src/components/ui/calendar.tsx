@@ -27,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 
 const cellVariants = cva(
   'group/day relative mt-2 aspect-square h-full w-full cursor-pointer rounded-(--cell-radius) p-0 text-center select-none [&:is(:last-child>[data-selected=true])>div]:rounded-r-(--cell-radius)',
@@ -144,14 +144,14 @@ function CalendarInner({
           slot="previous"
           className="size-(--cell-size) p-0 select-none aria-disabled:opacity-50"
         >
-          <IconChevronLeft className="size-4" />
+          <CaretLeftIcon className="size-4" />
         </Button>
         <Button
           variant={buttonVariant}
           slot="next"
           className="size-(--cell-size) p-0 select-none aria-disabled:opacity-50"
         >
-          <IconChevronRight className="size-4" />
+          <CaretRightIcon className="size-4" />
         </Button>
       </header>
       {Array.from({ length: numberOfMonths }, (_, i) => (

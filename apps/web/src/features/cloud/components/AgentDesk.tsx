@@ -27,7 +27,13 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { IconArrowBackUp, IconCheck, IconLayoutGrid, IconList, IconX } from '@tabler/icons-react';
+import {
+  ArrowUUpLeftIcon,
+  CheckIcon,
+  ListBulletsIcon,
+  SquaresFourIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 /** Where the desk stands: Cloud's agent page or Sender's chat with the agent. */
 type DeskNotify = (text: string, tone?: 'danger') => void;
@@ -192,7 +198,7 @@ function DeskItem({
             }
             variant="ghost"
           >
-            <IconCheck />
+            <CheckIcon />
           </Button>
           <Button
             aria-label={`„${file.name}“ verwerfen`}
@@ -201,7 +207,7 @@ function DeskItem({
             onPress={() => aside.mutate({ file, aside: true }, { onError: refused })}
             variant="ghost"
           >
-            <IconX />
+            <XIcon />
           </Button>
         </>
       ) : (
@@ -218,7 +224,7 @@ function DeskItem({
           }
           variant="ghost"
         >
-          <IconArrowBackUp />
+          <ArrowUUpLeftIcon />
         </Button>
       )}
     </span>
@@ -390,8 +396,8 @@ function Desk({ agent }: { agent: CloudAgentDetail }) {
               value={view}
               onChange={setView}
               segments={[
-                { value: 'tiles', label: 'Kachelansicht', icon: IconLayoutGrid },
-                { value: 'list', label: 'Listenansicht', icon: IconList },
+                { value: 'tiles', label: 'Kachelansicht', icon: SquaresFourIcon },
+                { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon },
               ]}
             />
           )}

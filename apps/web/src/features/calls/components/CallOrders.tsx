@@ -2,7 +2,13 @@ import type { CallOrder } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
-import { IconAlertCircle, IconCheck, IconCircleCheck, IconClock, IconX } from '@tabler/icons-react';
+import {
+  CheckCircleIcon,
+  CheckIcon,
+  ClockIcon,
+  WarningCircleIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
 /**
  * What the agent in the call noted for agents of their own and what was sent: a noted one waits,
@@ -61,7 +67,7 @@ export function CallOrders({
                   onPress={() => onAnswer(order.id, true)}
                   title="Losschicken"
                 >
-                  <IconCheck />
+                  <CheckIcon />
                 </Button>
                 <Button
                   size="icon-xs"
@@ -70,7 +76,7 @@ export function CallOrders({
                   variant="ghost"
                   title="Verwerfen"
                 >
-                  <IconX />
+                  <XIcon />
                 </Button>
               </>
             )}
@@ -91,7 +97,7 @@ function Mark({ state }: { state: CallOrder['state'] }) {
       </span>
     );
   const Glyph =
-    state === 'proposed' ? IconClock : state === 'done' ? IconCircleCheck : IconAlertCircle;
+    state === 'proposed' ? ClockIcon : state === 'done' ? CheckCircleIcon : WarningCircleIcon;
   return (
     <Glyph
       role="img"

@@ -13,7 +13,7 @@ import {
   ItemDescription,
   ItemActions,
 } from '@/components/ui/item';
-import { IconArrowBackUp, IconShield, IconUserX } from '@tabler/icons-react';
+import { ArrowUUpLeftIcon, ShieldIcon, UserMinusIcon } from '@phosphor-icons/react';
 
 /**
  * One's rules for senders under „Postfächer“ – set in a mail's menu („Absender blockieren“,
@@ -29,7 +29,7 @@ export function MailRules() {
   const actionsFor = (rule: MailRule): MenuAction[] => [
     {
       label: rule.kind === 'block' ? 'Nicht mehr blockieren' : 'Nicht mehr vertrauen',
-      icon: <IconArrowBackUp />,
+      icon: <ArrowUUpLeftIcon />,
       onSelect: () =>
         remove.mutate(rule.id, {
           onSuccess: () =>
@@ -57,7 +57,7 @@ export function MailRules() {
             className="flex-nowrap"
           >
             <ItemMedia variant="icon">
-              {rule.kind === 'block' ? <IconUserX /> : <IconShield />}
+              {rule.kind === 'block' ? <UserMinusIcon /> : <ShieldIcon />}
             </ItemMedia>
             <ItemContent className="min-w-0">
               <ItemTitle className="max-w-full min-w-0">

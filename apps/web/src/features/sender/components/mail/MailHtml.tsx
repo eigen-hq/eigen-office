@@ -3,7 +3,7 @@ import { API_PREFIX, type MailMessage } from '@slider/shared';
 import { cn } from '@/lib/utils';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { Button } from '@/components/ui/button';
-import { IconPhoto } from '@tabler/icons-react';
+import { ImageIcon } from '@phosphor-icons/react';
 
 /** The mails whose pictures from outside were asked for – in this tab, until it is closed. */
 const withPictures = new Set<string>();
@@ -98,7 +98,7 @@ export function MailHtml({ threadId, message }: { threadId: string; message: Mai
     <div className="flex grow flex-col gap-2">
       {!pictures && leftOut > 0 && (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 text-xs text-muted-foreground">
-          <IconPhoto className="size-3.5 shrink-0" />
+          <ImageIcon className="size-3.5 shrink-0" />
           <span>Bilder von außen werden nicht geladen</span>
           <Button
             size="xs"
