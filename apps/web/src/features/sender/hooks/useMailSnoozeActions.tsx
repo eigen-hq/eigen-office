@@ -1,4 +1,4 @@
-import { AlarmIcon, TrayIcon } from '@phosphor-icons/react';
+import { AlarmIcon, BellSimpleSlashIcon, CalendarBlankIcon, TrayIcon } from '@phosphor-icons/react';
 import { useMailSnooze } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
 import type { ShowToast } from '@/lib/toast';
@@ -6,51 +6,105 @@ import { whenPlanned } from '../lib/later';
 import { snoozeChoices } from '../lib/snooze';
 
 /** A mail's row (or the open one): which conversation, which mail of it. */
-interface Snoozable {
+export interface Snoozable {
   threadId: string;
   /** That mail alone; left out, the conversation's mails in the Posteingang. */
   messageId?: string | undefined;
+  /** One's own mail: a reminder („Erinnern, wenn keine Antwort kommt“), not put off. */
+  outgoing?: boolean | undefined;
+}
+
+interface Then {
+  /** After it went (the open mail: the next one opens). */
+  onDone?: (() => void) | undefined;
+  /** „Zeit wählen …“: a time typed in (`MailTimeLine`); left out, not offered. */
+  onPickTime?: (() => void) | undefined;
 }
 
 /**
  * „Später“ (inbox zero, the user, 2026-12-20): out of the Posteingang until a time – back then,
  * unread, on top. In the Posteingang its times as a menu beside; in „Später“ a new time or „In den
- * Posteingang“ now. Gone at once; the toast says when it comes back, with „Rückgängig“.
+ * Posteingang“ now. One's own mail: „Erinnern, wenn keine Antwort kommt“ – no answer by then, it
+ * stands in the Posteingang. The toast says when, with „Rückgängig“.
  */
 export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
   const snooze = useMailSnooze(workspaceId);
   const fail = (error: Error) => notify(error.message, 'danger');
-  const put = (target: Snoozable, at: Date, from: string) =>
+  const takeBack = (target: Snoozable) =>
     snooze.mutate(
-      { ...target, until: at.toISOString() },
+      { threadId: target.threadId, messageId: target.messageId, until: null },
+      { onError: fail },
+    );
+  /** Puts it off (or sets its reminder) until `at`. */
+  const put = (target: Snoozable, at: Date) =>
+    snooze.mutate(
+      { threadId: target.threadId, messageId: target.messageId, until: at.toISOString() },
       {
         onError: fail,
         onSuccess: () =>
-          from === 'inbox'
-            ? notify(`Kommt ${whenPlanned(at.toISOString())} wieder`, 'neutral', {
-                label: 'Rückgängig',
-                run: () => snooze.mutate({ ...target, until: null }, { onError: fail }),
-              })
-            : undefined,
+          notify(
+            target.outgoing
+              ? `Erinnerung ${whenPlanned(at.toISOString())}, wenn keine Antwort kommt`
+              : `Kommt ${whenPlanned(at.toISOString())} wieder`,
+            'neutral',
+            { label: 'Rückgängig', run: () => takeBack(target) },
+          ),
       },
     );
-  /** Its times, each putting it off – `onDone` after (the open mail: the next one opens). */
-  const times = (target: Snoozable, folder: string, onDone?: () => void): MenuAction[] =>
-    snoozeChoices().map((choice) => ({
+  /** Its times, each putting it off; „Zeit wählen …“ where a time can be typed in. */
+  const times = (target: Snoozable, then: Then = {}): MenuAction[] => [
+    ...snoozeChoices().map((choice) => ({
       label: choice.label,
       icon: <AlarmIcon />,
       onSelect: () => {
-        put(target, choice.at, folder);
-        onDone?.();
+        put(target, choice.at);
+        then.onDone?.();
       },
-    }));
-  const actions = (target: Snoozable, folder: string, onDone?: () => void): MenuAction[] => {
+    })),
+    ...(then.onPickTime
+      ? [
+          {
+            label: 'Zeit wählen …',
+            icon: <CalendarBlankIcon />,
+            divider: true,
+            onSelect: then.onPickTime,
+          },
+        ]
+      : []),
+  ];
+  const actions = (
+    target: Snoozable,
+    folder: string,
+    then: Then & { reminderSet?: boolean } = {},
+  ): MenuAction[] => {
+    if (target.outgoing) {
+      // A reminder waiting: away, or another time; none: its times.
+      const own: MenuAction = {
+        label: then.reminderSet ? 'Andere Zeit' : 'Erinnern, wenn keine Antwort kommt',
+        icon: <AlarmIcon />,
+        onSelect: () => undefined,
+        submenu: times(target, { onPickTime: then.onPickTime }),
+      };
+      return then.reminderSet
+        ? [
+            {
+              label: 'Erinnerung entfernen',
+              icon: <BellSimpleSlashIcon />,
+              onSelect: () => {
+                takeBack(target);
+                then.onDone?.();
+              },
+            },
+            own,
+          ]
+        : [own];
+    }
     if (folder !== 'inbox' && folder !== 'later') return [];
     const later: MenuAction = {
       label: folder === 'later' ? 'Andere Zeit' : 'Später',
       icon: <AlarmIcon />,
       onSelect: () => undefined,
-      submenu: times(target, folder, onDone),
+      submenu: times(target, then),
     };
     return folder === 'later'
       ? [
@@ -58,13 +112,13 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
             label: 'In den Posteingang',
             icon: <TrayIcon />,
             onSelect: () => {
-              snooze.mutate({ ...target, until: null }, { onError: fail });
-              onDone?.();
+              takeBack(target);
+              then.onDone?.();
             },
           },
           later,
         ]
       : [later];
   };
-  return { actions, times };
+  return { actions, times, put };
 }

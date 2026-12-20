@@ -59,6 +59,7 @@ import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/act
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
   ArrowsInLineVerticalIcon,
+  AlarmIcon,
   CaretUpDownIcon,
   CheckIcon,
   EnvelopeSimpleIcon,
@@ -214,9 +215,7 @@ function useFileSlots(list: string) {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const fits = (width: number) =>
         Math.min(MAIL_LISTED_FILES, Math.max(1, Math.floor(width / rem - FILE_REM) + 1));
-      setSlots((was) =>
-        fits(was === 1 ? text.offsetWidth + files.offsetWidth : files.offsetWidth),
-      );
+      setSlots((was) => fits(was === 1 ? text.offsetWidth + files.offsetWidth : files.offsetWidth));
     };
     const observer = new ResizeObserver(measure);
     observer.observe(rows);
@@ -527,8 +526,9 @@ export function MailInbox({
               ? each.spam
               : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
           (view.kinds.length === 0 || (!!each.label && view.kinds.includes(each.label))) &&
-          // One's own sent mails stand in „Gesendet“ only (the user, 2026-12-20: inbox zero).
-          (folder !== INBOX || !each.outgoing) &&
+          // One's own sent mails stand in „Gesendet“ – in the Posteingang only once reminded of
+          // („Erinnern, wenn keine Antwort kommt“).
+          (folder !== INBOX || !each.outgoing || !!each.reminded) &&
           (!onlyOpen || each.id === view.threadId),
       ),
       oldestFirst,
@@ -584,6 +584,11 @@ export function MailInbox({
   const navigate = useNavigate();
   // The open mail leaves the list (done, put off): the next one opens in its place – asked
   // before it goes, done after.
+  // „Zeit wählen …“ in a row's menu: its mail opens with the time line over it (`MailThreadView`).
+  const pickTimeFor = (row: MailThreadSummary) => {
+    const href = view.threadHref(row.id, row.messageId);
+    void navigate(`${href}${href.includes('?') ? '&' : '?'}zeit=waehlen`);
+  };
   const goOn = () => {
     const next = mailAfterOpen();
     return () =>
@@ -826,9 +831,13 @@ export function MailInbox({
                 ),
                 // „Später“: until a time back in the Posteingang; open, the next mail opens.
                 ...snoozing.actions(
-                  { threadId: thread.id, messageId: thread.messageId },
+                  { threadId: thread.id, messageId: thread.messageId, outgoing: thread.outgoing },
                   folder,
-                  isOpen ? () => goOn()() : undefined,
+                  {
+                    onDone: isOpen && folder === INBOX ? () => goOn()() : undefined,
+                    onPickTime: () => pickTimeFor(thread),
+                    reminderSet: !!thread.outgoing && !!thread.snoozedUntil,
+                  },
                 ),
                 // That mail alone; the whole conversation by its own entry below.
                 ...spamActions(thread, (isSpam, toast) =>
@@ -928,6 +937,9 @@ export function MailInbox({
                       tone,
                     )}
                   >
+                    {thread.reminded && (
+                      <AlarmIcon aria-label="Keine Antwort gekommen" className="size-4 shrink-0" />
+                    )}
                     <span className="min-w-0 truncate">{name}</span>
                     {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
                   </span>

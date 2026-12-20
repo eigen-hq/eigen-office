@@ -1,12 +1,5 @@
 import { Separator } from '@/components/ui/separator';
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -52,7 +45,8 @@ import { useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
-import { useMailSnoozeActions } from '../../hooks/useMailSnoozeActions';
+import { useMailSnoozeActions, type Snoozable } from '../../hooks/useMailSnoozeActions';
+import { MailTimeLine } from './MailTimeLine';
 import { usePinAction } from '../../hooks/usePinAction';
 import { useMailPane } from '../../hooks/useMailView';
 import { mailAfterOpen } from '../../lib/next-mail';
@@ -922,6 +916,23 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const remove = useDeleteMailThreads(workspaceId);
   const archiving = useMailArchiveActions(workspaceId, ui.notify);
   const snoozing = useMailSnoozeActions(workspaceId, ui.notify);
+  // „Zeit wählen …“: the mail (or one's own, its reminder) whose time is typed in over it.
+  const [pickingTime, setPickingTime] = useState<Snoozable | null>(null);
+  // Asked from a row's menu (`?zeit=waehlen`): the line opens, the address goes back as it was.
+  const wantsTime = new URLSearchParams(search).get('zeit') === 'waehlen';
+  useEffect(() => {
+    if (!wantsTime || !thread) return;
+    const params = new URLSearchParams(search);
+    const mail = params.get('mail') ?? undefined;
+    setPickingTime({
+      threadId,
+      messageId: mail,
+      outgoing: thread.messages.find((one) => one.id === mail)?.outgoing,
+    });
+    params.delete('zeit');
+    const rest = params.toString();
+    void navigate(`${ui.mailThreadPath(threadId)}${rest ? `?${rest}` : ''}`, { replace: true });
+  }, [wantsTime, thread, search, threadId, navigate, ui]);
   // A mail of people from outside as cards or as a chat: the page head's button (`MailViewToggle`).
   const [mailView] = useMailLook();
   const asChat = mailView === 'chat';
@@ -1059,8 +1070,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   useEffect(() => {
     // As a chat each mail of it is there to read: all of them read.
     // All of them open (`look.threads`): all of them read too.
-    if (count > 0)
-      markRead(asChat || allRead ? threadId : { threadId, messageId: openedMail });
+    if (count > 0) markRead(asChat || allRead ? threadId : { threadId, messageId: openedMail });
   }, [threadId, count, openedMail, markRead, asChat, allRead]);
   // As a chat, the mail picked in the list: the chat stands there (`MessageList` `focusId`).
   const pickedMail = new URLSearchParams(search).get('mail');
@@ -1234,6 +1244,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             icon: <ArrowUUpRightIcon />,
             onSelect: () => forwardMail(message),
           },
+          // One's own: „Erinnern, wenn keine Antwort kommt“ – its times, or one typed in.
+          ...(message.outgoing
+            ? snoozing.actions({ threadId, messageId: message.id, outgoing: true }, listFolder, {
+                onPickTime: () =>
+                  setPickingTime({ threadId, messageId: message.id, outgoing: true }),
+              })
+            : []),
         ];
   // The menu's and the keys' mail: the latest that came in, else the latest.
   const latestMail = lastIn ?? thread.messages.at(-1);
@@ -1390,7 +1407,12 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       },
     },
     // Out of the inbox (inbox zero) – gone from the list, the next one opens.
-    ...snoozing.actions(snoozed, listFolder, goOn),
+    ...(latestMail && !latestMail.outgoing
+      ? snoozing.actions(snoozed, listFolder, {
+          onDone: listFolder === 'inbox' ? goOn : undefined,
+          onPickTime: () => setPickingTime(snoozed),
+        })
+      : []),
     ...archiving.actions(archived, listFolder).map((action) => ({
       ...action,
       onSelect: () => {
@@ -1708,7 +1730,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           <ActionMenu
             label="Später"
             triggerIcon={AlarmIcon}
-            actions={snoozing.times(snoozed, listFolder, goOn)}
+            actions={snoozing.times(snoozed, {
+              onDone: goOn,
+              onPickTime: () => setPickingTime(snoozed),
+            })}
           />
         )}
         <ActionMenu label={`Aktionen für „${title}“`} actions={actions} />
@@ -1722,6 +1747,18 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           <XIcon />
         </Button>
       </header>
+      {pickingTime && (
+        <MailTimeLine
+          label={pickingTime.outgoing ? 'Erinnern, wenn keine Antwort kommt' : 'Später'}
+          action={pickingTime.outgoing ? 'Erinnern' : 'Später'}
+          onClose={() => setPickingTime(null)}
+          onPick={(at) => {
+            snoozing.put(pickingTime, at);
+            setPickingTime(null);
+            if (!pickingTime.outgoing && listFolder === 'inbox') goOn();
+          }}
+        />
+      )}
       {/* 4px under the head, as the list's rows under its column names (`ListHeader`): beside
           the list, the first mail's row stands level with the list's first (the user, 2026-12-19). */}
       <div className="relative mt-1 flex min-h-0 flex-1">
