@@ -72,6 +72,7 @@ import { ReplyRecipients } from './ReplyRecipients';
 import { SpamMark } from './SpamMark';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
 import { InlineButton } from '@/components/ui/link';
 import { Switch } from '@/components/ui/switch';
@@ -519,6 +520,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const ruleActions = useMailRuleActions(workspaceId, ui.notify);
   // Passing a mail on over a new mail already begun: asked first, this goes on once yes.
   const [replacing, setReplacing] = useState<(() => void) | null>(null);
+  // Where the draft's clip and AI stand: its head's button group (`Composer`'s `headTools`).
+  const [headTools, setHeadTools] = useState<HTMLElement | null>(null);
   // Files put on the reply: kept with its draft (on every device), up before it goes.
   const replyKey = draftKeys.mail(threadId);
   const replyDraft = useDrafts()[replyKey];
@@ -865,6 +868,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // A mail's reply the whole of its column, a group's under the chat with its cap.
       maxHeight={group ? undefined : Infinity}
       variant={group ? 'float' : 'page'}
+      // A mail's draft: its clip and AI in its head, sent by the page's „Senden“ (the user,
+      // 2026-12-20).
+      headTools={group ? null : headTools}
       // Letters are the mail's keys here (R, A, F; j/k in the list).
       typeInto={false}
       // A mail goes out on ⌘↵ (as a new one), Enter breaks the line.
@@ -960,30 +966,35 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             'h-8 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
           )}
         />
-        {/* Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20). */}
-        <Button
-          aria-label="Entwurf löschen"
-          title="Entwurf löschen"
-          size="icon"
-          variant="ghost"
-          onPress={() => {
-            const was = draftFor(replyKey);
-            dropDraft(replyKey);
-            setCustom(null);
-            setRound((now) => now + 1);
-            setReplying(false);
-            ui.notify('Entwurf gelöscht', 'neutral', {
-              label: 'Rückgängig',
-              run: () => {
-                if (was) setDraft(replyKey, was.text, was.target);
-                setRound((now) => now + 1);
-                setReplying(true);
-              },
-            });
-          }}
-        >
-          <IconTrash />
-        </Button>
+        {/* Clip, AI and delete as one button group (the user, 2026-12-20): the first two put
+            here by the field (`headTools`). */}
+        <ButtonGroup>
+          <span ref={setHeadTools} data-slot="button-group-part" className="contents" />
+          {/* Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20). */}
+          <Button
+            aria-label="Entwurf löschen"
+            title="Entwurf löschen"
+            size="icon"
+            variant="outline"
+            onPress={() => {
+              const was = draftFor(replyKey);
+              dropDraft(replyKey);
+              setCustom(null);
+              setRound((now) => now + 1);
+              setReplying(false);
+              ui.notify('Entwurf gelöscht', 'neutral', {
+                label: 'Rückgängig',
+                run: () => {
+                  if (was) setDraft(replyKey, was.text, was.target);
+                  setRound((now) => now + 1);
+                  setReplying(true);
+                },
+              });
+            }}
+          >
+            <IconTrash />
+          </Button>
+        </ButtonGroup>
         <Button
           aria-label="Entwurf schließen"
           title="Entwurf schließen (Esc)"
