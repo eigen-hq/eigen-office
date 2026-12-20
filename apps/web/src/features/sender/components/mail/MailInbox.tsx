@@ -453,12 +453,13 @@ export function MailInbox({
           className={cn('w-45', COLUMNS.person)}
         />
       )}
+      {/* „Label“ right after the sender (the user, 2026-12-20). */}
+      <ColumnLabel label="Label" className={COLUMNS.label} />
       <ColumnLabel
         label="Betreff"
         search={typeColumn('subject')}
         className={cn('w-64', COLUMNS.subject)}
       />
-      <ColumnLabel label="Label" className={COLUMNS.label} />
       <ColumnLabel
         label="Inhalt"
         search={typeColumn('text')}
@@ -858,6 +859,16 @@ export function MailInbox({
                     <span className="min-w-0 truncate">{name}</span>
                     {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
                   </span>
+                  {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
+                  <span
+                    className={cn(
+                      'flex min-w-0 items-center',
+                      COLUMNS.label,
+                      !unread && !isOpen && 'opacity-50',
+                    )}
+                  >
+                    <MailLabel thread={thread} />
+                  </span>
                   <span
                     className={cn(
                       'w-64 min-w-0 truncate text-sm font-semibold',
@@ -868,16 +879,6 @@ export function MailInbox({
                   >
                     {/* As the mail says it („Re: …“ too): which of the conversation it is. */}
                     {!group && thread.subject}
-                  </span>
-                  {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
-                  <span
-                    className={cn(
-                      'flex min-w-0 items-center',
-                      COLUMNS.label,
-                      !unread && !isOpen && 'opacity-50',
-                    )}
-                  >
-                    <MailLabel thread={thread} />
                   </span>
                   <span
                     className={cn('min-w-0 flex-1 truncate text-sm', COLUMNS.text, tone)}
