@@ -39,7 +39,7 @@ export function Component() {
     <CloudPage
       docTitle="Einstellungen"
       title="Einstellungen"
-      cover={cover}
+      cover={coverActions.preview ?? cover}
       crumbs={[
         { label: 'Post', to: routes.cloudMail(ui.workspace.id) },
         { label: 'Einstellungen' },

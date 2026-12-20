@@ -42,6 +42,8 @@ export interface MenuAction {
   heading?: string;
   /** Opens a menu of its own beside it (shadcn's sub menu) instead of acting; `onSelect` unused. */
   submenu?: readonly MenuAction[];
+  /** Gets and loses the focus – by the arrow keys or the pointer: a preview of what it picks. */
+  onFocusChange?: (focused: boolean) => void;
 }
 
 /** A `position` utility without variant (`absolute`, `fixed`, `sticky`) among the classes. */
@@ -237,6 +239,7 @@ function useActionItems(
                 // Disabled, it still takes the pointer: its `title` tells why.
                 className="data-disabled:pointer-events-auto"
                 onAction={() => select(action)}
+                onFocusChange={action.onFocusChange}
               >
                 {action.icon}
                 <span title={action.title}>{action.label}</span>

@@ -28,7 +28,7 @@ export function Component() {
     <CloudPage
       docTitle="Post"
       title={<MailboxTabs view={view} />}
-      cover={cover}
+      cover={coverActions.preview ?? cover}
       crumbs={[{ label: 'Post' }]}
       // One menu at the head's end: the mailboxes, the open one's picture (the user, 2026-12-20).
       actions={

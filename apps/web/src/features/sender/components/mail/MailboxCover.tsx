@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { MailboxCover } from '@slider/shared';
 import { ImageIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import type { MenuAction } from '@/components/action-menu';
@@ -86,13 +86,16 @@ function BannerPreview({ preset }: { preset: string }) {
 export function useMailboxCoverActions(view: MailViewState): {
   actions: MenuAction[];
   picker: ReactNode;
+  /** The banner the menu's focus is on, shown over the head in its place till it moves on. */
+  preview: MailboxCover | null;
 } {
   const ui = useSender();
   const input = useRef<HTMLInputElement>(null);
   const set = useSetMailboxCover(ui.workspace.id);
   const shown = useOwnCover(view);
+  const [preview, setPreview] = useState<string | null>(null);
   const account = view.all ? null : view.account;
-  if (!account) return { actions: [], picker: null };
+  if (!account) return { actions: [], picker: null, preview: null };
   const keep = (file: File | null) =>
     set.mutate(
       { accountId: account.id, file },
@@ -109,6 +112,10 @@ export function useMailboxCoverActions(view: MailViewState): {
             label: banner.label,
             key: banner.preset,
             icon: <BannerPreview preset={banner.preset} />,
+            // Going through them by keys or pointer shows each over the head at once (the user,
+            // 2026-12-20); leaving them, the picture one has.
+            onFocusChange: (focused: boolean) =>
+              setPreview((now) => (focused ? banner.preset : now === banner.preset ? null : now)),
             onSelect: () =>
               set.mutate(
                 { accountId: account.id, file: null, preset: banner.preset },
@@ -137,5 +144,8 @@ export function useMailboxCoverActions(view: MailViewState): {
     picker: (
       <FileTrigger ref={input} accept={['image/*']} onFiles={([file]) => file && keep(file)} />
     ),
+    preview: preview
+      ? { url: bannerUrl(preview, 'hell', 'mittag'), dark: null, preset: preview }
+      : null,
   };
 }
