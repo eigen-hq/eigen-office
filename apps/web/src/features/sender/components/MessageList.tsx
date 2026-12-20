@@ -38,7 +38,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import {
   ArrowUUpLeftIcon,
-  CaretDownIcon,
+  CaretLineDownIcon,
   CheckIcon,
   CopyIcon,
   EnvelopeSimpleIcon,
@@ -674,16 +674,19 @@ export function MessageList({
         {!searching && after}
       </div>
       {away && !inline && (
+        // At the right, its sign alone (the user, 2026-12-20).
         <Button
-          variant="outline"
+          variant="ghost"
+          size="icon"
+          aria-label="Zu den neuesten"
+          title="Zu den neuesten"
           onPress={() => {
             const list = listRef.current;
             if (list) list.scrollTo({ top: list.scrollHeight });
           }}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2"
+          className="absolute right-3 bottom-3"
         >
-          <CaretDownIcon data-icon="inline-start" />
-          Zu den neuesten
+          <CaretLineDownIcon />
         </Button>
       )}
     </div>
