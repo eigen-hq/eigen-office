@@ -203,7 +203,7 @@ function MailText({ text }: { text: string }) {
             size="xs"
             aria-expanded={open}
             onPress={() => setOpen(!open)}
-            className="w-full"
+            className="w-full justify-between"
           >
             {open ? 'Zitat ausblenden' : 'Zitat zeigen'}
             {open ? (
