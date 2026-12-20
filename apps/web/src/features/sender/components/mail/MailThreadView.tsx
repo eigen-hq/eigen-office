@@ -474,6 +474,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // the two alike.
   const draftRef = useRef<HTMLElement>(null);
   const [draftWidth, setDraftWidth] = useKeptWidth(DRAFT_WIDTH_KEY);
+  // The mail's width before the draft pressed it narrower: dragged back, it comes back to it.
+  const mailWas = useRef<number | null>(null);
   // Opened by R or „Antworten“: its field takes the focus as it comes (one opened by a kept
   // draft leaves it in the list).
   const [focusDraft, setFocusDraft] = useState(false);
@@ -1109,9 +1111,21 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               )
             }
             onSize={(size) => {
-              // The list makes the room first: the mail moves along as wide as it was.
-              const was = draftRef.current?.getBoundingClientRect().width ?? size;
-              pane?.shiftList?.(size - was);
+              const draftNow = draftRef.current?.getBoundingClientRect().width ?? size;
+              const mailNow = (draftRef.current?.parentElement?.clientWidth ?? 0) - draftNow - 16;
+              const delta = size - draftNow;
+              if (delta > 0) {
+                // Wider: the list makes the room first, the mail moving along as wide as it is;
+                // only the list at its least, the mail narrows – its width kept to come back to.
+                mailWas.current = Math.max(mailWas.current ?? 0, mailNow);
+                pane?.shiftList?.(delta);
+              } else if (delta < 0) {
+                // Narrower: the mail first grows back to what it was, then the list widens
+                // (the user, 2026-12-20).
+                const back = Math.min(-delta, Math.max(0, (mailWas.current ?? 0) - mailNow));
+                if (mailNow + back >= (mailWas.current ?? 0)) mailWas.current = null;
+                pane?.shiftList?.(delta + back);
+              }
               setDraftWidth(size);
             }}
             onReset={() => setDraftWidth(null)}
