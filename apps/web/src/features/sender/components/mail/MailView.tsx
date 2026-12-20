@@ -495,17 +495,14 @@ const HANDLE = 16;
 const LIST_MIN = 188;
 /** What the open mail keeps at least when the list is pulled wide. */
 const MAIL_MIN = 300;
-/**
- * Not pulled: the open mail's share of the window – and its reply's, a column beside it (the
- * user, 2026-12-20).
- */
+/** Not pulled, with its reply beside: the open mail's share of the window, and the reply's. */
 const MAIL_SHARE = 0.3;
 /** Between the mail and its reply: as between list and mail. */
 const REPLY_GAP = 16;
 
 /**
- * Not pulled (or double-clicked back): the list as wide as leaves the open mail 30 % of the
- * window – measured again as the window changes or the side bar folds (where its slide will end, so the
+ * Not pulled (or double-clicked back): the handle in the window's middle (with a reply beside,
+ * mail and reply 30 % each) – measured again as the window changes or the side bar folds (where its slide will end, so the
  * list has its width from the slide's first frame).
  */
 function useListToMiddle(
@@ -521,17 +518,12 @@ function useListToMiddle(
       const column = columnRef.current;
       if (!column) return;
       const left = column.getBoundingClientRect().left;
-      setWidth(
-        Math.max(
-          LIST_MIN,
-          Math.round(
-            window.innerWidth * (1 - MAIL_SHARE * (replying ? 2 : 1)) -
-              HANDLE -
-              (replying ? REPLY_GAP : 0) -
-              left,
-          ),
-        ),
-      );
+      // Alone: the handle's middle at the window's (the user, 2026-12-20); with its reply beside,
+      // mail and reply MAIL_SHARE each.
+      const end = replying
+        ? window.innerWidth * (1 - MAIL_SHARE * 2) - HANDLE - REPLY_GAP
+        : window.innerWidth / 2 - HANDLE / 2;
+      setWidth(Math.max(LIST_MIN, Math.round(end - left)));
     };
     fit();
     window.addEventListener('resize', fit);
