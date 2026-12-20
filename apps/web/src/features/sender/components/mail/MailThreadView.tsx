@@ -968,9 +968,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         />
         {/* Clip and AI as one button group, put here by the field (`headTools`); deleting in its
             menu, as the mail's beside it (the user, 2026-12-20). */}
-        <ButtonGroup>
-          <span ref={setHeadTools} data-slot="button-group-part" className="contents" />
-        </ButtonGroup>
+        {/* The field's buttons straight in the group: its first and last as shadcn rounds them. */}
+        <ButtonGroup ref={setHeadTools} />
         <ActionMenu
           label="Aktionen für den Entwurf"
           triggerClassName="text-muted-foreground"
