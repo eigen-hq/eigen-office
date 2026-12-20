@@ -47,7 +47,7 @@ import {
 import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { rowMarkClass } from '@/lib/page-row';
-import { GIVE_WAY_TO_PANEL, useStoredChoice } from '@/features/cloud';
+import { GIVE_WAY_TO_PANEL } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
@@ -100,8 +100,6 @@ import {
   ArrowBendDoubleUpLeftIcon,
   ArrowUUpLeftIcon,
   ArrowUUpRightIcon,
-  CaretDownIcon,
-  CaretUpIcon,
   EnvelopeSimpleIcon,
   ArrowsInLineVerticalIcon,
   CaretUpDownIcon,
@@ -225,9 +223,6 @@ function MailText({ text }: { text: string }) {
 }
 
 /** Only people from outside on it: each mail as a mail – who, to whom, when, its words, its files. */
-/** Whether the open mail shows who wrote and to whom (the head's chevron), kept in this browser. */
-const MAIL_PEOPLE = 'slider.mail.people';
-const PEOPLE_CHOICES = ['hidden', 'shown'] as const;
 
 /** A row (`h-8`) and the gap after it (`gap-1`): the grid the heads stand on. */
 const ROW_PITCH = 32 + 4;
@@ -266,7 +261,6 @@ function MailCards({
   onSendAgain,
   actionsFor,
   keys,
-  peopleShown,
   focusId,
   onOpened,
 }: {
@@ -275,8 +269,6 @@ function MailCards({
   onOpened: (messageId: string) => void;
   /** The mail one opened (`?mail=`): open, the others of the conversation closed. */
   focusId?: string;
-  /** Who wrote, to whom: shown only when opened in the head (`MAIL_PEOPLE`). */
-  peopleShown: boolean;
   /** A mail of one's own still in the outbox: back into the field. */
   onTakeBack: (message: MailMessage) => void;
   onSendAgain: (message: MailMessage) => void;
@@ -403,9 +395,7 @@ function MailCards({
             // user, 2026-12-20). One mail alone keeps it behind the head's chevron.
             const before = index > 0 ? thread.messages[index - 1] : undefined;
             const open = !several || opened.has(message.id);
-            const headShown = peopleShown || several || unverifiedMail(message, thread);
-            const recipientsShown =
-              peopleShown || (several && (!before || otherRecipients(message, before)));
+            const recipientsShown = !before || otherRecipients(message, before);
             const subject = message.subject.trim();
             const subjectShown =
               several &&
@@ -438,74 +428,71 @@ function MailCards({
                   onExpandedChange={(next) => toggle(message.id, next)}
                   className="flex grow flex-col gap-1"
                 >
-                  {/* Closed (as it starts): the mail begins with its files or its words – one
-                      not vouched for keeps its head, with the warning (the user, 2026-12-19). */}
-                  {headShown && (
-                    <div className="relative flex h-8 items-center gap-3">
-                      {/* The whole head opens and closes it; the sender's pill above stays a link. */}
-                      {several && (
-                        <CollapsibleTrigger
-                          aria-label={`Mail von ${nameOf(message)} ${open ? 'zuklappen' : 'aufklappen'}`}
-                          className="absolute inset-0"
+                  {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). */}
+                  <div className="relative flex h-8 items-center gap-3">
+                    {/* The whole head opens and closes it; the sender's pill above stays a link. */}
+                    {several && (
+                      <CollapsibleTrigger
+                        aria-label={`Mail von ${nameOf(message)} ${open ? 'zuklappen' : 'aufklappen'}`}
+                        className="absolute inset-0"
+                      />
+                    )}
+                    {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
+                    <span className={rowMarkClass}>
+                      {message.outgoing ? (
+                        <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
+                      ) : (
+                        <MailAvatar
+                          person={signedPerson(thread, message)}
+                          vouched={message.auth === 'pass'}
+                          size="sm"
+                          nativeTitle={false}
                         />
                       )}
-                      {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
-                      <span className={rowMarkClass}>
-                        {message.outgoing ? (
-                          <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
-                        ) : (
-                          <MailAvatar
-                            person={signedPerson(thread, message)}
-                            vouched={message.auth === 'pass'}
-                            size="sm"
-                            nativeTitle={false}
-                          />
-                        )}
+                    </span>
+                    {/* Who and from where a row, as a mail in the list; closed, its words after. */}
+                    <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">
+                      {/* The name as it is open and closed alike, so opening moves nothing. */}
+                      {/* One's own mails too, as a pill with one's name (the user, 2026-12-20). */}
+                      <span className="pointer-events-auto relative shrink-0">
+                        <MailPersonChip
+                          person={
+                            message.outgoing
+                              ? { ...message.from, name: ui.me.name }
+                              : signedPerson(thread, message)
+                          }
+                          // Several: the one opened from the list, as its row there (the user,
+                          // 2026-12-20).
+                          picked={several && message.id === focus}
+                        />
                       </span>
-                      {/* Who and from where a row, as a mail in the list; closed, its words after. */}
-                      <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">
-                        {/* The name as it is open and closed alike, so opening moves nothing. */}
-                        {/* One's own mails too, as a pill with one's name (the user, 2026-12-20). */}
-                        <span className="pointer-events-auto relative shrink-0">
-                          <MailPersonChip
-                            person={
-                              message.outgoing
-                                ? { ...message.from, name: ui.me.name }
-                                : signedPerson(thread, message)
-                            }
-                            // Several: the one opened from the list, as its row there (the user,
-                            // 2026-12-20).
-                            picked={several && message.id === focus}
-                          />
-                        </span>
-                        {!open && (
-                          <span className="min-w-0 truncate text-sm text-muted-foreground">
-                            {splitQuoted(message.text).fresh.replace(/\s+/g, ' ')}
-                          </span>
-                        )}
-                      </span>
-                      {unverifiedMail(message, thread) && (
-                        <span title={UNVERIFIED} className="flex h-8 items-center">
-                          <WarningOctagonIcon className="size-4 shrink-0 text-destructive" />
+                      {!open && (
+                        <span className="min-w-0 truncate text-sm text-muted-foreground">
+                          {splitQuoted(message.text).fresh.replace(/\s+/g, ' ')}
                         </span>
                       )}
-                      {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
-                      <time
-                        dateTime={message.sentAt}
-                        title={formatDateTime(message.sentAt)}
-                        className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-                      >
-                        {isPendingMail(message) ? (
-                          'Wird gesendet …'
-                        ) : message.outbox ? null : (
-                          <>
-                            <span>{dateAndTimeOf(message.sentAt).day}</span>
-                            <span>{dateAndTimeOf(message.sentAt).time}</span>
-                          </>
-                        )}
-                      </time>
-                    </div>
-                  )}
+                    </span>
+                    {unverifiedMail(message, thread) && (
+                      <span title={UNVERIFIED} className="flex h-8 items-center">
+                        <WarningOctagonIcon className="size-4 shrink-0 text-destructive" />
+                      </span>
+                    )}
+                    {/* As the list's „Datum“: „16. Dez 26 20:16“ on the name's line. */}
+                    <time
+                      dateTime={message.sentAt}
+                      title={formatDateTime(message.sentAt)}
+                      className="flex h-8 shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+                    >
+                      {isPendingMail(message) ? (
+                        'Wird gesendet …'
+                      ) : message.outbox ? null : (
+                        <>
+                          <span>{dateAndTimeOf(message.sentAt).day}</span>
+                          <span>{dateAndTimeOf(message.sentAt).time}</span>
+                        </>
+                      )}
+                    </time>
+                  </div>
                   <CollapsibleContent className="flex grow flex-col gap-1">
                     {open && (
                       <>
@@ -802,11 +789,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   useEffect(() => {
     if (count > 0) markRead({ threadId, messageId: openedMail });
   }, [threadId, count, openedMail, markRead]);
-
-  // Who wrote and to whom over each mail: closed as it starts – the list says who (the user,
-  // 2026-12-19); the head's chevron opens it, kept in this browser.
-  const [people, setPeople] = useStoredChoice(MAIL_PEOPLE, PEOPLE_CHOICES, 'hidden');
-  const peopleShown = people === 'shown';
 
   if (query.isError && !thread) {
     return (
@@ -1338,20 +1320,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             <ArrowUUpLeftIcon />
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-expanded={peopleShown}
-          aria-label={
-            peopleShown ? 'Absender und Empfänger ausblenden' : 'Absender und Empfänger zeigen'
-          }
-          title={
-            peopleShown ? 'Absender und Empfänger ausblenden' : 'Absender und Empfänger zeigen'
-          }
-          onPress={() => setPeople(peopleShown ? 'hidden' : 'shown')}
-        >
-          {peopleShown ? <CaretUpIcon /> : <CaretDownIcon />}
-        </Button>
         <ActionMenu
           label={`Aktionen für „${title}“`}
           actions={actions}
@@ -1392,7 +1360,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               onOpened={(messageId) => markRead({ threadId, messageId })}
               thread={thread}
               focusId={new URLSearchParams(search).get('mail') ?? undefined}
-              peopleShown={peopleShown}
               actionsFor={actionsFor}
               keys={
                 latestMail
