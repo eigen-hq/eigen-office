@@ -654,9 +654,10 @@ export function MessageList({
         onScroll={inline ? undefined : onScroll}
         role="log"
         aria-label="Nachrichten"
+        // Scrolled, a message cut at its edge keeps the round of its bubble (the user, 2026-12-20).
         className={cn(
           'flex flex-col pb-3',
-          !inline && 'min-h-0 flex-1 overflow-y-auto overscroll-contain',
+          !inline && 'min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl',
         )}
       >
         <div className="flex-1" />
