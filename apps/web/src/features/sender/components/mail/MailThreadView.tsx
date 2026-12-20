@@ -605,11 +605,11 @@ function MailChatWords({ text }: { text: string }) {
   const { body, signature } = splitSignature(text);
   return (
     <div className="flex flex-col items-start gap-1">
-      <div className="text-sm break-words whitespace-pre-wrap text-foreground select-text">
+      <div className="text-sm break-words whitespace-pre-wrap select-text">
         <LinkedText text={body || signature} />
       </div>
       {body && signature && shown && (
-        <div className="text-sm break-words whitespace-pre-wrap text-muted-foreground select-text">
+        <div className="text-sm break-words whitespace-pre-wrap opacity-70 select-text">
           <LinkedText text={signature} />
         </div>
       )}
@@ -664,10 +664,11 @@ function MailChatRecipients({ mail }: { mail: MailMessage }) {
   ].filter((group) => group.list.length > 0);
   if (groups.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 pb-1.5 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-3 pb-1.5 text-xs">
       {groups.map((group) => (
         <span key={group.label} className="flex items-center gap-1.5">
-          {group.label}
+          {/* A step back from the bubble's words, its colour whichever it is. */}
+          <span className="opacity-70">{group.label}</span>
           <AvatarStack
             authors={group.list.map((person) => mailAuthor(person, people))}
             size="sm"
@@ -739,6 +740,7 @@ function MailChat({
         </p>
       }
       readOnly
+      bubbles={asMail}
       onEditing={() => {}}
       onSave={() => {}}
       onDelete={() => {}}

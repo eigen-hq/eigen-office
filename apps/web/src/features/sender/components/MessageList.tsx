@@ -278,6 +278,7 @@ export function MessageList({
   writing,
   copyOf,
   inline = false,
+  bubbles = false,
   after,
   aiName,
 }: {
@@ -325,6 +326,11 @@ export function MessageList({
   copyOf?: (message: SenderMessage) => string;
   /** A part of a column that scrolls as one (`MailAside`): no scroll of its own. */
   inline?: boolean;
+  /**
+   * Everyone's in a bubble (a mail as a chat, the user, 2026-12-20): one's own in the strong
+   * contrast (primary), the others' muted – pictures in them ringed in their bubble's ground.
+   */
+  bubbles?: boolean;
   /** Under the last message (what an agent noticed where it watches). */
   after?: ReactNode;
 }) {
@@ -517,7 +523,14 @@ export function MessageList({
               'min-w-0',
               editing === message.id || message.call
                 ? 'w-full'
-                : own && 'rounded-xl bg-muted px-3 py-2',
+                : bubbles
+                  ? cn(
+                      'rounded-xl px-3 py-2',
+                      own
+                        ? 'bg-primary text-primary-foreground [&_[data-slot=avatar]]:ring-primary'
+                        : 'bg-muted [&_[data-slot=avatar]]:ring-muted',
+                    )
+                  : own && 'rounded-xl bg-muted px-3 py-2',
             )}
           >
             {/* It came as a mail: its subject, so one knows (a colleague's mail in the chat). */}
