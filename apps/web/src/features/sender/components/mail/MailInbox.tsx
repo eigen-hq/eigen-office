@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
@@ -92,6 +92,8 @@ const byDateOf = (list: readonly MailThreadSummary[], oldestFirst: boolean) =>
  */
 /** A row's key: its mail's (a row per mail), else its conversation's. */
 const rowKey = (row: MailThreadSummary) => row.messageId ?? row.id;
+/** A row lying elsewhere (`withThreadMails`): nothing to tick off or put off from here. */
+const NO_MOVES = { actions: (..._: unknown[]): MenuAction[] => [] };
 
 /**
  * The open conversation's every mail in the list, where its first row stands: the rows here and,
@@ -103,9 +105,9 @@ function withThreadMails(
   thread: MailThread | undefined,
   oldestFirst: boolean,
   myName: string,
-): MailThreadSummary[] {
+): { rows: MailThreadSummary[]; mirrors: ReadonlySet<string> } {
   const at = thread ? list.findIndex((each) => each.id === thread.id) : -1;
-  if (!thread || at < 0) return list;
+  if (!thread || at < 0) return { rows: list, mirrors: new Set() };
   const here = list.filter((each) => each.id === thread.id);
   const known = new Set(here.map((each) => each.messageId));
   const base = here[0]!;
@@ -134,7 +136,11 @@ function withThreadMails(
     oldestFirst ? a.updatedAt.localeCompare(b.updatedAt) : b.updatedAt.localeCompare(a.updatedAt),
   );
   const rest = list.filter((each) => each.id !== thread.id);
-  return [...rest.slice(0, at), ...block, ...rest.slice(at)];
+  return {
+    rows: [...rest.slice(0, at), ...block, ...rest.slice(at)],
+    // Lying elsewhere: shown, not this folder's to tick off or put off.
+    mirrors: new Set(others.map(rowKey)),
+  };
 }
 
 function MailItem({
@@ -584,7 +590,10 @@ export function MailInbox({
   // The open conversation's mails at its row (the user, 2026-12-20): those lying elsewhere
   // (Archiv, Gesendet) join the ones here as one block, lit as its rows; a click opens that mail.
   const openThread = useMailThread(ui.workspace.id, query ? '' : (view.threadId ?? '')).data;
-  const shown = withThreadMails(listedShown, openThread, oldestFirst, ui.me.name);
+  const { rows: shown, mirrors } = useMemo(
+    () => withThreadMails(listedShown, openThread, oldestFirst, ui.me.name),
+    [listedShown, openThread, oldestFirst, ui.me.name],
+  );
   const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(rowKey(each)));
   // A row per mail: the conversations of those picked, each once (read, deleted as a whole).
   const threadsOf = (rows: readonly MailThreadSummary[]) => [
@@ -873,7 +882,8 @@ export function MailInbox({
                     },
                 // Out of the inbox (inbox zero): the conversation by its entry – that mail has its
                 // tick in the row, so not again here (the user, 2026-12-20).
-                ...archiving
+                // Lying elsewhere (`withThreadMails`): not this folder's to tick off or put off.
+                ...(mirrors.has(key) ? NO_MOVES : archiving)
                   .actions(
                     {
                       threadId: thread.id,
@@ -884,7 +894,7 @@ export function MailInbox({
                   )
                   .filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
                 // „Später“: until a time back in the Posteingang; open, the next mail opens.
-                ...snoozing.actions(
+                ...(mirrors.has(key) ? NO_MOVES : snoozing).actions(
                   {
                     threadId: thread.id,
                     messageId: thread.messageId,
@@ -1093,14 +1103,15 @@ export function MailInbox({
                     </span>
                     {/* Ticked off (inbox zero, the user, 2026-12-20): to the archive; open, the
                     next mail opens in its place. */}
-                    {folder === INBOX && (
+                    {folder === INBOX && !mirrors.has(key) && (
                       <Button
                         variant="ghost"
                         size="icon-sm"
                         aria-label={`„${name}“ erledigt`}
                         title="Erledigt (E)"
                         onPress={() => {
-                          const then = isOpen ? goOn() : undefined;
+                          // The whole conversation goes: open, any of its rows – the next opens.
+                          const then = thread.id === view.threadId ? goOn() : undefined;
                           archiving.run(
                             {
                               threadId: thread.id,

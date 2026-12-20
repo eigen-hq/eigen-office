@@ -1,6 +1,7 @@
 import { Separator } from '@/components/ui/separator';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   API_PREFIX,
@@ -8,6 +9,7 @@ import {
   type MailAttachment,
   type MailMessage,
   type MailThread,
+  type MailThreadSummary,
   type SenderMessage,
 } from '@slider/shared';
 import {
@@ -24,6 +26,7 @@ import {
   useReplyMail,
   useSendMailAgain,
   useTakeBackMail,
+  mailKeys,
   type MailRecipients,
 } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
@@ -942,6 +945,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // The list's mailbox and folder (`?postfach=&ordner=`), kept when it closes.
   const { search } = useLocation();
   const workspaceId = ui.workspace.id;
+  const queryClient = useQueryClient();
   const query = useMailThread(workspaceId, threadId);
   const thread = query.data;
   const read = useReadMailThread(workspaceId);
@@ -1385,12 +1389,20 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   };
   // Done (inbox zero): that mail (several: the opened one) to the archive – the next one in the
   // list opens in its place (the user, 2026-12-20), none left: it closes.
+  // The opened mail a row of the list's folder (not one shown from Archiv or Gesendet at its row,
+  // `withThreadMails`): only then is it that folder's to move or put off alone.
+  const listFolder = mailViewOf(new URLSearchParams(search)).folder;
+  const openedListed = queryClient
+    .getQueriesData<MailThreadSummary[]>({
+      queryKey: mailKeys.threads(workspaceId),
+      predicate: (query) => query.queryKey[5] === listFolder,
+    })
+    .some(([, list]) => list?.some((row) => row.messageId === openedMail));
   const archived = {
     threadId,
-    messageId: several ? openedMail : undefined,
+    messageId: several && openedListed ? openedMail : undefined,
     outgoing: thread.messages.find((one) => one.id === openedMail)?.outgoing,
   };
-  const listFolder = mailViewOf(new URLSearchParams(search)).folder;
   // Gone from the list (done, put off): the next one in its place – asked before the list changes.
   const goOn = () => {
     const next = mailAfterOpen();
@@ -1407,7 +1419,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const openedOwn = thread.messages.find((one) => one.id === openedMail)?.outgoing === true;
   const snoozed: Snoozable = openedOwn
     ? { threadId, messageId: openedMail, outgoing: true }
-    : { threadId, messageId: several ? openedMail : undefined };
+    : { threadId, messageId: several && openedListed ? openedMail : undefined };
   const replyKeys = latestMail
     ? {
         // E as a mail program's „Erledigt“ (the user, 2026-12-20: inbox zero).

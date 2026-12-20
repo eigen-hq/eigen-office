@@ -26,6 +26,8 @@ export function useMailArchiveActions(workspaceId: string, notify: ShowToast) {
       {
         onError: fail,
         onSuccess: (done) =>
+          // Nothing went (already where it goes): nothing to say, nothing to take back.
+          done.moved.length > 0 &&
           notify(to ? 'Erledigt' : 'Zurück im Posteingang', 'neutral', {
             label: 'Rückgängig',
             run: () =>
