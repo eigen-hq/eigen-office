@@ -88,7 +88,7 @@ import {
   CalendarBlankIcon,
   CheckCircleIcon,
   CircleIcon,
-  GearSixIcon,
+  MailboxIcon,
   PencilSimpleIcon,
   PlusIcon,
   SparkleIcon,
@@ -1416,6 +1416,12 @@ export function MailAccounts() {
       { replace: true },
     );
   const actionsFor = (account: MailAccount): MenuAction[] => [
+    // Opening it first, under Post's own sign (the user, 2026-12-20).
+    {
+      label: 'Öffnen',
+      icon: <MailboxIcon />,
+      onSelect: () => setOpen(account.id),
+    },
     ...(account.state !== 'signin'
       ? [
           {
@@ -1433,11 +1439,6 @@ export function MailAccounts() {
       label: 'Umbenennen',
       icon: <PencilSimpleIcon />,
       onSelect: () => setRenaming(account.id),
-    },
-    {
-      label: 'Öffnen',
-      icon: <GearSixIcon />,
-      onSelect: () => setOpen(account.id),
     },
     // The firm's mailbox comes with one's account: no calendars here, none to remove.
     ...(account.signIn === 'cell'
