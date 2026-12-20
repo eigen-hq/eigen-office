@@ -16,6 +16,10 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   missing (a DO block / IF NOT EXISTS). Check: `python3` over the journal, each `when` > the last.
 - The dev API (`bun --watch`) does not restart on `touch`; change a file's content. Check what an
   existing DB has: copy `apps/api/.data/db` to scratch, open the copy with PGlite (never the live one).
+- Writing the live DB (test data, e.g. the demo mailbox, whose `.invalid` server has no IMAP): stop
+  the API and wait until no `src/server.ts` process is left – port 8787 frees before PGlite has
+  closed, and a write in that gap was half lost (a thread row without its mails, a broken index on
+  `mail_messages`; `reindex table` repaired it). Then write, then start it again.
 
 ## Shared checkout
 
