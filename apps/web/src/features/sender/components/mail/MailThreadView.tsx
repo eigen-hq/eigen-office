@@ -469,12 +469,12 @@ function MailCards({
                 <Collapsible
                   isExpanded={open}
                   onExpandedChange={(next) => toggle(message.id, next)}
-                  className="flex grow flex-col gap-1"
+                  // Closed, its panel still stands (React Aria's `hidden="until-found"`): no gap
+                  // for it, so the closed ones are 4px apart as the list's rows, level with them.
+                  className={cn('flex grow flex-col', open && 'gap-1')}
                 >
-                  {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). Its
-                      date ends where the head's close sign does (a 32px button's 16px icon: 8px
-                      in; the user, 2026-12-20). */}
-                  <div className="relative flex h-8 items-center gap-3 pr-2">
+                  {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). */}
+                  <div className="relative flex h-8 items-center gap-3">
                     {/* The whole head opens and closes it; the sender's pill above stays a link. */}
                     {several && (
                       <CollapsibleTrigger
