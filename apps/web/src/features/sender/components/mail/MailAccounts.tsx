@@ -103,6 +103,7 @@ import {
   TrashIcon,
   WarningCircleIcon,
   WarningIcon,
+  CheckIcon,
   XIcon,
 } from '@phosphor-icons/react';
 
@@ -619,7 +620,8 @@ function SignaturePicker({
       <SelectTrigger className={labelled ? 'w-full' : undefined}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      {/* Wider than its trigger: flush with its left edge, not centred under it (the user). */}
+      <SelectContent placement="bottom start">
         <SelectGroup>
           <SelectItem id={NO_SIGNATURE}>Keine</SelectItem>
           {signatures.map((each) => (
@@ -1241,12 +1243,25 @@ function MailboxDetails({
         {editing ? (
           // Changing it: kept or given up, as one group where its buttons stood (the user,
           // 2026-12-20); Speichern sends its form (`MailboxEdit`).
+          // Icons, as the head's buttons in view (the user, 2026-12-20): the head keeps its width.
           <ButtonGroup>
-            <Button variant="outline" onPress={() => setEditing(false)}>
-              Abbrechen
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Abbrechen"
+              onPress={() => setEditing(false)}
+            >
+              <XIcon />
             </Button>
-            <Button variant="outline" type="submit" form={formId} isPending={update.isPending}>
-              Speichern
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Speichern"
+              type="submit"
+              form={formId}
+              isPending={update.isPending}
+            >
+              <CheckIcon />
             </Button>
           </ButtonGroup>
         ) : (
