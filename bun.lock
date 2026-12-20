@@ -130,6 +130,13 @@
       "name": "@eigen/mail-labels",
       "version": "0.1.0",
     },
+    "packages/mail-signature": {
+      "name": "@eigen/mail-signature",
+      "version": "0.1.0",
+      "dependencies": {
+        "email-reply-parser": "^3.0.1",
+      },
+    },
     "packages/odp": {
       "name": "@slider/odp",
       "version": "0.1.0",
@@ -266,6 +273,8 @@
     "@drizzle-team/brocli": ["@drizzle-team/brocli@0.10.2", "", {}, "sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w=="],
 
     "@eigen/mail-labels": ["@eigen/mail-labels@workspace:packages/mail-labels"],
+
+    "@eigen/mail-signature": ["@eigen/mail-signature@workspace:packages/mail-signature"],
 
     "@electric-sql/pglite": ["@electric-sql/pglite@0.5.8", "", {}, "sha512-n9tsbUOhwx2epK1V0ZG9Ar4SHWUju04dhmzZXiSBXwBoleOvIfals33NAaWgagQVAL4Rbvx/Ptsu3P+pA09f6Q=="],
 
@@ -904,6 +913,8 @@
     "ee-first": ["ee-first@1.1.1", "", {}, "sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow=="],
 
     "electron-to-chromium": ["electron-to-chromium@1.5.446", "", {}, "sha512-kWlGMPHzuitCKx0O+MbY1ZGvQmP14JtckrnGjD4JsusTxh2cX9wu4bb4rOYZqLSvENjFFrHzlqY8kXhseucR/w=="],
+
+    "email-reply-parser": ["email-reply-parser@3.0.1", "", {}, "sha512-av/gT6PqI0Q5kVUFEHIHmahUnzlgUZIfF5QW47l/Ub6O0H9KcWG2MuziwjIe4IR2Fr/E+iS/3j6zumAouCOCIA=="],
 
     "embla-carousel": ["embla-carousel@8.6.0", "", {}, "sha512-SjWyZBHJPbqxHOzckOfo8lHisEaJWmwd23XppYFYVh10bU66/Pn5tkVkbkCMZVdbUE5eTCI2nD8OyIP4Z+uwkA=="],
 
