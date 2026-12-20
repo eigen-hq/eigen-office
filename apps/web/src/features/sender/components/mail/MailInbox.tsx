@@ -156,17 +156,17 @@ const searchedOnServer = new Map<string, number>();
 const DATE_COLUMN = 'w-40 shrink-0';
 
 /**
- * Narrower, the columns go one by one – „Label“ and „Anhang“, then „Inhalt“, then „Betreff“, then the name –
- * till the mark and the date are left, the date beside the mark (the user, 2026-12-19). By the
- * width of the list's column (`@container`, `MailView`), the head as its rows.
+ * The columns keep their places, nothing of our own hides one (the user, 2026-12-20): narrower,
+ * the date holds its width and pushes the others together from the right – „Inhalt“ first, as
+ * the one that takes what is left.
  */
 const COLUMNS = {
-  person: '@max-lg:flex-1 @max-xs:hidden',
-  subject: '@max-3xl:flex-1 @max-lg:hidden',
-  text: '@max-3xl:hidden',
-  label: 'w-36 shrink-0 @max-4xl:hidden',
-  files: 'w-16 shrink-0 @max-4xl:hidden',
-  date: '@max-xs:flex-1 @max-xs:justify-between',
+  person: 'min-w-0',
+  subject: 'min-w-0',
+  text: '',
+  label: 'w-36 min-w-0',
+  files: 'w-16 min-w-0',
+  date: '',
 };
 /** The files' rings (`MailFiles`) in the ground of their row (`pageRowClass`, `selection-classes`). */
 const FILE_RINGS = {
@@ -439,7 +439,7 @@ export function MailInbox({
           <ColumnLabel
             label="Absender"
             search={typeColumn('person')}
-            className={cn('w-36 shrink-0', COLUMNS.person)}
+            className={cn('w-36', COLUMNS.person)}
           />
         </>
       ) : (
@@ -447,19 +447,19 @@ export function MailInbox({
           label="Absender"
           search={typeColumn('person')}
           afterMark
-          className={cn('w-45 shrink-0', COLUMNS.person)}
+          className={cn('w-45', COLUMNS.person)}
         />
       )}
       <ColumnLabel
         label="Betreff"
         search={typeColumn('subject')}
-        className={cn('w-64 shrink-0', COLUMNS.subject)}
+        className={cn('w-64', COLUMNS.subject)}
       />
       <ColumnLabel label="Label" className={COLUMNS.label} />
       <ColumnLabel
         label="Inhalt"
         search={typeColumn('text')}
-        className={cn('flex-1', COLUMNS.text)}
+        className={cn('min-w-0 flex-1 overflow-hidden', COLUMNS.text)}
       />
       <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
       {/* As wide as the rows' date and menu (`DATE_COLUMN`): the columns before stand over theirs. */}
@@ -844,7 +844,7 @@ export function MailInbox({
                   cut short where it does not fit; narrow, the words go. */}
                   <span
                     className={cn(
-                      'flex w-36 min-w-0 shrink-0 items-center gap-2 text-sm font-medium',
+                      'flex w-36 min-w-0 items-center gap-2 text-sm font-medium',
                       COLUMNS.person,
                       tone,
                     )}
@@ -854,7 +854,7 @@ export function MailInbox({
                   </span>
                   <span
                     className={cn(
-                      'w-64 min-w-0 shrink-0 truncate text-sm font-semibold',
+                      'w-64 min-w-0 truncate text-sm font-semibold',
                       COLUMNS.subject,
                       tone,
                     )}
