@@ -389,6 +389,8 @@ export function MessageList({
       list.scrollTop = list.scrollHeight;
       pinned.current = true;
     }
+    // `focusId` only as it opens; a change moves there smoothly (below).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId, messages.length, last?.id, last?.text, lastPending, editing]);
 
   // Another message to stand at, the list open already: moved to, smoothly (at once where one

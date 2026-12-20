@@ -1,5 +1,4 @@
 import { Separator } from '@/components/ui/separator';
-import { Button as ButtonPrimitive } from 'react-aria-components';
 import {
   useEffect,
   useLayoutEffect,
@@ -17,7 +16,6 @@ import {
   mailThreadKind,
   type MailAttachment,
   type MailMessage,
-  type MailPerson,
   type MailThread,
   type SenderMessage,
 } from '@slider/shared';
@@ -49,7 +47,7 @@ import {
 import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { rowMarkClass } from '@/lib/page-row';
-import { GIVE_WAY_TO_PANEL, useStoredChoice } from '@/features/cloud';
+import { GIVE_WAY_TO_PANEL } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
@@ -85,6 +83,7 @@ import { MailOutboxLine } from './MailOutboxLine';
 import { MailUploads } from './MailUploads';
 import { ReplyRecipients } from './ReplyRecipients';
 import { ReplyPeople } from './ReplyPeople';
+import { useMailLook } from '../../hooks/useMailLook';
 import { SpamMark } from './SpamMark';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -107,7 +106,6 @@ import {
   EnvelopeSimpleIcon,
   ArrowsInLineVerticalIcon,
   CaretUpDownIcon,
-  ChatCircleTextIcon,
   PaperclipIcon,
   SignatureIcon,
   QuotesIcon,
@@ -231,8 +229,6 @@ function MailText({ text }: { text: string }) {
 /** Only people from outside on it: each mail as a mail – who, to whom, when, its words, its files. */
 
 /** Whether a mail of people from outside shows as cards or as a chat, kept in this browser. */
-const MAIL_VIEW = 'slider.mail.view';
-const MAIL_VIEWS = ['mail', 'chat'] as const;
 
 /** A row (`h-8`) and the gap after it (`gap-1`): the grid the heads stand on. */
 const ROW_PITCH = 32 + 4;
@@ -293,8 +289,8 @@ function MailCards({
   allControl,
   onAllOpen,
 }: {
-  /** All of them opened or closed at once, from the head's button. */
-  allControl: { current: (() => void) | null };
+  /** All of them opened or closed at once: counts the head's button's presses. */
+  allControl: number;
   /** Whether all of them are open – the head's button says which way it goes. */
   onAllOpen: (all: boolean) => void;
   thread: MailThread;
@@ -377,9 +373,14 @@ function MailCards({
     for (const message of thread.messages) if (!opened.has(message.id)) onOpened(message.id);
     setOpened(new Set(thread.messages.map((message) => message.id)));
   };
+  const toggledAt = useRef(allControl);
   useEffect(() => {
-    allControl.current = toggleAll;
-  });
+    if (toggledAt.current === allControl) return;
+    toggledAt.current = allControl;
+    toggleAll();
+    // Only as the head's button is pressed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allControl]);
   useEffect(() => onAllOpen(allOpen), [allOpen, onAllOpen]);
   // The latest on top (the user, 2026-12-20): it opens at the top, and goes back there when one
   // comes or is sent. One opened further down: there, with the closed one above it in sight.
@@ -860,11 +861,17 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const spam = useMailSpam(workspaceId);
   const unreadAgain = useUnreadMailThread(workspaceId);
   const remove = useDeleteMailThreads(workspaceId);
-  // A mail of people from outside as cards or as a chat (the head's button), kept in this browser.
-  const [mailView, setMailView] = useStoredChoice(MAIL_VIEW, MAIL_VIEWS, 'mail');
+  // A mail of people from outside as cards or as a chat: the page head's button (`MailViewToggle`).
+  const [mailView] = useMailLook();
   const asChat = mailView === 'chat';
+  // To the chat: an open draft beside goes into its field under it.
+  useEffect(() => {
+    if (asChat) setReplying(false);
+    // Only as the view changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asChat]);
   // The cards' „all open or closed“, worked from the head's button.
-  const allControl = useRef<(() => void) | null>(null);
+  const [allControl, setAllControl] = useState(0);
   const [allOpen, setAllOpen] = useState(false);
   const own = thread
     ? { address: thread.account.address, name: ui.me.name }
@@ -1547,19 +1554,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         {group && peopleAuthors.length > 0 && (
           <AvatarStack authors={peopleAuthors} max={4} size="sm" interactive />
         )}
-        {/* Several mails as cards: all open, or back to the one opened from the list (the user,
-            2026-12-20) – left of „Antworten“. */}
-        {!group && !asChat && several && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
-            title={allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
-            onPress={() => allControl.current?.()}
-          >
-            {allOpen ? <ArrowsInLineVerticalIcon /> : <CaretUpDownIcon />}
-          </Button>
-        )}
         {!group && latestMail && (
           <Button
             variant="ghost"
@@ -1572,28 +1566,20 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             <ArrowUUpLeftIcon />
           </Button>
         )}
-        {/* A mail of people from outside: as cards, or as a chat (the user, 2026-12-20). */}
-        {!group && (
+        {/* Several mails as cards: all open, or back to the one opened from the list (the user,
+            2026-12-20) – right of „Antworten“. */}
+        {!group && !asChat && several && (
           <Button
             variant="ghost"
             size="icon"
-            aria-pressed={asChat}
-            aria-label={asChat ? 'Als Mails zeigen' : 'Als Chat zeigen'}
-            title={asChat ? 'Als Mails zeigen' : 'Als Chat zeigen'}
-            onPress={() => {
-              // To the chat: an open draft beside goes into its field under it.
-              if (!asChat) setReplying(false);
-              setMailView(asChat ? 'mail' : 'chat');
-            }}
+            aria-label={allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
+            title={allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
+            onPress={() => setAllControl((count) => count + 1)}
           >
-            {asChat ? <EnvelopeSimpleIcon /> : <ChatCircleTextIcon />}
+            {allOpen ? <ArrowsInLineVerticalIcon /> : <CaretUpDownIcon />}
           </Button>
         )}
-        <ActionMenu
-          label={`Aktionen für „${title}“`}
-          actions={actions}
-          triggerClassName="text-muted-foreground"
-        />
+        <ActionMenu label={`Aktionen für „${title}“`} actions={actions} />
         <Button
           aria-label="Schließen"
           title="Schließen (Esc)"
