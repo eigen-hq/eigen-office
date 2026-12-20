@@ -13,7 +13,6 @@ import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount }
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved } from '@/lib/page-give';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BarHandle } from '@/shell/BarHandle';
 import { useDotsEnd } from '@/components/page-dots';
 import {
@@ -483,11 +482,6 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
   }, [threadId, listRef]);
 }
 
-/**
- * The open mail's way in from the right and out again: a sheet's curve – quick away, settling
- * softly – and no fading, it slides whole (the user, 2026-12-19: „so mittel“ before).
- */
-const SLIDE_IN = { duration: 0.35, ease: [0.32, 0.72, 0, 1] } as const;
 /** The list's width beside an open mail as one pulls it, kept in this browser. */
 const LIST_WIDTH_KEY = 'slider.mail.listWidth';
 /** Before it is measured: the list's width, the open mail beside it a third of the window. */
@@ -572,7 +566,6 @@ export function MailBody({ view }: { view: MailViewState }) {
   // place – no shift as a mail opens), only narrowing to its width; the mail comes in beside it.
   const open = !!view.threadId && view.wide;
   useDotsEnd(mailRef, open);
-  const still = useReducedMotion();
   // R or „Antworten“: the reply's draft in a column beside the mail (`useMailView`).
   const { replying, setReplying } = view;
   // Three columns only where the list keeps its least and the mail and the draft 300px each;
@@ -602,10 +595,8 @@ export function MailBody({ view }: { view: MailViewState }) {
   const draftMax = () =>
     (rowRef.current?.clientWidth ?? 0) - LIST_MIN - HANDLE - MAIL_MIN - REPLY_GAP;
   const pane: MailOutlet = { split: true, replying, setReplying, beside, shiftList, draftMax };
-  // Closing, its route is gone at once: AnimatePresence keeps the leaving mail as it was.
   const outlet = useOutlet(pane);
   return (
-    // `relative` for the closing mail's place (`popLayout`), clipped: it slides out of the window.
     <div ref={rowRef} className="relative flex min-h-0 flex-1 overflow-x-clip">
       <>
         <div
@@ -659,28 +650,18 @@ export function MailBody({ view }: { view: MailViewState }) {
           />
         )}
       </>
-      {/* Closing, the mail leaves the layout at once (`popLayout`): the list takes its width back
-          while the mail slides out over the page's right edge. */}
-      <AnimatePresence initial={false} mode="popLayout">
-        {open && (
-          // Its own: Cloud's page would start a selection box where text is being selected. Comes
-          // in from the right as it opens, goes out there as it closes (the user, 2026-12-19);
-          // another mail opened in it changes in place.
-          <motion.div
-            ref={mailRef}
-            key="mail"
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={still ? { duration: 0 } : SLIDE_IN}
-            // Its reply field 8px over the window's foot (`FIELD_AT_FOOT`).
-            className={cn('flex min-h-0 min-w-0 flex-1 flex-col', FIELD_AT_FOOT)}
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            {outlet}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {open && (
+        // Its own: Cloud's page would start a selection box where text is being selected. Opens
+        // and closes at once – no slide for now (the user, 2026-12-20).
+        <div
+          ref={mailRef}
+          // Its reply field 8px over the window's foot (`FIELD_AT_FOOT`).
+          className={cn('flex min-h-0 min-w-0 flex-1 flex-col', FIELD_AT_FOOT)}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          {outlet}
+        </div>
+      )}
     </div>
   );
 }
