@@ -18,13 +18,20 @@ import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 /**
  * A mail conversation's files in Post's list („Anhang“, the user 2026-12-19): shadcn's avatar
  * group, one small avatar per file – its kind's symbol, as Cloud's – at most
- * `MAIL_LISTED_FILES`; more, the last says how many more („+2“).
+ * `max` (`MAIL_LISTED_FILES`, fewer in a narrow column); more, the last says how many more („+2“).
  */
-export function MailFiles({ thread }: { thread: MailThreadSummary }) {
+export function MailFiles({
+  thread,
+  max = MAIL_LISTED_FILES,
+}: {
+  thread: MailThreadSummary;
+  /** Avatars at most, the count („+2“) among them. */
+  max?: number;
+}) {
   const count = thread.attachments ?? 0;
   const files = thread.files ?? [];
   if (count === 0) return null;
-  const shown = count > MAIL_LISTED_FILES ? files.slice(0, MAIL_LISTED_FILES - 1) : files;
+  const shown = count > max ? files.slice(0, max - 1) : files;
   const more = count - shown.length;
   // The count's tooltip: the next one by name where the list knows it, then how many besides.
   const next = files[shown.length];
