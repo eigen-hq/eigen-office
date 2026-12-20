@@ -31,14 +31,13 @@ export function Component() {
       cover={cover}
       crumbs={[{ label: 'Post' }]}
       // One menu at the head's end: the mailboxes, the open one's picture (the user, 2026-12-20).
-      // On a picture small and with a ground of its own (shadcn's `secondary`), readable on any.
+      // On a picture with a ground of its own (shadcn's `secondary`), readable on any.
       actions={
         <>
           <ActionMenu
             label="Einstellungen"
             triggerIcon={IconSettings}
             triggerVariant={cover ? 'secondary' : 'ghost'}
-            triggerSize={cover ? 'icon-sm' : 'icon'}
             actions={[
               {
                 label: 'Postfächer',
