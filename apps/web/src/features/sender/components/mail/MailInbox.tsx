@@ -903,7 +903,9 @@ export function MailInbox({
                   },
                   folder,
                   {
-                    onDone: isOpen && folder === INBOX ? () => goOn()() : undefined,
+                    // The whole conversation goes: open, any of its rows – the next opens.
+                    onDone:
+                      thread.id === view.threadId && folder === INBOX ? () => goOn()() : undefined,
                     onPickTime: () => pickTimeFor(thread),
                     reminderSet: !!thread.outgoing && !!thread.snoozedUntil,
                   },

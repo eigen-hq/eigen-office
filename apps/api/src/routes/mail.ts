@@ -514,17 +514,18 @@ export function mailRoutes(deps: AppDeps) {
         );
         return c.json({ moved });
       })
-      // „Später“: put off until a time (or back now) – `?mail=` that mail alone.
+      // „Später“: put off until a time (or back now) – the conversation; `?mail=a,b` those mails.
       .post('/mail/threads/:threadId/snooze', viewer, async (c) => {
         const input = await readJson(c, mailSnoozeSchema);
-        await snoozeMail(
+        const mails = (c.req.query('mail') ?? '').split(',').filter(Boolean);
+        const moved = await snoozeMail(
           deps,
           me(c),
           c.req.param('threadId'),
           input.until ? new Date(input.until) : null,
-          c.req.query('mail') || undefined,
+          mails.length === 0 ? undefined : mails.length === 1 ? mails[0] : mails,
         );
-        return c.body(null, 204);
+        return c.json({ moved });
       })
       .get('/workspaces/:workspaceId/mail/rules', viewer, async (c) =>
         c.json(await listMailRules(deps, me(c), c.req.param('workspaceId'))),

@@ -48,30 +48,33 @@ export async function snoozeMail(
   userId: string,
   threadId: string,
   until: Date | null,
-  messageId?: string,
-) {
+  /** Those mails alone (one's own: its reminder; or those „Rückgängig“ brings back); left out,
+   * the conversation's (the user, 2026-12-20: „ganzes Gespräch“). */
+  messageId?: string | readonly string[],
+): Promise<string[]> {
   const { thread, account } = await ownThread(deps, userId, threadId);
   if (until && until.getTime() <= deps.clock.now().getTime())
     throw badRequest('Die Zeit ist schon vorbei.');
   const all = await threadMessages(deps, thread.id);
   // One's own mail named: its reminder („Erinnern, wenn keine Antwort kommt“) – at `until` in the
   // Posteingang unless an answer came; `null` takes the reminder away.
-  const own = messageId ? all.find((one) => one.id === messageId && one.outgoing) : undefined;
-  if (own) {
+  const named = messageId === undefined ? null : new Set<string>([messageId].flat());
+  const own = named ? all.filter((one) => named.has(one.id) && one.outgoing) : [];
+  for (const one of own)
     await deps.db
       .update(mailMessages)
       .set({ snoozedUntil: until, wokeAt: null })
-      .where(eq(mailMessages.id, own.id));
-    tell(account, thread.id);
-    return;
-  }
+      .where(eq(mailMessages.id, one.id));
+  if (own.length > 0) tell(account, thread.id);
   const rows = all.filter(
     (one) =>
       (until ? one.folder === 'inbox' || one.folder === 'later' : one.folder === 'later') &&
       !one.outgoing &&
-      (!messageId || one.id === messageId),
+      (!named || named.has(one.id)),
   );
-  if (rows.length === 0) return;
+  // What went (or came back): „Rückgängig“ names exactly these.
+  const moved = [...own, ...rows].map((one) => one.id);
+  if (rows.length === 0) return moved;
   const to = until ? 'later' : 'inbox';
   for (const one of rows)
     await deps.db
@@ -85,6 +88,7 @@ export async function snoozeMail(
       .where(eq(mailMessages.id, one.id));
   tell(account, thread.id);
   later(deps, () => pushSnoozed(deps, account.id));
+  return moved;
 }
 
 /**

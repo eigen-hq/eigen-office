@@ -3288,16 +3288,15 @@ describe('Sender – the workspace’s messages', () => {
       send('POST', snoozeUrl, {
         until: new Date(ctx.deps.clock.now().getTime() + 60_000).toISOString(),
       }),
-      204,
     );
-    await ok(send('POST', snoozeUrl, { until: null }), 204);
+    await ok(send('POST', snoozeUrl, { until: null }));
     expect((await inLater()).find((one) => one.messageId === archived.messageId)?.sentAt).toBe(
       undefined,
     );
     await ctx.deps.background?.idle();
     movedOnServer.splice(0);
     const soon = new Date(ctx.deps.clock.now().getTime() + 3_600_000).toISOString();
-    await ok(send('POST', snoozeUrl, { until: soon }), 204);
+    await ok(send('POST', snoozeUrl, { until: soon }));
     expect(await inboxCount()).toBe(inboxBefore - 1);
     const putOff = (
       await ok<MailThreadSummary[]>(
@@ -3359,7 +3358,6 @@ describe('Sender – the workspace’s messages', () => {
     for (const mail of [unanswered, ...(gotAnswer ? [gotAnswer] : [])])
       await ok(
         send('POST', `/mail/threads/${mail.threadId}/snooze?mail=${mail.id}`, { until: remindIn }),
-        204,
       );
     const laterRows = await ok<MailThreadSummary[]>(
       send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=later&rows=mail`),
@@ -3402,7 +3400,6 @@ describe('Sender – the workspace’s messages', () => {
       send('POST', `/mail/threads/${unanswered.threadId}/snooze?mail=${unanswered.id}`, {
         until: new Date(ctx.deps.clock.now().getTime() + 600_000).toISOString(),
       }),
-      204,
     );
     await ingestMail(ctx.deps, accountRow as never, {
       folder: 'inbox',
@@ -3447,12 +3444,13 @@ describe('Sender – the workspace’s messages', () => {
       .select({ id: mailMessages.id })
       .from(mailMessages)
       .where(eq(mailMessages.threadId, offThread));
-    await ok(
+    // The whole conversation put off: it says what went – „Rückgängig“ names exactly those.
+    const { moved: wholePutOff } = await ok<{ moved: string[] }>(
       send('POST', `/mail/threads/${offThread}/snooze`, {
         until: new Date(ctx.deps.clock.now().getTime() + 600_000).toISOString(),
       }),
-      204,
     );
+    expect(wholePutOff).toContain(offRow!.id);
     await ctx.deps.background?.idle();
     expect(await snoozedPending(ctx.deps, account.id)).toBe(0);
     await ingestMail(ctx.deps, accountRow as never, { folder: 'inbox', uid: 9202, raw: offRaw });

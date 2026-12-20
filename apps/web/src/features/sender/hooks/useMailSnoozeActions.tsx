@@ -8,7 +8,8 @@ import { snoozeChoices } from '../lib/snooze';
 /** A mail's row (or the open one): which conversation, which mail of it. */
 export interface Snoozable {
   threadId: string;
-  /** That mail alone; left out, the conversation's mails in the Posteingang. */
+  /** That mail – only one's own counts (its reminder); else the whole conversation is put off
+   * (the user, 2026-12-20: „ganzes Gespräch“). */
   messageId?: string | undefined;
   /** One's own mail: a reminder („Erinnern, wenn keine Antwort kommt“), not put off. */
   outgoing?: boolean | undefined;
@@ -32,32 +33,39 @@ interface Then {
 export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
   const snooze = useMailSnooze(workspaceId);
   const fail = (error: Error) => notify(error.message, 'danger');
+  // One's own: that mail's reminder; else the whole conversation.
+  const mailOf = (target: Snoozable) => (target.outgoing ? target.messageId : undefined);
   const takeBack = (target: Snoozable) =>
     snooze.mutate(
-      { threadId: target.threadId, messageId: target.messageId, until: null },
+      { threadId: target.threadId, messageId: mailOf(target), until: null },
       { onError: fail },
     );
-  /** As it was before: its time before (a new one picked), else not put off at all. */
-  const restore = (target: Snoozable) =>
-    target.until && new Date(target.until).getTime() > Date.now()
-      ? snooze.mutate(
-          { threadId: target.threadId, messageId: target.messageId, until: target.until },
-          { onError: fail },
-        )
-      : takeBack(target);
+  /** As it was before, exactly the mails that went: their time before (a new one picked), else
+   * not put off at all. */
+  const restore = (target: Snoozable, moved: readonly string[]) =>
+    snooze.mutate(
+      {
+        threadId: target.threadId,
+        messageIds: moved,
+        until: target.until && new Date(target.until).getTime() > Date.now() ? target.until : null,
+      },
+      { onError: fail },
+    );
   /** Puts it off (or sets its reminder) until `at`. */
   const put = (target: Snoozable, at: Date) =>
     snooze.mutate(
-      { threadId: target.threadId, messageId: target.messageId, until: at.toISOString() },
+      { threadId: target.threadId, messageId: mailOf(target), until: at.toISOString() },
       {
         onError: fail,
-        onSuccess: () =>
+        onSuccess: (done) =>
+          // Nothing went: nothing to say, nothing to take back.
+          done.moved.length > 0 &&
           notify(
             target.outgoing
               ? `Erinnerung ${whenPlanned(at.toISOString())}, wenn keine Antwort kommt`
               : `Kommt ${whenPlanned(at.toISOString())} wieder`,
             'neutral',
-            { label: 'Rückgängig', run: () => restore(target) },
+            { label: 'Rückgängig', run: () => restore(target, done.moved) },
           ),
       },
     );
