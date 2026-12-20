@@ -167,6 +167,7 @@ export function Composer({
   askLabel,
   memoWithWords = false,
   leading,
+  trailing,
 }: {
   /** Drafts are kept per conversation. */
   conversationId: string;
@@ -276,6 +277,8 @@ export function Composer({
   memoWithWords?: boolean;
   /** At the field's start, inside it (the to-dos' „where it lands“ picker). */
   leading?: ReactNode;
+  /** At the row's end, before its buttons (a mail chat's reply: who is in Cc). */
+  trailing?: ReactNode;
 }) {
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   // The rich field: its editable element (measured, typed into from outside) and its handle.
@@ -1031,6 +1034,7 @@ export function Composer({
           {!headTools && (
             <InputGroupAddon align="block-end" className="justify-end">
               {leading && <div className="mr-auto flex">{leading}</div>}
+              {trailing && <div className="flex">{trailing}</div>}
               {crowded && (
                 <>
                   {attach?.enabled && (

@@ -16,6 +16,7 @@ import {
   mailThreadKind,
   type MailAttachment,
   type MailMessage,
+  type MailPerson,
   type MailThread,
   type SenderMessage,
 } from '@slider/shared';
@@ -627,6 +628,28 @@ function MailChatWords({ text }: { text: string }) {
   );
 }
 
+/** „An“ or „Cc“ and its people as a small group of pictures (a mail chat). */
+function MailPeopleStack({
+  label,
+  people,
+}: {
+  label: string;
+  people: readonly Pick<MailPerson, 'name' | 'address'>[];
+}) {
+  const ui = useSender();
+  if (people.length === 0) return null;
+  return (
+    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      {label}
+      <AvatarStack
+        authors={people.map((person) => mailAuthor(person, ui.home?.people ?? []))}
+        size="sm"
+        interactive
+      />
+    </span>
+  );
+}
+
 /** Under a mail in the chat view: to whom and in Cc, as small groups of pictures. */
 function MailChatRecipients({ mail }: { mail: MailMessage }) {
   const ui = useSender();
@@ -960,6 +983,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     return { to, cc, bcc: [] };
   })();
   const recipients = custom ?? picked;
+  // Addresses as the people they are on the conversation's mails (their names), else bare.
+  const peopleOf = (addresses: readonly string[]): Pick<MailPerson, 'name' | 'address'>[] => {
+    const known = new Map<string, Pick<MailPerson, 'name' | 'address'>>();
+    for (const mail of thread?.messages ?? [])
+      for (const person of [mail.from, ...mail.to, ...mail.cc])
+        if (person.name) known.set(person.address.toLowerCase(), person);
+    return addresses.map((address) => known.get(address.toLowerCase()) ?? { name: '', address });
+  };
   // Back to whom „Allen antworten“ picks; or set by hand.
   const pick = () => setCustom(null);
   const setRecipients = setCustom;
@@ -1304,6 +1335,18 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // A mail's reply with its format bar, out with an HTML part made of its marks (the user,
       // 2026-12-20); a colleagues' chat plain, as before.
       rich={!chatLike}
+      // A mail as a chat: whom the reply goes to on the left, who is in Cc on the right (the
+      // user, 2026-12-20).
+      leading={
+        asChat && !group ? (
+          <MailPeopleStack label="An" people={peopleOf(recipients.to)} />
+        ) : undefined
+      }
+      trailing={
+        asChat && !group ? (
+          <MailPeopleStack label="Cc" people={peopleOf(recipients.cc)} />
+        ) : undefined
+      }
       onFiles={(picked) => {
         files.add(picked);
         focusReply();
