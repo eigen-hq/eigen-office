@@ -43,7 +43,6 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { ButtonGroup } from '@/components/ui/button-group';
-import { ActionMenu } from '@/components/action-menu';
 import { Input } from '@/components/ui/input';
 import { Field, FieldTitle } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
@@ -392,7 +391,7 @@ export function MailCompose() {
       <div className="flex min-w-0 flex-1 flex-col">
         <h1 className={MAIL_SUBJECT}>{subject.trim() || 'Neue Mail'}</h1>
       </div>
-      {/* Its clip in the head, a button group's as a reply's (the user, 2026-12-20). */}
+      {/* Its clip and delete in the head, a button group as a reply's (the user, 2026-12-20). */}
       {from && (
         <ButtonGroup>
           <FileTrigger multiple onFiles={files.add}>
@@ -405,34 +404,28 @@ export function MailCompose() {
               <IconPaperclip />
             </Button>
           </FileTrigger>
+          {/* Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20). */}
+          <Button
+            aria-label="Entwurf löschen"
+            title="Entwurf löschen"
+            size="icon"
+            variant="outline"
+            onPress={() => {
+              const was = draftFor(key);
+              dropDraft(key);
+              void navigate(closeHref);
+              ui.notify('Entwurf gelöscht', 'neutral', {
+                label: 'Rückgängig',
+                run: () => {
+                  if (was) setDraft(key, was.text, was.target);
+                  void navigate(`${ui.mailThreadPath(NEW_MAIL)}${search}`);
+                },
+              });
+            }}
+          >
+            <IconTrash />
+          </Button>
         </ButtonGroup>
-      )}
-      {/* Deleting in its menu, as a reply's (the user, 2026-12-20): gone at once, closed with
-          it – „Rückgängig“ brings it back. */}
-      {from && (
-        <ActionMenu
-          label="Aktionen für den Entwurf"
-          triggerClassName="text-muted-foreground"
-          actions={[
-            {
-              label: 'Entwurf löschen',
-              icon: <IconTrash />,
-              tone: 'danger',
-              onSelect: () => {
-                const was = draftFor(key);
-                dropDraft(key);
-                void navigate(closeHref);
-                ui.notify('Entwurf gelöscht', 'neutral', {
-                  label: 'Rückgängig',
-                  run: () => {
-                    if (was) setDraft(key, was.text, was.target);
-                    void navigate(`${ui.mailThreadPath(NEW_MAIL)}${search}`);
-                  },
-                });
-              },
-            },
-          ]}
-        />
       )}
       <Button
         aria-label="Schließen"

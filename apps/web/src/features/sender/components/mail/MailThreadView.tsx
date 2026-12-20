@@ -845,6 +845,33 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     { label: 'Löschen', icon: <IconTrash />, tone: 'danger', onSelect: () => setDeleting(true) },
   ];
   const peopleAuthors = thread.people.map((each) => mailAuthor(each, ui.home?.people ?? []));
+  // Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20): last in
+  // the head's group, after the field's clip and AI.
+  const deleteDraft = (
+    <Button
+      aria-label="Entwurf löschen"
+      title="Entwurf löschen"
+      size="icon"
+      variant="outline"
+      onPress={() => {
+        const was = draftFor(replyKey);
+        dropDraft(replyKey);
+        setCustom(null);
+        setRound((now) => now + 1);
+        setReplying(false);
+        ui.notify('Entwurf gelöscht', 'neutral', {
+          label: 'Rückgängig',
+          run: () => {
+            if (was) setDraft(replyKey, was.text, was.target);
+            setRound((now) => now + 1);
+            setReplying(true);
+          },
+        });
+      }}
+    >
+      <IconTrash />
+    </Button>
+  );
   const composer = (
     <Composer
       key={`${conversationId}:${round}`}
@@ -871,6 +898,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // A mail's draft: its clip and AI in its head, sent by the page's „Senden“ (the user,
       // 2026-12-20).
       headTools={group ? null : headTools}
+      headToolsAfter={deleteDraft}
       // Letters are the mail's keys here (R, A, F; j/k in the list).
       typeInto={false}
       // A mail goes out on ⌘↵ (as a new one), Enter breaks the line.
@@ -966,37 +994,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             'h-8 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
           )}
         />
-        {/* Clip and AI as one button group, put here by the field (`headTools`); deleting in its
-            menu, as the mail's beside it (the user, 2026-12-20). */}
+        {/* Clip, AI and delete as one button group, put here by the field (`headTools`). */}
         {/* The field's buttons straight in the group: its first and last as shadcn rounds them. */}
         <ButtonGroup ref={setHeadTools} />
-        <ActionMenu
-          label="Aktionen für den Entwurf"
-          triggerClassName="text-muted-foreground"
-          actions={[
-            {
-              // Gone at once, closed with it – „Rückgängig“ brings it back.
-              label: 'Entwurf löschen',
-              icon: <IconTrash />,
-              tone: 'danger',
-              onSelect: () => {
-                const was = draftFor(replyKey);
-                dropDraft(replyKey);
-                setCustom(null);
-                setRound((now) => now + 1);
-                setReplying(false);
-                ui.notify('Entwurf gelöscht', 'neutral', {
-                  label: 'Rückgängig',
-                  run: () => {
-                    if (was) setDraft(replyKey, was.text, was.target);
-                    setRound((now) => now + 1);
-                    setReplying(true);
-                  },
-                });
-              },
-            },
-          ]}
-        />
         <Button
           aria-label="Entwurf schließen"
           title="Entwurf schließen (Esc)"

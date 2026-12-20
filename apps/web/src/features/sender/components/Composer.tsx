@@ -156,6 +156,7 @@ export function Composer({
   attach,
   variant = 'float',
   headTools = null,
+  headToolsAfter,
   typeInto = true,
   signature,
   everyone = false,
@@ -231,6 +232,8 @@ export function Composer({
    * (a mail's draft beside it, whose „Senden“ is the page's): no row under the words then.
    */
   headTools?: HTMLElement | null;
+  /** What follows its own buttons there, in the same group (a draft's „Löschen“). */
+  headToolsAfter?: ReactNode;
   /**
    * Typing with the focus outside a field (a chat just picked in the side bar) writes here – off
    * where letters are the page's keys (a mail's R, A, F, j/k).
@@ -1138,7 +1141,14 @@ export function Composer({
               )}
             </InputGroupAddon>
           )}
-          {headTools && createPortal(ownButtons(true), headTools)}
+          {headTools &&
+            createPortal(
+              <>
+                {ownButtons(true)}
+                {headToolsAfter}
+              </>,
+              headTools,
+            )}
           {laterMenu.at && (
             <ActionContextMenu
               label="Später senden"
