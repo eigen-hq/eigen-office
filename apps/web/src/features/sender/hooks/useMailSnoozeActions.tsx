@@ -42,15 +42,21 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
     );
   /** As it was before, exactly the mails that went: their time before (a new one picked), else
    * not put off at all. */
-  const restore = (target: Snoozable, moved: readonly string[]) =>
+  const restore = (target: Snoozable, moved: readonly string[]) => {
+    const before =
+      target.until && new Date(target.until).getTime() > Date.now() ? target.until : null;
     snooze.mutate(
       {
         threadId: target.threadId,
         messageIds: moved,
-        until: target.until && new Date(target.until).getTime() > Date.now() ? target.until : null,
+        until: before,
+        // Not put off before: one's own reminded of that went along stand there again – a
+        // reminder set just now (one's own mail named) goes instead.
+        again: !before && !target.outgoing,
       },
       { onError: fail },
     );
+  };
   /** Puts it off (or sets its reminder) until `at`. */
   const put = (target: Snoozable, at: Date) =>
     snooze.mutate(

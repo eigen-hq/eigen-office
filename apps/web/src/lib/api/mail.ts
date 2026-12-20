@@ -689,12 +689,15 @@ export function useMailSnooze(workspaceId: string) {
       messageId,
       messageIds,
       until,
+      again,
     }: {
       threadId: string;
       messageId?: string | undefined;
       /** Those mails („Rückgängig“: what went). */
       messageIds?: readonly string[] | undefined;
       until: string | null;
+      /** „Rückgängig“: one's own named back in the Posteingang, reminded. */
+      again?: boolean;
     }) =>
       api.post<{ moved: string[] }>(
         `/mail/threads/${threadId}/snooze${
@@ -702,7 +705,7 @@ export function useMailSnooze(workspaceId: string) {
             ? `?mail=${messageIds.map(encodeURIComponent).join(',')}`
             : mailParam({ threadId, messageId })
         }`,
-        { until },
+        { until, ...(again && { again }) },
       ),
     onMutate: ({ threadId, messageId, messageIds, until }) => {
       const leaves = until ? 'inbox' : 'later';

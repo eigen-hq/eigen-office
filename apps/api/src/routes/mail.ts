@@ -548,6 +548,7 @@ export function mailRoutes(deps: AppDeps) {
           c.req.param('threadId'),
           input.until ? new Date(input.until) : null,
           mails.length === 0 ? undefined : mails.length === 1 ? mails[0] : mails,
+          input.again ?? false,
         );
         return c.json({ moved });
       })

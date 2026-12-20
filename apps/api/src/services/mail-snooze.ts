@@ -51,6 +51,8 @@ export async function snoozeMail(
   /** Those mails alone (one's own: its reminder; or those „Rückgängig“ brings back); left out,
    * the conversation's (the user, 2026-12-20: „ganzes Gespräch“). */
   messageId?: string | readonly string[],
+  /** „Rückgängig“ (`until: null`): one's own named stand in the Posteingang again, reminded. */
+  again = false,
 ): Promise<string[]> {
   const { thread, account } = await ownThread(deps, userId, threadId);
   if (until && until.getTime() <= deps.clock.now().getTime())
@@ -59,11 +61,17 @@ export async function snoozeMail(
   // One's own mail named: its reminder („Erinnern, wenn keine Antwort kommt“) – at `until` in the
   // Posteingang unless an answer came; `null` takes the reminder away.
   const named = messageId === undefined ? null : new Set<string>([messageId].flat());
-  const own = named ? all.filter((one) => named.has(one.id) && one.outgoing) : [];
+  // The whole conversation put off: one's own reminded of (in the Posteingang) go along – back
+  // then, unless an answer came (the user, 2026-12-21: „mitnehmen“).
+  const own = named
+    ? all.filter((one) => named.has(one.id) && one.outgoing)
+    : until
+      ? all.filter((one) => one.outgoing && one.wokeAt !== null)
+      : [];
   for (const one of own)
     await deps.db
       .update(mailMessages)
-      .set({ snoozedUntil: until, wokeAt: null })
+      .set({ snoozedUntil: until, wokeAt: !until && again ? deps.clock.now() : null })
       .where(eq(mailMessages.id, one.id));
   if (own.length > 0) tell(account, thread.id);
   const rows = all.filter(

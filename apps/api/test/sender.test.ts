@@ -3418,6 +3418,25 @@ describe('Sender – the workspace’s messages', () => {
       }),
     );
     await ctx.deps.background?.idle();
+    // The whole conversation put off: the reminder goes along (gone from the Posteingang);
+    // „Rückgängig“ (`again`) brings it back reminded.
+    const { moved: putOffAll } = await ok<{ moved: string[] }>(
+      send('POST', `/mail/threads/${unanswered.threadId}/snooze`, {
+        until: new Date(ctx.deps.clock.now().getTime() + 600_000).toISOString(),
+      }),
+    );
+    expect(putOffAll).toContain(unanswered.id);
+    expect((await inLater()).find((one) => one.messageId === unanswered.id)?.reminded).toBeFalsy();
+    await ok(
+      send('POST', `/mail/threads/${unanswered.threadId}/snooze?mail=${putOffAll.join(',')}`, {
+        until: null,
+        again: true,
+      }),
+    );
+    expect((await inLater()).filter((one) => one.reminded).map((one) => one.messageId)).toEqual([
+      unanswered.id,
+    ]);
+    await ctx.deps.background?.idle();
     movedOnServer.splice(0);
     // An answer before its time: the reminder goes at once (not „Später“ until then).
     const rawMail = (headers: string[], body: string) =>
