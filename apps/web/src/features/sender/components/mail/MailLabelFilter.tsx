@@ -12,43 +12,42 @@ import { INBOX } from '../../lib/mail';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import type { MailViewState } from '../../hooks/useMailView';
 
-/** „Alle“ in the menu: no label picked. */
-const ALL = 'alle';
 /** One's own replies in the Posteingang, on or off. */
 const OWN = 'eigene';
 
 /**
- * „Filter“ beside „Neue Mail“ (the user, 2026-12-20): only the mails of one label – which labels
- * there are shows here too. Picked, the button stands out; „Alle“ ends it.
+ * „Filter“ beside „Neue Mail“ (the user, 2026-12-20): only the mails of the labels picked – several
+ * at once, picked again to let go (the user, 2026-12-20). Picked, the button stands out.
  */
 export function MailLabelFilter({ view }: { view: MailViewState }) {
-  const picked = view.kind ? MAIL_LABELS[view.kind] : undefined;
+  const picked = view.kinds.map((kind) => MAIL_LABELS[kind]?.name ?? kind);
+  // The first one's name, the rest counted („Persönlich +1“).
+  const named =
+    picked.length > 0 ? `${picked[0]}${picked.length > 1 ? ` +${picked.length - 1}` : ''}` : null;
   return (
     <DropdownMenuTrigger>
       <Button
-        variant={picked ? 'secondary' : 'ghost'}
-        size={picked ? 'default' : 'icon'}
-        aria-label={picked ? `Filter: ${picked.name}` : 'Nach Label filtern'}
+        variant={named ? 'secondary' : 'ghost'}
+        size={named ? 'default' : 'icon'}
+        aria-label={named ? `Filter: ${picked.join(', ')}` : 'Nach Label filtern'}
         className="shrink-0"
       >
-        <FunnelIcon data-icon={picked ? 'inline-start' : undefined} />
-        {picked && <span className="max-sm:sr-only">{picked.name}</span>}
+        <FunnelIcon data-icon={named ? 'inline-start' : undefined} />
+        {named && <span className="max-sm:sr-only">{named}</span>}
       </Button>
-      <DropdownMenu
-        placement="bottom end"
-        selectionMode="single"
-        selectedKeys={[view.kind ?? ALL]}
-        disallowEmptySelection
-        onSelectionChange={(keys) => {
-          const [key] = keys === 'all' ? [] : [...keys];
-          view.setKind(!key || key === ALL ? null : String(key));
-        }}
-        className="w-auto"
-      >
+      <DropdownMenu placement="bottom end" className="w-auto">
         {/* Each part under its heading (the user, 2026-12-20). */}
-        <DropdownMenuGroup>
+        <DropdownMenuGroup
+          aria-label="Label"
+          selectionMode="multiple"
+          selectedKeys={view.kinds}
+          onSelectionChange={(keys) =>
+            view.setKinds(
+              keys === 'all' ? Object.keys(MAIL_LABELS) : [...keys].map((key) => String(key)),
+            )
+          }
+        >
           <DropdownMenuLabel>Label</DropdownMenuLabel>
-          <DropdownMenuItem id={ALL}>Alle</DropdownMenuItem>
           {Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, about }]) => (
             <DropdownMenuItem key={key} id={key} textValue={name}>
               <Icon />

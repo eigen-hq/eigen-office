@@ -36,8 +36,9 @@ export interface MailViewState {
   /** Only the unread ones – one switch for every mailbox and folder, remembered in this browser. */
   unread: boolean;
   /** Only mails of this label (the toolbar's filter, `mail-labels`), kept in this browser – `null`: all. */
-  kind: string | null;
-  setKind: (kind: string | null) => void;
+  /** The labels picked in „Filter“ – several at once; none: every mail. */
+  kinds: readonly string[];
+  setKinds: (kinds: readonly string[]) => void;
   /** One's own replies in the Posteingang („Filter“, the user, 2026-12-20): shown or not. */
   own: boolean;
   setOwn: (own: boolean) => void;
@@ -73,10 +74,17 @@ const unreadStore = createStoredStore<boolean>({
 });
 
 /** The label filter (`MailLabelFilter`): kept through a switch of tab or mailbox and the next visit. */
-const kindStore = createStoredStore<string | null>({
+const KIND = /^[a-z]{2,20}$/;
+const kindStore = createStoredStore<readonly string[]>({
   key: 'slider.mail.label',
-  parse: (value) => (typeof value === 'string' && /^[a-z]{2,20}$/.test(value) ? value : null),
-  fallback: null,
+  // Several (the user, 2026-12-20); one kept from before as one.
+  parse: (value) =>
+    Array.isArray(value)
+      ? value.filter((each): each is string => typeof each === 'string' && KIND.test(each))
+      : typeof value === 'string' && KIND.test(value)
+        ? [value]
+        : [],
+  fallback: [],
 });
 
 /** One's own replies in the Posteingang (`MailLabelFilter`): on unless switched off, kept. */
@@ -121,7 +129,7 @@ export function useMailView(): MailViewState {
   // A folder that is not (any more, as „Übersicht“'s `uebersicht`): the Posteingang.
   const folder = folders.some((each) => each.key === asked.folder) ? asked.folder : INBOX;
   const unread = useSyncExternalStore(unreadStore.subscribe, unreadStore.getSnapshot);
-  const kind = useSyncExternalStore(kindStore.subscribe, kindStore.getSnapshot);
+  const kinds = useSyncExternalStore(kindStore.subscribe, kindStore.getSnapshot);
   const own = useSyncExternalStore(ownStore.subscribe, ownStore.getSnapshot);
   const [query, setQuery] = useState('');
   // By its mail: another one opened starts without (`MailThreadView` opens it again where a draft
@@ -143,8 +151,8 @@ export function useMailView(): MailViewState {
     folders,
     folder,
     unread,
-    kind,
-    setKind: kindStore.set,
+    kinds,
+    setKinds: kindStore.set,
     own,
     setOwn: ownStore.set,
     query,
