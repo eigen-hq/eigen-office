@@ -1706,6 +1706,9 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
 
 ## Sender – messages (`services/sender.ts`, `routes/sender.ts`, `features/sender/`)
 
+- Mail is a full HTML mail client (the user, 2026-12-20): mail shows as its sender designed it,
+  as modern clients do (`MailHtml`, `services/mail-html.ts`), and mail written here goes out with
+  an HTML part (`markupHtml`). Never fall back to plain text where HTML can be shown or sent.
 - Conversations are `sender_channels` (migration 0127): `area` (one per Cloud area, made lazily
   by `senderHome` → `ensureAreaChannels`), `channel` (more inside an area), `group`, `direct`
   (`directKey` = the two user ids sorted). Who sees an area's channels comes from Cloud's area
