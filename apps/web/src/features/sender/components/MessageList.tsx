@@ -566,7 +566,7 @@ export function MessageList({
                   ? cn(
                       'rounded-xl px-3 py-2',
                       (picked === undefined ? own : message.id === picked)
-                        ? 'bg-primary text-primary-foreground [&_[data-slot=avatar]]:ring-primary'
+                        ? 'bg-primary text-primary-foreground [&_[data-slot=avatar]]:ring-primary [&_a]:text-primary-foreground'
                         : 'bg-muted [&_[data-slot=avatar]]:ring-muted',
                     )
                   : own && 'rounded-xl bg-muted px-3 py-2',
