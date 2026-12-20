@@ -540,7 +540,12 @@ function MailCards({
                               inert
                               className="invisible col-start-1 row-start-1"
                             >
-                              <MailPersonChip person={person} />
+                              {/* Only its width: shadcn's small button's look, no menu behind it. */}
+                              <span
+                                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                              >
+                                {mailName(person)}
+                              </span>
                             </span>
                           ))}
                         <span className="col-start-1 row-start-1">
@@ -1398,6 +1403,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       predicate: (query) => query.queryKey[5] === listFolder,
     })
     .some(([, list]) => list?.some((row) => row.messageId === openedMail));
+  // In the Archiv a mail not of its list (shown from elsewhere, not loaded): nothing to bring back
+  // from here – not the whole conversation instead.
+  const archiveFolder = listFolder === 'archive' && several && !openedListed ? '' : listFolder;
   const archived = {
     threadId,
     messageId: several && openedListed ? openedMail : undefined,
@@ -1411,7 +1419,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     });
   };
   const done = () => {
-    archiving.run(archived, listFolder);
+    archiving.run(archived, archiveFolder);
     goOn();
   };
   // „Später“: that mail (several: the opened one), or the conversation's in the Posteingang.
@@ -1468,7 +1476,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           onPickTime: () => setPickingTime(snoozed),
         })
       : []),
-    ...archiving.actions(archived, listFolder).map((action) => ({
+    ...archiving.actions(archived, archiveFolder).map((action) => ({
       ...action,
       onSelect: () => {
         const next = mailAfterOpen();
