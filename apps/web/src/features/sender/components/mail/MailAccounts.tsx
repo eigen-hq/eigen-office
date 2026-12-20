@@ -51,6 +51,7 @@ import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Button, LinkButton } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
 import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
@@ -643,99 +644,6 @@ function AiReads({ on, onChange }: { on: boolean; onChange: (on: boolean) => voi
 }
 
 /**
- * A mailbox without a password of its own here – the firm's own mailbox on the cell, signed in
- * with one's sign-in to Eigen Office: address and servers are its, here only its name, signature
- * and the AI's reading change.
- */
-function SignedInForm({ account, onDone }: { account: MailAccount; onDone: () => void }) {
-  const ui = useSender();
-  const update = useUpdateMailAccount(ui.workspace.id);
-  const [name, setName] = useState(account.name === account.address ? '' : account.name);
-  const [label, setLabel] = useState(account.label ?? '');
-  const [signatureId, setSignatureId] = useState(account.signatureId);
-  const [aiReads, setAiReads] = useState(account.aiReads);
-  const [error, setError] = useState<FormError | null>(null);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    setError(null);
-    update.mutate(
-      {
-        id: account.id,
-        name: name.trim(),
-        label: label.trim(),
-        ...(signatureId !== account.signatureId ? { signatureId } : {}),
-        aiReads,
-      },
-      {
-        onSuccess: () => {
-          ui.notify('Postfach gespeichert');
-          onDone();
-        },
-        onError: (failure) => setError({ text: failure.message }),
-      },
-    );
-  };
-  return (
-    <form
-      onSubmit={submit}
-      aria-label={`${account.address} ändern`}
-      className="@container flex w-full flex-col gap-5"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && !event.defaultPrevented) {
-          event.preventDefault();
-          onDone();
-        }
-      }}
-    >
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold text-foreground">{account.address}</h2>
-        <p className="text-sm text-muted-foreground">
-          {account.signIn === 'cell'
-            ? `Dein Postfach der Firma – es meldet sich mit deiner Anmeldung bei ${PRODUCT_NAME} an.`
-            : 'Adresse und Server kommen von seiner Anmeldung.'}
-        </p>
-      </div>
-      <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
-        <TextField value={name} onChange={setName}>
-          <Label>Name beim Senden</Label>
-          <Input placeholder={ui.me.name} />
-        </TextField>
-        <MailboxLabelField
-          value={label}
-          onChange={setLabel}
-          address={account.address}
-          signIn={account.signIn}
-        />
-        <SignaturePicker value={signatureId} onChange={setSignatureId} />
-      </div>
-      <div className="grid items-start gap-x-6 gap-y-4 @xl:grid-cols-2 @4xl:grid-cols-3">
-        <AiReads on={aiReads} onChange={setAiReads} />
-      </div>
-      {error && (
-        <Alert role="alert" variant="destructive">
-          <WarningCircleIcon />
-          <AlertDescription>{error.text}</AlertDescription>
-          {error.check && (
-            <div className="col-span-full mt-2">
-              <CheckSteps check={error.check} />
-            </div>
-          )}
-        </Alert>
-      )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" onPress={onDone} size="lg">
-          Abbrechen
-        </Button>
-        <Button type="submit" isPending={update.isPending} size="lg">
-          {update.isPending && <Spinner data-icon="inline-start" />}
-          Speichern
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-/**
  * „Neues Postfach“ at the top right of „Postfächer“ (as „Neuer Bereich“ on „Bereiche“): to the
  * page with the form alone (`newMailboxPath`).
  */
@@ -973,6 +881,276 @@ function DetailSection({
 }
 
 /**
+ * A mailbox's details as they stand, made to be changed (the user, 2026-12-20): the same parts
+ * and rows, each value its field where it stands; „Abbrechen | Speichern“ in the head
+ * (`MailboxDetails`, its form by `formId`). Address and servers only where it signs in with a
+ * password – another server asks for the password again.
+ */
+function MailboxEdit({
+  account,
+  calendars,
+  formId,
+  update,
+  onDone,
+}: {
+  account: MailAccount;
+  calendars: boolean;
+  formId: string;
+  update: ReturnType<typeof useUpdateMailAccount>;
+  onDone: () => void;
+}) {
+  const ui = useSender();
+  const signatures = useMailSignatures(ui.workspace.id).data ?? [];
+  const byPassword = account.signIn === 'password';
+  const [draft, setDraft] = useState(() => ({
+    name: account.name === account.address ? '' : account.name,
+    label: account.label ?? '',
+    address: account.address,
+    username: account.username === account.address ? '' : (account.username ?? ''),
+    password: '',
+    imapHost: account.imapHost ?? '',
+    imapPort: String(account.imapPort ?? 993),
+    imapSecure: account.imapSecure ?? true,
+    smtpHost: account.smtpHost ?? '',
+    smtpPort: String(account.smtpPort ?? 465),
+    smtpSecure: account.smtpSecure ?? true,
+    signatureId: account.signatureId,
+    aiReads: account.aiReads,
+  }));
+  const [error, setError] = useState<FormError | null>(null);
+  const set = <K extends keyof typeof draft>(key: K, value: (typeof draft)[K]) =>
+    setDraft((now) => ({ ...now, [key]: value }));
+  // Another server: the kept password does not go there – typed again (as the server compares).
+  const moves =
+    byPassword &&
+    (
+      [
+        ['imapHost', draft.imapHost.trim()],
+        ['imapPort', Number(draft.imapPort) || 993],
+        ['smtpHost', draft.smtpHost.trim()],
+        ['smtpPort', Number(draft.smtpPort) || 465],
+      ] as const
+    ).some(([key, now]) => String(now).toLowerCase() !== String(account[key]).toLowerCase());
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    update.mutate(
+      {
+        id: account.id,
+        name: draft.name.trim(),
+        label: draft.label.trim(),
+        ...(draft.signatureId !== account.signatureId ? { signatureId: draft.signatureId } : {}),
+        aiReads: draft.aiReads,
+        ...(byPassword && {
+          address: draft.address.trim(),
+          username: draft.username.trim() || draft.address.trim(),
+          imapHost: draft.imapHost.trim(),
+          imapPort: Number(draft.imapPort) || 993,
+          imapSecure: draft.imapSecure,
+          smtpHost: draft.smtpHost.trim(),
+          smtpPort: Number(draft.smtpPort) || 465,
+          smtpSecure: draft.smtpSecure,
+          ...(draft.password ? { password: draft.password } : {}),
+        }),
+      },
+      {
+        // Saved: the details show it – no toast.
+        onSuccess: () => onDone(),
+        onError: (failure) =>
+          setError({
+            text: failure.message,
+            check: failure instanceof ApiError ? failure.mailCheck : undefined,
+          }),
+      },
+    );
+  };
+  const signature = signatures.find((one) => one.id === draft.signatureId);
+  const server = (kind: 'imap' | 'smtp', label: string) => (
+    <DetailRow label={label}>
+      <span className="flex min-w-0 flex-wrap items-center gap-3">
+        <TextField
+          aria-label={`${label}: Server`}
+          isRequired
+          value={draft[`${kind}Host`]}
+          onChange={(text) => set(`${kind}Host`, text)}
+          className="min-w-0 flex-1"
+        >
+          <Input placeholder={`${kind}.beispiel.de`} />
+        </TextField>
+        <TextField
+          aria-label={`${label}: Port`}
+          value={draft[`${kind}Port`]}
+          onChange={(text) => set(`${kind}Port`, text.replace(/\D/g, ''))}
+          className="w-20"
+        >
+          <Input inputMode="numeric" />
+        </TextField>
+        <Switch
+          size="sm"
+          isSelected={draft[`${kind}Secure`]}
+          onChange={(on) => set(`${kind}Secure`, on)}
+        >
+          SSL
+        </Switch>
+      </span>
+    </DetailRow>
+  );
+  return (
+    <form
+      id={formId}
+      onSubmit={submit}
+      aria-label={`${account.address} ändern`}
+      className="flex flex-col gap-6"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          event.preventDefault();
+          onDone();
+        }
+      }}
+    >
+      {error && (
+        <Alert role="alert" variant="destructive">
+          <WarningCircleIcon />
+          <AlertDescription>{error.text}</AlertDescription>
+          {error.check && (
+            <div className="col-span-full mt-2">
+              <CheckSteps check={error.check} />
+            </div>
+          )}
+        </Alert>
+      )}
+      <DetailSection title="Senden" description="So kommen deine Mails bei anderen an.">
+        <dl className="flex flex-col gap-3">
+          <DetailRow label="Postfach">
+            <TextField
+              aria-label="Name des Postfachs"
+              value={draft.label}
+              onChange={(text) => set('label', text)}
+            >
+              <Input
+                placeholder={mailboxDefaultLabel({
+                  address: draft.address,
+                  signIn: account.signIn,
+                })}
+                maxLength={MAX_MAILBOX_LABEL}
+              />
+            </TextField>
+          </DetailRow>
+          <DetailRow label="Name beim Senden">
+            <TextField
+              aria-label="Name beim Senden"
+              value={draft.name}
+              onChange={(text) => set('name', text)}
+            >
+              <Input placeholder={ui.me.name} />
+            </TextField>
+          </DetailRow>
+          <DetailRow label="Adresse">
+            {byPassword ? (
+              <TextField
+                aria-label="E-Mail-Adresse"
+                isRequired
+                value={draft.address}
+                onChange={(text) => set('address', text)}
+              >
+                <Input type="email" autoComplete="email" />
+              </TextField>
+            ) : (
+              account.address
+            )}
+          </DetailRow>
+          <DetailRow label="Signatur">
+            <SignaturePicker
+              labelled={false}
+              value={draft.signatureId}
+              onChange={(id) => set('signatureId', id)}
+            />
+          </DetailRow>
+          <DetailRow label="Unter jeder Mail">
+            {signature?.text ? (
+              <span className="whitespace-pre-wrap">{signature.text}</span>
+            ) : (
+              <span className="text-muted-foreground">Keine Signatur</span>
+            )}
+          </DetailRow>
+        </dl>
+      </DetailSection>
+      <Separator />
+      <DetailSection title="Zugang" description={signInText(account)}>
+        <dl className="flex flex-col gap-3">
+          <DetailRow label="Zuletzt abgerufen">
+            {account.lastSyncAt ? formatRelativeTime(account.lastSyncAt) : 'Noch nie'}
+          </DetailRow>
+          {byPassword && (
+            <>
+              <DetailRow label="Benutzername">
+                <TextField
+                  aria-label="Benutzername"
+                  value={draft.username}
+                  onChange={(text) => set('username', text)}
+                >
+                  <Input placeholder={draft.address || 'meist die Adresse'} />
+                </TextField>
+              </DetailRow>
+              {server('imap', 'Eingang (IMAP)')}
+              {server('smtp', 'Ausgang (SMTP)')}
+              <DetailRow label="Passwort">
+                <TextField
+                  aria-label="Passwort"
+                  isRequired={moves}
+                  value={draft.password}
+                  onChange={(text) => set('password', text)}
+                >
+                  <Input
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder={moves ? 'Für den neuen Server' : 'Nur wenn es sich ändert'}
+                  />
+                </TextField>
+              </DetailRow>
+            </>
+          )}
+        </dl>
+      </DetailSection>
+      <Separator />
+      <DetailSection
+        title="Ordner"
+        description={
+          account.folders.length === 1
+            ? 'Ein Ordner wird gelesen.'
+            : `${account.folders.length} Ordner werden gelesen.`
+        }
+      >
+        <div className="flex flex-wrap gap-2">
+          {account.folders.map((folder) => (
+            <Badge key={folder.key} variant={folder.role ? 'secondary' : 'outline'}>
+              {folder.name}
+            </Badge>
+          ))}
+        </div>
+      </DetailSection>
+      <Separator />
+      <DetailSection title="KI und Kalender">
+        <dl className="flex flex-col gap-3">
+          <DetailRow label="KI liest mit">
+            <Switch size="sm" isSelected={draft.aiReads} onChange={(on) => set('aiReads', on)}>
+              {draft.aiReads
+                ? 'Ja – neue Mails liest die KI von selbst.'
+                : 'Nein – nur wenn du sie darum bittest.'}
+            </Switch>
+          </DetailRow>
+          {account.signIn !== 'cell' && (
+            <DetailRow label="Kalender">
+              {calendars ? 'Seine Kalender stehen im Kalender.' : 'Keine'}
+            </DetailRow>
+          )}
+        </dl>
+      </DetailSection>
+    </form>
+  );
+}
+
+/**
  * One mailbox's details beside the list (the user, 2026-12-20): how it does, what it sends
  * under, how it gets in, its folders, the AI and its calendars – „Bearbeiten“ turns it into its
  * form, in its place.
@@ -995,13 +1173,16 @@ function MailboxDetails({
   const update = useUpdateMailAccount(ui.workspace.id);
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const formId = useId();
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   const broken = account.state === 'error' || account.state === 'signin';
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       {/* Its head stays; what is under it rolls. */}
-      <div className="flex shrink-0 items-start gap-3">
-        <Avatar size="lg" className={SQUARE_AVATAR}>
+      {/* One row high: the avatar as big as a row, no address under it – the details say it
+          (the user, 2026-12-20). */}
+      <div className="flex shrink-0 items-center gap-3">
+        <Avatar className={SQUARE_AVATAR}>
           <AvatarFallback>{initialsOf(label)}</AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -1015,55 +1196,69 @@ function MailboxDetails({
               <Badge variant="secondary">Verbunden</Badge>
             )}
           </h2>
-          <span className="truncate text-sm text-muted-foreground">{account.address}</span>
         </div>
-        {account.state !== 'signin' && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Jetzt abrufen"
-            onPress={() =>
-              sync.mutate(account.id, {
-                onSuccess: () => ui.notify('Abgerufen'),
-                onError: fail,
-              })
-            }
-          >
-            <ArrowsClockwiseIcon />
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={editing ? 'Nicht bearbeiten' : 'Bearbeiten'}
-          aria-pressed={editing}
-          onPress={() => setEditing((now) => !now)}
-        >
-          <PencilSimpleIcon />
-        </Button>
-        {/* Its calendars and removing it behind its menu, as its row's and a mail's head (the
+        {editing ? (
+          // Changing it: kept or given up, as one group where its buttons stood (the user,
+          // 2026-12-20); Speichern sends its form (`MailboxEdit`).
+          <ButtonGroup>
+            <Button variant="outline" onPress={() => setEditing(false)}>
+              Abbrechen
+            </Button>
+            <Button variant="outline" type="submit" form={formId} isPending={update.isPending}>
+              {update.isPending && <Spinner data-icon="inline-start" />}
+              Speichern
+            </Button>
+          </ButtonGroup>
+        ) : (
+          <>
+            {account.state !== 'signin' && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Jetzt abrufen"
+                onPress={() =>
+                  sync.mutate(account.id, {
+                    onSuccess: () => ui.notify('Abgerufen'),
+                    onError: fail,
+                  })
+                }
+              >
+                <ArrowsClockwiseIcon />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Bearbeiten"
+              onPress={() => setEditing(true)}
+            >
+              <PencilSimpleIcon />
+            </Button>
+            {/* Its calendars and removing it behind its menu, as its row's and a mail's head (the
             user, 2026-12-20); the firm's mailbox has neither. */}
-        {account.signIn !== 'cell' && (
-          <ActionMenu
-            label={`Aktionen für ${label}`}
-            actions={[
-              {
-                label: 'Kalender verwalten',
-                icon: <CalendarBlankIcon />,
-                onSelect: () => void navigate(routes.cloudCalendarAccounts(ui.workspace.id)),
-              },
-              {
-                label: 'Entfernen',
-                icon: <TrashIcon />,
-                tone: 'danger' as const,
-                onSelect: onDelete,
-              },
-            ]}
-          />
+            {account.signIn !== 'cell' && (
+              <ActionMenu
+                label={`Aktionen für ${label}`}
+                actions={[
+                  {
+                    label: 'Kalender verwalten',
+                    icon: <CalendarBlankIcon />,
+                    onSelect: () => void navigate(routes.cloudCalendarAccounts(ui.workspace.id)),
+                  },
+                  {
+                    label: 'Entfernen',
+                    icon: <TrashIcon />,
+                    tone: 'danger' as const,
+                    onSelect: onDelete,
+                  },
+                ]}
+              />
+            )}
+            <Button variant="ghost" size="icon" aria-label="Schließen" onPress={onClose}>
+              <XIcon />
+            </Button>
+          </>
         )}
-        <Button variant="ghost" size="icon" aria-label="Schließen" onPress={onClose}>
-          <XIcon />
-        </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
         <div className="flex flex-col gap-6">
@@ -1079,11 +1274,13 @@ function MailboxDetails({
             </Alert>
           )}
           {editing ? (
-            account.signIn === 'password' ? (
-              <AccountForm account={account} onDone={() => setEditing(false)} titled={false} />
-            ) : (
-              <SignedInForm account={account} onDone={() => setEditing(false)} />
-            )
+            <MailboxEdit
+              account={account}
+              calendars={calendars}
+              formId={formId}
+              update={update}
+              onDone={() => setEditing(false)}
+            />
           ) : (
             <>
               <DetailSection title="Senden" description="So kommen deine Mails bei anderen an.">
