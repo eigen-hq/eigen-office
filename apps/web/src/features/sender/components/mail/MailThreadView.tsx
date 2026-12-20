@@ -102,6 +102,8 @@ import {
   CaretDownIcon,
   CaretUpIcon,
   EnvelopeSimpleIcon,
+  ArrowsInLineVerticalIcon,
+  CaretUpDownIcon,
   PaperclipIcon,
   QuotesIcon,
   PencilSimpleIcon,
@@ -328,6 +330,16 @@ function MailCards({
       return next;
     });
   };
+  // All at once: open each, or back to the one opened from the list alone.
+  const allOpen = thread.messages.every((message) => opened.has(message.id));
+  const toggleAll = () => {
+    if (allOpen) {
+      setOpened(new Set(focus ? [focus] : []));
+      return;
+    }
+    for (const message of thread.messages) if (!opened.has(message.id)) onOpened(message.id);
+    setOpened(new Set(thread.messages.map((message) => message.id)));
+  };
   // The latest on top (the user, 2026-12-20): it opens at the top, and goes back there when one
   // comes or is sent. One opened further down: there, with the closed one above it in sight.
   useLayoutEffect(() => {
@@ -524,10 +536,20 @@ function MailCards({
                     )}
                   </CollapsibleContent>
                 </Collapsible>
-                {/* Open, with a mail after it: a row with the line in it (the user, 2026-12-20). */}
-                {several && open && index > 0 && (
-                  <div className="flex h-8 items-center">
-                    <Separator />
+                {/* Open: a row with the line in it, and in its middle all of them opened or closed
+                    at once (the user, 2026-12-20). */}
+                {several && open && (
+                  <div className="flex h-8 items-center gap-3">
+                    <Separator className="flex-1" />
+                    <Button variant="ghost" size="xs" onPress={toggleAll}>
+                      {allOpen ? (
+                        <ArrowsInLineVerticalIcon data-icon="inline-start" />
+                      ) : (
+                        <CaretUpDownIcon data-icon="inline-start" />
+                      )}
+                      {allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
+                    </Button>
+                    <Separator className="flex-1" />
                   </div>
                 )}
               </li>
