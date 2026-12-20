@@ -757,6 +757,9 @@ export function useSetMailboxCover(workspaceId: string) {
     onMutate: async ({ accountId, file }) => {
       await queryClient.cancelQueries({ queryKey: key });
       const before = queryClient.getQueryData<MailboxCovers>(key);
+      // An iPhone's photo (HEIC) not every browser shows: the one before till the server's.
+      if (file && /\.hei[cf]$|image\/hei[cf]/i.test(`${file.name} ${file.type}`))
+        return { before, shown: null };
       const shown = file ? URL.createObjectURL(file) : null;
       queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => {
         const { [accountId]: _was, ...rest } = covers;

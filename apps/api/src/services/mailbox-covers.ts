@@ -8,7 +8,8 @@ import { imageSize } from '../import/any-file';
 import { loadImage } from '../import/load-image';
 import { fileUrl } from '../storage/file-urls';
 import { ownAccount } from './mail';
-import { checkUpload, MAX_PICTURE_PIXELS } from './user-pictures';
+import decodeHeic from 'heic-decode';
+import { checkUpload, MAX_PICTURE_BYTES, MAX_PICTURE_PIXELS } from './user-pictures';
 import { requireRole } from './workspaces/roles';
 
 /*
@@ -104,6 +105,41 @@ async function measureKept(
   return dark;
 }
 
+/** An iPhone's photo (HEIC/HEIF, by its first bytes): browsers and our canvas cannot read it. */
+const isHeif = (bytes: Uint8Array): boolean => {
+  const ascii = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
+  return (
+    ascii(4, 8) === 'ftyp' &&
+    ['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'hevm', 'hevs', 'mif1', 'msf1'].includes(
+      ascii(8, 12),
+    )
+  );
+};
+
+/**
+ * An upload made readable: a HEIC/HEIF as a PNG (libheif, `heic-decode`), anything else as it
+ * came – then checked as every picture (`checkUpload`).
+ */
+async function fromHeif(bytes: Uint8Array): Promise<Uint8Array> {
+  if (!isHeif(bytes)) {
+    checkUpload(bytes);
+    return bytes;
+  }
+  if (bytes.byteLength > MAX_PICTURE_BYTES)
+    throw badRequest('Das Bild ist zu groß – höchstens 15 MB.');
+  const image = await decodeHeic({ buffer: bytes }).catch(() => {
+    throw badRequest('Das Bild ließ sich nicht lesen.');
+  });
+  if (image.width * image.height > MAX_PICTURE_PIXELS)
+    throw badRequest('Das Bild hat zu viele Pixel – höchstens 40 Megapixel.');
+  const canvas = createCanvas(image.width, image.height);
+  const context = canvas.getContext('2d');
+  const pixels = context.createImageData(image.width, image.height);
+  pixels.data.set(image.data);
+  context.putImageData(pixels, 0, 0);
+  return new Uint8Array(await canvas.encode('png'));
+}
+
 /**
  * `bytes` as a JPEG at most `WIDE` wide and `TALLEST` times as tall, and whether its head's band
  * is dark – refused when no picture.
@@ -177,8 +213,7 @@ export async function setMailboxCover(
   bytes: Uint8Array,
 ): Promise<MailboxCover> {
   const account = await ownAccount(deps, userId, accountId);
-  checkUpload(bytes);
-  const drawn = await wideJpeg(bytes);
+  const drawn = await wideJpeg(await fromHeif(bytes));
   const key = coverKey(userId);
   await deps.storage.put(key, drawn.jpeg);
   const kept: Kept = { key, dark: drawn.dark };
