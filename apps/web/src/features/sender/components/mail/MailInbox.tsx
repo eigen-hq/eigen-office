@@ -97,9 +97,9 @@ const rowKey = (row: MailThreadSummary) => row.messageId ?? row.id;
 const NO_MOVES = { actions: (..._: unknown[]): MenuAction[] => [] };
 
 /**
- * The open conversation's every mail in the list, where its first row stands: the rows here and,
- * made from the conversation, those lying elsewhere – read, each its own sender. Not in this list
- * at all: as it is.
+ * The open conversation's every mail in the list, each at its time among the rows: the rows here
+ * and, made from the conversation, those lying elsewhere – read, each its own sender. Not in this
+ * list at all: as it is.
  */
 function withThreadMails(
   list: MailThreadSummary[],
@@ -133,12 +133,13 @@ function withThreadMails(
       reminded: undefined,
       moreTo: undefined,
     }));
-  const block = [...here, ...others].sort((a, b) =>
-    oldestFirst ? a.updatedAt.localeCompare(b.updatedAt) : b.updatedAt.localeCompare(a.updatedAt),
-  );
-  const rest = list.filter((each) => each.id !== thread.id);
+  // Each where its time puts it among the list's rows (the user, 2026-12-20); pinned stay on top.
+  const pinned = list.filter((each) => each.pinnedAt);
   return {
-    rows: [...rest.slice(0, at), ...block, ...rest.slice(at)],
+    rows: [
+      ...pinned,
+      ...byDateOf([...list.filter((each) => !each.pinnedAt), ...others], oldestFirst),
+    ],
     // Lying elsewhere: shown, not this folder's to tick off or put off.
     mirrors: new Set(others.map(rowKey)),
   };
