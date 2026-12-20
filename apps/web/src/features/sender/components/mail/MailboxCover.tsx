@@ -16,19 +16,51 @@ export function useMailboxCover(view: MailViewState): MailboxCover | null {
 }
 
 /**
- * Banners of our own to pick (`scripts/cover-images.ts`, drawn from seeded code after Tyler Hobbs'
- * flow fields and watercolour, and Monet's water lilies) – wide, calm at the top right.
+ * Banners of our own to pick (`scripts/cover-images.ts`): ten motifs drawn from seeded code, two
+ * colourings each, every one with a light and a dark picture the head crosses between with the
+ * theme (the user, 2026-12-20). Kept by name (`MailboxCover.preset`), not as an upload.
  */
 const BANNERS = [
-  { file: 'strom-glut', label: 'Strömung rot' },
-  { file: 'strom-wald', label: 'Strömung grün' },
-  { file: 'strom-nacht', label: 'Strömung Nacht' },
-  { file: 'aquarell-wald', label: 'Aquarell Wald' },
-  { file: 'aquarell-pastell', label: 'Aquarell Rosé' },
-  { file: 'aquarell-nacht', label: 'Aquarell Nacht' },
-  { file: 'monet-ozean', label: 'Seerosen blau' },
-  { file: 'monet-giverny', label: 'Seerosen Giverny' },
+  { preset: 'strom-glut', label: 'Strömung Glut' },
+  { preset: 'strom-polar', label: 'Strömung Polar' },
+  { preset: 'aquarell-wald', label: 'Aquarell Wald' },
+  { preset: 'aquarell-abend', label: 'Aquarell Abend' },
+  { preset: 'seerosen-giverny', label: 'Seerosen Giverny' },
+  { preset: 'seerosen-ozean', label: 'Seerosen Blau' },
+  { preset: 'seide-tinte', label: 'Seide Tinte' },
+  { preset: 'seide-rose', label: 'Seide Rosé' },
+  { preset: 'berge-abend', label: 'Berge Abend' },
+  { preset: 'berge-ozean', label: 'Berge Blau' },
+  { preset: 'meer-ozean', label: 'Meer Blau' },
+  { preset: 'meer-glut', label: 'Meer Glut' },
+  { preset: 'mohn-wald', label: 'Mohnfeld Sommer' },
+  { preset: 'mohn-abend', label: 'Mohnfeld Abend' },
+  { preset: 'wolken-abend', label: 'Wolken Abend' },
+  { preset: 'wolken-polar', label: 'Wolken Polar' },
+  { preset: 'graeser-wald', label: 'Gräser Wald' },
+  { preset: 'graeser-giverny', label: 'Gräser Morgen' },
+  { preset: 'kreise-ozean', label: 'Regen Blau' },
+  { preset: 'kreise-tinte', label: 'Regen Tinte' },
 ] as const;
+
+/** A banner's small picture for the menu: the light one, the dark one by night. */
+function BannerPreview({ preset }: { preset: string }) {
+  const at = (mode: string) => `/covers/klein/${preset}-${mode}.webp`;
+  return (
+    <span className="relative h-5 w-16 shrink-0 overflow-hidden rounded-sm">
+      <img
+        src={at('hell')}
+        alt=""
+        className="absolute inset-0 size-full object-cover dark:hidden"
+      />
+      <img
+        src={at('dunkel')}
+        alt=""
+        className="absolute inset-0 hidden size-full object-cover dark:block"
+      />
+    </span>
+  );
+}
 
 /**
  * The open mailbox's picture over the page's head – one of our banners, one from one's files, or
@@ -50,12 +82,6 @@ export function useMailboxCoverActions(view: MailViewState): {
       { accountId: account.id, file },
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
-  // A banner goes the way of a picked file: fetched, then stored as the mailbox's own.
-  const pick = async (name: string) => {
-    const response = await fetch(`/covers/${name}.webp`).catch(() => null);
-    if (!response?.ok) return ui.notify('Das Bild konnte nicht geladen werden.', 'danger');
-    keep(new File([await response.blob()], `${name}.webp`, { type: 'image/webp' }));
-  };
   return {
     actions: [
       {
@@ -65,15 +91,13 @@ export function useMailboxCoverActions(view: MailViewState): {
         submenu: [
           ...BANNERS.map((banner) => ({
             label: banner.label,
-            key: banner.file,
-            icon: (
-              <img
-                src={`/covers/${banner.file}.webp`}
-                alt=""
-                className="h-5 w-16 rounded-sm object-cover"
-              />
-            ),
-            onSelect: () => void pick(banner.file),
+            key: banner.preset,
+            icon: <BannerPreview preset={banner.preset} />,
+            onSelect: () =>
+              set.mutate(
+                { accountId: account.id, file: null, preset: banner.preset },
+                { onError: (error) => ui.notify(error.message, 'danger') },
+              ),
           })),
           {
             label: 'Aus Dateien …',

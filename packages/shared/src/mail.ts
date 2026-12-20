@@ -40,6 +40,11 @@ export type MailSignIn = 'password' | MailOAuthProvider | 'cell';
 export interface MailboxCover {
   url: string;
   dark: boolean | null;
+  /**
+   * One of the app's own banners (`apps/web/public/covers/<preset>-hell|-dunkel.webp`) instead of
+   * an upload: the head shows its light or its dark picture with the theme (`url`: the light one).
+   */
+  preset?: string | null;
 }
 
 /** `GET /workspaces/:id/mail/covers`: one's mailboxes' pictures by the mailbox's id. */
@@ -340,6 +345,8 @@ export interface MailThreadSummary {
   updatedAt: string;
   /** When its person pinned it („Anpinnen“, `senderPinSchema`): atop its list, the latest first. */
   pinnedAt?: string | null;
+  /** A row per mail: when its conversation as a whole was pinned („Verlauf anpinnen“). */
+  threadPinnedAt?: string | null;
 }
 
 /**

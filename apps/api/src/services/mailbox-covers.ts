@@ -28,15 +28,25 @@ const headOf = (accountId: string) => `mail:${accountId}`;
 const coverKey = (userId: string) => `users/${userId}/mail-covers/${crypto.randomUUID()}.jpg`;
 /** What a row keeps: its blob, and whether the head's band of it is dark. */
 interface Kept {
-  key: string;
+  key?: string;
   dark?: boolean;
+  /** One of the app's own banners instead (`setMailboxPreset`): no blob of ours. */
+  preset?: string;
 }
+/** A banner's name as the app's are made (`scripts/cover-images.ts`): `<motif>-<colouring>`. */
+const PRESET = /^[a-z]{2,20}-[a-z]{2,20}$/;
+const presetOf = (cover: unknown): string | null => {
+  const preset = cover && typeof cover === 'object' ? (cover as Kept).preset : undefined;
+  return typeof preset === 'string' && PRESET.test(preset) ? preset : null;
+};
 /** The blob a row keeps; `null`: none, or one from before (the pages' covers had other shapes). */
 const keyOf = (cover: unknown): string | null =>
   cover && typeof cover === 'object' && typeof (cover as { key?: unknown }).key === 'string'
     ? (cover as { key: string }).key
     : null;
 const shownOf = (cover: unknown): MailboxCover | null => {
+  const preset = presetOf(cover);
+  if (preset) return { url: `/covers/${preset}-hell.webp`, dark: null, preset };
   const key = keyOf(cover);
   if (!key) return null;
   const dark = (cover as Kept).dark;
@@ -194,7 +204,7 @@ export async function listMailboxCovers(
     const shown = shownOf(row.cover);
     if (!shown) continue;
     // Kept before its tone was measured: measured once now (the next list has it).
-    if (shown.dark === null)
+    if (shown.dark === null && !shown.preset)
       shown.dark = await measureKept(
         deps,
         { workspaceId, userId, head: row.head },
@@ -230,6 +240,34 @@ export async function setMailboxCover(
   const old = keyOf(before?.cover);
   if (old) await deps.storage.delete(old).catch(() => undefined);
   return { url: fileUrl(key), dark: drawn.dark };
+}
+
+/**
+ * One of the app's own banners as the picture of one's mailbox `accountId` (the user,
+ * 2026-12-20): kept by its name, light and dark are the app's – an upload before goes.
+ */
+export async function setMailboxPreset(
+  deps: AppDeps,
+  userId: string,
+  accountId: string,
+  preset: string,
+): Promise<MailboxCover> {
+  if (!PRESET.test(preset)) throw badRequest('Dieses Bild gibt es nicht.');
+  const account = await ownAccount(deps, userId, accountId);
+  const kept: Kept = { preset };
+  const head = headOf(account.id);
+  const where = mine(userId, account.workspaceId, head);
+  const [before] = await deps.db.select({ cover: headCovers.cover }).from(headCovers).where(where);
+  await deps.db
+    .insert(headCovers)
+    .values({ workspaceId: account.workspaceId, userId, head, cover: kept })
+    .onConflictDoUpdate({
+      target: [headCovers.workspaceId, headCovers.userId, headCovers.head],
+      set: { cover: kept, updatedAt: new Date() },
+    });
+  const old = keyOf(before?.cover);
+  if (old) await deps.storage.delete(old).catch(() => undefined);
+  return shownOf(kept)!;
 }
 
 /** The picture of one's mailbox `accountId` gone – none there is fine. */

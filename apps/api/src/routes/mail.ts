@@ -76,6 +76,7 @@ import {
   dropMailboxCover,
   listMailboxCovers,
   setMailboxCover,
+  setMailboxPreset,
 } from '../services/mailbox-covers';
 import { MAX_PICTURE_BYTES } from '../services/user-pictures';
 
@@ -161,6 +162,11 @@ export function mailRoutes(deps: AppDeps) {
         const body = await c.req.parseBody().catch(() => {
           throw badRequest('Das Bild konnte nicht gelesen werden.');
         });
+        // One of the app's own banners by its name, or a picture of one's own.
+        if (typeof body['preset'] === 'string')
+          return c.json<MailboxCover>(
+            await setMailboxPreset(deps, userId, c.req.param('accountId'), body['preset']),
+          );
         const file = body['file'];
         if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
         const bytes = new Uint8Array(await file.arrayBuffer());

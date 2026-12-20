@@ -120,7 +120,7 @@ interface CloudPageProps {
    * used here: the picture runs out into the page's ground; `null`: none, its row still kept
    * (a page that can have one); left out: no row for one.
    */
-  cover?: { url: string; dark: boolean | null } | null;
+  cover?: { url: string; dark: boolean | null; preset?: string | null } | null;
   /** For the browser tab: `<docTitle> | <workspace> | Cloud`. */
   docTitle: string;
   title: ReactNode;
@@ -345,6 +345,28 @@ const easedFade = (from: number, to: number) =>
  */
 const COVER_FADE = easedFade(20, 80);
 const COVER_GLOW = easedFade(45, 100);
+
+/** A cover's picture over its own glow (`COVER_FADE`, `COVER_GLOW`). */
+function CoverLayers({ url, className }: { url: string; className?: string }) {
+  return (
+    <div className={cn('absolute inset-0', className)}>
+      <img
+        src={url}
+        alt=""
+        draggable={false}
+        className="absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-125 saturate-150 dark:brightness-75"
+        style={{ maskImage: COVER_GLOW }}
+      />
+      <img
+        src={url}
+        alt=""
+        draggable={false}
+        className="absolute inset-0 size-full object-cover"
+        style={{ maskImage: COVER_FADE }}
+      />
+    </div>
+  );
+}
 
 export function CloudPage({
   docTitle,
@@ -709,20 +731,22 @@ export function CloudPage({
                 aria-hidden
                 className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-t-lg"
               >
-                <img
-                  src={cover.url}
-                  alt=""
-                  draggable={false}
-                  className="absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-125 saturate-150 dark:brightness-75"
-                  style={{ maskImage: COVER_GLOW }}
-                />
-                <img
-                  src={cover.url}
-                  alt=""
-                  draggable={false}
-                  className="absolute inset-0 size-full object-cover"
-                  style={{ maskImage: COVER_FADE }}
-                />
+                {cover.preset ? (
+                  // One of the app's banners: its light and its dark picture, one over the other,
+                  // crossing with the theme (the user, 2026-12-20).
+                  <>
+                    <CoverLayers
+                      url={`/covers/${cover.preset}-hell.webp`}
+                      className="opacity-100 transition-opacity duration-700 dark:opacity-0"
+                    />
+                    <CoverLayers
+                      url={`/covers/${cover.preset}-dunkel.webp`}
+                      className="opacity-0 transition-opacity duration-700 dark:opacity-100"
+                    />
+                  </>
+                ) : (
+                  <CoverLayers url={cover.url} />
+                )}
               </div>
             </>
           )}

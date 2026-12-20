@@ -1,52 +1,145 @@
 /**
- * Draws banner pictures for a mailbox's head (`MailboxCover`): wide, calm at the top right (where
- * the head's settings button stands), running out at the bottom anyway. Every picture comes from
- * seeded randomness – run it again with another SEED for other ones, no stock photo involved.
- * Renders on a canvas in the installed Chrome (Playwright), saves WebP; run from the repo root:
+ * Draws the banners a mailbox's head can wear (`MailboxCover`): ten motifs, two colourings each,
+ * every one as a light and a dark picture of the same composition (same seed) – the head crosses
+ * from one to the other with the theme. Wide, calm at the top right (the head's button), and run
+ * out at the bottom by the app itself: to white in the light, to the dark ground in the dark.
  *
- *   bun scripts/cover-images.ts            # all styles × palettes into brand/covers/
- *   SEED=7 bun scripts/cover-images.ts     # another draw
+ * The motifs borrow techniques, not works: Tyler Hobbs' flow fields and watercolour layering,
+ * Anders Hoff's sand splines, the Impressionists' dabs (Monet's ponds and poppy fields, Turner's
+ * skies), woodcut ranges in haze; the sea, grass and rain on water drawn in code. Seeded: run it
+ * again, the same pictures; another SEED, other ones. Renders in the installed Chrome
+ * (Playwright); from the repository root:
  *
- * Also writes brand/covers/index.html: every banner under the other, as in the head, to compare.
+ *   bun scripts/cover-images.ts                 # all into apps/web/public/covers/
+ *   SEED=7 MOTIFS=meer,berge bun scripts/cover-images.ts
+ *
+ * Writes `<motif>-<colouring>-hell.webp` / `-dunkel.webp`, their previews in `klein/`, and
+ * brand/covers/index.html to compare them all (light on white, dark on the dark ground).
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
-const OUT = 'brand/covers';
+const OUT = 'apps/web/public/covers';
+const SHEET = 'brand/covers';
 const WIDTH = 2400;
 const HEIGHT = 520;
 const SEED = Number(process.env.SEED ?? 1);
 
-/** Colours of one banner: a ground and the colours drawn on it, light to deep. */
+/** Colours of one picture: a ground and the colours drawn on it (their roles kept light ↔ dark). */
 interface Palette {
-  name: string;
   ground: string;
   colors: string[];
+  dark?: boolean;
 }
 
-const PALETTES: Palette[] = [
-  // Warm reds on paper (Fidenza-like warmth, own colours).
-  { name: 'glut', ground: '#f7f1e6', colors: ['#e63946', '#f4a261', '#1d3557', '#e9c46a', '#c1121f'] },
-  { name: 'ozean', ground: '#f2f5f7', colors: ['#0b4f6c', '#01baef', '#20bf55', '#fbfbff', '#0d3b66'] },
-  { name: 'pastell', ground: '#fbf7f2', colors: ['#f4acb7', '#9d8189', '#ffcad4', '#d8e2dc', '#ffe5d9'] },
-  { name: 'wald', ground: '#f3f1e8', colors: ['#264653', '#2a9d8f', '#8ab17d', '#e9c46a', '#3a5a40'] },
-  { name: 'tinte', ground: '#f5f5f2', colors: ['#111111', '#3a3a3a', '#7a7a7a', '#d62828', '#bdbdbd'] },
-  // Giverny: pond blues, willow green, lily pink.
-  { name: 'giverny', ground: '#eef3ef', colors: ['#e88fa6', '#2f5d7c', '#6f9a5a', '#a8c7a0', '#9cc3d5'] },
-  { name: 'nacht', ground: '#0e1117', colors: ['#5e60ce', '#48bfe3', '#64dfdf', '#ff6b9a', '#7400b8'] },
-];
+/** Each colouring as a pair: by day and by night, the same roles in the same order. */
+const COLOURINGS: Record<string, { hell: Palette; dunkel: Palette }> = {
+  glut: {
+    hell: { ground: '#f7f1e6', colors: ['#e63946', '#f4a261', '#1d3557', '#e9c46a', '#c1121f'] },
+    dunkel: {
+      ground: '#14100f',
+      colors: ['#ff5a5f', '#ffb470', '#5b7fb5', '#f2d06b', '#ff2e3b'],
+      dark: true,
+    },
+  },
+  ozean: {
+    hell: { ground: '#eef4f7', colors: ['#0b4f6c', '#01baef', '#20bf55', '#9fd8ef', '#0d3b66'] },
+    dunkel: {
+      ground: '#0a121a',
+      colors: ['#1e90c8', '#4fd4ff', '#2fe07a', '#3a6f8f', '#7fb8ff'],
+      dark: true,
+    },
+  },
+  wald: {
+    hell: { ground: '#f3f1e8', colors: ['#264653', '#2a9d8f', '#8ab17d', '#e9c46a', '#3a5a40'] },
+    dunkel: {
+      ground: '#0e1512',
+      colors: ['#3f8a7e', '#52c9b8', '#6f9f63', '#e9c46a', '#a7c99a'],
+      dark: true,
+    },
+  },
+  rose: {
+    hell: { ground: '#fbf5f3', colors: ['#e5989b', '#9d8189', '#f4acb7', '#d8a7b1', '#ffcad4'] },
+    dunkel: {
+      ground: '#171114',
+      colors: ['#ff8fab', '#c49aa6', '#ff6f91', '#8e6c88', '#ffb3c6'],
+      dark: true,
+    },
+  },
+  giverny: {
+    hell: { ground: '#eef3ef', colors: ['#e88fa6', '#2f5d7c', '#6f9a5a', '#a8c7a0', '#9cc3d5'] },
+    dunkel: {
+      ground: '#0d1416',
+      colors: ['#ff9fbb', '#2d5f78', '#5f9a4f', '#466f5a', '#1c3f55'],
+      dark: true,
+    },
+  },
+  abend: {
+    hell: { ground: '#f8f1ea', colors: ['#ff7b54', '#ffb26b', '#939b62', '#ffd56f', '#6b4f4f'] },
+    dunkel: {
+      ground: '#120d16',
+      colors: ['#ff6b6b', '#c06c84', '#4f6a5a', '#f8b195', '#355c7d'],
+      dark: true,
+    },
+  },
+  tinte: {
+    hell: { ground: '#f5f5f2', colors: ['#111111', '#3a3a3a', '#7a7a7a', '#d62828', '#bdbdbd'] },
+    dunkel: {
+      ground: '#0f0f10',
+      colors: ['#f2f2f2', '#b0b0b0', '#6a6a6a', '#ff4d4d', '#3a3a3a'],
+      dark: true,
+    },
+  },
+  polar: {
+    hell: { ground: '#f2f4fb', colors: ['#5e60ce', '#48bfe3', '#64dfdf', '#ff6b9a', '#7400b8'] },
+    dunkel: {
+      ground: '#0e1117',
+      colors: ['#5e60ce', '#48bfe3', '#64dfdf', '#ff6b9a', '#7400b8'],
+      dark: true,
+    },
+  },
+};
 
-const STYLES = (process.env.STYLES?.split(',') ?? ['strom', 'aquarell', 'sand', 'monet', 'teilung', 'linien', 'duenen']) as Style[];
-type Style = 'strom' | 'aquarell' | 'sand' | 'monet' | 'teilung' | 'linien' | 'duenen';
+type Motif =
+  | 'strom'
+  | 'aquarell'
+  | 'seerosen'
+  | 'seide'
+  | 'berge'
+  | 'meer'
+  | 'mohn'
+  | 'wolken'
+  | 'graeser'
+  | 'kreise';
+/** Ten motifs, two colourings each. */
+const MOTIFS: Record<Motif, [string, string]> = {
+  strom: ['glut', 'polar'],
+  aquarell: ['wald', 'abend'],
+  seerosen: ['giverny', 'ozean'],
+  seide: ['tinte', 'rose'],
+  berge: ['abend', 'ozean'],
+  meer: ['ozean', 'glut'],
+  mohn: ['wald', 'abend'],
+  wolken: ['abend', 'polar'],
+  graeser: ['wald', 'giverny'],
+  kreise: ['ozean', 'tinte'],
+};
+const ONLY = process.env.MOTIFS?.split(',');
 
-/** In the page: draws one banner on the canvas and returns it as WebP data. */
-function draw({ style, palette, seed, width, height }: {
-  style: Style;
+/** In the page: draws one picture on a canvas – its WebP and a small preview. */
+function draw({
+  style,
+  palette,
+  seed,
+  width,
+  height,
+}: {
+  style: Motif;
   palette: Palette;
   seed: number;
   width: number;
   height: number;
-}): string {
+}): [string, string] {
   // mulberry32: the same seed, the same banner.
   let state = seed >>> 0;
   const rand = () => {
@@ -56,7 +149,7 @@ function draw({ style, palette, seed, width, height }: {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)]!;
+  const pick = <T>(list: T[]) => list[Math.floor(rand() * list.length)]!;
   // Smooth value noise, for lines and ridges.
   const lattice = Array.from({ length: 256 }, () => rand());
   const hash = (x: number, y: number) => lattice[(x * 73 + y * 151) & 255]!;
@@ -77,81 +170,235 @@ function draw({ style, palette, seed, width, height }: {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d')!;
-  const dark = palette.name === 'nacht';
+  const dark = !!palette.dark;
   ctx.fillStyle = palette.ground;
   ctx.fillRect(0, 0, width, height);
 
   const blob = (x: number, y: number, r: number, color: string, alpha: number) => {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, color);
-    g.addColorStop(1, 'transparent');
+    g.addColorStop(1, `${color}00`);
     ctx.globalAlpha = alpha;
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
     ctx.globalAlpha = 1;
   };
 
-  if (style === 'linien') {
-    // Contour lines of a noise field, coloured from left to right.
-    ctx.filter = 'blur(70px)';
-    blob(width * 0.2, height, height * 1.2, palette.colors[0]!, 0.5);
-    blob(width * 0.6, height * 1.1, height, palette.colors[2]!, 0.5);
-    ctx.filter = 'none';
-    const step = 6;
-    const levels = 22;
-    const ox = rand() * 50;
-    const oy = rand() * 50;
-    const field = (x: number, y: number) => fbm(ox + x / 520, oy + y / 520);
-    ctx.lineWidth = 1.6;
-    for (let level = 0; level < levels; level++) {
-      const at = 0.25 + (level / levels) * 0.55;
-      ctx.strokeStyle = palette.colors[level % palette.colors.length]!;
-      ctx.globalAlpha = 0.55;
-      ctx.beginPath();
-      // Marching squares, one segment per crossing cell.
-      for (let y = 0; y < height; y += step) {
-        for (let x = 0; x < width; x += step) {
-          const a = field(x, y) - at;
-          const b = field(x + step, y) - at;
-          const c = field(x + step, y + step) - at;
-          const d = field(x, y + step) - at;
-          const points: [number, number][] = [];
-          if (a * b < 0) points.push([x + (step * a) / (a - b), y]);
-          if (b * c < 0) points.push([x + step, y + (step * b) / (b - c)]);
-          if (c * d < 0) points.push([x + step - (step * c) / (c - d), y + step]);
-          if (d * a < 0) points.push([x, y + step - (step * d) / (d - a)]);
-          if (points.length >= 2) {
-            ctx.moveTo(points[0]![0], points[0]![1]);
-            ctx.lineTo(points[1]![0], points[1]![1]);
-          }
-        }
+  // Colour helpers for the painted scenes.
+  const hex = (c: string) => [1, 3, 5].map((at) => parseInt(c.slice(at, at + 2), 16));
+  const mix = (a: number[], b: number[], t: number) =>
+    a.map((v, i) => v + (b[i]! - v) * Math.max(0, Math.min(1, t)));
+  const [k0, k1, k2, k3, k4] = palette.colors.map(hex) as number[][];
+  const kg = hex(palette.ground);
+  /**
+   * The Impressionists' way: no shapes, only short dabs, each tinted from a scene beneath and laid
+   * along a direction (`angleAt`) – near, brush; whole, a picture.
+   */
+  const paint = (
+    scene: (x: number, y: number) => number[],
+    angleAt: (x: number, y: number) => number,
+    dabs: number,
+    size: number,
+  ) => {
+    // Underpainting: the scene blurred, so no ground shows between the dabs.
+    ctx.filter = 'blur(10px)';
+    for (let y = -16; y < height + 16; y += 16)
+      for (let x = -16; x < width + 16; x += 16) {
+        ctx.fillStyle = `rgb(${scene(x, y).join(' ')})`;
+        ctx.fillRect(x, y, 17, 17);
       }
-      ctx.stroke();
+    ctx.filter = 'none';
+    for (let i = 0; i < dabs; i++) {
+      const x = rand() * width;
+      const y = rand() * height;
+      const [r, g, b] = scene(x, y).map((v) => v + (rand() - 0.5) * 22);
+      ctx.fillStyle = `rgb(${r} ${g} ${b})`;
+      ctx.globalAlpha = 0.8 + rand() * 0.2;
+      ctx.beginPath();
+      ctx.ellipse(
+        x,
+        y,
+        size * (0.7 + rand()),
+        size * (0.2 + rand() * 0.25),
+        angleAt(x, y),
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  if (style === 'mohn') {
+    // A poppy field in summer (after Monet's fields): sky, a line of trees, the meadow falling
+    // towards us; then the poppies, small and many far off, big and few near.
+    const poppy = dark ? [255, 77, 90] : [214, 40, 57];
+    const hillAt = (x: number) => 0.4 + (fbm(x / 700, 1) - 0.5) * 0.16;
+    const scene = (x: number, y: number) => {
+      const v = y / height;
+      const hill = hillAt(x);
+      if (v < hill - 0.1) return mix(mix(kg, k3!, 0.35), k4!, fbm(x / 400, y / 200) * 0.5);
+      if (v < hill) return mix(k0!, k1!, fbm(x / 120, y / 60));
+      return mix(k2!, k1!, fbm(x / 300, y / 200) * 0.7);
+    };
+    paint(scene, (x, y) => (y / height < 0.45 ? 0 : (fbm(x / 200, y / 200) - 0.5) * 1.4), 18000, 14);
+    for (let i = 0; i < 2200; i++) {
+      const x = rand() * width;
+      const v = hillAt(x) + 0.03 + rand() ** 0.7 * (1 - hillAt(x));
+      if (fbm(x / 260, v * 4) < 0.42) continue;
+      const r = 2 + (v - 0.4) * 22 * (0.6 + rand() * 0.6);
+      const [cr, cg, cb] = poppy.map((c) => c + (rand() - 0.5) * 40);
+      ctx.fillStyle = `rgb(${cr} ${cg} ${cb})`;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(x, v * height, r * 1.3, r, (rand() - 0.5) * 0.6, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
 
-  if (style === 'duenen') {
-    // Layered soft ridges, the far ones pale, the near ones deep.
-    const layers = 5;
+  if (style === 'wolken') {
+    // Evening clouds (after Turner and Constable's skies): a sky deepening upwards, cloud banks lit
+    // from below, all as brush.
+    const scene = (x: number, y: number) => {
+      const v = y / height;
+      let c = mix(k1!, k0!, v * 1.2);
+      const cloud = fbm(x / 520 + 3, y / 150) - 0.4 - Math.abs(v - 0.45) * 0.25;
+      // Lit at their underside, shaded above.
+      if (cloud > 0)
+        c = mix(c, mix(k4!, k3!, (fbm(x / 140, y / 90) - 0.35) * 2.5 + v * 0.6), Math.min(1, cloud * 9));
+      return c;
+    };
+    paint(scene, (x, y) => (fbm(x / 400, y / 400) - 0.5) * 0.5, 17000, 18);
+  }
+
+  if (style === 'berge') {
+    // Ranges one behind the other in haze (after the woodcut landscapes): sharp ridges, the far
+    // ones pale into the air, the near ones deep; a low sun.
+    ctx.filter = 'blur(40px)';
+    blob(width * (0.15 + rand() * 0.4), height * 0.35, height * 0.5, palette.colors[3]!, 0.7);
+    ctx.filter = 'none';
+    const layers = 6;
     for (let layer = 0; layer < layers; layer++) {
-      const y0 = height * (0.3 + layer * 0.14);
-      const amp = height * (0.12 + layer * 0.03);
+      const far = 1 - layer / (layers - 1);
+      const y0 = height * (0.3 + layer * 0.11);
+      const amp = height * (0.22 - layer * 0.02);
       const off = rand() * 100;
+      const ridge = (x: number) => {
+        const n = fbm(off + x / (900 - layer * 90), layer);
+        return y0 - (1 - Math.abs(n * 2 - 1)) * amp * 1.6 + amp * 0.4;
+      };
+      const color = mix(hex(palette.colors[layer % 2 === 0 ? 1 : 0]!), kg, far * 0.7);
       const g = ctx.createLinearGradient(0, y0 - amp, 0, height);
-      const color = palette.colors[(layer + 2) % palette.colors.length]!;
-      g.addColorStop(0, color);
-      g.addColorStop(1, palette.ground);
+      g.addColorStop(0, `rgb(${color.join(' ')})`);
+      g.addColorStop(1, `rgb(${mix(color, kg, 0.5).join(' ')})`);
       ctx.fillStyle = g;
-      ctx.globalAlpha = 0.35 + layer * 0.12;
       ctx.beginPath();
       ctx.moveTo(0, height);
-      for (let x = 0; x <= width; x += 8) {
-        ctx.lineTo(x, y0 - fbm(off + x / 700, layer) * amp * 2 + amp);
-      }
+      for (let x = 0; x <= width; x += 4) ctx.lineTo(x, ridge(x));
       ctx.lineTo(width, height);
       ctx.fill();
+      // Haze rising between the ranges.
+      const haze = ctx.createLinearGradient(0, y0, 0, y0 + height * 0.18);
+      haze.addColorStop(0, `rgb(${kg.join(' ')} / 0)`);
+      haze.addColorStop(1, `rgb(${kg.join(' ')} / ${0.35 * far + 0.1})`);
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, y0, width, height);
     }
+  }
+
+  if (style === 'meer') {
+    // The sea's surface: rows of swell as lines, close and dark below, wide and pale above, foam
+    // on their crests.
+    let y = height * 0.12;
+    let row = 0;
+    while (y < height + 20) {
+      const depth = y / height;
+      const off = rand() * 100;
+      const color = mix(mix(mix(k3!, kg, 0.3), k1!, fbm(row, 3)), k0!, depth * 1.1);
+      ctx.strokeStyle = `rgb(${color.join(' ')})`;
+      ctx.lineWidth = 1.5 + depth * 7;
+      ctx.globalAlpha = 0.5 + depth * 0.5;
+      ctx.beginPath();
+      const crest: [number, number][] = [];
+      for (let x = 0; x <= width; x += 6) {
+        const wave =
+          Math.sin(x / (40 + 120 * depth) + off) * (2 + depth * 9) +
+          (fbm(off + x / 500, row) - 0.5) * 40 * depth;
+        const yy = y + wave;
+        if (x === 0) ctx.moveTo(x, yy);
+        else ctx.lineTo(x, yy);
+        if (Math.sin(x / (40 + 120 * depth) + off) > 0.93 && fbm(x / 160, row) > 0.55)
+          crest.push([x, yy]);
+      }
+      ctx.stroke();
+      ctx.fillStyle = `rgb(${mix(kg, [255, 255, 255], dark ? 0.6 : 0.2).join(' ')})`;
+      for (const [cx, cy] of crest) {
+        ctx.globalAlpha = 0.7;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - 1, 6 + depth * 14, 1.2 + depth * 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      y += 5 + depth * depth * 34;
+      row += 1;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (style === 'graeser') {
+    // Tall grass in wind: thousands of blades rising from below, bent by a slow gust, a few seed
+    // heads; denser and darker at the foot.
+    for (let i = 0; i < 2600; i++) {
+      const x = rand() * width;
+      const tall = height * (0.35 + rand() * 0.6);
+      const lean = (fbm(x / 600, 2) - 0.5) * tall * 1.4 + (rand() - 0.5) * 40;
+      const color = pick(palette.colors);
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.35 + rand() * 0.55;
+      const base = height + 10;
+      const tipX = x + lean;
+      const tipY = base - tall;
+      for (let w = 3; w >= 1; w -= 1) {
+        ctx.lineWidth = w * (0.6 + rand() * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x, base);
+        const t = (3 - w) / 3;
+        ctx.quadraticCurveTo(
+          x + lean * 0.1,
+          base - tall * 0.6,
+          x + (tipX - x) * (1 - t * 0.3),
+          base - tall * (1 - t * 0.3),
+        );
+        ctx.stroke();
+      }
+      if (rand() < 0.08) {
+        ctx.fillStyle = palette.colors[3]!;
+        ctx.beginPath();
+        ctx.ellipse(tipX, tipY, 3, 12, Math.atan2(lean, tall), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (style === 'kreise') {
+    // Rain on still water: rings spreading from where drops fell, crossing each other, fading.
+    ctx.globalCompositeOperation = dark ? 'screen' : 'multiply';
+    for (let d = 0; d < 13; d++) {
+      const cx = rand() * width;
+      const cy = height * (0.15 + rand() * 0.9);
+      const reach = height * (0.2 + rand() * 0.9);
+      ctx.strokeStyle = pick(palette.colors);
+      for (let r = 4; r < reach; r += 7 + rand() * 4) {
+        ctx.globalAlpha = 0.85 * (1 - r / reach) ** 0.7;
+        ctx.lineWidth = 1.5 + (1 - r / reach) * 4;
+        ctx.beginPath();
+        // Water seen at a slant: the rings flattened.
+        ctx.ellipse(cx, cy, r * 1.6, r * 0.55, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   }
 
@@ -188,7 +435,11 @@ function draw({ style, palette, seed, width, height }: {
     const cols = Math.ceil(width / cell);
     const taken = new Uint8Array(cols * Math.ceil(height / cell));
     const free = (x: number, y: number) =>
-      x >= 0 && y >= 0 && x < width && y < height && !taken[Math.floor(y / cell) * cols + Math.floor(x / cell)];
+      x >= 0 &&
+      y >= 0 &&
+      x < width &&
+      y < height &&
+      !taken[Math.floor(y / cell) * cols + Math.floor(x / cell)];
     const mark = (x: number, y: number, r: number) => {
       for (let dy = -r; dy <= r; dy += cell)
         for (let dx = -r; dx <= r; dx += cell) {
@@ -269,7 +520,10 @@ function draw({ style, palette, seed, width, height }: {
         const len = Math.hypot(bx - ax, by - ay);
         const v = (av + bv) / 2;
         const g = () => (rand() + rand() + rand() - 1.5) * len * v;
-        out.push([ax, ay, av], [(ax + bx) / 2 + g(), (ay + by) / 2 + g(), v * (0.7 + rand() * 0.6)]);
+        out.push(
+          [ax, ay, av],
+          [(ax + bx) / 2 + g(), (ay + by) / 2 + g(), v * (0.7 + rand() * 0.6)],
+        );
       }
       return deform(out, depth - 1);
     };
@@ -318,7 +572,7 @@ function draw({ style, palette, seed, width, height }: {
     ctx.globalAlpha = 1;
   }
 
-  if (style === 'sand') {
+  if (style === 'seide') {
     // After Anders Hoff's sand splines: a smooth curve through a few nodes, the nodes walking a
     // little further every pass (the more to the right, the wilder); every pass laid down as fine
     // grains, so the curve's whole history stays – sheets of sand, dense where it lingered.
@@ -345,15 +599,24 @@ function draw({ style, palette, seed, width, height }: {
           const u = t - i;
           const [p0, p1, p2, p3] = [nodes[i]!, nodes[i + 1]!, nodes[i + 2]!, nodes[i + 3]!];
           const cr = (a: number, b: number, c: number, d: number) =>
-            0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u);
-          ctx.fillRect(cr(p0[0]!, p1[0]!, p2[0]!, p3[0]!), cr(p0[1]!, p1[1]!, p2[1]!, p3[1]!), 1.2, 1.2);
+            0.5 *
+            (2 * b +
+              (-a + c) * u +
+              (2 * a - 5 * b + 4 * c - d) * u * u +
+              (-a + 3 * b - 3 * c + d) * u * u * u);
+          ctx.fillRect(
+            cr(p0[0]!, p1[0]!, p2[0]!, p3[0]!),
+            cr(p0[1]!, p1[1]!, p2[1]!, p3[1]!),
+            1.2,
+            1.2,
+          );
         }
       }
     }
     ctx.globalAlpha = 1;
   }
 
-  if (style === 'monet') {
+  if (style === 'seerosen') {
     // After the Impressionists (Monet's water lilies): no shapes drawn, only short brush dabs, each
     // tinted from a scene beneath – water with willow reflections running down, pads in drifting
     // clusters, a flower here and there. Seen near: dabs; seen whole: a pond.
@@ -397,33 +660,6 @@ function draw({ style, palette, seed, width, height }: {
     ctx.globalAlpha = 1;
   }
 
-  if (style === 'teilung') {
-    // Recursive cuts of the field into panes, each with its own soft gradient and a thin line
-    // between – mostly left, the right stays open.
-    const cut = (x: number, y: number, w: number, h: number, depth: number) => {
-      if (depth > 0 && (w > 140 || h > 140) && rand() < 0.9) {
-        if (w > h * 1.2 || (w > 140 && rand() < 0.5)) {
-          const at = w * (0.3 + rand() * 0.4);
-          cut(x, y, at, h, depth - 1);
-          cut(x + at, y, w - at, h, depth - 1);
-        } else {
-          const at = h * (0.3 + rand() * 0.4);
-          cut(x, y, w, at, depth - 1);
-          cut(x, y + at, w, h - at, depth - 1);
-        }
-        return;
-      }
-      const g = ctx.createLinearGradient(x, y, x + w * rand(), y + h);
-      g.addColorStop(0, pick(palette.colors));
-      g.addColorStop(1, rand() < 0.5 ? palette.ground : pick(palette.colors));
-      ctx.globalAlpha = 0.25 + rand() * 0.6;
-      ctx.fillStyle = g;
-      ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
-    };
-    cut(0, 0, width * 0.8, height, 6);
-    ctx.globalAlpha = 1;
-  }
-
   // Calm at the top right, where the head's button stands: the ground's colour washed over it.
   const groundRgb = [1, 3, 5].map((at) => parseInt(palette.ground.slice(at, at + 2), 16)).join(' ');
   const wash = ctx.createRadialGradient(width, 0, 0, width, 0, height * 1.2);
@@ -445,34 +681,71 @@ function draw({ style, palette, seed, width, height }: {
   }
   ctx.putImageData(image, 0, 0);
 
-  return canvas.toDataURL('image/webp', 0.86);
+  // A small one for the menu's preview.
+  const thumb = document.createElement('canvas');
+  thumb.width = 480;
+  thumb.height = Math.round((480 * height) / width);
+  thumb.getContext('2d')!.drawImage(canvas, 0, 0, thumb.width, thumb.height);
+  return [canvas.toDataURL('image/webp', 0.82), thumb.toDataURL('image/webp', 0.8)];
 }
 
-await mkdir(OUT, { recursive: true });
+await mkdir(`${OUT}/klein`, { recursive: true });
+await mkdir(SHEET, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();
-const names: string[] = [];
+const made: string[] = [];
 let seed = SEED * 1000;
-for (const style of STYLES) {
-  for (const palette of PALETTES) {
+for (const [motif, colourings] of Object.entries(MOTIFS) as [Motif, [string, string]][]) {
+  for (const colouring of colourings) {
     seed += 1;
-    const data = await page.evaluate(draw, { style, palette, seed, width: WIDTH, height: HEIGHT });
-    const name = `${style}-${palette.name}.webp`;
-    await writeFile(`${OUT}/${name}`, Buffer.from(data.split(',')[1]!, 'base64'));
-    names.push(name);
+    if (ONLY && !ONLY.includes(motif)) continue;
+    const name = `${motif}-${colouring}`;
+    for (const mode of ['hell', 'dunkel'] as const) {
+      const palette = COLOURINGS[colouring]![mode];
+      const [full, small] = await page.evaluate(draw, {
+        style: motif,
+        palette,
+        seed,
+        width: WIDTH,
+        height: HEIGHT,
+      });
+      await writeFile(`${OUT}/${name}-${mode}.webp`, Buffer.from(full.split(',')[1]!, 'base64'));
+      await writeFile(
+        `${OUT}/klein/${name}-${mode}.webp`,
+        Buffer.from(small.split(',')[1]!, 'base64'),
+      );
+    }
+    made.push(name);
+    console.log(name);
   }
 }
 await browser.close();
 
-// Every banner as in the head: rounded at the top, running out at the bottom (`COVER_FADE`).
-const fade =
-  'linear-gradient(to bottom, #000 25%, rgb(0 0 0/.9) 37%, rgb(0 0 0/.7) 49%, rgb(0 0 0/.45) 60%, rgb(0 0 0/.22) 72%, rgb(0 0 0/.07) 84%, transparent 96%)';
+// The sheet: each banner light on white and dark on the dark ground, run out as in the head
+// (the picture fades early onto its own blurred, lighter – darker by night – glow).
+const eased = (from: number, to: number) =>
+  `linear-gradient(to bottom, ${[
+    [0, 1],
+    [0, 1],
+    [0.17, 0.9],
+    [0.34, 0.7],
+    [0.5, 0.45],
+    [0.67, 0.22],
+    [0.84, 0.07],
+    [1, 0],
+  ]
+    .map(([at, a], i) => `rgb(0 0 0/${a}) ${i === 0 ? 0 : from + at! * (to - from)}%`)
+    .join(',')})`;
+const head = (src: string, night: boolean) =>
+  `<div class="c"><img src="${src}" style="transform:scale(1.1);filter:blur(40px) brightness(${night ? 0.75 : 1.25}) saturate(1.5);mask-image:${eased(45, 100)}"><img src="${src}" style="mask-image:${eased(20, 80)}"></div>`;
+const rel = '../../apps/web/public/covers';
 await writeFile(
-  `${OUT}/index.html`,
+  `${SHEET}/index.html`,
   `<!doctype html><meta charset="utf-8"><title>Banner</title>
-<style>body{font:14px system-ui;margin:24px;background:#fff;display:grid;grid-template-columns:1fr 1fr;gap:28px 24px}
-figure{margin:0}img{width:100%;aspect-ratio:${WIDTH}/${HEIGHT};object-fit:cover;border-radius:10px 10px 0 0;-webkit-mask-image:${fade};mask-image:${fade}}
-figcaption{color:#666;margin-top:-6px}</style>
-${names.map((n) => `<figure><img src="${n}"><figcaption>${n.replace('.webp', '')}</figcaption></figure>`).join('\n')}`,
+<style>body{margin:0;font:13px system-ui;display:grid;grid-template-columns:1fr 1fr}
+.d{background:#0a0a0a;color:#999}.l{background:#fff;color:#666}section{padding:14px 18px}
+.c{position:relative;aspect-ratio:${WIDTH}/${HEIGHT};overflow:hidden;border-radius:10px 10px 0 0}
+.c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}p{margin:4px 0 0}</style>
+${made.map((n) => `<section class="l">${head(`${rel}/${n}-hell.webp`, false)}<p>${n} hell</p></section><section class="d">${head(`${rel}/${n}-dunkel.webp`, true)}<p>${n} dunkel</p></section>`).join('\n')}`,
 );
-console.log(`${names.length} banners in ${OUT}/`);
+console.log(`${made.length} banners, light and dark, in ${OUT}/`);

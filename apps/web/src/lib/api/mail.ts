@@ -802,7 +802,24 @@ export function useSetMailboxCover(workspaceId: string) {
   const queryClient = useQueryClient();
   const key = mailKeys.covers(workspaceId);
   return useMutation({
-    mutationFn: ({ accountId, file }: { accountId: string; file: File | null }) => {
+    mutationFn: ({
+      accountId,
+      file,
+      preset,
+    }: {
+      accountId: string;
+      file: File | null;
+      /** One of the app's own banners instead of a file (`MailboxCover.preset`). */
+      preset?: string;
+    }) => {
+      if (preset) {
+        const form = new FormData();
+        form.append('preset', preset);
+        return apiRequest<MailboxCover>(`/mail/accounts/${accountId}/cover`, {
+          method: 'PUT',
+          body: form,
+        });
+      }
       if (!file)
         return apiRequest<void>(`/mail/accounts/${accountId}/cover`, { method: 'DELETE' }).then(
           () => null,
@@ -814,9 +831,17 @@ export function useSetMailboxCover(workspaceId: string) {
         body: form,
       });
     },
-    onMutate: async ({ accountId, file }) => {
+    onMutate: async ({ accountId, file, preset }) => {
       await queryClient.cancelQueries({ queryKey: key });
       const before = queryClient.getQueryData<MailboxCovers>(key);
+      // A banner of ours: shown at once, as the server will keep it.
+      if (preset) {
+        queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => ({
+          ...covers,
+          [accountId]: { url: `/covers/${preset}-hell.webp`, dark: null, preset },
+        }));
+        return { before, shown: null };
+      }
       // An iPhone's photo (HEIC) not every browser shows: the one before till the server's.
       if (file && /\.hei[cf]$|image\/hei[cf]/i.test(`${file.name} ${file.type}`))
         return { before, shown: null };
