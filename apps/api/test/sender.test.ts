@@ -2348,7 +2348,7 @@ describe('Sender – the workspace’s messages', () => {
     expect(listed.map((one) => [one.key, one.name])).toEqual([
       ['inbox', 'Posteingang'],
       ['sent', 'Gesendet'],
-      ['archive', 'Erledigt'],
+      ['archive', 'Archiv'],
       ['spam', 'Spam'],
       ['trash', 'Papierkorb'],
       ['Kunden', 'Kunden'],
@@ -2565,7 +2565,7 @@ describe('Sender – the workspace’s messages', () => {
     ).toEqual([
       'Posteingang',
       'Gesendet',
-      'Erledigt',
+      'Archiv',
       'Spam',
       'Papierkorb',
       'Kunden',

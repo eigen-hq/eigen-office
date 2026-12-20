@@ -45,7 +45,7 @@ import {
 } from '@/components/ui/select';
 import {
   IconAlertOctagon,
-  IconArchive,
+  IconCircleCheck,
   IconClock,
   IconFolder,
   IconMail,
@@ -181,7 +181,8 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
 const ROLE_ICONS: Record<MailFolderRole, TablerIcon> = {
   inbox: IconMail,
   sent: IconSend,
-  archive: IconArchive,
+  // What is done goes there: a check, not a box (the user, 2026-12-20).
+  archive: IconCircleCheck,
   spam: IconAlertOctagon,
   trash: IconTrash,
 };

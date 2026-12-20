@@ -107,8 +107,7 @@ export type MailFolderRole = (typeof MAIL_FOLDER_ROLES)[number];
 export const MAIL_FOLDER_NAMES: Record<MailFolderRole, string> = {
   inbox: 'Posteingang',
   sent: 'Gesendet',
-  // Done with: out of the Posteingang into it (the user, 2026-12-20, as Superhuman's „Done“).
-  archive: 'Erledigt',
+  archive: 'Archiv',
   spam: 'Spam',
   trash: 'Papierkorb',
 };
