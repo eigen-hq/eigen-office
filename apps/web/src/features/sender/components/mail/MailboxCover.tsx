@@ -34,6 +34,11 @@ export function useMailboxCover(view: MailViewState): MailboxCover | null {
   return own === undefined ? null : (own ?? DEFAULT_COVER);
 }
 
+/** Only a picture one picked – none by default (Post's „Einstellungen“, the user, 2026-12-20). */
+export function useOwnMailboxCover(view: MailViewState): MailboxCover | null {
+  return useOwnCover(view) ?? null;
+}
+
 /**
  * Banners of our own to pick (`scripts/cover-images.ts`): ten motifs drawn from seeded code, two
  * colourings each, every one with a light and a dark picture the head crosses between with the

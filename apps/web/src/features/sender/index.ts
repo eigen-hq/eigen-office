@@ -27,7 +27,11 @@ export { MailSignatures, NewSignatureButton } from './components/mail/MailSignat
 export { MailBody, MailboxTabs, MailToolbar } from './components/mail/MailView';
 export { useMailSplit, useMailView } from './hooks/useMailView';
 export { MailThreadView } from './components/mail/MailThreadView';
-export { useMailboxCover, useMailboxCoverActions } from './components/mail/MailboxCover';
+export {
+  useMailboxCover,
+  useMailboxCoverActions,
+  useOwnMailboxCover,
+} from './components/mail/MailboxCover';
 export { MailCompose } from './components/mail/MailCompose';
 export { MailPreferences } from './components/mail/MailPreferences';
 export { isMailChat, mailGroupName, NEW_MAIL, unreadMailOf, withMailChats } from './lib/mail';

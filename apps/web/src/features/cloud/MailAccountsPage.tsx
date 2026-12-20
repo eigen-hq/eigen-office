@@ -6,8 +6,8 @@ import {
   MailSignatures,
   NewMailboxButton,
   NewSignatureButton,
-  useMailboxCover,
   useMailboxCoverActions,
+  useOwnMailboxCover,
   useMailView,
 } from '@/features/sender';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -26,7 +26,8 @@ type Tab = 'postfaecher' | 'signaturen';
 export function Component() {
   const ui = useCloud();
   const view = useMailView();
-  const cover = useMailboxCover(view);
+  // No picture of its own by default – only the one picked (the user, 2026-12-20).
+  const cover = useOwnMailboxCover(view);
   const coverActions = useMailboxCoverActions(view);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
