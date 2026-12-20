@@ -1,10 +1,5 @@
-import {
-  use,
-  useState,
-  type DragEvent,
-  type HTMLAttributes,
-  type ReactNode,
-} from 'react';
+import { TodayIcon } from '@/components/today-icon';
+import { use, useState, type DragEvent, type HTMLAttributes, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   cloudReference,
@@ -734,9 +729,9 @@ export function CloudSidebar({
                   // Over „Post“ (the user, 2026-12-19) – besides the button in the side bar's head.
                   id: 'calendar',
                   label: 'Kalender',
-                  icon: CalendarBlankIcon,
+                  icon: TodayIcon,
                   row: (
-                    <NavRow to={routes.cloudCalendar(workspace.id)} icon={CalendarBlankIcon}>
+                    <NavRow to={routes.cloudCalendar(workspace.id)} icon={TodayIcon}>
                       Kalender
                     </NavRow>
                   ),
@@ -808,7 +803,9 @@ export function CloudSidebar({
         </div>
         {/* At its foot: the storage, under it one's profile with the date and the workspace (`SideBarFoot`). */}
         {search ? (
-          <SideBarFoot onSearch={openSearch} onFold={onFold}>{folded ? footRing : footStorage}</SideBarFoot>
+          <SideBarFoot onSearch={openSearch} onFold={onFold}>
+            {folded ? footRing : footStorage}
+          </SideBarFoot>
         ) : (
           <div className="mt-auto flex flex-col gap-1 pt-8">{storage}</div>
         )}
