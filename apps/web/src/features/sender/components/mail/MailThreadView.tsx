@@ -1725,7 +1725,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         {/* Ticked off (inbox zero): to the archive, the next mail in its place. */}
         {listFolder === 'inbox' && (
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label="Erledigt"
             title="Erledigt (E)"

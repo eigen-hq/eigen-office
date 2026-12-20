@@ -1041,7 +1041,7 @@ export function MailInbox({
                     next mail opens in its place. */}
                     {folder === INBOX && (
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="icon-sm"
                         aria-label={`„${name}“ erledigt`}
                         title="Erledigt (E)"
