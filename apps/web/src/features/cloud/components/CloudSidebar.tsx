@@ -71,6 +71,7 @@ import {
   CalendarBlankIcon,
   PersonSimpleTaiChiIcon,
   FolderIcon,
+  FoldersIcon,
   ListChecksIcon,
   MailboxIcon,
   NewspaperClippingIcon,
@@ -678,13 +679,13 @@ export function CloudSidebar({
                   // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
                   id: 'files',
                   label: 'Dateien',
-                  icon: FolderIcon,
+                  icon: FoldersIcon,
                   shown: !inSender,
                   available: home?.ownFiles !== false,
                   row: (
                     <NavRow
                       to={routes.cloudFiles(workspace.id)}
-                      icon={FolderIcon}
+                      icon={FoldersIcon}
                       onNodes={(nodes) => ui.moveInto(nodes, OWN_FILES)}
                       onFiles={(data) => filesInto(data, OWN_FILES)}
                     >
