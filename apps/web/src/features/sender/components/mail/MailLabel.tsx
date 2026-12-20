@@ -9,10 +9,11 @@ export function MailLabel({ thread, label: key }: { thread?: MailThreadSummary; 
   if (!label) return null;
   const Icon = label.icon;
   return (
-    // Narrow column: the name ends in „…“ down to the icon alone, the pill stays a pill (the user).
+    // Narrow column: the name ends in „…“; with room for less than 3 letters (4rem: the pill's
+    // edges and icon, 3 letters and „…“) only the icon (the user).
     <Badge variant="secondary" title={label.name} className="min-w-0 max-w-full shrink">
       <Icon data-icon="inline-start" className="shrink-0" />
-      <span className="min-w-0 truncate">{label.name}</span>
+      <span className="min-w-0 truncate @max-[4rem]/label:hidden">{label.name}</span>
     </Badge>
   );
 }

@@ -877,7 +877,7 @@ export function MailInbox({
                   {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
                   <span
                     className={cn(
-                      'flex min-w-0 items-center',
+                      '@container/label flex min-w-0 items-center',
                       COLUMNS.label,
                       !unread && !isOpen && 'opacity-50',
                     )}
