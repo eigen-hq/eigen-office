@@ -338,9 +338,24 @@ function MailCards({
   const [opened, setOpened] = useState<ReadonlySet<string>>(first);
   // Another mail of it opened: that one open, the rest closed (a new one coming keeps them).
   const [openedFor, setOpenedFor] = useState(focusId);
+  const [startedOpen, setStartedOpen] = useState(startOpen);
+  const [before, setBefore] = useState<ReadonlySet<string> | null>(null);
   if (openedFor !== focusId) {
     setOpenedFor(focusId);
     setOpened(first());
+    setBefore(null);
+  }
+  // The switch in „Filter“ turned while it stands open (the user, 2026-12-20): on, all of them
+  // open; off, back to what was open before it went on (else the one opened alone).
+  if (startedOpen !== startOpen) {
+    setStartedOpen(startOpen);
+    if (startOpen) {
+      setBefore(opened);
+      setOpened(new Set(thread.messages.map((message) => message.id)));
+    } else {
+      setOpened(before ?? new Set(focus ? [focus] : []));
+      setBefore(null);
+    }
   }
   const toggle = (id: string, open: boolean) => {
     if (open) onOpened(id);
