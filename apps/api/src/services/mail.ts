@@ -86,6 +86,7 @@ import { filePreview } from './cloud/pictures';
 import { requireRole } from './workspaces/roles';
 import { filterCheck, filterLearn } from './mail-filter';
 import { headerPairs, keptLabelOf, labelOf } from './mail-label';
+import { senderLabelOf, senderLabels } from './mail-sender-labels';
 import { ruleDomain } from './mail-domains';
 import { senderRule } from './mail-rules';
 import { postFromMail, senderLive } from './sender';
@@ -2285,6 +2286,7 @@ export async function listMailThreads(
     everyone,
   );
   const ownAddresses = new Set(own.map((row) => row.address.trim().toLowerCase()));
+  const bySender = await senderLabels(deps, userId);
   const summaries = threads.flatMap(({ thread }) => {
     const last = byThread.get(thread.id);
     if (!last) return [];
@@ -2308,7 +2310,16 @@ export async function listMailThreads(
         spamBy: thread.spamBy,
         spamSymbols: thread.spamSymbols ?? null,
         ruleSender: ruleSenderOf(mailsOf.get(thread.id) ?? [], ownAddresses),
-        label: threadLabel(mailsOf.get(thread.id) ?? [], thread.subject),
+        // One's own label for the sender first („Label“ in the row's menu), else the rules'.
+        ...((set) =>
+          set
+            ? { label: set, labelSet: true }
+            : { label: threadLabel(mailsOf.get(thread.id) ?? [], thread.subject) })(
+          senderLabelOf(
+            bySender,
+            ruleSenderOf(mailsOf.get(thread.id) ?? [], ownAddresses)?.address,
+          ),
+        ),
         attachments: (mailsOf.get(thread.id) ?? []).reduce(
           (sum, mail) => sum + mail.attachments.length,
           0,
@@ -2324,6 +2335,7 @@ export async function listMailThreads(
   });
   if (!filter.perMail) return summaries;
   return mailRowsOf(deps, summaries, filter, {
+    bySender,
     searched: !!found,
     only: pickedMails ? new Set(pickedMails.map((one) => one.id)) : null,
   });
@@ -2338,9 +2350,12 @@ async function mailRowsOf(
   summaries: MailThreadSummary[],
   filter: MailThreadFilter,
   {
+    bySender,
     searched,
     only,
   }: {
+    /** One's labels for senders (`senderLabels`): a row's own sender's beats the rules'. */
+    bySender: Record<string, string>;
     searched: boolean;
     /** The mails picked as the newest of the folder: those alone. */
     only: Set<string> | null;
@@ -2391,6 +2406,7 @@ async function mailRowsOf(
     const summary = mail.threadId ? byId.get(mail.threadId) : undefined;
     if (!summary || (only ? !only.has(mail.id) : !lies(mail, summary.spam))) return [];
     const words = mail.outgoing && mail.html ? markupPlain(mail.text) : mail.text;
+    const set = mail.outgoing ? undefined : senderLabelOf(bySender, mail.from.address);
     return [
       {
         ...summary,
@@ -2399,7 +2415,17 @@ async function mailRowsOf(
         person: otherSide(mail),
         snippet: (freshPart(words) || words).replace(/\s+/g, ' ').slice(0, SNIPPET),
         unread: !mail.outgoing && ARRIVES.includes(mail.folder) && !mail.seen ? 1 : 0,
-        label: mail.outgoing ? null : (mail.label ?? summary.label ?? null),
+        // Its sender's label one set, else its own (a gone „newsletter“: the conversation's).
+        label: mail.outgoing
+          ? null
+          : (set ??
+            (mail.label && mail.label !== 'newsletter'
+              ? mail.label
+              : summary.labelSet
+                ? null
+                : summary.label) ??
+            null),
+        labelSet: !!set,
         attachments: mail.attachments.length,
         files: mail.attachments
           .slice(0, MAIL_LISTED_FILES)

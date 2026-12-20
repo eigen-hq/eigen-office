@@ -338,6 +338,8 @@ export interface MailThreadSummary {
    * notification, invoice, calendar, social, person) – `null`: not sure, or only one's own.
    */
   label?: string | null;
+  /** `label` is the one its person gave the sender („Label“ in the row's menu), not the rules'. */
+  labelSet?: boolean;
   /** How many files its mails carry (inline pictures not). */
   attachments?: number;
   /** The first of them (`MAIL_LISTED_FILES`), the newest mail's first: what each is. */
@@ -720,6 +722,16 @@ export function orgDomain(domain: string): string {
  * forged sender would get through. `address` – that one address; `domain` – everyone at the firm
  * (never a mail provider's domain, where anyone has an address). The address rule wins.
  */
+/** A label for a conversation's sender (`PUT /mail/threads/:id/label`) – `null`: the rules' again. */
+export const mailSenderLabelSchema = z.object({
+  label: z
+    .string()
+    .regex(/^[a-z]{2,20}$/)
+    .nullable(),
+  /** A row per mail: that mail's sender. */
+  messageId: z.string().min(1).max(100).optional(),
+});
+
 export const MAIL_RULE_KINDS = ['block', 'trust'] as const;
 export type MailRuleKind = (typeof MAIL_RULE_KINDS)[number];
 export const MAIL_RULE_MATCHES = ['address', 'domain'] as const;

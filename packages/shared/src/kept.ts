@@ -50,6 +50,14 @@ export function installationOrigin(text: string): string | null {
   return url.origin;
 }
 
+/**
+ * The label one gave a sender in Post (a row's menu › „Label“): the sender's keyed hash
+ * (`emailHash`, no address kept) → the label, the latest last. Written by the server only
+ * (`PUT /mail/threads/:id/label`); it beats what the rules say, for every mail of that sender.
+ */
+export const KEPT_MAIL_SENDER_LABELS = 'mail-sender-labels';
+export const MAX_KEPT_MAIL_SENDER_LABELS = 2000;
+
 /** Keys one account keeps at most – one per workspace's calendar, so a loop of made-up ones stops. */
 export const MAX_KEPT_KEYS = 100;
 
@@ -58,6 +66,10 @@ const keptId = z.string().min(1).max(100);
 export const keptMailAgentsSchema = z
   .record(keptId, keptId)
   .refine((agents) => Object.keys(agents).length <= MAX_KEPT_MAIL_AGENTS);
+
+export const keptMailSenderLabelsSchema = z
+  .record(z.string().regex(/^[\w-]{20,64}$/), z.string().regex(/^[a-z]{2,20}$/))
+  .refine((labels) => Object.keys(labels).length <= MAX_KEPT_MAIL_SENDER_LABELS);
 
 export const keptHiddenCalendarsSchema = z.array(keptId).max(MAX_KEPT_HIDDEN_CALENDARS);
 
@@ -80,6 +92,7 @@ export const keptViewOrderSchema = z.array(z.string().min(1).max(40)).max(MAX_KE
 /** The value a key may hold; `null`: no such key. */
 export function keptSchema(key: string): z.ZodType | null {
   if (key === KEPT_MAIL_AGENTS) return keptMailAgentsSchema;
+  if (key === KEPT_MAIL_SENDER_LABELS) return keptMailSenderLabelsSchema;
   if (/^hidden-calendars:[\w-]{1,64}$/.test(key)) return keptHiddenCalendarsSchema;
   if (key === keptSideBarPlacesKey('sender') || key === keptSideBarPlacesKey('cloud'))
     return keptSideBarPlacesSchema;

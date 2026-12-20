@@ -771,6 +771,38 @@ export function useAddMailRule(workspaceId: string) {
   });
 }
 
+/**
+ * A sender's label set („Label“ in a row's menu): every row of that sender shows it at once;
+ * `null` hands it back to the rules (what they say comes with the list's next fetch).
+ */
+export function useSetSenderLabel(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      threadId,
+      messageId,
+      label,
+    }: {
+      threadId: string;
+      messageId?: string | undefined;
+      address: string;
+      label: string | null;
+    }) =>
+      api.put<{ label: string | null }>(`/mail/threads/${threadId}/label`, { label, messageId }),
+    onMutate: ({ address, label }) => {
+      if (label)
+        updateLists(queryClient, workspaceId, (list) =>
+          list.map((one) =>
+            (one.messageId ? one.person.address : one.ruleSender?.address) === address
+              ? { ...one, label, labelSet: true }
+              : one,
+          ),
+        );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
+  });
+}
+
 /** A rule gone at once: its sender's mails stay where they lie, their mark goes. */
 export function useDeleteMailRule(workspaceId: string) {
   const queryClient = useQueryClient();

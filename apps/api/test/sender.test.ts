@@ -2130,7 +2130,9 @@ describe('Sender – the workspace’s messages', () => {
       .from(mailMessages)
       .where(eq(mailMessages.id, first!.messageId!));
     expect(splitOff?.threadId).not.toBe(offer.id);
-    expect((await ok<MailThread>(send('GET', `/mail/threads/${splitOff?.threadId}`))).spam).toBe(true);
+    expect((await ok<MailThread>(send('GET', `/mail/threads/${splitOff?.threadId}`))).spam).toBe(
+      true,
+    );
     expect((await ok<MailThread>(send('GET', `/mail/threads/${offer.id}`))).spam).toBe(false);
     // Back where it was, for what follows.
     await ctx.deps.db
@@ -2157,10 +2159,7 @@ describe('Sender – the workspace’s messages', () => {
     expect(fakeSelf?.auth).not.toBe('pass');
     inbox.pop();
     // Deleted as a mail of its own (a row per mail): the last one, its conversation goes with it.
-    await ok(
-      send('DELETE', `/mail/threads/${fakeSelf?.threadId}/messages/${fakeSelf?.id}`),
-      204,
-    );
+    await ok(send('DELETE', `/mail/threads/${fakeSelf?.threadId}/messages/${fakeSelf?.id}`), 204);
     expect((await send('GET', `/mail/threads/${fakeSelf?.threadId}`)).status).toBe(404);
     // Answering: to the customer, as an answer to their last mail.
     await ok(send('POST', `/mail/threads/${offer.id}/reply`, { text: 'Gern, anbei.' }), 201);
@@ -3472,6 +3471,30 @@ describe('Sender – the workspace’s messages', () => {
       send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox`),
     );
     expect(newsListed.find((one) => one.id === newsThread)?.label).toBe('promotion');
+    // „Label“ in the row's menu: its sender is news now – over the rules, until handed back.
+    expect(
+      await ok<{ label: string | null }>(
+        send('PUT', `/mail/threads/${newsThread}/label`, {
+          label: 'news',
+        }),
+      ),
+    ).toEqual({ label: 'news' });
+    const relabeled = await ok<MailThreadSummary[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox`),
+    );
+    expect(relabeled.find((one) => one.id === newsThread)).toMatchObject({
+      label: 'news',
+      labelSet: true,
+    });
+    await ok(
+      send('PUT', `/mail/threads/${newsThread}/label`, {
+        label: null,
+      }),
+    );
+    const handedBack = await ok<MailThreadSummary[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox`),
+    );
+    expect(handedBack.find((one) => one.id === newsThread)?.label).toBe('promotion');
     sites['https://news.de/leave?u=1'] = () => new Response('ok');
     const leftList = await ok<MailUnsubscribed[]>(
       send('POST', `/workspaces/${ctx.workspaceId}/mail/unsubscribe`, { threadIds: [newsThread] }),

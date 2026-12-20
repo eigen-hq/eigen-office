@@ -9,6 +9,7 @@ import {
   mailReplySchema,
   mailSendSchema,
   mailRuleSchema,
+  mailSenderLabelSchema,
   mailSpamSchema,
   mailUnsubscribeSchema,
   mailSyncSchema,
@@ -61,6 +62,7 @@ import {
 import { addMailEvent, askMailContext, fileMailAttachment } from '../services/mail-context';
 import { hasCellMailbox } from '../mail/cell-mailbox';
 import { addMailRule, deleteMailRule, listMailRules } from '../services/mail-rules';
+import { setSenderLabel } from '../services/mail-sender-labels';
 import { workspaceAiConnection } from '../services/integration-keys';
 import { draftMailReply } from '../services/mail-draft';
 import { getMailInsights, summarizeMailThread } from '../services/mail-insights';
@@ -464,6 +466,13 @@ export function mailRoutes(deps: AppDeps) {
           'Zu viele Regeln auf einmal. Bitte warte ein wenig.',
         );
         return c.json(await addMailRule(deps, me(c), c.req.param('threadId'), input), 201);
+      })
+      // „Label“ in a row's menu: the sender's label, for all its mails (`null`: the rules').
+      .put('/mail/threads/:threadId/label', viewer, async (c) => {
+        const input = await readJson(c, mailSenderLabelSchema);
+        return c.json(
+          await setSenderLabel(deps, me(c), c.req.param('threadId'), input.label, input.messageId),
+        );
       })
       .delete('/mail/rules/:ruleId', viewer, async (c) => {
         await deleteMailRule(deps, me(c), c.req.param('ruleId'));

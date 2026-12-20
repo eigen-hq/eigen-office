@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { useDebounced } from '@/hooks/use-debounced';
+import { useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { usePinAction } from '../../hooks/usePinAction';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
@@ -385,6 +386,7 @@ export function MailInbox({
   const remove = useDeleteMailThreads(ui.workspace.id);
   const pinAction = usePinAction(ui.workspace.id, ui.notify);
   const ruleActions = useMailRuleActions(ui.workspace.id, ui.notify);
+  const labelAction = useMailLabelAction(ui.workspace.id, ui.notify);
   // Mails to delete (a row each), or `whole`: their conversations with every mail in them.
   const [deleting, setDeleting] = useState<{
     rows: readonly MailThreadSummary[];
@@ -772,6 +774,8 @@ export function MailInbox({
                       },
                     ]
                   : []),
+                // Its sender's label, for all its mails (the user, 2026-12-20).
+                ...(group ? [] : labelAction(thread)),
                 // A rule for its sender – a group's only from the open mail, where its sender shows.
                 ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
                 {
