@@ -2179,7 +2179,10 @@ describe('Sender – the workspace’s messages', () => {
       .from(mailMessages)
       .where(eq(mailMessages.messageId, '<k1@acme.com>'));
     const toFirst = await ok<MailThread['messages'][number]>(
-      send('POST', `/mail/threads/${offer.id}/reply`, { text: 'Zur ersten.', answers: firstMail?.id }),
+      send('POST', `/mail/threads/${offer.id}/reply`, {
+        text: 'Zur ersten.',
+        answers: firstMail?.id,
+      }),
       201,
     );
     expect(sent[1]).toMatchObject({
@@ -3511,6 +3514,13 @@ describe('Sender – the workspace’s messages', () => {
       send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox`),
     );
     expect(handedBack.find((one) => one.id === newsThread)?.label).toBe('promotion');
+    // The Posteingang's tab counts every mail in it, read or not – as its list's rows.
+    const perMail = await ok<MailThreadSummary[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&rows=mail&limit=5000`),
+    );
+    expect(
+      await ok<{ count: number }>(send('GET', `/workspaces/${ctx.workspaceId}/mail/inbox-count`)),
+    ).toEqual({ count: perMail.length });
     sites['https://news.de/leave?u=1'] = () => new Response('ok');
     const leftList = await ok<MailUnsubscribed[]>(
       send('POST', `/workspaces/${ctx.workspaceId}/mail/unsubscribe`, { threadIds: [newsThread] }),

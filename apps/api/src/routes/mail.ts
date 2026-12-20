@@ -38,6 +38,7 @@ import {
   linkedMailAccounts,
   listMailAccounts,
   listMailThreads,
+  countMailInbox,
   readOlderMail,
   searchMailOnServer,
   mailAttachment,
@@ -227,6 +228,17 @@ export function mailRoutes(deps: AppDeps) {
       // Whom one wrote with – offered as an address is typed (`mail-addresses.ts`).
       .get('/workspaces/:workspaceId/mail/addresses', viewer, async (c) =>
         c.json(await mailAddressBook(deps, me(c), c.req.param('workspaceId'))),
+      )
+      // The Posteingang's mails, read or not (`?account=<id>`; without: every mailbox's).
+      .get('/workspaces/:workspaceId/mail/inbox-count', viewer, async (c) =>
+        c.json({
+          count: await countMailInbox(
+            deps,
+            me(c),
+            c.req.param('workspaceId'),
+            c.req.query('account') || undefined,
+          ),
+        }),
       )
       .get('/workspaces/:workspaceId/mail/threads', viewer, async (c) => {
         const userId = me(c);

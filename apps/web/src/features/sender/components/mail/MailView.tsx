@@ -9,7 +9,13 @@ import {
 import { Link, useNavigate, useOutlet } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ALL_MAILBOXES, MAIL_OUTBOX, mailThreadKind, type MailFolderRole } from '@slider/shared';
-import { prefetchMailFolder, useMailFolder, useMailThreads, useSyncMailAccount } from '@/lib/api';
+import {
+  prefetchMailFolder,
+  useMailFolder,
+  useMailInboxCount,
+  useMailThreads,
+  useSyncMailAccount,
+} from '@/lib/api';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved } from '@/lib/page-give';
@@ -211,6 +217,8 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   const scope = view.all ? ALL_MAILBOXES : (view.account?.id ?? '');
   const threads = useMailThreads(ui.workspace.id).data ?? [];
   const outbox = useMailFolder(ui.workspace.id, scope, MAIL_OUTBOX).data ?? [];
+  // The Posteingang's every mail, read or not (the user, 2026-12-20).
+  const inboxCount = useMailInboxCount(ui.workspace.id, scope).data?.count;
   const here = threads.filter(
     (each) => each.unread > 0 && (view.all || each.accountId === view.account?.id),
   );
@@ -291,9 +299,10 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
               value: each.key,
               label: each.name,
               icon: each.key === MAIL_OUTBOX ? ClockIcon : ROLE_ICONS[each.role ?? 'inbox'],
-              // The Posteingang's unread ones counted on „Ungelesen“.
-              count: each.key === 'inbox' ? undefined : countOf(each.key),
-              iconOnly: narrow,
+              // The Posteingang: all its mails; its unread ones counted on „Ungelesen“.
+              count: each.key === 'inbox' ? inboxCount || undefined : countOf(each.key),
+              // „Postausgang“: its clock and count are enough (the user, 2026-12-20).
+              iconOnly: narrow || each.key === MAIL_OUTBOX,
               busy: fetching.busy && shown === each.key,
             })),
           ]}

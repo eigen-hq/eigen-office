@@ -49,6 +49,9 @@ export const mailKeys = {
     ['sender', workspaceId, 'mail', 'threads', 'search', accountId, inText, query] as const,
   thread: (workspaceId: string, threadId: string) =>
     ['sender', workspaceId, 'mail', 'thread', threadId] as const,
+  /** How many mails lie in the Posteingang – under `threads`, told as the list is. */
+  inboxCount: (workspaceId: string, accountId: string) =>
+    ['sender', workspaceId, 'mail', 'threads', 'inbox-count', accountId] as const,
   /** The AI panel beside it – under its conversation: what tells that (a new mail) tells this. */
   /** Whom one wrote with, offered as an address is typed. */
   addresses: (workspaceId: string) => ['sender', workspaceId, 'mail', 'addresses'] as const,
@@ -101,6 +104,18 @@ export const useMailThreads = (workspaceId: string) =>
   useQuery({
     queryKey: mailKeys.threads(workspaceId),
     queryFn: () => api.get<MailThreadSummary[]>(`/workspaces/${workspaceId}/mail/threads`),
+    refetchInterval: THREADS_MS,
+  });
+
+/** How many mails lie in one mailbox's Posteingang, or every one's (`ALL_MAILBOXES`). */
+export const useMailInboxCount = (workspaceId: string, accountId: string) =>
+  useQuery({
+    queryKey: mailKeys.inboxCount(workspaceId, accountId),
+    queryFn: () =>
+      api.get<{ count: number }>(
+        `/workspaces/${workspaceId}/mail/inbox-count${accountId === ALL_MAILBOXES ? '' : `?account=${encodeURIComponent(accountId)}`}`,
+      ),
+    enabled: accountId !== '',
     refetchInterval: THREADS_MS,
   });
 

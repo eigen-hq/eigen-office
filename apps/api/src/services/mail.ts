@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   inArray,
@@ -2132,6 +2133,33 @@ const searchesColumns = (columns: MailColumnSearch | undefined) =>
   );
 
 /**
+ * How many mails lie in the Posteingang (one mailbox's, or all): every one, read or not – the
+ * count on its tab (the user, 2026-12-20), as its list shows them, a row per mail.
+ */
+export async function countMailInbox(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+  accountId?: string,
+): Promise<number> {
+  await cloudContext(deps.db, workspaceId, userId);
+  const [row] = await deps.db
+    .select({ mails: count() })
+    .from(mailMessages)
+    .innerJoin(mailThreads, eq(mailThreads.id, mailMessages.threadId))
+    .innerJoin(mailAccounts, eq(mailAccounts.id, mailThreads.accountId))
+    .where(
+      and(
+        eq(mailAccounts.workspaceId, workspaceId),
+        eq(mailAccounts.userId, userId),
+        accountId ? eq(mailAccounts.id, accountId) : undefined,
+        sql`(not ${mailThreads.spam} and ${arrivedOrSent})`,
+      ),
+    );
+  return row?.mails ?? 0;
+}
+
+/**
  * A person's mail conversations in a workspace, newest first. Without a folder: the side bar's –
  * what came in to the inbox or the spam folder, or was written here, and spam. A folder: the
  * conversations with a mail in it (not spam) – `inbox` those of the side bar but spam, `spam`
@@ -3107,8 +3135,7 @@ export async function replyMail(
   const answered = input.answers
     ? rows.find((row) => row.id === input.answers && !row.sendState)
     : undefined;
-  const last =
-    answered ?? rows.findLast((row) => !row.outgoing && !row.sendState) ?? rows.at(-1);
+  const last = answered ?? rows.findLast((row) => !row.outgoing && !row.sendState) ?? rows.at(-1);
   if (!last) throw badRequest('Diese Unterhaltung hat keine Mail.');
   const self = account.address.toLowerCase();
   const known = rows.flatMap((row) => [row.from, ...row.to, ...row.cc]);
