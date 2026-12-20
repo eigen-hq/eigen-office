@@ -55,6 +55,7 @@ import { RichFormatToolbar } from '@/lib/rich-format';
 import { Popover } from '@/components/ui/popover';
 import { PageDots } from '@/components/page-dots';
 import { cn } from '@/lib/utils';
+import { createPortal } from 'react-dom';
 import { InputGroupAddon } from '@/components/ui/input-group';
 import { TEXTAREA_CONTROL } from '../lib/field';
 import { MARKUP_LOOK } from '../lib/markup';
@@ -138,6 +139,7 @@ export function RichField({
   maxHeight,
   barSide = 'top',
   barOpen = false,
+  barTarget = null,
   fill = false,
   className,
   combobox,
@@ -170,6 +172,11 @@ export function RichField({
   barSide?: 'top' | 'bottom';
   /** The format bar stands in the field, over the text („Aa“) – else it floats over words picked. */
   barOpen?: boolean;
+  /**
+   * Where the open bar stands instead of under the words: a place of the page's (a mail's column,
+   * its rows at the bottom, in line with its head; the user, 2026-12-20).
+   */
+  barTarget?: HTMLElement | null;
   /** The words over all the room it is given (a column's whole), not a few lines. */
   fill?: boolean;
   className?: string;
@@ -272,11 +279,14 @@ export function RichField({
       </div>
       {/* The format bar open: the input group's addon under the words, parted by its line – as
           Gmail's and Outlook's (the user, 2026-12-20). */}
-      {barOpen && (
-        <InputGroupAddon align="block-end" className="border-t">
-          <RichFormatToolbar chat={!styled} mail={styled} bare />
-        </InputGroupAddon>
-      )}
+      {barOpen &&
+        (barTarget ? (
+          createPortal(<RichFormatToolbar chat={!styled} mail={styled} bare />, barTarget)
+        ) : (
+          <InputGroupAddon align="block-end" className="border-t">
+            <RichFormatToolbar chat={!styled} mail={styled} bare />
+          </InputGroupAddon>
+        ))}
       <HistoryPlugin />
       <ListPlugin />
       <LinkPlugin validateUrl={validUrl} />

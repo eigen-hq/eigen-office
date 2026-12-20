@@ -25,6 +25,8 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import { Toolbar, ToolbarSeparator } from '@/components/ui/toolbar';
 import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
+import { Toggle } from '@/components/ui/toggle';
 import { Input } from '@/components/ui/input';
 import {
   MailClearButton,
@@ -143,21 +145,38 @@ export function RichFormatToolbar({
           kind === 'ul' ? INSERT_UNORDERED_LIST_COMMAND : INSERT_ORDERED_LIST_COMMAND,
           undefined,
         );
-  const button = (Icon: TablerIcon, label: string, on: boolean, run: () => void) => (
-    <Button
-      key={label}
-      aria-label={label}
-      size="icon-sm"
-      aria-pressed={on}
-      // Keeps the caret in the text.
-      onMouseDown={(event) => event.preventDefault()}
-      onPress={run}
-      variant={on ? 'secondary' : 'ghost'}
-      title={label}
-    >
-      <Icon />
-    </Button>
-  );
+  const button = (Icon: TablerIcon, label: string, on: boolean, run: () => void) =>
+    // A mail's: on or off, in a button group (shadcn's toggle, as the group's outlined buttons).
+    mail ? (
+      <Toggle
+        key={label}
+        aria-label={label}
+        variant="outline"
+        size="sm"
+        isSelected={on}
+        // Back into the words, where the format went.
+        onChange={() => {
+          run();
+          editor.focus();
+        }}
+      >
+        <Icon />
+      </Toggle>
+    ) : (
+      <Button
+        key={label}
+        aria-label={label}
+        size="icon-sm"
+        aria-pressed={on}
+        // Keeps the caret in the text.
+        onMouseDown={(event) => event.preventDefault()}
+        onPress={run}
+        variant={on ? 'secondary' : 'ghost'}
+        title={label}
+      >
+        <Icon />
+      </Button>
+    );
   if (linking !== null)
     return (
       <form
@@ -236,21 +255,16 @@ export function RichFormatToolbar({
   if (mail)
     return (
       <Bar aria-label="Text formatieren">
-        <div role="group" aria-label="Zeichen" className="flex w-full items-center gap-1">
+        <div role="group" aria-label="Zeichen" className="flex w-full flex-wrap gap-2">
           <MailFontMenus />
-          <ToolbarSeparator />
-          {marks}
-          <ToolbarSeparator />
+          <ButtonGroup>{marks}</ButtonGroup>
           <MailColorButtons />
-          <ToolbarSeparator />
           <MailClearButton />
         </div>
-        <div role="group" aria-label="Absatz" className="flex w-full items-center gap-1">
+        <div role="group" aria-label="Absatz" className="flex w-full flex-wrap gap-2">
           <MailParagraphButtons />
-          <ToolbarSeparator />
-          {lists}
-          <ToolbarSeparator />
-          {link}
+          <ButtonGroup>{lists}</ButtonGroup>
+          <ButtonGroup>{link}</ButtonGroup>
         </div>
       </Bar>
     );

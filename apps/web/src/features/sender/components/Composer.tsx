@@ -156,6 +156,7 @@ export function Composer({
   attach,
   variant = 'float',
   headTools = null,
+  formatBar = null,
   headToolsAfter,
   typeInto = true,
   signature,
@@ -238,6 +239,8 @@ export function Composer({
    * (a mail's draft beside it, whose „Senden“ is the page's): no row under the words then.
    */
   headTools?: HTMLElement | null;
+  /** Where its format bar stands instead of under the words (`RichField` `barTarget`). */
+  formatBar?: HTMLElement | null;
   /** What follows its own buttons there, in the same group (a draft's „Löschen“). */
   headToolsAfter?: ReactNode;
   /**
@@ -966,6 +969,7 @@ export function Composer({
                         // A field at a page's top: the bar under it.
                         barSide={variant === 'top' ? 'bottom' : 'top'}
                         barOpen={formatting}
+                        barTarget={formatBar}
                         fill={variant === 'page'}
                         onKeyDownCapture={(event) => {
                           suggest.onKeyDownCapture(event);

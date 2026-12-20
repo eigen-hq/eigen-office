@@ -547,6 +547,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const [replacing, setReplacing] = useState<(() => void) | null>(null);
   // Where the draft's clip and AI stand: its head's button group (`Composer`'s `headTools`).
   const [headTools, setHeadTools] = useState<HTMLElement | null>(null);
+  // Where its format bar stands: the column's bottom rows, in line with its head.
+  const [formatBar, setFormatBar] = useState<HTMLElement | null>(null);
   // Files put on the reply: kept with its draft (on every device), up before it goes.
   const replyKey = draftKeys.mail(threadId);
   const replyDraft = useDrafts()[replyKey];
@@ -933,6 +935,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // A mail's draft: its clip and AI in its head, sent by the page's „Senden“ (the user,
       // 2026-12-20).
       headTools={group ? null : headTools}
+      formatBar={group ? null : formatBar}
       headToolsAfter={deleteDraft}
       // Letters are the mail's keys here (R, A, F; j/k in the list).
       typeInto={false}
@@ -1043,6 +1046,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         </Button>
       </header>
       <div className="mt-1 flex min-h-0 flex-1 flex-col gap-0.5">{replyFields}</div>
+      {/* The format bar's rows: at the column's bottom whatever its height (`formatBar`). */}
+      <div ref={setFormatBar} className="shrink-0" />
     </section>
   );
   const mailColumn = (

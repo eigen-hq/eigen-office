@@ -176,6 +176,8 @@ export function MailCompose() {
   };
   const toRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<RichFieldHandle>(null);
+  // Where the format bar stands: the column's bottom rows, in line with its fields.
+  const [formatBar, setFormatBar] = useState<HTMLElement | null>(null);
 
   interface Fields {
     accountId: string;
@@ -661,7 +663,7 @@ export function MailCompose() {
         >
           {/* The words over the whole form's room, the format bar over them – as a reply's
               (`Composer` `page`); out with an HTML part made of the marks (the user, 2026-12-20). */}
-          <InputGroup className="h-auto min-h-0 flex-1 rounded-none border-0 dark:bg-transparent">
+          <InputGroup className="h-auto min-h-0 flex-1 flex-col rounded-none border-0 dark:bg-transparent">
             <RichField
               ref={textRef}
               label="Text"
@@ -684,6 +686,7 @@ export function MailCompose() {
                 files.add(pasted);
               }}
               barOpen
+              barTarget={formatBar}
               fill
             />
           </InputGroup>
@@ -704,6 +707,8 @@ export function MailCompose() {
           </p>
         )}
       </form>
+      {/* The format bar's rows: at the column's bottom whatever its height (`formatBar`). */}
+      <div ref={setFormatBar} className="shrink-0" />
     </section>
   );
 }

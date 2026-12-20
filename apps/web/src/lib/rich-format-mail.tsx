@@ -16,8 +16,9 @@ import {
 import { useEffect, useId, useState } from 'react';
 import { Dialog } from 'react-aria-components';
 import type { CloudAreaColor } from '@slider/shared';
-import { ActionMenu } from '@/components/action-menu';
 import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
+import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { AreaColorPicker } from '@/features/cloud/components/AreaColorPicker';
 import { areaColor } from '@/features/cloud/components/AreaDot';
@@ -125,30 +126,68 @@ function cssColor(color: CloudAreaColor): string {
   return value;
 }
 
-/** A button of the bar, in its look (`RichFormatToolbar`): the caret stays in the words. */
+/** A button of the bar, in a button group (`ButtonGroup`): the caret stays in the words. */
 function BarButton({
   icon: Icon,
   label,
-  on = false,
   run,
 }: {
   icon: TablerIcon;
   label: string;
-  on?: boolean;
   run: () => void;
 }) {
   return (
     <Button
       aria-label={label}
       size="icon-sm"
-      aria-pressed={on}
       onMouseDown={(event) => event.preventDefault()}
       onPress={run}
-      variant={on ? 'secondary' : 'ghost'}
+      variant="outline"
       title={label}
     >
       <Icon />
     </Button>
+  );
+}
+
+/**
+ * A button opening a menu of choices – shadcn's dropdown menu straight on the button, as
+ * `ActionMenu`'s (its wrapper would part the button group's joined corners); the one picked checked.
+ */
+function MenuButton({
+  icon: Icon,
+  label,
+  items,
+}: {
+  icon: TablerIcon;
+  label: string;
+  items: readonly { label: string; icon: React.ReactNode; run: () => void }[];
+}) {
+  return (
+    <DropdownMenuTrigger>
+      <Button
+        aria-label={label}
+        size="icon-sm"
+        variant="outline"
+        title={label}
+        onMouseDown={(event) => event.preventDefault()}
+      >
+        <Icon />
+      </Button>
+      <DropdownMenu aria-label={label} placement="bottom start" className="w-max">
+        {items.map((item) => (
+          <DropdownMenuItem
+            key={item.label}
+            id={item.label}
+            textValue={item.label}
+            onAction={item.run}
+          >
+            {item.icon}
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   );
 }
 
@@ -163,34 +202,32 @@ function useStyle(editor: LexicalEditor) {
   };
 }
 
-/** Schriftart, Schriftgröße – menus as the app's others (`ActionMenu`). */
+/** Schriftart, Schriftgröße – one group. */
 export function MailFontMenus() {
   const [editor] = useLexicalComposerContext();
   const picked = usePicked(editor);
   const style = useStyle(editor);
   return (
-    <>
-      <ActionMenu
+    <ButtonGroup>
+      <MenuButton
+        icon={IconLetterCase}
         label="Schriftart"
-        triggerIcon={IconLetterCase}
-        triggerSize="icon-sm"
-        actions={FONTS.map(({ label, css }) => ({
+        items={FONTS.map(({ label, css }) => ({
           label,
           icon: picked.font === css ? <IconCheck /> : null,
-          onSelect: () => style({ 'font-family': css }),
+          run: () => style({ 'font-family': css }),
         }))}
       />
-      <ActionMenu
+      <MenuButton
+        icon={IconTextSize}
         label="Schriftgröße"
-        triggerIcon={IconTextSize}
-        triggerSize="icon-sm"
-        actions={SIZES.map(({ label, css }) => ({
+        items={SIZES.map(({ label, css }) => ({
           label,
           icon: picked.size === css ? <IconCheck /> : null,
-          onSelect: () => style({ 'font-size': css || null }),
+          run: () => style({ 'font-size': css || null }),
         }))}
       />
-    </>
+    </ButtonGroup>
   );
 }
 
@@ -203,6 +240,7 @@ function ColorButton({
 }: {
   icon: TablerIcon;
   label: string;
+  /** The words' colour now – checked among the swatches. */
   value: string;
   onChange: (color: string | null) => void;
 }) {
@@ -213,7 +251,7 @@ function ColorButton({
       <Button
         aria-label={label}
         size="icon-sm"
-        variant={value ? 'secondary' : 'ghost'}
+        variant="outline"
         title={label}
         onMouseDown={(event) => event.preventDefault()}
       >
@@ -243,7 +281,7 @@ export function MailColorButtons() {
   const picked = usePicked(editor);
   const style = useStyle(editor);
   return (
-    <>
+    <ButtonGroup>
       <ColorButton
         icon={IconTextColor}
         label="Textfarbe"
@@ -256,7 +294,7 @@ export function MailColorButtons() {
         value={picked.ground}
         onChange={(color) => style({ 'background-color': color })}
       />
-    </>
+    </ButtonGroup>
   );
 }
 
@@ -266,15 +304,14 @@ export function MailParagraphButtons() {
   const picked = usePicked(editor);
   const current = ALIGNS.find((one) => one.format === picked.align) ?? ALIGNS[0]!;
   return (
-    <>
-      <ActionMenu
+    <ButtonGroup>
+      <MenuButton
+        icon={current.icon}
         label="Ausrichtung"
-        triggerIcon={current.icon}
-        triggerSize="icon-sm"
-        actions={ALIGNS.map(({ label, format, icon: Icon }) => ({
+        items={ALIGNS.map(({ label, format, icon: Icon }) => ({
           label,
           icon: <Icon />,
-          onSelect: () => {
+          run: () => {
             editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, format);
             editor.focus();
           },
@@ -290,7 +327,7 @@ export function MailParagraphButtons() {
         label="Einzug vergrößern"
         run={() => editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined)}
       />
-    </>
+    </ButtonGroup>
   );
 }
 
@@ -298,28 +335,30 @@ export function MailParagraphButtons() {
 export function MailClearButton() {
   const [editor] = useLexicalComposerContext();
   return (
-    <BarButton
-      icon={IconClearFormatting}
-      label="Formatierung entfernen"
-      run={() =>
-        editor.update(() => {
-          const selection = $getSelection();
-          if (!$isRangeSelection(selection)) return;
-          for (const node of selection.getNodes()) {
-            if ($isTextNode(node)) {
-              node.setFormat(0);
-              node.setStyle('');
+    <ButtonGroup>
+      <BarButton
+        icon={IconClearFormatting}
+        label="Formatierung entfernen"
+        run={() =>
+          editor.update(() => {
+            const selection = $getSelection();
+            if (!$isRangeSelection(selection)) return;
+            for (const node of selection.getNodes()) {
+              if ($isTextNode(node)) {
+                node.setFormat(0);
+                node.setStyle('');
+              }
+              const block = $isElementNode(node)
+                ? node
+                : $findMatchingParent(node, (one) => $isElementNode(one) && !one.isInline());
+              if ($isElementNode(block) && !$isRootOrShadowRoot(block)) {
+                block.setFormat('left');
+                block.setIndent(0);
+              }
             }
-            const block = $isElementNode(node)
-              ? node
-              : $findMatchingParent(node, (one) => $isElementNode(one) && !one.isInline());
-            if ($isElementNode(block) && !$isRootOrShadowRoot(block)) {
-              block.setFormat('left');
-              block.setIndent(0);
-            }
-          }
-        })
-      }
-    />
+          })
+        }
+      />
+    </ButtonGroup>
   );
 }
