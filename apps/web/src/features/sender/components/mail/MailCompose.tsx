@@ -48,15 +48,23 @@ import { Badge } from '@/components/ui/badge';
 import { InputGroup } from '@/components/ui/input-group';
 import { RichField, type RichFieldHandle } from '../RichField';
 import { Kbd } from '@/components/ui/kbd';
+import { UserAvatar } from '@/components/user-avatar';
+import { rowMarkClass } from '@/lib/page-row';
 import {
   IconArrowForwardUp,
+  IconAt,
+  IconChevronDown,
+  IconChevronUp,
+  IconCopy,
   IconCornerDownLeft,
+  IconEyeOff,
   IconEdit,
   IconPaperclip,
   IconPencil,
   IconPlus,
   IconSend,
   IconX,
+  type TablerIcon,
 } from '@tabler/icons-react';
 import {
   Empty,
@@ -99,6 +107,19 @@ export function NewMailButton({ className }: { className?: string }) {
     </LinkButton>
   );
 }
+
+/** A head line's sign where a picture stands, as on a mail and its reply (`ReplyRecipients`). */
+function Mark({ label, icon: Icon }: { label: string; icon: TablerIcon }) {
+  return (
+    <span className={rowMarkClass} role="img" aria-label={label} title={label}>
+      <Icon className="size-4 shrink-0 text-muted-foreground" />
+    </span>
+  );
+}
+
+/** The addresses typed where they stand, no field's frame – as in a reply. */
+const BARE_ADDRESSES =
+  'border-0 px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent';
 
 /** One field of the form as shadcn's: its word over it, the field (and what goes with it) under it. */
 function Row({
@@ -457,80 +478,99 @@ export function MailCompose() {
         className="relative flex min-h-0 flex-1 flex-col gap-3"
       >
         {dropping && <FileDropHint />}
-        <Row label="Von" htmlFor={ids.from}>
-          {accounts.length > 1 ? (
-            <Select
-              aria-label="Von"
-              className="max-w-full"
-              value={from.id}
-              onChange={(key) => {
-                const id = String(key);
-                setPicked(id);
-                keep({ accountId: id });
-              }}
+        {/* Its head as a mail's (the user, 2026-12-20): one's own picture before „Von“, a sign
+            before An, Cc, Bcc, the people as pills; the chevron opens Cc and Bcc. */}
+        <div className="flex min-w-0 flex-col">
+          <div className="flex h-8 min-w-0 items-center gap-3">
+            <span className={rowMarkClass} title="Von">
+              <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
+            </span>
+            {accounts.length > 1 ? (
+              <Select
+                aria-label="Von"
+                className="max-w-full"
+                value={from.id}
+                onChange={(key) => {
+                  const id = String(key);
+                  setPicked(id);
+                  keep({ accountId: id });
+                }}
+              >
+                <SelectTrigger id={ids.from} onKeyDown={onFieldKey} size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {accounts.map((account) => (
+                      <SelectItem key={account.id} id={account.id}>
+                        {`${view.labels.get(account.id) ?? account.address} | ${account.address}`}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            ) : (
+              <output id={ids.from} className="truncate text-sm text-muted-foreground">
+                {from.address}
+              </output>
+            )}
+          </div>
+          <div className="flex min-h-8 min-w-0 items-center gap-3">
+            <Mark label="An" icon={IconAt} />
+            <AddressField
+              inputRef={toRef}
+              id={ids.to}
+              book={book}
+              label="An"
+              placeholder="name@firma.de, …"
+              invalid={refusal?.field === 'to'}
+              describedBy={refusal?.field === 'to' ? ids.error : undefined}
+              value={to}
+              onChange={(addresses) => setAddresses('to', addresses)}
+              onKeyDown={onFieldKey}
+              className={BARE_ADDRESSES}
+            />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-expanded={copies}
+              aria-label={copies ? 'Cc und Bcc zuklappen' : 'Cc und Bcc'}
+              title={copies ? 'Cc und Bcc zuklappen' : 'Cc und Bcc'}
+              onPress={() => setCopies(!copies)}
+              className="shrink-0"
             >
-              <SelectTrigger id={ids.from} onKeyDown={onFieldKey} size="sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {accounts.map((account) => (
-                    <SelectItem key={account.id} id={account.id}>
-                      {`${view.labels.get(account.id) ?? account.address} | ${account.address}`}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          ) : (
-            <output id={ids.from} className="truncate text-sm text-muted-foreground">
-              {from.address}
-            </output>
-          )}
-        </Row>
-        <Row label="An" htmlFor={ids.to}>
-          <AddressField
-            inputRef={toRef}
-            id={ids.to}
-            book={book}
-            label="An"
-            placeholder="name@firma.de, …"
-            invalid={refusal?.field === 'to'}
-            describedBy={refusal?.field === 'to' ? ids.error : undefined}
-            value={to}
-            onChange={(addresses) => setAddresses('to', addresses)}
-            onKeyDown={onFieldKey}
-          />
-          {!copies && (
-            <Button variant="ghost" onPress={() => setCopies(true)} className="shrink-0">
-              Cc/Bcc
+              {copies ? <IconChevronUp /> : <IconChevronDown />}
             </Button>
+          </div>
+          {copies && (
+            <>
+              <div className="flex min-h-8 min-w-0 items-center gap-3">
+                <Mark label="Cc" icon={IconCopy} />
+                <AddressField
+                  id={ids.cc}
+                  book={book}
+                  label="Cc"
+                  value={cc}
+                  onChange={(addresses) => setAddresses('cc', addresses)}
+                  onKeyDown={onFieldKey}
+                  className={BARE_ADDRESSES}
+                />
+              </div>
+              <div className="flex min-h-8 min-w-0 items-center gap-3">
+                <Mark label="Bcc" icon={IconEyeOff} />
+                <AddressField
+                  id={ids.bcc}
+                  book={book}
+                  label="Bcc"
+                  value={bcc}
+                  onChange={(addresses) => setAddresses('bcc', addresses)}
+                  onKeyDown={onFieldKey}
+                  className={BARE_ADDRESSES}
+                />
+              </div>
+            </>
           )}
-        </Row>
-        {copies && (
-          <>
-            <Row label="Cc" htmlFor={ids.cc}>
-              <AddressField
-                id={ids.cc}
-                book={book}
-                label="Cc"
-                value={cc}
-                onChange={(addresses) => setAddresses('cc', addresses)}
-                onKeyDown={onFieldKey}
-              />
-            </Row>
-            <Row label="Bcc" htmlFor={ids.bcc}>
-              <AddressField
-                id={ids.bcc}
-                book={book}
-                label="Bcc"
-                value={bcc}
-                onChange={(addresses) => setAddresses('bcc', addresses)}
-                onKeyDown={onFieldKey}
-              />
-            </Row>
-          </>
-        )}
+        </div>
         <Row label="Betreff" htmlFor={ids.subject}>
           <Input
             id={ids.subject}
