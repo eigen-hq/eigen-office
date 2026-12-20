@@ -81,7 +81,7 @@ import { MessageList } from '../MessageList';
 import { LinkedText } from '../LinkedText';
 import { MailAvatar } from './MailAvatar';
 import { SignatureChoice } from './SignatureChoice';
-import { MailPersonChip, MailRecipientLines } from './MailPeople';
+import { MailRecipientLines, RECIPIENT_KINDS, RecipientSign } from './MailPeople';
 import { dateAndTimeOf } from '../../lib/time';
 import { MailHtml } from './MailHtml';
 import { MailOutboxLine } from './MailOutboxLine';
@@ -105,7 +105,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { FileDropHint } from '@/features/attachments';
 import {
   ArrowBendDoubleUpLeftIcon,
-  AtIcon,
   ArrowUUpLeftIcon,
   ArrowUUpRightIcon,
   EnvelopeSimpleIcon,
@@ -132,13 +131,10 @@ const CLOSED_NAME = 'block truncate text-sm font-medium text-foreground';
 
 /** To whom, by group – An, Cc, Bcc. */
 const recipientGroups = (message: MailMessage) =>
-  (
-    [
-      ['An', message.to],
-      ['Cc', message.cc],
-      ['Bcc', message.bcc ?? []],
-    ] as const
-  ).filter(([, people]) => people.length > 0);
+  RECIPIENT_KINDS.map((kind) => ({
+    kind,
+    people: kind.key === 'bcc' ? (message.bcc ?? []) : message[kind.key],
+  })).filter((group) => group.people.length > 0);
 
 /** A person on a mail as a colleague where the conversation knows their address as one's. */
 const knownIn = (thread: MailThread) => (person: MailMessage['to'][number]) => ({
@@ -479,8 +475,6 @@ function MailCards({
             const before = index > 0 ? thread.messages[index - 1] : undefined;
             const open = !several || opened.has(message.id);
             // The newer one over it (the list is latest first), open or not.
-            const above = thread.messages[index + 1];
-            const aboveOpen = !!above && opened.has(above.id);
             const recipientsShown = !before || otherRecipients(message, before);
             const subject = message.subject.trim();
             const subjectShown =
@@ -509,13 +503,6 @@ function MailCards({
                   isPendingMail(message) && 'opacity-60',
                 )}
               >
-                {/* Open: the line over it too, where a closed one stands above (an open one
-                    above already ends in its line; the user, 2026-12-20). */}
-                {several && open && above && !aboveOpen && (
-                  <div className="flex h-8 items-center">
-                    <Separator />
-                  </div>
-                )}
                 <Collapsible
                   isExpanded={open}
                   onExpandedChange={(next) => toggle(message.id, next)}
@@ -554,7 +541,7 @@ function MailCards({
                         {/* Several: every name of it laid unseen in the same cell, so the cell is as
                           wide as the longest and the words after start level, as a column (the
                           user, 2026-12-20). */}
-                        <span className="pointer-events-auto relative grid h-8 shrink-0 items-center justify-items-start">
+                        <span className="relative grid h-8 shrink-0 items-center justify-items-start">
                           {several &&
                             chipPeople.map((person) => (
                               <span
@@ -563,51 +550,30 @@ function MailCards({
                                 inert
                                 className="invisible col-start-1 row-start-1"
                               >
-                                {/* Only its width – as its name stands here, no menu behind it. */}
-                                <span
-                                  className={
-                                    open
-                                      ? buttonVariants({ variant: 'secondary', size: 'sm' })
-                                      : CLOSED_NAME
-                                  }
-                                >
-                                  {mailName(person)}
-                                </span>
+                                {/* Only its width – as its name stands here. */}
+                                <span className={CLOSED_NAME}>{mailName(person)}</span>
                               </span>
                             ))}
                           <span className="col-start-1 row-start-1">
-                            {open ? (
-                              <MailPersonChip
-                                person={personOf(message)}
-                                // Several: the one opened from the list, as its row there (the
-                                // user, 2026-12-20).
-                                picked={several && message.id === focus}
-                              />
-                            ) : (
-                              // Closed: the name as the list's sender, not a button (the user,
-                              // 2026-12-21) – the whole head opens it.
-                              <span className={CLOSED_NAME}>{mailName(personOf(message))}</span>
-                            )}
+                            {/* The sender as the list's, not a button – open and closed alike (the
+                                user, 2026-12-21); the whole head opens and closes it. */}
+                            <span className={CLOSED_NAME}>{mailName(personOf(message))}</span>
                           </span>
                         </span>
                         {!open && (
                           // Closed: to whom beside the name – An, Cc, Bcc (the user, 2026-12-21).
                           // Only their pictures – the names when it is open (the user, 2026-12-21).
-                          // As the reply field's (`ReplyPeople`): „An“, „Cc“, „Bcc“ in words, each
-                          // its people's pictures overlapping as a group.
+                          // As the reply field's (`ReplyPeople`): each kind's sign, its people's
+                          // pictures overlapping as a group.
                           <span className="flex min-w-0 items-center gap-3 overflow-hidden text-xs text-muted-foreground">
-                            {recipientGroups(message).map(([label, people]) => (
+                            {recipientGroups(message).map(({ kind, people }) => (
                               <span
-                                key={label}
-                                title={`${label}: ${people.map(mailName).join(', ')}`}
+                                key={kind.key}
+                                title={`${kind.label}: ${people.map(mailName).join(', ')}`}
                                 className="flex shrink-0 items-center gap-1.5"
                               >
-                                {/* „An“ as the open mail's sign (@), as its recipients' line. */}
-                                {label === 'An' ? (
-                                  <AtIcon aria-label="An" className="size-4 shrink-0" />
-                                ) : (
-                                  label
-                                )}
+                                {/* Each kind its sign, as everywhere (the user, 2026-12-21). */}
+                                <RecipientSign kind={kind} />
                                 <AvatarStack
                                   authors={people.map((one) =>
                                     mailAuthor(known(one), ui.home?.people ?? []),
@@ -701,9 +667,9 @@ function MailCards({
                     )}
                   </CollapsibleContent>
                 </Collapsible>
-                {/* Open: a row with the line in it, and in its middle all of them opened or closed
-                    at once (the user, 2026-12-20). */}
-                {several && open && index > 0 && (
+                {/* Between every two mails a row with the line in it, open or closed (the user,
+                    2026-12-21). */}
+                {several && index > 0 && (
                   <div className="flex h-8 items-center">
                     <Separator />
                   </div>
@@ -814,19 +780,19 @@ function MailChatWords({ split }: { split: SignatureSplit }) {
 function MailChatRecipients({ mail }: { mail: MailMessage }) {
   const ui = useSender();
   const people = ui.home?.people ?? [];
-  const groups = [
-    { label: 'An', list: mail.to },
-    { label: 'Cc', list: mail.cc },
-  ].filter((group) => group.list.length > 0);
+  const groups = recipientGroups(mail);
   if (groups.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-3 pb-1.5 text-xs">
-      {groups.map((group) => (
-        <span key={group.label} className="flex items-center gap-1.5">
-          {/* A step back from the bubble's words, its colour whichever it is. */}
-          <span className="opacity-70">{group.label}</span>
+      {groups.map(({ kind, people: list }) => (
+        <span key={kind.key} className="flex items-center gap-1.5">
+          {/* Each kind its sign, as everywhere; a step back from the bubble's words, its colour
+              whichever it is. */}
+          <span className="flex opacity-70">
+            <RecipientSign kind={kind} />
+          </span>
           <AvatarStack
-            authors={group.list.map((person) => mailAuthor(person, people))}
+            authors={list.map((person) => mailAuthor(person, people))}
             size="sm"
             interactive
           />

@@ -127,6 +127,18 @@ interface Group {
   people: readonly Person[];
 }
 
+/** To whom, Cc and Bcc: each kind's sign, the same wherever people of a mail are shown. */
+export const RECIPIENT_KINDS = [
+  { key: 'to', label: 'An', icon: AtIcon },
+  { key: 'cc', label: 'Cc', icon: CopyIcon },
+  { key: 'bcc', label: 'Bcc', icon: EyeSlashIcon },
+] as const;
+
+/** A kind's sign before its people's pictures (`RECIPIENT_KINDS`), one look and gap everywhere. */
+export function RecipientSign({ kind }: { kind: (typeof RECIPIENT_KINDS)[number] }) {
+  return <kind.icon role="img" aria-label={kind.label} className="size-4 shrink-0" />;
+}
+
 /**
  * Cc, Bcc and to whom on an open mail: side by side on one line, scrolled sideways where it is
  * longer (each line too, parted); more than one of them, the

@@ -11,12 +11,7 @@ import { cn } from '@/lib/utils';
 import { useSender } from '../../hooks/useSender';
 import { mailAuthor } from '../../lib/mail';
 import { AddressField } from './AddressField';
-
-const KINDS: { key: keyof MailRecipients; label: string }[] = [
-  { key: 'to', label: 'An' },
-  { key: 'cc', label: 'Cc' },
-  { key: 'bcc', label: 'Bcc' },
-];
+import { RECIPIENT_KINDS, RecipientSign } from './MailPeople';
 
 /** shadcn's focus ring, as its button's. */
 const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
@@ -60,7 +55,8 @@ export function ReplyPeople({
     );
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3 text-xs text-muted-foreground">
-      {KINDS.map(({ key, label }) => {
+      {RECIPIENT_KINDS.map((kind) => {
+        const { key, label } = kind;
         const addresses = recipients[key];
         const set = (next: string[]) => onChange({ ...recipients, [key]: next });
         return (
@@ -68,7 +64,8 @@ export function ReplyPeople({
             key={key}
             className={cn('flex items-center gap-1.5', adding === key && 'min-w-0 flex-1')}
           >
-            {label}
+            {/* Each kind its sign, as on the mails (the user, 2026-12-21). */}
+            <RecipientSign kind={kind} />
             <AvatarGroup className="items-center">
               {addresses.map((address) => {
                 const person = personOf(address);
@@ -83,7 +80,7 @@ export function ReplyPeople({
                         author={person}
                         size="sm"
                         nativeTitle={false}
-                        className="ring-2 ring-background dark:ring-card"
+                        className="ring-2 ring-background dark:ring-transparent"
                       />
                     </ButtonPrimitive>
                     <Tooltip>{`${person.name} entfernen`}</Tooltip>
@@ -102,7 +99,7 @@ export function ReplyPeople({
                   >
                     <Avatar
                       size="sm"
-                      className={cn('ring-2 ring-background dark:ring-card', SQUARE_AVATAR)}
+                      className={cn('ring-2 ring-background dark:ring-transparent', SQUARE_AVATAR)}
                     >
                       <AvatarFallback>
                         <PlusIcon />
