@@ -59,6 +59,7 @@ import {
   TrashIcon,
   UsersIcon,
   WarningOctagonIcon,
+  PaperPlaneRightIcon,
 } from '@phosphor-icons/react';
 
 /**
@@ -715,6 +716,8 @@ export function MailInbox({
                 : mine
                   ? `An ${mailName(thread.person)}${thread.moreTo ? ` +${thread.moreTo}` : ''}`
                   : mailName(thread.person);
+              // Shown: the sent sign in place of „An“ (the user, 2026-12-20).
+              const shownName = mine ? name.slice('An '.length) : name;
               const key = rowKey(thread);
               const picked = selection?.selected.has(key) ?? false;
               // Open, or picked alone: lit as the open one (the user, 2026-12-20: „gewählt“ is
@@ -866,7 +869,8 @@ export function MailInbox({
                       tone,
                     )}
                   >
-                    <span className="min-w-0 truncate">{name}</span>
+                    {mine && <PaperPlaneRightIcon aria-hidden className="size-4 shrink-0" />}
+                    <span className="min-w-0 truncate">{shownName}</span>
                     {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
                   </span>
                   {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
