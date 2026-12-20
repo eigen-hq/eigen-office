@@ -947,7 +947,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           <IconPencil className="size-4 shrink-0 text-muted-foreground" />
         </span>
         {/* Its subject, typed where it stands as a new mail's (`MailCompose`): no frame, its word
-            as placeholder (the user, 2026-12-20); left empty, the conversation's with „Re:“. */}
+            as placeholder (the user, 2026-12-20); left empty, the conversation's with „Re:“. As high as
+            the mail's head beside it (32px): its close on the same line. */}
         <Input
           aria-label="Betreff"
           placeholder="Betreff"
@@ -956,7 +957,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           onChange={(event) => keepSubject(event.target.value)}
           className={cn(
             MAIL_SUBJECT,
-            'h-auto min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
+            'h-8 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
           )}
         />
         {/* Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20). */}
