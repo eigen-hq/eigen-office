@@ -129,6 +129,9 @@ import {
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
 
 /** Who wrote a mail – as the colleague the conversation knows only where their domain signed it. */
+/** A closed mail's sender: as the list's (`MailInbox`), plain words. */
+const CLOSED_NAME = 'block truncate text-sm font-medium text-foreground';
+
 /** To whom, by group – An, Cc, Bcc – with each one's sign, as `MailRecipientLines`. */
 const recipientGroups = (message: MailMessage) =>
   (
@@ -562,21 +565,31 @@ function MailCards({
                                 inert
                                 className="invisible col-start-1 row-start-1"
                               >
-                                {/* Only its width: shadcn's small button's look, no menu behind it. */}
+                                {/* Only its width – as its name stands here, no menu behind it. */}
                                 <span
-                                  className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                                  className={
+                                    open
+                                      ? buttonVariants({ variant: 'secondary', size: 'sm' })
+                                      : CLOSED_NAME
+                                  }
                                 >
                                   {mailName(person)}
                                 </span>
                               </span>
                             ))}
                           <span className="col-start-1 row-start-1">
-                            <MailPersonChip
-                              person={personOf(message)}
-                              // Several: the one opened from the list, as its row there (the user,
-                              // 2026-12-20).
-                              picked={several && message.id === focus}
-                            />
+                            {open ? (
+                              <MailPersonChip
+                                person={personOf(message)}
+                                // Several: the one opened from the list, as its row there (the
+                                // user, 2026-12-20).
+                                picked={several && message.id === focus}
+                              />
+                            ) : (
+                              // Closed: the name as the list's sender, not a button (the user,
+                              // 2026-12-21) – the whole head opens it.
+                              <span className={CLOSED_NAME}>{mailName(personOf(message))}</span>
+                            )}
                           </span>
                         </span>
                         {!open && (
