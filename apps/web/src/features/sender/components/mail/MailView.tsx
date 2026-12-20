@@ -270,6 +270,8 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
           label="Ordner"
           value={shown}
           onChange={go}
+          // The picked tab pressed again reads the mailboxes now, its icon turning meanwhile.
+          reselect={fetching.can}
           segments={[
             {
               value: UNREAD_TAB,
@@ -277,6 +279,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
               icon: EnvelopeIcon,
               count: countOf('inbox'),
               iconOnly: narrow,
+              busy: fetching.busy && shown === UNREAD_TAB,
             },
             ...special.map((each) => ({
               value: each.key,
@@ -285,6 +288,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
               // The Posteingang's unread ones counted on „Ungelesen“.
               count: each.key === 'inbox' ? undefined : countOf(each.key),
               iconOnly: narrow,
+              busy: fetching.busy && shown === each.key,
             })),
           ]}
         />
@@ -376,8 +380,10 @@ function useFetchMailboxes(view: MailViewState) {
     fetch: () => {
       if (busy) return;
       setBusy(true);
-      void Promise.allSettled(ready.map((each) => sync.mutateAsync(each.id))).finally(() =>
-        setBusy(false),
+      // At least a moment: a mailbox answering at once still shows it was read.
+      const shown = new Promise((done) => setTimeout(done, 600));
+      void Promise.allSettled([shown, ...ready.map((each) => sync.mutateAsync(each.id))]).finally(
+        () => setBusy(false),
       );
     },
   };

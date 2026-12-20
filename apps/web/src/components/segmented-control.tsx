@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { SpinnerGapIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 
 export interface Segment<T extends string> {
   value: T;
@@ -19,6 +19,8 @@ export interface Segment<T extends string> {
   title?: string;
   /** Its key, told to screen readers (`aria-keyshortcuts`), as „V“. */
   shortcut?: string;
+  /** Working on it (picked again to reload): a turning sign in its icon's place. */
+  busy?: boolean;
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -31,6 +33,8 @@ interface SegmentedControlProps<T extends string> {
   fill?: boolean;
   /** Icon and count only: the label becomes the segment's accessible name and tooltip. */
   iconOnly?: boolean;
+  /** Picking the picked one does something (reloads it): it keeps the hand. */
+  reselect?: boolean;
   className?: string;
   /** Hooks for styles and other code (`data-panel-tabs`, `data-view-part`). */
   [data: `data-${string}`]: string | undefined;
@@ -54,6 +58,7 @@ export function SegmentedControl<T extends string>({
   label,
   fill = false,
   iconOnly = false,
+  reselect = false,
   className,
   ...data
 }: SegmentedControlProps<T>) {
@@ -88,7 +93,8 @@ export function SegmentedControl<T extends string>({
               className={cn(
                 // The hand on a segment one can pick, as on every button (shadcn's snippet in
                 // `index.css`; its tab sets the arrow) – the picked one keeps the arrow.
-                'cursor-pointer data-selected:cursor-default',
+                'cursor-pointer',
+                !reselect && 'data-selected:cursor-default',
                 !fill && 'flex-none',
                 // A disabled segment with a reason keeps its hover for the reason (`title`).
                 segment.disabled &&
@@ -101,10 +107,15 @@ export function SegmentedControl<T extends string>({
                   title={folded ? (segment.title ?? segment.label) : segment.title}
                   aria-label={folded ? segment.label : undefined}
                   aria-keyshortcuts={segment.shortcut}
+                  aria-busy={segment.busy || undefined}
                 />
               )}
             >
-              {segment.lead ?? (segment.icon && <segment.icon />)}
+              {segment.busy ? (
+                <SpinnerGapIcon className="animate-spin" />
+              ) : (
+                (segment.lead ?? (segment.icon && <segment.icon />))
+              )}
               {!folded && segment.label}
               {/* In the segment's own colour: grey beside a picked label it stood out (the user). */}
               {segment.count !== undefined && (
