@@ -471,8 +471,10 @@ function MailCards({
                   onExpandedChange={(next) => toggle(message.id, next)}
                   className="flex grow flex-col gap-1"
                 >
-                  {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). */}
-                  <div className="relative flex h-8 items-center gap-3">
+                  {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). Its
+                      date ends where the head's close sign does (a 32px button's 16px icon: 8px
+                      in; the user, 2026-12-20). */}
+                  <div className="relative flex h-8 items-center gap-3 pr-2">
                     {/* The whole head opens and closes it; the sender's pill above stays a link. */}
                     {several && (
                       <CollapsibleTrigger
