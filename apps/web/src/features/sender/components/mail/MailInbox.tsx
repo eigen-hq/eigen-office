@@ -61,6 +61,7 @@ import {
   UsersIcon,
   WarningOctagonIcon,
   PaperPlaneRightIcon,
+  PaperclipIcon,
 } from '@phosphor-icons/react';
 
 /**
@@ -918,7 +919,7 @@ export function MailInbox({
                       user, 2026-12-20): open, lit, of the open conversation, under the pointer or none. */}
                   <span
                     className={cn(
-                      'flex items-center',
+                      '@container/files flex items-center',
                       COLUMNS.files,
                       !unread && !isOpen && 'opacity-50',
                       isOpen
@@ -930,7 +931,17 @@ export function MailInbox({
                             : FILE_RINGS.plain,
                     )}
                   >
-                    <MailFiles thread={thread} />
+                    {/* Narrower than its width (4rem): one paperclip for its files (the user). */}
+                    <span className="flex @max-[4rem]/files:hidden">
+                      <MailFiles thread={thread} />
+                    </span>
+                    {(thread.attachments ?? 0) > 0 && (
+                      <PaperclipIcon
+                        role="img"
+                        aria-label={`${thread.attachments} ${thread.attachments === 1 ? 'Anhang' : 'Anhänge'}`}
+                        className="hidden size-4 shrink-0 @max-[4rem]/files:block"
+                      />
+                    )}
                   </span>
                   <span
                     {...itemControlProps}
