@@ -319,23 +319,32 @@ export const LIST_AT_FOOT = '-mb-6';
  */
 export const LIST_FOOT_ROOM = 'pb-2';
 
+/** Eased stops from fully there (`from`%) to gone (`to`%), as a mask: smooth-step, no hard edge. */
+const easedFade = (from: number, to: number) =>
+  `linear-gradient(to bottom, ${[
+    [0, 1],
+    [0, 1],
+    [0.17, 0.9],
+    [0.34, 0.7],
+    [0.5, 0.45],
+    [0.67, 0.22],
+    [0.84, 0.07],
+    [1, 0],
+  ]
+    .map(
+      ([at, alpha], index) =>
+        `rgb(0 0 0 / ${alpha}) ${index === 0 ? 0 : from + at! * (to - from)}%`,
+    )
+    .join(', ')})`;
+
 /**
- * The cover runs out at the bottom, eased (smooth-step stops – a straight gradient shows a hard
- * edge) and as a mask, so the page's own ground shows through, dots and all. Not at the top: the
- * buttons there have a ground of their own (the user, 2026-12-20).
+ * The cover runs out at the bottom not by fading to white over it but by its own colours turning
+ * light: the picture itself gives way early (`COVER_FADE`) to a blurred, brighter, more saturated
+ * copy of it (`COVER_GLOW`, its glow), which then runs into the page's ground – the colours pale
+ * towards white instead of greying (the user, 2026-12-20). In the dark the glow darkens instead.
  */
-const COVER_FADE = `linear-gradient(to bottom, ${[
-  [0, 1],
-  [25, 1],
-  [37, 0.9],
-  [49, 0.7],
-  [60, 0.45],
-  [72, 0.22],
-  [84, 0.07],
-  [96, 0],
-]
-  .map(([at, alpha]) => `rgb(0 0 0 / ${alpha}) ${at}%`)
-  .join(', ')})`;
+const COVER_FADE = easedFade(20, 80);
+const COVER_GLOW = easedFade(45, 100);
 
 export function CloudPage({
   docTitle,
@@ -696,12 +705,22 @@ export function CloudPage({
               own colours, in light and dark alike (the user, 2026-12-20). */}
           {cover && (
             <>
-              <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-t-lg"
+              >
                 <img
                   src={cover.url}
                   alt=""
                   draggable={false}
-                  className="size-full rounded-t-lg object-cover"
+                  className="absolute inset-0 size-full scale-110 object-cover blur-2xl brightness-125 saturate-150 dark:brightness-75"
+                  style={{ maskImage: COVER_GLOW }}
+                />
+                <img
+                  src={cover.url}
+                  alt=""
+                  draggable={false}
+                  className="absolute inset-0 size-full object-cover"
                   style={{ maskImage: COVER_FADE }}
                 />
               </div>
