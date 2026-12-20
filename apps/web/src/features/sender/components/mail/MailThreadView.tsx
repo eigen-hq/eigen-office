@@ -201,16 +201,16 @@ function MailText({ text }: { text: string }) {
       </p>
       {fresh && quoted && (
         <>
-          {/* A button across the words' width, small (the user, 2026-12-20). */}
+          {/* As Gmail's „•••“: a small button of its icon alone (the user, 2026-12-20). */}
           <Button
             variant="ghost"
-            size="xs"
+            size="icon-xs"
             aria-expanded={open}
+            aria-label={open ? 'Zitat ausblenden' : 'Zitat zeigen'}
+            title={open ? 'Zitat ausblenden' : 'Zitat zeigen'}
             onPress={() => setOpen(!open)}
-            className="w-full"
           >
-            <QuotesIcon data-icon="inline-start" />
-            <span className="flex-1 text-start">{open ? 'Zitat ausblenden' : 'Zitat zeigen'}</span>
+            <QuotesIcon />
           </Button>
           {open && (
             <p className="w-full border-l-2 border-border pl-3 text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground select-text">
