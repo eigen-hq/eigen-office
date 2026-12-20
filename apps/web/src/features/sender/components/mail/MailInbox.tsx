@@ -60,6 +60,7 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { MailPersonChip } from './MailPeople';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
   ArrowsInLineVerticalIcon,
@@ -1016,7 +1017,13 @@ export function MailInbox({
                     {thread.reminded && (
                       <AlarmIcon aria-label="Keine Antwort gekommen" className="size-4 shrink-0" />
                     )}
-                    <span className="min-w-0 truncate">{name}</span>
+                    {/* A person's name: a click brings what one can do with them, as every name
+                        (the user, 2026-12-21); a group's names stay words. */}
+                    {group ? (
+                      <span className="min-w-0 truncate">{name}</span>
+                    ) : (
+                      <MailPersonChip person={thread.person} plain="block min-w-0 truncate" />
+                    )}
                     {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
                   </span>
                   {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   AtIcon,
   CaretDownIcon,
@@ -14,13 +14,17 @@ import {
 import type { MailContact, MailPerson } from '@slider/shared';
 import { useAddMailContact, useMailAccounts, useMailContacts } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { AvatarGroup } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/user-avatar';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
+import { cn } from '@/lib/utils';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { rowMarkClass } from '@/lib/page-row';
 import { useOpenPerson } from '../../hooks/useOpenPerson';
 import { useOpenProfile } from '../ProfilePanel';
 import { useSender } from '../../hooks/useSender';
 import { useWriteMailTo } from '../../hooks/useWriteMailTo';
-import { mailName } from '../../lib/mail';
+import { mailAuthor, mailName } from '../../lib/mail';
 
 type Person = Pick<MailPerson, 'name' | 'address' | 'userId'>;
 
@@ -32,10 +36,16 @@ type Person = Pick<MailPerson, 'name' | 'address' | 'userId'>;
 export function MailPersonChip({
   person,
   picked = false,
+  plain,
+  face,
 }: {
   person: Person;
   /** The mail opened from the list: lit as its row there (`openRowClass`, primary). */
   picked?: boolean;
+  /** Plain words in this look, not a button (a mail's sender); a click still opens the menu. */
+  plain?: string;
+  /** What stands for them instead of the name, e.g. their picture (`MailPeopleAvatars`). */
+  face?: ReactNode;
 }) {
   const ui = useSender();
   const writeMailTo = useWriteMailTo();
@@ -112,9 +122,10 @@ export function MailPersonChip({
     <ActionMenu
       label={`${name} | ${person.address}`}
       actions={actions}
-      triggerChip={name}
+      triggerChip={face ?? name}
       triggerTitle={person.address}
       triggerVariant={picked ? 'default' : 'secondary'}
+      {...(plain !== undefined && { triggerPlain: true, triggerClassName: plain })}
       pickFirst
     />
   );
@@ -125,6 +136,34 @@ interface Group {
   label: string;
   icon: PhosphorIcon;
   people: readonly Person[];
+}
+
+/**
+ * People of a mail as shadcn's overlapping group of pictures – each one's menu on a click, as on
+ * every name (the user, 2026-12-21). The ring as the ground's (`ring-background`; a ground of its
+ * own sets it on `[data-slot=avatar]`).
+ */
+export function MailPeopleAvatars({ people }: { people: readonly Person[] }) {
+  const ui = useSender();
+  return (
+    <AvatarGroup className="items-center">
+      {people.map((person) => (
+        <MailPersonChip
+          key={person.address}
+          person={person}
+          plain={cn('flex', SQUARE_AVATAR)}
+          face={
+            <UserAvatar
+              author={mailAuthor(person, ui.home?.people ?? [])}
+              size="sm"
+              nativeTitle={false}
+              className="ring-2 ring-background"
+            />
+          }
+        />
+      ))}
+    </AvatarGroup>
+  );
 }
 
 /** To whom, Cc and Bcc: each kind's sign, the same wherever people of a mail are shown. */

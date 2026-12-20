@@ -81,7 +81,13 @@ import { MessageList } from '../MessageList';
 import { LinkedText } from '../LinkedText';
 import { MailAvatar } from './MailAvatar';
 import { SignatureChoice } from './SignatureChoice';
-import { MailRecipientLines, RECIPIENT_KINDS, RecipientSign } from './MailPeople';
+import {
+  MailPeopleAvatars,
+  MailPersonChip,
+  MailRecipientLines,
+  RECIPIENT_KINDS,
+  RecipientSign,
+} from './MailPeople';
 import { dateAndTimeOf } from '../../lib/time';
 import { MailHtml } from './MailHtml';
 import { MailOutboxLine } from './MailOutboxLine';
@@ -541,7 +547,7 @@ function MailCards({
                         {/* Several: every name of it laid unseen in the same cell, so the cell is as
                           wide as the longest and the words after start level, as a column (the
                           user, 2026-12-20). */}
-                        <span className="relative grid h-8 shrink-0 items-center justify-items-start">
+                        <span className="pointer-events-auto relative grid h-8 shrink-0 items-center justify-items-start">
                           {several &&
                             chipPeople.map((person) => (
                               <span
@@ -556,8 +562,13 @@ function MailCards({
                             ))}
                           <span className="col-start-1 row-start-1">
                             {/* The sender as the list's, not a button – open and closed alike (the
-                                user, 2026-12-21); the whole head opens and closes it. */}
-                            <span className={CLOSED_NAME}>{mailName(personOf(message))}</span>
+                                user, 2026-12-21). Open, a click on it brings what one can do with
+                                them (the user, 2026-12-21); closed, the whole head opens it. */}
+                            {open ? (
+                              <MailPersonChip person={personOf(message)} plain={CLOSED_NAME} />
+                            ) : (
+                              <span className={CLOSED_NAME}>{mailName(personOf(message))}</span>
+                            )}
                           </span>
                         </span>
                         {!open && (
@@ -570,15 +581,11 @@ function MailCards({
                               <span
                                 key={kind.key}
                                 title={`${kind.label}: ${people.map(mailName).join(', ')}`}
-                                className="flex shrink-0 items-center gap-1.5"
+                                className="pointer-events-auto flex shrink-0 items-center gap-1.5"
                               >
                                 {/* Each kind its sign, as everywhere (the user, 2026-12-21). */}
                                 <RecipientSign kind={kind} />
-                                <AvatarStack
-                                  authors={people.map((one) =>
-                                    mailAuthor(known(one), ui.home?.people ?? []),
-                                  )}
-                                />
+                                <MailPeopleAvatars people={people.map(known)} />
                               </span>
                             ))}
                           </span>
@@ -778,8 +785,6 @@ function MailChatWords({ split }: { split: SignatureSplit }) {
 
 /** Under a mail in the chat view: to whom and in Cc, as small groups of pictures. */
 function MailChatRecipients({ mail }: { mail: MailMessage }) {
-  const ui = useSender();
-  const people = ui.home?.people ?? [];
   const groups = recipientGroups(mail);
   if (groups.length === 0) return null;
   return (
@@ -791,11 +796,7 @@ function MailChatRecipients({ mail }: { mail: MailMessage }) {
           <span className="flex opacity-70">
             <RecipientSign kind={kind} />
           </span>
-          <AvatarStack
-            authors={list.map((person) => mailAuthor(person, people))}
-            size="sm"
-            interactive
-          />
+          <MailPeopleAvatars people={list} />
         </span>
       ))}
     </div>

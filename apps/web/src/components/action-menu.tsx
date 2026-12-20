@@ -1,5 +1,5 @@
 import { Fragment, useRef, type ReactNode, type RefObject } from 'react';
-import { PopoverContext } from 'react-aria-components';
+import { Button as ButtonPrimitive, PopoverContext } from 'react-aria-components';
 import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
@@ -80,6 +80,11 @@ interface MenuProps {
   triggerChip?: ReactNode;
   /** The trigger's native tooltip (`triggerChip`), e.g. the address. */
   triggerTitle?: string;
+  /**
+   * `triggerChip` as plain words, no button's look – React Aria's bare button with shadcn's focus
+   * ring; its words' look from `triggerClassName` (a mail's sender, as the list shows it).
+   */
+  triggerPlain?: boolean;
 }
 
 /**
@@ -100,6 +105,7 @@ export function ActionMenu({
   pickFirst = false,
   triggerChip,
   triggerTitle,
+  triggerPlain = false,
 }: MenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const items = useActionItems(actions, false, triggerRef);
@@ -110,7 +116,18 @@ export function ActionMenu({
       {/* shadcn's dropdown menu: Enter/Space/↓ open it with the first item focused, a click with
           the menu itself (React Aria's MenuTrigger). */}
       <DropdownMenuTrigger>
-        {triggerChip ? (
+        {triggerChip && triggerPlain ? (
+          <ButtonPrimitive
+            ref={triggerRef}
+            aria-label={label}
+            className={cn(
+              'min-w-0 cursor-default rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+              triggerClassName,
+            )}
+          >
+            {triggerChip}
+          </ButtonPrimitive>
+        ) : triggerChip ? (
           <Button
             ref={triggerRef}
             variant={triggerVariant}
