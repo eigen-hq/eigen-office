@@ -1,4 +1,4 @@
-import { ChatCircleTextIcon, EnvelopeSimpleIcon } from '@phosphor-icons/react';
+import { ChatCircleTextIcon, RowsIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { useMailLook } from '../../hooks/useMailLook';
 
@@ -19,7 +19,7 @@ export function MailViewToggle() {
       title={asChat ? 'Als Mails zeigen' : 'Als Chat zeigen'}
       onPress={() => setMailView(asChat ? 'mail' : 'chat')}
     >
-      {asChat ? <EnvelopeSimpleIcon /> : <ChatCircleTextIcon />}
+      {asChat ? <RowsIcon /> : <ChatCircleTextIcon />}
     </Button>
   );
 }
