@@ -1914,6 +1914,8 @@ const otherSide = (row: Pick<MailMessageRow, 'outgoing' | 'from' | 'to'>): MailP
 /** A mail that came in where new mail arrives (`ARRIVES`), or was written here. */
 const arrivedHere = sql`(${mailMessages.folder} in ('inbox', 'spam') or ${mailMessages.uid} is null)`;
 const inbound = alias(mailMessages, 'inbound');
+/** When a mail stands in the list: when it came back from „Später“, else when it was sent. */
+const listedAt = sql`coalesce(${mailMessages.wokeAt}, ${mailMessages.sentAt})`;
 /**
  * The Posteingang's: what came in – and one's own, gone out, in a conversation where something
  * came in, beside what it answers (the user, 2026-12-20: as its conversation and its chat show
@@ -2267,10 +2269,11 @@ export async function listMailThreads(
           .innerJoin(mailThreads, eq(mailThreads.id, mailMessages.threadId))
           .innerJoin(mailAccounts, eq(mailAccounts.id, mailThreads.accountId))
           .where(and(mine, mailLies))
+          // Back from „Später“: on top, by when it came back (`wokeAt`).
           .orderBy(
             ...(oldestFirst
-              ? [asc(mailMessages.sentAt), asc(mailMessages.id)]
-              : [desc(mailMessages.sentAt), desc(mailMessages.id)]),
+              ? [asc(listedAt), asc(mailMessages.id)]
+              : [desc(listedAt), desc(mailMessages.id)]),
           )
           .limit(limit)
       : null;
@@ -2457,6 +2460,8 @@ async function mailRowsOf(
       attachments: mailMessages.attachments,
       label: mailMessages.label,
       sentAt: mailMessages.sentAt,
+      wokeAt: mailMessages.wokeAt,
+      snoozedUntil: mailMessages.snoozedUntil,
     })
     .from(mailMessages)
     .where(
@@ -2519,7 +2524,8 @@ async function mailRowsOf(
         files: mail.attachments
           .slice(0, MAIL_LISTED_FILES)
           .map((file) => ({ id: file.id, name: file.name, type: file.type })),
-        updatedAt: mail.sentAt.toISOString(),
+        updatedAt: (mail.wokeAt ?? mail.sentAt).toISOString(),
+        ...(mail.snoozedUntil ? { snoozedUntil: mail.snoozedUntil.toISOString() } : {}),
       },
     ];
   });

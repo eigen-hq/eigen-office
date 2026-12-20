@@ -1499,6 +1499,13 @@
       "when": 1803211200000,
       "tag": "0213_mail_signatures",
       "breakpoints": true
+    },
+    {
+      "idx": 214,
+      "version": "7",
+      "when": 1803297600000,
+      "tag": "0214_mail_snooze",
+      "breakpoints": true
     }
   ]
 }

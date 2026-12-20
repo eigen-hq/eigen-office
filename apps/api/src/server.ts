@@ -31,6 +31,7 @@ import { openBlobStores } from './storage/stores';
 import type { AppDeps } from './deps';
 import { sendDueMail, syncAllMail } from './services/mail';
 import { sendDueScheduled } from './services/sender-scheduled';
+import { wakeSnoozedMail } from './services/mail-snooze';
 import { runDueCloudAgents, runWatchingCloudAgents } from './services/cloud-agents';
 import { RetentionSweeper } from './services/retention';
 import { DocumentLive } from './services/documents';
@@ -204,6 +205,18 @@ async function main(): Promise<void> {
       });
   }, 5_000);
   scheduledClock.unref?.();
+  // „Später“: mails whose time has come back in the Posteingang (one round at a time).
+  let wakeDue = false;
+  const wakeClock = setInterval(() => {
+    if (wakeDue) return;
+    wakeDue = true;
+    void wakeSnoozedMail(deps)
+      .catch((error: unknown) => log.error('Waking mails put off failed', error))
+      .finally(() => {
+        wakeDue = false;
+      });
+  }, 15_000);
+  wakeClock.unref?.();
   const server = serve(
     { fetch: app.fetch, port: config.port, ...(config.host && { hostname: config.host }) },
     (info) => {

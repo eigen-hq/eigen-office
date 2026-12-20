@@ -2861,10 +2861,20 @@ export const mailMessages = pgTable(
     sendAt: timestamptz('send_at'),
     sendError: text('send_error'),
     sentAt: timestamptz('sent_at').notNull(),
+    /**
+     * Put off („Später“, inbox zero, 0214): out of the inbox into the folder „Später“ (here and on
+     * the server, `services/mail-snooze.ts`) until then – back in the inbox, unread, on top.
+     */
+    snoozedUntil: timestamptz('snoozed_until'),
+    /** Back from „Später“: when – the list puts it on top by this, not by when it was sent. */
+    wokeAt: timestamptz('woke_at'),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex('mail_messages_account_message_idx').on(t.accountId, t.messageId),
+    index('mail_messages_snoozed_idx')
+      .on(t.snoozedUntil)
+      .where(sql`${t.snoozedUntil} is not null`),
     index('mail_messages_outbox_idx')
       .on(t.sendAt)
       .where(sql`${t.sendState} is not null`),

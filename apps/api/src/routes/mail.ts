@@ -11,6 +11,7 @@ import {
   mailRuleSchema,
   mailSenderLabelSchema,
   mailArchiveSchema,
+  mailSnoozeSchema,
   mailSpamSchema,
   mailUnsubscribeSchema,
   mailSyncSchema,
@@ -70,6 +71,7 @@ import {
   updateMailAccount,
   uploadMailFile,
 } from '../services/mail';
+import { snoozeMail } from '../services/mail-snooze';
 import { addMailEvent, askMailContext, fileMailAttachment } from '../services/mail-context';
 import { hasCellMailbox } from '../mail/cell-mailbox';
 import { addMailRule, deleteMailRule, listMailRules } from '../services/mail-rules';
@@ -505,6 +507,18 @@ export function mailRoutes(deps: AppDeps) {
           me(c),
           c.req.param('threadId'),
           input.archive,
+          c.req.query('mail') || undefined,
+        );
+        return c.body(null, 204);
+      })
+      // „Später“: put off until a time (or back now) – `?mail=` that mail alone.
+      .post('/mail/threads/:threadId/snooze', viewer, async (c) => {
+        const input = await readJson(c, mailSnoozeSchema);
+        await snoozeMail(
+          deps,
+          me(c),
+          c.req.param('threadId'),
+          input.until ? new Date(input.until) : null,
           c.req.query('mail') || undefined,
         );
         return c.body(null, 204);

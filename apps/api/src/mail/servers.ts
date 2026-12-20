@@ -172,6 +172,11 @@ export interface MailServers {
   /** Moves mails to another folder on the server; returns those moved. */
   move?(login: MailLogin, moves: readonly MailMove[]): Promise<MailMoved[]>;
   /**
+   * Makes a folder `name` in one's own mailbox (under its personal namespace, beside the
+   * Posteingang) – there already, it stays; returns its path.
+   */
+  makeFolder?(login: MailLogin, name: string): Promise<string>;
+  /**
    * Only the named header fields of mails read before – nothing marked read; a UID no longer
    * there or a folder gone is left out.
    */
@@ -575,7 +580,14 @@ const ROLE_OF: Record<string, MailFolderRole> = {
   '\\Junk': 'spam',
   '\\Trash': 'trash',
 };
-const ROLE_ORDER: readonly MailFolderRole[] = ['inbox', 'sent', 'archive', 'spam', 'trash'];
+const ROLE_ORDER: readonly MailFolderRole[] = ['inbox', 'later', 'sent', 'archive', 'spam', 'trash'];
+/**
+ * „Später“ has no flag: the folder is known by its name (made so by `makeFolder`, Superhuman's
+ * and others' names too) – in one's own mailbox as in a shared one.
+ */
+const LATER_NAMES = new Set(['später', 'snoozed', 'later']);
+/** The folder made for „Später“ where the mailbox has none. */
+export const LATER_FOLDER = 'Später';
 const SKIPPED = new Set(['\\All', '\\Flagged', '\\Important', '\\Drafts']);
 /**
  * A shared mailbox's folders by name: servers mark special use on one's own folders, rarely on
@@ -707,7 +719,11 @@ export function foldersToRead(
       if (byName) use = Object.keys(ROLE_OF).find((flag) => ROLE_OF[flag] === byName);
     }
     if (use && SKIPPED.has(use)) continue;
-    const role = use ? ROLE_OF[use] : undefined;
+    const parts = box.delimiter ? path.split(box.delimiter) : [path];
+    if (parts.length > 1 && parts[0]?.toUpperCase() === 'INBOX') parts.shift();
+    const role =
+      (use ? ROLE_OF[use] : undefined) ??
+      (parts.length === 1 && LATER_NAMES.has(parts[0]!.toLowerCase()) ? 'later' : undefined);
     if (role && !roles.has(role)) {
       roles.add(role);
       special.push({
@@ -719,8 +735,6 @@ export function foldersToRead(
       continue;
     }
     if (subscribing && !box.subscribed) continue;
-    const parts = box.delimiter ? path.split(box.delimiter) : [path];
-    if (parts.length > 1 && parts[0]?.toUpperCase() === 'INBOX') parts.shift();
     // A path the same as a role's key would read as that folder: left out (imapflow takes such
     // names for the special folders already, unless the server named another one).
     if ((ROLE_ORDER as readonly string[]).includes(box.path)) continue;
@@ -1118,6 +1132,28 @@ export const realMailServers: MailServers = {
         }
       }
       return done;
+    } finally {
+      await client.logout().catch(() => client.close());
+    }
+  },
+
+  async makeFolder(login, name) {
+    if (login.shared) throw new Error('Ein geteiltes Postfach bekommt keinen eigenen Ordner.');
+    const client = await imap(login);
+    try {
+      await client.connect();
+    } catch (error) {
+      throw new Error(mailErrorText(error, 'IMAP', login), { cause: error });
+    }
+    try {
+      const personal = client.namespaces?.personal?.[0];
+      const path = `${personal?.prefix ?? ''}${name}`;
+      const listed = await client.list();
+      const there = listed.find((box) => box.path.toLowerCase() === path.toLowerCase());
+      if (there) return there.path;
+      const made = await client.mailboxCreate(path);
+      await client.mailboxSubscribe(made.path).catch(() => undefined);
+      return made.path;
     } finally {
       await client.logout().catch(() => client.close());
     }

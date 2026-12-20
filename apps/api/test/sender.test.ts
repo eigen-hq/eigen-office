@@ -132,6 +132,7 @@ import JSZip from 'jszip';
 import { firmSite, foundWhy, mailParties, sweepMailInsights } from '../src/services/mail-insights';
 import { safeSvg, sweepMailLogos, type SenderLogoNetwork } from '../src/services/mail-logos';
 import { keptMailHtml, MAX_MAIL_HTML } from '../src/services/mail-html';
+import { wakeSnoozedMail } from '../src/services/mail-snooze';
 import { senderLive } from '../src/services/sender';
 import { sendDueScheduled } from '../src/services/sender-scheduled';
 import { sweepAttachments } from '../src/services/attachments';
@@ -190,6 +191,7 @@ const servers: MailServers = {
     movedOnServer.push(...moves);
     return moves.map((one) => ({ ...one, newUid: one.uid + 50_000 }));
   },
+  makeFolder: async (_login, name) => name,
   older: async (_login, wanted) => {
     olderAsked.push(wanted);
     const text = (one: FetchedMail) => new TextDecoder().decode(one.raw).toLowerCase();
@@ -2545,6 +2547,16 @@ describe('Sender – the workspace’s messages', () => {
       ['Kunden/Acme', 'Kunden / Acme'],
     ]);
     expect(listed.find((one) => one.key === 'sent')?.path).toBe('[Gmail]/Gesendet');
+    // „Später“ has no flag: known by its name, under the Posteingang's namespace too.
+    expect(
+      foldersToRead([box_('INBOX', [], '\\Inbox'), box_('INBOX/Später')]).map((one) => [
+        one.key,
+        one.path,
+      ]),
+    ).toEqual([
+      ['inbox', 'INBOX'],
+      ['later', 'INBOX/Später'],
+    ]);
     expect(
       foldersToRead(
         [box_('INBOX'), box_('INBOX.Rechnungen')].map((one) => ({ ...one, delimiter: '.' })),
@@ -2754,6 +2766,7 @@ describe('Sender – the workspace’s messages', () => {
       )[0]?.folders.map((one) => one.name),
     ).toEqual([
       'Posteingang',
+      'Später',
       'Gesendet',
       'Archiv',
       'Spam',
@@ -3197,31 +3210,6 @@ describe('Sender – the workspace’s messages', () => {
       .where(and(eq(mailMessages.threadId, byHand!.id), eq(mailMessages.outgoing, false)));
     expect(onServer.every((one) => one.folder === 'spam' && one.uid! > 50_000)).toBe(true);
     movedOnServer.splice(0);
-    // The AI's verdict: spam from someone never answered goes out of the way; the provider's spam
-    // comes back where the AI finds it fine and the domain vouched – both marked `ai`; its
-    // person's word stands.
-    expect([
-      spamAfterLook({ spam: false, spamBy: null }, 'phishing', false, 'pass'),
-      spamAfterLook({ spam: false, spamBy: null }, 'spam', true, 'pass'),
-      spamAfterLook({ spam: true, spamBy: 'server' }, 'ok', false, 'pass'),
-      spamAfterLook({ spam: true, spamBy: 'server' }, 'ok', false, 'none'),
-      spamAfterLook({ spam: true, spamBy: 'filter' }, 'ok', false, 'pass'),
-      spamAfterLook({ spam: false, spamBy: 'person' }, 'phishing', false, 'pass'),
-      spamAfterLook({ spam: true, spamBy: 'person' }, 'ok', false, 'pass'),
-    ]).toEqual([
-      { spam: true, spamBy: 'ai' },
-      null,
-      { spam: false, spamBy: 'ai' },
-      null,
-      null,
-      null,
-      null,
-    ]);
-    // Pinned („Anpinnen“): for its person alone – a colleague finds no such mail; it says so in
-    // every list it is in, and a colleague's pin is nowhere.
-    await ok(send('POST', '/sender/pins', { kind: 'mail', id: offer.id, pinned: true }));
-    expect(
-      (await send('POST', '/sender/pins', { kind: 'mail', id: offer.id, pinned: true }, mia.cookie))
     // Archived (inbox zero): out of the inbox here at once, on the server into its archive; back
     // again into the inbox; a mailbox without an archive refuses.
     const archived = (
@@ -3266,6 +3254,71 @@ describe('Sender – the workspace’s messages', () => {
       .update(mailAccounts)
       .set({ folders: withFolders!.folders })
       .where(eq(mailAccounts.id, account.id));
+    // „Später“ (inbox zero): out of the inbox until its time – on the server into „Später“, made
+    // there as the first mail goes in; at its time back in the inbox, unread, on top and on the
+    // server again; a time gone by is refused.
+    const snoozeUrl = `/mail/threads/${archived.id}/snooze?mail=${archived.messageId}`;
+    const soon = new Date(ctx.deps.clock.now().getTime() + 3_600_000).toISOString();
+    await ok(send('POST', snoozeUrl, { until: soon }), 204);
+    expect(await inboxCount()).toBe(inboxBefore - 1);
+    const putOff = (
+      await ok<MailThreadSummary[]>(
+        send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=later&rows=mail`),
+      )
+    ).find((one) => one.messageId === archived.messageId);
+    expect(putOff?.snoozedUntil).toBe(soon);
+    await ctx.deps.background?.idle();
+    expect(movedOnServer.splice(0)).toEqual([
+      expect.objectContaining({ path: 'INBOX', to: 'Später' }),
+    ]);
+    const [withLater] = await ctx.deps.db
+      .select({ folders: mailAccounts.folders })
+      .from(mailAccounts)
+      .where(eq(mailAccounts.id, account.id));
+    expect(withLater!.folders.find((one) => one.key === 'later')?.path).toBe('Später');
+    await ok(
+      send('POST', snoozeUrl, { until: new Date(ctx.deps.clock.now().getTime() - 1000).toISOString() }),
+      400,
+    );
+    await ctx.deps.db
+      .update(mailMessages)
+      .set({ snoozedUntil: new Date(ctx.deps.clock.now().getTime() - 1000) })
+      .where(eq(mailMessages.id, archived.messageId!));
+    await wakeSnoozedMail(ctx.deps);
+    expect(await inboxCount()).toBe(inboxBefore);
+    const wokeList = await ok<MailThreadSummary[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&rows=mail`),
+    );
+    expect([wokeList[0]?.messageId, wokeList[0]?.unread]).toEqual([archived.messageId, 1]);
+    await ctx.deps.background?.idle();
+    expect(movedOnServer.splice(0)).toEqual([
+      expect.objectContaining({ path: 'Später', to: 'INBOX' }),
+    ]);
+    // The AI's verdict: spam from someone never answered goes out of the way; the provider's spam
+    // comes back where the AI finds it fine and the domain vouched – both marked `ai`; its
+    // person's word stands.
+    expect([
+      spamAfterLook({ spam: false, spamBy: null }, 'phishing', false, 'pass'),
+      spamAfterLook({ spam: false, spamBy: null }, 'spam', true, 'pass'),
+      spamAfterLook({ spam: true, spamBy: 'server' }, 'ok', false, 'pass'),
+      spamAfterLook({ spam: true, spamBy: 'server' }, 'ok', false, 'none'),
+      spamAfterLook({ spam: true, spamBy: 'filter' }, 'ok', false, 'pass'),
+      spamAfterLook({ spam: false, spamBy: 'person' }, 'phishing', false, 'pass'),
+      spamAfterLook({ spam: true, spamBy: 'person' }, 'ok', false, 'pass'),
+    ]).toEqual([
+      { spam: true, spamBy: 'ai' },
+      null,
+      { spam: false, spamBy: 'ai' },
+      null,
+      null,
+      null,
+      null,
+    ]);
+    // Pinned („Anpinnen“): for its person alone – a colleague finds no such mail; it says so in
+    // every list it is in, and a colleague's pin is nowhere.
+    await ok(send('POST', '/sender/pins', { kind: 'mail', id: offer.id, pinned: true }));
+    expect(
+      (await send('POST', '/sender/pins', { kind: 'mail', id: offer.id, pinned: true }, mia.cookie))
         .status,
     ).toBe(404);
     const pinnedMail = (list: MailThreadSummary[]) =>

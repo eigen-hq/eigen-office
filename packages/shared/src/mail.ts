@@ -109,10 +109,11 @@ export interface LinkedMailAccount {
  * The folders Slider names itself, in the order they show. Drafts are not read: an unsent draft
  * would join its conversation as if sent, and each autosave would be a mail of its own.
  */
-export const MAIL_FOLDER_ROLES = ['inbox', 'sent', 'archive', 'spam', 'trash'] as const;
+export const MAIL_FOLDER_ROLES = ['inbox', 'later', 'sent', 'archive', 'spam', 'trash'] as const;
 export type MailFolderRole = (typeof MAIL_FOLDER_ROLES)[number];
 export const MAIL_FOLDER_NAMES: Record<MailFolderRole, string> = {
   inbox: 'Posteingang',
+  later: 'Später',
   sent: 'Gesendet',
   archive: 'Archiv',
   spam: 'Spam',
@@ -130,13 +131,18 @@ export interface MailFolder {
 }
 
 /**
- * A mailbox's folders as they show: Posteingang, Gesendet and Spam always (Slider's own sent
- * mails and what the AI calls spam lie there even without such a folder on the server), the other
- * special ones where the server has them, then its own folders by name.
+ * A mailbox's folders as they show: Posteingang, Später, Gesendet and Spam always (Slider's own
+ * sent mails, what the AI calls spam and what one put off lie there even without such a folder on
+ * the server – „Später“ is made there as the first mail goes in), the other special ones where the
+ * server has them, then its own folders by name.
  */
 export function mailFolderList(kept: readonly MailFolder[]): MailFolder[] {
   const roles = MAIL_FOLDER_ROLES.flatMap((role): MailFolder[] =>
-    kept.some((one) => one.role === role) || role === 'inbox' || role === 'sent' || role === 'spam'
+    kept.some((one) => one.role === role) ||
+    role === 'inbox' ||
+    role === 'later' ||
+    role === 'sent' ||
+    role === 'spam'
       ? [{ key: role, name: MAIL_FOLDER_NAMES[role], role }]
       : [],
   );
@@ -360,6 +366,8 @@ export interface MailThreadSummary {
   /** The first of them (`MAIL_LISTED_FILES`), the newest mail's first: what each is. */
   files?: { id: string; name: string; type: string }[];
   updatedAt: string;
+  /** A row per mail in „Später“: when it comes back to the Posteingang. */
+  snoozedUntil?: string;
   /** When its person pinned it („Anpinnen“, `senderPinSchema`): atop its list, the latest first. */
   pinnedAt?: string | null;
   /** A row per mail: when its conversation as a whole was pinned („Verlauf anpinnen“). */
@@ -752,12 +760,17 @@ export const mailFileSchema = z.object({
 export const mailEventSchema = z.object({ calendarId: z.string().min(1).max(100) });
 
 export const mailSpamSchema = z.object({ spam: z.boolean() });
+/**
+ * Put off („Später“, `/mail/threads/:id/snooze`, `?mail=` one mail alone): back in the inbox at
+ * `until`; `null` takes it back to the inbox now.
+ */
+export const mailSnoozeSchema = z.object({ until: z.iso.datetime({ offset: true }).nullable() });
+/** Archived, or back in the inbox (`/mail/threads/:id/archive`, `?mail=` one mail alone). */
+export const mailArchiveSchema = z.object({ archive: z.boolean() });
 
 const SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu', 'or', 'ne', 'go']);
 
 /** The domain a firm goes by: `mail.acme.com` → `acme.com`, `shop.acme.co.uk` → `acme.co.uk`. */
-/** Archived, or back in the inbox (`/mail/threads/:id/archive`, `?mail=` one mail alone). */
-export const mailArchiveSchema = z.object({ archive: z.boolean() });
 export function orgDomain(domain: string): string {
   const labels = domain.toLowerCase().replace(/\.$/, '').split('.').filter(Boolean);
   if (labels.length <= 2) return labels.join('.');
