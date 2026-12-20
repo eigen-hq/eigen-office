@@ -697,6 +697,18 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
   try {
     const [row] = await deps.db.select().from(mailAccounts).where(eq(mailAccounts.id, accountId));
     if (!row || row.calendarOnly) return;
+    // A server that cannot be (`.invalid`, RFC 2606): a test mailbox, its mails put in by hand –
+    // not read, and nothing wrong with it (the user, 2026-12-20).
+    if (row.imapHost && /\.invalid$/i.test(row.imapHost)) {
+      if (row.state !== 'ok' || row.error) {
+        await deps.db
+          .update(mailAccounts)
+          .set({ state: 'ok', error: null })
+          .where(eq(mailAccounts.id, accountId));
+        tell(row, null);
+      }
+      return;
+    }
     let fetched: Awaited<ReturnType<MailServers['fetch']>>;
     // Once, since mails keep their HTML: the inbox read as the first time (its latest mails), the
     // ones known already get their HTML (`ingestMail`). Only right after a good round – what came
