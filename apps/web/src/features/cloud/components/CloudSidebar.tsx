@@ -661,6 +661,18 @@ export function CloudSidebar({
                   ),
                 },
                 {
+                  // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
+                  // for them, folded or not – no area of its own in it.
+                  id: 'areas',
+                  label: 'Bereiche',
+                  icon: UsersFourIcon,
+                  row: (
+                    <NavRow to={routes.cloudAreas(workspace.id)} icon={UsersFourIcon}>
+                      Bereiche
+                    </NavRow>
+                  ),
+                },
+                {
                   id: 'todos',
                   label: 'Aufgaben',
                   icon: ListChecksIcon,
@@ -743,18 +755,6 @@ export function CloudSidebar({
                       count={unreadMailOf(threads)}
                     >
                       Post
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
-                  // for them, folded or not – no area of its own in it.
-                  id: 'areas',
-                  label: 'Bereiche',
-                  icon: UsersFourIcon,
-                  row: (
-                    <NavRow to={routes.cloudAreas(workspace.id)} icon={UsersFourIcon}>
-                      Bereiche
                     </NavRow>
                   ),
                 },
