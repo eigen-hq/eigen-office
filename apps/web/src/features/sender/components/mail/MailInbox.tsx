@@ -32,7 +32,8 @@ import { usePinAction } from '../../hooks/usePinAction';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
-import { mailGroupName, mailName, spamActions, spamMarkOf } from '../../lib/mail';
+import { INBOX, mailGroupName, mailName, spamActions, spamMarkOf } from '../../lib/mail';
+import { UserAvatar } from '@/components/user-avatar';
 import { pinnedFirst } from '../../lib/pins';
 import { dateTimeOf } from '../../lib/time';
 import { PinnedMark } from '../PinnedMark';
@@ -706,7 +707,14 @@ export function MailInbox({
             {shown.map((thread) => {
               const group = mailThreadKind(thread.people) === 'group';
               const unread = thread.unread > 0;
-              const name = group ? mailGroupName(thread) : mailName(thread.person);
+              // One's own reply in the Posteingang: oneself, as its conversation and chat show it
+              // (Gesendet and Postausgang: to whom it went).
+              const mine = !!thread.outgoing && folder === INBOX;
+              const name = group
+                ? mailGroupName(thread)
+                : mine
+                  ? ui.me.name
+                  : mailName(thread.person);
               const key = rowKey(thread);
               const picked = selection?.selected.has(key) ?? false;
               // Open, or picked alone: lit as the open one (the user, 2026-12-20: „gewählt“ is
@@ -839,6 +847,8 @@ export function MailInbox({
                   <span className={cn(rowMarkClass, !unread && !isOpen && 'opacity-50')}>
                     {group ? (
                       <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+                    ) : mine ? (
+                      <UserAvatar author={ui.me} size="sm" />
                     ) : (
                       <MailAvatar
                         person={{ ...thread.person, userId: on?.userId }}

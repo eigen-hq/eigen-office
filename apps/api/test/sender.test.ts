@@ -2173,6 +2173,11 @@ describe('Sender – the workspace’s messages', () => {
         await ok<MailThreadSummary[]>(send('GET', `/workspaces/${ctx.workspaceId}/mail/threads`))
       )[0],
     ).toMatchObject({ unread: 0, snippet: 'Gern, anbei.' });
+    // The answer is in the Posteingang beside what it answers, as one's own (the user, 2026-12-20).
+    expect((await offerRows()).find((row) => row.outgoing)).toMatchObject({
+      snippet: 'Gern, anbei.',
+      unread: 0,
+    });
     // An older mail picked to answer (`answers`): its subject and its place in the thread.
     const [firstMail] = await ctx.deps.db
       .select()
@@ -2382,6 +2387,14 @@ describe('Sender – the workspace’s messages', () => {
       text: 'Hallo',
       html: expect.stringContaining('<em>Hallo</em>'),
     });
+    // Nobody answered it: in Gesendet, not in the Posteingang.
+    expect(
+      (
+        await ok<MailThreadSummary[]>(
+          send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?rows=mail&folder=inbox`),
+        )
+      ).some((row) => row.id === newMarked.threadId),
+    ).toBe(false);
     await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.threadId, newMarked.threadId));
     await ctx.deps.db.delete(mailThreads).where(eq(mailThreads.id, newMarked.threadId));
     // Written with fonts, colours and places: its HTML as written, cleaned (no script), the plain

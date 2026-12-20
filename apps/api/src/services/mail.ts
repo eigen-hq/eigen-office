@@ -15,6 +15,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { simpleParser, type AddressObject, type ParsedMail } from 'mailparser';
 import {
   API_PREFIX,
@@ -1887,8 +1888,13 @@ const otherSide = (row: Pick<MailMessageRow, 'outgoing' | 'from' | 'to'>): MailP
 
 /** A mail that came in where new mail arrives (`ARRIVES`), or was written here. */
 const arrivedHere = sql`(${mailMessages.folder} in ('inbox', 'spam') or ${mailMessages.uid} is null)`;
-/** As `arrivedHere`, but of what was written here only what has gone (the rest: `MAIL_OUTBOX`). */
-const arrivedOrSent = sql`(${mailMessages.folder} in ('inbox', 'spam') or (${mailMessages.uid} is null and ${mailMessages.sendState} is null))`;
+const inbound = alias(mailMessages, 'inbound');
+/**
+ * The Posteingang's: what came in – and one's own, gone out, in a conversation where something
+ * came in, beside what it answers (the user, 2026-12-20: as its conversation and its chat show
+ * it). A mail written here that no one answered: Gesendet only.
+ */
+const inInbox = sql`(${mailMessages.folder} in ('inbox', 'spam') or (${mailMessages.outgoing} and ${mailMessages.sendState} is null and exists (select 1 from ${mailMessages} as ${sql.identifier('inbound')} where ${inbound.threadId} = ${mailMessages.threadId} and ${inbound.folder} in ('inbox', 'spam') and not ${inbound.outgoing})))`;
 
 /** Which conversations a list shows: one mailbox's, one folder's (by its key). */
 interface MailThreadFilter {
@@ -2161,7 +2167,7 @@ export async function countMailInbox(
         eq(mailAccounts.workspaceId, workspaceId),
         eq(mailAccounts.userId, userId),
         accountId ? eq(mailAccounts.id, accountId) : undefined,
-        sql`(not ${mailThreads.spam} and ${arrivedOrSent})`,
+        sql`(not ${mailThreads.spam} and ${inInbox})`,
       ),
     );
   return row?.mails ?? 0;
@@ -2204,7 +2210,7 @@ export async function listMailThreads(
         : folder === MAIL_OUTBOX
           ? has(sql`${mailMessages.sendState} is not null`)
           : folder === 'inbox'
-            ? sql`(not ${mailThreads.spam} and ${has(arrivedOrSent)})`
+            ? sql`(not ${mailThreads.spam} and ${has(inInbox)})`
             : sql`(not ${mailThreads.spam} and ${has(sql`${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null`)})`;
   // The column heads: within the folder shown (with words in the toolbar's field as well: those
   // of its hits that lie there).
@@ -2224,7 +2230,7 @@ export async function listMailThreads(
         : folder === MAIL_OUTBOX
           ? sql`${mailMessages.sendState} is not null`
           : folder === 'inbox'
-            ? sql`(not ${mailThreads.spam} and ${arrivedOrSent})`
+            ? sql`(not ${mailThreads.spam} and ${inInbox})`
             : sql`(not ${mailThreads.spam} and ${mailMessages.folders} @> ${JSON.stringify([folder])}::jsonb and ${mailMessages.sendState} is null)`;
   const pickedMails =
     filter.perMail && !found && !byColumns
@@ -2443,8 +2449,18 @@ async function mailRowsOf(
         : folder === MAIL_OUTBOX
           ? mail.sendState !== null
           : folder === 'inbox'
-            ? ARRIVES.includes(mail.folder) || (mail.uid === null && mail.sendState === null)
+            ? ARRIVES.includes(mail.folder) ||
+              (mail.outgoing &&
+                mail.sendState === null &&
+                mail.threadId !== null &&
+                answered.has(mail.threadId))
             : mail.folders.includes(folder) && mail.sendState === null;
+  // Conversations where something came in: one's own mails of them lie in the Posteingang too.
+  const answered = new Set(
+    mails.flatMap((mail) =>
+      !mail.outgoing && ARRIVES.includes(mail.folder) && mail.threadId ? [mail.threadId] : [],
+    ),
+  );
   const byId = new Map(summaries.map((one) => [one.id, one]));
   const rows = mails.flatMap((mail) => {
     const summary = mail.threadId ? byId.get(mail.threadId) : undefined;
