@@ -235,8 +235,11 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   // tab shows all of its folder.
   const shown = unread ? UNREAD_TAB : folder;
   // A click or a key: the list wipes out and the next folder's in (`MailInbox`).
+  // The picked tab pressed again: its mailboxes read from their servers now, as the list pulled
+  // down – no „Aktualisieren“ button of its own (the user, 2026-12-20).
+  const fetching = useFetchMailboxes(view);
   const go = (key: string) => {
-    if (key === shown) return;
+    if (key === shown) return fetching.fetch();
     setUnread(key === UNREAD_TAB);
     const next = key === UNREAD_TAB ? INBOX : key;
     if (next !== folder) setFolder(next);
@@ -380,35 +383,6 @@ function useFetchMailboxes(view: MailViewState) {
       );
     },
   };
-}
-
-/**
- * „Aktualisieren“ in the page's head between „Ungelesen“ and „Postfächer“ – it reads every one of
- * one's mailboxes, not the open one only: as the list pulled down, from their servers now; its
- * arrows turn meanwhile.
- */
-export function FetchMailButton({
-  view,
-  onCover = false,
-}: {
-  view: MailViewState;
-  onCover?: boolean;
-}) {
-  const fetching = useFetchMailboxes(view);
-  if (!fetching.can) return null;
-  return (
-    <Button
-      title="Postfächer jetzt abrufen"
-      variant={onCover ? 'secondary' : 'ghost'}
-      size={onCover ? 'sm' : 'default'}
-      aria-busy={fetching.busy}
-      onPress={fetching.fetch}
-      className={cn('shrink-0')}
-    >
-      <IconRefresh data-icon="inline-start" />
-      Aktualisieren
-    </Button>
-  );
 }
 
 /** Above the list: the sign of it pulled down – turning with the pull, then while it fetches. */

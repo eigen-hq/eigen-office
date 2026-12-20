@@ -1,6 +1,5 @@
 import { Outlet } from 'react-router';
 import {
-  FetchMailButton,
   MailBody,
   MailboxCoverButton,
   MailboxTabs,
@@ -29,11 +28,10 @@ export function Component() {
       title={<MailboxTabs view={view} />}
       cover={cover}
       crumbs={[{ label: 'Post' }]}
-      // „Aktualisieren“ and „Postfächer“: each for every mailbox at once. On a picture small and
+      // „Postfächer“: for every mailbox at once. On a picture small and
       // with a ground of their own (shadcn's `secondary`), readable on any (the user, 2026-12-20).
       actions={
         <div className="flex items-center gap-2">
-          <FetchMailButton view={view} onCover={!!cover} />
           <LinkButton
             href={routes.cloudMailAccounts(ui.workspace.id)}
             variant={cover ? 'secondary' : 'ghost'}
