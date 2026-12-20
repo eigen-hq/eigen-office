@@ -1292,7 +1292,8 @@ export function MailAccounts() {
             </EmptyContent>
           </Empty>
         ) : (
-          <>
+          // One block: the column's gap not between the free row and the rows.
+          <div className="flex flex-col">
             {/* A head's row free over them, without words (the user, 2026-12-20): the first
               mailbox stands where the first signature and the first mail do (`ListHeader`). */}
             <div aria-hidden className="mb-1 h-8 shrink-0" />
@@ -1381,7 +1382,7 @@ export function MailAccounts() {
                 </div>
               ))}
             </div>
-          </>
+          </div>
         )}
         {list.length > 0 && <MailRules />}
       </div>
