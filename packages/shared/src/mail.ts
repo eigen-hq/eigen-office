@@ -109,7 +109,7 @@ export interface LinkedMailAccount {
  * The folders Slider names itself, in the order they show. Drafts are not read: an unsent draft
  * would join its conversation as if sent, and each autosave would be a mail of its own.
  */
-export const MAIL_FOLDER_ROLES = ['inbox', 'later', 'sent', 'archive', 'spam', 'trash'] as const;
+export const MAIL_FOLDER_ROLES = ['inbox', 'later', 'archive', 'sent', 'spam', 'trash'] as const;
 export type MailFolderRole = (typeof MAIL_FOLDER_ROLES)[number];
 export const MAIL_FOLDER_NAMES: Record<MailFolderRole, string> = {
   inbox: 'Posteingang',
