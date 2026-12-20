@@ -931,15 +931,15 @@ export function MailInbox({
                             : FILE_RINGS.plain,
                     )}
                   >
-                    {/* Narrower than its width (4rem): one paperclip for its files (the user). */}
-                    <span className="flex @max-[4rem]/files:hidden">
+                    {/* Narrower than three files take (3.75rem; `MAIL_LISTED_FILES`, `sm` and their rings): one paperclip for its files (the user). */}
+                    <span className="flex @max-[3.75rem]/files:hidden">
                       <MailFiles thread={thread} />
                     </span>
                     {(thread.attachments ?? 0) > 0 && (
                       <PaperclipIcon
                         role="img"
                         aria-label={`${thread.attachments} ${thread.attachments === 1 ? 'Anhang' : 'Anhänge'}`}
-                        className="hidden size-4 shrink-0 @max-[4rem]/files:block"
+                        className="hidden size-4 shrink-0 @max-[3.75rem]/files:block"
                       />
                     )}
                   </span>
