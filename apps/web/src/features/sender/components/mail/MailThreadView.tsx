@@ -1508,6 +1508,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         ]
       : []),
   ];
+  // The head's own buttons: „Antworten“, and in the Posteingang „Erledigt“ and „Später“.
+  const onButtons = new Set([
+    ...(!group && latestMail ? ['Antworten'] : []),
+    ...(listFolder === 'inbox' ? ['Erledigt', 'Später'] : []),
+  ]);
   const peopleAuthors = thread.people.map((each) => mailAuthor(each, ui.home?.people ?? []));
   // Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20): last in
   // the head's group, after the field's clip and AI.
@@ -1779,7 +1784,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             })}
           />
         )}
-        <ActionMenu label={`Aktionen für „${title}“`} actions={actions} />
+        {/* Not again in the menu what has its own button beside it (the user, 2026-12-20). */}
+        <ActionMenu
+          label={`Aktionen für „${title}“`}
+          actions={actions.filter((action) => !onButtons.has(action.label))}
+        />
         <Button
           aria-label="Schließen"
           title="Schließen (Esc)"

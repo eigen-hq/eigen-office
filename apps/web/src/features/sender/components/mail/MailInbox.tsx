@@ -820,15 +820,18 @@ export function MailInbox({
                       icon: <EnvelopeIcon />,
                       onSelect: () => unreadAgain.mutate(targetOf(thread), { onError: fail }),
                     },
-                // Out of the inbox (inbox zero): that mail, the conversation by its own entry.
-                ...archiving.actions(
-                  {
-                    threadId: thread.id,
-                    messageId: thread.messageId,
-                    outgoing: thread.outgoing,
-                  },
-                  folder,
-                ),
+                // Out of the inbox (inbox zero): the conversation by its entry – that mail has its
+                // tick in the row, so not again here (the user, 2026-12-20).
+                ...archiving
+                  .actions(
+                    {
+                      threadId: thread.id,
+                      messageId: thread.messageId,
+                      outgoing: thread.outgoing,
+                    },
+                    folder,
+                  )
+                  .filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
                 // „Später“: until a time back in the Posteingang; open, the next mail opens.
                 ...snoozing.actions(
                   {
