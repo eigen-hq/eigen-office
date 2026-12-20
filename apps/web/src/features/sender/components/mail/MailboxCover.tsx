@@ -10,7 +10,7 @@ import { useSender } from '../../hooks/useSender';
 import type { MailViewState } from '../../hooks/useMailView';
 
 /** Where one picked none (and on „Alle“): the clouds of the hour (the user, 2026-12-20). */
-const DEFAULT_COVER: MailboxCover = {
+export const DEFAULT_COVER: MailboxCover = {
   url: '/covers/wolken-tag-abend-hell.webp',
   dark: null,
   preset: 'wolken-tag',

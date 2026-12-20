@@ -40,6 +40,7 @@ import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
 import { ADD_MAILBOX_HASH } from '../../hooks/useMailView';
 import { MailboxHelper } from './MailboxHelper';
+import { DEFAULT_COVER } from './MailboxCover';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
@@ -1312,7 +1313,8 @@ export function MailAccounts() {
                     renaming={renaming === account.id}
                     onRenamed={() => setRenaming(null)}
                     actions={actionsFor(account)}
-                    cover={covers?.[account.id] ?? null}
+                    // Its own, else the one its head shows too (`DEFAULT_COVER`); none while they load.
+                    cover={covers ? (covers[account.id] ?? DEFAULT_COVER) : null}
                     line={
                       account.state === 'error' || account.state === 'signin'
                         ? (account.error ?? 'Nicht erreichbar')
