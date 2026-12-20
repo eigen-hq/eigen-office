@@ -1241,9 +1241,8 @@ function MailboxDetails({
           </h2>
         </div>
         {editing ? (
-          // Changing it: kept or given up, as one group where its buttons stood (the user,
-          // 2026-12-20); Speichern sends its form (`MailboxEdit`).
-          // Icons, as the head's buttons in view (the user, 2026-12-20): the head keeps its width.
+          // Changing it: given up or kept, one group of icons where Abrufen and Bearbeiten stood
+          // (the user, 2026-12-20); Speichern sends its form (`MailboxBody`).
           <ButtonGroup>
             <Button
               variant="outline"
@@ -1289,31 +1288,41 @@ function MailboxDetails({
             >
               <PencilSimpleIcon />
             </Button>
-            {/* Its calendars and removing it behind its menu, as its row's and a mail's head (the
-            user, 2026-12-20); the firm's mailbox has neither. */}
-            {account.signIn !== 'cell' && (
-              <ActionMenu
-                label={`Aktionen für ${label}`}
-                actions={[
-                  {
-                    label: 'Kalender verwalten',
-                    icon: <CalendarBlankIcon />,
-                    onSelect: () => void navigate(routes.cloudCalendarAccounts(ui.workspace.id)),
-                  },
-                  {
-                    label: 'Entfernen',
-                    icon: <TrashIcon />,
-                    tone: 'danger' as const,
-                    onSelect: onDelete,
-                  },
-                ]}
-              />
-            )}
-            <Button variant="ghost" size="icon" aria-label="Schließen" onPress={onClose}>
-              <XIcon />
-            </Button>
           </>
         )}
+        {/* Menu and close stay while it is changed (the user, 2026-12-20). */}
+        {/* Its calendars and removing it behind its menu, as its row's and a mail's head (the
+            user, 2026-12-20); the firm's mailbox has neither. */}
+        {account.signIn !== 'cell' && (
+          <ActionMenu
+            label={`Aktionen für ${label}`}
+            actions={[
+              {
+                label: 'Kalender verwalten',
+                icon: <CalendarBlankIcon />,
+                onSelect: () => void navigate(routes.cloudCalendarAccounts(ui.workspace.id)),
+              },
+              {
+                label: 'Entfernen',
+                icon: <TrashIcon />,
+                tone: 'danger' as const,
+                onSelect: onDelete,
+              },
+            ]}
+          />
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Schließen"
+          // Changing: given up, then closed.
+          onPress={() => {
+            setEditing(false);
+            onClose();
+          }}
+        >
+          <XIcon />
+        </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
         <div className="flex flex-col gap-6">
