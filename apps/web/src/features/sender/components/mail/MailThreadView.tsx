@@ -105,6 +105,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { FileDropHint } from '@/features/attachments';
 import {
   ArrowBendDoubleUpLeftIcon,
+  AtIcon,
   ArrowUUpLeftIcon,
   ArrowUUpRightIcon,
   EnvelopeSimpleIcon,
@@ -601,7 +602,12 @@ function MailCards({
                                 title={`${label}: ${people.map(mailName).join(', ')}`}
                                 className="flex shrink-0 items-center gap-1.5"
                               >
-                                {label}
+                                {/* „An“ as the open mail's sign (@), as its recipients' line. */}
+                                {label === 'An' ? (
+                                  <AtIcon aria-label="An" className="size-4 shrink-0" />
+                                ) : (
+                                  label
+                                )}
                                 <AvatarStack
                                   authors={people.map((one) =>
                                     mailAuthor(known(one), ui.home?.people ?? []),
