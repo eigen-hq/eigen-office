@@ -531,6 +531,23 @@ function MailCards({
                       <span className={rowMarkClass}>
                         {message.outgoing ? (
                           <UserAvatar author={ui.me} size="sm" nativeTitle={false} />
+                        ) : open ? (
+                          // Open, its picture as its name: the sender's menu on a click (the
+                          // user, 2026-12-21) – over the head's own trigger.
+                          <span className="relative flex">
+                            <MailPersonChip
+                              person={personOf(message)}
+                              plain="flex"
+                              face={
+                                <MailAvatar
+                                  person={signedPerson(thread, message)}
+                                  vouched={message.auth === 'pass'}
+                                  size="sm"
+                                  nativeTitle={false}
+                                />
+                              }
+                            />
+                          </span>
                         ) : (
                           <MailAvatar
                             person={signedPerson(thread, message)}

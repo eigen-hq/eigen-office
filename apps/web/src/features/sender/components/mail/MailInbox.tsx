@@ -998,10 +998,18 @@ export function MailInbox({
                       // One's own: one's own picture, as in the open conversation.
                       <UserAvatar author={ui.me} size="sm" />
                     ) : (
-                      <MailAvatar
+                      // Its picture as its name: a click brings the person's menu (the user,
+                      // 2026-12-21).
+                      <MailPersonChip
                         person={{ ...thread.person, userId: on?.userId }}
-                        vouched={!!on?.vouched}
-                        size="sm"
+                        plain="flex"
+                        face={
+                          <MailAvatar
+                            person={{ ...thread.person, userId: on?.userId }}
+                            vouched={!!on?.vouched}
+                            size="sm"
+                          />
+                        }
                       />
                     )}
                   </span>
