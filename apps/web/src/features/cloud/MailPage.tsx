@@ -6,13 +6,12 @@ import {
   useMailboxCover,
   useMailboxCoverActions,
   useMailView,
-  MAIL_LABELS,
 } from '@/features/sender';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { ActionMenu } from '@/components/action-menu';
-import { EnvelopeSimpleIcon, GearSixIcon, TagIcon } from '@phosphor-icons/react';
+import { EnvelopeSimpleIcon, GearSixIcon } from '@phosphor-icons/react';
 
 /**
  * Cloud's „Post“, as in Sender: the mailboxes as the title, the open one's folders, its mail
@@ -42,20 +41,6 @@ export function Component() {
                 label: 'Postfächer',
                 icon: <EnvelopeSimpleIcon />,
                 onSelect: () => navigate(routes.cloudMailAccounts(ui.workspace.id)),
-              },
-              // Which labels there are, opening leftwards as „Bild“ – to see, nothing to do (the
-              // user, 2026-12-20); what each means at the pointer.
-              {
-                label: 'Labels',
-                icon: <TagIcon />,
-                onSelect: () => undefined,
-                submenu: Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, about }]) => ({
-                  label: name,
-                  key,
-                  icon: <Icon />,
-                  title: about,
-                  onSelect: () => undefined,
-                })),
               },
               ...coverActions.actions.map((action, index) =>
                 index === 0 ? { ...action, divider: true } : action,

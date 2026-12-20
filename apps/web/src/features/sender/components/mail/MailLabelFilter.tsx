@@ -1,0 +1,48 @@
+import { FunnelIcon } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MAIL_LABELS } from '../../lib/mail-labels';
+import type { MailViewState } from '../../hooks/useMailView';
+
+/** „Alle“ in the menu: no label picked. */
+const ALL = 'alle';
+
+/**
+ * „Filter“ beside „Neue Mail“ (the user, 2026-12-20): only the mails of one label – which labels
+ * there are shows here too. Picked, the button stands out; „Alle“ ends it.
+ */
+export function MailLabelFilter({ view }: { view: MailViewState }) {
+  const picked = view.kind ? MAIL_LABELS[view.kind] : undefined;
+  return (
+    <DropdownMenuTrigger>
+      <Button
+        variant={picked ? 'secondary' : 'ghost'}
+        size={picked ? 'default' : 'icon'}
+        aria-label={picked ? `Filter: ${picked.name}` : 'Nach Label filtern'}
+        className="shrink-0"
+      >
+        <FunnelIcon data-icon={picked ? 'inline-start' : undefined} />
+        {picked && <span className="max-sm:sr-only">{picked.name}</span>}
+      </Button>
+      <DropdownMenu
+        placement="bottom end"
+        selectionMode="single"
+        selectedKeys={[view.kind ?? ALL]}
+        disallowEmptySelection
+        onSelectionChange={(keys) => {
+          const [key] = keys === 'all' ? [] : [...keys];
+          view.setKind(!key || key === ALL ? null : String(key));
+        }}
+        className="w-auto"
+      >
+        <DropdownMenuItem id={ALL}>Alle</DropdownMenuItem>
+        {Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, about }]) => (
+          <DropdownMenuItem key={key} id={key} textValue={name}>
+            <Icon />
+            <span title={about}>{name}</span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenu>
+    </DropdownMenuTrigger>
+  );
+}

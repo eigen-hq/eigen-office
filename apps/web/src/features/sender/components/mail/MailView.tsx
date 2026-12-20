@@ -31,6 +31,7 @@ import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailInbox } from './MailInbox';
+import { MailLabelFilter } from './MailLabelFilter';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { ActionContextMenu } from '@/components/action-menu';
@@ -169,7 +170,11 @@ export function MailboxTabs({ view }: { view: MailViewState }) {
           at={menu.at}
           onClose={() => setMenu(null)}
           actions={[
-            { label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => setRenaming(named.id) },
+            {
+              label: 'Umbenennen',
+              icon: <PencilSimpleIcon />,
+              onSelect: () => setRenaming(named.id),
+            },
           ]}
         />
       )}
@@ -342,6 +347,8 @@ export function MailToolbar({ view }: { view: MailViewState }) {
           fill
           className="max-sm:order-last"
         />
+        {/* Only one label's mails (the user, 2026-12-20) – its menu shows which there are. */}
+        <MailLabelFilter view={view} />
         {view.replying || view.threadId === NEW_MAIL ? (
           // A draft open – a reply or a new mail: the page's one action is sending it (the user,
           // 2026-12-20).

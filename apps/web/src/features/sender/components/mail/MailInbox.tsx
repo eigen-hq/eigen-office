@@ -40,6 +40,7 @@ import { Unread } from '../Unread';
 import { MailAvatar } from './MailAvatar';
 import { MailFiles } from './MailFiles';
 import { MailLabel } from './MailLabel';
+import { MAIL_LABELS } from '../../lib/mail-labels';
 import { SpamMark } from './SpamMark';
 import type { MailViewState } from '../../hooks/useMailView';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -395,7 +396,7 @@ export function MailInbox({
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   // „Ungelesen“: a mail read while the filter is on (opened, stepped past) stays in the list
   // until the filter, folder or mailbox changes – rows don't jump away under the pointer.
-  const filterKey = `${scope}|${folder}|${view.unread}|${query}|${columnsKey}`;
+  const filterKey = `${scope}|${folder}|${view.unread}|${view.kind}|${query}|${columnsKey}`;
   const unreadNow = view.unread ? (listed ?? []).filter((each) => each.unread > 0).map(rowKey) : [];
   const [kept, setKept] = useState({ key: filterKey, ids: new Set(unreadNow) });
   if (kept.key !== filterKey) setKept({ key: filterKey, ids: new Set(unreadNow) });
@@ -480,6 +481,7 @@ export function MailInbox({
               ? each.spam
               : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
           (!view.unread || each.unread > 0 || kept.ids.has(rowKey(each))) &&
+          (!view.kind || each.label === view.kind) &&
           (!onlyOpen || each.id === view.threadId),
       ),
       oldestFirst,
@@ -619,7 +621,7 @@ export function MailInbox({
           <Empty
             icon={query || byColumns ? MagnifyingGlassIcon : EnvelopeSimpleIcon}
             title={
-              query || byColumns
+              query || byColumns || view.kind
                 ? 'Nichts gefunden'
                 : view.unread
                   ? 'Alles gelesen'
@@ -630,15 +632,17 @@ export function MailInbox({
             message={
               !query && byColumns
                 ? `In „${folderName}“ passt keine${view.unread ? ' ungelesene' : ''} Mail zu dem, was in den Spalten steht.`
-                : query
-                  ? `Keine${view.unread ? ' ungelesene' : ''} Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
-                  : view.unread
-                    ? `In „${folderName}“ ist keine Mail ungelesen.`
-                    : isSpam
-                      ? 'Was nach Spam oder Phishing aussieht, legt die KI hierher.'
-                      : folder === 'inbox'
-                        ? 'Neue Mails kommen jede Minute.'
-                        : `In „${folderName}“ liegt keine Mail.`
+                : view.kind && !query
+                  ? `In „${folderName}“ ist keine${view.unread ? ' ungelesene' : ''} Mail mit dem Label „${MAIL_LABELS[view.kind]?.name ?? view.kind}“.`
+                  : query
+                    ? `Keine${view.unread ? ' ungelesene' : ''} Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
+                    : view.unread
+                      ? `In „${folderName}“ ist keine Mail ungelesen.`
+                      : isSpam
+                        ? 'Was nach Spam oder Phishing aussieht, legt die KI hierher.'
+                        : folder === 'inbox'
+                          ? 'Neue Mails kommen jede Minute.'
+                          : `In „${folderName}“ liegt keine Mail.`
             }
           />
         </div>
