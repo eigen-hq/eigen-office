@@ -11,7 +11,7 @@ import {
 
 /**
  * The labels `mail-labels` gives (the server's `mail-label`), as Post names and shows them – and
- * what each means, for „Labels“ (`MailLabels`).
+ * what each means (the head's „Labels“ and a row's „Label“).
  */
 export const MAIL_LABELS: Record<string, { name: string; icon: PhosphorIcon; about: string }> = {
   person: {

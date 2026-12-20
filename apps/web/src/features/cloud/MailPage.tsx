@@ -43,8 +43,8 @@ export function Component() {
                 icon: <EnvelopeSimpleIcon />,
                 onSelect: () => navigate(routes.cloudMailAccounts(ui.workspace.id)),
               },
-              // Every label, opening leftwards as „Bild“ (the user, 2026-12-20); a pick shows
-              // them all with what each means.
+              // Which labels there are, opening leftwards as „Bild“ – to see, nothing to do (the
+              // user, 2026-12-20); what each means at the pointer.
               {
                 label: 'Labels',
                 icon: <TagIcon />,
@@ -54,7 +54,7 @@ export function Component() {
                   key,
                   icon: <Icon />,
                   title: about,
-                  onSelect: () => navigate(routes.cloudMailLabels(ui.workspace.id)),
+                  onSelect: () => undefined,
                 })),
               },
               ...coverActions.actions.map((action, index) =>
