@@ -49,7 +49,17 @@ export function useDotsEnd(ref: RefObject<HTMLElement | null>, on: boolean) {
  * the window (sticky), drawn again on scroll, resize and a change of theme – a long page would
  * outgrow a canvas's largest size.
  */
-export function PageDots({ className }: { className?: string }) {
+export function PageDots({
+  className,
+  field = false,
+}: {
+  className?: string;
+  /**
+   * Behind a field one writes in (a mail's words, the user 2026-12-20): its own box from its top,
+   * not stopped by the open mail.
+   */
+  field?: boolean;
+}) {
   const layerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -66,7 +76,7 @@ export function PageDots({ className }: { className?: string }) {
       const width = box.width;
       // Up to an open mail's start (`useDotsEnd`), else the page's right edge.
       // Where it stands, not where it slides in from (its `transform`).
-      const at = dotsEnd?.offsetParent
+      const at = !field && dotsEnd?.offsetParent
         ? dotsEnd.offsetParent.getBoundingClientRect().left + dotsEnd.offsetLeft
         : null;
       const end = at === null ? width : Math.max(0, Math.min(width, at - box.left));
@@ -86,7 +96,7 @@ export function PageDots({ className }: { className?: string }) {
       context.fillStyle = getComputedStyle(canvas).color;
 
       for (let y = Math.floor(offset / GAP) * GAP + GAP / 2; y < offset + height + GAP; y += GAP) {
-        const vertical = Math.min((y - TOP) / FADE, (box.height - y) / FADE);
+        const vertical = Math.min((y - (field ? 0 : TOP)) / FADE, (box.height - y) / FADE);
         if (vertical <= 0) continue;
         for (let x = GAP / 2; x < end; x += GAP) {
           // 1 in full, smaller and fainter towards the nearest edge.
@@ -123,7 +133,7 @@ export function PageDots({ className }: { className?: string }) {
       document.removeEventListener('scroll', schedule, { capture: true });
       window.removeEventListener('resize', schedule);
     };
-  }, []);
+  }, [field]);
 
   return (
     <div ref={layerRef} aria-hidden className={cn('pointer-events-none', className)}>
