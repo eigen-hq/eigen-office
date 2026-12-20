@@ -67,13 +67,13 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
           }}
         >
           <DropdownMenuLabel>Verlauf</DropdownMenuLabel>
-          <DropdownMenuItem id="open" textValue="Alle aufgeklappt">
+          <DropdownMenuItem id="open" textValue="Aufgeklappt">
             <CaretUpDownIcon />
-            <span>Alle aufgeklappt</span>
+            <span>Aufgeklappt</span>
           </DropdownMenuItem>
-          <DropdownMenuItem id="latest" textValue="Nur die geöffnete">
+          <DropdownMenuItem id="latest" textValue="Zugeklappt">
             <ArrowsInLineVerticalIcon />
-            <span>Nur die geöffnete</span>
+            <span>Zugeklappt</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenu>
