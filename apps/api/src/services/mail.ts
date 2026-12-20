@@ -2414,7 +2414,8 @@ export async function threadMessages(deps: AppDeps, threadId: string) {
     .select()
     .from(mailMessages)
     .where(eq(mailMessages.threadId, threadId))
-    .orderBy(mailMessages.sentAt);
+    // Sent in the same second: as they came in (an update moves a row, the order stays).
+    .orderBy(mailMessages.sentAt, mailMessages.createdAt);
 }
 
 /** What the AI made before it said whether it helps and what to know: it showed, so it still does. */
@@ -2463,12 +2464,49 @@ export async function getMailThread(
   return threadDto(thread, account, rows, people.get(thread.id) ?? []);
 }
 
-/** Read: nothing new in it any more – here at once, on the server in the background. */
-export async function readMailThread(deps: AppDeps, userId: string, threadId: string) {
+/**
+ * Read: nothing new in it any more – here at once, on the server in the background. With
+ * `messageId` that mail alone (a row per mail); the conversation read once none is left new.
+ */
+export async function readMailThread(
+  deps: AppDeps,
+  userId: string,
+  threadId: string,
+  messageId?: string,
+) {
   const { thread, account } = await ownThread(deps, userId, threadId);
   const now = deps.clock.now();
-  await deps.db.update(mailThreads).set({ readAt: now }).where(eq(mailThreads.id, thread.id));
-  await markThreadSeen(deps, account, thread.id);
+  if (messageId) {
+    const marked = await deps.db
+      .update(mailMessages)
+      .set({ seen: true, seenPending: sql`${mailMessages.uid} is not null` })
+      .where(
+        and(
+          eq(mailMessages.threadId, thread.id),
+          eq(mailMessages.id, messageId),
+          eq(mailMessages.seen, false),
+        ),
+      )
+      .returning({ uid: mailMessages.uid });
+    if (marked.some((one) => one.uid !== null)) later(deps, () => pushSeen(deps, account.id));
+    const [left] = await deps.db
+      .select({ id: mailMessages.id })
+      .from(mailMessages)
+      .where(
+        and(
+          eq(mailMessages.threadId, thread.id),
+          eq(mailMessages.seen, false),
+          eq(mailMessages.outgoing, false),
+          inArray(mailMessages.folder, ARRIVES),
+        ),
+      )
+      .limit(1);
+    if (!left)
+      await deps.db.update(mailThreads).set({ readAt: now }).where(eq(mailThreads.id, thread.id));
+  } else {
+    await deps.db.update(mailThreads).set({ readAt: now }).where(eq(mailThreads.id, thread.id));
+    await markThreadSeen(deps, account, thread.id);
+  }
   tell(account, thread.id);
 }
 
@@ -2476,7 +2514,13 @@ export async function readMailThread(deps: AppDeps, userId: string, threadId: st
  * Unread again, as a mail program does it: its latest mail that came in is new once more – the
  * count is back, and on the server too (`pushSeen`). One that never came in (only one's own) stays.
  */
-export async function unreadMailThread(deps: AppDeps, userId: string, threadId: string) {
+export async function unreadMailThread(
+  deps: AppDeps,
+  userId: string,
+  threadId: string,
+  /** That mail new again (a row per mail), not the conversation's latest. */
+  messageId?: string,
+) {
   const { thread, account } = await ownThread(deps, userId, threadId);
   const [latest] = await deps.db
     .select({ id: mailMessages.id, uid: mailMessages.uid })
@@ -2484,6 +2528,7 @@ export async function unreadMailThread(deps: AppDeps, userId: string, threadId: 
     .where(
       and(
         eq(mailMessages.threadId, thread.id),
+        messageId ? eq(mailMessages.id, messageId) : undefined,
         eq(mailMessages.outgoing, false),
         inArray(mailMessages.folder, ARRIVES),
       ),
@@ -2541,6 +2586,37 @@ export async function deleteMailThread(deps: AppDeps, userId: string, threadId: 
   tell(account, null);
   // Not awaited: a round reading the mailbox may hold its turn a while – the answer does not wait.
   void keepGone(deps, account.id, rows).catch((error: unknown) =>
+    deps.log.warn('Mail: deleted mails not kept as gone', { accountId: account.id, error }),
+  );
+}
+
+/**
+ * Deletes one mail of a conversation here (on the server it stays, `keepGone`) – the last one,
+ * the conversation with it (the user, 2026-12-20: a row per mail, deleted alone).
+ */
+export async function deleteMailMessage(
+  deps: AppDeps,
+  userId: string,
+  threadId: string,
+  messageId: string,
+) {
+  const { thread, account } = await ownThread(deps, userId, threadId);
+  const rows = await threadMessages(deps, thread.id);
+  const row = rows.find((one) => one.id === messageId);
+  if (!row) throw notFound('Diese Mail gibt es nicht.');
+  const rest = rows.filter((one) => one.id !== messageId);
+  if (rest.length === 0) await deps.db.delete(mailThreads).where(eq(mailThreads.id, thread.id));
+  else {
+    await deps.db.delete(mailMessages).where(eq(mailMessages.id, row.id));
+    const lastAt = rest.reduce((at, one) => (one.sentAt > at ? one.sentAt : at), rest[0]!.sentAt);
+    await deps.db.update(mailThreads).set({ lastAt }).where(eq(mailThreads.id, thread.id));
+  }
+  for (const one of [...row.attachments, ...row.inlineImages]) {
+    await deps.storage.delete(one.key);
+    await deps.storage.delete(`${one.key}.preview`);
+  }
+  tell(account, rest.length === 0 ? null : thread.id);
+  void keepGone(deps, account.id, [row]).catch((error: unknown) =>
     deps.log.warn('Mail: deleted mails not kept as gone', { accountId: account.id, error }),
   );
 }

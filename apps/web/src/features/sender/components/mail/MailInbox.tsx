@@ -382,7 +382,11 @@ export function MailInbox({
   const remove = useDeleteMailThreads(ui.workspace.id);
   const pinAction = usePinAction(ui.workspace.id, ui.notify);
   const ruleActions = useMailRuleActions(ui.workspace.id, ui.notify);
-  const [deleting, setDeleting] = useState<readonly MailThreadSummary[] | null>(null);
+  // Mails to delete (a row each), or `whole`: their conversations with every mail in them.
+  const [deleting, setDeleting] = useState<{
+    rows: readonly MailThreadSummary[];
+    whole: boolean;
+  } | null>(null);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   // „Ungelesen“: a mail read while the filter is on (opened, stepped past) stays in the list
   // until the filter, folder or mailbox changes – rows don't jump away under the pointer.
@@ -451,6 +455,8 @@ export function MailInbox({
   const threadsOf = (rows: readonly MailThreadSummary[]) => [
     ...new Map(rows.map((each) => [each.id, each])).values(),
   ];
+  // What an action on a row acts on: that mail of its conversation (the user, 2026-12-20).
+  const targetOf = (row: MailThreadSummary) => ({ threadId: row.id, messageId: row.messageId });
   // Picked as files are, in Cloud and in Sender – a box, ⌘/Shift-click, ⌘A –, then read, new again or
   // deleted together.
   const selection = usePagePicks({
@@ -467,28 +473,27 @@ export function MailInbox({
               label: 'Als gelesen markieren',
               icon: <IconMail />,
               onSelect: () => {
-                for (const each of threadsOf(unreadOnes)) read.mutate(each.id, { onError: fail });
+                for (const each of unreadOnes) read.mutate(targetOf(each), { onError: fail });
               },
             }
           : {
               label: 'Als ungelesen markieren',
               icon: <IconMailExclamation />,
               onSelect: () => {
-                for (const each of threadsOf(picked))
-                  unreadAgain.mutate(each.id, { onError: fail });
+                for (const each of picked) unreadAgain.mutate(targetOf(each), { onError: fail });
               },
             },
         {
           label: 'Löschen',
           icon: <IconTrash />,
           tone: 'danger',
-          onSelect: () => setDeleting(threadsOf(picked)),
+          onSelect: () => setDeleting({ rows: picked, whole: false }),
         },
       ];
     },
     remove: (ids) => {
-      const picked = threadsOf(pickedOf(ids));
-      return picked.length > 0 ? () => setDeleting(picked) : undefined;
+      const picked = pickedOf(ids);
+      return picked.length > 0 ? () => setDeleting({ rows: picked, whole: false }) : undefined;
     },
   });
   // As Mail: the open one is the one picked – stepped to by j/k, or opened from elsewhere.
@@ -693,12 +698,12 @@ export function MailInbox({
                   ? {
                       label: 'Als gelesen markieren',
                       icon: <IconMail />,
-                      onSelect: () => read.mutate(thread.id, { onError: fail }),
+                      onSelect: () => read.mutate(targetOf(thread), { onError: fail }),
                     }
                   : {
                       label: 'Als ungelesen markieren',
                       icon: <IconMailExclamation />,
-                      onSelect: () => unreadAgain.mutate(thread.id, { onError: fail }),
+                      onSelect: () => unreadAgain.mutate(targetOf(thread), { onError: fail }),
                     },
                 ...spamActions(thread, (isSpam, toast) =>
                   spam.mutate(
@@ -712,8 +717,19 @@ export function MailInbox({
                   label: 'Löschen',
                   icon: <IconTrash />,
                   tone: 'danger',
-                  onSelect: () => setDeleting([thread]),
+                  onSelect: () => setDeleting({ rows: [thread], whole: false }),
                 },
+                // The whole conversation it is of, every mail in it (the user, 2026-12-20).
+                ...(thread.messageId
+                  ? [
+                      {
+                        label: 'Verlauf löschen',
+                        icon: <IconTrash />,
+                        tone: 'danger' as const,
+                        onSelect: () => setDeleting({ rows: [thread], whole: true }),
+                      },
+                    ]
+                  : []),
               ];
               return (
                 <MailItem
@@ -867,25 +883,39 @@ export function MailInbox({
           onLonger={() => setLonger({ key: listKey, limit: limit + MAIL_LISTED })}
         />
       )}
-      {deleting && deleting.length > 0 && (
+      {deleting && deleting.rows.length > 0 && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
-          title={deleting.length === 1 ? 'Mail löschen?' : `${deleting.length} Mails löschen?`}
+          title={
+            deleting.whole
+              ? 'Verlauf löschen?'
+              : deleting.rows.length === 1
+                ? 'Mail löschen?'
+                : `${deleting.rows.length} Mails löschen?`
+          }
           description={
-            deleting.length === 1
-              ? 'Sie verschwindet hier. Im Postfach auf dem Mail-Server bleibt sie.'
-              : 'Sie verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
+            deleting.whole
+              ? 'Alle Mails darin verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
+              : deleting.rows.length === 1
+                ? 'Sie verschwindet hier. Im Postfach auf dem Mail-Server bleibt sie.'
+                : 'Sie verschwinden hier. Im Postfach auf dem Mail-Server bleiben sie.'
           }
           confirmLabel="Löschen"
           confirmIcon={IconTrash}
           onConfirm={() => {
-            const gone = deleting;
+            const { rows, whole } = deleting;
             setDeleting(null);
             remove
-              .mutateAsync(gone.map((each) => each.id))
+              .mutateAsync(whole ? threadsOf(rows).map((each) => each.id) : rows.map(targetOf))
               .then(
                 () =>
-                  ui.notify(gone.length === 1 ? 'Mail gelöscht' : `${gone.length} Mails gelöscht`),
+                  ui.notify(
+                    whole
+                      ? 'Verlauf gelöscht'
+                      : rows.length === 1
+                        ? 'Mail gelöscht'
+                        : `${rows.length} Mails gelöscht`,
+                  ),
                 fail,
               );
           }}

@@ -4,9 +4,9 @@
  * moment. Refused ones make the error: the first refusal as it came – with how many went anyway,
  * when some did. `said`: what went is called – „entfernt“ where a link goes and the thing stays.
  */
-export async function deleteEach(
-  ids: readonly string[],
-  remove: (id: string) => Promise<unknown>,
+export async function deleteEach<T = string>(
+  ids: readonly T[],
+  remove: (id: T) => Promise<unknown>,
   said = 'gelöscht',
 ): Promise<void> {
   const results = await Promise.allSettled(ids.map((id) => remove(id)));

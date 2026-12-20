@@ -437,29 +437,50 @@ export const useMailAddressBook = (workspaceId: string, enabled = true) =>
     staleTime: 5 * 60_000,
   });
 
-/** Opened: nothing new in it – the count goes at once. */
+/** A conversation, or one mail of it (a row per mail: `messageId`). */
+export type MailTarget = string | { threadId: string; messageId?: string | undefined };
+const targetOf = (target: MailTarget) =>
+  typeof target === 'string' ? { threadId: target, messageId: undefined } : target;
+/** Whether a list's row is the target – the mail's row, or every row of the conversation. */
+const isTarget = (row: MailThreadSummary, target: MailTarget) => {
+  const { threadId, messageId } = targetOf(target);
+  return row.id === threadId && (!messageId || row.messageId === messageId);
+};
+const mailParam = (target: MailTarget) => {
+  const { messageId } = targetOf(target);
+  return messageId ? `?mail=${encodeURIComponent(messageId)}` : '';
+};
+
+/** Opened: nothing new in it (or in that mail) – the count goes at once. */
 export function useReadMailThread(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (threadId: string) => api.post<void>(`/mail/threads/${threadId}/read`),
-    onMutate: (threadId) =>
+    mutationFn: (target: MailTarget) =>
+      api.post<void>(`/mail/threads/${targetOf(target).threadId}/read${mailParam(target)}`),
+    onMutate: (target) =>
       updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.id === threadId ? { ...each, unread: 0 } : each)),
+        list.map((each) => (isTarget(each, target) ? { ...each, unread: 0 } : each)),
       ),
   });
 }
 
-/** New again (its latest mail): the count is back at once. */
+/** New again (its latest mail, or that mail): the count is back at once. */
 export function useUnreadMailThread(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (threadId: string) => api.post<void>(`/mail/threads/${threadId}/unread`),
-    onMutate: (threadId) =>
-      updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) =>
-          each.id === threadId ? { ...each, unread: Math.max(each.unread, 1) } : each,
-        ),
-      ),
+    mutationFn: (target: MailTarget) =>
+      api.post<void>(`/mail/threads/${targetOf(target).threadId}/unread${mailParam(target)}`),
+    onMutate: (target) =>
+      updateLists(queryClient, workspaceId, (list) => {
+        const { messageId } = targetOf(target);
+        // The conversation's: its newest row new again, as the server does.
+        const newest = messageId ? undefined : list.find((each) => isTarget(each, target));
+        return list.map((each) =>
+          (messageId ? isTarget(each, target) : each === newest)
+            ? { ...each, unread: Math.max(each.unread, 1) }
+            : each,
+        );
+      }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
   });
 }
@@ -493,15 +514,25 @@ export function useDeleteMailThread(workspaceId: string) {
   });
 }
 
-/** Several conversations deleted at once (picked together): gone at once, asked again once. */
+/**
+ * Several deleted at once (picked together) – conversations, or single mails of them (a row per
+ * mail): gone at once, asked again once.
+ */
 export function useDeleteMailThreads(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (threadIds: readonly string[]) =>
-      deleteEach(threadIds, (threadId) => api.delete(`/mail/threads/${threadId}`)),
-    onMutate: (threadIds) =>
+    mutationFn: (targets: readonly MailTarget[]) =>
+      deleteEach(targets, (target) => {
+        const { threadId, messageId } = targetOf(target);
+        return api.delete(
+          messageId
+            ? `/mail/threads/${threadId}/messages/${encodeURIComponent(messageId)}`
+            : `/mail/threads/${threadId}`,
+        );
+      }),
+    onMutate: (targets) =>
       updateLists(queryClient, workspaceId, (list) =>
-        list.filter((each) => !threadIds.includes(each.id)),
+        list.filter((each) => !targets.some((target) => isTarget(each, target))),
       ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
   });

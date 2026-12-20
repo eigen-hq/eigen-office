@@ -217,8 +217,11 @@ function MailCards({
   keys,
   peopleShown,
   focusId,
+  onOpened,
 }: {
   thread: MailThread;
+  /** A closed mail opened: read. */
+  onOpened: (messageId: string) => void;
   /** The mail one opened (`?mail=`): open, the others of the conversation closed. */
   focusId?: string;
   /** Who wrote, to whom: shown only when opened in the head (`MAIL_PEOPLE`). */
@@ -263,13 +266,15 @@ function MailCards({
     setOpenedFor(focusId);
     setOpened(new Set(focus ? [focus] : []));
   }
-  const toggle = (id: string, open: boolean) =>
+  const toggle = (id: string, open: boolean) => {
+    if (open) onOpened(id);
     setOpened((now) => {
       const next = new Set(now);
       if (open) next.add(id);
       else next.delete(id);
       return next;
     });
+  };
   // The latest on top (the user, 2026-12-20): it opens at the top, and goes back there when one
   // comes or is sent. One opened further down: there, with the closed one above it in sight.
   useLayoutEffect(() => {
@@ -686,9 +691,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
 
   const count = thread?.messages.length ?? 0;
   const { mutate: markRead } = read;
+  // Read is the mail opened (`?mail=`, else the newest) – and each one opened in it after
+  // (`MailCards`); the others stay new (the user, 2026-12-20: a row per mail).
+  const openedMail =
+    new URLSearchParams(search).get('mail') ?? thread?.messages.at(-1)?.id ?? undefined;
   useEffect(() => {
-    if (count > 0) markRead(threadId);
-  }, [threadId, count, markRead]);
+    if (count > 0) markRead({ threadId, messageId: openedMail });
+  }, [threadId, count, openedMail, markRead]);
 
   // Who wrote and to whom over each mail: closed as it starts – the list says who (the user,
   // 2026-12-19); the head's chevron opens it, kept in this browser.
@@ -1223,6 +1232,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             <MailCards
               // Each conversation its own: what was opened in one is not carried to the next.
               key={thread.id}
+              onOpened={(messageId) => markRead({ threadId, messageId })}
               thread={thread}
               focusId={new URLSearchParams(search).get('mail') ?? undefined}
               peopleShown={peopleShown}

@@ -30,6 +30,7 @@ import {
   addMailCalendars,
   deleteMailAccount,
   ownAccount,
+  deleteMailMessage,
   deleteMailThread,
   dropMailUpload,
   getMailThread,
@@ -385,11 +386,22 @@ export function mailRoutes(deps: AppDeps) {
         return c.json({ ...thread, pinnedAt: pins.get(thread.id) ?? null, ai: !!connection });
       })
       .post('/mail/threads/:threadId/read', viewer, async (c) => {
-        await readMailThread(deps, me(c), c.req.param('threadId'));
+        // `?mail=`: that mail alone (a row per mail).
+        await readMailThread(
+          deps,
+          me(c),
+          c.req.param('threadId'),
+          c.req.query('mail') || undefined,
+        );
         return c.body(null, 204);
       })
       .post('/mail/threads/:threadId/unread', viewer, async (c) => {
-        await unreadMailThread(deps, me(c), c.req.param('threadId'));
+        await unreadMailThread(
+          deps,
+          me(c),
+          c.req.param('threadId'),
+          c.req.query('mail') || undefined,
+        );
         return c.body(null, 204);
       })
       /** „Abbestellen“, many at once: each list left by one click or its mail, else its page. */
@@ -427,6 +439,10 @@ export function mailRoutes(deps: AppDeps) {
       })
       .delete('/mail/rules/:ruleId', viewer, async (c) => {
         await deleteMailRule(deps, me(c), c.req.param('ruleId'));
+        return c.body(null, 204);
+      })
+      .delete('/mail/threads/:threadId/messages/:messageId', viewer, async (c) => {
+        await deleteMailMessage(deps, me(c), c.req.param('threadId'), c.req.param('messageId'));
         return c.body(null, 204);
       })
       .delete('/mail/threads/:threadId', viewer, async (c) => {

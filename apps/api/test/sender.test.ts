@@ -2080,6 +2080,30 @@ describe('Sender – the workspace’s messages', () => {
     expect((await ok<MailThread>(send('GET', `/mail/threads/${offer.id}`))).messages).toHaveLength(
       2,
     );
+    // A row per mail (`?rows=mail`): each its own subject and read state, the newest first; read
+    // and new again a mail alone; deleted, that mail alone goes (fetched again never).
+    const offerRows = async () =>
+      (
+        await ok<MailThreadSummary[]>(
+          send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?rows=mail&folder=inbox`),
+        )
+      ).filter((row) => row.id === offer.id);
+    const rows = await offerRows();
+    expect(rows.map((row) => row.subject).toSorted()).toEqual([
+      'AW: Angebot Messestand',
+      'Angebot Messestand',
+    ]);
+    const [oneRow, otherRow] = rows;
+    expect(oneRow?.messageId).not.toBe(otherRow?.messageId);
+    const unreadOf = async (row?: MailThreadSummary) =>
+      (await offerRows()).find((each) => each.messageId === row?.messageId)?.unread;
+    await ok(send('POST', `/mail/threads/${offer.id}/unread?mail=${oneRow?.messageId}`), 204);
+    expect([await unreadOf(oneRow), await unreadOf(otherRow)]).toEqual([1, 0]);
+    await ok(send('POST', `/mail/threads/${offer.id}/read?mail=${oneRow?.messageId}`), 204);
+    expect([await unreadOf(oneRow), await unreadOf(otherRow)]).toEqual([0, 0]);
+    await ok(send('POST', `/mail/threads/${offer.id}/read`), 204);
+    await ctx.deps.background?.idle();
+    marked.splice(0);
     // A mail into the inbox with Robert's own address as its From: anyone can write that – not
     // his (no outgoing mark, not read at once, its seal checked), and gone again for what follows.
     inbox.push(
@@ -2095,7 +2119,12 @@ describe('Sender – the workspace’s messages', () => {
     expect(fakeSelf).toMatchObject({ outgoing: false, seen: false });
     expect(fakeSelf?.auth).not.toBe('pass');
     inbox.pop();
-    await ctx.deps.db.execute(sql`delete from mail_threads where id = ${fakeSelf?.threadId}`);
+    // Deleted as a mail of its own (a row per mail): the last one, its conversation goes with it.
+    await ok(
+      send('DELETE', `/mail/threads/${fakeSelf?.threadId}/messages/${fakeSelf?.id}`),
+      204,
+    );
+    expect((await send('GET', `/mail/threads/${fakeSelf?.threadId}`)).status).toBe(404);
     // Answering: to the customer, as an answer to their last mail.
     await ok(send('POST', `/mail/threads/${offer.id}/reply`, { text: 'Gern, anbei.' }), 201);
     expect(sent[0]).toMatchObject({
