@@ -1041,6 +1041,26 @@ function MailboxDetails({
         >
           <PencilSimpleIcon />
         </Button>
+        {/* Its calendars and removing it behind its menu, as its row's and a mail's head (the
+            user, 2026-12-20); the firm's mailbox has neither. */}
+        {account.signIn !== 'cell' && (
+          <ActionMenu
+            label={`Aktionen für ${label}`}
+            actions={[
+              {
+                label: 'Kalender verwalten',
+                icon: <CalendarBlankIcon />,
+                onSelect: () => void navigate(routes.cloudCalendarAccounts(ui.workspace.id)),
+              },
+              {
+                label: 'Entfernen',
+                icon: <TrashIcon />,
+                tone: 'danger' as const,
+                onSelect: onDelete,
+              },
+            ]}
+          />
+        )}
         <Button variant="ghost" size="icon" aria-label="Schließen" onPress={onClose}>
           <XIcon />
         </Button>
@@ -1148,21 +1168,6 @@ function MailboxDetails({
                   )}
                 </dl>
               </DetailSection>
-              {account.signIn !== 'cell' && (
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onPress={() => void navigate(routes.cloudCalendarAccounts(ui.workspace.id))}
-                  >
-                    <CalendarBlankIcon data-icon="inline-start" />
-                    Kalender verwalten
-                  </Button>
-                  <Button variant="ghost" className="ml-auto" onPress={onDelete}>
-                    <TrashIcon data-icon="inline-start" />
-                    Postfach entfernen
-                  </Button>
-                </div>
-              )}
             </>
           )}
         </div>
