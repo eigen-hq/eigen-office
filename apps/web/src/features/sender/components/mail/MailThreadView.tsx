@@ -81,7 +81,7 @@ import { MailOutboxLine } from './MailOutboxLine';
 import { MailUploads } from './MailUploads';
 import { ReplyRecipients } from './ReplyRecipients';
 import { ReplyPeople } from './ReplyPeople';
-import { splitQuote, splitSignature, type SignatureSplit } from '@eigen/mail-signature';
+import { splitQuote, splitSignature, type SignatureSplit } from '@eigen/mail-parts';
 import { useMailLook } from '../../hooks/useMailLook';
 import { SpamMark } from './SpamMark';
 import { overlayOpen } from '@/lib/overlays';
@@ -734,7 +734,7 @@ function MailChat({
   const ui = useSender();
   const home = ui.home;
   const byId = new Map(thread.messages.map((message) => [message.id, message]));
-  // Each mail's words and signature (`@eigen/mail-signature`): what its HTML marks, the
+  // Each mail's words and signature (`@eigen/mail-parts`): what its HTML marks, the
   // mailbox's own, what ends the sender's other mails here alike, separators, closings.
   const splits = useMemo(() => {
     const fresh = new Map(

@@ -90,7 +90,7 @@ import { headerPairs, keptLabelOf, labelOf } from './mail-label';
 import { senderLabelOf, senderLabels } from './mail-sender-labels';
 import { ruleDomain } from './mail-domains';
 import { senderRule } from './mail-rules';
-import { markedSignature } from '@eigen/mail-signature';
+import { markedSignature } from '@eigen/mail-parts';
 import { postFromMail, senderLive } from './sender';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import {

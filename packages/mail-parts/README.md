@@ -1,10 +1,11 @@
-# @eigen/mail-signature
+# @eigen/mail-parts
 
-Find where a mail's **signature** starts, so a reader can fold it away – German mails included.
-No AI, no network. When in doubt it cuts nothing: a hidden sentence is worse than a shown signature.
+Split a mail into its **own words**, its **signature** and the **quote** below them, so a reader
+can fold the rest away – German mails included. No AI, no network. When in doubt it cuts nothing:
+a hidden sentence is worse than a shown signature.
 
 ```ts
-import { markedSignature, splitSignature } from '@eigen/mail-signature';
+import { markedSignature, splitSignature } from '@eigen/mail-parts';
 
 const split = splitSignature({
   text: 'Hallo Herr Becker,\n\nkorrigierte Datei anbei.\n\nBeste Grüße\nLena Wolf\nWolf Design',
@@ -23,7 +24,7 @@ split.source; // 'closing' – which sign decided
 ## Quotes
 
 ```ts
-import { splitQuote } from '@eigen/mail-signature';
+import { splitQuote } from '@eigen/mail-parts';
 
 splitQuote('Passt!\n\nAm 3. März 2026 schrieb Tom <tom@becker.de>:\n> Geht Freitag?');
 // { fresh: 'Passt!', quoted: 'Am 3. März 2026 schrieb Tom <tom@becker.de>:\n> Geht Freitag?' }

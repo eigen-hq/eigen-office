@@ -251,7 +251,7 @@ export interface MailMessage {
   html?: boolean;
   /**
    * The first line of its signature as its HTML marks it (Gmail, Outlook, Apple Mail …) – where
-   * the chat view folds it away (`@eigen/mail-signature`).
+   * the chat view folds it away (`@eigen/mail-parts`).
    */
   signatureLine?: string;
   /** Its blind copies – only on a mail written here. */
