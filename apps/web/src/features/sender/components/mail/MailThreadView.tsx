@@ -46,8 +46,10 @@ import { usePinAction } from '../../hooks/usePinAction';
 import { useMailPane } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
 import {
+  bareSubject,
   mailAuthor,
   mailGroupName,
+  otherRecipients,
   mailName,
   NEW_MAIL,
   spamActions,
@@ -97,6 +99,7 @@ import {
   IconX,
   IconChevronDown,
   IconChevronUp,
+  IconMail,
 } from '@tabler/icons-react';
 
 const UNVERIFIED = 'Nicht bestätigt, dass diese Mail vom Absender kommt.';
@@ -281,6 +284,19 @@ function MailCards({
       >
         <ol aria-label="Mails" ref={listRef} className="flex grow flex-col">
           {thread.messages.map((message, index) => {
+            // A conversation of several mails lists each one's head – who and when; to whom at
+            // its start and wherever that changes; its subject where it is another one (the
+            // user, 2026-12-20). One mail alone keeps it behind the head's chevron.
+            const before = index > 0 ? thread.messages[index - 1] : undefined;
+            const several = thread.messages.length > 1;
+            const headShown = peopleShown || several || unverifiedMail(message, thread);
+            const recipientsShown =
+              peopleShown || (several && (!before || otherRecipients(message, before)));
+            const subject = message.subject.trim();
+            const subjectShown =
+              several &&
+              subject !== '' &&
+              bareSubject(subject) !== bareSubject(before?.subject ?? thread.subject);
             return (
               <li
                 key={message.id}
@@ -294,7 +310,8 @@ function MailCards({
                 }}
                 className={cn(
                   'flex flex-col gap-1 pb-4',
-                  index > 0 && 'border-t border-border',
+                  // No line between them: the head with its picture starts each one (the user, 2026-12-20).
+                  index > 0 && 'pt-4',
                   message === last && 'grow',
                   message.html && 'pb-0',
                   isPendingMail(message) && 'opacity-60',
@@ -302,7 +319,7 @@ function MailCards({
               >
                 {/* Closed (as it starts): the mail begins with its files or its words – one
                       not vouched for keeps its head, with the warning (the user, 2026-12-19). */}
-                {(peopleShown || unverifiedMail(message, thread)) && (
+                {headShown && (
                   <div className="flex h-8 items-center gap-3">
                     {/* Its picture where a row's mark stands (`rowMarkClass`), as in the list. */}
                     <span className={rowMarkClass}>
@@ -350,8 +367,16 @@ function MailCards({
                   </div>
                 )}
                 {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
-                {peopleShown && (
+                {recipientsShown && (
                   <MailRecipientLines to={message.to} cc={message.cc} bcc={message.bcc ?? []} />
+                )}
+                {subjectShown && (
+                  <div className="flex h-8 min-w-0 items-center gap-3">
+                    <span className={rowMarkClass} role="img" aria-label="Betreff" title="Betreff">
+                      <IconMail className="size-4 shrink-0 text-muted-foreground" />
+                    </span>
+                    <span className="min-w-0 truncate text-sm font-medium">{subject}</span>
+                  </div>
                 )}
                 {message.outbox && (
                   <div className="flex items-center gap-3">

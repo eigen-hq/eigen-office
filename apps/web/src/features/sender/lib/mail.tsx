@@ -146,6 +146,22 @@ export function mailViewSearch(view: MailView & { accountId: string }, isDefault
   return query ? `?${query}` : '';
 }
 
+/** The subject without „Re:“, „AW:“, „WG:“, „Fwd:“ in front (as the server's `bareSubject`). */
+export const bareSubject = (subject: string) =>
+  subject.replace(/^(\s*(re|aw|wg|fwd?|antw)\s*(\[\d+\])?\s*:\s*)+/i, '').trim();
+
+const addresses = (people: readonly { address: string }[]) =>
+  people
+    .map((one) => one.address.toLowerCase())
+    .sort()
+    .join(',');
+
+/** Whether a mail went to other people than the one before it (An, Cc or Bcc). */
+export const otherRecipients = (message: MailMessage, before: MailMessage) =>
+  addresses(message.to) !== addresses(before.to) ||
+  addresses(message.cc) !== addresses(before.cc) ||
+  addresses(message.bcc ?? []) !== addresses(before.bcc ?? []);
+
 /**
  * Whether a received mail may not be from whom it says: its domain said no, or it carries a
  * colleague's address that no signature vouched for this time.
