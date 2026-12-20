@@ -36,8 +36,6 @@ export function Component() {
           <ActionMenu
             label="Einstellungen"
             triggerIcon={IconSettings}
-            // Round, as the user asked (2026-12-20).
-            triggerClassName="rounded-full"
             actions={[
               {
                 label: 'Postfächer',
