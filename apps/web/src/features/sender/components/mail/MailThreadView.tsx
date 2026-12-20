@@ -51,9 +51,10 @@ import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
-import { usePinAction } from '../../hooks/usePinAction';
 import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
+import { usePinAction } from '../../hooks/usePinAction';
 import { useMailPane } from '../../hooks/useMailView';
+import { mailAfterOpen } from '../../lib/next-mail';
 import { useSender } from '../../hooks/useSender';
 import {
   bareSubject,
@@ -61,8 +62,8 @@ import {
   mailGroupName,
   otherRecipients,
   mailName,
-  NEW_MAIL,
   mailViewOf,
+  NEW_MAIL,
   spamActions,
   spamMarkOf,
   unverifiedMail,
@@ -111,6 +112,7 @@ import {
   EnvelopeSimpleIcon,
   ArrowsInLineVerticalIcon,
   CaretUpDownIcon,
+  CheckIcon,
   PaperclipIcon,
   SignatureIcon,
   QuotesIcon,
@@ -916,10 +918,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const spam = useMailSpam(workspaceId);
   const unreadAgain = useUnreadMailThread(workspaceId);
   const remove = useDeleteMailThreads(workspaceId);
+  const archiving = useMailArchiveActions(workspaceId, ui.notify);
   // A mail of people from outside as cards or as a chat: the page head's button (`MailViewToggle`).
   const [mailView] = useMailLook();
   const asChat = mailView === 'chat';
-  const archiving = useMailArchiveActions(workspaceId, ui.notify);
   // To the chat: an open draft beside goes into its field under it.
   useEffect(() => {
     if (asChat) setReplying(false);
@@ -1314,8 +1316,35 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     const rest = params.toString();
     return `${ui.mailThreadPath(id)}${rest ? `?${rest}` : ''}`;
   };
+  // Another conversation's mail (the next in the list), the list beside it as it is.
+  const threadHrefAt = (id: string, mail: string | undefined) => {
+    const params = new URLSearchParams(search);
+    if (mail) params.set('mail', mail);
+    else params.delete('mail');
+    const rest = params.toString();
+    return `${ui.mailThreadPath(id)}${rest ? `?${rest}` : ''}`;
+  };
+  // Done (inbox zero): that mail (several: the opened one) to the archive – the next one in the
+  // list opens in its place (the user, 2026-12-20), none left: it closes.
+  const archived = {
+    threadId,
+    messageId: several ? openedMail : undefined,
+    outgoing: thread.messages.find((one) => one.id === openedMail)?.outgoing,
+  };
+  const listFolder = mailViewOf(new URLSearchParams(search)).folder;
+  const done = () => {
+    const next = mailAfterOpen();
+    archiving.run(archived, listFolder);
+    void navigate(next ? threadHrefAt(next.conversation, next.message) : closeHref, {
+      replace: !!next,
+    });
+  };
   const replyKeys = latestMail
     ? {
+        // E as a mail program's „Erledigt“ (the user, 2026-12-20: inbox zero).
+        e: () => {
+          if (listFolder === 'inbox') done();
+        },
         r: () => replyTo(latestMail, false),
         a: () => replyTo(latestMail, othersOn(latestMail).length > 0),
         f: () => forwardMail(latestMail),
@@ -1328,21 +1357,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         onSuccess: () => ui.notify('Mail gesendet'),
         onError: (error) => ui.notify(`Nicht gesendet: ${error.message}`, 'danger'),
       },
-  // Archived out of the folder the list shows: that mail (several: the opened one), closed with it.
-  const archived = {
-    threadId,
-    messageId: several ? openedMail : undefined,
-    outgoing: thread.messages.find((one) => one.id === openedMail)?.outgoing,
-  };
-  const listFolder = mailViewOf(new URLSearchParams(search)).folder;
     );
   const actions: MenuAction[] = [
-        // E as a mail program's „Archivieren“ (the user, 2026-12-20: inbox zero).
-        e: () => {
-          if (listFolder !== 'inbox') return;
-          archiving.run(archived, listFolder);
-          void navigate(closeHref);
-        },
     ...(latestMail ? actionsFor(latestMail) : []),
     // Several mails: the head's actions are the opened mail's (`?mail=`, else the newest), each
     // with one for the whole conversation (the user, 2026-12-20); pinned is the conversation.
@@ -1364,6 +1380,17 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         void navigate(closeHref);
       },
     },
+    // Out of the inbox (inbox zero) – gone from the list, the next one opens.
+    ...archiving.actions(archived, listFolder).map((action) => ({
+      ...action,
+      onSelect: () => {
+        const next = mailAfterOpen();
+        action.onSelect();
+        void navigate(next ? threadHrefAt(next.conversation, next.message) : closeHref, {
+          replace: !!next,
+        });
+      },
+    })),
     ...spamActions(thread, (isSpam, toast) =>
       spam.mutate(
         { threadId, messageId: several ? openedMail : undefined, spam: isSpam },
@@ -1378,14 +1405,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           {
             label: 'Verlauf als Spam markieren',
             icon: <WarningOctagonIcon />,
-    // Out of the inbox (inbox zero) – gone from the list, it closes.
-    ...archiving.actions(archived, listFolder).map((action) => ({
-      ...action,
-      onSelect: () => {
-        action.onSelect();
-        void navigate(closeHref);
-      },
-    })),
             onSelect: () =>
               spam.mutate(
                 { threadId, spam: true },
@@ -1660,6 +1679,18 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             onPress={() => setAllControl((count) => count + 1)}
           >
             {allOpen ? <ArrowsInLineVerticalIcon /> : <CaretUpDownIcon />}
+          </Button>
+        )}
+        {/* Ticked off (inbox zero): to the archive, the next mail in its place. */}
+        {listFolder === 'inbox' && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Erledigt"
+            title="Erledigt (E)"
+            onPress={done}
+          >
+            <CheckIcon />
           </Button>
         )}
         <ActionMenu label={`Aktionen für „${title}“`} actions={actions} />

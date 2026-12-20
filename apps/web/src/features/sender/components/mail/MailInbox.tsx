@@ -39,7 +39,7 @@ import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
 import { INBOX, mailGroupName, mailName, spamActions, spamMarkOf } from '../../lib/mail';
-import { UserAvatar } from '@/components/user-avatar';
+import { mailAfterOpen } from '../../lib/next-mail';
 import { pinnedFirst } from '../../lib/pins';
 import { dateTimeOf } from '../../lib/time';
 import { PinnedMark } from '../PinnedMark';
@@ -58,6 +58,7 @@ import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
   ArrowsInLineVerticalIcon,
   CaretUpDownIcon,
+  CheckIcon,
   EnvelopeSimpleIcon,
   MagnifyingGlassIcon,
   PlusIcon,
@@ -65,7 +66,6 @@ import {
   TrashIcon,
   UsersIcon,
   WarningOctagonIcon,
-  PaperPlaneRightIcon,
   PaperclipIcon,
 } from '@phosphor-icons/react';
 
@@ -663,12 +663,20 @@ export function MailInbox({
         {header}
         <div className="m-auto in-data-empty-frame:my-0">
           <Empty
-            icon={query || byColumns ? MagnifyingGlassIcon : EnvelopeSimpleIcon}
+            icon={
+              query || byColumns
+                ? MagnifyingGlassIcon
+                : folder === INBOX && view.kinds.length === 0
+                  ? CheckIcon
+                  : EnvelopeSimpleIcon
+            }
             title={
               query || byColumns || view.kinds.length > 0
                 ? 'Nichts gefunden'
                 : isSpam
-                    ? 'Kein Spam'
+                  ? 'Kein Spam'
+                  : folder === INBOX
+                    ? 'Alles erledigt'
                     : 'Keine Mails'
             }
             message={
@@ -679,10 +687,10 @@ export function MailInbox({
                   : query
                     ? `Keine Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
                     : isSpam
-                        ? 'Was nach Spam oder Phishing aussieht, legt die KI hierher.'
-                        : folder === 'inbox'
-                          ? 'Neue Mails kommen jede Minute.'
-                          : `In „${folderName}“ liegt keine Mail.`
+                      ? 'Was nach Spam oder Phishing aussieht, legt die KI hierher.'
+                      : folder === INBOX
+                        ? 'Was du abhakst, liegt im Archiv. Neue Mails kommen jede Minute.'
+                        : `In „${folderName}“ liegt keine Mail.`
             }
           />
         </div>
@@ -743,16 +751,7 @@ export function MailInbox({
             {shown.map((thread) => {
               const group = mailThreadKind(thread.people) === 'group';
               const unread = thread.unread > 0;
-              // One's own reply in the Posteingang: one's picture, and to whom it went (the user,
-              // 2026-12-20: „An Tom Becker +1“).
-              const mine = !!thread.outgoing && folder === INBOX;
-              const name = group
-                ? mailGroupName(thread)
-                : mine
-                  ? `An ${mailName(thread.person)}${thread.moreTo ? ` +${thread.moreTo}` : ''}`
-                  : mailName(thread.person);
-              // Shown: the sent sign in place of „An“ (the user, 2026-12-20).
-              const shownName = mine ? name.slice('An '.length) : name;
+              const name = group ? mailGroupName(thread) : mailName(thread.person);
               const key = rowKey(thread);
               const picked = selection?.selected.has(key) ?? false;
               // Open, or picked alone: lit as the open one (the user, 2026-12-20: „gewählt“ is
@@ -894,8 +893,6 @@ export function MailInbox({
                   <span className={cn(rowMarkClass, !unread && !isOpen && 'opacity-50')}>
                     {group ? (
                       <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
-                    ) : mine ? (
-                      <UserAvatar author={ui.me} size="sm" />
                     ) : (
                       <MailAvatar
                         person={{ ...thread.person, userId: on?.userId }}
@@ -913,8 +910,7 @@ export function MailInbox({
                       tone,
                     )}
                   >
-                    {mine && <PaperPlaneRightIcon aria-hidden className="size-4 shrink-0" />}
-                    <span className="min-w-0 truncate">{shownName}</span>
+                    <span className="min-w-0 truncate">{name}</span>
                     {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
                   </span>
                   {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
@@ -1003,6 +999,35 @@ export function MailInbox({
                     <span className="sr-only">
                       <Unread count={thread.unread} />
                     </span>
+                    {/* Ticked off (inbox zero, the user, 2026-12-20): to the archive; open, the
+                    next mail opens in its place. */}
+                    {folder === INBOX && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`„${name}“ erledigt`}
+                        title="Erledigt (E)"
+                        onPress={() => {
+                          const next = isOpen ? mailAfterOpen() : null;
+                          archiving.run(
+                            {
+                              threadId: thread.id,
+                              messageId: thread.messageId,
+                              outgoing: thread.outgoing,
+                            },
+                            folder,
+                          );
+                          if (isOpen)
+                            void navigate(
+                              next
+                                ? view.threadHref(next.conversation, next.message)
+                                : view.closeHref,
+                            );
+                        }}
+                      >
+                        <CheckIcon />
+                      </Button>
+                    )}
                     <ActionMenu
                       label={`Aktionen für „${name}“`}
                       actions={actions}

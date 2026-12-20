@@ -1,4 +1,4 @@
-import { ArchiveIcon, TrayIcon } from '@phosphor-icons/react';
+import { CheckIcon, TrayIcon } from '@phosphor-icons/react';
 import { useMailArchive } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
 import type { ShowToast } from '@/lib/toast';
@@ -13,9 +13,10 @@ interface Archivable {
 }
 
 /**
- * „Archivieren“ (inbox zero, the user, 2026-12-20): out of the inbox – that mail, and the whole
- * conversation by its own entry, as „Löschen“ and „Verlauf löschen“; in the archive „In den
- * Posteingang“. Gone at once; the toast has „Rückgängig“. A refusal toasts.
+ * „Erledigt“ (inbox zero, the user, 2026-12-20: ticked off, it goes to the archive): out of the
+ * inbox – that mail, and the whole conversation by its own entry, as „Löschen“ and „Verlauf
+ * löschen“; in the archive „In den Posteingang“. Gone at once; the toast has „Rückgängig“. A
+ * refusal toasts.
  */
 export function useMailArchiveActions(workspaceId: string, notify: ShowToast) {
   const archive = useMailArchive(workspaceId);
@@ -26,7 +27,7 @@ export function useMailArchiveActions(workspaceId: string, notify: ShowToast) {
       {
         onError: fail,
         onSuccess: () =>
-          notify(to ? 'Archiviert' : 'Zurück im Posteingang', 'neutral', {
+          notify(to ? 'Erledigt' : 'Zurück im Posteingang', 'neutral', {
             label: 'Rückgängig',
             run: () => archive.mutate({ ...target, archive: !to }, { onError: fail }),
           }),
@@ -50,15 +51,15 @@ export function useMailArchiveActions(workspaceId: string, notify: ShowToast) {
       ];
     if (folder !== 'inbox') return [];
     const whole: MenuAction = {
-      label: row.messageId ? 'Verlauf archivieren' : 'Archivieren',
-      icon: <ArchiveIcon />,
+      label: row.messageId ? 'Verlauf erledigt' : 'Erledigt',
+      icon: <CheckIcon />,
       onSelect: () => move({ threadId: row.threadId }, true),
     };
     return row.messageId && !row.outgoing
       ? [
           {
-            label: 'Archivieren',
-            icon: <ArchiveIcon />,
+            label: 'Erledigt',
+            icon: <CheckIcon />,
             onSelect: () => move({ threadId: row.threadId, messageId: row.messageId }, true),
           },
           whole,
