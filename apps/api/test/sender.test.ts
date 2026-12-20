@@ -29,6 +29,7 @@ import type {
   LinkedMailAccount,
   MailAccount,
   MailSignature,
+  MailContact,
   MailSignIn,
   MailInsights,
   MailRule,
@@ -2258,6 +2259,35 @@ describe('Sender – the workspace’s messages', () => {
     expect(
       await ok<MailAccount>(send('PATCH', `/mail/accounts/${account.id}`, { signature: '' })),
     ).toMatchObject({ signature: null });
+    // Own contacts („Als Kontakt speichern“): one per address, the same address again gives that
+    // one; changed, deleted; another's is not one's own.
+    const contactsUrl = `/workspaces/${ctx.workspaceId}/mail/contacts`;
+    const savedContact = await ok<MailContact>(
+      send('POST', contactsUrl, { name: 'Lena Wolf', address: 'Lena@Wolf-Druck.example' }),
+      201,
+    );
+    expect(savedContact).toMatchObject({
+      address: 'lena@wolf-druck.example',
+      company: '',
+      phone: '',
+    });
+    expect(
+      await ok<MailContact>(
+        send('POST', contactsUrl, { name: 'Andere', address: 'lena@wolf-druck.example' }),
+        201,
+      ),
+    ).toMatchObject({ id: savedContact.id, name: 'Lena Wolf' });
+    expect(
+      await ok<MailContact>(
+        send('PATCH', `/mail/contacts/${savedContact.id}`, { company: 'Wolf Druck' }),
+      ),
+    ).toMatchObject({ company: 'Wolf Druck' });
+    expect(await ok<MailContact[]>(send('GET', contactsUrl))).toEqual([
+      expect.objectContaining({ id: savedContact.id, company: 'Wolf Druck' }),
+    ]);
+    await ok(send('DELETE', `/mail/contacts/${savedContact.id}`), 204);
+    expect(await ok<MailContact[]>(send('GET', contactsUrl))).toEqual([]);
+    await ok(send('PATCH', `/mail/contacts/${savedContact.id}`, { name: 'x' }), 404);
     // Signatures (Einstellungen › Signaturen): a mailbox's from before becomes one of the list,
     // its own; another picked, its words go under its mails; reworded, there too; deleted, none.
     await ok(send('PATCH', `/mail/accounts/${account.id}`, { signature: 'Alt' }));

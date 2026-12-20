@@ -662,6 +662,42 @@ export const mailSignatureInputSchema = z.object({
 });
 export const mailSignaturePatchSchema = mailSignatureInputSchema.partial();
 
+/**
+ * One of a person's own contacts – someone outside the workspace kept by their address (the
+ * user, 2026-12-20: „Als Kontakt speichern“ on a person of a mail). Each person keeps their own.
+ */
+export interface MailContact {
+  id: string;
+  name: string;
+  address: string;
+  company: string;
+  phone: string;
+  note: string;
+}
+
+export const MAX_MAIL_CONTACT_FIELD = 200;
+export const MAX_MAIL_CONTACT_NOTE = 4000;
+export const mailContactInputSchema = z.object({
+  name: z.string().trim().max(MAX_MAIL_CONTACT_FIELD),
+  address: z.string().trim().toLowerCase().email('Das ist keine E-Mail-Adresse.').max(320),
+  company: z.string().trim().max(MAX_MAIL_CONTACT_FIELD).default(''),
+  phone: z.string().trim().max(MAX_MAIL_CONTACT_FIELD).default(''),
+  note: z.string().trim().max(MAX_MAIL_CONTACT_NOTE).default(''),
+});
+export const mailContactPatchSchema = z.object({
+  name: z.string().trim().max(MAX_MAIL_CONTACT_FIELD).optional(),
+  address: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Das ist keine E-Mail-Adresse.')
+    .max(320)
+    .optional(),
+  company: z.string().trim().max(MAX_MAIL_CONTACT_FIELD).optional(),
+  phone: z.string().trim().max(MAX_MAIL_CONTACT_FIELD).optional(),
+  note: z.string().trim().max(MAX_MAIL_CONTACT_NOTE).optional(),
+});
+
 export const mailAccountInputSchema = z.object({
   ...mailAccountFields,
   name: mailAccountFields.name.default(''),

@@ -16,6 +16,8 @@ import {
   mailUnsubscribeSchema,
   mailSyncSchema,
   mailSignatureInputSchema,
+  mailContactInputSchema,
+  mailContactPatchSchema,
   mailSignaturePatchSchema,
   MAX_MAIL_UPLOAD_BYTES,
   type AccountAuthor,
@@ -29,6 +31,12 @@ import { aiLimits } from '../http/ai-limits';
 import { ApiError, badRequest, fileTooLarge, notFound } from '../http/errors';
 import { assertWithinLimit, fixedWindow } from '../http/rate-limit';
 import { readJson } from '../http/validate';
+import {
+  createMailContact,
+  deleteMailContact,
+  listMailContacts,
+  updateMailContact,
+} from '../services/mail-contacts';
 import {
   createMailSignature,
   deleteMailSignature,
@@ -165,6 +173,22 @@ export function mailRoutes(deps: AppDeps) {
       })
       .delete('/mail/signatures/:signatureId', viewer, async (c) => {
         await deleteMailSignature(deps, me(c), c.req.param('signatureId'));
+        return c.body(null, 204);
+      })
+      // One's own contacts: people outside, kept by their address („Als Kontakt speichern“).
+      .get('/workspaces/:workspaceId/mail/contacts', viewer, async (c) =>
+        c.json(await listMailContacts(deps, me(c), c.req.param('workspaceId'))),
+      )
+      .post('/workspaces/:workspaceId/mail/contacts', viewer, async (c) => {
+        const input = await readJson(c, mailContactInputSchema);
+        return c.json(await createMailContact(deps, me(c), c.req.param('workspaceId'), input), 201);
+      })
+      .patch('/mail/contacts/:contactId', viewer, async (c) => {
+        const patch = await readJson(c, mailContactPatchSchema);
+        return c.json(await updateMailContact(deps, me(c), c.req.param('contactId'), patch));
+      })
+      .delete('/mail/contacts/:contactId', viewer, async (c) => {
+        await deleteMailContact(deps, me(c), c.req.param('contactId'));
         return c.body(null, 204);
       })
       .get('/workspaces/:workspaceId/mail/prepared', viewer, async (c) => {

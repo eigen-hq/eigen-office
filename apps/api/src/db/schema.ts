@@ -2752,6 +2752,33 @@ export const mailRules = pgTable(
 );
 export type MailRuleRow = typeof mailRules.$inferSelect;
 
+/**
+ * A person's own contact: someone outside the workspace, kept by their address (`MailContact`).
+ * Found by `addressHash` (the address sealed, as `mail_rules.value_hash`).
+ */
+export const mailContacts = pgTable(
+  'mail_contacts',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: encryptedText('mail_contacts', 'name').notNull(),
+    address: encryptedText('mail_contacts', 'address').notNull(),
+    addressHash: text('address_hash').notNull(),
+    company: encryptedText('mail_contacts', 'company').notNull(),
+    phone: encryptedText('mail_contacts', 'phone').notNull(),
+    note: encryptedText('mail_contacts', 'note').notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('mail_contacts_address_idx').on(t.workspaceId, t.userId, t.addressHash)],
+);
+export type MailContactRow = typeof mailContacts.$inferSelect;
+
 /** An attachment as kept: its bytes lie under `key` in the blob store. */
 export interface MailAttachmentRow {
   id: string;
