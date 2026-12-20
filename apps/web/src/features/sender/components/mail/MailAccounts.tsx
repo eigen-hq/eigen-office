@@ -33,6 +33,7 @@ import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { canCreateDecks } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { bannerUrl } from '@/lib/cover-banner';
 import { useDayPart } from '@/hooks/use-day-part';
 import type { MailboxCover } from '@slider/shared';
@@ -892,7 +893,7 @@ function MailboxRow({
       )}
     >
       {cover && <RowCover cover={cover} />}
-      <Avatar>
+      <Avatar className={SQUARE_AVATAR}>
         <AvatarFallback>{initialsOf(label)}</AvatarFallback>
       </Avatar>
       {/* Two lines, each a page row's (32px, 4px apart). */}
@@ -978,7 +979,7 @@ function MailboxDetails({
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       {/* Its head stays; what is under it rolls. */}
       <div className="flex shrink-0 items-start gap-3">
-        <Avatar size="lg">
+        <Avatar size="lg" className={SQUARE_AVATAR}>
           <AvatarFallback>{initialsOf(label)}</AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -1340,7 +1341,7 @@ export function MailAccounts() {
                 key={connection.accountId}
                 className={cn('flex h-12 items-center gap-3', PAGE_ROW_INSET)}
               >
-                <Avatar className="opacity-50">
+                <Avatar className={cn(SQUARE_AVATAR, 'opacity-50')}>
                   <AvatarFallback>
                     {initialsOf(connection.label || connection.address)}
                   </AvatarFallback>

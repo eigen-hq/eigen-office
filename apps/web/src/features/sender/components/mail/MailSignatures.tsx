@@ -16,6 +16,7 @@ import {
   useUpdateMailSignature,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { openRowClass } from '@/lib/selection-classes';
@@ -190,7 +191,7 @@ function SignatureDetails({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex shrink-0 items-start gap-3">
-        <Avatar size="lg">
+        <Avatar size="lg" className={SQUARE_AVATAR}>
           <AvatarFallback>
             <SignatureIcon />
           </AvatarFallback>
