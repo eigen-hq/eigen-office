@@ -13,7 +13,7 @@ import {
   type ElementFormatType,
   type LexicalEditor,
 } from 'lexical';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Dialog } from 'react-aria-components';
 import type { CloudAreaColor } from '@slider/shared';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ import {
   IconAlignLeft,
   IconAlignRight,
   IconCheck,
+  IconChevronDown,
   IconClearFormatting,
   IconHighlight,
   IconIndentDecrease,
@@ -151,28 +152,59 @@ function BarButton({
 }
 
 /**
+ * Back into the words once a menu or panel of the bar has closed: React Aria hands the focus
+ * back to its button (Escape, a pick), which would stand there ringed – here it goes on to the
+ * words, where one goes on typing.
+ */
+function useBackToWords() {
+  const [editor] = useLexicalComposerContext();
+  const button = useRef<HTMLButtonElement>(null);
+  return {
+    button,
+    closed: () => {
+      const target = button.current;
+      if (!target) return;
+      const back = () => editor.focus();
+      target.addEventListener('focus', back, { once: true });
+      // Closed by a press elsewhere: the focus is there, not coming back to the button.
+      setTimeout(() => target.removeEventListener('focus', back), 1000);
+    },
+  };
+}
+
+/**
  * A button opening a menu of choices – shadcn's dropdown menu straight on the button, as
- * `ActionMenu`'s (its wrapper would part the button group's joined corners); the one picked checked.
+ * `ActionMenu`'s (its wrapper would part the button group's joined corners).
  */
 function MenuButton({
   icon: Icon,
   label,
+  text,
   items,
 }: {
   icon: TablerIcon;
   label: string;
+  /** Shown on the button in place of its icon – what is picked now (the font's name). */
+  text?: string;
   items: readonly { label: string; icon: React.ReactNode; run: () => void }[];
 }) {
+  const { button, closed } = useBackToWords();
   return (
-    <DropdownMenuTrigger>
+    <DropdownMenuTrigger
+      onOpenChange={(open) => {
+        if (!open) closed();
+      }}
+    >
       <Button
-        aria-label={label}
-        size="icon-sm"
+        ref={button}
+        aria-label={text ? `${label}: ${text}` : label}
+        size={text ? 'sm' : 'icon-sm'}
         variant="outline"
         title={label}
         onMouseDown={(event) => event.preventDefault()}
       >
-        <Icon />
+        {text ?? <Icon />}
+        {text && <IconChevronDown data-icon="inline-end" />}
       </Button>
       <DropdownMenu aria-label={label} placement="bottom start" className="w-max">
         {items.map((item) => (
@@ -212,6 +244,7 @@ export function MailFontMenus() {
       <MenuButton
         icon={IconLetterCase}
         label="Schriftart"
+        text={FONTS.find((font) => font.css === picked.font)?.label ?? FONTS[0]!.label}
         items={FONTS.map(({ label, css }) => ({
           label,
           icon: picked.font === css ? <IconCheck /> : null,
@@ -246,9 +279,17 @@ function ColorButton({
 }) {
   const [open, setOpen] = useState(false);
   const labelId = useId();
+  const { button, closed } = useBackToWords();
   return (
-    <PopoverTrigger isOpen={open} onOpenChange={setOpen}>
+    <PopoverTrigger
+      isOpen={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) closed();
+      }}
+    >
       <Button
+        ref={button}
         aria-label={label}
         size="icon-sm"
         variant="outline"
@@ -267,7 +308,10 @@ function ColorButton({
             none
             value={(value || null) as CloudAreaColor | null}
             onChange={(color) => onChange(color ? cssColor(color) : null)}
-            onDone={() => setOpen(false)}
+            onDone={() => {
+              setOpen(false);
+              closed();
+            }}
           />
         </Dialog>
       </Popover>
