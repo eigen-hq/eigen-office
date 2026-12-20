@@ -40,33 +40,22 @@ export function useOwnMailboxCover(view: MailViewState): MailboxCover | null {
 }
 
 /**
- * Banners of our own to pick (`scripts/cover-images.ts`): ten motifs drawn from seeded code, two
- * colourings each, every one with a light and a dark picture the head crosses between with the
- * theme (the user, 2026-12-20); the clouds of the hour in each part of the day's light
- * (`bannerUrl`). Kept by name (`MailboxCover.preset`), not as an upload.
+ * Banners of our own to pick (`scripts/cover-images.ts`): ten motifs drawn from seeded code, each
+ * in the light of the hour – morning to night, light and dark (`bannerUrl`, the user,
+ * 2026-12-20). The fixed colourings of before still show where one picked them. Kept by name
+ * (`MailboxCover.preset`), not as an upload.
  */
 const BANNERS = [
-  { preset: 'wolken-tag', label: 'Wolken Tageszeit' },
-  { preset: 'strom-glut', label: 'Strömung Glut' },
-  { preset: 'strom-polar', label: 'Strömung Polar' },
-  { preset: 'aquarell-wald', label: 'Aquarell Wald' },
-  { preset: 'aquarell-abend', label: 'Aquarell Abend' },
-  { preset: 'seerosen-giverny', label: 'Seerosen Giverny' },
-  { preset: 'seerosen-ozean', label: 'Seerosen Blau' },
-  { preset: 'seide-tinte', label: 'Seide Tinte' },
-  { preset: 'seide-rose', label: 'Seide Rosé' },
-  { preset: 'berge-abend', label: 'Berge Abend' },
-  { preset: 'berge-ozean', label: 'Berge Blau' },
-  { preset: 'meer-ozean', label: 'Meer Blau' },
-  { preset: 'meer-glut', label: 'Meer Glut' },
-  { preset: 'mohn-wald', label: 'Mohnfeld Sommer' },
-  { preset: 'mohn-abend', label: 'Mohnfeld Abend' },
-  { preset: 'wolken-abend', label: 'Wolken Abend' },
-  { preset: 'wolken-polar', label: 'Wolken Polar' },
-  { preset: 'graeser-wald', label: 'Gräser Wald' },
-  { preset: 'graeser-giverny', label: 'Gräser Morgen' },
-  { preset: 'kreise-ozean', label: 'Regen Blau' },
-  { preset: 'kreise-tinte', label: 'Regen Tinte' },
+  { preset: 'wolken-tag', label: 'Wolken' },
+  { preset: 'berge-tag', label: 'Berge' },
+  { preset: 'meer-tag', label: 'Meer' },
+  { preset: 'mohn-tag', label: 'Mohnfeld' },
+  { preset: 'graeser-tag', label: 'Gräser' },
+  { preset: 'seerosen-tag', label: 'Seerosen' },
+  { preset: 'aquarell-tag', label: 'Aquarell' },
+  { preset: 'strom-tag', label: 'Strömung' },
+  { preset: 'seide-tag', label: 'Seide' },
+  { preset: 'kreise-tag', label: 'Regen' },
 ] as const;
 
 /** A banner's small picture for the menu: the light one, the dark one by night. */

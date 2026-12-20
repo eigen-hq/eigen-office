@@ -148,8 +148,56 @@ const DAY_PARTS: Record<string, { hell: Palette; dunkel: Palette }> = {
     },
   },
 };
-/** Banners that follow the hour: preset → its motif, drawn with the seed of that motif's first. */
-const TIMED: Record<string, Motif> = { 'wolken-tag': 'wolken' };
+/**
+ * The other motifs through the day: their first colouring (the ranges their blue one, so the
+ * day is not all evening; at evening their warm one, where they have it) in each part's light – its colours
+ * drawn towards the hour's tint (rosé at dawn, fresh in the forenoon, as they are at noon, golden
+ * in the afternoon, glowing at evening, blue by night), and the ground with them.
+ */
+const PART_LIGHT: Record<
+  string,
+  { tint: string; amount: number; light: number; hell: string; dunkel: string }
+> = {
+  morgen: { tint: '#ff8f80', amount: 0.3, light: 1.04, hell: '#fbede8', dunkel: '#160f18' },
+  vormittag: { tint: '#a8dde8', amount: 0.2, light: 1.08, hell: '#f0f7f8', dunkel: '#0a1417' },
+  mittag: { tint: '#ffffff', amount: 0, light: 1, hell: '#f4f6f8', dunkel: '#0b0f15' },
+  nachmittag: { tint: '#f2bf5e', amount: 0.25, light: 1, hell: '#f7f1e2', dunkel: '#14110b' },
+  abend: { tint: '#ff6a3d', amount: 0.32, light: 0.98, hell: '#f9ebe0', dunkel: '#170e12' },
+  nacht: { tint: '#3e4c92', amount: 0.48, light: 0.82, hell: '#eceef5', dunkel: '#070912' },
+};
+const rgbOf = (c: string) => [1, 3, 5].map((at) => parseInt(c.slice(at, at + 2), 16));
+const hexOf = (c: number[]) =>
+  `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
+const towards = (a: string, b: string, t: number) => {
+  const [x, y] = [rgbOf(a), rgbOf(b)];
+  return hexOf(x.map((v, i) => v + (y[i]! - v) * t));
+};
+function inLight(base: Palette, part: string, mode: 'hell' | 'dunkel'): Palette {
+  const at = PART_LIGHT[part]!;
+  return {
+    ...base,
+    ground: towards(base.ground, at[mode], 0.7),
+    colors: base.colors.map((c) =>
+      hexOf(rgbOf(towards(c, at.tint, at.amount)).map((v) => v * at.light)),
+    ),
+  };
+}
+/** Each motif's banner of the hour (`<motif>-tag`): its parts of the day, light and dark. */
+const timedParts = (motif: Motif) =>
+  motif === 'wolken'
+    ? DAY_PARTS
+    : Object.fromEntries(
+        Object.keys(PART_LIGHT).map((part) => {
+          const warm = MOTIFS[motif].find((c) => c === 'abend' || c === 'glut');
+          const name =
+            part === 'abend' && warm ? warm : motif === 'berge' ? 'ozean' : MOTIFS[motif][0];
+          const base = COLOURINGS[name]!;
+          return [
+            part,
+            { hell: inLight(base.hell, part, 'hell'), dunkel: inLight(base.dunkel, part, 'dunkel') },
+          ];
+        }),
+      );
 
 type Motif =
   | 'strom'
@@ -772,10 +820,10 @@ for (const [motif, colourings] of Object.entries(MOTIFS) as [Motif, [string, str
   firstSeed[motif] = motifSeed + 1;
   motifSeed += colourings.length;
 }
-for (const [preset, motif] of Object.entries(TIMED)) {
+for (const motif of Object.keys(MOTIFS) as Motif[]) {
   if (ONLY && !ONLY.includes(motif)) continue;
-  for (const [part, pair] of Object.entries(DAY_PARTS)) {
-    const name = `${preset}-${part}`;
+  for (const [part, pair] of Object.entries(timedParts(motif))) {
+    const name = `${motif}-tag-${part}`;
     for (const mode of ['hell', 'dunkel'] as const) {
       const [full, small] = await page.evaluate(draw, {
         style: motif,
