@@ -208,16 +208,8 @@ export function RichFormatToolbar({
       </form>
     );
   const Bar = bare ? BareBar : Toolbar;
-  return (
-    <Bar aria-label="Text formatieren">
-      {mail && (
-        <>
-          <MailHistoryButtons />
-          <ToolbarSeparator />
-          <MailFontMenus />
-          <ToolbarSeparator />
-        </>
-      )}
+  const marks = (
+    <>
       {button(IconLetterB, 'Fett (⌘B)', state.formats.has('bold'), () => format('bold'))}
       {button(IconItalic, 'Kursiv (⌘I)', state.formats.has('italic'), () => format('italic'))}
       {button(IconUnderline, 'Unterstrichen (⌘U)', state.formats.has('underline'), () =>
@@ -226,30 +218,61 @@ export function RichFormatToolbar({
       {button(IconStrikethrough, 'Durchgestrichen', state.formats.has('strikethrough'), () =>
         format('strikethrough'),
       )}
-      {chat && button(IconCode, 'Code (`)', state.formats.has('code'), () => format('code'))}
-      {mail && <MailColorButtons />}
-      <ToolbarSeparator />
-      {mail && <MailParagraphButtons />}
+    </>
+  );
+  const lists = (
+    <>
       {button(IconList, 'Aufzählung (- )', state.block === 'ul', () => list('ul'))}
       {button(IconListNumbers, 'Nummerierung (1. )', state.block === 'ol', () => list('ol'))}
       {(chat || mail) &&
         button(IconQuote, 'Zitat (> )', state.block === 'quote', () =>
           block(state.block === 'quote' ? 'paragraph' : 'quote'),
         )}
-      {!mail && <ToolbarSeparator />}
-      {!mail &&
-        (
-          [
-            ['paragraph', 'Text', IconTypography],
-            ['h2', 'Groß (## )', IconTextSize],
-            ['h1', 'Überschrift (# )', IconLetterH],
-          ] as const
-        ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
+    </>
+  );
+  const link = button(IconLink, state.link ? 'Link entfernen' : 'Link', state.link, () =>
+    state.link ? editor.dispatchCommand(TOGGLE_LINK_COMMAND, null) : setLinking(''),
+  );
+  // A mail's: two rows – the words (how they look), then the paragraphs (where they stand).
+  if (mail)
+    return (
+      <Bar aria-label="Text formatieren">
+        <div role="group" aria-label="Zeichen" className="flex w-full items-center gap-1">
+          <MailHistoryButtons />
+          <ToolbarSeparator />
+          <MailFontMenus />
+          <ToolbarSeparator />
+          {marks}
+          <ToolbarSeparator />
+          <MailColorButtons />
+          <ToolbarSeparator />
+          <MailClearButton />
+        </div>
+        <div role="group" aria-label="Absatz" className="flex w-full items-center gap-1">
+          <MailParagraphButtons />
+          <ToolbarSeparator />
+          {lists}
+          <ToolbarSeparator />
+          {link}
+        </div>
+      </Bar>
+    );
+  return (
+    <Bar aria-label="Text formatieren">
+      {marks}
+      {chat && button(IconCode, 'Code (`)', state.formats.has('code'), () => format('code'))}
       <ToolbarSeparator />
-      {button(IconLink, state.link ? 'Link entfernen' : 'Link', state.link, () =>
-        state.link ? editor.dispatchCommand(TOGGLE_LINK_COMMAND, null) : setLinking(''),
-      )}
-      {mail && <MailClearButton />}
+      {lists}
+      <ToolbarSeparator />
+      {(
+        [
+          ['paragraph', 'Text', IconTypography],
+          ['h2', 'Groß (## )', IconTextSize],
+          ['h1', 'Überschrift (# )', IconLetterH],
+        ] as const
+      ).map(([tag, label, icon]) => button(icon, label, state.block === tag, () => block(tag)))}
+      <ToolbarSeparator />
+      {link}
     </Bar>
   );
 }
