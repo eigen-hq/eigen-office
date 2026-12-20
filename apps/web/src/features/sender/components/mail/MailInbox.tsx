@@ -38,6 +38,7 @@ import { PinnedMark } from '../PinnedMark';
 import { Unread } from '../Unread';
 import { MailAvatar } from './MailAvatar';
 import { MailFiles } from './MailFiles';
+import { MailLabel } from './MailLabel';
 import { SpamMark } from './SpamMark';
 import type { MailViewState } from '../../hooks/useMailView';
 import { LinkButton } from '@/components/ui/button';
@@ -136,7 +137,7 @@ const searchedOnServer = new Map<string, number>();
 const DATE_COLUMN = 'w-40 shrink-0';
 
 /**
- * Narrower, the columns go one by one – „Anhang“, then „Inhalt“, then „Betreff“, then the name –
+ * Narrower, the columns go one by one – „Label“ and „Anhang“, then „Inhalt“, then „Betreff“, then the name –
  * till the mark and the date are left, the date beside the mark (the user, 2026-12-19). By the
  * width of the list's column (`@container`, `MailView`), the head as its rows.
  */
@@ -144,6 +145,7 @@ const COLUMNS = {
   person: '@max-lg:flex-1 @max-xs:hidden',
   subject: '@max-3xl:flex-1 @max-lg:hidden',
   text: '@max-3xl:hidden',
+  label: 'w-36 shrink-0 @max-4xl:hidden',
   files: 'w-16 shrink-0 @max-4xl:hidden',
   date: '@max-xs:flex-1 @max-xs:justify-between',
 };
@@ -399,6 +401,7 @@ export function MailInbox({
         search={typeColumn('text')}
         className={cn('flex-1', COLUMNS.text)}
       />
+      <ColumnLabel label="Label" className={COLUMNS.label} />
       <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
       {/* As wide as the rows' date and menu (`DATE_COLUMN`): the columns before stand over theirs. */}
       <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
@@ -740,6 +743,16 @@ export function MailInbox({
                     title={thread.snippet}
                   >
                     {thread.snippet}
+                  </span>
+                  {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
+                  <span
+                    className={cn(
+                      'flex min-w-0 items-center',
+                      COLUMNS.label,
+                      !unread && !isOpen && 'opacity-50',
+                    )}
+                  >
+                    <MailLabel thread={thread} />
                   </span>
                   {/* „Anhang“: its files, as avatars (`MailFiles`). Read: faded as the picture,
                       the stack as one (opacity on it, not on each: no file shows through the one
