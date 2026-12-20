@@ -23,7 +23,11 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { CaretDownIcon, DotsThreeVerticalIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import {
+  CaretDownIcon,
+  DotsThreeVerticalIcon,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
 
 export interface MenuAction {
   label: string;
@@ -69,6 +73,13 @@ interface MenuProps {
   triggerIcon?: PhosphorIcon;
   /** The first item is marked on open by a click too – the one meant most often (↵ picks it). */
   pickFirst?: boolean;
+  /**
+   * The thing itself as the trigger – shadcn's small button in `triggerVariant` with this in it, no
+   * chevron (a person on a mail: their name opens what one can do with them).
+   */
+  triggerChip?: ReactNode;
+  /** The trigger's native tooltip (`triggerChip`), e.g. the address. */
+  triggerTitle?: string;
 }
 
 /**
@@ -87,6 +98,8 @@ export function ActionMenu({
   triggerText,
   triggerIcon: TriggerIcon,
   pickFirst = false,
+  triggerChip,
+  triggerTitle,
 }: MenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const items = useActionItems(actions, false, triggerRef);
@@ -97,7 +110,17 @@ export function ActionMenu({
       {/* shadcn's dropdown menu: Enter/Space/↓ open it with the first item focused, a click with
           the menu itself (React Aria's MenuTrigger). */}
       <DropdownMenuTrigger>
-        {triggerText ? (
+        {triggerChip ? (
+          <Button
+            ref={triggerRef}
+            variant={triggerVariant}
+            size="sm"
+            title={triggerTitle}
+            className={triggerClassName}
+          >
+            {triggerChip}
+          </Button>
+        ) : triggerText ? (
           <Button ref={triggerRef} variant="outline" className={triggerClassName}>
             {TriggerIcon && <TriggerIcon data-icon="inline-start" />}
             {triggerText}

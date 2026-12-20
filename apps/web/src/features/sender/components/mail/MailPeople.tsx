@@ -1,28 +1,30 @@
-import { useState, type MouseEvent } from 'react';
+import { useState } from 'react';
 import {
   AtIcon,
   CaretDownIcon,
   CaretUpIcon,
+  ChatCircleIcon,
   CopyIcon,
   EyeSlashIcon,
+  PencilSimpleIcon,
+  UserIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import type { MailPerson } from '@slider/shared';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
+import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { rowMarkClass } from '@/lib/page-row';
+import { useOpenPerson } from '../../hooks/useOpenPerson';
+import { useSender } from '../../hooks/useSender';
 import { useWriteMailTo } from '../../hooks/useWriteMailTo';
 import { mailName } from '../../lib/mail';
 
 type Person = Pick<MailPerson, 'name' | 'address' | 'userId'>;
 
-/** A plain click – not one that asks for a new tab or a copy of the link. */
-const plainClick = (event: MouseEvent) =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-
 /**
- * A person on an open mail: shadcn's button (`secondary`, `sm`) as a link to write to them – seen
- * at rest, its hover shadcn's (the user, 2026-12-19). A click: „Neue Mail“ to them, as an
- * address in a text (`LinkedText`); ⌘ or a middle click, `mailto:` (the user, 2026-12-19).
+ * A person on an open mail: shadcn's button (`secondary`, `sm`), seen at rest (the user,
+ * 2026-12-19). A click opens what one can do with them (the user, 2026-12-20): write to the
+ * address, copy it; a colleague: their chat, their profile beside it.
  */
 export function MailPersonChip({
   person,
@@ -32,18 +34,56 @@ export function MailPersonChip({
   /** The mail opened from the list: lit as its row there (`openRowClass`, primary). */
   picked?: boolean;
 }) {
+  const ui = useSender();
   const writeMailTo = useWriteMailTo();
+  const openPerson = useOpenPerson();
+  const name = mailName(person);
+  const colleague =
+    person.userId && person.userId !== ui.me.id
+      ? ui.home?.people.find((each) => each.id === person.userId)
+      : undefined;
+  const actions: MenuAction[] = [
+    {
+      label: 'Mail schreiben',
+      icon: <PencilSimpleIcon />,
+      onSelect: () => {
+        if (!writeMailTo(person.address)) window.location.href = `mailto:${person.address}`;
+      },
+    },
+    {
+      label: 'Adresse kopieren',
+      icon: <CopyIcon />,
+      onSelect: () =>
+        void navigator.clipboard.writeText(person.address).then(
+          () => ui.notify('Adresse kopiert'),
+          () => ui.notify('Kopieren fehlgeschlagen', 'danger'),
+        ),
+    },
+    ...(colleague
+      ? [
+          {
+            label: 'Nachricht schreiben',
+            icon: <ChatCircleIcon />,
+            divider: true,
+            onSelect: () => openPerson(colleague.id, false),
+          },
+          {
+            label: 'Profil öffnen',
+            icon: <UserIcon />,
+            onSelect: () => openPerson(colleague.id, true),
+          },
+        ]
+      : []),
+  ];
   return (
-    <a
-      href={`mailto:${person.address}`}
-      title={person.address}
-      onClick={(event) => {
-        if (plainClick(event) && writeMailTo(person.address)) event.preventDefault();
-      }}
-      className={buttonVariants({ variant: picked ? 'default' : 'secondary', size: 'sm' })}
-    >
-      {mailName(person)}
-    </a>
+    <ActionMenu
+      label={`${name} | ${person.address}`}
+      actions={actions}
+      triggerChip={name}
+      triggerTitle={person.address}
+      triggerVariant={picked ? 'default' : 'secondary'}
+      pickFirst
+    />
   );
 }
 
