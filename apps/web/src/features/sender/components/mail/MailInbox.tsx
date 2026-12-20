@@ -162,17 +162,19 @@ const DATE_COLUMN = 'w-40 shrink-0';
  * the one that takes what is left.
  */
 const COLUMNS = {
-  person: 'min-w-0',
-  subject: 'min-w-0',
+  person: 'min-w-0 overflow-hidden',
+  subject: 'min-w-0 overflow-hidden',
   text: '',
-  label: 'w-36 min-w-0',
-  files: 'w-16 min-w-0',
+  label: 'w-36 min-w-0 overflow-hidden',
+  files: 'w-16 min-w-0 overflow-hidden',
   date: '',
 };
 /** The files' rings (`MailFiles`) in the ground of their row (`pageRowClass`, `selection-classes`). */
 const FILE_RINGS = {
   open: '[&_[data-slot=avatar]]:ring-primary [&_[data-slot=avatar-group-count]]:ring-primary',
   lit: '[&_[data-slot=avatar]]:ring-accent [&_[data-slot=avatar-group-count]]:ring-accent',
+  /** Another mail of the open conversation (`bg-muted`). */
+  muted: '[&_[data-slot=avatar]]:ring-muted [&_[data-slot=avatar-group-count]]:ring-muted',
   plain:
     '[&_[data-slot=avatar]]:ring-background [&_[data-slot=avatar-group-count]]:ring-background group-hover:[&_[data-slot=avatar]]:ring-muted group-hover:[&_[data-slot=avatar-group-count]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar-group-count]]:ring-muted',
 };
@@ -886,7 +888,7 @@ export function MailInbox({
                   {/* „Anhang“: its files, as avatars (`MailFiles`). Read: faded as the picture,
                       the stack as one (opacity on it, not on each: no file shows through the one
                       over it). Their rings in the row's own ground, not seen as a frame (the
-                      user, 2026-12-20): open, lit, under the pointer or none. */}
+                      user, 2026-12-20): open, lit, of the open conversation, under the pointer or none. */}
                   <span
                     className={cn(
                       'flex items-center',
@@ -896,7 +898,9 @@ export function MailInbox({
                         ? FILE_RINGS.open
                         : picked || closed?.id === key
                           ? FILE_RINGS.lit
-                          : FILE_RINGS.plain,
+                          : sibling
+                            ? FILE_RINGS.muted
+                            : FILE_RINGS.plain,
                     )}
                   >
                     <MailFiles thread={thread} />
