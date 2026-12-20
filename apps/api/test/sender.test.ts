@@ -3431,6 +3431,7 @@ describe('Sender – the workspace’s messages', () => {
       '<img src="http://cdn.news.de/plain.png" alt="Alt"><img src="https://lan-firma.de/intern.png">',
       '<img src="https://track.news.de/open.gif" width="1" height="1">',
       '<a href="https://www.linkedin.com/comm/jobs" onclick="steal()">Jobs ansehen</a>',
+      '<div class="gmail_signature"><div>Das News-Team</div></div>',
       '<a href="javascript:steal()">Böse</a><form action="https://evil.de"><input name="pw"></form>',
       '<iframe src="https://evil.de"></iframe><object data="x.swf"></object>',
       '<svg><script>steal()</script></svg><script>steal()</script></td></tr></table></body></html>',
@@ -3539,11 +3540,13 @@ describe('Sender – the workspace’s messages', () => {
       ).status,
     ).toBe(404);
     const news = (await ok<MailThread>(send('GET', `/mail/threads/${newsThread}`))).messages[0]!;
-    // The text stays what the AI, search and answers read; the mail's own picture is no attachment.
-    expect([news.html, news.attachments, news.text]).toEqual([
+    // The text stays what the AI, search and answers read; the mail's own picture is no attachment;
+    // where its HTML marks its signature comes along (the chat view folds it from there).
+    expect([news.html, news.attachments, news.text, news.signatureLine]).toEqual([
       true,
       [],
       expect.stringContaining('Jobs ansehen'),
+      'Das News-Team',
     ]);
     const [sealedHtml] = await ctx.deps.db
       .select({ raw: sql<string>`${mailMessages.html}` })

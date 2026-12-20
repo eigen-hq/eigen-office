@@ -65,7 +65,6 @@ import {
   spamActions,
   spamMarkOf,
   splitQuoted,
-  splitSignature,
   unverifiedMail,
 } from '../../lib/mail';
 import { MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
@@ -83,6 +82,7 @@ import { MailOutboxLine } from './MailOutboxLine';
 import { MailUploads } from './MailUploads';
 import { ReplyRecipients } from './ReplyRecipients';
 import { ReplyPeople } from './ReplyPeople';
+import { splitSignature, type SignatureSplit } from '@eigen/mail-signature';
 import { useMailLook } from '../../hooks/useMailLook';
 import { SpamMark } from './SpamMark';
 import { overlayOpen } from '@/lib/overlays';
@@ -625,7 +625,12 @@ function MailAnswering({
   name: string;
   onClear: () => void;
 }) {
-  const words = splitSignature(message.text).body.replace(/\s+/g, ' ').trim();
+  const words = splitSignature({
+    text: splitQuoted(message.text).fresh || message.text,
+    marked: message.signatureLine,
+  })
+    .body.replace(/\s+/g, ' ')
+    .trim();
   return (
     <div className="flex h-8 min-w-0 items-center gap-2 text-xs text-muted-foreground">
       <ArrowUUpLeftIcon className="shrink-0" />
@@ -648,9 +653,9 @@ function MailAnswering({
  * A mail's words in the chat view: its signature folded away, opened by its button in the
  * message (the user, 2026-12-20). Quotes are gone already (`splitQuoted`).
  */
-function MailChatWords({ text }: { text: string }) {
+function MailChatWords({ split }: { split: SignatureSplit }) {
   const [shown, setShown] = useState(false);
-  const { body, signature } = splitSignature(text);
+  const { body, signature } = split;
   return (
     <div className="flex flex-col items-start gap-1">
       <div className="text-sm break-words whitespace-pre-wrap select-text">
@@ -711,8 +716,11 @@ function MailChat({
   onTakeBack,
   onSendAgain,
   focus,
+  signature,
 }: {
   thread: MailThread;
+  /** The mailbox's signature: cut exactly off the mails written from it. */
+  signature?: string | null;
   /** The mail picked in the list: the chat stands there. */
   focus?: string | null;
   /** A mail of people from outside, as a chat (the head's button): no quotes, signatures folded. */
@@ -727,6 +735,30 @@ function MailChat({
   const ui = useSender();
   const home = ui.home;
   const byId = new Map(thread.messages.map((message) => [message.id, message]));
+  // Each mail's words and signature (`@eigen/mail-signature`): what its HTML marks, the
+  // mailbox's own, what ends the sender's other mails here alike, separators, closings.
+  const splits = useMemo(() => {
+    const fresh = new Map(
+      thread.messages.map((message) => [
+        message.id,
+        splitQuoted(message.text).fresh || message.text,
+      ]),
+    );
+    const sender = (message: MailMessage) => message.from.address.toLowerCase();
+    return new Map(
+      thread.messages.map((message) => [
+        message.id,
+        splitSignature({
+          text: fresh.get(message.id)!,
+          marked: message.signatureLine,
+          own: message.outgoing && signature ? [signature] : [],
+          others: thread.messages
+            .filter((other) => other.id !== message.id && sender(other) === sender(message))
+            .map((other) => fresh.get(other.id)!),
+        }),
+      ]),
+    );
+  }, [thread.messages, signature]);
   const messages = useMemo<SenderMessage[]>(
     () =>
       thread.messages.map((message, index) => {
@@ -782,7 +814,15 @@ function MailChat({
                 <>
                   {/* To whom and in Cc on the line under the sender (the user, 2026-12-20). */}
                   {mail && <MailChatRecipients mail={mail} />}
-                  <MailChatWords text={message.text} />
+                  <MailChatWords
+                    split={
+                      splits.get(message.id) ?? {
+                        body: message.text,
+                        signature: '',
+                        source: null,
+                      }
+                    }
+                  />
                 </>
               );
             }
@@ -1615,6 +1655,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                 thread={thread}
                 asMail
                 focus={pickedMail}
+                signature={signature}
                 keys={replyKeys}
                 // As a chat: everyone on it, its Cc along (the user, 2026-12-20).
                 onReplyTo={(message) => replyTo(message, true)}

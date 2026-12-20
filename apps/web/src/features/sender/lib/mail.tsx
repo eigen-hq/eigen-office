@@ -103,38 +103,6 @@ export function splitQuoted(text: string): { fresh: string; quoted: string } {
   };
 }
 
-/** A mail's closing line: „Beste Grüße“, „Mit freundlichen Grüßen“, „LG“, „Best regards“ … */
-const CLOSING =
-  /^((mit|und)\s+)?((freundlichen|freundliche|besten|beste|viele|vielen|liebe|lieben|herzliche|herzlichen|schöne|schönen|sonnige|sonnigen)\s+)?(grüße|grüßen|gruß|grüsse|grüssen|gruss)(?=$|[\s,!.])|^(lg|vg|mfg|bg|best|cheers|thanks|danke|ciao|tschüss)(?=$|[\s,!.])|^((best|kind|warm|warmest)\s+)?regards(?=$|[\s,!.])/i;
-/** At most so many lines after the closing: more, and it is words, not a signature. */
-const SIGNATURE_LINES = 14;
-
-/**
- * A mail's words without its signature, and the signature (from its closing on – „Beste Grüße“,
- * „-- “): the chat view shows it only when asked (the user, 2026-12-20). No library knows German
- * closings (`email-reply-parser` only „-- “ and „Sent from“), so these few rules.
- */
-export function splitSignature(text: string): { body: string; signature: string } {
-  const lines = text.replace(/\r\n/g, '\n').split('\n');
-  const dash = lines.findIndex((line) => line === '-- ' || line.trim() === '--');
-  let cut = dash > 0 ? dash : -1;
-  if (cut < 0) {
-    for (let index = lines.length - 1; index > 0; index--) {
-      if (lines.length - index > SIGNATURE_LINES) break;
-      const line = lines[index]!.trim();
-      if (line.length <= 40 && CLOSING.test(line)) {
-        cut = index;
-        break;
-      }
-    }
-  }
-  if (cut <= 0) return { body: text.trim(), signature: '' };
-  return {
-    body: lines.slice(0, cut).join('\n').trim(),
-    signature: lines.slice(cut).join('\n').trim(),
-  };
-}
-
 /** A web address's host, without „www.“ – under a link's name. */
 export const hostOf = (url: string): string => {
   try {

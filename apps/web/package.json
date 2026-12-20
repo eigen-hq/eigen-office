@@ -27,6 +27,7 @@
     "@lexical/utils": "0.52.0",
     "@phosphor-icons/react": "^2.1.10",
     "@simplewebauthn/browser": "^14.0.0",
+    "@eigen/mail-signature": "workspace:*",
     "@slider/shared": "workspace:*",
     "@tanstack/react-query": "^5.104.1",
     "@tiptap/core": "3.35.1",

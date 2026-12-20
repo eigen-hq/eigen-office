@@ -90,6 +90,7 @@ import { headerPairs, keptLabelOf, labelOf } from './mail-label';
 import { senderLabelOf, senderLabels } from './mail-sender-labels';
 import { ruleDomain } from './mail-domains';
 import { senderRule } from './mail-rules';
+import { markedSignature } from '@eigen/mail-signature';
 import { postFromMail, senderLive } from './sender';
 import { deleteBlobs, storageBlobs } from './blob-deletions';
 import {
@@ -1824,6 +1825,12 @@ export async function ingestMail(
 
 // ── Conversations ──────────────────────────────────────────────────────────
 
+/** Where its HTML marks its signature: the chat view folds it away from there. */
+function signatureLineOf(html: string | null): { signatureLine?: string } {
+  const line = html ? markedSignature(html) : null;
+  return line ? { signatureLine: line } : {};
+}
+
 function messageDto(row: MailMessageRow, bySender?: Record<string, string>): MailMessage {
   const set = !row.outgoing && bySender ? senderLabelOf(bySender, row.from.address) : undefined;
   return {
@@ -1838,6 +1845,7 @@ function messageDto(row: MailMessageRow, bySender?: Record<string, string>): Mai
     auth: row.auth,
     attachments: row.attachments.map(({ id, name, type, size }) => ({ id, name, type, size })),
     ...(row.html ? { html: true } : {}),
+    ...signatureLineOf(row.html),
     ...(row.outgoing && row.bcc.length > 0 ? { bcc: row.bcc } : {}),
     ...(row.sendState
       ? {

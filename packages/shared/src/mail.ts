@@ -249,6 +249,11 @@ export interface MailMessage {
    * (`GET /mail/threads/:id/messages/:messageId/html`, `?bilder=1` with pictures from outside).
    */
   html?: boolean;
+  /**
+   * The first line of its signature as its HTML marks it (Gmail, Outlook, Apple Mail …) – where
+   * the chat view folds it away (`@eigen/mail-signature`).
+   */
+  signatureLine?: string;
   /** Its blind copies – only on a mail written here. */
   bcc?: MailPerson[];
   /** Written here and not out yet (`MailOutbox`); none once sent. */
