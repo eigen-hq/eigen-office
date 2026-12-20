@@ -257,9 +257,10 @@ function MailCards({
   const focus =
     focusId && thread.messages.some((message) => message.id === focusId) ? focusId : last?.id;
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(focus ? [focus] : []));
-  const [openedFor, setOpenedFor] = useState(`${thread.id} ${focus}`);
-  if (openedFor !== `${thread.id} ${focus}`) {
-    setOpenedFor(`${thread.id} ${focus}`);
+  // Another mail of it opened: that one open, the rest closed (a new one coming keeps them).
+  const [openedFor, setOpenedFor] = useState(focusId);
+  if (openedFor !== focusId) {
+    setOpenedFor(focusId);
     setOpened(new Set(focus ? [focus] : []));
   }
   const toggle = (id: string, open: boolean) =>
@@ -345,7 +346,7 @@ function MailCards({
                 <Collapsible
                   isExpanded={open}
                   onExpandedChange={(next) => toggle(message.id, next)}
-                  className="flex flex-col gap-1"
+                  className="flex grow flex-col gap-1"
                 >
                   {/* Closed (as it starts): the mail begins with its files or its words – one
                       not vouched for keeps its head, with the warning (the user, 2026-12-19). */}
@@ -414,7 +415,7 @@ function MailCards({
                       </time>
                     </div>
                   )}
-                  <CollapsibleContent className="flex flex-col gap-1">
+                  <CollapsibleContent className="flex grow flex-col gap-1">
                     {open && (
                       <>
                         {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
@@ -1220,6 +1221,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             </>
           ) : (
             <MailCards
+              // Each conversation its own: what was opened in one is not carried to the next.
+              key={thread.id}
               thread={thread}
               focusId={new URLSearchParams(search).get('mail') ?? undefined}
               peopleShown={peopleShown}
