@@ -11,7 +11,7 @@ import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { ActionMenu } from '@/components/action-menu';
-import { EnvelopeSimpleIcon, GearSixIcon, SignatureIcon } from '@phosphor-icons/react';
+import { GearSixIcon } from '@phosphor-icons/react';
 
 /**
  * Cloud's „Post“, as in Sender: the mailboxes as the title, the open one's folders, its mail
@@ -37,16 +37,11 @@ export function Component() {
             label="Einstellungen"
             triggerIcon={GearSixIcon}
             actions={[
+              // Mailboxes and signatures, one page with their tabs: „Einstellungen“ (the user).
               {
-                label: 'Postfächer',
-                icon: <EnvelopeSimpleIcon />,
+                label: 'Einstellungen',
+                icon: <GearSixIcon />,
                 onSelect: () => navigate(routes.cloudMailAccounts(ui.workspace.id)),
-              },
-              {
-                label: 'Signaturen',
-                icon: <SignatureIcon />,
-                onSelect: () =>
-                  navigate(`${routes.cloudMailAccounts(ui.workspace.id)}?tab=signaturen`),
               },
               ...coverActions.actions.map((action, index) =>
                 index === 0 ? { ...action, divider: true } : action,
