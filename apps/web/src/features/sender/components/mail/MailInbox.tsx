@@ -7,8 +7,10 @@ import {
   ALL_MAILBOXES,
   MAIL_LISTED_FILES,
   mailThreadKind,
+  type MailThread,
   type MailThreadSummary,
 } from '@slider/shared';
+import { splitQuote } from '@eigen/mail-parts';
 import {
   MAIL_LISTED,
   MAIL_LISTED_MAX,
@@ -20,6 +22,7 @@ import {
   useMailSearch,
   useMailSearchOnServer,
   useMailSpam,
+  useMailThread,
   useOlderMail,
   useReadMailThread,
   useUnreadMailThread,
@@ -89,6 +92,50 @@ const byDateOf = (list: readonly MailThreadSummary[], oldestFirst: boolean) =>
  */
 /** A row's key: its mail's (a row per mail), else its conversation's. */
 const rowKey = (row: MailThreadSummary) => row.messageId ?? row.id;
+
+/**
+ * The open conversation's every mail in the list, where its first row stands: the rows here and,
+ * made from the conversation, those lying elsewhere – read, each its own sender. Not in this list
+ * at all: as it is.
+ */
+function withThreadMails(
+  list: MailThreadSummary[],
+  thread: MailThread | undefined,
+  oldestFirst: boolean,
+  myName: string,
+): MailThreadSummary[] {
+  const at = thread ? list.findIndex((each) => each.id === thread.id) : -1;
+  if (!thread || at < 0) return list;
+  const here = list.filter((each) => each.id === thread.id);
+  const known = new Set(here.map((each) => each.messageId));
+  const base = here[0]!;
+  const others: MailThreadSummary[] = thread.messages
+    .filter((message) => !known.has(message.id) && !message.outbox)
+    .map((message) => ({
+      ...base,
+      messageId: message.id,
+      subject: message.subject.trim() || base.subject,
+      person: message.outgoing ? { ...message.from, name: myName } : message.from,
+      snippet: splitQuote(message.text).fresh.replace(/\s+/g, ' ').trim(),
+      unread: 0,
+      outgoing: message.outgoing,
+      updatedAt: message.sentAt,
+      sentAt: undefined,
+      attachments: message.attachments.length,
+      files: undefined,
+      label: null,
+      labelSet: false,
+      pinnedAt: null,
+      snoozedUntil: undefined,
+      reminded: undefined,
+      moreTo: undefined,
+    }));
+  const block = [...here, ...others].sort((a, b) =>
+    oldestFirst ? a.updatedAt.localeCompare(b.updatedAt) : b.updatedAt.localeCompare(a.updatedAt),
+  );
+  const rest = list.filter((each) => each.id !== thread.id);
+  return [...rest.slice(0, at), ...block, ...rest.slice(at)];
+}
 
 function MailItem({
   id,
@@ -515,7 +562,7 @@ export function MailInbox({
       </span>
     </ListHeader>
   );
-  const shown = pinnedFirst(
+  const listedShown = pinnedFirst(
     byDateOf(
       (listed ?? []).filter(
         (each) =>
@@ -534,6 +581,10 @@ export function MailInbox({
       oldestFirst,
     ),
   );
+  // The open conversation's mails at its row (the user, 2026-12-20): those lying elsewhere
+  // (Archiv, Gesendet) join the ones here as one block, lit as its rows; a click opens that mail.
+  const openThread = useMailThread(ui.workspace.id, query ? '' : (view.threadId ?? '')).data;
+  const shown = withThreadMails(listedShown, openThread, oldestFirst, ui.me.name);
   const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(rowKey(each)));
   // A row per mail: the conversations of those picked, each once (read, deleted as a whole).
   const threadsOf = (rows: readonly MailThreadSummary[]) => [
