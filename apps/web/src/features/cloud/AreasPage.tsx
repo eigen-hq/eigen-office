@@ -305,17 +305,14 @@ export function Component() {
       nodes={[]}
       // The net takes the room the page has and moves in itself; the tree scrolls with the page.
       fill={view === 'people' && areas.length > 0}
-      // The page's toolbar, on its picture: „Neuer Bereich“'s field at the start, as wide as the
-      // row leaves (as „Aufgaben“'s and „Agenten“'s), the search and the views at the end – Ordner | Personen switch the view, as Liste | Kacheln do on the files'
-      // pages (the user, 2026-12-16).
+      // The page's toolbar, on its picture: „Neuer Bereich“'s field, under it the search and the
+      // views – Liste | Personen switch the view, as Liste | Kacheln do on the files' pages.
       toolbar={
         shows || ui.areaDraft ? (
-          <div className="flex flex-wrap items-center gap-3">
-            {ui.home?.canCreateAreas && (
-              <div className="min-w-48 flex-1">
-                <NewAreaField />
-              </div>
-            )}
+          // Their own row at its end, right over the list they change (beside the tall field
+          // they stood askew).
+          <div className="flex flex-col gap-3">
+            {ui.home?.canCreateAreas && <NewAreaField />}
             <div className="ml-auto flex items-center gap-3">
               {words !== '' && (
                 <span className="text-xs text-muted-foreground" role="status">
