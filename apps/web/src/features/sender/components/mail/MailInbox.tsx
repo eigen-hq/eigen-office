@@ -47,8 +47,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
-  ArrowsInSimpleIcon,
-  ArrowsOutSimpleIcon,
+  CaretUpDownIcon,
   EnvelopeSimpleIcon,
   MagnifyingGlassIcon,
   PlusIcon,
@@ -424,14 +423,15 @@ export function MailInbox({
         <>
           <span className={rowMarkClass}>
             <Button
-              variant="ghost"
+              // Pressed (its rows alone): shadcn's secondary, as a picked toggle.
+              variant={onlyOpen ? 'secondary' : 'ghost'}
               size="icon-xs"
               aria-label={onlyOpen ? 'Alle Mails zeigen' : 'Nur diesen Verlauf zeigen'}
               title={onlyOpen ? 'Alle Mails zeigen' : 'Nur diesen Verlauf zeigen'}
               aria-pressed={onlyOpen}
               onPress={() => setOnlyThread(onlyOpen ? null : (view.threadId ?? null))}
             >
-              {onlyOpen ? <ArrowsOutSimpleIcon /> : <ArrowsInSimpleIcon />}
+              <CaretUpDownIcon />
             </Button>
           </span>
           <ColumnLabel
