@@ -49,6 +49,7 @@ import { pinnedFirst } from '../../lib/pins';
 import { dateTimeOf } from '../../lib/time';
 import { PinnedMark } from '../PinnedMark';
 import { Unread } from '../Unread';
+import { UserAvatar } from '@/components/user-avatar';
 import { MailAvatar } from './MailAvatar';
 import { MailFiles } from './MailFiles';
 import { MailLabel } from './MailLabel';
@@ -991,6 +992,9 @@ export function MailInbox({
                   <span className={cn(rowMarkClass, !unread && !isOpen && 'opacity-50')}>
                     {group ? (
                       <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+                    ) : thread.outgoing ? (
+                      // One's own: one's own picture, as in the open conversation.
+                      <UserAvatar author={ui.me} size="sm" />
                     ) : (
                       <MailAvatar
                         person={{ ...thread.person, userId: on?.userId }}
