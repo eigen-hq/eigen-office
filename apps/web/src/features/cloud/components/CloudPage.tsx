@@ -116,8 +116,8 @@ function CrumbLink({ crumb, to }: { crumb: Crumb; to: string }) {
 
 interface CloudPageProps {
   /**
-   * A picture behind the head's rows (a mailbox's, the user, 2026-12-19), and whether it is dark
-   * there (`null`: not known – the page's theme); `null`: none.
+   * A picture over the head (a mailbox's, the user, 2026-12-19) – `dark`, its tone, is not
+   * used here: the picture runs out into the page's ground; `null`: none.
    */
   cover?: { url: string; dark: boolean | null } | null;
   /** For the browser tab: `<docTitle> | <workspace> | Cloud`. */
@@ -661,25 +661,23 @@ export function CloudPage({
       >
         <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
         {/* The head where it stands on every page. */}
-        <div
-          className={cn(
-            'relative isolate flex shrink-0 flex-col',
-            // Over a picture: the theme its band asks for – light words on a dark one, dark on a
-            // light one (measured by the server, `MailboxCover.dark`), whatever the page's.
-            cover?.dark === true && 'dark text-foreground',
-            cover?.dark === false && 'light text-foreground',
-          )}
-        >
-          {/* Its picture behind its three rows – title, path, tools – as one (`cover`), its
-              corners a button's: the one at its corner fits it (the user, 2026-12-19). */}
+        <div className="relative isolate flex shrink-0 flex-col">
+          {/* Its picture (`cover`): one row more above the head's own, running out into the
+              page's ground towards its tools – the head's words and buttons stand on the page's
+              own colours, in light and dark alike (the user, 2026-12-20). */}
           {cover && (
-            <img
-              src={cover.url}
-              alt=""
-              aria-hidden
-              draggable={false}
-              className="pointer-events-none absolute inset-0 -z-10 size-full rounded-lg object-cover"
-            />
+            <>
+              <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+                <img
+                  src={cover.url}
+                  alt=""
+                  draggable={false}
+                  className="size-full rounded-lg object-cover"
+                />
+                <div className="absolute inset-0 bg-linear-to-b from-transparent from-25% to-background to-85%" />
+              </div>
+              <div aria-hidden className="h-9 shrink-0" />
+            </>
           )}
           {header}
           {path}
