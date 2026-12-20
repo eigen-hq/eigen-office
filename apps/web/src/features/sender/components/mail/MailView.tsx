@@ -648,7 +648,7 @@ export function MailBody({ view }: { view: MailViewState }) {
               // `relative`: the old folder's list wipes out over it (`MailInbox`). Its top in the
               // round of a row: one rolled under the column names is cut round (the user,
               // 2026-12-20) – below it goes on.
-              'relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain rounded-t-lg',
+              'relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md',
               LIST_FOOT_ROOM,
             )}
           >
