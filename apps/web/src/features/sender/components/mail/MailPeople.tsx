@@ -70,9 +70,10 @@ export function MailRecipientLines({
 }) {
   const [parted, setParted] = useState(false);
   const groups: Group[] = [
+    // As a mail's head: An, then Cc, then Bcc (the user, 2026-12-20).
+    { key: 'to', label: 'An', icon: AtIcon, people: to },
     { key: 'cc', label: 'Cc', icon: CopyIcon, people: cc },
     { key: 'bcc', label: 'Bcc', icon: EyeSlashIcon, people: bcc },
-    { key: 'to', label: 'An', icon: AtIcon, people: to },
   ].filter((group) => group.people.length > 0);
   if (groups.length === 0) return null;
   const many = groups.length > 1;
