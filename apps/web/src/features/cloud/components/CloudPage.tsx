@@ -117,7 +117,8 @@ function CrumbLink({ crumb, to }: { crumb: Crumb; to: string }) {
 interface CloudPageProps {
   /**
    * A picture over the head (a mailbox's, the user, 2026-12-19) – `dark`, its tone, is not
-   * used here: the picture runs out into the page's ground; `null`: none.
+   * used here: the picture runs out into the page's ground; `null`: none, its row still kept
+   * (a page that can have one); left out: no row for one.
    */
   cover?: { url: string; dark: boolean | null } | null;
   /** For the browser tab: `<docTitle> | <workspace> | Cloud`. */
@@ -676,9 +677,11 @@ export function CloudPage({
                 />
                 <div className="absolute inset-0 bg-linear-to-b from-transparent from-25% to-background to-85%" />
               </div>
-              <div aria-hidden className="h-9 shrink-0" />
             </>
           )}
+          {/* Its row for the picture, there whether one is picked or not: the head as high either
+              way (the user, 2026-12-20). */}
+          {cover !== undefined && <div aria-hidden className="h-9 shrink-0" />}
           {header}
           {path}
           {tools}
