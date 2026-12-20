@@ -752,6 +752,8 @@ export const mailSpamSchema = z.object({ spam: z.boolean() });
 const SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu', 'or', 'ne', 'go']);
 
 /** The domain a firm goes by: `mail.acme.com` → `acme.com`, `shop.acme.co.uk` → `acme.co.uk`. */
+/** Archived, or back in the inbox (`/mail/threads/:id/archive`, `?mail=` one mail alone). */
+export const mailArchiveSchema = z.object({ archive: z.boolean() });
 export function orgDomain(domain: string): string {
   const labels = domain.toLowerCase().replace(/\.$/, '').split('.').filter(Boolean);
   if (labels.length <= 2) return labels.join('.');

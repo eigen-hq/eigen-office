@@ -10,6 +10,7 @@ import {
   mailSendSchema,
   mailRuleSchema,
   mailSenderLabelSchema,
+  mailArchiveSchema,
   mailSpamSchema,
   mailUnsubscribeSchema,
   mailSyncSchema,
@@ -54,6 +55,7 @@ import {
   mailHtmlPage,
   mailImage,
   mailSyncOf,
+  archiveMail,
   markMailSpam,
   ownThread,
   readMailThread,
@@ -491,6 +493,18 @@ export function mailRoutes(deps: AppDeps) {
           me(c),
           c.req.param('threadId'),
           input.spam,
+          c.req.query('mail') || undefined,
+        );
+        return c.body(null, 204);
+      })
+      // Inbox zero: out of the inbox to the archive (or back) – `?mail=` that mail alone.
+      .post('/mail/threads/:threadId/archive', viewer, async (c) => {
+        const input = await readJson(c, mailArchiveSchema);
+        await archiveMail(
+          deps,
+          me(c),
+          c.req.param('threadId'),
+          input.archive,
           c.req.query('mail') || undefined,
         );
         return c.body(null, 204);

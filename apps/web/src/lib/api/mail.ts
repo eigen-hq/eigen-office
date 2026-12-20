@@ -562,6 +562,40 @@ export function useMailSpam(workspaceId: string) {
   });
 }
 
+/**
+ * Archived (inbox zero), or back in the inbox: gone at once from the folder it leaves – that mail,
+ * or the conversation's rows there (`messageId` left out).
+ */
+export function useMailArchive(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      threadId,
+      messageId,
+      archive,
+    }: {
+      threadId: string;
+      messageId?: string | undefined;
+      archive: boolean;
+    }) =>
+      api.post<void>(`/mail/threads/${threadId}/archive${mailParam({ threadId, messageId })}`, {
+        archive,
+      }),
+    onMutate: ({ threadId, messageId, archive }) => {
+      const leaves = archive ? 'inbox' : 'archive';
+      queryClient.setQueriesData<MailThreadSummary[]>(
+        {
+          queryKey: mailKeys.threads(workspaceId),
+          // A folder's list: `[…threads, accountId, folder, …]`.
+          predicate: (query) => query.queryKey[5] === leaves,
+        },
+        (list) => list?.filter((each) => !isTarget(each, { threadId, messageId })),
+      );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
+  });
+}
+
 /** Gone from the list at once. */
 export function useDeleteMailThread(workspaceId: string) {
   const queryClient = useQueryClient();

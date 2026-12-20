@@ -3197,6 +3197,50 @@ describe('Sender – the workspace’s messages', () => {
     await ok(send('POST', '/sender/pins', { kind: 'mail', id: offer.id, pinned: true }));
     expect(
       (await send('POST', '/sender/pins', { kind: 'mail', id: offer.id, pinned: true }, mia.cookie))
+    // Archived (inbox zero): out of the inbox here at once, on the server into its archive; back
+    // again into the inbox; a mailbox without an archive refuses.
+    const archived = (
+      await ok<MailThreadSummary[]>(
+        send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox&rows=mail`),
+      )
+    ).find((one) => !one.spam && !one.outgoing)!;
+    const archiveUrl = `/mail/threads/${archived.id}/archive?mail=${archived.messageId}`;
+    const inboxCount = async () =>
+      (await ok<{ count: number }>(send('GET', `/workspaces/${ctx.workspaceId}/mail/inbox-count`)))
+        .count;
+    const inboxBefore = await inboxCount();
+    await ok(send('POST', archiveUrl, { archive: true }), 204);
+    expect(await inboxCount()).toBe(inboxBefore - 1);
+    expect(
+      (
+        await ok<MailThreadSummary[]>(
+          send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=archive&rows=mail`),
+        )
+      ).some((one) => one.messageId === archived.messageId),
+    ).toBe(true);
+    await ctx.deps.background?.idle();
+    expect(movedOnServer.splice(0)).toEqual([
+      expect.objectContaining({ path: 'INBOX', to: 'Archiv' }),
+    ]);
+    await ok(send('POST', archiveUrl, { archive: false }), 204);
+    expect(await inboxCount()).toBe(inboxBefore);
+    await ctx.deps.background?.idle();
+    expect(movedOnServer.splice(0)).toEqual([
+      expect.objectContaining({ path: 'Archiv', to: 'INBOX' }),
+    ]);
+    const [withFolders] = await ctx.deps.db
+      .select({ folders: mailAccounts.folders })
+      .from(mailAccounts)
+      .where(eq(mailAccounts.id, account.id));
+    await ctx.deps.db
+      .update(mailAccounts)
+      .set({ folders: withFolders!.folders.filter((one) => one.key !== 'archive') })
+      .where(eq(mailAccounts.id, account.id));
+    await ok(send('POST', archiveUrl, { archive: true }), 400);
+    await ctx.deps.db
+      .update(mailAccounts)
+      .set({ folders: withFolders!.folders })
+      .where(eq(mailAccounts.id, account.id));
         .status,
     ).toBe(404);
     const pinnedMail = (list: MailThreadSummary[]) =>

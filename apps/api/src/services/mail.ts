@@ -2715,6 +2715,73 @@ async function markThreadSeen(deps: AppDeps, account: MailAccountRow, threadId: 
 }
 
 /**
+ * Archived (the user, 2026-12-20: inbox zero): its mails in the inbox go to the mailbox's archive –
+ * that mail alone, or all of its conversation; `archive: false` back to the inbox. Here at once, on
+ * the server in the background, as a mail program moves them. An answer later lands in the inbox
+ * alone; opened, the conversation shows all its mails. Its own answers leave the inbox with them.
+ */
+export async function archiveMail(
+  deps: AppDeps,
+  userId: string,
+  threadId: string,
+  archive: boolean,
+  messageId?: string,
+) {
+  const { thread, account } = await ownThread(deps, userId, threadId);
+  const from = archive ? 'inbox' : 'archive';
+  const to = archive ? 'archive' : 'inbox';
+  const rows = (await threadMessages(deps, thread.id)).filter(
+    (one) => one.folder === from && !one.outgoing && (!messageId || one.id === messageId),
+  );
+  if (rows.length === 0) return;
+  const pathOf = new Map(account.folders.map((one) => [one.key, one.path]));
+  if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
+  const onServer = rows.filter((one) => one.uid !== null);
+  if (onServer.length > 0 && !pathOf.has('archive'))
+    throw badRequest('Dieses Postfach hat keinen Archiv-Ordner.');
+  for (const one of rows)
+    await deps.db
+      .update(mailMessages)
+      .set({
+        folder: to,
+        folders: [...new Set(one.folders.map((each) => (each === from ? to : each)))],
+      })
+      .where(and(eq(mailMessages.id, one.id), eq(mailMessages.folder, from)));
+  tell(account, thread.id);
+  const servers = mailServersOf(deps);
+  if (onServer.length === 0 || !servers.move) return;
+  const moves = onServer.map((one) => ({
+    id: one.id,
+    path: pathOf.get(from)!,
+    uid: one.uid!,
+    to: pathOf.get(to)!,
+  }));
+  later(deps, async () => {
+    try {
+      const moved = await servers.move!(
+        await loginFor(deps, account),
+        moves.map(({ path, uid, to: toPath }) => ({ path, uid, to: toPath })),
+      );
+      const newUid = new Map(moved.map((one) => [`${one.path}\n${one.uid}`, one.newUid]));
+      for (const one of moves) {
+        const key = `${one.path}\n${one.uid}`;
+        if (!newUid.has(key)) continue;
+        await deps.db
+          .update(mailMessages)
+          .set({ uid: newUid.get(key) ?? null })
+          .where(and(eq(mailMessages.id, one.id), eq(mailMessages.folder, to)));
+      }
+    } catch (error) {
+      if (!(error instanceof MailSignInNeeded))
+        deps.log.warn('Mail: an archived mail did not get to the server', {
+          accountId: account.id,
+          error,
+        });
+    }
+  });
+}
+
+/**
  * Spam, or not after all – it moves out of the way (or back), on the server too (`pushMoves`); the
  * AI no longer moves it.
  */

@@ -28,6 +28,7 @@ import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { useDebounced } from '@/hooks/use-debounced';
 import { rowLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
+import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
 import { usePinAction } from '../../hooks/usePinAction';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
@@ -390,6 +391,7 @@ export function MailInbox({
   const unreadAgain = useUnreadMailThread(ui.workspace.id);
   const remove = useDeleteMailThreads(ui.workspace.id);
   const pinAction = usePinAction(ui.workspace.id, ui.notify);
+  const archiving = useMailArchiveActions(ui.workspace.id, ui.notify);
   const ruleActions = useMailRuleActions(ui.workspace.id, ui.notify);
   const labelAction = useMailLabelAction(ui.workspace.id, ui.notify);
   // Mails to delete (a row each), or `whole`: their conversations with every mail in them.
@@ -770,6 +772,15 @@ export function MailInbox({
                       icon: <EnvelopeIcon />,
                       onSelect: () => unreadAgain.mutate(targetOf(thread), { onError: fail }),
                     },
+                // Out of the inbox (inbox zero): that mail, the conversation by its own entry.
+                ...archiving.actions(
+                  {
+                    threadId: thread.id,
+                    messageId: thread.messageId,
+                    outgoing: thread.outgoing,
+                  },
+                  folder,
+                ),
                 // That mail alone; the whole conversation by its own entry below.
                 ...spamActions(thread, (isSpam, toast) =>
                   spam.mutate(

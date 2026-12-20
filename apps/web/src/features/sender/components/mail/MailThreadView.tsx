@@ -52,6 +52,7 @@ import { useMailUploads } from '../../hooks/useMailUploads';
 import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { usePinAction } from '../../hooks/usePinAction';
+import { useMailArchiveActions } from '../../hooks/useMailArchiveActions';
 import { useMailPane } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
 import {
@@ -61,6 +62,7 @@ import {
   otherRecipients,
   mailName,
   NEW_MAIL,
+  mailViewOf,
   spamActions,
   spamMarkOf,
   unverifiedMail,
@@ -260,13 +262,13 @@ function OnRows({ className, children }: { className?: string; children: ReactNo
 }
 
 /** Keys as in mail apps – R answers, A all, F passes on (not while typing): cards and chat alike. */
-function useReplyKeys(keys: Partial<Record<'r' | 'a' | 'f', () => void>>) {
+function useReplyKeys(keys: Partial<Record<'r' | 'a' | 'f' | 'e', () => void>>) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.shiftKey || isTextTarget(event.target)) return;
       if (overlayOpen()) return;
-      const run = keys[event.key.toLowerCase() as 'r' | 'a' | 'f'];
+      const run = keys[event.key.toLowerCase() as 'r' | 'a' | 'f' | 'e'];
       if (!run) return;
       event.preventDefault();
       run();
@@ -302,7 +304,7 @@ function MailCards({
   /** A mail's menu at the pointer (right click): answer it, all on it, pass it on. */
   actionsFor: (message: MailMessage) => MenuAction[];
   /** Keys as in mail apps – R answers, A all, F passes on (not while typing). */
-  keys: Partial<Record<'r' | 'a' | 'f', () => void>>;
+  keys: Partial<Record<'r' | 'a' | 'f' | 'e', () => void>>;
 }) {
   const ui = useSender();
   const [menu, setMenu] = useState<{ message: MailMessage; at: { x: number; y: number } } | null>(
@@ -726,7 +728,7 @@ function MailChat({
   focus?: string | null;
   /** A mail of people from outside, as a chat (the head's button): no quotes, signatures folded. */
   asMail?: boolean;
-  keys?: Partial<Record<'r' | 'a' | 'f', () => void>>;
+  keys?: Partial<Record<'r' | 'a' | 'f' | 'e', () => void>>;
   /** „Antworten“ on one mail of it. */
   onReplyTo?: (message: MailMessage) => void;
   onTakeBack?: (message: MailMessage) => void;
@@ -895,6 +897,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // A mail of people from outside as cards or as a chat: the page head's button (`MailViewToggle`).
   const [mailView] = useMailLook();
   const asChat = mailView === 'chat';
+  const archiving = useMailArchiveActions(workspaceId, ui.notify);
   // To the chat: an open draft beside goes into its field under it.
   useEffect(() => {
     if (asChat) setReplying(false);
@@ -1280,8 +1283,21 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         onSuccess: () => ui.notify('Mail gesendet'),
         onError: (error) => ui.notify(`Nicht gesendet: ${error.message}`, 'danger'),
       },
+  // Archived out of the folder the list shows: that mail (several: the opened one), closed with it.
+  const archived = {
+    threadId,
+    messageId: several ? openedMail : undefined,
+    outgoing: thread.messages.find((one) => one.id === openedMail)?.outgoing,
+  };
+  const listFolder = mailViewOf(new URLSearchParams(search)).folder;
     );
   const actions: MenuAction[] = [
+        // E as a mail program's „Archivieren“ (the user, 2026-12-20: inbox zero).
+        e: () => {
+          if (listFolder !== 'inbox') return;
+          archiving.run(archived, listFolder);
+          void navigate(closeHref);
+        },
     ...(latestMail ? actionsFor(latestMail) : []),
     // Several mails: the head's actions are the opened mail's (`?mail=`, else the newest), each
     // with one for the whole conversation (the user, 2026-12-20); pinned is the conversation.
@@ -1317,6 +1333,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           {
             label: 'Verlauf als Spam markieren',
             icon: <WarningOctagonIcon />,
+    // Out of the inbox (inbox zero) – gone from the list, it closes.
+    ...archiving.actions(archived, listFolder).map((action) => ({
+      ...action,
+      onSelect: () => {
+        action.onSelect();
+        void navigate(closeHref);
+      },
+    })),
             onSelect: () =>
               spam.mutate(
                 { threadId, spam: true },
