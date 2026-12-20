@@ -1,10 +1,21 @@
-import { useId, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useId, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { searchFold, type CloudArea, type CloudAreaColor } from '@slider/shared';
 import { useCreateCloudArea } from '@/lib/api';
-import { formatFileSize, formatRelativeTime, pluralize } from '@/lib/format';
+import { formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { Composer } from '@/features/sender';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
+import { pageRowsClass } from '@/lib/page-row';
+import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item';
 import { ViewSearch } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
@@ -17,20 +28,17 @@ import { Empty } from './components/Empty';
 import { PeopleGraph } from './components/PeopleGraph';
 import { useCloud } from './hooks/useCloud';
 import { useStoredChoice } from './hooks/useStoredChoice';
-import { canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
+import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
 import { peopleFound } from './lib/people-graph';
 import { Button } from '@/components/ui/button';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
-import { ActionMenu, type MenuAction } from '@/components/action-menu';
-import { UserAvatar } from '@/components/user-avatar';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   IconBoxMultiple,
   IconChevronDown,
-  IconFolder,
+  IconList,
   IconLock,
   IconPencil,
   IconPlus,
@@ -38,25 +46,13 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 
-/** How many of an area's people its card names before „+ n weitere“. */
-const SHOWN_PEOPLE = 5;
-
-/** The two ways to look at the same tree: what lies in the areas, or who works in them. */
+/** The two ways to look at the areas: one under the other as a list, or who works in them. */
 const VIEWS = [
-  { value: 'folders', label: 'Ordner', icon: IconFolder },
+  { value: 'list', label: 'Liste', icon: IconList },
   { value: 'people', label: 'Personen', icon: IconUsers },
 ] as const;
 type View = (typeof VIEWS)[number]['value'];
 const VIEW_KEY = 'slider.cloud.areasView';
-
-/** The lines of the tree, as wide and as light as a hairline. */
-const LINE = 'bg-border';
-/** A branch: its tile, a stub up to the line of its siblings, and that line's two halves. */
-const BRANCH = cn(
-  'relative flex flex-col items-center px-2 pt-6 max-sm:items-stretch max-sm:px-0 max-sm:pt-3 max-sm:before:hidden max-sm:after:hidden',
-  'before:absolute before:top-0 before:right-1/2 before:left-0 before:h-px before:bg-border first-of-type:before:hidden',
-  'after:absolute after:top-0 after:right-0 after:left-1/2 after:h-px after:bg-border last:after:hidden',
-);
 
 /** What can be done with an area, for whoever manages it – the same in both views. */
 function areaActions(
@@ -100,133 +96,65 @@ function areaActions(
     : [];
 }
 
-function AreaCard({
-  area,
-  areas,
-  view,
-}: {
-  area: CloudArea;
-  areas: readonly CloudArea[];
-  view: View;
-}) {
+/**
+ * An area in the list, two lines as a mail's in Sender: its mark and name, under them what it is
+ * for (its description) or who and what is in it; the last it was worked in and its menu at the
+ * end. A click opens it; its menu also at the pointer.
+ */
+function AreaItem({ area, areas }: { area: CloudArea; areas: readonly CloudArea[] }) {
   const ui = useCloud();
+  const menu = useRowMenu();
   const actions = areaActions(ui, area, areas);
-  const shown = area.members.slice(0, SHOWN_PEOPLE);
+  const label = `Aktionen für den Bereich ${area.name}`;
   return (
-    // Its name's link covers the card: the card shows where the keys are.
-    <Card className="group relative w-60 max-sm:w-full has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50">
-      <CardContent className="flex flex-col gap-(--card-spacing)">
-        {/* Mark, name and menu on one middle line. */}
-        <div className="flex items-center gap-3">
-          <AreaMark area={area} size="lg" />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="flex min-w-0 items-center gap-2">
-              <Link
-                to={routes.cloudArea(ui.workspace.id, area.id)}
-                className="truncate text-base font-semibold text-foreground outline-none after:absolute after:inset-0"
-              >
-                {area.name}
-              </Link>
-              {area.visibility === 'members' && (
-                <IconLock
-                  className="size-3.5 shrink-0 text-muted-foreground"
-                  aria-label="Nur für seine Personen"
-                  role="img"
-                />
-              )}
-            </span>
-            <span className="truncate text-xs text-muted-foreground">
-              {view === 'people' ? (
-                pluralize(area.members.length, 'Person', 'Personen')
-              ) : (
-                <>
-                  {pluralize(area.fileCount, 'Datei', 'Dateien')}
-                  {area.sizeBytes > 0 && ` | ${formatFileSize(area.sizeBytes)}`}
-                </>
-              )}
-            </span>
-          </div>
-          {actions.length > 0 && (
-            <span className="relative z-10 flex shrink-0">
-              <ActionMenu label={`Aktionen für den Bereich ${area.name}`} actions={actions} />
-            </span>
-          )}
-        </div>
-        {view === 'folders' && (area.description || area.activeAt) && (
-          <p className="line-clamp-3 text-xs text-muted-foreground">
-            {area.description}
-            {area.description && area.activeAt && ' | '}
-            {area.activeAt && `zuletzt ${formatRelativeTime(area.activeAt)}`}
-          </p>
-        )}
-        {view === 'people' && (
-          <ul className="flex flex-col gap-0.5 border-t border-border pt-3">
-            {shown.map((member) => (
-              <li key={member.id} className="flex h-10 items-center gap-3">
-                <UserAvatar author={member} size="default" nativeTitle={false} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium text-foreground">
-                    {member.id === ui.userId ? 'Du' : member.name}
-                  </span>
-                  {member.title && (
-                    <span className="truncate text-xs text-muted-foreground">{member.title}</span>
-                  )}
-                </span>
-                {member.role === 'viewer' && <Badge variant="secondary">Betrachter</Badge>}
-              </li>
-            ))}
-            {area.members.length > shown.length && (
-              <li className="pt-1 text-xs text-muted-foreground">
-                und {area.members.length - shown.length} weitere
-              </li>
-            )}
-            {area.members.length === 0 && (
-              <li className="py-1 text-xs text-muted-foreground">Noch niemand benannt.</li>
-            )}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-/** The areas under one (`null`: at the top), each with its own under it, joined by lines. */
-function Branches({
-  parentId,
-  areas,
-  view,
-}: {
-  parentId: string | null;
-  areas: readonly CloudArea[];
-  view: View;
-}) {
-  const known = new Set(areas.map((area) => area.id));
-  // As `areaTree` has it: under one that is not in the list, an area stands at the top.
-  const under = areas.filter(
-    (area) =>
-      (area.parentId !== null && known.has(area.parentId) ? area.parentId : null) === parentId,
-  );
-  if (under.length === 0) return null;
-  return (
-    // On a phone a list down the page instead: each area under its own, set in by a line.
-    <ul
+    <GridListItem
+      id={area.id}
+      textValue={area.name}
+      {...menu.props}
       className={cn(
-        'relative flex justify-center pt-6 max-sm:flex-col max-sm:justify-start max-sm:pt-0',
-        parentId !== null && 'max-sm:ml-4 max-sm:border-l max-sm:border-border max-sm:pl-3',
+        'group/area cursor-pointer data-focus-visible:ring-0',
+        actions.length > 0 && ROW_MENU_CLASS,
       )}
     >
-      <span aria-hidden className={cn('absolute top-0 left-1/2 h-6 w-px max-sm:hidden', LINE)} />
-      {under.map((area) => (
-        <li key={area.id} className={BRANCH}>
-          <span
-            aria-hidden
-            className={cn('absolute top-0 left-1/2 h-6 w-px max-sm:hidden', LINE)}
-          />
-          <AreaCard area={area} areas={areas} view={view} />
-          <Branches parentId={area.id} areas={areas} view={view} />
-        </li>
-      ))}
-    </ul>
+      <Item
+        size="sm"
+        className="flex-nowrap group-data-focus-visible/area:bg-muted group-data-hovered/area:bg-muted"
+      >
+        <ItemMedia>
+          <AreaMark area={area} size="head" />
+        </ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="max-w-full min-w-0">
+            <span className="truncate">{area.name}</span>
+            {area.visibility === 'members' && (
+              <IconLock
+                className="size-3.5 shrink-0 text-muted-foreground"
+                aria-label="Nur für seine Personen"
+                role="img"
+              />
+            )}
+          </ItemTitle>
+          <ItemDescription className="line-clamp-none truncate">
+            {area.description ||
+              [
+                pluralize(area.members.length, 'Person', 'Personen'),
+                pluralize(area.fileCount, 'Datei', 'Dateien'),
+              ].join(' | ')}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions {...itemControlProps}>
+          {area.activeAt && (
+            <span className="text-xs whitespace-nowrap text-muted-foreground">
+              {formatRelativeTime(area.activeAt)}
+            </span>
+          )}
+          {actions.length > 0 && <ActionMenu label={label} actions={actions} />}
+        </ItemActions>
+      </Item>
+      {menu.at && actions.length > 0 && (
+        <ActionContextMenu label={label} actions={actions} at={menu.at} onClose={menu.close} />
+      )}
+    </GridListItem>
   );
 }
 
@@ -237,12 +165,18 @@ function Branches({
  */
 function NewAreaField() {
   const ui = useCloud();
+  // „Neuer Unterbereich“ (an area's menu) or „Neuer Bereich“ (`ui.newArea`): typed here, under it.
+  const parentId = ui.areaDraft?.parentId ?? null;
+  const parent = parentId ? ui.home?.areas.find((area) => area.id === parentId) : undefined;
   const navigate = useNavigate();
   const create = useCreateCloudArea(ui.workspace.id);
   const [color, setColor] = useState<CloudAreaColor>(() =>
     freeAreaColor((ui.home?.areas ?? []).map((area) => area.color)),
   );
   const colorLabel = useId();
+  // Left, the draft goes: back here it is a new area at the top again.
+  const { endAreaDraft } = ui;
+  useEffect(() => endAreaDraft, [endAreaDraft]);
   // Its colours in `<body>` (as the side bar's new area): inside the field and the head's
   // layer they turned with the field and took no click.
   const { open, close, wrapperRef, triggerProps, triggerRef, popoverProps } = usePopover({
@@ -251,23 +185,25 @@ function NewAreaField() {
   const colorName = AREA_COLORS.find((each) => each.color === color)?.name ?? 'Eigene';
   return (
     <Composer
-      conversationId={`areas:${ui.workspace.id}`}
+      // Anew for each draft: asked for one, the field takes the keys.
+      conversationId={`areas:${ui.workspace.id}:${parentId ?? ''}`}
       keepDraft={false}
       rich={false}
       variant="top"
-      label="Name des neuen Bereichs"
-      placeholder="Neuer Bereich …"
+      label={parent ? `Name des Unterbereichs von ${parent.name}` : 'Name des neuen Bereichs'}
+      placeholder={parent ? `Neuer Unterbereich von ${parent.name} …` : 'Neuer Bereich …'}
       people={[]}
       maxLength={60}
-      focusOnOpen={false}
+      focusOnOpen={!!ui.areaDraft}
       busy={create.isPending}
       onSend={(text) => {
         const name = text.trim().split('\n')[0]?.trim() ?? '';
         if (!name) return Promise.resolve(false);
         return create
-          .mutateAsync({ name, description: '', color, visibility: 'workspace', parentId: null })
+          .mutateAsync({ name, description: '', color, visibility: 'workspace', parentId })
           .then(
             (area) => {
+              ui.endAreaDraft();
               void navigate(routes.cloudArea(ui.workspace.id, area.id));
               return true;
             },
@@ -339,21 +275,21 @@ function areasNamed(areas: readonly CloudArea[], fold: string): CloudArea[] {
 /** „Bereiche“: every area open to the caller, with its people – who works where. */
 export function Component() {
   const ui = useCloud();
+  const navigate = useNavigate();
   // The workspace's own area is the tree's top, not one of these.
   const root = ui.home?.areas.find((area) => area.root);
   const areas = (ui.home?.areas ?? []).filter((area) => !isWorkspaceOwn(area));
-  const people = new Set(areas.flatMap((area) => area.members.map((member) => member.id)));
   const [view, setView] = useStoredChoice<View>(
     VIEW_KEY,
     VIEWS.map((each) => each.value),
-    'folders',
+    'list',
   );
   // Typed where it stands, in the bar beside the views: lights up the net's people, or leaves
   // the tree the areas named so.
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase();
   const fold = searchFold(query.trim());
-  const named = view === 'folders' && fold ? areasNamed(areas, fold) : areas;
+  const named = view === 'list' && fold ? areasNamed(areas, fold) : areas;
   // Only the workspace's own: it alone, to open as any – „Noch kein Bereich“ only without it.
   const shows = Boolean(ui.home) && (areas.length > 0 || Boolean(root));
   // Who is in none of the areas is found too: the workspace's own area holds everyone.
@@ -364,7 +300,7 @@ export function Component() {
       // A tab of the workspace's own area, beside its files and its chat: its name above, as there.
       title={root ? <AreaViews area={root} current="areas" /> : 'Bereiche'}
       crumbs={root ? [{ label: root.name }] : undefined}
-      barRow={root ? routes.cloudArea(ui.workspace.id, root.id) : undefined}
+      barRow={routes.cloudAreas(ui.workspace.id)}
       lead={root ? <AreaMark area={root} size="head" /> : null}
       nodes={[]}
       // The net takes the room the page has and moves in itself; the tree scrolls with the page.
@@ -373,7 +309,7 @@ export function Component() {
       // row leaves (as „Aufgaben“'s and „Agenten“'s), the search and the views at the end – Ordner | Personen switch the view, as Liste | Kacheln do on the files'
       // pages (the user, 2026-12-16).
       toolbar={
-        shows ? (
+        shows || ui.areaDraft ? (
           <div className="flex flex-wrap items-center gap-3">
             {ui.home?.canCreateAreas && (
               <div className="min-w-48 flex-1">
@@ -439,32 +375,20 @@ export function Component() {
                   actionsFor={(area) => areaActions(ui, area, areas)}
                 />
               )}
-              {/* Wider than the page it scrolls sideways; `w-max` keeps the tree in one piece. */}
-              <div className={cn('-mx-3 overflow-x-auto px-3 pb-4', view === 'people' && 'hidden')}>
-                <div className="mx-auto flex w-max flex-col items-center max-sm:w-full max-sm:items-stretch">
-                  {/* The workspace itself: an area as those under it, to open as they are. */}
-                  {root ? (
-                    <AreaCard area={root} areas={ui.home.areas} view={view} />
-                  ) : (
-                    <Card size="sm">
-                      <CardContent className="flex items-center gap-(--card-spacing)">
-                        <IconBoxMultiple className="size-4 shrink-0 text-muted-foreground" />
-                        <span className="flex flex-col">
-                          <span className="text-base font-semibold text-foreground">
-                            {ui.workspace.name}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {view === 'people'
-                              ? pluralize(people.size, 'Person', 'Personen')
-                              : pluralize(areas.length, 'Bereich', 'Bereiche')}
-                          </span>
-                        </span>
-                      </CardContent>
-                    </Card>
+              {/* The workspace's own first, then the areas one under the other as they nest. */}
+              {view === 'list' && (
+                <GridList
+                  aria-label="Bereiche"
+                  onAction={(id) => void navigate(routes.cloudArea(ui.workspace.id, String(id)))}
+                  className={cn('w-full', pageRowsClass)}
+                >
+                  {[...(root && !fold ? [root] : []), ...areaTree(named).map(({ area }) => area)].map(
+                    (area) => (
+                      <AreaItem key={area.id} area={area} areas={ui.home!.areas} />
+                    ),
                   )}
-                  <Branches parentId={null} areas={named} view={view} />
-                </div>
-              </div>
+                </GridList>
+              )}
             </>
           )}
         </>

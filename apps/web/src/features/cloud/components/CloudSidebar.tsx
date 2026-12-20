@@ -1,8 +1,5 @@
 import {
   use,
-  useEffect,
-  useId,
-  useRef,
   useState,
   type DragEvent,
   type HTMLAttributes,
@@ -10,10 +7,7 @@ import {
 } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
-  cloudAccessAtLeast,
   cloudReference,
-  type CloudArea,
-  type CloudAreaColor,
   type CloudNode,
   type CloudPin,
   type SenderAgent,
@@ -22,7 +16,7 @@ import {
 } from '@slider/shared';
 import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
-import { useCreateCloudArea, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
+import { useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { useSideBarMoves } from '@/lib/page-give';
 import { isSenderPath, routes } from '@/lib/routes';
 import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead';
@@ -54,50 +48,36 @@ import {
   useSenderOrNull,
   useWorkspaceDrafts,
 } from '@/features/sender';
-import { itemControlProps, itemFieldProps } from '@/components/ui/grid-list';
-import { SidebarGroupLabel, SidebarMenuAction } from '@/components/ui/sidebar';
+import { SidebarGroupLabel } from '@/components/ui/sidebar';
 import { AgentAvatar } from './AgentAvatar';
 import {
   Tree,
   TreeCount,
-  TreeExpandButton,
   TreeItem,
   TreeLink,
   type TreeItemRenderProps,
 } from '@/components/ui/tree';
 import { cn } from '@/lib/utils';
 import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';
-import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from '../lib/areas';
 import { useBarSearch } from '../hooks/useBarSearch';
-import { useClosedAreas } from '../hooks/useClosedAreas';
 import { useCloudNewActions } from '../hooks/useNewActions';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
-import { AreaColorPicker, freeAreaColor } from './AreaColorPicker';
-import { areaColor, AreaAvatar } from './AreaDot';
+import { areaColor } from './AreaDot';
 import { useDeleteAgentAction } from './AgentActions';
-import { AreaMark } from './AreaMark';
 import { StorageBar, StorageLegend, StorageMeter, StorageRing, usedText } from './StorageMeter';
 import { isMine } from './todos/order';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Popover } from '@/components/ui/popover';
-import { usePopover } from '@/hooks/use-popover';
-import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
+import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import {
   IconBoxMultiple,
   IconCalendar,
-  IconCheck,
   IconFolder,
   IconListCheck,
-  IconLock,
   IconMailbox,
   IconMessageChatbot,
   IconNote,
   IconPencil,
   IconPin,
   IconPlus,
-  IconTrash,
-  IconUpload,
   IconUser,
   IconUsers,
 } from '@tabler/icons-react';
@@ -369,324 +349,6 @@ function PinRow({ pin }: { pin: CloudPin }) {
   );
 }
 
-/** An area in the side bar: a link, the areas under it after it, a place to drop onto. */
-function AreaItem({
-  area,
-  hasUnder,
-  children,
-}: {
-  area: CloudArea;
-  /** Areas stand under it: it opens and closes. */
-  hasUnder: boolean;
-  children?: ReactNode;
-}) {
-  const ui = useCloud();
-  const folded = use(Folded);
-  return (
-    <TreeItem
-      id={area.id}
-      href={routes.cloudArea(ui.workspace.id, area.id)}
-      textValue={area.name}
-      className={barItemClass(folded)}
-      row={(state) => <AreaRow area={area} open={hasUnder ? state.isExpanded : null} />}
-    >
-      {children}
-    </TreeItem>
-  );
-}
-
-function AreaRow({
-  area,
-  open,
-}: {
-  area: CloudArea;
-  /** Whether the areas under it show; `null`: it has none. */
-  open: boolean | null;
-}) {
-  const ui = useCloud();
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  const editable = cloudAccessAtLeast(area.access, 'edit');
-  const manage = area.access === 'manage';
-  const folded = use(Folded);
-  const target = { areaId: area.id, name: area.name };
-  const filesInto = useFilesInto();
-  const drop = useRowDrop({
-    enabled: editable,
-    onNodes: (nodes) => ui.moveInto(nodes, target),
-    onFiles: (data) => filesInto(data, target),
-  });
-  const actions: MenuAction[] = [
-    ...(editable
-      ? [
-          {
-            label: 'Dateien hochladen …',
-            icon: <IconUpload />,
-            onSelect: () => ui.pickAndUpload(target),
-          } satisfies MenuAction,
-          {
-            label: 'Neuer Ordner',
-            icon: <IconFolder />,
-            onSelect: () => ui.newFolder(target),
-          } satisfies MenuAction,
-        ]
-      : []),
-    ...(canHaveAreasUnder(ui.home?.areas ?? [], area)
-      ? [
-          {
-            label: 'Neuer Unterbereich',
-            icon: <IconBoxMultiple />,
-            onSelect: () => ui.newArea(area),
-          } satisfies MenuAction,
-        ]
-      : []),
-    ...(manage
-      ? [
-          // The workspace's own: its people are the workspace's, and it stays.
-          ...(area.root
-            ? []
-            : [
-                {
-                  label: 'Personen …',
-                  icon: <IconUsers />,
-                  onSelect: () => ui.areaPeople(area),
-                } satisfies MenuAction,
-              ]),
-          {
-            label: 'Bereich bearbeiten',
-            icon: <IconPencil />,
-            onSelect: () => ui.editArea(area),
-          } satisfies MenuAction,
-          ...(isWorkspaceOwn(area)
-            ? []
-            : [
-                {
-                  label: 'Löschen',
-                  icon: <IconTrash />,
-                  tone: 'danger',
-                  onSelect: () => ui.deleteArea(area),
-                } satisfies MenuAction,
-              ]),
-        ]
-      : []),
-  ];
-  const toggles = open !== null && !folded;
-  // The workspace's own row is where a new area is made: every area stands under it.
-  const adds = area.root && !!ui.home?.canCreateAreas && !folded;
-  return (
-    <>
-      <BarRow
-        drop={drop}
-        title={area.name}
-        onContextMenu={(event) => {
-          if (actions.length === 0) return;
-          event.preventDefault();
-          setMenuAt({ x: event.clientX, y: event.clientY });
-        }}
-      >
-        <TreeLink className={barLinkClass} aria-label={folded ? area.name : undefined}>
-          <SideBarMark>
-            <AreaMark area={area} size="bar" />
-          </SideBarMark>
-          <span className={cn('min-w-0 flex-1 truncate', folded && foldedHide)}>{area.name}</span>
-          {area.visibility === 'members' && (
-            <IconLock
-              className={cn('size-4 shrink-0', 'text-muted-foreground', folded && foldedHide)}
-              aria-label="Nur für seine Personen"
-              role="img"
-            />
-          )}
-        </TreeLink>
-      </BarRow>
-      {adds && (
-        <SidebarMenuAction
-          aria-label="Neuer Bereich"
-          onPress={() => ui.newArea()}
-          {...itemControlProps}
-          title="Neuer Bereich"
-        >
-          <IconPlus />
-        </SidebarMenuAction>
-      )}
-      {toggles && (
-        <TreeExpandButton
-          isExpanded={open}
-          label={
-            open
-              ? `Unterbereiche von ${area.name} einklappen`
-              : `Unterbereiche von ${area.name} ausklappen`
-          }
-        />
-      )}
-      {menuAt && (
-        <ActionContextMenu
-          label={`Aktionen für den Bereich ${area.name}`}
-          actions={actions}
-          at={menuAt}
-          onClose={() => setMenuAt(null)}
-        />
-      )}
-    </>
-  );
-}
-
-/**
- * „Neuer Bereich“, „Neuer Unterbereich“: the row the new area will be, typed into where it stands
- * (as a calendar's name) instead of a dialog. Its mark opens the colours; the check or Enter
- * makes it, Esc drops it, leaving it keeps what is typed (nothing typed: dropped). Who sees it
- * and what it is for are said afterwards in „Bereich bearbeiten“.
- */
-function NewAreaItem({ parentId }: { parentId: string | null }) {
-  const folded = use(Folded);
-  return (
-    <TreeItem
-      id={NEW_AREA}
-      textValue="Neuer Bereich"
-      className={() => cn(rowClass({ isActive: true }), 'gap-0 p-0', folded && 'bar-beside:w-8')}
-      row={() => <NewAreaRow parentId={parentId} />}
-    />
-  );
-}
-
-/** The key of the row a new area is typed into. */
-const NEW_AREA = 'new-area';
-
-function NewAreaRow({ parentId }: { parentId: string | null }) {
-  const ui = useCloud();
-  const navigate = useNavigate();
-  const create = useCreateCloudArea(ui.workspace.id);
-  const [name, setName] = useState('');
-  const [color, setColor] = useState<CloudAreaColor>(() =>
-    freeAreaColor((ui.home?.areas ?? []).map((area) => area.color)),
-  );
-  const colorLabel = useId();
-  const rowRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const { open, close, triggerProps, panelRef, popoverProps } = usePopover({
-    hasPopup: 'dialog',
-  });
-  // Seen where it stands, the list scrolled to it.
-  useEffect(() => {
-    rowRef.current?.scrollIntoView({ block: 'nearest' });
-  }, []);
-  const parent = parentId ? ui.home?.areas.find((area) => area.id === parentId) : undefined;
-  const label = parent ? `Name des Unterbereichs von ${parent.name}` : 'Name des neuen Bereichs';
-  const save = () => {
-    const typed = name.trim();
-    if (!typed) return ui.endAreaDraft();
-    if (create.isPending) return;
-    // Awaited, not `mutate`'s callbacks: the row moves under the new area as the list knows it.
-    create
-      .mutateAsync({ name: typed, description: '', color, visibility: 'workspace', parentId })
-      .then(
-        // The side bar lists it now; its page opens.
-        (area) => {
-          ui.endAreaDraft();
-          void navigate(routes.cloudArea(ui.workspace.id, area.id));
-        },
-        (error: unknown) => {
-          ui.notify(error instanceof Error ? error.message : 'Bereich nicht angelegt', 'danger');
-          inputRef.current?.focus();
-        },
-      );
-  };
-  return (
-    <div
-      ref={rowRef}
-      // Its mark a button (`icon-xs`, 24): the row's padding and gap a step smaller (`p-1`,
-      // `gap-1`), so the mark and the name stand where every row's do (8 and 32 in).
-      className="flex min-w-0 flex-1 items-center gap-1 self-stretch p-1 group-has-data-[sidebar=menu-action]/menu-item:pr-8"
-      onBlur={(event) => {
-        // Away from the row and its colours: what is typed is kept.
-        const to = event.relatedTarget as Node | null;
-        if (to && (rowRef.current?.contains(to) || panelRef.current?.contains(to))) return;
-        if (!open) save();
-      }}
-    >
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        {...triggerProps}
-        {...itemControlProps}
-        aria-label="Farbe des Bereichs"
-        title="Farbe"
-      >
-        <AreaAvatar area={{ name: name.trim() || '?', color }} />
-      </Button>
-      <Input
-        ref={inputRef}
-        autoFocus
-        aria-label={label}
-        placeholder={parent ? 'Unterbereich' : 'Neuer Bereich'}
-        maxLength={60}
-        autoComplete="off"
-        value={name}
-        disabled={create.isPending}
-        onChange={(event) => setName(event.target.value)}
-        onPointerDown={itemFieldProps.onPointerDown}
-        onKeyDown={(event) => {
-          // Its keys its own – the tree neither walks nor types ahead.
-          event.stopPropagation();
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            save();
-          } else if (event.key === 'Escape') {
-            event.preventDefault();
-            ui.endAreaDraft();
-          }
-        }}
-        className="min-w-0 flex-1"
-      />
-      <SidebarMenuAction
-        aria-label="Anlegen (Enter)"
-        isDisabled={!name.trim() || create.isPending}
-        onPress={save}
-        {...itemControlProps}
-        title="Anlegen (Enter)"
-      >
-        <IconCheck />
-      </SidebarMenuAction>
-      {open && (
-        <Popover
-          {...popoverProps}
-          placement="bottom start"
-          offset={8}
-          aria-labelledby={colorLabel}
-          className="w-64 overflow-y-auto"
-        >
-          <span id={colorLabel} className="text-xs text-muted-foreground">
-            Farbe
-          </span>
-          <AreaColorPicker
-            value={color}
-            onChange={(next) => next && setColor(next)}
-            // Closed on a colour on offer; one's own is mixed first, then taken by its check.
-            onDone={() => {
-              close();
-              inputRef.current?.focus();
-            }}
-            labelledBy={colorLabel}
-          />
-        </Popover>
-      )}
-    </div>
-  );
-}
-
-/** The areas as the bar nests them: the workspace's own first, those people set up beside it. */
-type AreaNode = { area: CloudArea; under: AreaNode[] };
-function areaNodes(areas: readonly CloudArea[]): AreaNode[] {
-  const root = areas.find((area) => area.root);
-  const top: AreaNode[] = [];
-  const path: AreaNode[] = [];
-  for (const { area, depth } of areaTree(areas.filter((each) => !isWorkspaceOwn(each)))) {
-    const node: AreaNode = { area, under: [] };
-    (depth === 0 ? top : path[depth - 1]!.under).push(node);
-    path[depth] = node;
-    path.length = depth + 1;
-  }
-  return [...(root ? [{ area: root, under: [] }] : []), ...top];
-}
-
 /**
  * A person, group or agent one writes with – Sender's „Direkt“, under the areas. Its menu (right
  * click, long press) pins it to the top of the chats or lets it go. Files dragged onto it – from
@@ -871,21 +533,7 @@ export function CloudSidebar({
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
   useSideBarMoves(folded);
-  const [closedAreas, toggleArea] = useClosedAreas();
   const areas = home?.areas ?? [];
-  const nodes = areaNodes(areas);
-  // A new area being typed stands where it will be: last under its parent (open for it), or last.
-  const draft = folded ? null : ui.areaDraft;
-  const draftUnder =
-    draft?.parentId && areas.some((area) => area.id === draft.parentId) ? draft.parentId : null;
-  // Areas with areas under them open and close (kept in this browser, `useClosedAreas`).
-  const parents = [
-    ...areas
-      .filter((area) => !area.root && areas.some((each) => each.parentId === area.id))
-      .map((area) => area.id),
-    ...(draftUnder ? [draftUnder] : []),
-  ];
-  const expandedAreas = new Set(parents.filter((id) => !closedAreas.has(id)));
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
   // (`barRow`): that row, not „Agenten“; under „Neu“'s page no place is.
   const placeRoutes = [
@@ -897,6 +545,7 @@ export function CloudSidebar({
     routes.cloudCalendar(workspace.id),
     routes.cloudMail(workspace.id),
     routes.cloudDrafts(workspace.id),
+    routes.cloudAreas(workspace.id),
   ];
   const barRow = ui.barRow;
   const placeRoute = barRow
@@ -912,6 +561,8 @@ export function CloudSidebar({
       ? barRow
       : null
     : currentOf(areaRoutes, pathname);
+  // The areas are not in the bar, „Bereiche“ alone (as Slack's): it stands for each of them.
+  const placeShown = areaRoute ? routes.cloudAreas(workspace.id) : placeRoute;
   const pinRoute = currentOf(
     (home?.pins ?? []).map((pin) => routes.cloudFolder(workspace.id, pin.id)),
     pathname,
@@ -925,24 +576,6 @@ export function CloudSidebar({
           ? sender.agentPath(chat.id)
           : sender.pathOf(chat);
   const chatRoute = currentOf(chats.map(chatPath), pathname);
-  const renderArea = ({ area, under }: AreaNode): ReactNode => (
-    <AreaItem key={area.id} area={area} hasUnder={under.length > 0}>
-      {under.map(renderArea)}
-      {draft && draftUnder === area.id && <NewAreaItem parentId={draftUnder} />}
-    </AreaItem>
-  );
-  // Its parent and every area above it opened, so the row stands under it, not at the end.
-  const draftClosed: string[] = [];
-  for (
-    let at = draft?.parentId ? home?.areas.find((area) => area.id === draft.parentId) : undefined;
-    at;
-    at = at.parentId ? home?.areas.find((area) => area.id === at!.parentId) : undefined
-  )
-    if (closedAreas.has(at.id)) draftClosed.push(at.id);
-  const firstClosed = draftClosed[0];
-  useEffect(() => {
-    if (firstClosed) toggleArea(firstClosed);
-  }, [firstClosed, toggleArea]);
   // On narrow screens (the panel, never folded): the meter at the bar's foot.
   const storage = home && (
     <div>
@@ -1012,7 +645,7 @@ export function CloudSidebar({
             {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
             <SideBarPlaces
               app={inSender ? 'sender' : 'cloud'}
-              selectedRoute={placeRoute}
+              selectedRoute={placeShown}
               places={[
                 {
                   // What works shows on the agents' page, not as a count here.
@@ -1113,6 +746,18 @@ export function CloudSidebar({
                   ),
                 },
                 {
+                  // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
+                  // for them, folded or not – no area of its own in it.
+                  id: 'areas',
+                  label: 'Bereiche',
+                  icon: IconBoxMultiple,
+                  row: (
+                    <NavRow to={routes.cloudAreas(workspace.id)} icon={IconBoxMultiple}>
+                      Bereiche
+                    </NavRow>
+                  ),
+                },
+                {
                   // What was written in any chat and not sent – across areas, groups and people.
                   id: 'drafts',
                   label: 'Entwürfe',
@@ -1146,39 +791,6 @@ export function CloudSidebar({
                   ))}
                 </Tree>
               </>
-            )}
-          </div>
-          {/* The workspace's own, set apart by a free row: the workspace as the home of its
-          areas – no heading over them, a new one is made from its row. */}
-          <div className="h-8 shrink-0" />
-          <div className="flex shrink-0 flex-col gap-1">
-            {/* The areas as a tree: those under one open and close (→ ←, its chevron); the new
-            one typed where it will stand. */}
-            {(nodes.length > 0 || draft) && (
-              <Tree
-                aria-label="Bereiche"
-                selectedRoute={areaRoute}
-                expandedKeys={expandedAreas}
-                onExpandedChange={(keys) => {
-                  for (const id of parents)
-                    if (keys.has(id) === closedAreas.has(id)) toggleArea(id);
-                }}
-              >
-                {nodes.map(renderArea)}
-                {draft && !draftUnder && <NewAreaItem parentId={null} />}
-              </Tree>
-            )}
-            {home && home.areas.length === 0 && !draft && (
-              <p
-                className={cn(
-                  'flex h-8 items-center px-2 text-xs text-muted-foreground',
-                  folded && foldedHide,
-                )}
-              >
-                {home.canCreateAreas
-                  ? 'Noch kein Bereich. Leg einen für dein Team an.'
-                  : 'Noch kein Bereich für dich.'}
-              </p>
             )}
           </div>
           {/* The chats outside the areas – people, groups, agents – set apart by a free row as the

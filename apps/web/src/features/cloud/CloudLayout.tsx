@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Outlet, useLocation, useSearchParams } from 'react-router';
-import { isSenderPath } from '@/lib/routes';
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { isSenderPath, routes } from '@/lib/routes';
 import {
   isNewKind,
   NewConversation,
@@ -40,6 +40,7 @@ import { IconX } from '@tabler/icons-react';
  */
 export function Component() {
   const workspace = useWorkspace();
+  const navigate = useNavigate();
   const location = useLocation();
   // The panel beside the page (a to-do, a file's details, an event, a call) goes along from page
   // to page; only ✕ or Esc closes it.
@@ -88,15 +89,10 @@ export function Component() {
       {isSenderPath(location.pathname) && <SenderChrome />}
       <CloudProvider
         workspace={workspace}
-        // A new area is typed in the side bar: its panel opens for it, folded it unfolds – as by
-        // its button.
+        // A new area is typed on „Bereiche“'s page (the side bar lists no areas): it opens there.
         onAreaDraft={() => {
-          if (narrow) setMenu(location.pathname);
-          else if (folded) {
-            foldedByPage.allowed = false;
-            setFoldedFor(null);
-            setSidebar('open');
-          }
+          const to = routes.cloudAreas(workspace.id);
+          if (location.pathname !== to) void navigate(to);
         }}
       >
         <PageBefore value={before}>
