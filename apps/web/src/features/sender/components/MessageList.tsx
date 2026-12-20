@@ -282,6 +282,7 @@ export function MessageList({
   after,
   aiName,
   focusId,
+  picked,
 }: {
   conversationId: string;
   messages: SenderMessage[];
@@ -290,6 +291,11 @@ export function MessageList({
    * moved to – smoothly, the browser's own – when it changes.
    */
   focusId?: string | null;
+  /**
+   * Given (Post's mails as a chat): this one's bubble stands out, the own ones as all others (the
+   * user, 2026-12-20). Left out, the own ones stand out.
+   */
+  picked?: string | null;
   /** What was read when it opened: the „Neu“ line stands after it. */
   readSeq: number;
   me: AccountAuthor;
@@ -555,7 +561,7 @@ export function MessageList({
                 : bubbles
                   ? cn(
                       'rounded-xl px-3 py-2',
-                      own
+                      (picked === undefined ? own : message.id === picked)
                         ? 'bg-primary text-primary-foreground [&_[data-slot=avatar]]:ring-primary'
                         : 'bg-muted [&_[data-slot=avatar]]:ring-muted',
                     )

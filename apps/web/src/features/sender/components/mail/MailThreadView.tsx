@@ -753,6 +753,7 @@ function MailChat({
     <MessageList
       conversationId={`mail:${thread.id}`}
       focusId={focus}
+      picked={focus ?? null}
       messages={messages}
       readSeq={messages.length}
       me={ui.me}
