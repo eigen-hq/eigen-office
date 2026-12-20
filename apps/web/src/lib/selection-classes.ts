@@ -12,4 +12,12 @@ export const highlightedCardClass = 'ring-2 ring-(--selection)/45';
  * ground and white words in the light theme (the user, 2026-12-19). Its words set their colour
  * themselves (read or not, alike); pictures keep theirs.
  */
-export const openRowClass = 'bg-primary! text-primary-foreground';
+export const openRowClass = [
+  'bg-primary! text-primary-foreground',
+  // Its buttons (tick, menu) on that ground: the light words' colour faintly under the pointer and
+  // while open, as shadcn's primary button – a ghost's `bg-muted` stood there as a white box (the
+  // user, 2026-12-20).
+  '[&_[data-slot=button]]:text-primary-foreground',
+  '[&_[data-slot=button]]:hover:bg-primary-foreground/15 [&_[data-slot=button]]:hover:text-primary-foreground',
+  '[&_[data-slot=button]]:aria-expanded:bg-primary-foreground/15 [&_[data-slot=button]]:aria-expanded:text-primary-foreground',
+].join(' ');
