@@ -193,12 +193,6 @@ export function RichField({
     event.target instanceof HTMLElement && event.target.isContentEditable;
   return (
     <LexicalComposer initialConfig={config}>
-      {/* The format bar open: the input group's addon over the words, parted by its line. */}
-      {barOpen && (
-        <InputGroupAddon align="block-start" className="border-b">
-          <RichFormatToolbar chat bare />
-        </InputGroupAddon>
-      )}
       {/* The control of the input group around it: a textarea's room; the editable inside carries
           the slot for the group's focus ring. */}
       <div
@@ -262,6 +256,13 @@ export function RichField({
         </div>
         {!barOpen && <FloatingBar side={barSide} />}
       </div>
+      {/* The format bar open: the input group's addon under the words, parted by its line – as
+          Gmail's and Outlook's (the user, 2026-12-20). */}
+      {barOpen && (
+        <InputGroupAddon align="block-end" className="border-t">
+          <RichFormatToolbar chat bare />
+        </InputGroupAddon>
+      )}
       <HistoryPlugin />
       <ListPlugin />
       <LinkPlugin validateUrl={validUrl} />
