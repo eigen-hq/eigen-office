@@ -380,8 +380,8 @@ function useFetchMailboxes(view: MailViewState) {
     fetch: () => {
       if (busy) return;
       setBusy(true);
-      // At least one turn (1 s, the user): a mailbox answering at once still shows it was read.
-      const shown = new Promise((done) => setTimeout(done, 1000));
+      // At least half a turn (0.5 s, the user): a mailbox answering at once still shows it was read.
+      const shown = new Promise((done) => setTimeout(done, 500));
       void Promise.allSettled([shown, ...ready.map((each) => sync.mutateAsync(each.id))]).finally(
         () => setBusy(false),
       );
