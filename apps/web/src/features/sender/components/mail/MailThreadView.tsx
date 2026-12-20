@@ -262,6 +262,23 @@ function OnRows({ className, children }: { className?: string; children: ReactNo
   );
 }
 
+/** Keys as in mail apps – R answers, A all, F passes on (not while typing): cards and chat alike. */
+function useReplyKeys(keys: Partial<Record<'r' | 'a' | 'f', () => void>>) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.shiftKey || isTextTarget(event.target)) return;
+      if (overlayOpen()) return;
+      const run = keys[event.key.toLowerCase() as 'r' | 'a' | 'f'];
+      if (!run) return;
+      event.preventDefault();
+      run();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [keys]);
+}
+
 function MailCards({
   thread,
   onTakeBack,
@@ -270,7 +287,13 @@ function MailCards({
   keys,
   focusId,
   onOpened,
+  allControl,
+  onAllOpen,
 }: {
+  /** All of them opened or closed at once, from the head's button. */
+  allControl: { current: (() => void) | null };
+  /** Whether all of them are open – the head's button says which way it goes. */
+  onAllOpen: (all: boolean) => void;
   thread: MailThread;
   /** A closed mail opened: read. */
   onOpened: (messageId: string) => void;
@@ -288,19 +311,7 @@ function MailCards({
   const [menu, setMenu] = useState<{ message: MailMessage; at: { x: number; y: number } } | null>(
     null,
   );
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.shiftKey || isTextTarget(event.target)) return;
-      if (overlayOpen()) return;
-      const run = keys[event.key.toLowerCase() as 'r' | 'a' | 'f'];
-      if (!run) return;
-      event.preventDefault();
-      run();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [keys]);
+  useReplyKeys(keys);
   const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const last = thread.messages.at(-1);
@@ -351,9 +362,11 @@ function MailCards({
     const frame = requestAnimationFrame(hold);
     return () => cancelAnimationFrame(frame);
   }, [opened]);
-  const toggleAll = (from: string) => {
-    const top = topOf(from);
-    anchor.current = top === null ? null : { id: from, top };
+  // The head's button (`MailThreadView`): the mail opened from the list stays where it stands.
+  const toggleAll = () => {
+    const from = focus;
+    const top = from ? topOf(from) : null;
+    anchor.current = from && top !== null ? { id: from, top } : null;
     if (allOpen) {
       setOpened(new Set(focus ? [focus] : []));
       return;
@@ -361,6 +374,10 @@ function MailCards({
     for (const message of thread.messages) if (!opened.has(message.id)) onOpened(message.id);
     setOpened(new Set(thread.messages.map((message) => message.id)));
   };
+  useEffect(() => {
+    allControl.current = toggleAll;
+  });
+  useEffect(() => onAllOpen(allOpen), [allOpen, onAllOpen]);
   // The latest on top (the user, 2026-12-20): it opens at the top, and goes back there when one
   // comes or is sent. One opened further down: there, with the closed one above it in sight.
   useLayoutEffect(() => {
@@ -554,18 +571,9 @@ function MailCards({
                 </Collapsible>
                 {/* Open: a row with the line in it, and in its middle all of them opened or closed
                     at once (the user, 2026-12-20). */}
-                {several && open && (
-                  <div className="flex h-8 items-center gap-3">
-                    <Separator className="flex-1" />
-                    <Button variant="ghost" size="xs" onPress={() => toggleAll(message.id)}>
-                      {allOpen ? (
-                        <ArrowsInLineVerticalIcon data-icon="inline-start" />
-                      ) : (
-                        <CaretUpDownIcon data-icon="inline-start" />
-                      )}
-                      {allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
-                    </Button>
-                    <Separator className="flex-1" />
+                {several && open && index > 0 && (
+                  <div className="flex h-8 items-center">
+                    <Separator />
                   </div>
                 )}
               </li>
@@ -629,7 +637,7 @@ function MailChatRecipients({ mail }: { mail: MailMessage }) {
   ].filter((group) => group.list.length > 0);
   if (groups.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 pt-1.5 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-3 pb-1.5 text-xs text-muted-foreground">
       {groups.map((group) => (
         <span key={group.label} className="flex items-center gap-1.5">
           {group.label}
@@ -644,7 +652,24 @@ function MailChatRecipients({ mail }: { mail: MailMessage }) {
   );
 }
 
-function MailChat({ thread, asMail = false }: { thread: MailThread; asMail?: boolean }) {
+function MailChat({
+  thread,
+  asMail = false,
+  keys = {},
+  onReplyTo,
+  onTakeBack,
+  onSendAgain,
+}: {
+  thread: MailThread;
+  /** A mail of people from outside, as a chat (the head's button): no quotes, signatures folded. */
+  asMail?: boolean;
+  keys?: Partial<Record<'r' | 'a' | 'f', () => void>>;
+  /** „Antworten“ on one mail of it. */
+  onReplyTo?: (message: MailMessage) => void;
+  onTakeBack?: (message: MailMessage) => void;
+  onSendAgain?: (message: MailMessage) => void;
+}) {
+  useReplyKeys(keys);
   const ui = useSender();
   const home = ui.home;
   const byId = new Map(thread.messages.map((message) => [message.id, message]));
@@ -691,12 +716,39 @@ function MailChat({ thread, asMail = false }: { thread: MailThread; asMail?: boo
       onSave={() => {}}
       onDelete={() => {}}
       // The chat view of a mail: its words without the signature (one button brings it).
-      body={asMail ? (message) => <MailChatWords text={message.text} /> : undefined}
+      body={
+        asMail
+          ? (message) => {
+              const mail = byId.get(message.id);
+              return (
+                <>
+                  {/* To whom and in Cc on the line under the sender (the user, 2026-12-20). */}
+                  {mail && <MailChatRecipients mail={mail} />}
+                  <MailChatWords text={message.text} />
+                </>
+              );
+            }
+          : undefined
+      }
+      onReply={
+        onReplyTo
+          ? (message) => {
+              const mail = byId.get(message.id);
+              if (mail) onReplyTo(mail);
+            }
+          : undefined
+      }
       below={(message) => {
         const mail = byId.get(message.id);
         return (
           <>
-            {asMail && mail && <MailChatRecipients mail={mail} />}
+            {asMail && mail?.outbox && onTakeBack && onSendAgain && (
+              <MailOutboxLine
+                outbox={mail.outbox}
+                onTakeBack={() => onTakeBack(mail)}
+                onSendAgain={() => onSendAgain(mail)}
+              />
+            )}
             {mail && unverifiedMail(mail, thread) && (
               <p className="mt-1 flex items-center gap-1.5 text-xs text-destructive">
                 <WarningOctagonIcon className="size-3.5 shrink-0" />
@@ -755,6 +807,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // A mail of people from outside as cards or as a chat (the head's button), kept in this browser.
   const [mailView, setMailView] = useStoredChoice(MAIL_VIEW, MAIL_VIEWS, 'mail');
   const asChat = mailView === 'chat';
+  // The cards' „all open or closed“, worked from the head's button.
+  const allControl = useRef<(() => void) | null>(null);
+  const [allOpen, setAllOpen] = useState(false);
   const own = thread
     ? { address: thread.account.address, name: ui.me.name }
     : { address: '', name: '' };
@@ -860,8 +915,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const openedMail =
     new URLSearchParams(search).get('mail') ?? thread?.messages.at(-1)?.id ?? undefined;
   useEffect(() => {
-    if (count > 0) markRead({ threadId, messageId: openedMail });
-  }, [threadId, count, openedMail, markRead]);
+    // As a chat each mail of it is there to read: all of them read.
+    if (count > 0) markRead(asChat ? threadId : { threadId, messageId: openedMail });
+  }, [threadId, count, openedMail, markRead, asChat]);
 
   if (query.isError && !thread) {
     return (
@@ -970,7 +1026,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       setRecipients({ to, cc, bcc: [] });
     }
     setFocusDraft(true);
-    setReplying(true);
+    // As a chat its field is under it already: no draft beside.
+    if (!asChat) setReplying(true);
     focusReply();
   };
   // Passed on: a new mail from this mailbox with its words (and its attachments along).
@@ -1101,6 +1158,21 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     const rest = params.toString();
     return `${ui.mailThreadPath(id)}${rest ? `?${rest}` : ''}`;
   };
+  const replyKeys = latestMail
+    ? {
+        r: () => replyTo(latestMail, false),
+        a: () => replyTo(latestMail, othersOn(latestMail).length > 0),
+        f: () => forwardMail(latestMail),
+      }
+    : {};
+  const sendMailAgain = (message: MailMessage) =>
+    sendAgain.mutate(
+      { threadId, messageId: message.id },
+      {
+        onSuccess: () => ui.notify('Mail gesendet'),
+        onError: (error) => ui.notify(`Nicht gesendet: ${error.message}`, 'danger'),
+      },
+    );
   const actions: MenuAction[] = [
     ...(latestMail ? actionsFor(latestMail) : []),
     // Several mails: the head's actions are the opened mail's (`?mail=`, else the newest), each
@@ -1193,6 +1265,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <TrashIcon />
     </Button>
   );
+  // A group, or a mail shown as a chat: its field under it, plain, as a chat's.
+  const chatLike = group || asChat;
   const composer = (
     <Composer
       key={`${conversationId}:${round}`}
@@ -1208,20 +1282,20 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       people={[]}
       onSend={send}
       // A mail's: fonts, sizes, colours, places (a group's chat stays a message).
-      styled={!group}
-      signature={group ? null : signature}
+      styled={!chatLike}
+      signature={chatLike ? null : signature}
       // Beside the list the focus stays there; a draft opened by R or „Antworten“ takes it
       // (`focusReply`).
-      focusOnOpen={group ? !split : focusDraft}
+      focusOnOpen={chatLike ? !split : focusDraft}
       // Esc in the draft's field closes the draft (kept), as from its other fields.
-      onEscape={group ? undefined : () => setReplying(false)}
+      onEscape={chatLike ? undefined : () => setReplying(false)}
       // A mail's reply the whole of its column, a group's under the chat with its cap.
-      maxHeight={group ? undefined : Infinity}
-      variant={group ? 'float' : 'page'}
+      maxHeight={chatLike ? undefined : Infinity}
+      variant={chatLike ? 'float' : 'page'}
       // A mail's draft: its clip and AI in its head, sent by the page's „Senden“ (the user,
       // 2026-12-20).
-      headTools={group ? null : headTools}
-      formatBar={group ? null : formatBar}
+      headTools={chatLike ? null : headTools}
+      formatBar={chatLike ? null : formatBar}
       headToolsAfter={deleteDraft}
       // Letters are the mail's keys here (R, A, F; j/k in the list).
       typeInto={false}
@@ -1229,7 +1303,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       sendKey="mod-enter"
       // A mail's reply with its format bar, out with an HTML part made of its marks (the user,
       // 2026-12-20); a colleagues' chat plain, as before.
-      rich={!group}
+      rich={!chatLike}
       onFiles={(picked) => {
         files.add(picked);
         focusReply();
@@ -1381,6 +1455,19 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         {group && peopleAuthors.length > 0 && (
           <AvatarStack authors={peopleAuthors} max={4} size="sm" interactive />
         )}
+        {/* Several mails as cards: all open, or back to the one opened from the list (the user,
+            2026-12-20) – left of „Antworten“. */}
+        {!group && !asChat && several && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
+            title={allOpen ? 'Alle zuklappen' : 'Alle aufklappen'}
+            onPress={() => allControl.current?.()}
+          >
+            {allOpen ? <ArrowsInLineVerticalIcon /> : <CaretUpDownIcon />}
+          </Button>
+        )}
         {!group && latestMail && (
           <Button
             variant="ghost"
@@ -1401,7 +1488,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             aria-pressed={asChat}
             aria-label={asChat ? 'Als Mails zeigen' : 'Als Chat zeigen'}
             title={asChat ? 'Als Mails zeigen' : 'Als Chat zeigen'}
-            onPress={() => setMailView(asChat ? 'mail' : 'chat')}
+            onPress={() => {
+              // To the chat: an open draft beside goes into its field under it.
+              if (!asChat) setReplying(false);
+              setMailView(asChat ? 'mail' : 'chat');
+            }}
           >
             {asChat ? <EnvelopeSimpleIcon /> : <ChatCircleTextIcon />}
           </Button>
@@ -1440,34 +1531,32 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               {composer}
             </>
           ) : asChat ? (
-            <MailChat thread={thread} asMail />
+            <>
+              <MailChat
+                thread={thread}
+                asMail
+                keys={replyKeys}
+                onReplyTo={(message) => replyTo(message, false)}
+                onTakeBack={(message) => restore(message.id)}
+                onSendAgain={sendMailAgain}
+              />
+              {/* As a chat, answered under it (the user, 2026-12-20). */}
+              <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
+              {composer}
+            </>
           ) : (
             <MailCards
               // Each conversation its own: what was opened in one is not carried to the next.
               key={thread.id}
               onOpened={(messageId) => markRead({ threadId, messageId })}
+              allControl={allControl}
+              onAllOpen={setAllOpen}
               thread={thread}
               focusId={new URLSearchParams(search).get('mail') ?? undefined}
               actionsFor={actionsFor}
-              keys={
-                latestMail
-                  ? {
-                      r: () => replyTo(latestMail, false),
-                      a: () => replyTo(latestMail, othersOn(latestMail).length > 0),
-                      f: () => forwardMail(latestMail),
-                    }
-                  : {}
-              }
+              keys={replyKeys}
               onTakeBack={(message) => restore(message.id)}
-              onSendAgain={(message) =>
-                sendAgain.mutate(
-                  { threadId, messageId: message.id },
-                  {
-                    onSuccess: () => ui.notify('Mail gesendet'),
-                    onError: (error) => ui.notify(`Nicht gesendet: ${error.message}`, 'danger'),
-                  },
-                )
-              }
+              onSendAgain={sendMailAgain}
             />
           )}
         </div>
@@ -1511,7 +1600,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   );
   // A colleagues' chat keeps its field under it. A mail: its draft beside it, the mail and the
   // draft alike wide; without room, the draft in the mail's place.
-  if (group || !replying) return mailColumn;
+  // As a chat its field is under it, as in a group: no draft beside.
+  if (chatLike || !replying) return mailColumn;
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       {beside && (

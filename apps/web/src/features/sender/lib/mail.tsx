@@ -105,7 +105,7 @@ export function splitQuoted(text: string): { fresh: string; quoted: string } {
 
 /** A mail's closing line: „Beste Grüße“, „Mit freundlichen Grüßen“, „LG“, „Best regards“ … */
 const CLOSING =
-  /^((mit|und)\s+)?((freundlichen|freundliche|besten|beste|viele|vielen|liebe|lieben|herzliche|herzlichen|schöne|schönen|sonnige|sonnigen)\s+)?(grüße|grüßen|gruß|grüsse|grüssen|gruss)\b|^(lg|vg|mfg|bg|best|cheers|thanks|danke|ciao|tschüss)[\s,!.]*$|^((best|kind|warm|warmest)\s+)?regards\b/i;
+  /^((mit|und)\s+)?((freundlichen|freundliche|besten|beste|viele|vielen|liebe|lieben|herzliche|herzlichen|schöne|schönen|sonnige|sonnigen)\s+)?(grüße|grüßen|gruß|grüsse|grüssen|gruss)(?=$|[\s,!.])|^(lg|vg|mfg|bg|best|cheers|thanks|danke|ciao|tschüss)(?=$|[\s,!.])|^((best|kind|warm|warmest)\s+)?regards(?=$|[\s,!.])/i;
 /** At most so many lines after the closing: more, and it is words, not a signature. */
 const SIGNATURE_LINES = 14;
 
