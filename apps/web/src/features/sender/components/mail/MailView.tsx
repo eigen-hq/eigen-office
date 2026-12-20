@@ -58,7 +58,7 @@ import {
   FolderIcon,
   PaperPlaneRightIcon,
   PencilSimpleIcon,
-  TrashIcon,
+  RecycleIcon,
   TrayIcon,
   WarningOctagonIcon,
   type Icon as PhosphorIcon,
@@ -194,7 +194,8 @@ const ROLE_ICONS: Record<MailFolderRole, PhosphorIcon> = {
   sent: PaperPlaneRightIcon,
   archive: ArchiveIcon,
   spam: WarningOctagonIcon,
-  trash: TrashIcon,
+  // „Papierkorb“: the recycling sign, alone (the user, 2026-12-20).
+  trash: RecycleIcon,
 };
 
 /**
@@ -301,8 +302,9 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
               icon: each.key === MAIL_OUTBOX ? ClockIcon : ROLE_ICONS[each.role ?? 'inbox'],
               // The Posteingang: all its mails; its unread ones counted on „Ungelesen“.
               count: each.key === 'inbox' ? inboxCount || undefined : countOf(each.key),
-              // „Postausgang“: its clock and count are enough (the user, 2026-12-20).
-              iconOnly: narrow || each.key === MAIL_OUTBOX,
+              // „Postausgang“ and „Papierkorb“: their sign (and count) are enough (the user,
+              // 2026-12-20).
+              iconOnly: narrow || each.key === MAIL_OUTBOX || each.role === 'trash',
               busy: fetching.busy && shown === each.key,
             })),
           ]}
