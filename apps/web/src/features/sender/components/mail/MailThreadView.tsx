@@ -211,11 +211,6 @@ function MailText({ text }: { text: string }) {
           >
             <QuotesIcon data-icon="inline-start" />
             <span className="flex-1 text-start">{open ? 'Zitat ausblenden' : 'Zitat zeigen'}</span>
-            {open ? (
-              <CaretUpIcon data-icon="inline-end" />
-            ) : (
-              <CaretDownIcon data-icon="inline-end" />
-            )}
           </Button>
           {open && (
             <p className="w-full border-l-2 border-border pl-3 text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground select-text">
