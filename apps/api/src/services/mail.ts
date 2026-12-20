@@ -3098,11 +3098,17 @@ export async function replyMail(
     html?: string;
     /** As typed; none, the conversation's with „Re:“. */
     subject?: string;
+    /** The mail it answers (gone meanwhile, or none: the latest that came in). */
+    answers?: string;
   },
 ): Promise<MailMessage> {
   const { thread, account } = await ownThread(deps, userId, threadId);
   const rows = await threadMessages(deps, thread.id);
-  const last = rows.findLast((row) => !row.outgoing && !row.sendState) ?? rows.at(-1);
+  const answered = input.answers
+    ? rows.find((row) => row.id === input.answers && !row.sendState)
+    : undefined;
+  const last =
+    answered ?? rows.findLast((row) => !row.outgoing && !row.sendState) ?? rows.at(-1);
   if (!last) throw badRequest('Diese Unterhaltung hat keine Mail.');
   const self = account.address.toLowerCase();
   const known = rows.flatMap((row) => [row.from, ...row.to, ...row.cc]);

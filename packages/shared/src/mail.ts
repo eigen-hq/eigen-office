@@ -655,6 +655,11 @@ export const mailReplySchema = z.object({
   /** Files put on it (`MailUpload`): its attachments. */
   uploads: mailUploadIds,
   delay: mailDelay,
+  /**
+   * The mail of the conversation it answers (its id): its subject and its place in the thread –
+   * none, the latest that came in.
+   */
+  answers: z.string().uuid().optional(),
   /** Its words written with marks (`markup`): it goes out with an HTML part made of them. */
   rich: z.boolean().default(false),
   /**

@@ -575,6 +575,8 @@ type MailReplyInput = Partial<MailRecipients> & {
   delay: number;
   /** Files put on it – sent as their ids, shown on it at once. */
   uploads?: MailUpload[];
+  /** The mail it answers (its id) – none, the latest that came in. */
+  answers?: string;
 };
 
 /** Only the ids of files put on a mail go to the server. */

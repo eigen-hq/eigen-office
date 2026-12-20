@@ -2173,6 +2173,22 @@ describe('Sender – the workspace’s messages', () => {
         await ok<MailThreadSummary[]>(send('GET', `/workspaces/${ctx.workspaceId}/mail/threads`))
       )[0],
     ).toMatchObject({ unread: 0, snippet: 'Gern, anbei.' });
+    // An older mail picked to answer (`answers`): its subject and its place in the thread.
+    const [firstMail] = await ctx.deps.db
+      .select()
+      .from(mailMessages)
+      .where(eq(mailMessages.messageId, '<k1@acme.com>'));
+    const toFirst = await ok<MailThread['messages'][number]>(
+      send('POST', `/mail/threads/${offer.id}/reply`, { text: 'Zur ersten.', answers: firstMail?.id }),
+      201,
+    );
+    expect(sent[1]).toMatchObject({
+      subject: 'Re: Angebot Messestand',
+      inReplyTo: '<k1@acme.com>',
+    });
+    expect(sent[1]?.references).toEqual(['<k1@acme.com>']);
+    sent.splice(1);
+    await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.id, toFirst.id));
     // Whom one wrote to is offered as an address is typed – never one's own address; only one's
     // own mail's, in a workspace one is in.
     const book = await ok<{ address: string }[]>(

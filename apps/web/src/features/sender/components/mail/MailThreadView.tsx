@@ -612,6 +612,38 @@ const replyCount = (recipients: MailRecipients) => {
 };
 
 /**
+ * Over a mail chat's field: the mail its reply answers, when one was picked by its „Antworten“
+ * (the user, 2026-12-20) – its sender, time and first words; ✕ goes back to the latest.
+ */
+function MailAnswering({
+  message,
+  name,
+  onClear,
+}: {
+  message: MailMessage;
+  name: string;
+  onClear: () => void;
+}) {
+  const words = splitSignature(message.text).body.replace(/\s+/g, ' ').trim();
+  return (
+    <div className="flex h-8 min-w-0 items-center gap-2 text-xs text-muted-foreground">
+      <ArrowUUpLeftIcon className="shrink-0" />
+      <span className="shrink-0">{`Antwort auf ${name}, ${dateAndTimeOf(message.sentAt).time}`}</span>
+      <span className="min-w-0 flex-1 truncate">{words}</span>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label="Auf die neueste antworten"
+        title="Auf die neueste antworten"
+        onPress={onClear}
+      >
+        <XIcon />
+      </Button>
+    </div>
+  );
+}
+
+/**
  * A mail's words in the chat view: its signature folded away, opened by its button in the
  * message (the user, 2026-12-20). Quotes are gone already (`splitQuoted`).
  */
@@ -847,6 +879,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const [all, setAll] = useState(true);
   // Whom the reply goes to, once set by hand (else as „Allen antworten“ picks) – and its fields open.
   const [custom, setCustom] = useState<MailRecipients | null>(null);
+  // The mail the reply answers, picked by its „Antworten“ – none: the latest that came in.
+  const [answering, setAnswering] = useState<string | null>(null);
   const [recipientsOpen, setRecipientsOpen] = useState(false);
   // Whom one wrote with: loaded once a field to add people opens.
   const [bookWanted, setBookWanted] = useState(false);
@@ -1039,6 +1073,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // Answering one mail: its sender (one's own: whom it went to), all on it in Cc – the latest
   // one's as „Allen antworten“ picks.
   const replyTo = (message: MailMessage, toEveryone: boolean) => {
+    // Its subject and its place in the thread (the user, 2026-12-20); the latest is the default.
+    setAnswering(message === lastIn ? null : message.id);
     if (message === lastIn) {
       setAll(toEveryone);
       pick();
@@ -1106,6 +1142,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         ];
   // The menu's and the keys' mail: the latest that came in, else the latest.
   const latestMail = lastIn ?? thread.messages.at(-1);
+  // The one picked to answer, while it is still there.
+  const answered = answering
+    ? thread.messages.find((message) => message.id === answering && !isPendingMail(message))
+    : undefined;
   const send = (text: string, _files?: unknown, html?: string | null) => {
     const chosen = recipients;
     if (!group) {
@@ -1142,10 +1182,12 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           // Written with fonts and colours: its HTML part as written (the user, 2026-12-20).
           ...(html ? { html } : {}),
           ...(replySubject.trim() && { subject: replySubject.trim() }),
+          ...(answered && { answers: answered.id }),
         };
     reply.mutate(input, {
       onSuccess: (message) => {
         pick();
+        setAnswering(null);
         setRecipientsOpen(false);
         setReplying(false);
         if (message.outbox?.state === 'queued')
@@ -1312,7 +1354,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // (`focusReply`).
       focusOnOpen={chatLike ? !split : focusDraft}
       // Esc in the draft's field closes the draft (kept), as from its other fields.
-      onEscape={chatLike ? undefined : () => setReplying(false)}
+      onEscape={
+        chatLike ? (answered ? () => setAnswering(null) : undefined) : () => setReplying(false)
+      }
       // A mail's reply the whole of its column, a group's under the chat with its cap.
       maxHeight={chatLike ? undefined : Infinity}
       variant={chatLike ? 'float' : 'page'}
@@ -1583,6 +1627,17 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                 onSendAgain={sendMailAgain}
               />
               {/* As a chat, answered under it (the user, 2026-12-20). */}
+              {answered && (
+                <MailAnswering
+                  message={answered}
+                  name={answered.outgoing ? ui.me.name : mailName(answered.from)}
+                  // Back to the latest, and to whom it picks.
+                  onClear={() => {
+                    setAnswering(null);
+                    pick();
+                  }}
+                />
+              )}
               <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
               {composer}
             </>
