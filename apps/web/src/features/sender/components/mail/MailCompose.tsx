@@ -43,6 +43,7 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { ButtonGroup } from '@/components/ui/button-group';
+import { ActionMenu } from '@/components/action-menu';
 import { Input } from '@/components/ui/input';
 import { Field, FieldTitle } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
@@ -61,6 +62,7 @@ import {
   IconPaperclip,
   IconPencil,
   IconPlus,
+  IconTrash,
   IconX,
   type TablerIcon,
 } from '@tabler/icons-react';
@@ -404,6 +406,33 @@ export function MailCompose() {
             </Button>
           </FileTrigger>
         </ButtonGroup>
+      )}
+      {/* Deleting in its menu, as a reply's (the user, 2026-12-20): gone at once, closed with
+          it – „Rückgängig“ brings it back. */}
+      {from && (
+        <ActionMenu
+          label="Aktionen für den Entwurf"
+          triggerClassName="text-muted-foreground"
+          actions={[
+            {
+              label: 'Entwurf löschen',
+              icon: <IconTrash />,
+              tone: 'danger',
+              onSelect: () => {
+                const was = draftFor(key);
+                dropDraft(key);
+                void navigate(closeHref);
+                ui.notify('Entwurf gelöscht', 'neutral', {
+                  label: 'Rückgängig',
+                  run: () => {
+                    if (was) setDraft(key, was.text, was.target);
+                    void navigate(`${ui.mailThreadPath(NEW_MAIL)}${search}`);
+                  },
+                });
+              },
+            },
+          ]}
+        />
       )}
       <Button
         aria-label="Schließen"

@@ -966,35 +966,38 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             'h-8 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
           )}
         />
-        {/* Clip, AI and delete as one button group (the user, 2026-12-20): the first two put
-            here by the field (`headTools`). */}
+        {/* Clip and AI as one button group, put here by the field (`headTools`); deleting in its
+            menu, as the mail's beside it (the user, 2026-12-20). */}
         <ButtonGroup>
           <span ref={setHeadTools} data-slot="button-group-part" className="contents" />
-          {/* Gone at once, closed with it – „Rückgängig“ brings it back (the user, 2026-12-20). */}
-          <Button
-            aria-label="Entwurf löschen"
-            title="Entwurf löschen"
-            size="icon"
-            variant="outline"
-            onPress={() => {
-              const was = draftFor(replyKey);
-              dropDraft(replyKey);
-              setCustom(null);
-              setRound((now) => now + 1);
-              setReplying(false);
-              ui.notify('Entwurf gelöscht', 'neutral', {
-                label: 'Rückgängig',
-                run: () => {
-                  if (was) setDraft(replyKey, was.text, was.target);
-                  setRound((now) => now + 1);
-                  setReplying(true);
-                },
-              });
-            }}
-          >
-            <IconTrash />
-          </Button>
         </ButtonGroup>
+        <ActionMenu
+          label="Aktionen für den Entwurf"
+          triggerClassName="text-muted-foreground"
+          actions={[
+            {
+              // Gone at once, closed with it – „Rückgängig“ brings it back.
+              label: 'Entwurf löschen',
+              icon: <IconTrash />,
+              tone: 'danger',
+              onSelect: () => {
+                const was = draftFor(replyKey);
+                dropDraft(replyKey);
+                setCustom(null);
+                setRound((now) => now + 1);
+                setReplying(false);
+                ui.notify('Entwurf gelöscht', 'neutral', {
+                  label: 'Rückgängig',
+                  run: () => {
+                    if (was) setDraft(replyKey, was.text, was.target);
+                    setRound((now) => now + 1);
+                    setReplying(true);
+                  },
+                });
+              },
+            },
+          ]}
+        />
         <Button
           aria-label="Entwurf schließen"
           title="Entwurf schließen (Esc)"
