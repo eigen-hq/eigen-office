@@ -503,14 +503,16 @@ export function mailRoutes(deps: AppDeps) {
       // Inbox zero: out of the inbox to the archive (or back) – `?mail=` that mail alone.
       .post('/mail/threads/:threadId/archive', viewer, async (c) => {
         const input = await readJson(c, mailArchiveSchema);
-        await archiveMail(
+        // `?mail=a,b`: those mails – what „Rückgängig“ brings back.
+        const mails = (c.req.query('mail') ?? '').split(',').filter(Boolean);
+        const moved = await archiveMail(
           deps,
           me(c),
           c.req.param('threadId'),
           input.archive,
-          c.req.query('mail') || undefined,
+          mails.length === 0 ? undefined : mails.length === 1 ? mails[0] : mails,
         );
-        return c.body(null, 204);
+        return c.json({ moved });
       })
       // „Später“: put off until a time (or back now) – `?mail=` that mail alone.
       .post('/mail/threads/:threadId/snooze', viewer, async (c) => {

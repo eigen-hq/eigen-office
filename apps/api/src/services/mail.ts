@@ -2826,25 +2826,25 @@ export async function archiveMail(
   userId: string,
   threadId: string,
   archive: boolean,
-  messageId?: string,
-) {
+  /** Those mails alone (one, or those „Rückgängig“ brings back); left out, the conversation's. */
+  messageId?: string | readonly string[],
+): Promise<string[]> {
   const { thread, account } = await ownThread(deps, userId, threadId);
   const from = archive ? 'inbox' : 'archive';
   const to = archive ? 'archive' : 'inbox';
   const all = await threadMessages(deps, thread.id);
+  const named = messageId === undefined ? null : new Set<string>([messageId].flat());
   // One's own reminded of (no answer came), named: done – out of the Posteingang; undone – back.
-  const own = messageId ? all.find((one) => one.id === messageId && one.outgoing) : undefined;
-  if (own) {
+  const ownNamed = named ? all.filter((one) => named.has(one.id) && one.outgoing) : [];
+  for (const own of ownNamed)
     await deps.db
       .update(mailMessages)
       .set({ wokeAt: archive ? null : (own.wokeAt ?? deps.clock.now()) })
       .where(eq(mailMessages.id, own.id));
-    tell(account, thread.id);
-    return;
-  }
+  if (ownNamed.length > 0) tell(account, thread.id);
   // The whole conversation done: one's own reminded of leave the Posteingang too.
   const remindedHere =
-    archive && !messageId ? all.filter((one) => one.outgoing && one.wokeAt !== null) : [];
+    archive && !named ? all.filter((one) => one.outgoing && one.wokeAt !== null) : [];
   if (remindedHere.length > 0) {
     await deps.db
       .update(mailMessages)
@@ -2858,9 +2858,11 @@ export async function archiveMail(
     tell(account, thread.id);
   }
   const rows = all.filter(
-    (one) => one.folder === from && !one.outgoing && (!messageId || one.id === messageId),
+    (one) => one.folder === from && !one.outgoing && (!named || named.has(one.id)),
   );
-  if (rows.length === 0) return;
+  // What went (or came back): „Rückgängig“ names exactly these.
+  const moved = [...ownNamed, ...remindedHere, ...rows].map((one) => one.id);
+  if (rows.length === 0) return moved;
   const pathOf = new Map(account.folders.map((one) => [one.key, one.path]));
   if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
   const onServer = rows.filter((one) => one.uid !== null);
@@ -2892,7 +2894,7 @@ export async function archiveMail(
       .where(and(eq(mailMessages.id, one.id), eq(mailMessages.folder, from)));
   tell(account, thread.id);
   const servers = mailServersOf(deps);
-  if (onServer.length === 0 || !servers.move) return;
+  if (onServer.length === 0 || !servers.move) return moved;
   const moves = onServer.map((one) => ({
     id: one.id,
     path: pathOf.get(from)!,
@@ -2922,6 +2924,7 @@ export async function archiveMail(
         });
     }
   });
+  return moved;
 }
 
 /**

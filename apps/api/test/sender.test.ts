@@ -3233,7 +3233,7 @@ describe('Sender – the workspace’s messages', () => {
       ).count;
     const inboxBefore = await inboxCount();
     const archiveBefore = await archiveCount();
-    await ok(send('POST', archiveUrl, { archive: true }), 204);
+    await ok(send('POST', archiveUrl, { archive: true }));
     expect(await inboxCount()).toBe(inboxBefore - 1);
     expect(await archiveCount()).toBe(archiveBefore + 1);
     expect(
@@ -3247,7 +3247,7 @@ describe('Sender – the workspace’s messages', () => {
     expect(movedOnServer.splice(0)).toEqual([
       expect.objectContaining({ path: 'INBOX', to: 'Archiv' }),
     ]);
-    await ok(send('POST', archiveUrl, { archive: false }), 204);
+    await ok(send('POST', archiveUrl, { archive: false }));
     expect(await inboxCount()).toBe(inboxBefore);
     await ctx.deps.background?.idle();
     expect(movedOnServer.splice(0)).toEqual([
@@ -3262,13 +3262,13 @@ describe('Sender – the workspace’s messages', () => {
       .set({ folders: withFolders!.folders.filter((one) => one.key !== 'archive') })
       .where(eq(mailAccounts.id, account.id));
     // No archive there: made, as a mail program does, and the mail goes into it.
-    await ok(send('POST', archiveUrl, { archive: true }), 204);
+    await ok(send('POST', archiveUrl, { archive: true }));
     const [madeArchive] = await ctx.deps.db
       .select({ folders: mailAccounts.folders })
       .from(mailAccounts)
       .where(eq(mailAccounts.id, account.id));
     expect(madeArchive!.folders.find((one) => one.key === 'archive')?.path).toBe('Archiv');
-    await ok(send('POST', archiveUrl, { archive: false }), 204);
+    await ok(send('POST', archiveUrl, { archive: false }));
     await ctx.deps.background?.idle();
     movedOnServer.splice(0);
     await ctx.deps.db
@@ -3377,10 +3377,18 @@ describe('Sender – the workspace’s messages', () => {
         )
       ).count;
     const withReminder = await shownCount();
-    await ok(send('POST', `/mail/threads/${unanswered.threadId}/archive`, { archive: true }), 204);
+    // The whole conversation done: it says what went – „Rückgängig“ names exactly those.
+    const { moved: doneMails } = await ok<{ moved: string[] }>(
+      send('POST', `/mail/threads/${unanswered.threadId}/archive`, { archive: true }),
+    );
+    expect(doneMails).toContain(unanswered.id);
     expect(await shownCount()).toBeLessThan(withReminder);
     expect((await inLater()).some((one) => one.reminded)).toBe(false);
-    await ok(send('POST', `/mail/threads/${unanswered.threadId}/archive`, { archive: false }), 204);
+    await ok(
+      send('POST', `/mail/threads/${unanswered.threadId}/archive?mail=${doneMails.join(',')}`, {
+        archive: false,
+      }),
+    );
     await ctx.deps.background?.idle();
     movedOnServer.splice(0);
     // An answer before its time: the reminder goes at once (not „Später“ until then).

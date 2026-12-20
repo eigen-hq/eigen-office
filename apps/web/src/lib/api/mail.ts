@@ -580,16 +580,24 @@ export function useMailArchive(workspaceId: string) {
     mutationFn: ({
       threadId,
       messageId,
+      messageIds,
       archive,
     }: {
       threadId: string;
       messageId?: string | undefined;
+      /** Those mails („Rückgängig“: what went). */
+      messageIds?: readonly string[] | undefined;
       archive: boolean;
     }) =>
-      api.post<void>(`/mail/threads/${threadId}/archive${mailParam({ threadId, messageId })}`, {
-        archive,
-      }),
-    onMutate: ({ threadId, messageId, archive }) => {
+      api.post<{ moved: string[] }>(
+        `/mail/threads/${threadId}/archive${
+          messageIds?.length
+            ? `?mail=${messageIds.map(encodeURIComponent).join(',')}`
+            : mailParam({ threadId, messageId })
+        }`,
+        { archive },
+      ),
+    onMutate: ({ threadId, messageId, messageIds, archive }) => {
       const leaves = archive ? 'inbox' : 'archive';
       queryClient.setQueriesData<MailThreadSummary[]>(
         {
@@ -597,7 +605,12 @@ export function useMailArchive(workspaceId: string) {
           // A folder's list: `[…threads, accountId, folder, …]`.
           predicate: (query) => query.queryKey[5] === leaves,
         },
-        (list) => list?.filter((each) => !isTarget(each, { threadId, messageId })),
+        (list) =>
+          list?.filter((each) =>
+            messageIds?.length
+              ? !(each.id === threadId && !!each.messageId && messageIds.includes(each.messageId))
+              : !isTarget(each, { threadId, messageId }),
+          ),
       );
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),

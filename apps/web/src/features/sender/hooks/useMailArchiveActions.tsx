@@ -6,17 +6,16 @@ import type { ShowToast } from '@/lib/toast';
 /** A mail's row (or one mail of an open conversation): which conversation, which mail of it. */
 interface Archivable {
   threadId: string;
-  /** That mail alone; left out, the conversation's mails. */
+  /** That mail – in the archive, „In den Posteingang“ brings it alone back. */
   messageId?: string | undefined;
-  /** One's own answer: archived with what it answers, not alone. */
   outgoing?: boolean | undefined;
 }
 
 /**
- * „Erledigt“ (inbox zero, the user, 2026-12-20: ticked off, it goes to the archive): out of the
- * inbox – that mail, and the whole conversation by its own entry, as „Löschen“ and „Verlauf
- * löschen“; in the archive „In den Posteingang“. Gone at once; the toast has „Rückgängig“. A
- * refusal toasts.
+ * „Erledigt“ (inbox zero, the user, 2026-12-20: ticked off, it goes to the archive): the whole
+ * conversation – every mail of it in the Posteingang, one's own reminded of too (the user,
+ * 2026-12-20: „ganzes Gespräch“); in the archive „In den Posteingang“, that mail. Gone at once; the
+ * toast's „Rückgängig“ brings back exactly what went. A refusal toasts.
  */
 export function useMailArchiveActions(workspaceId: string, notify: ShowToast) {
   const archive = useMailArchive(workspaceId);
@@ -26,20 +25,21 @@ export function useMailArchiveActions(workspaceId: string, notify: ShowToast) {
       { ...target, archive: to },
       {
         onError: fail,
-        onSuccess: () =>
+        onSuccess: (done) =>
           notify(to ? 'Erledigt' : 'Zurück im Posteingang', 'neutral', {
             label: 'Rückgängig',
-            run: () => archive.mutate({ ...target, archive: !to }, { onError: fail }),
+            run: () =>
+              archive.mutate(
+                { threadId: target.threadId, messageIds: done.moved, archive: !to },
+                { onError: fail },
+              ),
           }),
       },
     );
   const run = (row: Archivable, folder: string) => {
-    if (folder !== 'inbox' && folder !== 'archive') return;
-    move(
-      // One's own (reminded of, no answer): that mail alone leaves the Posteingang.
-      { threadId: row.threadId, messageId: row.messageId },
-      folder === 'inbox',
-    );
+    if (folder === 'inbox') move({ threadId: row.threadId }, true);
+    else if (folder === 'archive')
+      move({ threadId: row.threadId, messageId: row.messageId }, false);
   };
   const actions = (row: Archivable, folder: string): MenuAction[] => {
     if (folder === 'archive')
@@ -51,21 +51,7 @@ export function useMailArchiveActions(workspaceId: string, notify: ShowToast) {
         },
       ];
     if (folder !== 'inbox') return [];
-    const whole: MenuAction = {
-      label: row.messageId ? 'Verlauf erledigt' : 'Erledigt',
-      icon: <CheckIcon />,
-      onSelect: () => move({ threadId: row.threadId }, true),
-    };
-    return row.messageId && !row.outgoing
-      ? [
-          {
-            label: 'Erledigt',
-            icon: <CheckIcon />,
-            onSelect: () => move({ threadId: row.threadId, messageId: row.messageId }, true),
-          },
-          whole,
-        ]
-      : [whole];
+    return [{ label: 'Erledigt', icon: <CheckIcon />, onSelect: () => run(row, folder) }];
   };
   return { actions, run };
 }
