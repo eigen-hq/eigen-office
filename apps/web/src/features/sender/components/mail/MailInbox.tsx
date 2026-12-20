@@ -505,7 +505,7 @@ export function MailInbox({
       <ColumnLabel
         label="Betreff"
         search={typeColumn('subject')}
-        className={cn('w-64', COLUMNS.subject)}
+        className={cn('w-80', COLUMNS.subject)}
       />
       <ColumnLabel
         label="Inhalt"
@@ -944,7 +944,7 @@ export function MailInbox({
                   </span>
                   <span
                     className={cn(
-                      'w-64 min-w-0 truncate text-sm font-semibold',
+                      'w-80 min-w-0 truncate text-sm font-semibold',
                       COLUMNS.subject,
                       tone,
                     )}
