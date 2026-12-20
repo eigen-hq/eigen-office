@@ -33,15 +33,10 @@ export interface MailViewState {
   labels: Map<string, string>;
   folders: MailFolder[];
   folder: string;
-  /** Only the unread ones – one switch for every mailbox and folder, remembered in this browser. */
-  unread: boolean;
   /** Only mails of this label (the toolbar's filter, `mail-labels`), kept in this browser – `null`: all. */
   /** The labels picked in „Filter“ – several at once; none: every mail. */
   kinds: readonly string[];
   setKinds: (kinds: readonly string[]) => void;
-  /** One's own replies in the Posteingang („Filter“, the user, 2026-12-20): shown or not. */
-  own: boolean;
-  setOwn: (own: boolean) => void;
   /**
    * The page's search, as typed: while it holds words the list is what they find in the open
    * mailbox, every folder. Kept while a mail opens and closes; gone with the page.
@@ -60,18 +55,10 @@ export interface MailViewState {
   /** The list as it is, without the open mail. */
   closeHref: string;
   setFolder: (folder: string) => void;
-  setUnread: (unread: boolean) => void;
   /** The open mail's reply drafted beside it (R, „Antworten“): „Neue Mail“ is then „Senden“. */
   replying: boolean;
   setReplying: (replying: boolean) => void;
 }
-
-/** „Ungelesen“ on or off: for every mailbox and folder, kept through a switch and the next visit. */
-const unreadStore = createStoredStore<boolean>({
-  key: 'slider.mail.unread',
-  parse: (value) => value === true,
-  fallback: false,
-});
 
 /** The label filter (`MailLabelFilter`): kept through a switch of tab or mailbox and the next visit. */
 const KIND = /^[a-z]{2,20}$/;
@@ -85,13 +72,6 @@ const kindStore = createStoredStore<readonly string[]>({
         ? [value]
         : [],
   fallback: [],
-});
-
-/** One's own replies in the Posteingang (`MailLabelFilter`): on unless switched off, kept. */
-const ownStore = createStoredStore<boolean>({
-  key: 'slider.mail.own',
-  parse: (value) => value !== false,
-  fallback: true,
 });
 
 /**
@@ -128,9 +108,7 @@ export function useMailView(): MailViewState {
       : kept;
   // A folder that is not (any more, as „Übersicht“'s `uebersicht`): the Posteingang.
   const folder = folders.some((each) => each.key === asked.folder) ? asked.folder : INBOX;
-  const unread = useSyncExternalStore(unreadStore.subscribe, unreadStore.getSnapshot);
   const kinds = useSyncExternalStore(kindStore.subscribe, kindStore.getSnapshot);
-  const own = useSyncExternalStore(ownStore.subscribe, ownStore.getSnapshot);
   const [query, setQuery] = useState('');
   // By its mail: another one opened starts without (`MailThreadView` opens it again where a draft
   // has words).
@@ -150,11 +128,8 @@ export function useMailView(): MailViewState {
     labels: mailboxLabels(accounts ?? []),
     folders,
     folder,
-    unread,
     kinds,
     setKinds: kindStore.set,
-    own,
-    setOwn: ownStore.set,
     query,
     setQuery,
     threadId,
@@ -167,8 +142,6 @@ export function useMailView(): MailViewState {
     setFolder: (key) => {
       if (current) void navigate(listHref(current, key), { replace: true });
     },
-    // The open mail stays open: only the list beside it changes.
-    setUnread: unreadStore.set,
     replying: !!threadId && replyingTo === threadId,
     setReplying,
   };

@@ -1,19 +1,14 @@
-import { FunnelIcon, PaperPlaneRightIcon } from '@phosphor-icons/react';
+import { FunnelIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { INBOX } from '../../lib/mail';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import type { MailViewState } from '../../hooks/useMailView';
-
-/** One's own replies in the Posteingang, on or off. */
-const OWN = 'eigene';
 
 /**
  * „Filter“ beside „Neue Mail“ (the user, 2026-12-20): only the mails of the labels picked – several
@@ -55,25 +50,6 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
-        {/* In the Posteingang: one's own replies beside what they answer, or not (the user,
-        2026-12-20) – kept as the label. */}
-        {view.folder === INBOX && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup
-              aria-label="Gesendete Antworten"
-              selectionMode="multiple"
-              selectedKeys={view.own ? [OWN] : []}
-              onSelectionChange={(keys) => view.setOwn(keys === 'all' || [...keys].includes(OWN))}
-            >
-              <DropdownMenuLabel>Posteingang</DropdownMenuLabel>
-              <DropdownMenuItem id={OWN} textValue="Gesendete Antworten">
-                <PaperPlaneRightIcon />
-                Gesendete Antworten
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </>
-        )}
       </DropdownMenu>
     </DropdownMenuTrigger>
   );

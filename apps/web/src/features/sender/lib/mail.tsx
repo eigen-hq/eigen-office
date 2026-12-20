@@ -96,7 +96,6 @@ export const hostOf = (url: string): string => {
  * Which mailbox and which of its folders the mail page shows: `?postfach=<id>&ordner=<key>` – the
  * folder's key (`inbox`, `sent`, `archive`, `spam`, `trash`, else its path on the server). Left
  * out: the first mailbox, its Posteingang – where a mailbox opens.
- * „Ungelesen“ is no part of it: on or off, it holds for every mailbox (`useMailView`).
  */
 interface MailView {
   accountId: string | null;

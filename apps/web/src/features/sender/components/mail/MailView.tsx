@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { isMailThreadOpen, type MailOutlet, type MailViewState } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
-import { INBOX, NEW_MAIL } from '../../lib/mail';
+import { NEW_MAIL } from '../../lib/mail';
 import { PULL_AT, usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { NewMailButton } from './MailCompose';
 import { MailboxNameInput } from './MailboxNameInput';
@@ -54,7 +54,6 @@ import {
   ArchiveIcon,
   ArrowsClockwiseIcon,
   ClockIcon,
-  EnvelopeIcon,
   FolderIcon,
   PaperPlaneRightIcon,
   RecycleIcon,
@@ -204,13 +203,10 @@ const ROLE_ICONS: Record<MailFolderRole, PhosphorIcon> = {
  * edge. On a phone (beside „Neue Mail“) icons only, the picked one backed, its name in its
  * tooltip. Tab with nothing focused steps through all.
  */
-/** The tab „Ungelesen“: no folder's key (a server's path never is). */
-const UNREAD_TAB = '\u0000ungelesen';
-
 function MailFolderPicker({ view }: { view: MailViewState }) {
   const ui = useSender();
   const narrow = useMediaQuery('(max-width: 639px)');
-  const { folders, folder, setFolder, unread, setUnread } = view;
+  const { folders, folder, setFolder } = view;
   const special = folders.filter((each) => each.role || each.key === MAIL_OUTBOX);
   const own = folders.filter((each) => !each.role && each.key !== MAIL_OUTBOX);
   // How many conversations are unread where new mail arrives (Posteingang, Spam – as the side
@@ -219,7 +215,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   const threads = useMailThreads(ui.workspace.id).data ?? [];
   const outbox = useMailFolder(ui.workspace.id, scope, MAIL_OUTBOX).data ?? [];
   // The Posteingang's every mail, read or not (the user, 2026-12-20).
-  const inboxCount = useMailInboxCount(ui.workspace.id, scope, view.own).data?.count;
+  const inboxCount = useMailInboxCount(ui.workspace.id, scope).data?.count;
   const here = threads.filter(
     (each) => each.unread > 0 && (view.all || each.accountId === view.account?.id),
   );
@@ -244,20 +240,18 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
     for (const key of keys.split('\n'))
       if (key && key !== folder) prefetchMailFolder(queryClient, ui.workspace.id, scope, key);
   }, [keys, folder, scope, queryClient, ui.workspace.id]);
-  // „Ungelesen“ the first tab (the user, 2026-12-20): the Posteingang's unread ones; any other
-  // tab shows all of its folder.
-  const shown = unread ? UNREAD_TAB : folder;
+  // No „Ungelesen“ (the user, 2026-12-20: inbox zero): the Posteingang holds what is still to do,
+  // read or not – done is archived.
+  const shown = folder;
   // A click or a key: the list wipes out and the next folder's in (`MailInbox`).
   // The picked tab pressed again: its mailboxes read from their servers now, as the list pulled
   // down – no „Aktualisieren“ button of its own (the user, 2026-12-20).
   const fetching = useFetchMailboxes(view);
   const go = (key: string) => {
     if (key === shown) return fetching.fetch();
-    setUnread(key === UNREAD_TAB);
-    const next = key === UNREAD_TAB ? INBOX : key;
-    if (next !== folder) setFolder(next);
+    setFolder(key);
   };
-  const tabKeys = [UNREAD_TAB, ...folders.map((each) => each.key)];
+  const tabKeys = folders.map((each) => each.key);
 
   const latest = useRef({ tabKeys, shown, go });
   useEffect(() => {
@@ -288,19 +282,11 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
           // The picked tab pressed again reads the mailboxes now, its icon turning meanwhile.
           reselect={fetching.can}
           segments={[
-            {
-              value: UNREAD_TAB,
-              label: 'Ungelesen',
-              icon: EnvelopeIcon,
-              count: countOf('inbox'),
-              iconOnly: narrow,
-              busy: fetching.busy && shown === UNREAD_TAB,
-            },
             ...special.map((each) => ({
               value: each.key,
               label: each.name,
               icon: each.key === MAIL_OUTBOX ? ClockIcon : ROLE_ICONS[each.role ?? 'inbox'],
-              // The Posteingang: all its mails; its unread ones counted on „Ungelesen“.
+              // The Posteingang: all its mails – what is still to do, read or not.
               count: each.key === 'inbox' ? inboxCount || undefined : countOf(each.key),
               // „Postausgang“ and „Papierkorb“: their sign (and count) are enough (the user,
               // 2026-12-20).

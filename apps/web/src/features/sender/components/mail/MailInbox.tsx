@@ -246,7 +246,6 @@ function ListEnd({
   count,
   limit,
   waiting,
-  grows,
   onLonger,
 }: {
   accountId: string;
@@ -256,8 +255,6 @@ function ListEnd({
   limit: number;
   /** The list is being fetched (longer, or anew): asked again once it is here. */
   waiting: boolean;
-  /** Off: the list stays as it is („Ungelesen“ – short, its end is always in view). */
-  grows: boolean;
   onLonger: () => void;
 }) {
   const ui = useSender();
@@ -281,7 +278,7 @@ function ListEnd({
   // view at once) shows nothing – no line flashing up and away (the user, 2026-12-19).
   const askingLong = useDebounced(asking, SAY_ASKING_MS) && asking;
   useEffect(() => {
-    if (!near || waiting || asking || done || failed || !grows) return;
+    if (!near || waiting || asking || done || failed) return;
     // As many as asked for came: more may be kept here – up to the longest a list gets.
     if (count >= limit) return limit < MAIL_LISTED_MAX ? onLonger() : undefined;
     older.mutate(
@@ -296,7 +293,7 @@ function ListEnd({
     );
     // `older` changes each render; what it does is the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [near, waiting, asking, done, failed, count, limit, grows, accountId, folder]);
+  }, [near, waiting, asking, done, failed, count, limit, accountId, folder]);
   return (
     <div ref={endRef}>
       {askingLong && (
@@ -441,14 +438,6 @@ export function MailInbox({
     whole: boolean;
   } | null>(null);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
-  // „Ungelesen“: a mail read while the filter is on (opened, stepped past) stays in the list
-  // until the filter, folder or mailbox changes – rows don't jump away under the pointer.
-  const filterKey = `${scope}|${folder}|${view.unread}|${view.kinds.join(',')}|${view.own}|${query}|${columnsKey}`;
-  const unreadNow = view.unread ? (listed ?? []).filter((each) => each.unread > 0).map(rowKey) : [];
-  const [kept, setKept] = useState({ key: filterKey, ids: new Set(unreadNow) });
-  if (kept.key !== filterKey) setKept({ key: filterKey, ids: new Set(unreadNow) });
-  else if (unreadNow.some((id) => !kept.ids.has(id)))
-    setKept({ key: filterKey, ids: new Set([...kept.ids, ...unreadNow]) });
   const isSpam = folder === 'spam';
   // Marked spam or not, it moves at once (the server's list follows). In the Posteingang, one with
   // colleagues only on it stands among the chats, as a group.
@@ -534,9 +523,9 @@ export function MailInbox({
             : isSpam
               ? each.spam
               : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
-          (!view.unread || each.unread > 0 || kept.ids.has(rowKey(each))) &&
           (view.kinds.length === 0 || (!!each.label && view.kinds.includes(each.label))) &&
-          (view.own || folder !== INBOX || !each.outgoing) &&
+          // One's own sent mails stand in „Gesendet“ only (the user, 2026-12-20: inbox zero).
+          (folder !== INBOX || !each.outgoing) &&
           (!onlyOpen || each.id === view.threadId),
       ),
       oldestFirst,
@@ -678,22 +667,18 @@ export function MailInbox({
             title={
               query || byColumns || view.kinds.length > 0
                 ? 'Nichts gefunden'
-                : view.unread
-                  ? 'Alles gelesen'
-                  : isSpam
+                : isSpam
                     ? 'Kein Spam'
                     : 'Keine Mails'
             }
             message={
               !query && byColumns
-                ? `In „${folderName}“ passt keine${view.unread ? ' ungelesene' : ''} Mail zu dem, was in den Spalten steht.`
+                ? `In „${folderName}“ passt keine Mail zu dem, was in den Spalten steht.`
                 : view.kinds.length > 0 && !query
-                  ? `In „${folderName}“ ist keine${view.unread ? ' ungelesene' : ''} Mail mit ${view.kinds.length > 1 ? 'einem der Labels' : 'dem Label'} ${view.kinds.map((kind) => `„${MAIL_LABELS[kind]?.name ?? kind}“`).join(', ')}.`
+                  ? `In „${folderName}“ ist keine Mail mit ${view.kinds.length > 1 ? 'einem der Labels' : 'dem Label'} ${view.kinds.map((kind) => `„${MAIL_LABELS[kind]?.name ?? kind}“`).join(', ')}.`
                   : query
-                    ? `Keine${view.unread ? ' ungelesene' : ''} Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
-                    : view.unread
-                      ? `In „${folderName}“ ist keine Mail ungelesen.`
-                      : isSpam
+                    ? `Keine Mail ${account ? `in „${view.labels.get(account.id) ?? account.address}“` : 'in deinen Postfächern'} sagt „${query}“ – weder im Betreff noch im Text, bei keinem Namen und keiner Adresse.`
+                    : isSpam
                         ? 'Was nach Spam oder Phishing aussieht, legt die KI hierher.'
                         : folder === 'inbox'
                           ? 'Neue Mails kommen jede Minute.'
@@ -1039,8 +1024,6 @@ export function MailInbox({
           count={threads.data?.length ?? 0}
           limit={limit}
           waiting={threads.isFetching || threads.isPlaceholderData}
-          // „Ungelesen“: the unread among the newest – never the whole mailbox to find some.
-          grows={!view.unread}
           onLonger={() => setLonger({ key: listKey, limit: limit + MAIL_LISTED })}
         />
       )}
