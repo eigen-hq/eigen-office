@@ -4,6 +4,7 @@ import {
   DropdownMenu,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -44,13 +45,17 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
         }}
         className="w-auto"
       >
-        <DropdownMenuItem id={ALL}>Alle</DropdownMenuItem>
-        {Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, about }]) => (
-          <DropdownMenuItem key={key} id={key} textValue={name}>
-            <Icon />
-            <span title={about}>{name}</span>
-          </DropdownMenuItem>
-        ))}
+        {/* Each part under its heading (the user, 2026-12-20). */}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Label</DropdownMenuLabel>
+          <DropdownMenuItem id={ALL}>Alle</DropdownMenuItem>
+          {Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, about }]) => (
+            <DropdownMenuItem key={key} id={key} textValue={name}>
+              <Icon />
+              <span title={about}>{name}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
         {/* In the Posteingang: one's own replies beside what they answer, or not (the user,
         2026-12-20) – kept as the label. */}
         {view.folder === INBOX && (
