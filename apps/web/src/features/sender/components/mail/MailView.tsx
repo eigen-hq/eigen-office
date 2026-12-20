@@ -493,7 +493,7 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
 const SLIDE_IN = { duration: 0.35, ease: [0.32, 0.72, 0, 1] } as const;
 /** The list's width beside an open mail as one pulls it, kept in this browser. */
 const LIST_WIDTH_KEY = 'slider.mail.listWidth';
-/** Before it is measured: the list's width till the mail starts in the window's middle. */
+/** Before it is measured: the list's width, the open mail beside it a third of the window. */
 const LIST_WIDTH = 396;
 /** Between the list and the mail: the handle (`even`), 16px as between the side bar and the page. */
 const HANDLE = 16;
@@ -503,10 +503,12 @@ const HANDLE = 16;
  */
 const LIST_MIN = 188;
 /** What the open mail keeps at least when the list is pulled wide. */
-const MAIL_MIN = 480;
+const MAIL_MIN = 320;
+/** Not pulled: the open mail's share of the window (the user, 2026-12-20). */
+const MAIL_SHARE = 0.3;
 
 /**
- * Not pulled (or double-clicked back): the list as wide as starts the mail in the middle of the
+ * Not pulled (or double-clicked back): the list as wide as leaves the open mail 30 % of the
  * window – measured again as the window changes or the side bar folds (where its slide will end, so the
  * list has its width from the slide's first frame).
  */
@@ -518,7 +520,9 @@ function useListToMiddle(columnRef: RefObject<HTMLDivElement | null>, on: boolea
       const column = columnRef.current;
       if (!column) return;
       const left = column.getBoundingClientRect().left;
-      setWidth(Math.max(LIST_MIN, Math.round(window.innerWidth / 2 - HANDLE - left)));
+      setWidth(
+        Math.max(LIST_MIN, Math.round(window.innerWidth * (1 - MAIL_SHARE) - HANDLE - left)),
+      );
     };
     fit();
     window.addEventListener('resize', fit);
