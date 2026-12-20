@@ -49,6 +49,8 @@ export function AddressField({
   className,
   book,
   listAbove = false,
+  chipless = false,
+  onLeave,
 }: {
   id: string;
   label: string;
@@ -66,8 +68,16 @@ export function AddressField({
   className?: string;
   /** Whom one wrote with (`useMailAddressBook`), offered as one types. */
   book?: readonly MailPerson[];
-  /** At the foot of a column (a reply's fields): the list opens upwards. */
+  /**
+   * At the foot of a column (a reply's fields): the list opens upwards, the best at its foot
+   * next to the field – picked first, ↑ goes on to the next (React Aria moves by where items
+   * stand; the user, 2026-12-20).
+   */
   listAbove?: boolean;
+  /** Only the field: whom it has stands elsewhere (a mail chat's pictures); ⌫ takes no one back. */
+  chipless?: boolean;
+  /** The focus has left it (what was typed is taken first). */
+  onLeave?: () => void;
 }) {
   const [typed, setTyped] = useState('');
   const [dismissed, setDismissed] = useState(false);
@@ -126,7 +136,7 @@ export function AddressField({
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && text.trim()) close();
     // Enter alone never sends the form a field stands in.
     if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey) event.preventDefault();
-    if (event.key === 'Backspace' && !text && value.length > 0) {
+    if (event.key === 'Backspace' && !text && value.length > 0 && !chipless) {
       event.preventDefault();
       const last = value.at(-1) ?? '';
       onChange(value.slice(0, -1));
@@ -146,35 +156,37 @@ export function AddressField({
   return (
     // shadcn's combobox chips: the chips and the field in a row that wraps.
     <ComboboxChips ref={chipsRef} className={cn('relative min-w-0 flex-1', className)}>
-      <TagGroup
-        aria-label={`${label}: Adressen`}
-        onRemove={(keys) => onChange(value.filter((_, at) => !keys.has(chips[at]!.id)))}
-      >
-        <TagList items={chips}>
-          {({ id: key, address }) => {
-            const name = nameOf(address);
-            const wrong = !MAIL_ADDRESS.test(address);
-            return (
-              <Tag
-                id={key}
-                textValue={name || address}
-                // As a person on a mail (`MailPersonChip`): shadcn's button's look, `secondary`
-                // `sm` – one size of pill everywhere (the user, 2026-12-19). Not an address: said
-                // in the danger colour (a state shadcn's tag has no look for).
-                className={cn(
-                  buttonVariants({ variant: 'secondary', size: 'sm' }),
-                  'max-w-full min-w-0',
-                  wrong && 'bg-destructive/10 text-destructive',
-                )}
-              >
-                <span title={name ? `${name} <${address}>` : address} className="truncate">
-                  {name || address}
-                </span>
-              </Tag>
-            );
-          }}
-        </TagList>
-      </TagGroup>
+      {!chipless && (
+        <TagGroup
+          aria-label={`${label}: Adressen`}
+          onRemove={(keys) => onChange(value.filter((_, at) => !keys.has(chips[at]!.id)))}
+        >
+          <TagList items={chips}>
+            {({ id: key, address }) => {
+              const name = nameOf(address);
+              const wrong = !MAIL_ADDRESS.test(address);
+              return (
+                <Tag
+                  id={key}
+                  textValue={name || address}
+                  // As a person on a mail (`MailPersonChip`): shadcn's button's look, `secondary`
+                  // `sm` – one size of pill everywhere (the user, 2026-12-19). Not an address: said
+                  // in the danger colour (a state shadcn's tag has no look for).
+                  className={cn(
+                    buttonVariants({ variant: 'secondary', size: 'sm' }),
+                    'max-w-full min-w-0',
+                    wrong && 'bg-destructive/10 text-destructive',
+                  )}
+                >
+                  <span title={name ? `${name} <${address}>` : address} className="truncate">
+                    {name || address}
+                  </span>
+                </Tag>
+              );
+            }}
+          </TagList>
+        </TagGroup>
+      )}
       <Autocomplete
         inputValue={typed}
         onInputChange={(text) => {
@@ -198,7 +210,9 @@ export function AddressField({
             onPaste={onPaste}
             // Only when the focus leaves it: an address moved to (↑ ↓, hover) blurs it virtually.
             onBlur={(event) => {
-              if (event.currentTarget.ownerDocument.activeElement !== event.currentTarget) close();
+              if (event.currentTarget.ownerDocument.activeElement === event.currentTarget) return;
+              close();
+              onLeave?.();
             }}
           />
         </TextField>
@@ -214,6 +228,8 @@ export function AddressField({
             aria-label="Adressen"
             items={fitting}
             shouldFocusOnHover
+            // Upwards: the best at the foot, by the field.
+            className={cn(listAbove && 'flex flex-col-reverse')}
             onAction={(key) => {
               const person = fitting.find((one) => one.address === key);
               if (person) take(person);

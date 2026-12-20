@@ -84,6 +84,7 @@ import { MailHtml } from './MailHtml';
 import { MailOutboxLine } from './MailOutboxLine';
 import { MailUploads } from './MailUploads';
 import { ReplyRecipients } from './ReplyRecipients';
+import { ReplyPeople } from './ReplyPeople';
 import { SpamMark } from './SpamMark';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -597,6 +598,20 @@ function MailCards({
 
 /** Colleagues only: its mails as a group chat's messages. */
 /**
+ * Whom a mail chat's reply goes to, as its field's placeholder (the user, 2026-12-20): „An 2
+ * Personen (+1 in Cc | +1 in Bcc)“ – each part only where someone is.
+ */
+const replyCount = (recipients: MailRecipients) => {
+  const people = (count: number) => (count === 1 ? '1 Person' : `${count} Personen`);
+  const more = [
+    recipients.cc.length > 0 && `+${recipients.cc.length} in Cc`,
+    recipients.bcc.length > 0 && `+${recipients.bcc.length} in Bcc`,
+  ].filter(Boolean);
+  const to = recipients.to.length > 0 ? `An ${people(recipients.to.length)}` : 'Antwort';
+  return more.length > 0 ? `${to} (${more.join(' | ')})` : to;
+};
+
+/**
  * A mail's words in the chat view: its signature folded away, opened by its button in the
  * message (the user, 2026-12-20). Quotes are gone already (`splitQuoted`).
  */
@@ -626,31 +641,6 @@ function MailChatWords({ text }: { text: string }) {
         </Button>
       )}
     </div>
-  );
-}
-
-/** „An“ or „Cc“ and its people as a small group of pictures (a mail chat). */
-function MailPeopleStack({
-  label,
-  people,
-  interactive = true,
-}: {
-  label: string;
-  people: readonly Pick<MailPerson, 'name' | 'address'>[];
-  /** Each picture's name on hover – off inside a button (the reply's „Empfänger bearbeiten“). */
-  interactive?: boolean;
-}) {
-  const ui = useSender();
-  if (people.length === 0) return null;
-  return (
-    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-      {label}
-      <AvatarStack
-        authors={people.map((person) => mailAuthor(person, ui.home?.people ?? []))}
-        size="sm"
-        interactive={interactive}
-      />
-    </span>
   );
 }
 
@@ -857,7 +847,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // Whom the reply goes to, once set by hand (else as „Allen antworten“ picks) – and its fields open.
   const [custom, setCustom] = useState<MailRecipients | null>(null);
   const [recipientsOpen, setRecipientsOpen] = useState(false);
-  const book = useMailAddressBook(workspaceId, recipientsOpen);
+  // Whom one wrote with: loaded once a field to add people opens.
+  const [bookWanted, setBookWanted] = useState(false);
+  const book = useMailAddressBook(workspaceId, recipientsOpen || bookWanted);
   const pinAction = usePinAction(workspaceId, ui.notify);
   const ruleActions = useMailRuleActions(workspaceId, ui.notify);
   const labelAction = useMailLabelAction(workspaceId, ui.notify);
@@ -989,14 +981,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     return { to, cc, bcc: [] };
   })();
   const recipients = custom ?? picked;
-  // Addresses as the people they are on the conversation's mails (their names), else bare.
-  const peopleOf = (addresses: readonly string[]): Pick<MailPerson, 'name' | 'address'>[] => {
-    const known = new Map<string, Pick<MailPerson, 'name' | 'address'>>();
-    for (const mail of thread?.messages ?? [])
-      for (const person of [mail.from, ...mail.to, ...mail.cc])
-        if (person.name) known.set(person.address.toLowerCase(), person);
-    return addresses.map((address) => known.get(address.toLowerCase()) ?? { name: '', address });
-  };
   // Back to whom „Allen antworten“ picks; or set by hand.
   const pick = () => setCustom(null);
   const setRecipients = setCustom;
@@ -1310,11 +1294,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       conversationId={conversationId}
       target={draftTarget}
       placeholder={
-        group || !sender
-          ? 'Antwort an alle'
-          : recipients.to.length + recipients.cc.length > 1
+        asChat && !group
+          ? replyCount(recipients)
+          : group || !sender
             ? 'Antwort an alle'
-            : `Antwort an ${mailName(sender)}`
+            : recipients.to.length + recipients.cc.length > 1
+              ? 'Antwort an alle'
+              : `Antwort an ${mailName(sender)}`
       }
       people={[]}
       onSend={send}
@@ -1344,20 +1330,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // A mail as a chat: whom the reply goes to and who is in Cc, side by side (the user,
       // 2026-12-20) – pressed, the fields to add and take away people open above the field.
       leading={
-        asChat && !group && !recipientsOpen ? (
-          <ButtonPrimitive
-            aria-label="Empfänger bearbeiten"
-            onPress={() => setRecipientsOpen(true)}
-            className="flex cursor-pointer items-center gap-3 outline-none"
-          >
-            {recipients.to.length === 0 ? (
-              <span className="text-xs text-destructive">An niemand</span>
-            ) : (
-              <MailPeopleStack label="An" people={peopleOf(recipients.to)} interactive={false} />
-            )}
-            <MailPeopleStack label="Cc" people={peopleOf(recipients.cc)} interactive={false} />
-            <MailPeopleStack label="Bcc" people={peopleOf(recipients.bcc)} interactive={false} />
-          </ButtonPrimitive>
+        asChat && !group ? (
+          <ReplyPeople
+            recipients={recipients}
+            onChange={setRecipients}
+            names={names}
+            book={book.data}
+            onBook={() => setBookWanted(true)}
+          />
         ) : undefined
       }
       onFiles={(picked) => {
@@ -1601,8 +1581,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                 onTakeBack={(message) => restore(message.id)}
                 onSendAgain={sendMailAgain}
               />
-              {/* As a chat, answered under it (the user, 2026-12-20); whom to, when opened. */}
-              {recipientsOpen && recipientsLine}
+              {/* As a chat, answered under it (the user, 2026-12-20). */}
               <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
               {composer}
             </>
