@@ -422,7 +422,14 @@ export function mailRoutes(deps: AppDeps) {
       })
       .post('/mail/threads/:threadId/spam', viewer, async (c) => {
         const input = await readJson(c, mailSpamSchema);
-        await markMailSpam(deps, me(c), c.req.param('threadId'), input.spam);
+        // `?mail=`: that mail alone, out of its conversation into one of its own.
+        await markMailSpam(
+          deps,
+          me(c),
+          c.req.param('threadId'),
+          input.spam,
+          c.req.query('mail') || undefined,
+        );
         return c.body(null, 204);
       })
       .get('/workspaces/:workspaceId/mail/rules', viewer, async (c) =>

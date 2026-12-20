@@ -53,6 +53,7 @@ import {
   IconSearch,
   IconTrash,
   IconUsers,
+  IconAlertOctagon,
 } from '@tabler/icons-react';
 
 /**
@@ -705,12 +706,29 @@ export function MailInbox({
                       icon: <IconMailExclamation />,
                       onSelect: () => unreadAgain.mutate(targetOf(thread), { onError: fail }),
                     },
+                // That mail alone; the whole conversation by its own entry below.
                 ...spamActions(thread, (isSpam, toast) =>
                   spam.mutate(
-                    { threadId: thread.id, spam: isSpam },
+                    { ...targetOf(thread), spam: isSpam },
                     { onSuccess: () => ui.notify(toast), onError: fail },
                   ),
                 ),
+                ...(thread.messageId && !thread.spam
+                  ? [
+                      {
+                        label: 'Verlauf als Spam markieren',
+                        icon: <IconAlertOctagon />,
+                        onSelect: () =>
+                          spam.mutate(
+                            { threadId: thread.id, spam: true },
+                            {
+                              onSuccess: () => ui.notify('Verlauf als Spam markiert'),
+                              onError: fail,
+                            },
+                          ),
+                      },
+                    ]
+                  : []),
                 // A rule for its sender – a group's only from the open mail, where its sender shows.
                 ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
                 {

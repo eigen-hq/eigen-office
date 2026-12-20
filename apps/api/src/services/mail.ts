@@ -2410,12 +2410,14 @@ export async function ownThread(deps: AppDeps, userId: string, threadId: string)
 }
 
 export async function threadMessages(deps: AppDeps, threadId: string) {
-  return deps.db
-    .select()
-    .from(mailMessages)
-    .where(eq(mailMessages.threadId, threadId))
-    // Sent in the same second: as they came in (an update moves a row, the order stays).
-    .orderBy(mailMessages.sentAt, mailMessages.createdAt);
+  return (
+    deps.db
+      .select()
+      .from(mailMessages)
+      .where(eq(mailMessages.threadId, threadId))
+      // Sent in the same second: as they came in (an update moves a row, the order stays).
+      .orderBy(mailMessages.sentAt, mailMessages.createdAt)
+  );
 }
 
 /** What the AI made before it said whether it helps and what to know: it showed, so it still does. */
@@ -2559,8 +2561,48 @@ async function markThreadSeen(deps: AppDeps, account: MailAccountRow, threadId: 
  * Spam, or not after all – it moves out of the way (or back), on the server too (`pushMoves`); the
  * AI no longer moves it.
  */
-export async function markMailSpam(deps: AppDeps, userId: string, threadId: string, spam: boolean) {
-  const { thread, account } = await ownThread(deps, userId, threadId);
+export async function markMailSpam(
+  deps: AppDeps,
+  userId: string,
+  threadId: string,
+  spam: boolean,
+  /**
+   * That mail alone (a row per mail, the user, 2026-12-20): marked spam, it leaves its
+   * conversation for one of its own, which is spam – the rest stays where it is.
+   */
+  messageId?: string,
+) {
+  const owned = await ownThread(deps, userId, threadId);
+  const { account } = owned;
+  let { thread } = owned;
+  if (messageId && spam) {
+    const rows = await threadMessages(deps, thread.id);
+    const row = rows.find((one) => one.id === messageId);
+    if (!row) throw notFound('Diese Mail gibt es nicht.');
+    const rest = rows.filter((one) => one.id !== messageId);
+    if (rest.length > 0) {
+      const now = deps.clock.now();
+      const own = {
+        id: crypto.randomUUID(),
+        accountId: account.id,
+        subject: bareSubject(row.subject) || thread.subject,
+        lastAt: row.sentAt,
+        readAt: row.seen ? now : null,
+        createdAt: now,
+      };
+      await deps.db.insert(mailThreads).values(own);
+      await deps.db
+        .update(mailMessages)
+        .set({ threadId: own.id })
+        .where(eq(mailMessages.id, row.id));
+      const lastAt = rest.reduce((at, one) => (one.sentAt > at ? one.sentAt : at), rest[0]!.sentAt);
+      await deps.db.update(mailThreads).set({ lastAt }).where(eq(mailThreads.id, thread.id));
+      tell(account, thread.id);
+      [thread] = (await deps.db.select().from(mailThreads).where(eq(mailThreads.id, own.id))) as [
+        typeof thread,
+      ];
+    }
+  }
   await deps.db
     .update(mailThreads)
     .set({ spam, spamBy: 'person', spamSymbols: null })

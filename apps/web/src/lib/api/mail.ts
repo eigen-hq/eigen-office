@@ -489,11 +489,24 @@ export function useUnreadMailThread(workspaceId: string) {
 export function useMailSpam(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ threadId, spam }: { threadId: string; spam: boolean }) =>
-      api.post<void>(`/mail/threads/${threadId}/spam`, { spam }),
-    onMutate: ({ threadId, spam }) => {
+    mutationFn: ({
+      threadId,
+      messageId,
+      spam,
+    }: {
+      threadId: string;
+      /** That mail alone: out of its conversation into one of its own, spam. */
+      messageId?: string | undefined;
+      spam: boolean;
+    }) =>
+      api.post<void>(`/mail/threads/${threadId}/spam${mailParam({ threadId, messageId })}`, {
+        spam,
+      }),
+    onMutate: ({ threadId, messageId, spam }) => {
       updateLists(queryClient, workspaceId, (list) =>
-        list.map((each) => (each.id === threadId ? { ...each, spam, spamBy: 'person' } : each)),
+        list.map((each) =>
+          isTarget(each, { threadId, messageId }) ? { ...each, spam, spamBy: 'person' } : each,
+        ),
       );
       queryClient.setQueryData<MailThread>(mailKeys.thread(workspaceId, threadId), (thread) =>
         thread ? { ...thread, spam, spamBy: 'person' } : thread,
