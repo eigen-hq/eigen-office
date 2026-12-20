@@ -118,6 +118,8 @@ function closingCut(lines: readonly string[]): number {
 
 /** A closing a few lines above a found signature goes with it („Beste Grüße / Anna / -- “). */
 function withClosing(lines: readonly string[], cut: number): number {
+  // It starts with its closing already: a line above that starts so is words („Danke euch!“).
+  if (isClosing(norm(lines[cut]!))) return cut;
   let seen = 0;
   for (let index = cut - 1; index >= 0 && seen < CLOSING_ABOVE; index--) {
     const line = norm(lines[index]!);

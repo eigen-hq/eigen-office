@@ -33,6 +33,13 @@ describe('splitSignature', () => {
     expect(repeated.source).toBe('repeated');
     expect(repeated.body).toBe('Hallo Herr Becker,\n\nkorrigierte Datei anbei.');
     expect(repeated.signature).toBe(lena);
+    // Starting with its closing, nothing above goes along.
+    expect(
+      splitSignature({
+        text: `Passt.\n\nDanke euch beiden!\n\n${lena}`,
+        others: [`Ok.\n\n${lena}`],
+      }).body,
+    ).toBe('Passt.\n\nDanke euch beiden!');
 
     // A separator the reply parser knows, its closing along.
     const dash = splitSignature({ text: 'Passt so.\n\nGruß\nJan\n-- \nJan Ott\nOtt IT' });
