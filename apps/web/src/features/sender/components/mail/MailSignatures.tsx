@@ -131,7 +131,7 @@ function SignatureRow({
       id={signature.id}
       textValue={signature.name}
       {...menu.props}
-      className={cn(pageRowClass, 'flex gap-3', ROW_MENU_CLASS, isOpen && openRowClass)}
+      className={cn(pageRowClass, 'flex cursor-pointer gap-3', ROW_MENU_CLASS, isOpen && openRowClass)}
     >
       <span className={rowMarkClass}>
         <SignatureIcon className="size-4 shrink-0 text-muted-foreground" />

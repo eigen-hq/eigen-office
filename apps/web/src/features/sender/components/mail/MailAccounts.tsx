@@ -886,7 +886,7 @@ function MailboxRow({
       {...menu.props}
       className={cn(
         pageRowClass,
-        'isolate flex h-17 gap-3',
+        'isolate flex h-17 cursor-pointer gap-3',
         ROW_MENU_CLASS,
         isOpen && openRowClass,
       )}
