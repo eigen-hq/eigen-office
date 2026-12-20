@@ -108,13 +108,19 @@ export const useMailThreads = (workspaceId: string) =>
   });
 
 /** How many mails lie in one mailbox's Posteingang, or every one's (`ALL_MAILBOXES`). */
-export const useMailInboxCount = (workspaceId: string, accountId: string) =>
+export const useMailInboxCount = (workspaceId: string, accountId: string, own = true) =>
   useQuery({
-    queryKey: mailKeys.inboxCount(workspaceId, accountId),
-    queryFn: () =>
-      api.get<{ count: number }>(
-        `/workspaces/${workspaceId}/mail/inbox-count${accountId === ALL_MAILBOXES ? '' : `?account=${encodeURIComponent(accountId)}`}`,
-      ),
+    queryKey: [...mailKeys.inboxCount(workspaceId, accountId), own],
+    queryFn: () => {
+      const asked = new URLSearchParams();
+      if (accountId !== ALL_MAILBOXES) asked.set('account', accountId);
+      // Without one's own replies (`MailLabelFilter`): as the list shows it.
+      if (!own) asked.set('own', '0');
+      const search = asked.toString();
+      return api.get<{ count: number }>(
+        `/workspaces/${workspaceId}/mail/inbox-count${search ? `?${search}` : ''}`,
+      );
+    },
     enabled: accountId !== '',
     refetchInterval: THREADS_MS,
   });

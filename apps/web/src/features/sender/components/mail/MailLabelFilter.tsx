@@ -1,11 +1,20 @@
 import { FunnelIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { INBOX } from '../../lib/mail';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import type { MailViewState } from '../../hooks/useMailView';
 
 /** „Alle“ in the menu: no label picked. */
 const ALL = 'alle';
+/** One's own replies in the Posteingang, on or off. */
+const OWN = 'eigene';
 
 /**
  * „Filter“ beside „Neue Mail“ (the user, 2026-12-20): only the mails of one label – which labels
@@ -42,6 +51,21 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
             <span title={about}>{name}</span>
           </DropdownMenuItem>
         ))}
+        {/* In the Posteingang: one's own replies beside what they answer, or not (the user,
+        2026-12-20) – kept as the label. */}
+        {view.folder === INBOX && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup
+              aria-label="Eigene Antworten"
+              selectionMode="multiple"
+              selectedKeys={view.own ? [OWN] : []}
+              onSelectionChange={(keys) => view.setOwn(keys === 'all' || [...keys].includes(OWN))}
+            >
+              <DropdownMenuItem id={OWN}>Eigene Antworten zeigen</DropdownMenuItem>
+            </DropdownMenuGroup>
+          </>
+        )}
       </DropdownMenu>
     </DropdownMenuTrigger>
   );

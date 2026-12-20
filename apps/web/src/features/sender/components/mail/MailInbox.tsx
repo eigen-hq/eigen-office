@@ -400,7 +400,7 @@ export function MailInbox({
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   // „Ungelesen“: a mail read while the filter is on (opened, stepped past) stays in the list
   // until the filter, folder or mailbox changes – rows don't jump away under the pointer.
-  const filterKey = `${scope}|${folder}|${view.unread}|${view.kind}|${query}|${columnsKey}`;
+  const filterKey = `${scope}|${folder}|${view.unread}|${view.kind}|${view.own}|${query}|${columnsKey}`;
   const unreadNow = view.unread ? (listed ?? []).filter((each) => each.unread > 0).map(rowKey) : [];
   const [kept, setKept] = useState({ key: filterKey, ids: new Set(unreadNow) });
   if (kept.key !== filterKey) setKept({ key: filterKey, ids: new Set(unreadNow) });
@@ -487,6 +487,7 @@ export function MailInbox({
               : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
           (!view.unread || each.unread > 0 || kept.ids.has(rowKey(each))) &&
           (!view.kind || each.label === view.kind) &&
+          (view.own || folder !== INBOX || !each.outgoing) &&
           (!onlyOpen || each.id === view.threadId),
       ),
       oldestFirst,

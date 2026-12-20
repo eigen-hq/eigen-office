@@ -2155,6 +2155,7 @@ export async function countMailInbox(
   userId: string,
   workspaceId: string,
   accountId?: string,
+  own = true,
 ): Promise<number> {
   await cloudContext(deps.db, workspaceId, userId);
   const [row] = await deps.db
@@ -2167,7 +2168,8 @@ export async function countMailInbox(
         eq(mailAccounts.workspaceId, workspaceId),
         eq(mailAccounts.userId, userId),
         accountId ? eq(mailAccounts.id, accountId) : undefined,
-        sql`(not ${mailThreads.spam} and ${inInbox})`,
+        // Without one's own replies (the user's „Filter“): what came in only.
+        sql`(not ${mailThreads.spam} and ${own ? inInbox : sql`${mailMessages.folder} in ('inbox', 'spam')`})`,
       ),
     );
   return row?.mails ?? 0;

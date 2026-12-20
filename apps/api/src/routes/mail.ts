@@ -237,6 +237,7 @@ export function mailRoutes(deps: AppDeps) {
             me(c),
             c.req.param('workspaceId'),
             c.req.query('account') || undefined,
+            c.req.query('own') !== '0',
           ),
         }),
       )

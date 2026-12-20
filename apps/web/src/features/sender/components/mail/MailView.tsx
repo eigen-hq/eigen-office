@@ -219,7 +219,7 @@ function MailFolderPicker({ view }: { view: MailViewState }) {
   const threads = useMailThreads(ui.workspace.id).data ?? [];
   const outbox = useMailFolder(ui.workspace.id, scope, MAIL_OUTBOX).data ?? [];
   // The Posteingang's every mail, read or not (the user, 2026-12-20).
-  const inboxCount = useMailInboxCount(ui.workspace.id, scope).data?.count;
+  const inboxCount = useMailInboxCount(ui.workspace.id, scope, view.own).data?.count;
   const here = threads.filter(
     (each) => each.unread > 0 && (view.all || each.accountId === view.account?.id),
   );
