@@ -60,6 +60,7 @@ import {
   workspaces,
   type MailAccountRow,
   type MailAttachmentRow,
+  type MailFolderEntry,
   type MailInlineImageRow,
   type MailMessageRow,
   type MailSyncState,
@@ -71,6 +72,7 @@ import { alignedWith, dkimDomains, topField } from '../mail/dkim';
 import { unsubscribeOf } from '../mail/unsubscribe';
 import { ApiError, badRequest, notFound } from '../http/errors';
 import {
+  ARCHIVE_FOLDER,
   MailCheckError,
   MAX_RAW_BYTES,
   realMailServers,
@@ -1637,6 +1639,30 @@ export async function ingestMail(
     .from(mailMessages)
     .where(and(eq(mailMessages.accountId, account.id), eq(mailMessages.messageId, messageId)));
   if (known) {
+    // Put off here, taken back to the inbox in another mail program (it lay in „Später“ there,
+    // turns up anew in the inbox): back in the Posteingang here too, its time gone.
+    if (
+      known.folder === 'later' &&
+      mail.folder === 'inbox' &&
+      known.folders.includes('later') &&
+      !known.folders.includes('inbox')
+    ) {
+      await deps.db
+        .update(mailMessages)
+        .set({
+          folder: 'inbox',
+          folders: [...known.folders.filter((each) => each !== 'later'), 'inbox'],
+          uid: mail.uid,
+          snoozedUntil: null,
+          ...(mail.seen && !known.seen ? { seen: true } : {}),
+        })
+        .where(and(eq(mailMessages.id, known.id), eq(mailMessages.folder, 'later')));
+      return null;
+    }
+    // Back from „Später“ unread, its UID there not known by the move: unread there too, not
+    // read again by the server's flag (`pushSeen`).
+    const unreadBack =
+      known.uid === null && known.folder === mail.folder && !known.seen && mail.uid !== null;
     // Kept before mails kept their HTML (read again once, `htmlRead`): it gets it now.
     const html = known.noHtml && parsed.html ? keptMailHtml(parsed.html) : null;
     const inline = await keepInlineImages(deps, account, parsed, html);
@@ -1645,7 +1671,11 @@ export async function ingestMail(
     // there, it is read here (never unread by a copy); its inbox numbered anew: its new UID.
     const change = {
       ...(!known.folders.includes(mail.folder) ? { folders: [...known.folders, mail.folder] } : {}),
-      ...(mail.seen && !known.seen && !known.seenPending ? { seen: true } : {}),
+      ...(unreadBack
+        ? { seenPending: true }
+        : mail.seen && !known.seen && !known.seenPending
+          ? { seen: true }
+          : {}),
       ...(known.folder === mail.folder &&
       (ARRIVES.includes(mail.folder) || mail.folder === 'later') &&
       known.uid !== mail.uid
@@ -1853,6 +1883,20 @@ export async function ingestMail(
       .onConflictDoNothing()
       .returning({ id: mailMessages.id });
     if (!added) await unkeep();
+    // An answer came: one's own mails before it need no reminder („Erinnern, wenn keine Antwort
+    // kommt“) – waiting or already in the Posteingang.
+    else if (!outgoing)
+      await deps.db
+        .update(mailMessages)
+        .set({ snoozedUntil: null, wokeAt: null })
+        .where(
+          and(
+            eq(mailMessages.threadId, threadId),
+            eq(mailMessages.outgoing, true),
+            lte(mailMessages.sentAt, sentAt),
+            sql`(${mailMessages.snoozedUntil} is not null or ${mailMessages.wokeAt} is not null)`,
+          ),
+        );
     return threadId;
   } catch (error) {
     await unkeep();
@@ -1878,6 +1922,7 @@ function messageDto(row: MailMessageRow, bySender?: Record<string, string>): Mai
     subject: row.subject,
     text: row.text,
     sentAt: row.sentAt.toISOString(),
+    ...(row.outgoing && row.snoozedUntil ? { remindAt: row.snoozedUntil.toISOString() } : {}),
     outgoing: row.outgoing,
     auth: row.auth,
     attachments: row.attachments.map(({ id, name, type, size }) => ({ id, name, type, size })),
@@ -2815,8 +2860,24 @@ export async function archiveMail(
   const pathOf = new Map(account.folders.map((one) => [one.key, one.path]));
   if (!pathOf.has('inbox')) pathOf.set('inbox', 'INBOX');
   const onServer = rows.filter((one) => one.uid !== null);
-  if (onServer.length > 0 && !pathOf.has('archive'))
-    throw badRequest('Dieses Postfach hat keinen Archiv-Ordner.');
+  if (onServer.length > 0 && !pathOf.has('archive')) {
+    // None there: made, as a mail program does (not in a shared mailbox: not ours to order).
+    const make = mailServersOf(deps).makeFolder;
+    const login = await loginFor(deps, account);
+    if (login.shared || !make) throw badRequest('Dieses Postfach hat keinen Archiv-Ordner.');
+    const path = await make(login, ARCHIVE_FOLDER).catch((error: unknown) => {
+      throw badRequest(
+        `Der Archiv-Ordner ließ sich nicht anlegen: ${error instanceof Error ? error.message : error}`,
+      );
+    });
+    pathOf.set('archive', path);
+    const entry: MailFolderEntry = { key: 'archive', path, name: 'Archiv', role: 'archive' };
+    account.folders = [...account.folders.filter((one) => one.key !== 'archive'), entry];
+    await deps.db
+      .update(mailAccounts)
+      .set({ folders: account.folders })
+      .where(eq(mailAccounts.id, account.id));
+  }
   for (const one of rows)
     await deps.db
       .update(mailMessages)

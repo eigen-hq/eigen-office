@@ -1246,10 +1246,15 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           },
           // One's own: „Erinnern, wenn keine Antwort kommt“ – its times, or one typed in.
           ...(message.outgoing
-            ? snoozing.actions({ threadId, messageId: message.id, outgoing: true }, listFolder, {
-                onPickTime: () =>
-                  setPickingTime({ threadId, messageId: message.id, outgoing: true }),
-              })
+            ? snoozing.actions(
+                { threadId, messageId: message.id, outgoing: true, until: message.remindAt },
+                listFolder,
+                {
+                  reminderSet: !!message.remindAt,
+                  onPickTime: () =>
+                    setPickingTime({ threadId, messageId: message.id, outgoing: true }),
+                },
+              )
             : []),
         ];
   // The menu's and the keys' mail: the latest that came in, else the latest.

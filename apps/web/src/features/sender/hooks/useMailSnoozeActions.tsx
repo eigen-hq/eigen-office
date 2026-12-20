@@ -98,7 +98,10 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
       return then.reminderSet
         ? [
             {
-              label: 'Erinnerung entfernen',
+              // Its time named: where it is set, one sees when.
+              label: target.until
+                ? `Erinnerung ${whenPlanned(target.until)} entfernen`
+                : 'Erinnerung entfernen',
               icon: <BellSimpleSlashIcon />,
               onSelect: () => {
                 takeBack(target);

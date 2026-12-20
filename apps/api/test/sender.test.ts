@@ -3252,7 +3252,16 @@ describe('Sender – the workspace’s messages', () => {
       .update(mailAccounts)
       .set({ folders: withFolders!.folders.filter((one) => one.key !== 'archive') })
       .where(eq(mailAccounts.id, account.id));
-    await ok(send('POST', archiveUrl, { archive: true }), 400);
+    // No archive there: made, as a mail program does, and the mail goes into it.
+    await ok(send('POST', archiveUrl, { archive: true }), 204);
+    const [madeArchive] = await ctx.deps.db
+      .select({ folders: mailAccounts.folders })
+      .from(mailAccounts)
+      .where(eq(mailAccounts.id, account.id));
+    expect(madeArchive!.folders.find((one) => one.key === 'archive')?.path).toBe('Archiv');
+    await ok(send('POST', archiveUrl, { archive: false }), 204);
+    await ctx.deps.background?.idle();
+    movedOnServer.splice(0);
     await ctx.deps.db
       .update(mailAccounts)
       .set({ folders: withFolders!.folders })
@@ -3364,6 +3373,73 @@ describe('Sender – the workspace’s messages', () => {
     expect((await inLater()).some((one) => one.reminded)).toBe(false);
     await ok(send('POST', `/mail/threads/${unanswered.threadId}/archive`, { archive: false }), 204);
     await ctx.deps.background?.idle();
+    movedOnServer.splice(0);
+    // An answer before its time: the reminder goes at once (not „Später“ until then).
+    const rawMail = (headers: string[], body: string) =>
+      new TextEncoder().encode([...headers, '', body].join('\r\n'));
+    const [unansweredRow] = await ctx.deps.db
+      .select({ messageId: mailMessages.messageId })
+      .from(mailMessages)
+      .where(eq(mailMessages.id, unanswered.id));
+    await ok(
+      send('POST', `/mail/threads/${unanswered.threadId}/snooze?mail=${unanswered.id}`, {
+        until: new Date(ctx.deps.clock.now().getTime() + 600_000).toISOString(),
+      }),
+      204,
+    );
+    await ingestMail(ctx.deps, accountRow as never, {
+      folder: 'inbox',
+      uid: 9101,
+      raw: rawMail(
+        [
+          'From: Kunde <kunde@kunde.example>',
+          'To: robert@firma.de',
+          'Subject: Re: Antwort',
+          `Date: ${new Date(ctx.deps.clock.now().getTime() + 60_000).toUTCString()}`,
+          'Message-ID: <early-answer@kunde.example>',
+          `In-Reply-To: ${unansweredRow!.messageId}`,
+        ],
+        'Danke, passt.',
+      ),
+    });
+    const snoozedOf = async (id: string) =>
+      (
+        await ctx.deps.db
+          .select({ until: mailMessages.snoozedUntil, folder: mailMessages.folder })
+          .from(mailMessages)
+          .where(eq(mailMessages.id, id))
+      )[0];
+    expect((await snoozedOf(unanswered.id))?.until).toBeNull();
+    // Put off, then taken back to the inbox in another mail program: back in the Posteingang here.
+    const offRaw = rawMail(
+      [
+        'From: Lena <lena@kunde.example>',
+        'To: robert@firma.de',
+        'Subject: Später lesen',
+        `Date: ${ctx.deps.clock.now().toUTCString()}`,
+        'Message-ID: <put-off@kunde.example>',
+      ],
+      'Kein Eile.',
+    );
+    const offThread = (await ingestMail(ctx.deps, accountRow as never, {
+      folder: 'inbox',
+      uid: 9201,
+      raw: offRaw,
+    }))!;
+    const [offRow] = await ctx.deps.db
+      .select({ id: mailMessages.id })
+      .from(mailMessages)
+      .where(eq(mailMessages.threadId, offThread));
+    await ok(
+      send('POST', `/mail/threads/${offThread}/snooze`, {
+        until: new Date(ctx.deps.clock.now().getTime() + 600_000).toISOString(),
+      }),
+      204,
+    );
+    await ctx.deps.background?.idle();
+    expect(await snoozedPending(ctx.deps, account.id)).toBe(0);
+    await ingestMail(ctx.deps, accountRow as never, { folder: 'inbox', uid: 9202, raw: offRaw });
+    expect(await snoozedOf(offRow!.id)).toEqual({ until: null, folder: 'inbox' });
     movedOnServer.splice(0);
     // The AI's verdict: spam from someone never answered goes out of the way; the provider's spam
     // comes back where the AI finds it fine and the domain vouched – both marked `ai`; its

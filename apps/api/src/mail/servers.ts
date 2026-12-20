@@ -580,7 +580,14 @@ const ROLE_OF: Record<string, MailFolderRole> = {
   '\\Junk': 'spam',
   '\\Trash': 'trash',
 };
-const ROLE_ORDER: readonly MailFolderRole[] = ['inbox', 'later', 'sent', 'archive', 'spam', 'trash'];
+const ROLE_ORDER: readonly MailFolderRole[] = [
+  'inbox',
+  'later',
+  'sent',
+  'archive',
+  'spam',
+  'trash',
+];
 /**
  * „Später“ has no flag: the folder is known by its name (made so by `makeFolder`, Superhuman's
  * and others' names too) – in one's own mailbox as in a shared one.
@@ -588,6 +595,8 @@ const ROLE_ORDER: readonly MailFolderRole[] = ['inbox', 'later', 'sent', 'archiv
 const LATER_NAMES = new Set(['später', 'snoozed', 'later']);
 /** The folder made for „Später“ where the mailbox has none. */
 export const LATER_FOLDER = 'Später';
+/** The archive made where a mailbox has none („Erledigt“). */
+export const ARCHIVE_FOLDER = 'Archiv';
 const SKIPPED = new Set(['\\All', '\\Flagged', '\\Important', '\\Drafts']);
 /**
  * A shared mailbox's folders by name: servers mark special use on one's own folders, rarely on

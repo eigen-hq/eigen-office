@@ -250,6 +250,8 @@ export interface MailMessage {
   sentAt: string;
   /** Written here (a reply), not received. */
   outgoing: boolean;
+  /** One's own: its reminder waiting („Erinnern, wenn keine Antwort kommt“), until then. */
+  remindAt?: string;
   auth: MailAuth;
   attachments: MailAttachment[];
   /**
