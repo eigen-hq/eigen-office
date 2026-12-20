@@ -1403,11 +1403,12 @@ export function MailAccounts() {
       { replace: true },
     );
   const actionsFor = (account: MailAccount): MenuAction[] => [
-    // Opening it first, under Post's own sign (the user, 2026-12-20).
+    // Opening it first, under Post's own sign: its mails in Post, not its details (the user,
+    // 2026-12-20) – those open by its row.
     {
       label: 'Öffnen',
       icon: <MailboxIcon />,
-      onSelect: () => setOpen(account.id),
+      onSelect: () => void navigate(mailboxHref(ui.mailPath, account.id)),
     },
     ...(account.state !== 'signin'
       ? [
