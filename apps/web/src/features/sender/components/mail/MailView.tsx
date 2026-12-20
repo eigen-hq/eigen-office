@@ -503,7 +503,7 @@ const HANDLE = 16;
  */
 const LIST_MIN = 188;
 /** What the open mail keeps at least when the list is pulled wide. */
-const MAIL_MIN = 320;
+const MAIL_MIN = 300;
 /** Not pulled: the open mail's share of the window (the user, 2026-12-20). */
 const MAIL_SHARE = 0.3;
 

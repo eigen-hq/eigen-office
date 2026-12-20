@@ -14,8 +14,11 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { INBOX, mailViewOf, mailViewSearch, NEW_MAIL } from '../lib/mail';
 import { useSender } from './useSender';
 
-/** From this width an opened mail stands beside the list; below, it takes the page (with back). */
-const SPLIT_QUERY = '(min-width: 1280px)';
+/**
+ * From this width an opened mail stands beside the list; below, it takes the page (with back):
+ * beside, it has 30 % of the window, at least 300px (the user, 2026-12-20).
+ */
+const SPLIT_QUERY = '(min-width: 1000px)';
 
 /** Where `#hinzufuegen` points on the Postfächer page: its „Postfach hinzufügen“ form. */
 export const ADD_MAILBOX_HASH = '#hinzufuegen';
