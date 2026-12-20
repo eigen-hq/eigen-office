@@ -85,6 +85,7 @@ import { cloudContext } from './cloud/context';
 import { filePreview } from './cloud/pictures';
 import { requireRole } from './workspaces/roles';
 import { filterCheck, filterLearn } from './mail-filter';
+import { headerPairs, keptLabelOf, labelOf } from './mail-label';
 import { ruleDomain } from './mail-domains';
 import { senderRule } from './mail-rules';
 import { postFromMail, senderLive } from './sender';
@@ -726,9 +727,10 @@ export async function syncMailAccount(deps: AppDeps, accountId: string): Promise
     const touched = new Set<string>();
     const arrived = new Set<string>();
     const goneIds = goneMessageIds(row.sync);
+    const wrote = wroteToOnce(deps, accountId);
     for (const mail of fetched.mails) {
       try {
-        const thread = await ingestMail(deps, row, mail, false, goneIds);
+        const thread = await ingestMail(deps, row, mail, false, goneIds, wrote);
         if (thread) touched.add(thread);
         if (thread && ARRIVES.includes(mail.folder)) arrived.add(thread);
       } catch (error) {
@@ -1063,6 +1065,29 @@ type FolderKept = MailSyncState[string] & { gone?: number[]; goneIds?: string[] 
  * The deleted mails' Message-IDs (`FolderKept.goneIds`, kept on each folder they lay in): a copy
  * in another folder (a label) or one filed later (a sent copy) has a UID `gone` never saw.
  */
+/** Whom a mailbox has written to (its latest sent mails) – read once a round, when first asked. */
+function wroteToOnce(deps: AppDeps, accountId: string): () => Promise<ReadonlySet<string>> {
+  let asked: Promise<ReadonlySet<string>> | undefined;
+  return () =>
+    (asked ??= deps.db
+      .select({ to: mailMessages.to, cc: mailMessages.cc, bcc: mailMessages.bcc })
+      .from(mailMessages)
+      .where(and(eq(mailMessages.accountId, accountId), eq(mailMessages.outgoing, true)))
+      .orderBy(desc(mailMessages.sentAt))
+      .limit(WROTE_READ)
+      .then(
+        (rows) =>
+          new Set(
+            rows.flatMap((one) =>
+              [...one.to, ...one.cc, ...one.bcc].map((person) => person.address.toLowerCase()),
+            ),
+          ),
+      ));
+}
+
+/** Sent mails `wroteToOnce` reads. */
+const WROTE_READ = 1000;
+
 const goneMessageIds = (sync: MailSyncState) =>
   new Set(Object.values(sync).flatMap((one) => (one as FolderKept).goneIds ?? []));
 const GONE_KEPT = 2000;
@@ -1156,9 +1181,10 @@ async function fetchOlder(
     if (read.validity !== known.validity) return false;
     const gone = new Set((known as FolderKept).gone ?? []);
     const goneIds = goneMessageIds(row.sync);
+    const wrote = wroteToOnce(deps, accountId);
     for (const mail of read.mails.filter((one) => !gone.has(one.uid)))
       try {
-        await ingestMail(deps, row, mail, true, goneIds);
+        await ingestMail(deps, row, mail, true, goneIds, wrote);
       } catch (error) {
         deps.log.warn('Mail: an older mail could not be read', { accountId, error });
       }
@@ -1551,6 +1577,8 @@ export async function ingestMail(
   older = false,
   /** Message-IDs deleted here (`goneMessageIds`): never kept again. */
   gone?: ReadonlySet<string>,
+  /** Whom the mailbox has written to (`wroteToOnce`) – a sign of a person for its label. */
+  wrote?: () => Promise<ReadonlySet<string>>,
 ): Promise<string | null> {
   if (mail.raw.byteLength > MAX_RAW_BYTES) return null;
   const parsed = await simpleParser(Buffer.from(mail.raw), { skipImageLinks: true });
@@ -1673,6 +1701,20 @@ export async function ingestMail(
               topField(mail.raw, 'list-unsubscribe'),
               topField(mail.raw, 'list-unsubscribe-post'),
             )
+          : null,
+      // What kind of mail – only what came in (`mail-label`).
+      label:
+        arrives && !outgoing
+          ? labelOf({
+              headers: headerPairs(parsed.headerLines),
+              from,
+              subject,
+              files: parsed.attachments.map((one) => ({
+                filename: one.filename,
+                contentType: one.contentType,
+              })),
+              known: auth === 'pass' && !!wrote && (await wrote()).has(from.address.toLowerCase()),
+            })
           : null,
       // As on the server; what one wrote, or found in another folder, is read.
       seen: outgoing || !arrives || mail.seen === true,
@@ -2175,6 +2217,9 @@ export async function listMailThreads(
       outgoing: mailMessages.outgoing,
       sentAt: mailMessages.sentAt,
       attachments: mailMessages.attachments,
+      label: mailMessages.label,
+      unsubscribe: mailMessages.unsubscribe,
+      inReplyTo: mailMessages.inReplyTo,
     })
     .from(mailMessages)
     .where(inArray(mailMessages.threadId, ids));
@@ -2224,6 +2269,7 @@ export async function listMailThreads(
         spamBy: thread.spamBy,
         spamSymbols: thread.spamSymbols ?? null,
         ruleSender: ruleSenderOf(mailsOf.get(thread.id) ?? [], ownAddresses),
+        label: threadLabel(mailsOf.get(thread.id) ?? [], thread.subject),
         attachments: (mailsOf.get(thread.id) ?? []).reduce(
           (sum, mail) => sum + mail.attachments.length,
           0,
@@ -2237,6 +2283,32 @@ export async function listMailThreads(
       },
     ];
   });
+}
+
+/**
+ * A conversation's label: its latest received mail's (`mail-label`) – one kept before 0210 from
+ * what was kept of it. `null`: none received, or not sure.
+ */
+function threadLabel(
+  mails: readonly {
+    outgoing: boolean;
+    sentAt: Date;
+    label: string | null;
+    from: MailPerson;
+    unsubscribe: unknown;
+    inReplyTo: string | null;
+    attachments: readonly { name: string; type: string }[];
+  }[],
+  subject: string,
+): string | null {
+  const latest = mails
+    .filter((mail) => !mail.outgoing)
+    .reduce<(typeof mails)[number] | null>(
+      (best, mail) => (!best || mail.sentAt > best.sentAt ? mail : best),
+      null,
+    );
+  if (!latest) return null;
+  return latest.label ?? keptLabelOf({ ...latest, subject });
 }
 
 /** A conversation and its mailbox, for its person alone (anyone else: 404). */

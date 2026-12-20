@@ -2820,6 +2820,12 @@ export const mailMessages = pgTable(
      * (`oneClick`: a POST does it, no page), a mail address. `null`: none, or before 0179.
      */
     unsubscribe: encryptedJson<MailUnsubscribeRow>('mail_messages', 'unsubscribe'),
+    /**
+     * What kind of mail it is (`@eigen/mail-labels`: newsletter, promotion, notification, invoice,
+     * calendar, social, person) – from its headers as it came in. `null`: not sure, one's own, or
+     * before 0210 (then from what was kept, as it is listed).
+     */
+    label: text('label'),
     sendState: text('send_state').$type<'queued' | 'sending' | 'failed'>(),
     sendAt: timestamptz('send_at'),
     sendError: text('send_error'),

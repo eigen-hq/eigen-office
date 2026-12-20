@@ -254,6 +254,13 @@ export const DEFAULT_RULES: readonly Rule[] = [
     test: header('list-unsubscribe'),
   },
   {
+    id: 'newsletter.one-click',
+    label: 'newsletter',
+    weight: 0.3,
+    reason: 'can be left in one click (List-Unsubscribe-Post), as bulk senders must',
+    test: header('list-unsubscribe-post'),
+  },
+  {
     id: 'newsletter.list-id',
     label: 'newsletter',
     weight: 0.5,

@@ -3362,6 +3362,16 @@ describe('Sender – the workspace’s messages', () => {
       mailto: 'mailto:leave@news.de?subject=weg',
       oneClick: true,
     });
+    // Its label (`mail-labels`) from its raw headers – and on its row in the list.
+    const [newsLabel] = await ctx.deps.db
+      .select({ label: mailMessages.label })
+      .from(mailMessages)
+      .where(eq(mailMessages.threadId, newsThread!));
+    expect(newsLabel?.label).toBe('newsletter');
+    const newsListed = await ok<MailThreadSummary[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads?folder=inbox`),
+    );
+    expect(newsListed.find((one) => one.id === newsThread)?.label).toBe('newsletter');
     sites['https://news.de/leave?u=1'] = () => new Response('ok');
     const leftList = await ok<MailUnsubscribed[]>(
       send('POST', `/workspaces/${ctx.workspaceId}/mail/unsubscribe`, { threadIds: [newsThread] }),

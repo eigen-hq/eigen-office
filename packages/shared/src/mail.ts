@@ -325,6 +325,11 @@ export interface MailThreadSummary {
   spamSymbols?: string[] | null;
   /** `null`: nobody wrote in (only one's own mails) – no rule from here. */
   ruleSender?: MailRuleSender | null;
+  /**
+   * What kind of mail its latest received one is (`@eigen/mail-labels`: newsletter, promotion,
+   * notification, invoice, calendar, social, person) – `null`: not sure, or only one's own.
+   */
+  label?: string | null;
   /** How many files its mails carry (inline pictures not). */
   attachments?: number;
   /** The first of them (`MAIL_LISTED_FILES`), the newest mail's first: what each is. */

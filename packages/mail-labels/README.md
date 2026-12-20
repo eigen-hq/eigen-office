@@ -40,15 +40,15 @@ result.matches; // [{ rule: 'notification.service-header', label: 'notification'
 Each rule adds its weight to one label when it matches; the label with the highest score wins if it
 reaches the threshold (default `1`) – so a label needs about two signs.
 
-| Label          | Signs                                                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------------- |
-| `calendar`     | a `text/calendar` part or `.ics` file                                                                   |
-| `invoice`      | a ZUGFeRD / Factur-X / XRechnung XML (certain), a PDF named invoice/Rechnung/receipt, the subject       |
-| `social`       | a social network as sender (LinkedIn, Xing, Instagram …)                                                |
-| `notification` | `Auto-Submitted`, a noreply address, a known service (GitHub, Stripe, DHL …) or its own header, subject |
-| `promotion`    | sent to many, a marketing service's headers, a discount in the subject, a marketing sender              |
-| `newsletter`   | `List-Unsubscribe`, `List-Id`, `Precedence: bulk`, a newsletter sender                                  |
-| `person`       | `known`, a reply without bulk signs; counted against when sent to many or by a machine                  |
+| Label          | Signs                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `calendar`     | a `text/calendar` part or `.ics` file                                                                              |
+| `invoice`      | a ZUGFeRD / Factur-X / XRechnung XML (certain), a PDF named invoice/Rechnung/receipt, the subject                  |
+| `social`       | a social network as sender (LinkedIn, Xing, Instagram …)                                                           |
+| `notification` | `Auto-Submitted`, a noreply address, a known service (GitHub, Stripe, DHL …) or its own header, subject            |
+| `promotion`    | sent to many, a marketing service's headers, a discount in the subject, a marketing sender                         |
+| `newsletter`   | `List-Unsubscribe` (and its one-click `List-Unsubscribe-Post`), `List-Id`, `Precedence: bulk`, a newsletter sender |
+| `person`       | `known`, a reply without bulk signs; counted against when sent to many or by a machine                             |
 
 A notification often carries an unsubscribe link too (GitHub, banks) – its service signs outweigh
 the newsletter's, which is where header rules alone usually go wrong.
