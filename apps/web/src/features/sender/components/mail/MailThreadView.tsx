@@ -84,7 +84,6 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
-import { InlineButton } from '@/components/ui/link';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -198,9 +197,21 @@ function MailText({ text }: { text: string }) {
       </p>
       {fresh && quoted && (
         <>
-          <InlineButton aria-expanded={open} onPress={() => setOpen(!open)}>
+          {/* A button across the words' width, small (the user, 2026-12-20). */}
+          <Button
+            variant="secondary"
+            size="xs"
+            aria-expanded={open}
+            onPress={() => setOpen(!open)}
+            className="w-full"
+          >
             {open ? 'Zitat ausblenden' : 'Zitat zeigen'}
-          </InlineButton>
+            {open ? (
+              <CaretUpIcon data-icon="inline-end" />
+            ) : (
+              <CaretDownIcon data-icon="inline-end" />
+            )}
+          </Button>
           {open && (
             <p className="w-full border-l-2 border-border pl-3 text-xs wrap-anywhere whitespace-pre-wrap text-muted-foreground select-text">
               <LinkedText text={quoted} />
