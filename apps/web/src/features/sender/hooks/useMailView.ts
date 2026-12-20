@@ -144,6 +144,13 @@ export interface MailOutlet {
   setReplying: (replying: boolean) => void;
   /** Room for the draft beside the mail; without, the draft takes the mail's place. */
   beside: boolean;
+  /**
+   * The draft dragged wider by `delta` px (narrower: less than 0): the list gives it first, the
+   * mail moving along as it is – only the list at its least, the mail narrows (the user, 2026-12-20).
+   */
+  shiftList?: (delta: number) => void;
+  /** The widest the draft may be: the list at its least, the mail at its least. */
+  draftMax?: () => number;
 }
 
 /** Whether the opened mail stands beside the list (the pane gives its height) or as the page. */

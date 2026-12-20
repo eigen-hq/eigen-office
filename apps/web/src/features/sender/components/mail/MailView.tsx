@@ -609,7 +609,15 @@ export function MailBody({ view }: { view: MailViewState }) {
   const half = useListToMiddle(columnRef, open && listWidth === null, three);
   // Pulled down at its top by touch, the list fetches what is new, as a phone's mail (no wheel).
   const pull = usePullToRefresh(listRef, fetching.fetch, fetching.can);
-  const pane: MailOutlet = { split: true, replying, setReplying, beside };
+  const shiftList = (delta: number) => {
+    const now = columnRef.current?.getBoundingClientRect().width;
+    const row = rowRef.current?.clientWidth;
+    if (!now || !row) return;
+    setListWidth(Math.round(Math.max(LIST_MIN, Math.min(row - HANDLE - mailMin, now - delta))));
+  };
+  const draftMax = () =>
+    (rowRef.current?.clientWidth ?? 0) - LIST_MIN - HANDLE - MAIL_MIN - REPLY_GAP;
+  const pane: MailOutlet = { split: true, replying, setReplying, beside, shiftList, draftMax };
   // Closing, its route is gone at once: AnimatePresence keeps the leaving mail as it was.
   const outlet = useOutlet(pane);
   return (

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useId } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { BarHandle } from '@/shell/BarHandle';
+import { useKeptWidth } from '@/features/cloud';
 import {
   API_PREFIX,
   mailThreadKind,
@@ -453,6 +454,8 @@ function MailChat({ thread }: { thread: MailThread }) {
  */
 /** What the draft and the mail beside it keep at least (as the mail beside the list). */
 const DRAFT_MIN = 300;
+/** Where the draft's dragged width is kept. */
+const DRAFT_WIDTH_KEY = 'slider.mail.draftWidth';
 
 export function MailThreadView({ threadId }: { threadId: string }) {
   const switchId = useId();
@@ -467,9 +470,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const replying = pane ? pane.replying : replyingHere;
   const setReplying = pane ? pane.setReplying : setReplyingHere;
   const beside = pane?.beside ?? false;
-  // The draft's width as dragged beside the mail – till then the two alike.
+  // The draft's width as dragged beside the mail, kept in this browser (as the list's) – till then
+  // the two alike.
   const draftRef = useRef<HTMLElement>(null);
-  const [draftWidth, setDraftWidth] = useState<number | null>(null);
+  const [draftWidth, setDraftWidth] = useKeptWidth(DRAFT_WIDTH_KEY);
   // Opened by R or „Antworten“: its field takes the focus as it comes (one opened by a kept
   // draft leaves it in the list).
   const [focusDraft, setFocusDraft] = useState(false);
@@ -889,7 +893,12 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       ref={draftRef}
       aria-label="Antwort"
       data-mail-reply
-      style={beside && draftWidth !== null ? { width: draftWidth } : undefined}
+      // Kept from a wider window: never more than leaves the mail its least.
+      style={
+        beside && draftWidth !== null
+          ? { width: draftWidth, maxWidth: `calc(100% - ${DRAFT_MIN + 16}px)` }
+          : undefined
+      }
       className={cn(
         'flex min-h-0 min-w-0 flex-col',
         beside && draftWidth !== null ? 'shrink-0' : 'flex-1',
@@ -1095,10 +1104,16 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             max={() =>
               Math.max(
                 DRAFT_MIN,
-                (draftRef.current?.parentElement?.clientWidth ?? 0) - DRAFT_MIN - 16,
+                pane?.draftMax?.() ??
+                  (draftRef.current?.parentElement?.clientWidth ?? 0) - DRAFT_MIN - 16,
               )
             }
-            onSize={setDraftWidth}
+            onSize={(size) => {
+              // The list makes the room first: the mail moves along as wide as it was.
+              const was = draftRef.current?.getBoundingClientRect().width ?? size;
+              pane?.shiftList?.(size - was);
+              setDraftWidth(size);
+            }}
             onReset={() => setDraftWidth(null)}
           />
         </>
