@@ -241,7 +241,12 @@ function draw({
       if (v < hill) return mix(k0!, k1!, fbm(x / 120, y / 60));
       return mix(k2!, k1!, fbm(x / 300, y / 200) * 0.7);
     };
-    paint(scene, (x, y) => (y / height < 0.45 ? 0 : (fbm(x / 200, y / 200) - 0.5) * 1.4), 18000, 14);
+    paint(
+      scene,
+      (x, y) => (y / height < 0.45 ? 0 : (fbm(x / 200, y / 200) - 0.5) * 1.4),
+      18000,
+      14,
+    );
     for (let i = 0; i < 2200; i++) {
       const x = rand() * width;
       const v = hillAt(x) + 0.03 + rand() ** 0.7 * (1 - hillAt(x));
@@ -258,16 +263,19 @@ function draw({
   }
 
   if (style === 'wolken') {
-    // Evening clouds (after Turner and Constable's skies): a sky deepening upwards, cloud banks lit
-    // from below, all as brush.
+    // Evening clouds (after Turner and Constable's skies): a sky deepening upwards, big soft
+    // cloud banks brighter than the sky – lit warm at their underside, pale on top – all as brush.
+    const light = dark ? mix(k3!, [255, 255, 255], 0.15) : mix([255, 255, 255], k3!, 0.3);
+    const sky = (v: number) => mix(mix(k4!, kg, dark ? 0.35 : 0.55), k0!, v * 1.1);
     const scene = (x: number, y: number) => {
       const v = y / height;
-      let c = mix(k1!, k0!, v * 1.2);
-      const cloud = fbm(x / 520 + 3, y / 150) - 0.4 - Math.abs(v - 0.45) * 0.25;
-      // Lit at their underside, shaded above.
-      if (cloud > 0)
-        c = mix(c, mix(k4!, k3!, (fbm(x / 140, y / 90) - 0.35) * 2.5 + v * 0.6), Math.min(1, cloud * 9));
-      return c;
+      const c = sky(v);
+      const cloud = fbm(x / 700 + 3, y / 190) - 0.42 - Math.abs(v - 0.42) * 0.3;
+      if (cloud <= 0) return c;
+      // Inside: pale above, glowing in the sky's warm colour below.
+      const below = Math.max(0, Math.min(1, (fbm(x / 160, y / 70 + 5) - 0.4) * 2 + (v - 0.3)));
+      const lit = mix(light, mix(k1!, k0!, 0.4), below * 0.75);
+      return mix(c, lit, Math.min(1, cloud * 5));
     };
     paint(scene, (x, y) => (fbm(x / 400, y / 400) - 0.5) * 0.5, 17000, 18);
   }
@@ -576,7 +584,7 @@ function draw({
     // After Anders Hoff's sand splines: a smooth curve through a few nodes, the nodes walking a
     // little further every pass (the more to the right, the wilder); every pass laid down as fine
     // grains, so the curve's whole history stays – sheets of sand, dense where it lingered.
-    const strands = 3 + Math.floor(rand() * 3);
+    const strands = 5 + Math.floor(rand() * 3);
     for (let s = 0; s < strands; s++) {
       const y = height * (0.25 + (s / strands) * 0.6 + rand() * 0.1);
       const count = 10;
@@ -586,14 +594,14 @@ function draw({
       ]);
       const vel = nodes.map(() => 0);
       ctx.fillStyle = palette.colors[s % palette.colors.length]!;
-      ctx.globalAlpha = dark ? 0.06 : 0.045;
+      ctx.globalAlpha = dark ? 0.11 : 0.08;
       for (let pass = 0; pass < 420; pass++) {
         for (const [k, node] of nodes.entries()) {
           // A walk with momentum: smooth drifts, not jitter.
           vel[k] = vel[k]! * 0.92 + (rand() - 0.5) * (0.6 + (k / count) * 2.6);
           node[1] += vel[k]!;
         }
-        for (let g = 0; g < 900; g++) {
+        for (let g = 0; g < 1400; g++) {
           const t = rand() * (nodes.length - 3);
           const i = Math.floor(t);
           const u = t - i;
@@ -643,21 +651,8 @@ function draw({
       }
       return c;
     };
-    const dabs = 16000;
-    for (let i = 0; i < dabs; i++) {
-      const x = rand() * width;
-      const y = rand() * height;
-      const [r, g, b] = scene(x, y).map((v) => v + (rand() - 0.5) * 22);
-      // Water's strokes lie flat, wobbling a little; dabs grow smaller towards the far top.
-      const a = (fbm(x / 300, y / 300) - 0.5) * 0.9;
-      const len = 14 + rand() * 26 * (0.5 + y / height);
-      ctx.fillStyle = `rgb(${r} ${g} ${b})`;
-      ctx.globalAlpha = 0.8 + rand() * 0.2;
-      ctx.beginPath();
-      ctx.ellipse(x, y, len, 4 + rand() * 5, a, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+    // Water's strokes lie flat, wobbling a little.
+    paint(scene, (x, y) => (fbm(x / 300, y / 300) - 0.5) * 0.9, 16000, 20);
   }
 
   // Calm at the top right, where the head's button stands: the ground's colour washed over it.
