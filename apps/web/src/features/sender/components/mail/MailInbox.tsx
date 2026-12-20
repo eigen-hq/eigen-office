@@ -390,13 +390,13 @@ export function MailInbox({
   // rows scroll. As every page's list head (`DraftList`): the name after the rows' mark, the date.
   const columnNames = (
     // A table (the user, 2026-12-19): sender, subject, its words, date – as wide as the rows'
-    // columns (`AgentList`'s way). Absender: the mark (24px) and its gap (12px) plus the name's 176.
+    // columns (`AgentList`'s way). Absender: the mark (24px) and its gap (12px) plus the name's 144.
     <ListHeader className="flex gap-3">
       <ColumnLabel
         label="Absender"
         search={typeColumn('person')}
         afterMark
-        className={cn('w-53 shrink-0', COLUMNS.person)}
+        className={cn('w-45 shrink-0', COLUMNS.person)}
       />
       <ColumnLabel
         label="Betreff"
@@ -727,7 +727,7 @@ export function MailInbox({
                   cut short where it does not fit; narrow, the words go. */}
                   <span
                     className={cn(
-                      'flex w-44 min-w-0 shrink-0 items-center gap-2 text-sm font-medium',
+                      'flex w-36 min-w-0 shrink-0 items-center gap-2 text-sm font-medium',
                       COLUMNS.person,
                       tone,
                     )}
