@@ -141,7 +141,8 @@ export function ActionMenu({
         <DropdownMenu
           aria-label={label}
           {...(pickFirst && { autoFocus: 'first' as const })}
-          placement="bottom end"
+          // A thing as its trigger (`triggerChip`): under it from its left edge, as a name's menu.
+          placement={triggerChip ? 'bottom start' : 'bottom end'}
           // Wide as its longest item, not as the trigger (shadcn's `--trigger-width`). `w-max`, not
           // `w-auto`: near the window's edge an auto width shrinks to the room between where React
           // Aria first puts it and the edge, then grows once moved – in Safari a menu sliding in and
