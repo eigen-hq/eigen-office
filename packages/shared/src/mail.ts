@@ -308,7 +308,10 @@ export interface MailRuleSender {
 export const MAIL_LISTED_FILES = 3;
 
 export interface MailThreadSummary {
+  /** The conversation's id – a row per mail (`messageId`) keeps it, for opening and its actions. */
   id: string;
+  /** Listed a row per mail (`?rows=mail`): which mail of the conversation this row is. */
+  messageId?: string;
   accountId: string;
   subject: string;
   /** Who it is with – the other side of its latest mail. */

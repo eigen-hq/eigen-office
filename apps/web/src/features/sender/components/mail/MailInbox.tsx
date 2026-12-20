@@ -70,6 +70,9 @@ const byDateOf = (list: readonly MailThreadSummary[], oldestFirst: boolean) =>
  * A mail in the list (its GridList's item): its menu also at the pointer – right click, long
  * press, Shift+F10 –, on one of several picked their shared one.
  */
+/** A row's key: its mail's (a row per mail), else its conversation's. */
+const rowKey = (row: MailThreadSummary) => row.messageId ?? row.id;
+
 function MailItem({
   id,
   textValue,
@@ -79,10 +82,19 @@ function MailItem({
   onSelectionMenu,
   onFetch,
   justClosed,
+  isOpen,
+  conversation,
+  message,
   className,
   children,
 }: {
+  /** Its row's key: the mail's id (a row per mail), else the conversation's. */
   id: string;
+  /** The conversation it is of, and which mail – where ↑/↓ open it (`useMailKeys`). */
+  conversation: string;
+  message: string | undefined;
+  /** Open beside the list: where ↑/↓ go on from. */
+  isOpen: boolean;
   textValue: string;
   menuLabel: string;
   actions: readonly MenuAction[];
@@ -104,6 +116,9 @@ function MailItem({
       {...{
         [SELECT_ID]: id,
         'data-mail-thread': id,
+        'data-mail-conversation': conversation,
+        'data-mail-message': message,
+        'data-mail-open': isOpen || undefined,
         'data-mail-closed': justClosed || undefined,
       }}
       {...menu.props}
@@ -330,6 +345,7 @@ export function MailInbox({
     accountId: scope,
     inText: true,
     enabled: scope !== '',
+    perMail: true,
   });
   const listed = query ? found.data : threads.data;
   // Settled a while: older mails on the server it finds come in too (once per search, words of
@@ -371,9 +387,7 @@ export function MailInbox({
   // „Ungelesen“: a mail read while the filter is on (opened, stepped past) stays in the list
   // until the filter, folder or mailbox changes – rows don't jump away under the pointer.
   const filterKey = `${scope}|${folder}|${view.unread}|${query}|${columnsKey}`;
-  const unreadNow = view.unread
-    ? (listed ?? []).filter((each) => each.unread > 0).map((each) => each.id)
-    : [];
+  const unreadNow = view.unread ? (listed ?? []).filter((each) => each.unread > 0).map(rowKey) : [];
   const [kept, setKept] = useState({ key: filterKey, ids: new Set(unreadNow) });
   if (kept.key !== filterKey) setKept({ key: filterKey, ids: new Set(unreadNow) });
   else if (unreadNow.some((id) => !kept.ids.has(id)))
@@ -427,16 +441,20 @@ export function MailInbox({
             : isSpam
               ? each.spam
               : !each.spam && (folder !== 'inbox' || mailThreadKind(each.people) === 'mail')) &&
-          (!view.unread || each.unread > 0 || kept.ids.has(each.id)),
+          (!view.unread || each.unread > 0 || kept.ids.has(rowKey(each))),
       ),
       oldestFirst,
     ),
   );
-  const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(each.id));
+  const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(rowKey(each)));
+  // A row per mail: the conversations of those picked, each once (read, deleted as a whole).
+  const threadsOf = (rows: readonly MailThreadSummary[]) => [
+    ...new Map(rows.map((each) => [each.id, each])).values(),
+  ];
   // Picked as files are, in Cloud and in Sender – a box, ⌘/Shift-click, ⌘A –, then read, new again or
   // deleted together.
   const selection = usePagePicks({
-    ids: shown.map((each) => each.id),
+    ids: shown.map(rowKey),
     label: 'Ausgewählte Mails',
     // One picked is the one open beside: what can be done with it stands there.
     beside: true,
@@ -449,32 +467,38 @@ export function MailInbox({
               label: 'Als gelesen markieren',
               icon: <IconMail />,
               onSelect: () => {
-                for (const each of unreadOnes) read.mutate(each.id, { onError: fail });
+                for (const each of threadsOf(unreadOnes)) read.mutate(each.id, { onError: fail });
               },
             }
           : {
               label: 'Als ungelesen markieren',
               icon: <IconMailExclamation />,
               onSelect: () => {
-                for (const each of picked) unreadAgain.mutate(each.id, { onError: fail });
+                for (const each of threadsOf(picked))
+                  unreadAgain.mutate(each.id, { onError: fail });
               },
             },
         {
           label: 'Löschen',
           icon: <IconTrash />,
           tone: 'danger',
-          onSelect: () => setDeleting(picked),
+          onSelect: () => setDeleting(threadsOf(picked)),
         },
       ];
     },
     remove: (ids) => {
-      const picked = pickedOf(ids);
+      const picked = threadsOf(pickedOf(ids));
       return picked.length > 0 ? () => setDeleting(picked) : undefined;
     },
   });
   // As Mail: the open one is the one picked – stepped to by j/k, or opened from elsewhere.
   const navigate = useNavigate();
-  const openId = view.threadId;
+  // The open row: the mail opened (`?mail=`), else its conversation's newest row.
+  const openRow = view.threadId
+    ? ((view.mailId && shown.find((each) => each.messageId === view.mailId)) ??
+      shown.find((each) => each.id === view.threadId))
+    : undefined;
+  const openId = view.threadId ? (openRow ? rowKey(openRow) : view.threadId) : undefined;
   const pickOne = selection?.pickOne;
   const pickedCount = selection?.selected.size ?? 0;
   useEffect(() => {
@@ -502,7 +526,7 @@ export function MailInbox({
   // Coming to Post: the top mail picked and focused, Enter opens it (the user, 2026-12-20). Once
   // per visit.
   const pickedFirst = useRef(false);
-  const top = shown[0]?.id;
+  const top = shown[0] ? rowKey(shown[0]) : undefined;
   useEffect(() => {
     if (pickedFirst.current || !listed) return;
     pickedFirst.current = true;
@@ -584,9 +608,14 @@ export function MailInbox({
   // Opened beside the list – stepping from one open mail to the next, back still leads to the list.
   // At once (`flushSync`, not React Router's transition): the row is black and the mail there in
   // the same frame as the key or click picks it – no lit step between (the user, 2026-12-19).
-  const open = (id: string) =>
-    void navigate(view.threadHref(id), { replace: !!view.threadId, flushSync: true });
-  const ids = shown.map((each) => each.id);
+  const open = (key: string) => {
+    const row = shown.find((each) => rowKey(each) === key);
+    void navigate(view.threadHref(row?.id ?? key, row?.messageId), {
+      replace: !!view.threadId,
+      flushSync: true,
+    });
+  };
+  const ids = shown.map(rowKey);
   // As the Finder and Mail: a click picks – one alone opens beside –, ⌘/⇧ pick more, a double
   // click or Enter opens. Outside a page that picks, a click opens.
   const listProps = {
@@ -595,10 +624,10 @@ export function MailInbox({
       onSelectionChange: (keys: Parameters<NonNullable<typeof selection>['select']>[0]) => {
         const picked = keys === 'all' ? ids : [...keys].map(String);
         // Esc on the open one: the list's Esc lets go of it and closes it, as one Esc did before.
-        if (picked.length === 0 && view.threadId && selection.selected.has(view.threadId))
+        if (picked.length === 0 && openId && selection.selected.has(openId))
           void navigate(view.closeHref);
         selection.select(keys, ids);
-        if (picked.length === 1 && picked[0] && picked[0] !== view.threadId) open(picked[0]);
+        if (picked.length === 1 && picked[0] && picked[0] !== openId) open(picked[0]);
       },
     }),
     onAction: (key: unknown) => open(String(key)),
@@ -631,11 +660,14 @@ export function MailInbox({
               const group = mailThreadKind(thread.people) === 'group';
               const unread = thread.unread > 0;
               const name = group ? mailGroupName(thread) : mailName(thread.person);
-              const picked = selection?.selected.has(thread.id) ?? false;
+              const key = rowKey(thread);
+              const picked = selection?.selected.has(key) ?? false;
               // Open, or picked alone: lit as the open one (the user, 2026-12-20: „gewählt“ is
               // marked strongly, not as the pointer's hover).
-              const isOpen =
-                thread.id === view.threadId || (picked && (selection?.selected.size ?? 0) === 1);
+              const isOpen = key === openId || (picked && (selection?.selected.size ?? 0) === 1);
+              // Another mail of the open conversation: its ground lit lightly, so one sees which
+              // rows belong to it (the user, 2026-12-20).
+              const sibling = !isOpen && !!view.threadId && thread.id === view.threadId;
               // Its words: open, all alike on the black ground, read or not (the user, 2026-12-19).
               const tone = isOpen
                 ? 'text-primary-foreground'
@@ -685,14 +717,17 @@ export function MailInbox({
               ];
               return (
                 <MailItem
-                  key={thread.id}
-                  id={thread.id}
+                  key={key}
+                  id={key}
+                  conversation={thread.id}
+                  message={thread.messageId}
+                  isOpen={key === openId}
                   textValue={name}
                   menuLabel={`Aktionen für „${name}“`}
                   actions={actions}
                   several={picked && (selection?.selected.size ?? 0) > 1}
                   onSelectionMenu={selection?.onSelectionMenu}
-                  justClosed={!view.threadId && closed?.id === thread.id}
+                  justClosed={!view.threadId && closed?.id === key}
                   onFetch={() => {
                     prefetchMailThread(queryClient, ui.workspace.id, thread.id);
                   }}
@@ -705,8 +740,9 @@ export function MailInbox({
                     picked &&
                       ((selection?.selected.size ?? 0) > 1
                         ? selectedRowClass
-                        : closed?.id !== thread.id && highlightedRowClass),
-                    !isOpen && closed?.id === thread.id && highlightedRowClass,
+                        : closed?.id !== key && highlightedRowClass),
+                    !isOpen && closed?.id === key && highlightedRowClass,
+                    sibling && !picked && 'bg-muted',
                     isOpen && openRowClass,
                   )}
                 >
@@ -743,6 +779,7 @@ export function MailInbox({
                     )}
                     title={group ? undefined : thread.subject}
                   >
+                    {/* As the mail says it („Re: …“ too): which of the conversation it is. */}
                     {!group && thread.subject}
                   </span>
                   {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
@@ -772,7 +809,7 @@ export function MailInbox({
                       !unread && !isOpen && 'opacity-50',
                       isOpen
                         ? FILE_RINGS.open
-                        : picked || closed?.id === thread.id
+                        : picked || closed?.id === key
                           ? FILE_RINGS.lit
                           : FILE_RINGS.plain,
                     )}

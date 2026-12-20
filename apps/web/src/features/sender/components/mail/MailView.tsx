@@ -425,7 +425,7 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
   useEffect(() => {
     latest.current = view;
   });
-  const { wide, threadId } = view;
+  const { wide, threadId, mailId } = view;
   useEffect(() => {
     if (!wide) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -449,37 +449,42 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
       const closedRow = list.querySelector<HTMLElement>('[data-mail-closed]');
       const fromNothing = target === document.body && (!!now.threadId || !!closedRow);
       if (!list.contains(target) && !fromNothing) return;
+      // A row per mail (`data-mail-thread` its key); the open one marked `data-mail-open`.
       const rows = [...list.querySelectorAll<HTMLElement>('[data-mail-thread]')];
       const ids = rows.map((row) => row.dataset.mailThread ?? '');
       if (ids.length === 0) return;
       event.preventDefault();
+      const openKey = list.querySelector<HTMLElement>('[data-mail-open]')?.dataset.mailThread;
       const from = ids.indexOf(
         aimed.current ??
-          now.threadId ??
+          openKey ??
           closedRow?.dataset.mailThread ??
           (document.activeElement as HTMLElement | null)?.dataset.mailThread ??
           '',
       );
-      const next = ids[from < 0 ? 0 : Math.min(ids.length - 1, Math.max(0, from + step))];
-      if (!next || next === (aimed.current ?? now.threadId)) return;
+      const at = from < 0 ? 0 : Math.min(ids.length - 1, Math.max(0, from + step));
+      const next = ids[at];
+      const row = rows[at];
+      if (!next || !row || next === (aimed.current ?? openKey)) return;
       stepped.current = true;
       aimed.current = next;
-      void navigate(now.threadHref(next), { replace: !!now.threadId, flushSync: true });
+      void navigate(now.threadHref(row.dataset.mailConversation ?? next, row.dataset.mailMessage), {
+        replace: !!now.threadId,
+        flushSync: true,
+      });
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [wide, navigate, listRef]);
   // The open one in sight in the list – and focused, where the keys took it there.
   useLayoutEffect(() => {
-    if (!threadId || threadId === aimed.current) aimed.current = null;
+    const row = threadId ? listRef.current?.querySelector<HTMLElement>('[data-mail-open]') : null;
+    if (!threadId || row?.dataset.mailThread === aimed.current) aimed.current = null;
     if (!threadId) return;
-    const row = listRef.current?.querySelector<HTMLElement>(
-      `[data-mail-thread="${CSS.escape(threadId)}"]`,
-    );
     row?.scrollIntoView({ block: 'nearest' });
     if (stepped.current) row?.focus({ preventScroll: true });
     stepped.current = false;
-  }, [threadId, listRef]);
+  }, [threadId, mailId, listRef]);
 }
 
 /** The list's width beside an open mail as one pulls it, kept in this browser. */

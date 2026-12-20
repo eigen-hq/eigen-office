@@ -112,13 +112,22 @@ export const useMailThreads = (workspaceId: string) =>
 export const useMailSearch = (
   workspaceId: string,
   query: string,
-  { accountId = '', inText = false, enabled = true } = {},
+  {
+    accountId = '',
+    inText = false,
+    enabled = true,
+    // A row per mail (Post's list), not per conversation (the header's hits).
+    perMail = false,
+  } = {},
 ) =>
   useQuery({
-    queryKey: mailKeys.search(workspaceId, query, accountId, inText),
+    queryKey: [
+      ...mailKeys.search(workspaceId, query, accountId, inText),
+      ...(perMail ? ['mails'] : []),
+    ],
     queryFn: () =>
       api.get<MailThreadSummary[]>(
-        `/workspaces/${workspaceId}/mail/threads?q=${encodeURIComponent(query)}${accountParam(accountId)}${inText ? '&in=all' : ''}`,
+        `/workspaces/${workspaceId}/mail/threads?q=${encodeURIComponent(query)}${accountParam(accountId)}${inText ? '&in=all' : ''}${perMail ? '&rows=mail' : ''}`,
       ),
     enabled: enabled && query !== '',
     placeholderData: keepPreviousData,
@@ -233,7 +242,8 @@ const folderQuery = (
   ],
   queryFn: () =>
     api.get<MailThreadSummary[]>(
-      `/workspaces/${workspaceId}/mail/threads?folder=${encodeURIComponent(folder)}${accountParam(accountId)}${limit > MAIL_LISTED ? `&limit=${limit}` : ''}${oldestFirst ? '&turn=reversed' : ''}${columnParams(columns)}`,
+      // A row per mail (the user, 2026-12-20): each its own, opened at that mail.
+      `/workspaces/${workspaceId}/mail/threads?rows=mail&folder=${encodeURIComponent(folder)}${accountParam(accountId)}${limit > MAIL_LISTED ? `&limit=${limit}` : ''}${oldestFirst ? '&turn=reversed' : ''}${columnParams(columns)}`,
     ),
 });
 

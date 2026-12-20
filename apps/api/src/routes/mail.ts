@@ -253,6 +253,8 @@ export function mailRoutes(deps: AppDeps) {
           // `&turn=reversed`: the oldest first (Post's „Datum“ clicked).
           oldestFirst: c.req.query('turn') === 'reversed',
           columns,
+          // `&rows=mail`: a row per mail, not per conversation.
+          perMail: c.req.query('rows') === 'mail',
         });
         // Pinned ones (`sender-pins.ts`) stand atop the list – the client puts them there.
         const pins = await pinnedAtOf(

@@ -1888,6 +1888,11 @@ interface MailThreadFilter {
    * that column – in the folder shown, as many as the list scrolls to (`threadsByColumns`).
    */
   columns?: MailColumnSearch | undefined;
+  /**
+   * A row per mail, not per conversation (the user, 2026-12-20): each mail of the conversations
+   * found that lies in the folder, as its own row (`messageId`), the newest first.
+   */
+  perMail?: boolean | undefined;
 }
 
 /** What each column head of Post's list was searched for: its people, its subject, its text. */
@@ -2246,7 +2251,7 @@ export async function listMailThreads(
     everyone,
   );
   const ownAddresses = new Set(own.map((row) => row.address.trim().toLowerCase()));
-  return threads.flatMap(({ thread }) => {
+  const summaries = threads.flatMap(({ thread }) => {
     const last = byThread.get(thread.id);
     if (!last) return [];
     return [
@@ -2283,6 +2288,87 @@ export async function listMailThreads(
       },
     ];
   });
+  if (!filter.perMail) return summaries;
+  return mailRowsOf(deps, summaries, filter, { searched: !!found, ownAddresses });
+}
+
+/**
+ * Each conversation's mails that lie in the folder, a row each – the conversation's summary with
+ * the mail's own sender, subject, words, files, date and read state (`messageId` its id).
+ */
+async function mailRowsOf(
+  deps: AppDeps,
+  summaries: MailThreadSummary[],
+  filter: MailThreadFilter,
+  { searched }: { searched: boolean; ownAddresses: Set<string> },
+): Promise<MailThreadSummary[]> {
+  if (summaries.length === 0) return [];
+  const mails = await deps.db
+    .select({
+      id: mailMessages.id,
+      threadId: mailMessages.threadId,
+      folder: mailMessages.folder,
+      folders: mailMessages.folders,
+      uid: mailMessages.uid,
+      sendState: mailMessages.sendState,
+      seen: mailMessages.seen,
+      outgoing: mailMessages.outgoing,
+      from: mailMessages.from,
+      to: mailMessages.to,
+      subject: mailMessages.subject,
+      text: mailMessages.text,
+      html: mailMessages.html,
+      attachments: mailMessages.attachments,
+      label: mailMessages.label,
+      sentAt: mailMessages.sentAt,
+    })
+    .from(mailMessages)
+    .where(
+      inArray(
+        mailMessages.threadId,
+        summaries.map((one) => one.id),
+      ),
+    );
+  const { folder } = filter;
+  const arrived = (mail: (typeof mails)[number]) =>
+    ARRIVES.includes(mail.folder) || mail.uid === null;
+  const lies = (mail: (typeof mails)[number], spam: boolean) =>
+    folder === undefined
+      ? searched || (spam ? !mail.outgoing : arrived(mail))
+      : folder === 'spam'
+        ? !mail.outgoing
+        : folder === MAIL_OUTBOX
+          ? mail.sendState !== null
+          : folder === 'inbox'
+            ? ARRIVES.includes(mail.folder) || (mail.uid === null && mail.sendState === null)
+            : mail.folders.includes(folder) && mail.sendState === null;
+  const byId = new Map(summaries.map((one) => [one.id, one]));
+  const rows = mails.flatMap((mail) => {
+    const summary = mail.threadId ? byId.get(mail.threadId) : undefined;
+    if (!summary || !lies(mail, summary.spam)) return [];
+    const words = mail.outgoing && mail.html ? markupPlain(mail.text) : mail.text;
+    return [
+      {
+        ...summary,
+        messageId: mail.id,
+        subject: mail.subject.trim() || summary.subject,
+        person: otherSide(mail),
+        snippet: (freshPart(words) || words).replace(/\s+/g, ' ').slice(0, SNIPPET),
+        unread: !mail.outgoing && ARRIVES.includes(mail.folder) && !mail.seen ? 1 : 0,
+        label: mail.outgoing ? null : (mail.label ?? summary.label ?? null),
+        attachments: mail.attachments.length,
+        files: mail.attachments
+          .slice(0, MAIL_LISTED_FILES)
+          .map((file) => ({ id: file.id, name: file.name, type: file.type })),
+        updatedAt: mail.sentAt.toISOString(),
+      },
+    ];
+  });
+  return rows.toSorted((a, b) =>
+    filter.oldestFirst
+      ? a.updatedAt.localeCompare(b.updatedAt)
+      : b.updatedAt.localeCompare(a.updatedAt),
+  );
 }
 
 /**

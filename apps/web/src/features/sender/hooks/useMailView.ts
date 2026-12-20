@@ -42,12 +42,14 @@ export interface MailViewState {
   query: string;
   setQuery: (query: string) => void;
   threadId: string | undefined;
+  /** Which mail of it was opened (`?mail=`, a row per mail): open, the others closed. */
+  mailId: string | undefined;
   /** Wide enough for the list and an opened mail side by side. */
   wide: boolean;
   /** The list's address for a mailbox or „Alle“ (`ALL_MAILBOXES`), and folder; the open mail closes. */
   listHref: (accountId: string, folder?: string) => string;
   /** An opened mail's address – the list beside it keeps its mailbox and folder. */
-  threadHref: (threadId: string) => string;
+  threadHref: (threadId: string, mailId?: string) => string;
   /** The list as it is, without the open mail. */
   closeHref: string;
   setFolder: (folder: string) => void;
@@ -122,9 +124,11 @@ export function useMailView(): MailViewState {
     query,
     setQuery,
     threadId,
+    mailId: threadId ? (params.get('mail') ?? undefined) : undefined,
     wide,
     listHref,
-    threadHref: (id) => `${ui.mailThreadPath(id)}${search}`,
+    threadHref: (id, mail) =>
+      `${ui.mailThreadPath(id)}${search}${mail ? `${search ? '&' : '?'}mail=${encodeURIComponent(mail)}` : ''}`,
     closeHref: `${ui.mailPath}${search}`,
     setFolder: (key) => {
       if (current) void navigate(listHref(current, key), { replace: true });
