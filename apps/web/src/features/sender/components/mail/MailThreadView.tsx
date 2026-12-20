@@ -102,6 +102,7 @@ import {
   CaretUpIcon,
   EnvelopeSimpleIcon,
   PaperclipIcon,
+  QuotesIcon,
   PencilSimpleIcon,
   EnvelopeIcon,
   TrashIcon,
@@ -203,9 +204,10 @@ function MailText({ text }: { text: string }) {
             size="xs"
             aria-expanded={open}
             onPress={() => setOpen(!open)}
-            className="w-full justify-between"
+            className="w-full"
           >
-            {open ? 'Zitat ausblenden' : 'Zitat zeigen'}
+            <QuotesIcon data-icon="inline-start" />
+            <span className="flex-1 text-start">{open ? 'Zitat ausblenden' : 'Zitat zeigen'}</span>
             {open ? (
               <CaretUpIcon data-icon="inline-end" />
             ) : (
