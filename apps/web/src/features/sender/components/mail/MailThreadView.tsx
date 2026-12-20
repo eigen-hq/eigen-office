@@ -510,7 +510,9 @@ function MailCards({
                   className={cn('flex grow flex-col', open && 'gap-1')}
                 >
                   {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). */}
-                  <div className="relative flex h-8 items-center gap-3">
+                  {/* Closed: its words over two lines beside the name (the user, 2026-12-21) – the
+                      head as tall as they are, picture, name and time on the first line. */}
+                  <div className="relative flex min-h-8 items-start gap-3">
                     {/* The whole head opens and closes it; the sender's pill above stays a link. */}
                     {several && (
                       <CollapsibleTrigger
@@ -532,13 +534,13 @@ function MailCards({
                       )}
                     </span>
                     {/* Who and from where a row, as a mail in the list; closed, its words after. */}
-                    <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">
+                    <span className="pointer-events-none flex min-w-0 flex-1 items-start gap-2">
                       {/* The name as it is open and closed alike, so opening moves nothing. */}
                       {/* One's own mails too, as a pill with one's name (the user, 2026-12-20). */}
                       {/* Several: every name of it laid unseen in the same cell, so the cell is as
                           wide as the longest and the words after start level, as a column (the
                           user, 2026-12-20). */}
-                      <span className="pointer-events-auto relative grid shrink-0 justify-items-start">
+                      <span className="pointer-events-auto relative grid h-8 shrink-0 items-center justify-items-start">
                         {several &&
                           chipPeople.map((person) => (
                             <span
@@ -565,7 +567,8 @@ function MailCards({
                         </span>
                       </span>
                       {!open && (
-                        <span className="min-w-0 truncate text-sm text-muted-foreground">
+                        // Its first line level with the name (32px line, 20px words: 6px above).
+                        <span className="line-clamp-2 min-w-0 py-1.5 text-sm text-muted-foreground">
                           {splitQuote(message.text).fresh.replace(/\s+/g, ' ')}
                         </span>
                       )}
