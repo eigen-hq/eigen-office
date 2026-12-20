@@ -691,7 +691,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `IconSparkles` → `SparkleIcon` (the AI), `IconSearch` → `MagnifyingGlassIcon`, `IconList` →
   `ListBulletsIcon` (Phosphor's `ListIcon` is the menu, from `IconMenu`), `IconChevron*` → `Caret*Icon`,
   `IconArrowBackUp` → `ArrowUUpLeftIcon`, `IconSettings` → `GearSixIcon`, `IconAlertTriangle` →
-  `WarningIcon`, `IconBoxMultiple` (areas) → `StackIcon`, „Ungelesen“ and „Als ungelesen markieren“ → `EnvelopeIcon`, the Posteingang `TrayIcon`, Archiv `ArchiveIcon` (the user's picks),
+  `WarningIcon`, `IconBoxMultiple` (areas) → `UsersFourIcon` (the user's pick), „Ungelesen“ and „Als ungelesen markieren“ → `EnvelopeIcon`, the Posteingang `TrayIcon`, Archiv `ArchiveIcon` (the user's picks),
   `IconLetterH`/`IconTextSize` → `TextHOneIcon`/`TextHTwoIcon`, `IconLetterA` → `TextAUnderlineIcon`,
   `IconSquareLetterA(Filled)` → `HighlighterIcon`, `IconLoader2` → `SpinnerGapIcon`, `IconPointFilled`
   → `DotIcon`, `IconMessageChatbot` → `ChatCircleDotsIcon`, `IconScreenShareOff` → `ScreencastIcon`
