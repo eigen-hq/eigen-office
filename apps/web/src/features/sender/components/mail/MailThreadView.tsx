@@ -1622,7 +1622,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                 thread={thread}
                 asMail
                 keys={replyKeys}
-                onReplyTo={(message) => replyTo(message, false)}
+                // As a chat: everyone on it, its Cc along (the user, 2026-12-20).
+                onReplyTo={(message) => replyTo(message, true)}
                 onTakeBack={(message) => restore(message.id)}
                 onSendAgain={sendMailAgain}
               />
