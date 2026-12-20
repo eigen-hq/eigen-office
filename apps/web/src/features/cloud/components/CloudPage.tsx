@@ -685,7 +685,7 @@ export function CloudPage({
                   draggable={false}
                   className="size-full rounded-lg object-cover"
                 />
-                <div className="absolute inset-0 bg-linear-to-b from-transparent from-25% to-background to-85%" />
+                <div className="absolute inset-0 bg-linear-to-b from-background via-transparent via-45% to-background to-85%" />
               </div>
             </>
           )}
