@@ -1,18 +1,35 @@
 import { useRef, type ReactNode } from 'react';
 import type { MailboxCover } from '@slider/shared';
-import { IconPhoto, IconTrash, IconUpload } from '@tabler/icons-react';
+import { ImageIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import type { MenuAction } from '@/components/action-menu';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { useMailboxCovers, useSetMailboxCover } from '@/lib/api';
 import { useSender } from '../../hooks/useSender';
 import type { MailViewState } from '../../hooks/useMailView';
 
-/** The open mailbox's picture over the page's head – `null`: none, or „Alle“. */
-export function useMailboxCover(view: MailViewState): MailboxCover | null {
+/** Where one picked none (and on „Alle“): the evening clouds (the user, 2026-12-20). */
+const DEFAULT_COVER: MailboxCover = {
+  url: '/covers/wolken-abend-hell.webp',
+  dark: null,
+  preset: 'wolken-abend',
+};
+
+/** The mailbox's own picture, if one was picked – `null`: none, or „Alle“. */
+function useOwnCover(view: MailViewState): MailboxCover | null | undefined {
   const ui = useSender();
   const covers = useMailboxCovers(ui.workspace.id).data;
+  if (!covers) return undefined;
   const id = view.all ? null : view.account?.id;
-  return (id && covers?.[id]) || null;
+  return (id && covers[id]) || null;
+}
+
+/**
+ * The open mailbox's picture over the page's head: its own, else the default banner – `null`
+ * only while the pictures load (no default flashing before one's own).
+ */
+export function useMailboxCover(view: MailViewState): MailboxCover | null {
+  const own = useOwnCover(view);
+  return own === undefined ? null : (own ?? DEFAULT_COVER);
 }
 
 /**
@@ -74,7 +91,7 @@ export function useMailboxCoverActions(view: MailViewState): {
   const ui = useSender();
   const input = useRef<HTMLInputElement>(null);
   const set = useSetMailboxCover(ui.workspace.id);
-  const shown = useMailboxCover(view);
+  const shown = useOwnCover(view);
   const account = view.all ? null : view.account;
   if (!account) return { actions: [], picker: null };
   const keep = (file: File | null) =>
@@ -86,7 +103,7 @@ export function useMailboxCoverActions(view: MailViewState): {
     actions: [
       {
         label: 'Bild',
-        icon: <IconPhoto />,
+        icon: <ImageIcon />,
         onSelect: () => undefined,
         submenu: [
           ...BANNERS.map((banner) => ({
@@ -101,7 +118,7 @@ export function useMailboxCoverActions(view: MailViewState): {
           })),
           {
             label: 'Aus Dateien …',
-            icon: <IconUpload />,
+            icon: <UploadSimpleIcon />,
             divider: true,
             onSelect: () => input.current?.click(),
           },
@@ -109,7 +126,7 @@ export function useMailboxCoverActions(view: MailViewState): {
             ? [
                 {
                   label: 'Bild löschen',
-                  icon: <IconTrash />,
+                  icon: <TrashIcon />,
                   tone: 'danger' as const,
                   onSelect: () => keep(null),
                 },
