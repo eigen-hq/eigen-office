@@ -67,6 +67,7 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
               selectedKeys={view.own ? [OWN] : []}
               onSelectionChange={(keys) => view.setOwn(keys === 'all' || [...keys].includes(OWN))}
             >
+              <DropdownMenuLabel>Posteingang</DropdownMenuLabel>
               <DropdownMenuItem id={OWN} textValue="Gesendete Antworten">
                 <PaperPlaneRightIcon />
                 Gesendete Antworten
