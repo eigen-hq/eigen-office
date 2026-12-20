@@ -1,32 +1,62 @@
-import type { MailThreadSummary } from '@slider/shared';
+import type { MailMessage, MailThreadSummary } from '@slider/shared';
 import { CheckIcon, TagIcon } from '@phosphor-icons/react';
 import { useSetSenderLabel } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
 import { MAIL_LABELS } from '../lib/mail-labels';
 
+/** Whose label a menu sets: a mail's sender (`messageId`), else the conversation's latest. */
+interface LabelTarget {
+  threadId: string;
+  messageId?: string | undefined;
+  address: string;
+  label: string | null;
+  labelSet: boolean;
+}
+
+/** A row of the list: none for one's own mail, or where nobody wrote in. */
+export const rowLabelTarget = (thread: MailThreadSummary): LabelTarget | null =>
+  thread.outgoing || !thread.ruleSender
+    ? null
+    : {
+        threadId: thread.id,
+        messageId: thread.messageId,
+        address: thread.messageId ? thread.person.address : thread.ruleSender.address,
+        label: thread.label ?? null,
+        labelSet: !!thread.labelSet,
+      };
+
+/** An open mail: none for one's own. */
+export const mailLabelTarget = (
+  threadId: string,
+  mail: MailMessage | undefined,
+): LabelTarget | null =>
+  !mail || mail.outgoing
+    ? null
+    : {
+        threadId,
+        messageId: mail.id,
+        address: mail.from.address,
+        label: mail.label ?? null,
+        labelSet: !!mail.labelSet,
+      };
+
 /**
- * „Label“ in a row's menu (the user, 2026-12-20): its sender gets that label, for all its mails –
- * those there are and those to come; „Automatisch“ hands it back to the rules. The one it has
- * carries the check. None where nobody wrote in (`ruleSender`). A refusal toasts.
+ * „Label“ in a row's menu and the open mail's (the user, 2026-12-20): its sender gets that label,
+ * for all its mails – those there are and those to come; „Automatisch“ hands it back to the rules.
+ * The one it has carries the check. A refusal toasts.
  */
 export function useMailLabelAction(
   workspaceId: string,
   notify: (message: string, tone?: 'danger') => void,
 ) {
   const set = useSetSenderLabel(workspaceId);
-  const pick = (thread: MailThreadSummary, label: string | null) =>
+  const pick = (target: LabelTarget, label: string | null) =>
     set.mutate(
-      {
-        threadId: thread.id,
-        messageId: thread.messageId,
-        // A row per mail: its own sender; else the conversation's latest.
-        address: thread.messageId ? thread.person.address : thread.ruleSender!.address,
-        label,
-      },
+      { threadId: target.threadId, messageId: target.messageId, address: target.address, label },
       { onError: (error) => notify(error.message, 'danger') },
     );
-  return (thread: MailThreadSummary): MenuAction[] =>
-    thread.ruleSender
+  return (target: LabelTarget | null): MenuAction[] =>
+    target
       ? [
           {
             label: 'Label',
@@ -36,18 +66,18 @@ export function useMailLabelAction(
               ...Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, about }]) => ({
                 label: name,
                 key,
-                icon: thread.label === key ? <CheckIcon /> : <Icon />,
+                icon: target.label === key ? <CheckIcon /> : <Icon />,
                 title: about,
-                onSelect: () => pick(thread, key),
+                onSelect: () => pick(target, key),
               })),
-              ...(thread.labelSet
+              ...(target.labelSet
                 ? [
                     {
                       label: 'Automatisch',
                       icon: <TagIcon />,
                       divider: true,
                       title: 'Das Label wieder aus den Regeln nehmen',
-                      onSelect: () => pick(thread, null),
+                      onSelect: () => pick(target, null),
                     },
                   ]
                 : []),

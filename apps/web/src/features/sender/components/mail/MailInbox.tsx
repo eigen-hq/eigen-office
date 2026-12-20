@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils';
 import { highlightedRowClass, openRowClass, selectedRowClass } from '@/lib/selection-classes';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { useDebounced } from '@/hooks/use-debounced';
-import { useMailLabelAction } from '../../hooks/useMailLabelAction';
+import { rowLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { usePinAction } from '../../hooks/usePinAction';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
@@ -775,7 +775,7 @@ export function MailInbox({
                     ]
                   : []),
                 // Its sender's label, for all its mails (the user, 2026-12-20).
-                ...(group ? [] : labelAction(thread)),
+                ...(group ? [] : labelAction(rowLabelTarget(thread))),
                 // A rule for its sender – a group's only from the open mail, where its sender shows.
                 ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
                 {

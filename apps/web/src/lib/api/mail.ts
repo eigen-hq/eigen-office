@@ -793,13 +793,28 @@ export function useSetSenderLabel(workspaceId: string) {
       if (label)
         updateLists(queryClient, workspaceId, (list) =>
           list.map((one) =>
-            (one.messageId ? one.person.address : one.ruleSender?.address) === address
+            (one.messageId ? one.person.address : one.ruleSender?.address)?.toLowerCase() ===
+            address.toLowerCase()
               ? { ...one, label, labelSet: true }
               : one,
           ),
         );
+      // The open conversations' mails of that sender too (the open mail's menu).
+      if (label)
+        queryClient.setQueriesData<MailThread>(
+          { queryKey: [...mailKeys.all(workspaceId), 'thread'] },
+          (thread) =>
+            thread && {
+              ...thread,
+              messages: thread.messages.map((one) =>
+                !one.outgoing && one.from.address.toLowerCase() === address.toLowerCase()
+                  ? { ...one, label, labelSet: true }
+                  : one,
+              ),
+            },
+        );
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.threads(workspaceId) }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: mailKeys.all(workspaceId) }),
   });
 }
 

@@ -50,6 +50,7 @@ import { rowMarkClass } from '@/lib/page-row';
 import { GIVE_WAY_TO_PANEL, useStoredChoice } from '@/features/cloud';
 import { useMailListLook } from '../../hooks/useMailListLook';
 import { useMailUploads } from '../../hooks/useMailUploads';
+import { mailLabelTarget, useMailLabelAction } from '../../hooks/useMailLabelAction';
 import { useMailRuleActions } from '../../hooks/useMailRuleActions';
 import { usePinAction } from '../../hooks/usePinAction';
 import { useMailPane } from '../../hooks/useMailView';
@@ -715,6 +716,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const book = useMailAddressBook(workspaceId, recipientsOpen);
   const pinAction = usePinAction(workspaceId, ui.notify);
   const ruleActions = useMailRuleActions(workspaceId, ui.notify);
+  const labelAction = useMailLabelAction(workspaceId, ui.notify);
   // Passing a mail on over a new mail already begun: asked first, this goes on once yes.
   const [replacing, setReplacing] = useState<(() => void) | null>(null);
   // Where the draft's clip and AI stand: its head's button group (`Composer`'s `headTools`).
@@ -1088,6 +1090,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           },
         ]
       : []),
+    // The opened mail's sender's label (the user, 2026-12-20), as in the row's menu.
+    ...labelAction(
+      mailLabelTarget(
+        threadId,
+        thread.messages.find((message) => message.id === openedMail) ?? latestMail,
+      ),
+    ),
     ...ruleActions(threadId, thread.ruleSender, thread.spam),
     { label: 'Löschen', icon: <TrashIcon />, tone: 'danger', onSelect: () => setDeleting('mail') },
     ...(several

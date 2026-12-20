@@ -253,6 +253,10 @@ export interface MailMessage {
   bcc?: MailPerson[];
   /** Written here and not out yet (`MailOutbox`); none once sent. */
   outbox?: MailOutbox;
+  /** What kind of mail it is (`MailThreadSummary.label`) – received ones only. */
+  label?: string | null;
+  /** `label` is the one its person gave the sender, not the rules'. */
+  labelSet?: boolean;
 }
 
 /**
@@ -340,6 +344,8 @@ export interface MailThreadSummary {
   label?: string | null;
   /** `label` is the one its person gave the sender („Label“ in the row's menu), not the rules'. */
   labelSet?: boolean;
+  /** A row per mail: one's own, written here – no label, nobody's to give one. */
+  outgoing?: boolean;
   /** How many files its mails carry (inline pictures not). */
   attachments?: number;
   /** The first of them (`MAIL_LISTED_FILES`), the newest mail's first: what each is. */

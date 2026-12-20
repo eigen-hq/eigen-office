@@ -1823,7 +1823,8 @@ export async function ingestMail(
 
 // ── Conversations ──────────────────────────────────────────────────────────
 
-function messageDto(row: MailMessageRow): MailMessage {
+function messageDto(row: MailMessageRow, bySender?: Record<string, string>): MailMessage {
+  const set = !row.outgoing && bySender ? senderLabelOf(bySender, row.from.address) : undefined;
   return {
     id: row.id,
     from: row.from,
@@ -1846,6 +1847,13 @@ function messageDto(row: MailMessageRow): MailMessage {
           },
         }
       : {}),
+    // Its sender's label one set, else the rules' (a gone „newsletter“: none).
+    ...(row.outgoing
+      ? {}
+      : {
+          label: set ?? (row.label && row.label !== 'newsletter' ? row.label : null),
+          labelSet: !!set,
+        }),
   };
 }
 
@@ -2426,6 +2434,7 @@ async function mailRowsOf(
                 : summary.label) ??
             null),
         labelSet: !!set,
+        outgoing: mail.outgoing,
         attachments: mail.attachments.length,
         files: mail.attachments
           .slice(0, MAIL_LISTED_FILES)
@@ -2508,6 +2517,7 @@ function threadDto(
   account: MailAccountRow,
   rows: MailMessageRow[],
   people: MailPerson[],
+  bySender: Record<string, string>,
 ): MailThread {
   return {
     id: thread.id,
@@ -2518,7 +2528,7 @@ function threadDto(
     spamBy: thread.spamBy,
     spamSymbols: thread.spamSymbols ?? null,
     ruleSender: ruleSenderOf(rows, new Set([account.address.trim().toLowerCase()])),
-    messages: rows.map(messageDto),
+    messages: rows.map((row) => messageDto(row, bySender)),
     context: thread.context ? withDefaults(thread.context) : null,
     contextState: thread.contextState,
   };
@@ -2536,7 +2546,13 @@ export async function getMailThread(
     { workspaceId: account.workspaceId, userId, own: new Set([account.address.toLowerCase()]) },
     rows,
   );
-  return threadDto(thread, account, rows, people.get(thread.id) ?? []);
+  return threadDto(
+    thread,
+    account,
+    rows,
+    people.get(thread.id) ?? [],
+    await senderLabels(deps, userId),
+  );
 }
 
 /**
