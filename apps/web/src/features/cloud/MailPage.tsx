@@ -6,6 +6,7 @@ import {
   useMailboxCover,
   useMailboxCoverActions,
   useMailView,
+  MAIL_LABELS,
 } from '@/features/sender';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
@@ -42,10 +43,19 @@ export function Component() {
                 icon: <EnvelopeSimpleIcon />,
                 onSelect: () => navigate(routes.cloudMailAccounts(ui.workspace.id)),
               },
+              // Every label, opening leftwards as „Bild“ (the user, 2026-12-20); a pick shows
+              // them all with what each means.
               {
                 label: 'Labels',
                 icon: <TagIcon />,
-                onSelect: () => navigate(routes.cloudMailLabels(ui.workspace.id)),
+                onSelect: () => undefined,
+                submenu: Object.entries(MAIL_LABELS).map(([key, { name, icon: Icon, about }]) => ({
+                  label: name,
+                  key,
+                  icon: <Icon />,
+                  title: about,
+                  onSelect: () => navigate(routes.cloudMailLabels(ui.workspace.id)),
+                })),
               },
               ...coverActions.actions.map((action, index) =>
                 index === 0 ? { ...action, divider: true } : action,
