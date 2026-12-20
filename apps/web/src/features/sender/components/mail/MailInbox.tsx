@@ -396,12 +396,12 @@ export function MailInbox({
         search={typeColumn('subject')}
         className={cn('w-64 shrink-0', COLUMNS.subject)}
       />
+      <ColumnLabel label="Label" className={COLUMNS.label} />
       <ColumnLabel
         label="Inhalt"
         search={typeColumn('text')}
         className={cn('flex-1', COLUMNS.text)}
       />
-      <ColumnLabel label="Label" className={COLUMNS.label} />
       <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
       {/* As wide as the rows' date and menu (`DATE_COLUMN`): the columns before stand over theirs. */}
       <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
@@ -738,12 +738,6 @@ export function MailInbox({
                   >
                     {!group && thread.subject}
                   </span>
-                  <span
-                    className={cn('min-w-0 flex-1 truncate text-sm', COLUMNS.text, tone)}
-                    title={thread.snippet}
-                  >
-                    {thread.snippet}
-                  </span>
                   {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
                   <span
                     className={cn(
@@ -753,6 +747,12 @@ export function MailInbox({
                     )}
                   >
                     <MailLabel thread={thread} />
+                  </span>
+                  <span
+                    className={cn('min-w-0 flex-1 truncate text-sm', COLUMNS.text, tone)}
+                    title={thread.snippet}
+                  >
+                    {thread.snippet}
                   </span>
                   {/* „Anhang“: its files, as avatars (`MailFiles`). Read: faded as the picture,
                       the stack as one (opacity on it, not on each: no file shows through the one
