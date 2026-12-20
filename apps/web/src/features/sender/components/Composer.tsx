@@ -160,6 +160,7 @@ export function Composer({
   headToolsAfter,
   typeInto = true,
   signature,
+  signatureChoice,
   everyone = false,
   rich = true,
   styled = false,
@@ -250,6 +251,8 @@ export function Composer({
   typeInto?: boolean;
   /** What goes under it on sending (a mail's reply, `withSignature`): shown once words stand. */
   signature?: string | null;
+  /** Over the signature: which one goes (a mail's reply, `SignatureChoice`). */
+  signatureChoice?: ReactNode;
   /** „@alle“ offered first among the people (a conversation's field). */
   everyone?: boolean;
   /**
@@ -1015,11 +1018,14 @@ export function Composer({
               </Autocomplete>
             </div>
           </div>
-          {signature && body.trim() && (
-            <InputGroupAddon align="block-end">
-              <InputGroupText aria-label="Signatur" className="whitespace-pre-wrap">
-                {signature}
-              </InputGroupText>
+          {(signature || signatureChoice) && body.trim() && (
+            <InputGroupAddon align="block-end" className="flex-col items-start">
+              {signatureChoice}
+              {signature && (
+                <InputGroupText aria-label="Signatur" className="whitespace-pre-wrap">
+                  {signature}
+                </InputGroupText>
+              )}
             </InputGroupAddon>
           )}
           {attach && (attach.items.length > 0 || attach.error) && (

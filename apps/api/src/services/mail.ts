@@ -86,7 +86,7 @@ import { dropAccountCalendars, syncMailCalendars } from './calendar/mail-calenda
 import { cloudContext } from './cloud/context';
 import { filePreview } from './cloud/pictures';
 import { requireRole } from './workspaces/roles';
-import { mailboxSignature, takeOverOldSignatures } from './mail-signatures';
+import { mailboxSignature, signaturesOf, takeOverOldSignatures } from './mail-signatures';
 import { filterCheck, filterLearn } from './mail-filter';
 import { headerPairs, keptLabelOf, labelOf } from './mail-label';
 import { senderLabelOf, senderLabels } from './mail-sender-labels';
@@ -2945,6 +2945,22 @@ interface Outgoing {
   references: string[];
   /** Kept for it already (a forwarded mail's, copied): they go along. */
   attachments: MailAttachmentRow[];
+  /** Put under it: the one picked while writing, else the mailbox's (`signatureFor`). */
+  signature: string | null;
+}
+
+/**
+ * The signature a mail goes with: not picked, its mailbox's own; `null`, none; else one of
+ * one's signatures in the workspace (the user, 2026-12-20: picked per mail while writing).
+ */
+async function signatureFor(
+  deps: AppDeps,
+  userId: string,
+  account: MailAccountRow,
+  signatureId: string | null | undefined,
+): Promise<string | null> {
+  if (signatureId === undefined) return account.signature;
+  return (await mailboxSignature(deps, userId, account.workspaceId, signatureId)).signature;
 }
 
 /** The signature under a mail written with fonts and colours, as its own paragraphs. */
@@ -2994,7 +3010,7 @@ async function queueMail(
   const now = deps.clock.now();
   // Its own `Message-ID`, given to the server: the copy in „Gesendet“ is known as this one.
   const domain = account.address.split('@')[1] || 'slider.local';
-  const text = withSignature(mail.text, account.signature);
+  const text = withSignature(mail.text, mail.signature);
   const [row] = await deps.db
     .insert(mailMessages)
     .values({
@@ -3014,7 +3030,7 @@ async function queueMail(
       subject: mail.subject,
       text,
       // Written with marks: shown here as it goes out, its HTML part (the plain one at sending).
-      html: writtenHtml(mail, account.signature),
+      html: writtenHtml(mail, mail.signature),
       attachments: mail.attachments,
       attachmentBytes: mail.attachments.reduce((sum, one) => sum + one.size, 0),
       auth: 'pass',
@@ -3169,6 +3185,13 @@ export async function takeBackMail(
     )
     .returning();
   if (!taken) throw badRequest('Diese Mail ist schon unterwegs.');
+  // Which signature went under it (picked per mail): the mailbox's first, then one's others.
+  const kept = await signaturesOf(deps, userId, account.workspaceId);
+  const under = [
+    ...(account.signature ? [{ id: account.signatureId, text: account.signature }] : []),
+    ...kept,
+  ].find((one) => one.text && taken.text.endsWith(`\n\n${one.text}`));
+  const signature = under?.text ?? null;
   // Its files back on the mail being written, as they were put on it.
   const uploads = await backToUploads(deps, account, taken.attachments);
   const left = await threadMessages(deps, thread.id);
@@ -3176,9 +3199,11 @@ export async function takeBackMail(
   if (gone) await deps.db.delete(mailThreads).where(eq(mailThreads.id, thread.id));
   tell(account, gone ? null : thread.id);
   return {
-    text: withoutSignature(taken.text, account.signature),
+    text: withoutSignature(taken.text, signature),
     // As written (fonts, colours) again, without the signature put under it; `null`: plain.
-    html: writtenHtmlBack(taken, account.signature),
+    html: writtenHtmlBack(taken, signature),
+    // Picked again in the field, as it went.
+    signatureId: under?.id ?? null,
     subject: taken.subject,
     to: taken.to.map((one) => one.address),
     cc: taken.cc.map((one) => one.address),
@@ -3235,9 +3260,12 @@ export async function replyMail(
     subject?: string;
     /** The mail it answers (gone meanwhile, or none: the latest that came in). */
     answers?: string;
+    /** Under it: not given, the mailbox's; `null`, none. */
+    signatureId?: string | null;
   },
 ): Promise<MailMessage> {
   const { thread, account } = await ownThread(deps, userId, threadId);
+  const signature = await signatureFor(deps, userId, account, input.signatureId);
   const rows = await threadMessages(deps, thread.id);
   const answered = input.answers
     ? rows.find((row) => row.id === input.answers && !row.sendState)
@@ -3280,6 +3308,7 @@ export async function replyMail(
         inReplyTo: last.messageId,
         references: [...last.references, last.messageId].slice(-20),
         attachments,
+        signature,
       },
       input.delay,
     );
@@ -3453,12 +3482,15 @@ export async function sendNewMail(
     delay: number;
     rich?: boolean;
     html?: string;
+    /** Under it: not given, the mailbox's; `null`, none. */
+    signatureId?: string | null;
   },
 ): Promise<{ threadId: string; message: MailMessage }> {
   // A member of the workspace in the address, writing from one of their mailboxes there.
   await cloudContext(deps.db, workspaceId, userId);
   const account = await ownAccount(deps, userId, input.accountId);
   if (account.workspaceId !== workspaceId) throw notFound('Dieses Postfach gibt es nicht.');
+  const signature = await signatureFor(deps, userId, account, input.signatureId);
   const uploaded = await takeUploads(deps, account, input.uploads ?? []);
   const forwarded = input.forward
     ? await copiedAttachments(deps, userId, account, input.forward).catch(
@@ -3501,6 +3533,7 @@ export async function sendNewMail(
         inReplyTo: null,
         references: [],
         attachments,
+        signature,
       },
       input.delay,
     );

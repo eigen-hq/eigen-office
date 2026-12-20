@@ -28,6 +28,7 @@ import {
   useMailAddressBook,
   useReadMailThread,
   useUnreadMailThread,
+  useMailSignatures,
   useReplyMail,
   useSendMailAgain,
   useTakeBackMail,
@@ -68,6 +69,7 @@ import {
   unverifiedMail,
 } from '../../lib/mail';
 import { MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
+import { signatureText } from '../../lib/mail-signature';
 import { forwardedText, forwardSubject, mailPersonLine } from '../../lib/mail-forward';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { Composer } from '../Composer';
@@ -75,6 +77,7 @@ import { MenuButton } from '../MenuButton';
 import { MessageList } from '../MessageList';
 import { LinkedText } from '../LinkedText';
 import { MailAvatar } from './MailAvatar';
+import { SignatureChoice } from './SignatureChoice';
 import { MailPersonChip, MailRecipientLines } from './MailPeople';
 import { dateAndTimeOf } from '../../lib/time';
 import { MailHtml } from './MailHtml';
@@ -910,10 +913,15 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const own = thread
     ? { address: thread.account.address, name: ui.me.name }
     : { address: '', name: '' };
-  // Its mailbox's signature: under the words being written, and under the sent one at once.
-  const signature =
-    useMailAccounts(workspaceId).data?.find((one) => one.id === thread?.account.id)?.signature ??
-    null;
+  // Its mailbox's signature – or the one picked for this reply (`SignatureChoice`): under the
+  // words being written, and under the sent one at once.
+  const mailbox = useMailAccounts(workspaceId).data?.find((one) => one.id === thread?.account.id);
+  const [signatureId, setSignatureId] = useState<string | null | undefined>(undefined);
+  const signature = signatureText(
+    useMailSignatures(workspaceId).data,
+    signatureId,
+    mailbox?.signature ?? null,
+  );
   const reply = useReplyMail(workspaceId, threadId, own, signature);
   const takeBack = useTakeBackMail(workspaceId);
   const draftReply = useDraftMailReply(threadId);
@@ -1092,6 +1100,10 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             // As written, fonts and colours – where nothing else stands in the field.
             there ? null : taken.html,
           );
+          // As it went: the signature picked again.
+          setSignatureId(
+            taken.signatureId === (mailbox?.signatureId ?? null) ? undefined : taken.signatureId,
+          );
           if (!group) {
             setRecipients({ to: taken.to, cc: taken.cc, bcc: taken.bcc });
             if (taken.bcc.length > 0) setRecipientsOpen(true);
@@ -1230,10 +1242,12 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           ...(html ? { html } : {}),
           ...(replySubject.trim() && { subject: replySubject.trim() }),
           ...(answered && { answers: answered.id }),
+          ...(signatureId !== undefined && { signatureId }),
         };
     reply.mutate(input, {
       onSuccess: (message) => {
         pick();
+        setSignatureId(undefined);
         setAnswering(null);
         setRecipientsOpen(false);
         setReplying(false);
@@ -1418,6 +1432,16 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // A mail's: fonts, sizes, colours, places (a group's chat stays a message).
       styled={!chatLike}
       signature={chatLike ? null : signature}
+      signatureChoice={
+        chatLike ? null : (
+          <SignatureChoice
+            workspaceId={workspaceId}
+            mailboxDefault={mailbox?.signatureId ?? null}
+            value={signatureId}
+            onChange={setSignatureId}
+          />
+        )
+      }
       // Beside the list the focus stays there; a draft opened by R or „Antworten“ takes it
       // (`focusReply`).
       focusOnOpen={chatLike ? !split : focusDraft}

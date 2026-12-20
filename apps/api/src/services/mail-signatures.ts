@@ -168,6 +168,14 @@ export async function deleteMailSignature(deps: AppDeps, userId: string, signatu
  * A mailbox's own signature (`signatureId` in its change): its words with it; `null`: none.
  * One of its person's in its workspace only.
  */
+/** One's signatures in a workspace, their words – to know which went under a mail. */
+export async function signaturesOf(deps: AppDeps, userId: string, workspaceId: string) {
+  return deps.db
+    .select({ id: mailSignatures.id, text: mailSignatures.text })
+    .from(mailSignatures)
+    .where(and(eq(mailSignatures.workspaceId, workspaceId), eq(mailSignatures.userId, userId)));
+}
+
 export async function mailboxSignature(
   deps: AppDeps,
   userId: string,

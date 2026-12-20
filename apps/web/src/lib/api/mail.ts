@@ -756,6 +756,8 @@ interface MailTakenBack extends MailRecipients {
   uploads: MailUpload[];
   subject: string;
   threadGone: boolean;
+  /** The signature that went under it (`null`: none, or one no longer kept). */
+  signatureId: string | null;
 }
 
 /** Takes a mail back out of the outbox before it goes: gone from the conversation at once. */

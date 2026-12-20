@@ -693,6 +693,8 @@ export const mailReplySchema = z.object({
    * none, the latest that came in.
    */
   answers: z.string().uuid().optional(),
+  /** Under it: one of one's signatures (`MailSignature`); `null`, none; not given, the mailbox's. */
+  signatureId: z.string().max(100).nullable().optional(),
   /** Its words written with marks (`markup`): it goes out with an HTML part made of them. */
   rich: z.boolean().default(false),
   /**
@@ -733,6 +735,8 @@ export const mailSendSchema = z.object({
   rich: z.boolean().default(false),
   /** As `mailReplySchema`'s: its HTML part as written, `text` its plain one. */
   html: writtenMailHtml.optional(),
+  /** Under it: one of one's signatures (`MailSignature`); `null`, none; not given, the mailbox's. */
+  signatureId: z.string().max(100).nullable().optional(),
 });
 
 /** Puts an attachment into Cloud – where the AI said, or where the person picked. */

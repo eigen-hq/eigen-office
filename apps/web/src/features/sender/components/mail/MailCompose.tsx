@@ -5,6 +5,7 @@ import {
   useMailAccounts,
   useMailAddressBook,
   useMailThread,
+  useMailSignatures,
   useSendMail,
   useTakeBackMail,
 } from '@/lib/api';
@@ -34,11 +35,13 @@ import { useMailPane, useMailView } from '../../hooks/useMailView';
 import { useSender } from '../../hooks/useSender';
 import { NEW_MAIL } from '../../lib/mail';
 import { addressesIn, MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
+import { signatureText } from '../../lib/mail-signature';
 import { takeHandedFiles } from '../../lib/mail-handoff';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { MenuButton } from '../MenuButton';
 import { AddressField } from './AddressField';
 import { MailUploads } from './MailUploads';
+import { SignatureChoice } from './SignatureChoice';
 import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
@@ -162,6 +165,9 @@ export function MailCompose() {
   // The words as written with fonts and colours – `null`: `text` alone.
   const [html, setHtml] = useState<string | null>(kept?.html ?? null);
   const [picked, setPicked] = useState(keptTarget?.accountId ?? '');
+  // The signature for this mail (`SignatureChoice`): not picked, the mailbox's.
+  const [signatureId, setSignatureId] = useState<string | null | undefined>(undefined);
+  const signatures = useMailSignatures(workspaceId).data;
   const [refusal, setRefusal] = useState<{ field: 'to' | 'text'; text: string } | null>(null);
   // The mailbox: the one picked for this mail, else the list's tab.
   const from =
@@ -320,6 +326,7 @@ export function MailCompose() {
       delay,
       ...(forward ? { forward } : {}),
       uploads,
+      ...(signatureId !== undefined && { signatureId }),
     };
     const fields = {
       accountId: picked,
@@ -527,6 +534,8 @@ export function MailCompose() {
                 onChange={(key) => {
                   const id = String(key);
                   setPicked(id);
+                  // Another mailbox: its own signature.
+                  setSignatureId(undefined);
                   keep({ accountId: id });
                 }}
               >
@@ -690,14 +699,24 @@ export function MailCompose() {
               fill
             />
           </InputGroup>
-          {from?.signature && (
-            // Added on sending (`withSignature`) – shown where it will stand, not typed into.
-            <p
-              aria-label="Signatur"
-              className="pt-3 text-sm whitespace-pre-wrap text-muted-foreground select-none"
-            >
-              {from.signature}
-            </p>
+          {from && (
+            <div className="flex flex-col items-start gap-1 pt-3">
+              <SignatureChoice
+                workspaceId={workspaceId}
+                mailboxDefault={from.signatureId}
+                value={signatureId}
+                onChange={setSignatureId}
+              />
+              {signatureText(signatures, signatureId, from.signature) && (
+                // Added on sending (`withSignature`) – shown where it will stand, not typed into.
+                <p
+                  aria-label="Signatur"
+                  className="text-sm whitespace-pre-wrap text-muted-foreground select-none"
+                >
+                  {signatureText(signatures, signatureId, from.signature)}
+                </p>
+              )}
+            </div>
           )}
         </div>
         {/* Sent by the page's „Senden“ (`MailView`), ⌘↵ here; why not, under the words. */}

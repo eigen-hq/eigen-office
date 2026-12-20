@@ -2279,6 +2279,31 @@ describe('Sender – the workspace’s messages', () => {
       [taken?.name, []],
       ['Kurz', [account.id]],
     ]);
+    // Picked per mail while writing: another one, or none – taken back, the field knows which.
+    const signed = await ok<MailThread['messages'][number]>(
+      send('POST', `/mail/threads/${offer.id}/reply`, {
+        text: 'Pro Mail.',
+        delay: 30,
+        signatureId: taken?.id,
+      }),
+      201,
+    );
+    expect(signed.text).toBe('Pro Mail.\n\nAlt');
+    expect(
+      await ok(send('DELETE', `/mail/threads/${offer.id}/messages/${signed.id}/outbox`)),
+    ).toMatchObject({ text: 'Pro Mail.', signatureId: taken?.id });
+    const bare = await ok<MailThread['messages'][number]>(
+      send('POST', `/mail/threads/${offer.id}/reply`, {
+        text: 'Ohne.',
+        delay: 30,
+        signatureId: null,
+      }),
+      201,
+    );
+    expect(bare.text).toBe('Ohne.');
+    expect(
+      await ok(send('DELETE', `/mail/threads/${offer.id}/messages/${bare.id}/outbox`)),
+    ).toMatchObject({ text: 'Ohne.', signatureId: null });
     // Someone else's is none of one's own.
     expect(
       (await send('PATCH', `/mail/accounts/${account.id}`, { signatureId: 'nobody' })).status,
