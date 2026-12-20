@@ -24,7 +24,14 @@ const plainClick = (event: MouseEvent) =>
  * at rest, its hover shadcn's (the user, 2026-12-19). A click: „Neue Mail“ to them, as an
  * address in a text (`LinkedText`); ⌘ or a middle click, `mailto:` (the user, 2026-12-19).
  */
-export function MailPersonChip({ person }: { person: Person }) {
+export function MailPersonChip({
+  person,
+  picked = false,
+}: {
+  person: Person;
+  /** The mail opened from the list: lit as its row there (`openRowClass`, primary). */
+  picked?: boolean;
+}) {
   const writeMailTo = useWriteMailTo();
   return (
     <a
@@ -33,7 +40,7 @@ export function MailPersonChip({ person }: { person: Person }) {
       onClick={(event) => {
         if (plainClick(event) && writeMailTo(person.address)) event.preventDefault();
       }}
-      className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+      className={buttonVariants({ variant: picked ? 'default' : 'secondary', size: 'sm' })}
     >
       {mailName(person)}
     </a>

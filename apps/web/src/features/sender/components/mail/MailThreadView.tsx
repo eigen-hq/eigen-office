@@ -428,6 +428,9 @@ function MailCards({
                                 ? { ...message.from, name: ui.me.name }
                                 : signedPerson(thread, message)
                             }
+                            // Several: the one opened from the list, as its row there (the user,
+                            // 2026-12-20).
+                            picked={several && message.id === focus}
                           />
                         </span>
                         {!open && (
