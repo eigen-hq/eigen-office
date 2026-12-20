@@ -831,7 +831,12 @@ export function MailInbox({
                 ),
                 // „Später“: until a time back in the Posteingang; open, the next mail opens.
                 ...snoozing.actions(
-                  { threadId: thread.id, messageId: thread.messageId, outgoing: thread.outgoing },
+                  {
+                    threadId: thread.id,
+                    messageId: thread.messageId,
+                    outgoing: thread.outgoing,
+                    until: thread.snoozedUntil,
+                  },
                   folder,
                   {
                     onDone: isOpen && folder === INBOX ? () => goOn()() : undefined,

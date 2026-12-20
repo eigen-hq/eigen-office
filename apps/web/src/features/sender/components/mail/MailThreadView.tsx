@@ -1364,7 +1364,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     goOn();
   };
   // „Später“: that mail (several: the opened one), or the conversation's in the Posteingang.
-  const snoozed = { threadId, messageId: several ? openedMail : undefined };
+  // One's own opened: the alarm sets its reminder („Erinnern, wenn keine Antwort kommt“).
+  const openedOwn = thread.messages.find((one) => one.id === openedMail)?.outgoing === true;
+  const snoozed: Snoozable = openedOwn
+    ? { threadId, messageId: openedMail, outgoing: true }
+    : { threadId, messageId: several ? openedMail : undefined };
   const replyKeys = latestMail
     ? {
         // E as a mail program's „Erledigt“ (the user, 2026-12-20: inbox zero).

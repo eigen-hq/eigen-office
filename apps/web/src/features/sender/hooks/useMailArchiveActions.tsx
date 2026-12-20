@@ -36,7 +36,8 @@ export function useMailArchiveActions(workspaceId: string, notify: ShowToast) {
   const run = (row: Archivable, folder: string) => {
     if (folder !== 'inbox' && folder !== 'archive') return;
     move(
-      { threadId: row.threadId, messageId: row.outgoing ? undefined : row.messageId },
+      // One's own (reminded of, no answer): that mail alone leaves the Posteingang.
+      { threadId: row.threadId, messageId: row.messageId },
       folder === 'inbox',
     );
   };

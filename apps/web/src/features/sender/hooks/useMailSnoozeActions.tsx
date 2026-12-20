@@ -12,6 +12,8 @@ export interface Snoozable {
   messageId?: string | undefined;
   /** One's own mail: a reminder („Erinnern, wenn keine Antwort kommt“), not put off. */
   outgoing?: boolean | undefined;
+  /** Put off (or its reminder set) already: until then – „Rückgängig“ goes back to it. */
+  until?: string | undefined;
 }
 
 interface Then {
@@ -35,6 +37,14 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
       { threadId: target.threadId, messageId: target.messageId, until: null },
       { onError: fail },
     );
+  /** As it was before: its time before (a new one picked), else not put off at all. */
+  const restore = (target: Snoozable) =>
+    target.until && new Date(target.until).getTime() > Date.now()
+      ? snooze.mutate(
+          { threadId: target.threadId, messageId: target.messageId, until: target.until },
+          { onError: fail },
+        )
+      : takeBack(target);
   /** Puts it off (or sets its reminder) until `at`. */
   const put = (target: Snoozable, at: Date) =>
     snooze.mutate(
@@ -47,7 +57,7 @@ export function useMailSnoozeActions(workspaceId: string, notify: ShowToast) {
               ? `Erinnerung ${whenPlanned(at.toISOString())}, wenn keine Antwort kommt`
               : `Kommt ${whenPlanned(at.toISOString())} wieder`,
             'neutral',
-            { label: 'Rückgängig', run: () => takeBack(target) },
+            { label: 'Rückgängig', run: () => restore(target) },
           ),
       },
     );

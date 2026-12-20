@@ -2783,13 +2783,29 @@ export async function archiveMail(
   const from = archive ? 'inbox' : 'archive';
   const to = archive ? 'archive' : 'inbox';
   const all = await threadMessages(deps, thread.id);
-  // Done: one's own mails reminded of (no answer came) leave the Posteingang too.
-  const remindedHere = archive ? all.filter((one) => one.outgoing && one.wokeAt !== null) : [];
+  // One's own reminded of (no answer came), named: done – out of the Posteingang; undone – back.
+  const own = messageId ? all.find((one) => one.id === messageId && one.outgoing) : undefined;
+  if (own) {
+    await deps.db
+      .update(mailMessages)
+      .set({ wokeAt: archive ? null : (own.wokeAt ?? deps.clock.now()) })
+      .where(eq(mailMessages.id, own.id));
+    tell(account, thread.id);
+    return;
+  }
+  // The whole conversation done: one's own reminded of leave the Posteingang too.
+  const remindedHere =
+    archive && !messageId ? all.filter((one) => one.outgoing && one.wokeAt !== null) : [];
   if (remindedHere.length > 0) {
     await deps.db
       .update(mailMessages)
       .set({ wokeAt: null })
-      .where(inArray(mailMessages.id, remindedHere.map((one) => one.id)));
+      .where(
+        inArray(
+          mailMessages.id,
+          remindedHere.map((one) => one.id),
+        ),
+      );
     tell(account, thread.id);
   }
   const rows = all.filter(
