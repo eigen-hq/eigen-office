@@ -7,6 +7,9 @@ import {
   ContextMenuItem,
   ContextMenuLabel,
   ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
 } from '@/components/ui/context-menu';
 import {
   DropdownMenu,
@@ -15,6 +18,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { IconChevronDown, IconDotsVertical, type TablerIcon } from '@tabler/icons-react';
@@ -34,6 +40,8 @@ export interface MenuAction {
   divider?: boolean;
   /** A caption over the group it starts (the first action, or one with `divider`). */
   heading?: string;
+  /** Opens a menu of its own beside it (shadcn's sub menu) instead of acting; `onSelect` unused. */
+  submenu?: readonly MenuAction[];
 }
 
 /** A `position` utility without variant (`absolute`, `fixed`, `sticky`) among the classes. */
@@ -175,40 +183,58 @@ function useActionItems(
   const Separator = context ? ContextMenuSeparator : DropdownMenuSeparator;
   const Group = context ? ContextMenuGroup : DropdownMenuGroup;
   const Label = context ? ContextMenuLabel : DropdownMenuLabel;
+  const Sub = context ? ContextMenuSub : DropdownMenuSub;
+  const SubTrigger = context ? ContextMenuSubTrigger : DropdownMenuSubTrigger;
+  const SubContent = context ? ContextMenuSubContent : DropdownMenuSubContent;
 
   const select = (action: MenuAction) => {
     triggerRef?.current?.focus();
     action.onSelect();
   };
 
-  // A group starts at the first action and at each `divider`.
-  const groups = actions.reduce<MenuAction[][]>((all, action, index) => {
-    if (index === 0 || action.divider) all.push([]);
-    all[all.length - 1]!.push(action);
-    return all;
-  }, []);
+  const render = (actions: readonly MenuAction[]): ReactNode => {
+    // A group starts at the first action and at each `divider`.
+    const groups = actions.reduce<MenuAction[][]>((all, action, index) => {
+      if (index === 0 || action.divider) all.push([]);
+      all[all.length - 1]!.push(action);
+      return all;
+    }, []);
 
-  return groups.map((group, index) => (
-    <Fragment key={group[0]!.key ?? group[0]!.label}>
-      {index > 0 && <Separator />}
-      <Group>
-        {group[0]!.heading && <Label>{group[0]!.heading}</Label>}
-        {group.map((action) => (
-          <Item
-            key={action.key ?? action.label}
-            id={action.key ?? action.label}
-            textValue={action.label}
-            variant={action.tone === 'danger' ? 'destructive' : 'default'}
-            isDisabled={action.disabled}
-            // Disabled, it still takes the pointer: its `title` tells why.
-            className="data-disabled:pointer-events-auto"
-            onAction={() => select(action)}
-          >
-            {action.icon}
-            <span title={action.title}>{action.label}</span>
-          </Item>
-        ))}
-      </Group>
-    </Fragment>
-  ));
+    return groups.map((group, index) => (
+      <Fragment key={group[0]!.key ?? group[0]!.label}>
+        {index > 0 && <Separator />}
+        <Group>
+          {group[0]!.heading && <Label>{group[0]!.heading}</Label>}
+          {group.map((action) =>
+            action.submenu ? (
+              <Sub key={action.key ?? action.label}>
+                <SubTrigger id={action.key ?? action.label} textValue={action.label}>
+                  {action.icon}
+                  <span>{action.label}</span>
+                </SubTrigger>
+                <SubContent aria-label={action.label} className="w-max">
+                  {render(action.submenu)}
+                </SubContent>
+              </Sub>
+            ) : (
+              <Item
+                key={action.key ?? action.label}
+                id={action.key ?? action.label}
+                textValue={action.label}
+                variant={action.tone === 'danger' ? 'destructive' : 'default'}
+                isDisabled={action.disabled}
+                // Disabled, it still takes the pointer: its `title` tells why.
+                className="data-disabled:pointer-events-auto"
+                onAction={() => select(action)}
+              >
+                {action.icon}
+                <span title={action.title}>{action.label}</span>
+              </Item>
+            ),
+          )}
+        </Group>
+      </Fragment>
+    ));
+  };
+  return render(actions);
 }
