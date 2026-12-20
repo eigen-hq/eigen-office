@@ -121,11 +121,12 @@ export function ReplyRecipients({
             autoFocus={row.key === 'to'}
             onKeyDown={onKeyDown}
             // Typed into where it stands, no field's frame (the user, 2026-12-19).
-            className="border-0 px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent"
+            className="min-w-0 flex-1 border-0 px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent"
           />
           {row.key === 'to' && (
             <>
-              {aside}
+              {/* Its own width: the field takes the rest (a shadcn Field is full width). */}
+              {aside && <span className="flex shrink-0">{aside}</span>}
               {toggle}
             </>
           )}

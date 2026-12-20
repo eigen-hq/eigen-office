@@ -1,4 +1,5 @@
 import { Separator } from '@/components/ui/separator';
+import { Button as ButtonPrimitive } from 'react-aria-components';
 import {
   useEffect,
   useLayoutEffect,
@@ -632,9 +633,12 @@ function MailChatWords({ text }: { text: string }) {
 function MailPeopleStack({
   label,
   people,
+  interactive = true,
 }: {
   label: string;
   people: readonly Pick<MailPerson, 'name' | 'address'>[];
+  /** Each picture's name on hover – off inside a button (the reply's „Empfänger bearbeiten“). */
+  interactive?: boolean;
 }) {
   const ui = useSender();
   if (people.length === 0) return null;
@@ -644,7 +648,7 @@ function MailPeopleStack({
       <AvatarStack
         authors={people.map((person) => mailAuthor(person, ui.home?.people ?? []))}
         size="sm"
-        interactive
+        interactive={interactive}
       />
     </span>
   );
@@ -1335,16 +1339,23 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // A mail's reply with its format bar, out with an HTML part made of its marks (the user,
       // 2026-12-20); a colleagues' chat plain, as before.
       rich={!chatLike}
-      // A mail as a chat: whom the reply goes to on the left, who is in Cc on the right (the
-      // user, 2026-12-20).
+      // A mail as a chat: whom the reply goes to and who is in Cc, side by side (the user,
+      // 2026-12-20) – pressed, the fields to add and take away people open above the field.
       leading={
-        asChat && !group ? (
-          <MailPeopleStack label="An" people={peopleOf(recipients.to)} />
-        ) : undefined
-      }
-      trailing={
-        asChat && !group ? (
-          <MailPeopleStack label="Cc" people={peopleOf(recipients.cc)} />
+        asChat && !group && !recipientsOpen ? (
+          <ButtonPrimitive
+            aria-label="Empfänger bearbeiten"
+            onPress={() => setRecipientsOpen(true)}
+            className="flex cursor-pointer items-center gap-3 outline-none"
+          >
+            {recipients.to.length === 0 ? (
+              <span className="text-xs text-destructive">An niemand</span>
+            ) : (
+              <MailPeopleStack label="An" people={peopleOf(recipients.to)} interactive={false} />
+            )}
+            <MailPeopleStack label="Cc" people={peopleOf(recipients.cc)} interactive={false} />
+            <MailPeopleStack label="Bcc" people={peopleOf(recipients.bcc)} interactive={false} />
+          </ButtonPrimitive>
         ) : undefined
       }
       onFiles={(picked) => {
@@ -1367,34 +1378,39 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     />
   );
 
+  // Whom the reply goes to: Cc and Bcc under „An“ when open – the draft's column, and above the
+  // field of a mail shown as a chat.
+  const recipientsLine = (
+    <ReplyRecipients
+      recipients={recipients}
+      onChange={setRecipients}
+      open={recipientsOpen}
+      onOpenChange={setRecipientsOpen}
+      names={names}
+      book={book.data}
+      aside={
+        others.length > 0 && (
+          <Field orientation="horizontal">
+            <FieldLabel htmlFor={switchId}>{`Allen antworten (${others.length + 1})`}</FieldLabel>
+            <Switch
+              id={switchId}
+              size="sm"
+              isSelected={all}
+              onChange={(next) => {
+                setAll(next);
+                // The choice anew: whom it picks, not what was set by hand.
+                pick();
+              }}
+            />
+          </Field>
+        )
+      }
+    />
+  );
   // The reply's draft, a column of its own: whom it goes to, its files, its words.
   const replyFields = (
     <>
-      <ReplyRecipients
-        recipients={recipients}
-        onChange={setRecipients}
-        open={recipientsOpen}
-        onOpenChange={setRecipientsOpen}
-        names={names}
-        book={book.data}
-        aside={
-          others.length > 0 && (
-            <Field orientation="horizontal">
-              <FieldLabel htmlFor={switchId}>{`Allen antworten (${others.length + 1})`}</FieldLabel>
-              <Switch
-                id={switchId}
-                size="sm"
-                isSelected={all}
-                onChange={(next) => {
-                  setAll(next);
-                  // The choice anew: whom it picks, not what was set by hand.
-                  pick();
-                }}
-              />
-            </Field>
-          )
-        }
-      />
+      {recipientsLine}
       <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
       {composer}
     </>
@@ -1583,7 +1599,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
                 onTakeBack={(message) => restore(message.id)}
                 onSendAgain={sendMailAgain}
               />
-              {/* As a chat, answered under it (the user, 2026-12-20). */}
+              {/* As a chat, answered under it (the user, 2026-12-20); whom to, when opened. */}
+              {recipientsOpen && recipientsLine}
               <MailUploads uploads={uploads} pending={files.pending} onRemove={files.remove} />
               {composer}
             </>
