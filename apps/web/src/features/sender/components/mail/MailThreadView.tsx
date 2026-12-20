@@ -69,7 +69,12 @@ import {
 } from '../../lib/mail';
 import { MAIL_ADDRESS, whenItGoes } from '../../lib/mail-address';
 import { signatureText } from '../../lib/mail-signature';
-import { forwardedText, forwardSubject, mailPersonLine } from '../../lib/mail-forward';
+import {
+  forwardedText,
+  forwardSubject,
+  mailPersonLine,
+  replySubject as reSubject,
+} from '../../lib/mail-forward';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { Composer } from '../Composer';
 import { MenuButton } from '../MenuButton';
@@ -947,8 +952,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const replyKey = draftKeys.mail(threadId);
   const replyDraft = useDrafts()[replyKey];
   const uploads = (replyDraft?.target?.kind === 'mail' && replyDraft.target.uploads) || [];
-  // Its subject as typed in its title (the user, 2026-12-20); none, the conversation's with „Re:“.
-  const replySubject = (replyDraft?.target?.kind === 'mail' && replyDraft.target.subject) || '';
+  // Its subject in its title, „Re: …“ of the conversation's to start with and typed over there
+  // (the user, 2026-12-20); emptied, the server's „Re:“ again.
+  const replySubject =
+    (replyDraft?.target?.kind === 'mail' ? replyDraft.target.subject : undefined) ??
+    reSubject(thread?.subject ?? '');
   // The signature picked for it (`SignatureChoice`), kept with the draft as its subject is;
   // `undefined`, the mailbox's.
   const signatureId =

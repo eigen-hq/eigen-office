@@ -9,6 +9,12 @@ export function forwardSubject(subject: string) {
   return /^(wg|fwd?|fw)\s*:/i.test(bare) ? bare : `WG: ${bare}`;
 }
 
+/** „Re: …“ – once, as the server writes it (not over an „AW:“). */
+export function replySubject(subject: string) {
+  const bare = subject.trim();
+  return /^(re|aw)\s*:/i.test(bare) ? bare : `Re: ${bare}`;
+}
+
 /**
  * A mail passed on, as its words in a new one: room to write on top, then who wrote it, when,
  * about what, to whom – and what it said.
