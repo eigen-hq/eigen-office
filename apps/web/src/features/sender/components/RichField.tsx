@@ -133,6 +133,7 @@ export function RichField({
   maxHeight,
   barSide = 'top',
   barOpen = false,
+  fill = false,
   className,
   combobox,
   onKeyDownCapture,
@@ -157,6 +158,8 @@ export function RichField({
   barSide?: 'top' | 'bottom';
   /** The format bar stands in the field, over the text („Aa“) – else it floats over words picked. */
   barOpen?: boolean;
+  /** The words over all the room it is given (a column's whole), not a few lines. */
+  fill?: boolean;
   className?: string;
   /** The @ list it opens (`AutocompleteEditor`): its field is this one's editable element. */
   combobox?: {
@@ -197,9 +200,16 @@ export function RichField({
       )}
       {/* The control of the input group around it: a textarea's room; the editable inside carries
           the slot for the group's focus ring. */}
-      <div className={cn('touch-field relative', TEXTAREA_CONTROL, className)}>
+      <div
+        className={cn(
+          'touch-field relative',
+          TEXTAREA_CONTROL,
+          fill && 'flex min-h-0 flex-col overflow-y-auto',
+          className,
+        )}
+      >
         <div
-          className="relative"
+          className={cn('relative', fill && 'flex-1')}
           onKeyDownCapture={(event) => {
             if (typedIn(event)) onKeyDownCapture?.(event);
           }}
@@ -232,7 +242,10 @@ export function RichField({
                 style={
                   maxHeight !== undefined && maxHeight !== Infinity ? { maxHeight } : undefined
                 }
-                className="overflow-y-auto break-words whitespace-pre-wrap outline-none"
+                className={cn(
+                  'overflow-y-auto break-words whitespace-pre-wrap outline-none',
+                  fill && 'min-h-full',
+                )}
                 placeholder={
                   <span className="pointer-events-none absolute top-0 right-0 left-0 truncate text-muted-foreground select-none">
                     {placeholder}

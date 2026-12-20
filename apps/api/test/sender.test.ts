@@ -1965,7 +1965,10 @@ describe('Sender – the workspace’s messages', () => {
     expect([
       withPlan.map((one) => [one.attachments, one.files]),
       await subjects('?folder=inbox&file=rechnung'),
-    ]).toEqual([[[1, [{ id: expect.any(String), name: 'Plan.pdf', type: 'application/pdf' }]]], []]);
+    ]).toEqual([
+      [[1, [{ id: expect.any(String), name: 'Plan.pdf', type: 'application/pdf' }]]],
+      [],
+    ]);
     await ok(
       send('POST', `/workspaces/${ctx.workspaceId}/mail/search?folder=inbox&subject=Rechnung`),
       204,
@@ -2256,6 +2259,25 @@ describe('Sender – the workspace’s messages', () => {
       .set({ createdAt: new Date(ctx.deps.clock.now().getTime() - 8 * 86_400_000) });
     await sweepMailUploads(ctx.deps);
     expect(await ctx.deps.storage.get(`mail/${account.id}/${left.id}`)).toBeNull();
+    // Written with marks: out with an HTML part made of them and a plain one without; in the
+    // list without the marks.
+    const withMarks = await ok<{ id: string }>(
+      send('POST', `/mail/threads/${offer.id}/reply`, {
+        text: '**Gern** – [Plan](https://acme.com/p)\n- eins <b>',
+        rich: true,
+      }),
+      201,
+    );
+    expect(sent.at(-1)).toMatchObject({
+      text: 'Gern – Plan (https://acme.com/p)\n- eins <b>',
+      html: expect.stringContaining('<strong>Gern</strong>'),
+    });
+    expect(sent.at(-1)?.html).toContain('<li>eins &lt;b&gt;</li>');
+    expect(
+      (await ok<MailThreadSummary[]>(send('GET', `/workspaces/${ctx.workspaceId}/mail/threads`)))[0]
+        ?.snippet,
+    ).toBe('Gern – Plan eins <b>');
+    await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.id, withMarks.id));
     await ctx.deps.db.delete(mailMessages).where(eq(mailMessages.id, anbei.id));
     sent.splice(1);
     // „Aktualisieren“: every round unless set; only when asked (0) – the round leaves it, the

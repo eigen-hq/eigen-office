@@ -138,6 +138,8 @@ export interface OutgoingMail {
   bcc?: string[];
   subject: string;
   text: string;
+  /** Its HTML part beside the text (a reply written with marks). */
+  html?: string;
   inReplyTo: string | null;
   references: string[];
   attachments?: { name: string; type: string; content: Uint8Array }[];
@@ -1193,6 +1195,7 @@ export const realMailServers: MailServers = {
       })),
       subject: mail.subject,
       text: mail.text,
+      ...(mail.html ? { html: mail.html } : {}),
       inReplyTo: mail.inReplyTo ?? undefined,
       references: mail.references.length > 0 ? mail.references : undefined,
     });

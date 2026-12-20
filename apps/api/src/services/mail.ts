@@ -26,6 +26,9 @@ import {
   MAX_MAIL_UPLOAD_BYTES,
   PRODUCT_NAME,
   searchFold,
+  markupHtml,
+  markupMailText,
+  markupPlain,
   withoutSignature,
   withSignature,
 } from '@slider/shared';
@@ -2212,7 +2215,10 @@ export async function listMailThreads(
         snippet:
           searched?.excerpts.get(thread.id) ??
           byColumns?.excerpts.get(thread.id) ??
-          (freshPart(last.text) || last.text).replace(/\s+/g, ' ').slice(0, SNIPPET),
+          // One's own written with marks: its words without them.
+          ((words) => (freshPart(words) || words).replace(/\s+/g, ' ').slice(0, SNIPPET))(
+            last.outgoing && last.html ? markupPlain(last.text) : last.text,
+          ),
         unread: unread.get(thread.id) ?? 0,
         spam: thread.spam,
         spamBy: thread.spamBy,
@@ -2431,6 +2437,8 @@ interface Outgoing {
   bcc: MailPerson[];
   subject: string;
   text: string;
+  /** Its words written with marks: kept as typed, sent with an HTML part made of them. */
+  rich?: boolean;
   inReplyTo: string | null;
   references: string[];
   /** Kept for it already (a forwarded mail's, copied): they go along. */
@@ -2455,6 +2463,7 @@ async function queueMail(
   const now = deps.clock.now();
   // Its own `Message-ID`, given to the server: the copy in „Gesendet“ is known as this one.
   const domain = account.address.split('@')[1] || 'slider.local';
+  const text = withSignature(mail.text, account.signature);
   const [row] = await deps.db
     .insert(mailMessages)
     .values({
@@ -2472,7 +2481,9 @@ async function queueMail(
       cc: mail.cc,
       bcc: mail.bcc,
       subject: mail.subject,
-      text: withSignature(mail.text, account.signature),
+      text,
+      // Written with marks: shown here as it goes out, its HTML part (the plain one at sending).
+      html: mail.rich ? keptMailHtml(markupHtml(text)) : null,
       attachments: mail.attachments,
       attachmentBytes: mail.attachments.reduce((sum, one) => sum + one.size, 0),
       auth: 'pass',
@@ -2535,7 +2546,8 @@ async function sendQueued(deps: AppDeps, id: string): Promise<string | null> {
       cc: row.cc.map((one) => one.address),
       bcc: row.bcc.map((one) => one.address),
       subject: row.subject,
-      text: row.text,
+      // One's own written with marks (its HTML kept): the plain part without them.
+      ...(row.html ? { text: markupMailText(row.text), html: row.html } : { text: row.text }),
       inReplyTo: row.inReplyTo,
       references: row.references,
       attachments,
@@ -2684,6 +2696,7 @@ export async function replyMail(
     bcc?: string[];
     uploads?: string[];
     delay: number;
+    rich?: boolean;
   },
 ): Promise<MailMessage> {
   const { thread, account } = await ownThread(deps, userId, threadId);
@@ -2721,6 +2734,7 @@ export async function replyMail(
         bcc: peopleFor(input.bcc ?? [], known),
         subject: reSubject(last.subject || thread.subject),
         text: input.text,
+        rich: input.rich,
         inReplyTo: last.messageId,
         references: [...last.references, last.messageId].slice(-20),
         attachments,

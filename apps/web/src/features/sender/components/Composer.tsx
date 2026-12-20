@@ -219,9 +219,11 @@ export function Composer({
   /**
    * `float` over the conversation (default); `flat` in the page's flow (a mail's reply under it):
    * its edge, no shadow; `inline` in a column that scrolls (`MailAside`); `top` at a page's top
-   * beside its buttons (`Agenten`, „Neu“): as high as they are, dressed as every field there.
+   * beside its buttons (`Agenten`, „Neu“): as high as they are, dressed as every field there;
+   * `page` the whole of a column (a mail's reply drafted beside it): no frame, the format bar
+   * standing over the words.
    */
-  variant?: 'float' | 'flat' | 'inline' | 'top';
+  variant?: 'float' | 'flat' | 'inline' | 'top' | 'page';
   /**
    * Typing with the focus outside a field (a chat just picked in the side bar) writes here – off
    * where letters are the page's keys (a mail's R, A, F, j/k).
@@ -265,7 +267,7 @@ export function Composer({
   const [body, setBody] = useState(() => draftIn(conversationId) || (prefill?.text ?? ''));
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
   // „Aa“: the format bar stands in the field.
-  const [formatting, setFormatting] = useState(false);
+  const [formatting, setFormatting] = useState(variant === 'page');
   // A voice message: the mic records right in the field (`VoiceMemoBar`, as a comment's reply) –
   // the memo is the message. Sent, it goes up as a file, and the message goes once it is there.
   const [voice, setVoice] = useState(false);
@@ -722,14 +724,21 @@ export function Composer({
           send();
         }}
         {...drop.props}
-        className="relative shrink-0"
+        className={
+          variant === 'page' ? 'relative flex min-h-0 flex-1 flex-col' : 'relative shrink-0'
+        }
       >
         {/* shadcn's input group as it ships, one look wherever the field stands: its textarea
             (growing with the words), the buttons an addon row below – what stands in front at
             the row's start. */}
         <InputGroup
           // Files held over it: where they go – its focus look (upstream's).
-          className={cn(drop.over && 'border-ring ring-3 ring-ring/50')}
+          className={cn(
+            // A column's whole: no frame of its own, the words over all of it (the user,
+            // 2026-12-20).
+            variant === 'page' && 'h-auto min-h-0 flex-1 rounded-none border-0 dark:bg-transparent',
+            drop.over && 'border-ring ring-3 ring-ring/50',
+          )}
         >
           {filming && attach && (
             // shadcn's popover at the field, open until its own ✕/discard: nothing beside it
@@ -877,6 +886,7 @@ export function Composer({
                         // A field at a page's top: the bar under it.
                         barSide={variant === 'top' ? 'bottom' : 'top'}
                         barOpen={formatting}
+                        fill={variant === 'page'}
                         onKeyDownCapture={(event) => {
                           suggest.onKeyDownCapture(event);
                           if (event.isPropagationStopped()) return;
@@ -1029,7 +1039,7 @@ export function Composer({
                   <IconSparkles />
                 </Button>
               ))}
-            {rich && !voice && !crowded && (
+            {rich && !voice && !crowded && variant !== 'page' && (
               <Button
                 aria-label="Formatieren"
                 size="icon-sm"

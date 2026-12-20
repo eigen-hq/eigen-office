@@ -463,6 +463,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const replying = pane ? pane.replying : replyingHere;
   const setReplying = pane ? pane.setReplying : setReplyingHere;
   const beside = pane?.beside ?? false;
+  // Opened by R or „Antworten“: its field takes the focus as it comes (one opened by a kept
+  // draft leaves it in the list).
+  const [focusDraft, setFocusDraft] = useState(false);
   // The list's mailbox and folder (`?postfach=&ordner=`), kept when it closes.
   const { search } = useLocation();
   const workspaceId = ui.workspace.id;
@@ -637,7 +640,9 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // The field, written into at once (its words in sight).
   const focusReply = () =>
     requestAnimationFrame(() => {
-      const field = document.querySelector<HTMLTextAreaElement>('[data-mail-reply] textarea');
+      const field = document.querySelector<HTMLElement>(
+        '[data-mail-reply] [data-slot=input-group-control]',
+      );
       field?.focus();
       field?.scrollIntoView({ block: 'nearest' });
     });
@@ -657,6 +662,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       const cc = toEveryone ? othersOn(message).filter((address) => !to.includes(address)) : [];
       setRecipients({ to, cc, bcc: [] });
     }
+    setFocusDraft(true);
     setReplying(true);
     focusReply();
   };
@@ -740,7 +746,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     if (sentFiles.length > 0) setDraft(conversationId, '', { ...draftTarget, uploads: [] });
     const input = group
       ? { text, all: true, delay, uploads: sentFiles }
-      : { text, all: toAll, ...chosen, delay, uploads: sentFiles };
+      : { text, all: toAll, ...chosen, delay, uploads: sentFiles, rich: true };
     reply.mutate(input, {
       onSuccess: (message) => {
         pick();
@@ -806,19 +812,19 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       signature={group ? null : signature}
       // Beside the list the focus stays there; a draft opened by R or „Antworten“ takes it
       // (`focusReply`).
-      focusOnOpen={group && !split}
+      focusOnOpen={group ? !split : focusDraft}
       // Esc in the draft's field closes the draft (kept), as from its other fields.
       onEscape={group ? undefined : () => setReplying(false)}
-      // A mail's reply grows with its words under the mail (`MailCards`); a group's keeps its cap.
+      // A mail's reply the whole of its column, a group's under the chat with its cap.
       maxHeight={group ? undefined : Infinity}
-      // Under the mail in its column (which cuts what sticks out): no shadow to be cut.
-      variant={group ? 'float' : 'flat'}
+      variant={group ? 'float' : 'page'}
       // Letters are the mail's keys here (R, A, F; j/k in the list).
       typeInto={false}
       // A mail goes out on ⌘↵ (as a new one), Enter breaks the line.
       sendKey="mod-enter"
-      // A mail goes out as plain text: typed as it goes.
-      rich={false}
+      // A mail's reply with its format bar, out with an HTML part made of its marks (the user,
+      // 2026-12-20); a colleagues' chat plain, as before.
+      rich={!group}
       onFiles={(picked) => {
         files.add(picked);
         focusReply();
@@ -889,9 +895,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
           <IconX />
         </Button>
       </header>
-      <div className="mt-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain">
-        {replyFields}
-      </div>
+      <div className="mt-1 flex min-h-0 flex-1 flex-col gap-0.5">{replyFields}</div>
     </section>
   );
   const mailColumn = (

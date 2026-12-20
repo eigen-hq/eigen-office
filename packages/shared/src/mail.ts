@@ -625,6 +625,8 @@ export const mailReplySchema = z.object({
   /** Files put on it (`MailUpload`): its attachments. */
   uploads: mailUploadIds,
   delay: mailDelay,
+  /** Its words written with marks (`markup`): it goes out with an HTML part made of them. */
+  rich: z.boolean().default(false),
 });
 
 /** A line break or other control sign: in a header it would start a header of its own. */

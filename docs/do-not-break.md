@@ -91,8 +91,9 @@ test. Made something new perfect the user cares about → add a line here.
 - **The field shows a message as it will stand, and keeps its text** – `RichField` (Lexical) reads
   and writes the message's text (`lib/markup.ts`): what it wrote reads back the same (other
   spellings come back in its own: `* a` → `- a`, `*x*` → `_x_`), a „Bearbeiten“ left untouched is
-  not saved, what it shows bold/italic/… the message shows the same; a mail's reply stays a
-  textarea (plain text goes out). Where: `RichField.tsx`, `lib/rich-markup.ts`, `Composer.tsx`. Check: web
+  not saved, what it shows bold/italic/… the message shows the same; a mail's reply is the same
+  field (its column beside the mail), sent with an HTML part made of its marks and a plain part
+  without them (`markupHtml`/`markupMailText`, `packages/shared/src/markup.ts`). Where: `RichField.tsx`, `lib/rich-markup.ts`, `Composer.tsx`. Check: web
   `markup.test.ts`, e2e `15-sender.spec.ts`.
 - **The chat's AI tells nothing private** – ⌘↵ asks the workspace's AI in the conversation; it
   sees that conversation and only files of areas everyone there sees (reading tools only), never
