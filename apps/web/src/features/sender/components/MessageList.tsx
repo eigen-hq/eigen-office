@@ -281,9 +281,15 @@ export function MessageList({
   bubbles = false,
   after,
   aiName,
+  focusId,
 }: {
   conversationId: string;
   messages: SenderMessage[];
+  /**
+   * A message to stand at (a mail picked in Post's list): opened there instead of at the end, and
+   * moved to – smoothly, the browser's own – when it changes.
+   */
+  focusId?: string | null;
   /** What was read when it opened: the „Neu“ line stands after it. */
   readSeq: number;
   me: AccountAuthor;
@@ -369,7 +375,11 @@ export function MessageList({
     if (opened.current !== conversationId && messages.length > 0) {
       opened.current = conversationId;
       const line = newRef.current;
-      if (line) list.scrollTop = Math.max(0, line.offsetTop - list.clientHeight / 3);
+      const focused = focusId
+        ? list.querySelector<HTMLElement>(`[data-message="${CSS.escape(focusId)}"]`)
+        : null;
+      if (focused) list.scrollTop = Math.max(0, focused.offsetTop - list.clientHeight / 3);
+      else if (line) list.scrollTop = Math.max(0, line.offsetTop - list.clientHeight / 3);
       else list.scrollTop = list.scrollHeight;
       pinned.current = list.scrollHeight - list.scrollTop - list.clientHeight < PINNED_PX;
       return;
@@ -380,6 +390,23 @@ export function MessageList({
       pinned.current = true;
     }
   }, [conversationId, messages.length, last?.id, last?.text, lastPending, editing]);
+
+  // Another message to stand at, the list open already: moved to, smoothly (at once where one
+  // asked for less motion) – no longer held at its end.
+  const focusedBefore = useRef(focusId);
+  useEffect(() => {
+    if (focusedBefore.current === focusId) return;
+    focusedBefore.current = focusId;
+    const focused = focusId
+      ? listRef.current?.querySelector(`[data-message="${CSS.escape(focusId)}"]`)
+      : null;
+    if (!focused) return;
+    pinned.current = false;
+    focused.scrollIntoView({
+      block: 'center',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  }, [focusId]);
 
   // What grows once it came – a picture, a document's pages, a link's card – keeps a list that
   // stood at its end there.

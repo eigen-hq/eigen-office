@@ -709,8 +709,11 @@ function MailChat({
   onReplyTo,
   onTakeBack,
   onSendAgain,
+  focus,
 }: {
   thread: MailThread;
+  /** The mail picked in the list: the chat stands there. */
+  focus?: string | null;
   /** A mail of people from outside, as a chat (the head's button): no quotes, signatures folded. */
   asMail?: boolean;
   keys?: Partial<Record<'r' | 'a' | 'f', () => void>>;
@@ -748,6 +751,7 @@ function MailChat({
   return (
     <MessageList
       conversationId={`mail:${thread.id}`}
+      focusId={focus}
       messages={messages}
       readSeq={messages.length}
       me={ui.me}
@@ -974,6 +978,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     // As a chat each mail of it is there to read: all of them read.
     if (count > 0) markRead(asChat ? threadId : { threadId, messageId: openedMail });
   }, [threadId, count, openedMail, markRead, asChat]);
+  // As a chat, the mail picked in the list: the chat stands there (`MessageList` `focusId`).
+  const pickedMail = new URLSearchParams(search).get('mail');
 
   if (query.isError && !thread) {
     return (
@@ -1621,6 +1627,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
               <MailChat
                 thread={thread}
                 asMail
+                focus={pickedMail}
                 keys={replyKeys}
                 // As a chat: everyone on it, its Cc along (the user, 2026-12-20).
                 onReplyTo={(message) => replyTo(message, true)}
