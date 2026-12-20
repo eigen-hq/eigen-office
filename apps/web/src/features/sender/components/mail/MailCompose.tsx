@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { MAX_MAIL_TEXT, type MailUpload } from '@slider/shared';
 import {
@@ -9,6 +9,7 @@ import {
   useTakeBackMail,
 } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
+import { cn } from '@/lib/utils';
 import {
   draftFor,
   draftKeys,
@@ -43,7 +44,7 @@ import { overlayOpen } from '@/lib/overlays';
 import { Button, LinkButton } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { Input } from '@/components/ui/input';
-import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
+import { Field, FieldTitle } from '@/components/ui/field';
 import { Badge } from '@/components/ui/badge';
 import { InputGroup } from '@/components/ui/input-group';
 import { RichField, type RichFieldHandle } from '../RichField';
@@ -120,24 +121,6 @@ function Mark({ label, icon: Icon }: { label: string; icon: TablerIcon }) {
 /** The addresses typed where they stand, no field's frame – as in a reply. */
 const BARE_ADDRESSES =
   'border-0 px-0 focus-within:ring-0 has-data-[slot=combobox-chip]:px-0 dark:bg-transparent';
-
-/** One field of the form as shadcn's: its word over it, the field (and what goes with it) under it. */
-function Row({
-  label,
-  htmlFor,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  children: ReactNode;
-}) {
-  return (
-    <Field>
-      <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
-      <div className="flex min-w-0 items-center gap-2">{children}</div>
-    </Field>
-  );
-}
 
 /**
  * A new mail, written in the page where an opened one stands (beside the list, or as the page):
@@ -571,20 +554,24 @@ export function MailCompose() {
             </>
           )}
         </div>
-        <Row label="Betreff" htmlFor={ids.subject}>
-          <Input
-            id={ids.subject}
-            aria-label="Betreff"
-            value={subject}
-            maxLength={500}
-            onChange={(event) => {
-              setSubject(event.target.value);
-              keep({ subject: event.target.value });
-            }}
-            onKeyDown={onFieldKey}
-            className="w-full min-w-0"
-          />
-        </Row>
+        {/* The subject as the mail's title, typed where it stands (the user, 2026-12-20): no
+            frame, its word as placeholder. */}
+        <Input
+          id={ids.subject}
+          aria-label="Betreff"
+          placeholder="Betreff"
+          value={subject}
+          maxLength={500}
+          onChange={(event) => {
+            setSubject(event.target.value);
+            keep({ subject: event.target.value });
+          }}
+          onKeyDown={onFieldKey}
+          className={cn(
+            MAIL_SUBJECT,
+            'h-auto w-full rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
+          )}
+        />
         {((forward && forwarded && forwarded.attachments.length > 0) ||
           uploads.length + files.pending.length > 0) && (
           <Field>
