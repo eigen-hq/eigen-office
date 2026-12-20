@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
-import { useCloudAgent, usePerson } from '@/lib/api';
+import { useCloudAgent, useMailContacts, usePerson } from '@/lib/api';
 import { isTextTarget } from '@/lib/dom';
 import {
   CLOUD_CALL_PARAM,
@@ -15,13 +15,14 @@ import { cn } from '@/lib/utils';
 import { SidePanel } from '@/components/side-panel';
 import { useSender } from '../hooks/useSender';
 import { PersonProfile } from './PersonProfile';
+import { ContactProfile } from './ContactProfile';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { XIcon } from '@phosphor-icons/react';
 
-type ProfileKind = 'person' | 'agent';
+type ProfileKind = 'person' | 'agent' | 'contact';
 
 /** `?profil=` beside the page – one panel at a time: a file's, a to-do's, an event's, a call's make way. */
 function withProfile(search: string, profile: string | null): string {
@@ -41,7 +42,9 @@ function useShownProfile() {
   const value = params.get(CLOUD_PROFILE_PARAM);
   const [kind, id] = value?.split(':') ?? [];
   const shown =
-    (kind === 'person' || kind === 'agent') && id ? { kind: kind as ProfileKind, id } : null;
+    (kind === 'person' || kind === 'agent' || kind === 'contact') && id
+      ? { kind: kind as ProfileKind, id }
+      : null;
   const set = (next: string | null) =>
     setParams((current) => new URLSearchParams(withProfile(`?${current}`, next)), {
       replace: true,
@@ -52,6 +55,15 @@ function useShownProfile() {
       set(shown?.kind === kind && shown.id === id ? null : `${kind}:${id}`),
     close: () => set(null),
   };
+}
+
+/** Opens a profile beside the page (`?profil=kind:id`) – from a menu, wherever one is. */
+export function useOpenProfile() {
+  const [, setParams] = useSearchParams();
+  return (kind: ProfileKind, id: string) =>
+    setParams((current) => new URLSearchParams(withProfile(`?${current}`, `${kind}:${id}`)), {
+      replace: true,
+    });
 }
 
 /**
@@ -137,6 +149,34 @@ function PersonBody({ userId, onClose }: { userId: string; onClose: () => void }
   );
 }
 
+/** One's own contact (someone outside): its fields, typed into where they stand. */
+function ContactBody({ contactId, onClose }: { contactId: string; onClose: () => void }) {
+  const ui = useSender();
+  const contacts = useMailContacts(ui.workspace.id);
+  const contact = contacts.data?.find((each) => each.id === contactId);
+  return (
+    <>
+      <Head name={contact ? contact.name || contact.address : ''} onClose={onClose} />
+      <div className={BODY}>
+        {contact ? (
+          <ContactProfile contact={contact} onGone={onClose} />
+        ) : contacts.data || contacts.isError ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle role="heading" aria-level={2}>
+                Kontakt nicht gefunden
+              </EmptyTitle>
+              <EmptyDescription>
+                {contacts.error?.message ?? 'Diesen Kontakt gibt es nicht mehr.'}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
 /** An agent: its picture, then how it works on its own, how it works and its desk. */
 function AgentBody({ agentId, onClose }: { agentId: string; onClose: () => void }) {
   const ui = useSender();
@@ -190,6 +230,8 @@ export function ProfilePanel() {
     <SidePanel aria-label="Profil" data-cloud-panel>
       {shown.kind === 'agent' ? (
         <AgentBody key={shown.id} agentId={shown.id} onClose={close} />
+      ) : shown.kind === 'contact' ? (
+        <ContactBody key={shown.id} contactId={shown.id} onClose={close} />
       ) : (
         <PersonBody key={shown.id} userId={shown.id} onClose={close} />
       )}

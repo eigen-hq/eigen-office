@@ -14,6 +14,7 @@ import type {
   MailRuleKind,
   MailRuleMatch,
   MailSignature,
+  MailContact,
   MailSync,
   MailThread,
   MailThreadSummary,
@@ -62,6 +63,8 @@ export const mailKeys = {
   prepared: (workspaceId: string) => ['sender', workspaceId, 'mail', 'prepared'] as const,
   /** One's own rules for senders (blocked, trusted). */
   rules: (workspaceId: string) => ['sender', workspaceId, 'mail', 'rules'] as const,
+  /** One's own contacts (people outside, „Als Kontakt speichern“). */
+  contacts: (workspaceId: string) => ['sender', workspaceId, 'mail', 'contacts'] as const,
 };
 
 /** What the live stream says changed: the list, and the conversation named (all when none). */
@@ -391,6 +394,63 @@ export const useUpdateMailSignature = (workspaceId: string) =>
 
 export const useDeleteMailSignature = (workspaceId: string) =>
   useMailChange(workspaceId, (id: string) => api.delete(`/mail/signatures/${id}`));
+
+export const useMailContacts = (workspaceId: string) =>
+  useQuery({
+    queryKey: mailKeys.contacts(workspaceId),
+    queryFn: () => api.get<MailContact[]>(`/workspaces/${workspaceId}/mail/contacts`),
+    enabled: workspaceId !== '',
+    staleTime: 60_000,
+  });
+
+type ContactFields = Pick<MailContact, 'name' | 'address' | 'company' | 'phone' | 'note'>;
+
+/** Kept at once in the list (no spinner); the server's answer replaces it, a refusal undoes it. */
+function useContactChange<T>(
+  workspaceId: string,
+  send: (input: T) => Promise<unknown>,
+  shown: (list: MailContact[], input: T) => MailContact[],
+) {
+  const queryClient = useQueryClient();
+  const key = mailKeys.contacts(workspaceId);
+  return useMutation({
+    mutationFn: send,
+    onMutate: async (input: T) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<MailContact[]>(key);
+      if (before) queryClient.setQueryData(key, shown(before, input));
+      return { before };
+    },
+    onError: (_error, _input, context) => {
+      if (context?.before) queryClient.setQueryData(key, context.before);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/** Kept – the address one has already: that one (the server). */
+export const useAddMailContact = (workspaceId: string) =>
+  useContactChange(
+    workspaceId,
+    (input: Partial<ContactFields> & { address: string }) =>
+      api.post<MailContact>(`/workspaces/${workspaceId}/mail/contacts`, { name: '', ...input }),
+    (list) => list,
+  );
+
+export const useUpdateMailContact = (workspaceId: string) =>
+  useContactChange(
+    workspaceId,
+    ({ id, ...patch }: Partial<ContactFields> & { id: string }) =>
+      api.patch<MailContact>(`/mail/contacts/${id}`, patch),
+    (list, { id, ...patch }) => list.map((each) => (each.id === id ? { ...each, ...patch } : each)),
+  );
+
+export const useDeleteMailContact = (workspaceId: string) =>
+  useContactChange(
+    workspaceId,
+    (id: string) => api.delete(`/mail/contacts/${id}`),
+    (list, id) => list.filter((each) => each.id !== id),
+  );
 
 export const useUpdateMailAccount = (workspaceId: string) =>
   useMailChange(workspaceId, ({ id, ...input }: Partial<MailAccountInput> & { id: string }) =>

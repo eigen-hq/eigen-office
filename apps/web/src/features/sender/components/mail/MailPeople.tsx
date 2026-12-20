@@ -3,18 +3,21 @@ import {
   AtIcon,
   CaretDownIcon,
   CaretUpIcon,
+  AddressBookIcon,
   ChatCircleIcon,
   CopyIcon,
   EyeSlashIcon,
   PencilSimpleIcon,
-  UserIcon,
+  UserPlusIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
-import type { MailPerson } from '@slider/shared';
+import type { MailContact, MailPerson } from '@slider/shared';
+import { useAddMailContact, useMailContacts } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { rowMarkClass } from '@/lib/page-row';
 import { useOpenPerson } from '../../hooks/useOpenPerson';
+import { useOpenProfile } from '../ProfilePanel';
 import { useSender } from '../../hooks/useSender';
 import { useWriteMailTo } from '../../hooks/useWriteMailTo';
 import { mailName } from '../../lib/mail';
@@ -37,11 +40,35 @@ export function MailPersonChip({
   const ui = useSender();
   const writeMailTo = useWriteMailTo();
   const openPerson = useOpenPerson();
+  const openProfile = useOpenProfile();
+  const contacts = useMailContacts(ui.workspace.id).data;
+  const addContact = useAddMailContact(ui.workspace.id);
   const name = mailName(person);
   const colleague =
     person.userId && person.userId !== ui.me.id
       ? ui.home?.people.find((each) => each.id === person.userId)
       : undefined;
+  const address = person.address.trim().toLowerCase();
+  const contact = contacts?.find((each) => each.address === address);
+  // One's own contact – open it, or keep them as one (the user, 2026-12-20).
+  const contactAction: MenuAction = contact
+    ? {
+        label: 'Kontakt öffnen',
+        icon: <AddressBookIcon />,
+        onSelect: () => openProfile('contact', contact.id),
+      }
+    : {
+        label: 'Als Kontakt speichern',
+        icon: <UserPlusIcon />,
+        onSelect: () =>
+          addContact.mutate(
+            { name: person.name ?? '', address },
+            {
+              onSuccess: (made) => openProfile('contact', (made as MailContact).id),
+              onError: (error) => ui.notify(error.message, 'danger'),
+            },
+          ),
+      };
   const actions: MenuAction[] = [
     {
       label: 'Mail schreiben',
@@ -67,13 +94,16 @@ export function MailPersonChip({
             divider: true,
             onSelect: () => openPerson(colleague.id, false),
           },
+          // One wording for both: a colleague's profile, one's own contact.
           {
-            label: 'Profil öffnen',
-            icon: <UserIcon />,
-            onSelect: () => openPerson(colleague.id, true),
+            label: 'Kontakt öffnen',
+            icon: <AddressBookIcon />,
+            onSelect: () => openProfile('person', colleague.id),
           },
         ]
-      : []),
+      : person.userId === ui.me.id
+        ? []
+        : [{ ...contactAction, divider: true }]),
   ];
   return (
     <ActionMenu
