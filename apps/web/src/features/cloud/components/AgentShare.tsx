@@ -6,7 +6,7 @@ import { areaTree, isWorkspaceOwn } from '../lib/areas';
 import { AreaDot } from './AreaDot';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
-import { LockSimpleIcon, StackIcon, UsersIcon } from '@phosphor-icons/react';
+import { LockSimpleIcon, UsersFourIcon, UsersIcon } from '@phosphor-icons/react';
 
 /**
  * Who sees an agent: its owner alone („Nur ich“ – it stays where it stands), the workspace, or
@@ -27,7 +27,7 @@ export function useAgentShare(agent: CloudAgentSummary) {
     ) : !agent.shared ? (
       <LockSimpleIcon className="size-4 shrink-0" />
     ) : agent.areaId ? (
-      <StackIcon className="size-4 shrink-0" />
+      <UsersFourIcon className="size-4 shrink-0" />
     ) : (
       <UsersIcon className="size-4 shrink-0" />
     );

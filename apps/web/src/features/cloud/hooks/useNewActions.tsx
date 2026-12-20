@@ -14,7 +14,7 @@ import {
   FolderSimplePlusIcon,
   ListChecksIcon,
   RobotIcon,
-  StackIcon,
+  UsersFourIcon,
   UsersIcon,
   VideoCameraIcon,
 } from '@phosphor-icons/react';
@@ -35,7 +35,7 @@ export function useCloudNewActions(): MenuAction[] {
   const area = place.areaId ? ui.home?.areas.find((each) => each.id === place.areaId) : undefined;
   const made: MenuAction[] = [
     ...(ui.home?.canCreateAreas
-      ? [{ label: 'Neuer Bereich', icon: <StackIcon />, onSelect: () => ui.newArea() }]
+      ? [{ label: 'Neuer Bereich', icon: <UsersFourIcon />, onSelect: () => ui.newArea() }]
       : []),
   ];
   const done: MenuAction[] = [

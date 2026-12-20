@@ -78,7 +78,7 @@ import {
   PencilSimpleIcon,
   PlusIcon,
   PushPinIcon,
-  StackIcon,
+  UsersFourIcon,
   UserIcon,
   UsersIcon,
 } from '@phosphor-icons/react';
@@ -751,9 +751,9 @@ export function CloudSidebar({
                   // for them, folded or not – no area of its own in it.
                   id: 'areas',
                   label: 'Bereiche',
-                  icon: StackIcon,
+                  icon: UsersFourIcon,
                   row: (
-                    <NavRow to={routes.cloudAreas(workspace.id)} icon={StackIcon}>
+                    <NavRow to={routes.cloudAreas(workspace.id)} icon={UsersFourIcon}>
                       Bereiche
                     </NavRow>
                   ),

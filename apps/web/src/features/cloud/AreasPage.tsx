@@ -41,7 +41,7 @@ import {
   LockSimpleIcon,
   PencilSimpleIcon,
   PlusIcon,
-  StackIcon,
+  UsersFourIcon,
   TrashIcon,
   UsersIcon,
 } from '@phosphor-icons/react';
@@ -66,7 +66,7 @@ function areaActions(
           ? [
               {
                 label: 'Neuer Unterbereich',
-                icon: <StackIcon />,
+                icon: <UsersFourIcon />,
                 onSelect: () => ui.newArea(area),
               } satisfies MenuAction,
             ]
@@ -346,7 +346,7 @@ export function Component() {
             </div>
           ) : !shows ? (
             <Empty
-              icon={StackIcon}
+              icon={UsersFourIcon}
               title="Noch kein Bereich"
               message="Ein Bereich ist der Ort eines Teams: mit Farbe, Leuten und allem, woran es arbeitet."
               action={

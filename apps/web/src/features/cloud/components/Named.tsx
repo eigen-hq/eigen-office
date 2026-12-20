@@ -7,13 +7,13 @@ import { cn } from '@/lib/utils';
 import {
   FolderIcon,
   PresentationIcon,
-  StackIcon,
+  UsersFourIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 
 const NAMED_ICONS: Record<Exclude<NamedKind, 'file'>, PhosphorIcon> = {
   folder: FolderIcon,
-  area: StackIcon,
+  area: UsersFourIcon,
   presentation: PresentationIcon,
 };
 

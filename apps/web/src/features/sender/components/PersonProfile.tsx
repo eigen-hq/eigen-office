@@ -17,7 +17,7 @@ import {
   CalendarBlankIcon,
   EnvelopeSimpleIcon,
   PhoneIcon,
-  StackIcon,
+  UsersFourIcon,
   UserIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
@@ -54,7 +54,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
       </div>
 
       {profile && (
-        <AsidePart label="Bereiche" icon={StackIcon}>
+        <AsidePart label="Bereiche" icon={UsersFourIcon}>
           {profile.areas.length === 0 ? (
             <p className="text-xs text-muted-foreground">
               {own ? 'Du bist in keinem Bereich.' : 'In keinem Bereich, den du siehst.'}

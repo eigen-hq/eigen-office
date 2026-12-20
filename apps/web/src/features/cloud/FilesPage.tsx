@@ -43,7 +43,7 @@ import {
   LockSimpleIcon,
   MagnifyingGlassIcon,
   PencilSimpleIcon,
-  StackIcon,
+  UsersFourIcon,
   TrashIcon,
   UploadSimpleIcon,
   UserPlusIcon,
@@ -298,7 +298,7 @@ function Place({
             ? [
                 {
                   label: 'Neuer Unterbereich',
-                  icon: <StackIcon />,
+                  icon: <UsersFourIcon />,
                   onSelect: () => ui.newArea(area),
                 } satisfies MenuAction,
               ]
