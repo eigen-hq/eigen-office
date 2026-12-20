@@ -420,15 +420,16 @@ function MailCards({
                       {/* Who and from where a row, as a mail in the list; closed, its words after. */}
                       <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">
                         {/* The name as it is open and closed alike, so opening moves nothing. */}
-                        {message.outgoing ? (
-                          <span className="shrink-0 truncate text-sm font-semibold text-foreground">
-                            {nameOf(message)}
-                          </span>
-                        ) : (
-                          <span className="pointer-events-auto relative shrink-0">
-                            <MailPersonChip person={signedPerson(thread, message)} />
-                          </span>
-                        )}
+                        {/* One's own mails too, as a pill with one's name (the user, 2026-12-20). */}
+                        <span className="pointer-events-auto relative shrink-0">
+                          <MailPersonChip
+                            person={
+                              message.outgoing
+                                ? { ...message.from, name: ui.me.name }
+                                : signedPerson(thread, message)
+                            }
+                          />
+                        </span>
                         {!open && (
                           <span className="min-w-0 truncate text-sm text-muted-foreground">
                             {splitQuoted(message.text).fresh.replace(/\s+/g, ' ')}
