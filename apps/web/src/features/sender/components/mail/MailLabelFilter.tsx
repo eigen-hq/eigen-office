@@ -1,4 +1,4 @@
-import { FunnelIcon } from '@phosphor-icons/react';
+import { FunnelIcon, PaperPlaneRightIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -57,12 +57,15 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup
-              aria-label="Eigene Antworten"
+              aria-label="Gesendete Antworten"
               selectionMode="multiple"
               selectedKeys={view.own ? [OWN] : []}
               onSelectionChange={(keys) => view.setOwn(keys === 'all' || [...keys].includes(OWN))}
             >
-              <DropdownMenuItem id={OWN}>Eigene Antworten zeigen</DropdownMenuItem>
+              <DropdownMenuItem id={OWN} textValue="Gesendete Antworten">
+                <PaperPlaneRightIcon />
+                Gesendete Antworten
+              </DropdownMenuItem>
             </DropdownMenuGroup>
           </>
         )}
