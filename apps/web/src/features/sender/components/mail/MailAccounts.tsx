@@ -893,7 +893,7 @@ function MailboxRow({
       )}
     >
       {cover && <RowCover cover={cover} />}
-      <Avatar size="lg" className={SQUARE_AVATAR}>
+      <Avatar size="lg" className={cn(SQUARE_AVATAR, 'self-start')}>
         <AvatarFallback>{initialsOf(label)}</AvatarFallback>
       </Avatar>
       {/* Two lines, each a page row's (32px, 4px apart). */}
