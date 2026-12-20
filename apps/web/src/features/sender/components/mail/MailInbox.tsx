@@ -3,7 +3,12 @@ import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ALL_MAILBOXES, mailThreadKind, type MailThreadSummary } from '@slider/shared';
+import {
+  ALL_MAILBOXES,
+  MAIL_LISTED_FILES,
+  mailThreadKind,
+  type MailThreadSummary,
+} from '@slider/shared';
 import {
   MAIL_LISTED,
   MAIL_LISTED_MAX,
@@ -171,6 +176,8 @@ const COLUMNS = {
   text: '',
   label: 'w-36 min-w-0 overflow-hidden',
   files: 'w-16 min-w-0 overflow-hidden',
+  /** Narrow (`useNarrowFiles`): as wide as its paperclip. */
+  filesNarrow: 'w-4 shrink-0',
   date: '',
 };
 /** The files' rings (`MailFiles`) in the ground of their row (`pageRowClass`, `selection-classes`). */
@@ -183,6 +190,47 @@ const FILE_RINGS = {
     '[&_[data-slot=avatar]]:ring-background [&_[data-slot=avatar-group-count]]:ring-background group-hover:[&_[data-slot=avatar]]:ring-muted group-hover:[&_[data-slot=avatar-group-count]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar]]:ring-muted group-data-focus-visible:[&_[data-slot=avatar-group-count]]:ring-muted',
 };
 const SEARCHED_MS = 10 * 60_000;
+/** One file's width (a `sm` avatar and its ring): narrower, the column is a paperclip. */
+const FILES_REM = 1.75;
+/**
+ * A row's files where they fit, by how many it shows (`MAIL_LISTED_FILES`; `sm` avatars, 1rem
+ * more each, and their rings); where not, its paperclip (the user, 2026-12-20). Whole classes
+ * for Tailwind to find.
+ */
+const FILES_FIT = [
+  { files: '@max-[1.75rem]/files:hidden', clip: '@max-[1.75rem]/files:block' },
+  { files: '@max-[2.75rem]/files:hidden', clip: '@max-[2.75rem]/files:block' },
+  { files: '@max-[3.75rem]/files:hidden', clip: '@max-[3.75rem]/files:block' },
+];
+
+/**
+ * „Anhang“ narrower than one file (the user, 2026-12-20): the column shrinks to one paperclip
+ * and gives the rest to the others; back when „Inhalt“ (the one that takes what is left) has the
+ * room for the files again. Measured on the list's first row (`data-col`).
+ */
+function useNarrowFiles(list: string) {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const rows = document.querySelector<HTMLElement>('[data-mail-list]');
+    if (!rows || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const text = rows.querySelector<HTMLElement>('[data-col=text]');
+      const files = rows.querySelector<HTMLElement>('[data-col=files]');
+      if (!text || !files) return;
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      setNarrow((was) =>
+        was
+          ? text.offsetWidth + files.offsetWidth < FILES_REM * rem
+          : files.offsetWidth < FILES_REM * rem,
+      );
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(rows);
+    measure();
+    return () => observer.disconnect();
+  }, [list]);
+  return narrow;
+}
 
 /**
  * The list's end: as it comes near, more of the newest kept here (`limit`), and once none are left
@@ -426,6 +474,7 @@ export function MailInbox({
     ? (listed ?? []).filter((each) => each.id === view.threadId).length
     : 0;
   const onlyOpen = !!view.threadId && onlyThread === view.threadId;
+  const narrowFiles = useNarrowFiles(`${folder}:${threads.data?.length ?? 0}`);
   const columnNames = (
     // A table (the user, 2026-12-19): sender, subject, its words, date – as wide as the rows'
     // columns (`AgentList`'s way). Absender: the mark (24px) and its gap (12px) plus the name's 144.
@@ -470,7 +519,11 @@ export function MailInbox({
         search={typeColumn('text')}
         className={cn('min-w-0 flex-1 overflow-hidden', COLUMNS.text)}
       />
-      <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
+      {narrowFiles ? (
+        <ColumnLabel label="Anhang" icon={PaperclipIcon} className={COLUMNS.filesNarrow} />
+      ) : (
+        <ColumnLabel label="Anhang" search={typeColumn('file')} className={COLUMNS.files} />
+      )}
       {/* As wide as the rows' date and menu (`DATE_COLUMN`): the columns before stand over theirs. */}
       <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
         <ColumnLabel label="Datum" sort={byDate} className="justify-end" />
@@ -908,6 +961,7 @@ export function MailInbox({
                     {!group && thread.subject}
                   </span>
                   <span
+                    data-col="text"
                     className={cn('min-w-0 flex-1 truncate text-sm', COLUMNS.text, tone)}
                     title={thread.snippet}
                   >
@@ -918,9 +972,10 @@ export function MailInbox({
                       over it). Their rings in the row's own ground, not seen as a frame (the
                       user, 2026-12-20): open, lit, of the open conversation, under the pointer or none. */}
                   <span
+                    data-col="files"
                     className={cn(
                       '@container/files flex items-center',
-                      COLUMNS.files,
+                      narrowFiles ? COLUMNS.filesNarrow : COLUMNS.files,
                       !unread && !isOpen && 'opacity-50',
                       isOpen
                         ? FILE_RINGS.open
@@ -931,17 +986,31 @@ export function MailInbox({
                             : FILE_RINGS.plain,
                     )}
                   >
-                    {/* Narrower than three files take (3.75rem; `MAIL_LISTED_FILES`, `sm` and their rings): one paperclip for its files (the user). */}
-                    <span className="flex @max-[3.75rem]/files:hidden">
-                      <MailFiles thread={thread} />
-                    </span>
-                    {(thread.attachments ?? 0) > 0 && (
-                      <PaperclipIcon
-                        role="img"
-                        aria-label={`${thread.attachments} ${thread.attachments === 1 ? 'Anhang' : 'Anhänge'}`}
-                        className="hidden size-4 shrink-0 @max-[3.75rem]/files:block"
-                      />
-                    )}
+                    {/* Its files where they fit (`FILES_FIT`), else – and in a narrow column
+                        (`useNarrowFiles`) – one paperclip. */}
+                    {(thread.attachments ?? 0) > 0 &&
+                      (() => {
+                        const fit =
+                          FILES_FIT[Math.min(thread.attachments ?? 1, MAIL_LISTED_FILES) - 1] ??
+                          FILES_FIT[0]!;
+                        return (
+                          <>
+                            {!narrowFiles && (
+                              <span className={cn('flex', fit.files)}>
+                                <MailFiles thread={thread} />
+                              </span>
+                            )}
+                            <PaperclipIcon
+                              role="img"
+                              aria-label={`${thread.attachments} ${thread.attachments === 1 ? 'Anhang' : 'Anhänge'}`}
+                              className={cn(
+                                'size-4 shrink-0',
+                                !narrowFiles && cn('hidden', fit.clip),
+                              )}
+                            />
+                          </>
+                        );
+                      })()}
                   </span>
                   <span
                     {...itemControlProps}
