@@ -23,6 +23,7 @@ import {
   useDeleteMailAccount,
   useMailAccounts,
   useMailPrepared,
+  useMailboxCovers,
   useMailSignatures,
   useSyncMailAccount,
   useUpdateMailAccount,
@@ -32,6 +33,9 @@ import { formatRelativeTime } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { canCreateDecks } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
+import { bannerUrl } from '@/lib/cover-banner';
+import { useDayPart } from '@/hooks/use-day-part';
+import type { MailboxCover } from '@slider/shared';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
 import { ADD_MAILBOX_HASH } from '../../hooks/useMailView';
@@ -815,8 +819,43 @@ const initialsOf = (text: string) => {
 };
 
 /**
+ * A mailbox's picture behind its row (the user, 2026-12-20): the head's own, light and dark as
+ * the theme; faded in from the left, so its words and the row's own ground (hover, open) show.
+ */
+const ROW_COVER_FADE = 'linear-gradient(to right, transparent 20%, black)';
+function RowCover({ cover }: { cover: MailboxCover }) {
+  const part = useDayPart();
+  const layer = 'absolute inset-0 size-full object-cover';
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-md"
+      style={{ maskImage: ROW_COVER_FADE }}
+    >
+      {cover.preset ? (
+        <>
+          <img
+            src={bannerUrl(cover.preset, 'hell', part, true)}
+            alt=""
+            className={cn(layer, 'dark:hidden')}
+          />
+          <img
+            src={bannerUrl(cover.preset, 'dunkel', part, true)}
+            alt=""
+            className={cn(layer, 'hidden dark:block')}
+          />
+        </>
+      ) : (
+        <img src={cover.url} alt="" className={layer} />
+      )}
+    </span>
+  );
+}
+
+/**
  * A mailbox in „Postfächer“ as a mail in the list: its picture, its name and under it its
- * address and how it does – two lines high (the user, 2026-12-20); its menu at the pointer too.
+ * address and how it does – two of the page's rows high (32px each, 4px apart: level with them;
+ * the user, 2026-12-20), its own picture behind it; its menu at the pointer too.
  */
 function MailboxRow({
   account,
@@ -826,10 +865,12 @@ function MailboxRow({
   renaming,
   onRenamed,
   actions,
+  cover,
 }: {
   account: MailAccount;
   label: string;
   line: string;
+  cover: MailboxCover | null;
   isOpen: boolean;
   renaming: boolean;
   onRenamed: () => void;
@@ -842,13 +883,20 @@ function MailboxRow({
       id={account.id}
       textValue={label}
       {...menu.props}
-      className={cn(pageRowClass, 'flex h-12 gap-3', ROW_MENU_CLASS, isOpen && openRowClass)}
+      className={cn(
+        pageRowClass,
+        'isolate flex h-17 gap-3',
+        ROW_MENU_CLASS,
+        isOpen && openRowClass,
+      )}
     >
+      {cover && <RowCover cover={cover} />}
       <Avatar>
         <AvatarFallback>{initialsOf(label)}</AvatarFallback>
       </Avatar>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+      {/* Two lines, each a page row's (32px, 4px apart). */}
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex h-8 min-w-0 items-center gap-2 text-sm font-medium">
           {renaming ? (
             <MailboxNameInput
               account={account}
@@ -866,10 +914,10 @@ function MailboxRow({
           ) : null}
         </span>
         <span
-          className={cn('truncate text-xs', !isOpen && 'text-muted-foreground')}
+          className={cn('flex h-8 items-center text-xs', !isOpen && 'text-muted-foreground')}
           title={broken ? (account.error ?? undefined) : undefined}
         >
-          {line}
+          <span className="truncate">{line}</span>
         </span>
       </span>
       <ActionMenu
@@ -1137,6 +1185,11 @@ export function MailAccounts() {
   const addMailbox = useAddMailboxToCalendars(ui.workspace.id);
   // Its other use, said quietly in its line: its calendars in the calendar.
   const calendars = useCalendars(ui.workspace.id).data ?? [];
+  // Each its picture behind its row, and which signature it takes (the user, 2026-12-20).
+  const covers = useMailboxCovers(ui.workspace.id).data;
+  const signatures = useMailSignatures(ui.workspace.id).data ?? [];
+  const signatureOf = (account: MailAccount) =>
+    signatures.find((one) => one.id === account.signatureId)?.name;
   const connections = useCalendarConnections(ui.workspace.id).data ?? [];
   const hasCalendars = (account: MailAccount) =>
     account.calendars && calendars.some((each) => each.mailAccountId === account.id);
@@ -1259,6 +1312,7 @@ export function MailAccounts() {
                     renaming={renaming === account.id}
                     onRenamed={() => setRenaming(null)}
                     actions={actionsFor(account)}
+                    cover={covers?.[account.id] ?? null}
                     line={
                       account.state === 'error' || account.state === 'signin'
                         ? (account.error ?? 'Nicht erreichbar')
@@ -1268,6 +1322,9 @@ export function MailAccounts() {
                               ? `Abgerufen ${formatRelativeTime(account.lastSyncAt)}`
                               : null,
                             hasCalendars(account) ? 'Auch Kalender' : null,
+                            signatureOf(account)
+                              ? `Signatur „${signatureOf(account)}“`
+                              : 'Keine Signatur',
                           ]
                             .filter(Boolean)
                             .join(' | ')

@@ -1,11 +1,13 @@
-import { useSearchParams } from 'react-router';
-import { EnvelopeSimpleIcon, SignatureIcon } from '@phosphor-icons/react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { EnvelopeSimpleIcon, GearSixIcon, MailboxIcon, SignatureIcon } from '@phosphor-icons/react';
+import { ActionMenu } from '@/components/action-menu';
 import {
   MailAccounts,
   MailSignatures,
   NewMailboxButton,
   NewSignatureButton,
   useMailboxCover,
+  useMailboxCoverActions,
   useMailView,
 } from '@/features/sender';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -25,6 +27,8 @@ export function Component() {
   const ui = useCloud();
   const view = useMailView();
   const cover = useMailboxCover(view);
+  const coverActions = useMailboxCoverActions(view);
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get(TAB_PARAM) === 'signaturen' ? 'signaturen' : 'postfaecher';
   // Another tab: what was open in the last one closes.
@@ -39,17 +43,43 @@ export function Component() {
         { label: 'Post', to: routes.cloudMail(ui.workspace.id) },
         { label: 'Einstellungen' },
       ]}
-      actions={tab === 'signaturen' ? <NewSignatureButton /> : <NewMailboxButton />}
+      // The gear where Post has it (the user, 2026-12-20): back to Post, the picture over the head.
+      actions={
+        <>
+          <ActionMenu
+            label="Einstellungen"
+            triggerIcon={GearSixIcon}
+            actions={[
+              {
+                label: 'Post',
+                icon: <MailboxIcon />,
+                onSelect: () => navigate(routes.cloudMail(ui.workspace.id)),
+              },
+              ...coverActions.actions.map((action, index) =>
+                index === 0 ? { ...action, divider: true } : action,
+              ),
+            ]}
+          />
+          {coverActions.picker}
+        </>
+      }
       toolbar={
-        <SegmentedControl
-          label="Einstellungen"
-          value={tab}
-          onChange={go}
-          segments={[
-            { value: 'postfaecher', label: 'Postfächer', icon: EnvelopeSimpleIcon },
-            { value: 'signaturen', label: 'Signaturen', icon: SignatureIcon },
-          ]}
-        />
+        // The tabs, and at the right end „Neues Postfach“ or „Neue Signatur“ – where Post has „Neue
+        // Mail“ (the user, 2026-12-20).
+        <div className="flex min-w-0 shrink-0 items-center gap-2">
+          <SegmentedControl
+            label="Einstellungen"
+            value={tab}
+            onChange={go}
+            segments={[
+              { value: 'postfaecher', label: 'Postfächer', icon: EnvelopeSimpleIcon },
+              { value: 'signaturen', label: 'Signaturen', icon: SignatureIcon },
+            ]}
+          />
+          <div className="flex flex-1 items-center justify-end">
+            {tab === 'signaturen' ? <NewSignatureButton /> : <NewMailboxButton />}
+          </div>
+        </div>
       }
       nodes={[]}
       // The list and the open one scroll in themselves, as Post's.
