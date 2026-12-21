@@ -3,27 +3,30 @@ import { CloudPage } from './components/CloudPage';
 import { TodoInbox, TodoTitle, TodoToolbar, useTodoInbox } from './components/todos/TodoInbox';
 import { useTodoScope } from './components/todos/TodoList';
 import { useCloud } from './hooks/useCloud';
-import { WORKSPACE_SCOPE } from './lib/scopes';
+import { ALL_SCOPE, OWN_SCOPE, WORKSPACE_SCOPE } from './lib/scopes';
 
 /**
  * Cloud's „Aufgaben“: the overview, laid out as Post (the user, 2026-12-21) – its picture over
  * the head, the place open as the title, its project beside it (each a choice), the
- * statuses as Post's folders under it, one flat list. An area open (the workspace's too): its
- * picture, changed only on its own page; „Alle“ and „Meine“ the clouds of the hour.
+ * statuses as Post's folders under it, one flat list. An area open (the workspace's and one's
+ * own – „Meine“ – too): its picture as on its own page, changed only there; „Alle“ none (the
+ * user, 2026-12-21).
  */
 export function Component() {
   const inbox = useTodoInbox();
   const ui = useCloud();
   const { current } = useTodoScope();
   const area =
-    ui.home?.areas.find((each) =>
-      current === WORKSPACE_SCOPE ? each.root : each.id === current,
-    ) ?? null;
+    current === OWN_SCOPE
+      ? (ui.home?.ownArea ?? null)
+      : (ui.home?.areas.find((each) =>
+          current === WORKSPACE_SCOPE ? each.root : each.id === current,
+        ) ?? null);
   return (
     <CloudPage
       docTitle="Aufgaben"
       title={<TodoTitle />}
-      cover={area?.cover ?? DEFAULT_COVER}
+      cover={current === ALL_SCOPE ? null : (area?.cover ?? DEFAULT_COVER)}
       crumbs={[{ label: 'Aufgaben' }]}
       toolbar={<TodoToolbar inbox={inbox} />}
       nodes={[]}
