@@ -17,8 +17,17 @@ import {
   ChatsCircleIcon,
   PlusIcon,
   RowsPlusBottomIcon,
+  SortAscendingIcon,
   UsersFourIcon,
 } from '@phosphor-icons/react';
+import type { CloudArea } from '@slider/shared';
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { readString, writeString } from '@/lib/storage';
 import { AreaMark } from './components/AreaMark';
 import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
 import { useKeptWidth } from './components/AgentAside';
@@ -57,6 +66,37 @@ function useCommunityOpen(): { areaId: string | null; chatId: string | null; sho
  * „Chats“ in the first row, the names under them – and the area or chat open beside it, each its
  * own page with its head. Every other page as it is.
  */
+/** How the areas are listed (the user, 2026-12-21), kept in this browser. */
+const AREA_SORTS = [
+  { value: 'made', label: 'Wie angelegt' },
+  { value: 'name', label: 'Name' },
+  { value: 'active', label: 'Zuletzt aktiv' },
+] as const;
+type AreaSort = (typeof AREA_SORTS)[number]['value'];
+const AREA_SORT_KEY = 'slider.community.areaSort';
+
+function useAreaSort() {
+  const [sort, setSort] = useState<AreaSort>(() => {
+    const kept = readString(AREA_SORT_KEY);
+    return AREA_SORTS.find((each) => each.value === kept)?.value ?? 'made';
+  });
+  const keep = (next: AreaSort) => {
+    setSort(next);
+    writeString(AREA_SORT_KEY, next);
+  };
+  return [sort, keep] as const;
+}
+
+/** The areas in that order – each still under its own, the two from the start still first. */
+function sortedAreas(areas: readonly CloudArea[], sort: AreaSort): CloudArea[] {
+  if (sort === 'made') return [...areas];
+  const by =
+    sort === 'name'
+      ? (a: CloudArea, b: CloudArea) => a.name.localeCompare(b.name, 'de')
+      : (a: CloudArea, b: CloudArea) => (b.activeAt ?? '').localeCompare(a.activeAt ?? '');
+  return [...areas].sort(by);
+}
+
 /** The row „Neuer Bereich“ among the areas' (no area has this id). */
 const NEW_AREA = ':neu';
 
@@ -128,7 +168,8 @@ function CommunityColumn({
   const tab: Tab = picked && picked.at === at ? picked.tab : chatId ? 'chats' : 'areas';
   const setTab = (next: Tab) => setPicked({ tab: next, at });
   const areas = withOwnArea(ui.home) ?? [];
-  const shownAreas = listedAreaRows(areas);
+  const [sort, setSort] = useAreaSort();
+  const shownAreas = listedAreaRows(sortedAreas(areas, sort));
   // The „+“ at the top makes one under the area open; a new one of its own is the list's last row.
   const openArea = areas.find((area) => area.id === areaId);
   const underOpen = openArea && canHaveAreasUnder(areas, openArea) ? openArea : null;
@@ -165,6 +206,38 @@ function CommunityColumn({
           >
             <RowsPlusBottomIcon />
           </Button>
+        )}
+        {tab === 'areas' && (
+          <DropdownMenuTrigger>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={cn(!underOpen && 'ml-auto')}
+              aria-label="Sortieren"
+              title="Sortieren"
+            >
+              <SortAscendingIcon />
+            </Button>
+            <DropdownMenu placement="bottom end" className="w-auto">
+              <DropdownMenuGroup
+                aria-label="Sortieren nach"
+                selectionMode="single"
+                disallowEmptySelection
+                selectedKeys={[sort]}
+                onSelectionChange={(keys) => {
+                  const key = keys === 'all' ? undefined : [...keys][0];
+                  const next = AREA_SORTS.find((each) => each.value === key);
+                  if (next) setSort(next.value);
+                }}
+              >
+                {AREA_SORTS.map((each) => (
+                  <DropdownMenuItem key={each.value} id={each.value} textValue={each.label}>
+                    {each.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenu>
+          </DropdownMenuTrigger>
         )}
       </div>
       {tab === 'areas' && ui.areaDraft && ui.home?.canCreateAreas && <NewAreaField />}
