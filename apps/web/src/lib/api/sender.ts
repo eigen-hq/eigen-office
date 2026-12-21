@@ -487,7 +487,12 @@ function patchChannel(
 }
 
 function bumpChannel(queryClient: QueryClient, workspaceId: string, channelId: string, at: string) {
-  patchChannel(queryClient, workspaceId, channelId, (channel) => ({ ...channel, updatedAt: at }));
+  // Written in: a direct chat now counts as one (`SenderChannel.written`).
+  patchChannel(queryClient, workspaceId, channelId, (channel) => ({
+    ...channel,
+    updatedAt: at,
+    written: true,
+  }));
 }
 
 const readAt = new Map<string, number>();
@@ -789,6 +794,7 @@ export function useSenderLive(
           patchChannel(queryClient, workspaceId, event.channelId, (channel) => ({
             ...channel,
             updatedAt: event.message.createdAt,
+            written: true,
             unread: open || mine ? 0 : channel.unread + 1,
             mentioned: open || mine ? false : channel.mentioned || named,
           }));
