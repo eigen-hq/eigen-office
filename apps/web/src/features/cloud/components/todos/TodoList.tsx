@@ -2526,14 +2526,7 @@ function NewProject({
   areaId: string | null;
   onMade: (projectId: string) => void;
 }) {
-  const ui = useCloud();
-  const create = useCreateProject(ui.workspace.id);
   const [typing, setTyping] = useState(false);
-  const [name, setName] = useState('');
-  const stop = () => {
-    setTyping(false);
-    setName('');
-  };
   if (!typing)
     return (
       <Button
@@ -2547,6 +2540,35 @@ function NewProject({
         <PlusIcon />
       </Button>
     );
+  return (
+    <NewProjectField
+      areaId={areaId}
+      onMade={onMade}
+      onDone={() => setTyping(false)}
+      className="w-44 shrink-0"
+    />
+  );
+}
+
+/** „Neues Projekt“ typed where it stands: made on Enter and opened, Esc or leaving drops it. */
+export function NewProjectField({
+  areaId,
+  onMade,
+  onDone,
+  className,
+}: {
+  areaId: string | null;
+  onMade: (projectId: string) => void;
+  onDone: () => void;
+  className?: string;
+}) {
+  const ui = useCloud();
+  const create = useCreateProject(ui.workspace.id);
+  const [name, setName] = useState('');
+  const stop = () => {
+    onDone();
+    setName('');
+  };
   return (
     <Input
       autoFocus
@@ -2571,7 +2593,7 @@ function NewProject({
           (error: Error) => ui.notify(error.message, 'danger'),
         );
       }}
-      className="w-44 shrink-0"
+      className={className}
     />
   );
 }

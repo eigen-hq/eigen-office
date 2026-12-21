@@ -1,7 +1,29 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { isOpenTodo, TODO_STATUS_LABELS, type Todo, type TodoStatus } from '@slider/shared';
-import { ListChecksIcon, MagnifyingGlassIcon, PlusIcon, RobotIcon } from '@phosphor-icons/react';
+import {
+  DEFAULT_PROJECT_NAME,
+  isOpenTodo,
+  TODO_STATUS_LABELS,
+  type Todo,
+  type TodoStatus,
+} from '@slider/shared';
+import {
+  CaretDownIcon,
+  FunnelIcon,
+  ListChecksIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  RobotIcon,
+  UserIcon,
+} from '@phosphor-icons/react';
+import { Button as ButtonPrimitive } from 'react-aria-components';
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
@@ -15,7 +37,7 @@ import { cn } from '@/lib/utils';
 import { dateTimeOf } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
-import { useAssignedOnly } from '../../lib/scopes';
+import { DEFAULT_SCOPE, SCOPE_PARAM, useAssignedOnly } from '../../lib/scopes';
 import { AreaDot } from '../AreaDot';
 import { LIST_AT_FOOT, LIST_FOOT_ROOM } from '../CloudPage';
 import { Empty } from '../Empty';
@@ -23,13 +45,14 @@ import { useContextMenuAt } from '../../hooks/useContextMenuAt';
 import { TodoActions } from './TodoActions';
 import { StatusMark } from './TodoMarks';
 import {
-  AssignedFilter,
   MeAvatar,
+  NewProjectField,
   NewTodoRow,
   StatusPicker,
   todosSaying,
   useChange,
   useTodoPlace,
+  useTodoScope,
   type TodosArrival,
 } from './TodoList';
 
@@ -105,7 +128,7 @@ export type TodoInboxState = ReturnType<typeof useTodoInbox>;
 function usePlaced() {
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id, null);
-  const { scope, target, lost } = useTodoPlace(null);
+  const { scope, target, lost, projectPlace, projectId } = useTodoPlace(null);
   const [assignedOnly] = useAssignedOnly();
   const all = todos.data;
   const placed = !all
@@ -114,9 +137,155 @@ function usePlaced() {
       ? all
       : lost
         ? []
-        : all.filter((todo) => todo.areaId === (target?.id ?? null));
+        : all.filter(
+            (todo) =>
+              todo.areaId === (target?.id ?? null) &&
+              (!projectPlace || (todo.project?.id ?? null) === projectId),
+          );
   const shown = assignedOnly ? placed?.filter((todo) => todo.assignee?.id === ui.userId) : placed;
-  return { todos: shown, target, lost, assignedOnly };
+  return { todos: shown, target, lost, assignedOnly, projectId };
+}
+
+/** A word of the title that opens its choice: the words as they stand, shadcn's focus ring. */
+const TITLE_TRIGGER =
+  'flex min-w-0 cursor-pointer items-baseline gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
+
+/**
+ * The title (the user, 2026-12-21): only the place open – a click lists the others –, beside it
+ * its project, a click lists the place's projects, „Neues Projekt“ on top (typed where it stands).
+ */
+export function TodoTitle() {
+  const { tabs, current } = useTodoScope();
+  const { projectPlace, placeProjects, project, setProject, target, own, lost } =
+    useTodoPlace(null);
+  const [params, setParams] = useSearchParams();
+  const [naming, setNaming] = useState(false);
+  const tab = tabs.find((each) => each.key === current) ?? tabs[0];
+  const canMake = !lost && (own || target?.access === 'edit' || target?.access === 'manage');
+  const pickPlace = (key: string) => {
+    const next = new URLSearchParams(params);
+    if (key === DEFAULT_SCOPE) next.delete(SCOPE_PARAM);
+    else next.set(SCOPE_PARAM, key);
+    setParams(next);
+  };
+  const NEW = ':neu';
+  return (
+    <span className="flex min-w-0 items-baseline gap-5">
+      <DropdownMenuTrigger>
+        <ButtonPrimitive aria-label={`Bereich: ${tab?.label ?? ''}`} className={TITLE_TRIGGER}>
+          <span className="truncate">{tab?.label}</span>
+          <CaretDownIcon className="size-4 shrink-0 self-center" />
+        </ButtonPrimitive>
+        <DropdownMenu className="w-max">
+          <DropdownMenuGroup
+            aria-label="Bereiche"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[current]}
+            onSelectionChange={(keys) => {
+              const key = keys === 'all' ? undefined : [...keys][0];
+              if (key !== undefined) pickPlace(String(key));
+            }}
+          >
+            {tabs.map((each) => (
+              <DropdownMenuItem key={each.key} id={each.key} textValue={each.label}>
+                <span title={each.hint}>{each.label}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
+        </DropdownMenu>
+      </DropdownMenuTrigger>
+      {projectPlace &&
+        (naming ? (
+          <NewProjectField
+            areaId={target?.id ?? null}
+            onMade={setProject}
+            onDone={() => setNaming(false)}
+            className="w-56 self-center"
+          />
+        ) : (
+          <DropdownMenuTrigger>
+            <ButtonPrimitive
+              aria-label={`Projekt: ${project?.name ?? DEFAULT_PROJECT_NAME}`}
+              className={cn(TITLE_TRIGGER, 'text-muted-foreground hover:text-foreground')}
+            >
+              <span className="truncate">{project?.name ?? DEFAULT_PROJECT_NAME}</span>
+              <CaretDownIcon className="size-4 shrink-0 self-center" />
+            </ButtonPrimitive>
+            <DropdownMenu className="w-max">
+              {canMake && (
+                <>
+                  <DropdownMenuGroup aria-label="Neu">
+                    <DropdownMenuItem
+                      id={NEW}
+                      textValue="Neues Projekt"
+                      onAction={() => setNaming(true)}
+                    >
+                      <PlusIcon />
+                      <span>Neues Projekt</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuGroup
+                aria-label="Projekte"
+                selectionMode="single"
+                disallowEmptySelection
+                selectedKeys={[project?.id ?? '']}
+                onSelectionChange={(keys) => {
+                  const key = keys === 'all' ? undefined : [...keys][0];
+                  if (key !== undefined) setProject(String(key) || null);
+                }}
+              >
+                <DropdownMenuItem id="" textValue={DEFAULT_PROJECT_NAME}>
+                  {DEFAULT_PROJECT_NAME}
+                </DropdownMenuItem>
+                {placeProjects.map((each) => (
+                  <DropdownMenuItem key={each.id} id={each.id} textValue={each.name}>
+                    {each.name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenu>
+          </DropdownMenuTrigger>
+        ))}
+    </span>
+  );
+}
+
+/**
+ * „Filter“ as Post's (`MailLabelFilter`, the user, 2026-12-21): its icon, a menu with „Mir
+ * zugeteilt“ – on, the button stands out with its name.
+ */
+function TodoFilter() {
+  const [on, set] = useAssignedOnly();
+  return (
+    <DropdownMenuTrigger>
+      <Button
+        variant={on ? 'secondary' : 'ghost'}
+        size={on ? 'default' : 'icon'}
+        aria-label={on ? 'Filter: Mir zugeteilt' : 'Filtern'}
+        className="shrink-0"
+      >
+        <FunnelIcon data-icon={on ? 'inline-start' : undefined} />
+        {on && <span className="max-sm:sr-only">Mir zugeteilt</span>}
+      </Button>
+      <DropdownMenu placement="bottom end" className="w-auto">
+        <DropdownMenuGroup
+          aria-label="Filter"
+          selectionMode="multiple"
+          selectedKeys={on ? ['mine'] : []}
+          onSelectionChange={(keys) => set(keys === 'all' || keys.has('mine'))}
+        >
+          <DropdownMenuItem id="mine" textValue="Mir zugeteilt">
+            <UserIcon />
+            <span>Mir zugeteilt</span>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
+  );
 }
 
 /** The row under the title, as Post's (`MailToolbar`): the statuses, then search and „Neu“. */
@@ -150,7 +319,7 @@ export function TodoToolbar({ inbox }: { inbox: TodoInboxState }) {
           fill
           className="max-sm:order-last"
         />
-        <AssignedFilter />
+        <TodoFilter />
         {canAdd && (
           <Button className="shrink-0" onPress={inbox.add}>
             <PlusIcon data-icon="inline-start" />
@@ -165,7 +334,7 @@ export function TodoToolbar({ inbox }: { inbox: TodoInboxState }) {
 /** The list under it, as Post's (`MailBody`): column names standing still, the rows scrolling. */
 export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
   const ui = useCloud();
-  const { todos, target, assignedOnly } = usePlaced();
+  const { todos, target, assignedOnly, projectId } = usePlaced();
   const create = useCreateTodo(ui.workspace.id);
   const columnNames = (
     <ListHeader className="flex gap-3">
@@ -214,7 +383,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
                       title,
                       status: inbox.status,
                       areaId: target?.id ?? null,
-                      projectId: null,
+                      projectId,
                       milestoneId: null,
                       ...(assignedOnly ? { assigneeId: ui.userId } : {}),
                     },
