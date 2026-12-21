@@ -657,7 +657,7 @@ function BoardColumn({
     onInsert: (event) => void dropped(event.items),
   });
   return (
-    <section aria-label={name} className="flex w-72 shrink-0 flex-col gap-2">
+    <section aria-label={name} className="flex min-w-72 flex-1 flex-col gap-2">
       <div className="flex items-center gap-2 px-2">
         <StatusMark status={status} />
         <span className="truncate text-sm font-medium">{name}</span>
