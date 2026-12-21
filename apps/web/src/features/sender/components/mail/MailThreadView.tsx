@@ -2,7 +2,6 @@ import { Separator } from '@/components/ui/separator';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   API_PREFIX,
   mailThreadKind,
@@ -1703,49 +1702,46 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       {composer}
     </>
   );
-  // A box over the mails, the one answered right under it (the user, 2026-12-20).
+  // Over the mails, the one answered right under it (the user, 2026-12-20) – no box around it, its
+  // rows on the page's row grid as the mails' (the user, 2026-12-21).
   const draft = (
-    <Card size="sm" className="shrink-0">
-      <CardContent>
-        <section aria-label="Antwort" data-mail-reply className="flex min-w-0 flex-col">
-          <header className={PAGE_HEADER}>
-            {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
-            <span className={rowMarkClass}>
-              <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
-            </span>
-            {/* Its subject, typed where it stands as a new mail's (`MailCompose`): no frame, its word
+    <section aria-label="Antwort" data-mail-reply className="flex min-w-0 shrink-0 flex-col">
+      <header className={PAGE_HEADER}>
+        {/* In the fields' column of marks (`rowMarkClass`): over „@“, its title over the names. */}
+        <span className={rowMarkClass}>
+          <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
+        </span>
+        {/* Its subject, typed where it stands as a new mail's (`MailCompose`): no frame, its word
             as placeholder (the user, 2026-12-20); left empty, the conversation's with „Re:“. As high as
             the mail's head beside it (32px): its close on the same line. */}
-            <Input
-              aria-label="Betreff"
-              placeholder="Betreff"
-              value={replySubject}
-              maxLength={500}
-              onChange={(event) => keepReply({ subject: event.target.value })}
-              className={cn(
-                MAIL_SUBJECT,
-                'h-8 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
-              )}
-            />
-            {/* Clip, AI and delete as one button group, put here by the field (`headTools`). */}
-            {/* The field's buttons straight in the group: its first and last as shadcn rounds them. */}
-            <ButtonGroup ref={setHeadTools} />
-            <Button
-              aria-label="Entwurf schließen"
-              title="Entwurf schließen (Esc)"
-              size="icon"
-              variant="ghost"
-              onPress={() => setReplying(false)}
-            >
-              <XIcon />
-            </Button>
-          </header>
-          <div className="mt-1 flex min-w-0 flex-col gap-0.5">{replyFields}</div>
-          {/* The format bar's rows: under its field (`formatBar`). */}
-          <div ref={setFormatBar} className="shrink-0" />
-        </section>
-      </CardContent>
-    </Card>
+        <Input
+          aria-label="Betreff"
+          placeholder="Betreff"
+          value={replySubject}
+          maxLength={500}
+          onChange={(event) => keepReply({ subject: event.target.value })}
+          className={cn(
+            MAIL_SUBJECT,
+            'h-8 min-w-0 flex-1 rounded-none border-0 px-0 shadow-none focus-visible:ring-0 md:text-lg dark:bg-transparent',
+          )}
+        />
+        {/* Clip, AI and delete as one button group, put here by the field (`headTools`). */}
+        {/* The field's buttons straight in the group: its first and last as shadcn rounds them. */}
+        <ButtonGroup ref={setHeadTools} />
+        <Button
+          aria-label="Entwurf schließen"
+          title="Entwurf schließen (Esc)"
+          size="icon"
+          variant="ghost"
+          onPress={() => setReplying(false)}
+        >
+          <XIcon />
+        </Button>
+      </header>
+      <div className="mt-1 flex min-w-0 flex-col gap-0.5">{replyFields}</div>
+      {/* The format bar's rows: under its field (`formatBar`). */}
+      <div ref={setFormatBar} className="shrink-0" />
+    </section>
   );
   const mailColumn = (
     <section
