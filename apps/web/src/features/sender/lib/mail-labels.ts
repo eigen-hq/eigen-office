@@ -3,7 +3,7 @@ import {
   CalendarDotIcon,
   MegaphoneIcon,
   NewspaperIcon,
-  ReceiptIcon,
+  InvoiceIcon,
   UserIcon,
   UsersThreeIcon,
   type Icon as PhosphorIcon,
@@ -36,7 +36,7 @@ export const MAIL_LABELS: Record<string, { name: string; icon: PhosphorIcon; abo
   },
   invoice: {
     name: 'Rechnung',
-    icon: ReceiptIcon,
+    icon: InvoiceIcon,
     about: 'Rechnungen, Quittungen und Zahlungsbelege.',
   },
   calendar: {
