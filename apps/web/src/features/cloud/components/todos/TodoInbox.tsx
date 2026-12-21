@@ -892,7 +892,7 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
         if (todo.canEdit) onContextMenu(event);
       }}
       className={cn(
-        'flex cursor-pointer flex-col gap-2 rounded-xl bg-card p-3 text-card-foreground ring-1 ring-foreground/10',
+        'flex flex-col gap-2 rounded-xl bg-card p-3 text-card-foreground ring-1 ring-foreground/10',
         shownBeside && highlightedCardClass,
       )}
     >
@@ -968,7 +968,7 @@ function TodoInboxRow({
       onPress={onPress}
       className={cn(
         pageRowClass,
-        'flex cursor-pointer gap-3',
+        'flex gap-3',
         shownBeside && highlightedRowClass,
         selected && (alone ? highlightedRowClass : selectedRowClass),
       )}

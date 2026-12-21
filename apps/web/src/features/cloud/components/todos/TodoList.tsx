@@ -1337,7 +1337,7 @@ function TodoRow({
         pageRowClass,
         // Led by its number, not a mark: 10px in as the head's words (`PLAIN_ROW_INSET`).
         PLAIN_ROW_INSET,
-        'flex cursor-pointer gap-2',
+        'flex gap-2',
         open && 'bg-accent!',
         selected && (alone ? highlightedRowClass : selectedRowClass),
       )}
@@ -1455,7 +1455,7 @@ function TodoCard({
     <GridListItem
       {...props}
       className={cn(
-        'group relative flex cursor-pointer flex-col gap-2 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10',
+        'group relative flex flex-col gap-2 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10',
         TILE_CARD_HEIGHT,
         // A picker open on it stands over the tiles after it.
         'has-[[aria-expanded=true]]:z-10',

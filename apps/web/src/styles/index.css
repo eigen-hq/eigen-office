@@ -54,9 +54,16 @@
   }
 
   /* shadcn's documented snippet (Tailwind v4 leaves buttons on the arrow): the hand on what is
-     clicked. */
+     clicked – and on React Aria's clicked rows, tabs, options and menu items too, everywhere
+     (the user, 2026-12-21); a list's head row (its column names) stays on the arrow. */
   button:not(:disabled),
-  [role='button']:not(:disabled) {
+  [role='button']:not(:disabled),
+  [role='row']:not(:has([role='columnheader'])):not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='option']:not([aria-disabled='true']),
+  [role='menuitem']:not([aria-disabled='true']),
+  [role='menuitemradio']:not([aria-disabled='true']),
+  [role='menuitemcheckbox']:not([aria-disabled='true']) {
     cursor: pointer;
   }
 

@@ -46,11 +46,7 @@ export function SubtaskProgress({ todo }: { todo: Todo }) {
 function SubtaskRow({ todo }: { todo: Todo }) {
   const change = useChange(todo);
   return (
-    <GridListItem
-      id={todo.id}
-      textValue={todo.title}
-      className={cn(pageRowClass, 'flex cursor-pointer gap-2')}
-    >
+    <GridListItem id={todo.id} textValue={todo.title} className={cn(pageRowClass, 'flex gap-2')}>
       <span {...itemControlProps} className={rowMarkClass}>
         <StatusPicker todo={todo} onChange={change} />
       </span>
