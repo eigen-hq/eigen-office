@@ -1,9 +1,18 @@
-import { useEffect, useRef, useState, type Ref } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type Ref,
+} from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { PageAlignHere } from '@/features/pages';
 import { useMailThreads } from '@/lib/api';
 import { isSenderPath, routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import {
   chatsOf,
   DEFAULT_COVER,
@@ -45,6 +54,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { readString, writeString } from '@/lib/storage';
 import { AreaMark } from './components/AreaMark';
+import { AreaContextMenu } from './components/AreaSettings';
 import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
 import { useKeptWidth } from './components/AgentAside';
 import { CoverPicture } from './components/CloudPage';
@@ -290,6 +300,29 @@ function CommunityColumn({
   const areas = withOwnArea(ui.home) ?? [];
   const [sort, setSort] = useAreaSort();
   const [openAreas, changeArea] = useOpenAreas();
+  // An area's menu at the pointer – its „Einstellungen“ (`AreaContextMenu`): one for the column,
+  // with the area it was opened on.
+  const menu = useRowMenu();
+  const [menuArea, setMenuArea] = useState<CloudArea | null>(null);
+  const menuProps = (area: CloudArea) =>
+    area.access === 'manage'
+      ? {
+          ...menu.props,
+          onContextMenu: (event: MouseEvent<HTMLElement>) => {
+            if (!event.shiftKey) setMenuArea(area);
+            menu.props.onContextMenu(event);
+          },
+          onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+            if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
+              setMenuArea(area);
+            menu.props.onKeyDown(event);
+          },
+          onPointerDown: (event: PointerEvent<HTMLElement>) => {
+            if (event.pointerType !== 'mouse') setMenuArea(area);
+            menu.props.onPointerDown(event);
+          },
+        }
+      : {};
   // An Unterbereich opened beside: the area above it opens with it – and stays so, to close by hand.
   const above = areas.find((each) => each.id === areaId)?.parentId ?? null;
   useEffect(() => {
@@ -426,9 +459,11 @@ function CommunityColumn({
         key={area.id}
         id={area.id}
         textValue={area.name}
+        {...menuProps(area)}
         className={cn(
           pageRowClass,
           'isolate flex cursor-pointer gap-3 overflow-hidden',
+          ROW_MENU_CLASS,
           area.id === areaId && openRowClass,
         )}
       >
@@ -450,12 +485,14 @@ function CommunityColumn({
         key={area.id}
         id={area.id}
         textValue={area.name}
+        {...menuProps(area)}
         // Under its area, never a step in (the user, 2026-12-21): its place says it.
         // Two rows high (the user, 2026-12-21): its picture above, as over its page's head,
         // its mark and name in the second row, on the grid's rows.
         className={cn(
           pageRowClass,
           'group/area isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
+          ROW_MENU_CLASS,
           area.id === areaId && openRowClass,
         )}
       >
@@ -655,6 +692,7 @@ function CommunityColumn({
           )}
         </PageSwitch>
       </div>
+      <AreaContextMenu area={menuArea} at={menu.at} onClose={menu.close} />
     </aside>
   );
 }

@@ -7,7 +7,7 @@ import {
   UsersFourIcon,
   UsersIcon,
 } from '@phosphor-icons/react';
-import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { useCoverActions } from '@/components/cover-actions';
 import { useSetCloudAreaCover } from '@/lib/api';
 import { useCloud } from '../hooks/useCloud';
@@ -22,6 +22,10 @@ export function useAreaSettings(area: CloudArea | null): {
   menu: ReactNode;
   /** The banner the menu's focus is on, over the head in its place till it moves on. */
   preview: MailboxCover | null;
+  /** The menu's items, for the same menu at the pointer on its row (`AreaContextMenu`). */
+  actions: MenuAction[];
+  /** The picture's picker, kept mounted while it is open. */
+  picker: ReactNode;
 } {
   const ui = useCloud();
   const setCover = useSetCloudAreaCover(ui.workspace.id);
@@ -36,7 +40,8 @@ export function useAreaSettings(area: CloudArea | null): {
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
   });
-  if (!area || area.access !== 'manage') return { menu: null, preview: null };
+  if (!area || area.access !== 'manage')
+    return { menu: null, preview: null, actions: [], picker: null };
   const areas = withOwnArea(ui.home) ?? [];
   const actions: MenuAction[] = [
     ...(canHaveAreasUnder(areas, area)
@@ -74,5 +79,37 @@ export function useAreaSettings(area: CloudArea | null): {
       </>
     ),
     preview: cover.preview,
+    actions,
+    picker: cover.picker,
   };
+}
+
+/**
+ * The same menu at the pointer, on an area's row in the column (the user, 2026-12-21): a right
+ * click, Shift+F10 or a long press. Stays mounted with its area once closed, so a picker it
+ * opened stays too.
+ */
+export function AreaContextMenu({
+  area,
+  at,
+  onClose,
+}: {
+  area: CloudArea | null;
+  at: { x: number; y: number } | null;
+  onClose: () => void;
+}) {
+  const settings = useAreaSettings(area);
+  return (
+    <>
+      {area && at && settings.actions.length > 0 && (
+        <ActionContextMenu
+          label={`Aktionen für den Bereich ${area.name}`}
+          actions={settings.actions}
+          at={at}
+          onClose={onClose}
+        />
+      )}
+      {settings.picker}
+    </>
+  );
 }
