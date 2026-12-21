@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DOTS_GAPS } from '@/components/page-dots';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   DEFAULT_PROJECT_NAME,
@@ -414,10 +415,10 @@ export function TodoTitle() {
                   if (key !== undefined) setProject(String(key) || null);
                 }}
               >
-                {/* In a place its every project at once too – „Alle Projekte“ above its „Standard“. */}
-                {!everywhere && (
+                {/* In a place its every project at once too, above its „Standard“ – only with a
+                    project beside it, no mark (the user, 2026-12-21). */}
+                {!everywhere && placeProjects.length > 0 && (
                   <DropdownMenuItem id={ALL_PROJECTS} textValue="Alle Projekte">
-                    {markOf(ALL_SCOPE)}
                     <span>Alle Projekte</span>
                   </DropdownMenuItem>
                 )}
@@ -750,6 +751,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
         {/* Its groups one empty row apart (`gap-10`: 4 + 32 + 4), every row level with a side bar
             row (the user, 2026-12-21). */}
         <div
+          {...DOTS_GAPS}
           className={cn(
             'relative flex min-h-0 flex-1 flex-col gap-10 overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md',
             LIST_FOOT_ROOM,
