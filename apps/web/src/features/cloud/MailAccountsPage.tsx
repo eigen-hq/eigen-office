@@ -1,9 +1,17 @@
 import { useNavigate, useSearchParams } from 'react-router';
-import { EnvelopeSimpleIcon, GearSixIcon, MailboxIcon, SignatureIcon } from '@phosphor-icons/react';
+import {
+  EnvelopeSimpleIcon,
+  GearSixIcon,
+  LightningIcon,
+  MailboxIcon,
+  SignatureIcon,
+} from '@phosphor-icons/react';
 import { ActionMenu } from '@/components/action-menu';
 import {
   MailAccounts,
+  MailAutoRules,
   MailSignatures,
+  NewAutoRuleButton,
   NewMailboxButton,
   NewSignatureButton,
   useMailboxCoverActions,
@@ -17,7 +25,8 @@ import { useCloud } from './hooks/useCloud';
 
 /** The tab in its address (`?tab=signaturen`): „Postfächer“ without. */
 const TAB_PARAM = 'tab';
-type Tab = 'postfaecher' | 'signaturen';
+type Tab = 'postfaecher' | 'signaturen' | 'automatisch';
+const TABS: readonly Tab[] = ['postfaecher', 'signaturen', 'automatisch'];
 
 /**
  * Post's „Einstellungen“ (the user, 2026-12-20), as Post looks – its picture over the head, its
@@ -31,10 +40,11 @@ export function Component() {
   const coverActions = useMailboxCoverActions(view);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get(TAB_PARAM) === 'signaturen' ? 'signaturen' : 'postfaecher';
+  const asked = params.get(TAB_PARAM);
+  const tab: Tab = TABS.find((each) => each === asked) ?? 'postfaecher';
   // Another tab: what was open in the last one closes.
   const go = (next: Tab) =>
-    setParams(next === 'signaturen' ? { [TAB_PARAM]: next } : {}, { replace: true });
+    setParams(next === 'postfaecher' ? {} : { [TAB_PARAM]: next }, { replace: true });
   return (
     <CloudPage
       docTitle="Einstellungen"
@@ -75,10 +85,17 @@ export function Component() {
             segments={[
               { value: 'postfaecher', label: 'Postfächer', icon: EnvelopeSimpleIcon },
               { value: 'signaturen', label: 'Signaturen', icon: SignatureIcon },
+              { value: 'automatisch', label: 'Automatisch', icon: LightningIcon },
             ]}
           />
           <div className="flex flex-1 items-center justify-end">
-            {tab === 'signaturen' ? <NewSignatureButton /> : <NewMailboxButton />}
+            {tab === 'signaturen' ? (
+              <NewSignatureButton />
+            ) : tab === 'automatisch' ? (
+              <NewAutoRuleButton accountId={view.account?.id} />
+            ) : (
+              <NewMailboxButton />
+            )}
           </div>
         </div>
       }
@@ -86,7 +103,15 @@ export function Component() {
       // The list and the open one scroll in themselves, as Post's.
       fill
     >
-      {() => (tab === 'signaturen' ? <MailSignatures /> : <MailAccounts />)}
+      {() =>
+        tab === 'signaturen' ? (
+          <MailSignatures />
+        ) : tab === 'automatisch' ? (
+          <MailAutoRules accountId={view.account?.id} />
+        ) : (
+          <MailAccounts />
+        )
+      }
     </CloudPage>
   );
 }

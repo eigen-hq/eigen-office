@@ -24,6 +24,7 @@ export { SenderProvider, useSenderOrNull } from './hooks/useSender';
 export { isNewKind } from './lib/new';
 export { MailAccounts, NewMailbox, NewMailboxButton } from './components/mail/MailAccounts';
 export { MailSignatures, NewSignatureButton } from './components/mail/MailSignatures';
+export { MailAutoRules, NewAutoRuleButton } from './components/mail/MailAutoRules';
 export { MailBody, MailboxTabs, MailToolbar } from './components/mail/MailView';
 export { useMailSplit, useMailView } from './hooks/useMailView';
 export { MailThreadView } from './components/mail/MailThreadView';

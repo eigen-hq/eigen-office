@@ -14,6 +14,8 @@ import type {
   MailRuleKind,
   MailRuleMatch,
   MailSignature,
+  MailAutoAction,
+  MailAutoRule,
   MailContact,
   MailSync,
   MailThread,
@@ -43,6 +45,8 @@ export const mailKeys = {
   accounts: (workspaceId: string) => ['sender', workspaceId, 'mail', 'accounts'] as const,
   /** One's signatures (Einstellungen › Signaturen) – under `all`: a mailbox's change tells it. */
   signatures: (workspaceId: string) => ['sender', workspaceId, 'mail', 'signatures'] as const,
+  /** Its mailboxes' rules (Einstellungen › Automatisch) – under `all`, as the signatures. */
+  autoRules: (workspaceId: string) => ['sender', workspaceId, 'mail', 'auto-rules'] as const,
   covers: (workspaceId: string) => ['sender', workspaceId, 'mail', 'covers'] as const,
   threads: (workspaceId: string) => ['sender', workspaceId, 'mail', 'threads'] as const,
   /** One mailbox's folder – under `threads`, so whatever tells the list tells these too. */
@@ -394,6 +398,36 @@ export const useUpdateMailSignature = (workspaceId: string) =>
 
 export const useDeleteMailSignature = (workspaceId: string) =>
   useMailChange(workspaceId, (id: string) => api.delete(`/mail/signatures/${id}`));
+
+/** One's mailboxes' rules: answer a mail that comes in, pass it on. */
+export const useMailAutoRules = (workspaceId: string) =>
+  useQuery({
+    queryKey: mailKeys.autoRules(workspaceId),
+    queryFn: () => api.get<MailAutoRule[]>(`/workspaces/${workspaceId}/mail/auto-rules`),
+    enabled: workspaceId !== '',
+  });
+
+export const useAddMailAutoRule = (workspaceId: string) =>
+  useMailChange(workspaceId, (input: { accountId: string; action: MailAutoAction }) =>
+    api.post<MailAutoRule>(`/workspaces/${workspaceId}/mail/auto-rules`, input),
+  );
+
+export const useUpdateMailAutoRule = (workspaceId: string) =>
+  useMailChange(
+    workspaceId,
+    ({
+      id,
+      ...patch
+    }: { id: string } & Partial<
+      Pick<
+        MailAutoRule,
+        'accountId' | 'match' | 'value' | 'text' | 'to' | 'on' | 'startsAt' | 'endsAt'
+      >
+    >) => api.patch<MailAutoRule>(`/mail/auto-rules/${id}`, patch),
+  );
+
+export const useDeleteMailAutoRule = (workspaceId: string) =>
+  useMailChange(workspaceId, (id: string) => api.delete(`/mail/auto-rules/${id}`));
 
 export const useMailContacts = (workspaceId: string) =>
   useQuery({
