@@ -104,8 +104,8 @@ export function NewMailButton({ className }: { className?: string }) {
   const { search } = useLocation();
   return (
     <LinkButton href={`${ui.mailThreadPath(NEW_MAIL)}${search}`} className={className}>
-      <PencilSimpleLineIcon data-icon="inline-start" />
       <span className="max-sm:sr-only">Neue Mail</span>
+      <PencilSimpleLineIcon data-icon="inline-end" />
     </LinkButton>
   );
 }
@@ -487,8 +487,8 @@ export function MailCompose() {
             </EmptyHeader>
             <EmptyContent>
               <LinkButton href={ui.newMailboxPath} variant="outline" size="lg">
-                <PlusIcon data-icon="inline-start" />
                 Neues Postfach
+                <PlusIcon data-icon="inline-end" />
               </LinkButton>
             </EmptyContent>
           </Empty>

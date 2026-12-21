@@ -369,8 +369,8 @@ function Place({
                       Dateien hochladen
                     </Button>
                     <Button variant="secondary" onPress={() => ui.newFolder(target)} size="lg">
-                      <FolderIcon data-icon="inline-start" />
                       Neuer Ordner
+                      <FolderIcon data-icon="inline-end" />
                     </Button>
                   </div>
                 )

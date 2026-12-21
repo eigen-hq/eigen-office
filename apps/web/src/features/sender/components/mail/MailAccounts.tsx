@@ -662,9 +662,9 @@ export function NewMailboxButton() {
   const ui = useSender();
   return (
     <LinkButton href={ui.newMailboxPath}>
-      <PlusIcon data-icon="inline-start" />
       {/* On a phone the plus alone, as „Neue Mail“ – the page's title keeps its room. */}
       <span className="max-sm:sr-only">Neues Postfach</span>
+      <PlusIcon data-icon="inline-end" />
     </LinkButton>
   );
 }
@@ -1471,8 +1471,8 @@ export function MailAccounts() {
                 </EmptyHeader>
                 <EmptyContent>
                   <LinkButton href={ui.newMailboxPath} size="lg">
-                    <PlusIcon data-icon="inline-start" />
                     Postfach hinzufügen
+                    <PlusIcon data-icon="inline-end" />
                   </LinkButton>
                 </EmptyContent>
               </Empty>

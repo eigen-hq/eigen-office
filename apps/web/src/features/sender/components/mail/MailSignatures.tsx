@@ -89,8 +89,8 @@ export function NewSignatureButton() {
         )
       }
     >
-      <PlusIcon data-icon="inline-start" />
       Neue Signatur
+      <PlusIcon data-icon="inline-end" />
     </Button>
   );
 }

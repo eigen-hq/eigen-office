@@ -334,8 +334,8 @@ export function Component() {
               />
               {tab === 'areas' && ui.home?.canCreateAreas && (
                 <Button className="shrink-0" onPress={() => ui.newArea()}>
-                  <PlusIcon data-icon="inline-start" />
                   <span className="max-sm:sr-only">Neuer Bereich</span>
+                  <PlusIcon data-icon="inline-end" />
                 </Button>
               )}
               {tab === 'chats' && sender && (
@@ -343,8 +343,8 @@ export function Component() {
                   className="shrink-0"
                   onPress={() => void navigate(sender.newPath('gruppe'))}
                 >
-                  <PlusIcon data-icon="inline-start" />
                   <span className="max-sm:sr-only">Neue Gruppe</span>
+                  <PlusIcon data-icon="inline-end" />
                 </Button>
               )}
             </div>
@@ -395,8 +395,8 @@ export function Component() {
               action={
                 ui.home.canCreateAreas && (
                   <Button onPress={() => ui.newArea()} size="lg">
-                    <PlusIcon data-icon="inline-start" />
                     Neuer Bereich
+                    <PlusIcon data-icon="inline-end" />
                   </Button>
                 )
               }

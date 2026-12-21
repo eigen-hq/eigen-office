@@ -75,7 +75,10 @@ interface MenuProps {
    * only names the menu. A node may hide its text on narrow screens (`max-sm:sr-only`).
    */
   triggerText?: ReactNode;
-  /** The text trigger's leading icon, e.g. `add` for "Hinzufügen" – the icon trigger's in place of "…". */
+  /**
+   * The text trigger's icon after the words in place of the chevron, e.g. `add` for „Neue Regel“
+   * (what makes something new has its icon on the right) – the icon trigger's in place of "…".
+   */
   triggerIcon?: PhosphorIcon;
   /** The first item is marked on open by a click too – the one meant most often (↵ picks it). */
   pickFirst?: boolean;
@@ -162,9 +165,12 @@ export function ActionMenu({
             variant={triggerVariant ?? 'outline'}
             className={triggerClassName}
           >
-            {TriggerIcon && <TriggerIcon data-icon="inline-start" />}
             {triggerText}
-            <CaretDownIcon data-icon="inline-end" />
+            {TriggerIcon ? (
+              <TriggerIcon data-icon="inline-end" />
+            ) : (
+              <CaretDownIcon data-icon="inline-end" />
+            )}
           </Button>
         ) : (
           <Button

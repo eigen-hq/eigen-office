@@ -376,8 +376,8 @@ export function ShareDialog({
                   </Button>
                 ) : (
                   <Button variant="secondary" isDisabled={create.isPending} onPress={openLink}>
-                    <LinkSimpleIcon data-icon="inline-start" />
                     Link erstellen
+                    <LinkSimpleIcon data-icon="inline-end" />
                   </Button>
                 )}
               </div>

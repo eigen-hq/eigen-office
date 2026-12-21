@@ -532,8 +532,8 @@ export function TodoToolbar({ inbox }: { inbox: TodoInboxState }) {
         <TodoFilter inbox={inbox} />
         {canAdd && (
           <Button className="shrink-0" onPress={inbox.add}>
-            <ListPlusIcon data-icon="inline-start" />
             <span className="max-sm:sr-only">Neue Aufgabe</span>
+            <ListPlusIcon data-icon="inline-end" />
           </Button>
         )}
       </div>

@@ -861,8 +861,8 @@ export function MailInbox({
           message={noMailbox}
           action={
             <LinkButton href={ui.newMailboxPath} size="lg">
-              <PlusIcon data-icon="inline-start" />
               Postfach hinzufügen
+              <PlusIcon data-icon="inline-end" />
             </LinkButton>
           }
         />

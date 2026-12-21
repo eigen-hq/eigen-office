@@ -265,8 +265,8 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
                 setStep({ kind: 'camera' });
               }}
             >
-              <CameraIcon data-icon="inline-start" />
               Neues Foto
+              <CameraIcon data-icon="inline-end" />
             </Button>
             <Button variant="ghost" onPress={cancel}>
               Abbrechen

@@ -297,8 +297,8 @@ function DayAgenda({
     <Shell title={fullDay.format(at(day))} closeLabel="Tag schließen (Esc)" onClose={onClose}>
       {calendars.some((each) => each.canEdit) && (
         <Button variant="outline" onPress={() => shown.create({ day })} className="self-start">
-          <PlusIcon data-icon="inline-start" />
           Neuer Termin
+          <PlusIcon data-icon="inline-end" />
         </Button>
       )}
       {entries.length > 0 ? (
@@ -528,8 +528,8 @@ function NewEventForm({
         }
       />
       <Button onPress={put} size="lg" className="self-start">
-        <PlusIcon data-icon="inline-start" />
         {draft.meeting ? 'Meeting anlegen' : 'Termin anlegen'}
+        <PlusIcon data-icon="inline-end" />
       </Button>
     </Shell>
   );

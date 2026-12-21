@@ -118,8 +118,8 @@ export function AppConnectionsSection({ onNotify }: { onNotify: ShowToast }) {
         </CardDescription>
         <CardAction>
           <Button variant="outline" onPress={() => setCreating(true)}>
-            <KeyIcon data-icon="inline-start" />
             Token erstellen
+            <KeyIcon data-icon="inline-end" />
           </Button>
         </CardAction>
       </CardHeader>

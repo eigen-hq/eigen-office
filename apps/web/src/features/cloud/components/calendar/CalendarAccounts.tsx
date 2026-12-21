@@ -272,8 +272,8 @@ export function CalendarAccounts() {
           </EmptyHeader>
           <EmptyContent>
             <LinkButton href={routes.cloudNewMailbox(ui.workspace.id)} size="lg">
-              <PlusIcon data-icon="inline-start" />
               Postfach hinzufügen
+              <PlusIcon data-icon="inline-end" />
             </LinkButton>
           </EmptyContent>
         </Empty>
