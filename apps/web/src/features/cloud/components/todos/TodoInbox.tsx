@@ -251,8 +251,8 @@ export function TodoTitle() {
     own,
     lost,
   } = useTodoPlace(null);
-  // The projects to pick: the place's – on „Alle“ every place in the tabs' order, each its
-  // „Standard“ first, its avatar beside (the user, 2026-12-21).
+  // The projects to pick: the place's – on „Alle“ every place's with its „Standard“, its avatar
+  // beside, by name whatever the place (the same name: in the tabs' order; the user, 2026-12-21).
   const rootId = ui.home?.areas.find((each) => each.root)?.id;
   const projectRows = everywhere
     ? tabs
@@ -267,6 +267,7 @@ export function TodoTitle() {
           ];
         })
     : placeProjects.map((each) => ({ id: each.id, name: each.name, place: null }));
+        .sort((a, b) => a.name.localeCompare(b.name, 'de'))
   const picked = project?.id ?? (standard ? standardKeyOf(standard) : '');
   const [params, setParams] = useSearchParams();
   const [naming, setNaming] = useState(false);
