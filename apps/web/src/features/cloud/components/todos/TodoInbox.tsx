@@ -6,6 +6,7 @@ import {
   searchFold,
   TODO_STATUS_LABELS,
   type Todo,
+  type TodoChange,
   type TodoStatus,
 } from '@slider/shared';
 import {
@@ -45,7 +46,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Empty as UiEmpty } from '@/components/ui/empty';
 import { UserAvatar } from '@/components/user-avatar';
-import { useCreateTodo, useTodos, useUpdateTodo } from '@/lib/api';
+import { useCloudPeople, useCreateTodo, useProjects, useTodos, useUpdateTodo } from '@/lib/api';
 import { useViewChoice } from '@/lib/view-choice';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
@@ -83,6 +84,9 @@ import {
   MeAvatar,
   NewProjectField,
   NewTodoRow,
+  PickerLook,
+  PlacePicker,
+  ProjectPicker,
   StatusPicker,
   todosSaying,
   useChange,
@@ -90,6 +94,7 @@ import {
   useTodoItem,
   useTodoPlace,
   useTodoScope,
+  WhoPicker,
   type TodosArrival,
 } from './TodoList';
 
@@ -537,6 +542,90 @@ export function TodoToolbar({ inbox }: { inbox: TodoInboxState }) {
 }
 
 /** The view under it – list, board or timeline – of the to-dos the filter and search leave. */
+interface NewTodoStart {
+  status: TodoStatus;
+  areaId: string | null;
+  projectId: string | null;
+  assigneeId: string | null;
+}
+
+/**
+ * „Neue Aufgabe“: its status, place, project and who does it picked in front of its title, as on
+ * a to-do's own (the same pickers) – the place and project one is in, picked already (the user,
+ * 2026-12-21). Another place: its „Standard“ project.
+ */
+function NewTodoFields({
+  start,
+  onAdd,
+  onClose,
+}: {
+  start: NewTodoStart;
+  onAdd: (title: string, fields: NewTodoStart) => void;
+  onClose: () => void;
+}) {
+  const ui = useCloud();
+  const [fields, setFields] = useState(start);
+  const projects = useProjects(ui.workspace.id, fields.areaId).data ?? [];
+  const people = useCloudPeople(ui.workspace.id).data ?? [];
+  const project = projects.find((each) => each.id === fields.projectId);
+  // The to-do it will be, for the pickers it shares with one that is.
+  const draft: Todo = {
+    id: '',
+    workspaceId: ui.workspace.id,
+    areaId: fields.areaId,
+    project: project ? { id: project.id, name: project.name } : null,
+    number: 0,
+    title: '',
+    description: '',
+    status: fields.status,
+    priority: 0,
+    assignee: people.find((person) => person.id === fields.assigneeId) ?? null,
+    assigneeAgent: null,
+    startOn: null,
+    dueOn: null,
+    milestone: null,
+    position: 0,
+    blockedBy: [],
+    source: null,
+    createdBy: null,
+    agent: null,
+    canEdit: true,
+    parentId: null,
+    triage: false,
+    completedAt: null,
+    createdAt: '',
+    updatedAt: '',
+  };
+  const change = (next: TodoChange) =>
+    setFields((was) => ({
+      status: next.status ?? was.status,
+      areaId: next.areaId !== undefined ? next.areaId : was.areaId,
+      // Moved to another place: its own „Standard“, as a to-do moved there.
+      projectId:
+        next.projectId !== undefined
+          ? next.projectId
+          : next.areaId !== undefined && next.areaId !== was.areaId
+            ? null
+            : was.projectId,
+      assigneeId: next.assigneeId !== undefined ? next.assigneeId : was.assigneeId,
+    }));
+  return (
+    <NewTodoRow
+      placeholder="Neue Aufgabe …"
+      onClose={onClose}
+      onAdd={(title) => onAdd(title, fields)}
+      lead={
+        <PickerLook value="chip">
+          <StatusPicker todo={draft} onChange={change} labelled />
+          <PlacePicker todo={draft} onChange={change} />
+          <ProjectPicker todo={draft} onChange={change} />
+          <WhoPicker todo={draft} onChange={change} part="person" />
+        </PickerLook>
+      }
+    />
+  );
+}
+
 export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
   const ui = useCloud();
   const { todos, target, assignedOnly, projectId, milestones, scope, canAdd } = usePlaced();
@@ -590,6 +679,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
       areaId?: string | null;
       projectId?: string | null;
       milestoneId?: string | null;
+      assigneeId?: string | null;
     } = {},
   ) =>
     create.mutate(
@@ -607,10 +697,15 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
   const newRow = inbox.adding && (
     // Over the view, not in it: a field among the items would lose its keys to the list.
     <div className="mb-1 shrink-0">
-      <NewTodoRow
-        placeholder={`Neue Aufgabe in „${TODO_STATUS_LABELS[FIRST]}“ …`}
+      <NewTodoFields
+        start={{
+          status: FIRST,
+          areaId: target?.id ?? null,
+          projectId,
+          assigneeId: assignedOnly ? ui.userId : null,
+        }}
         onClose={() => inbox.setAdding(false)}
-        onAdd={(title) => addTodo(title)}
+        onAdd={(title, fields) => addTodo(title, fields)}
       />
     </div>
   );

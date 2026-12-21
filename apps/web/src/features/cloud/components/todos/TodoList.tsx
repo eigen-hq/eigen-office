@@ -1254,19 +1254,20 @@ export function NewTodoRow({
   placeholder,
   onAdd,
   onClose,
+  lead,
 }: {
   placeholder: string;
   onAdd: (title: string) => void;
   onClose: () => void;
+  /** In front of the title instead of its plus: where it goes, picked before (`NewTodoFields`). */
+  lead?: ReactNode;
 }) {
   const [title, setTitle] = useState('');
   // Over its group's list, not in it: a field among the items would lose its keys to the list.
   return (
     <div>
       <InputGroup>
-        <InputGroupAddon>
-          <PlusIcon />
-        </InputGroupAddon>
+        <InputGroupAddon>{lead ?? <PlusIcon />}</InputGroupAddon>
         <InputGroupInput
           autoFocus
           value={title}
@@ -1285,7 +1286,12 @@ export function NewTodoRow({
             setTitle('');
             onAdd(text);
           }}
-          onBlur={() => {
+          onBlur={(event) => {
+            // To one of its pickers in front: still writing it.
+            if (
+              event.currentTarget.closest('[data-slot=input-group]')?.contains(event.relatedTarget)
+            )
+              return;
             if (!title.trim()) onClose();
           }}
         />
@@ -1537,7 +1543,7 @@ export function useChange(todo: Todo | null) {
  * its panel opening upwards. Elsewhere (`plain`) they sit small in a row of the list.
  */
 type PickerLookKind = 'plain' | 'chip' | 'row' | 'card';
-const PickerLook = createContext<PickerLookKind>('plain');
+export const PickerLook = createContext<PickerLookKind>('plain');
 
 /**
  * A property's choice in a small panel beside it (the kit's popover), closed on pick – Linear's
@@ -1927,7 +1933,7 @@ const SEND_AGENT = ':losschicken';
  * person or only the agent – a mark of its own in a row or tile, named in the to-do's panel
  * (a line for each).
  */
-function WhoPicker({
+export function WhoPicker({
   todo,
   onChange,
   part,
@@ -2654,7 +2660,13 @@ export function NewProjectField({
  * Its project in its place: „Standard“ or one of the area's – or a new one typed where it stands
  * at the foot of the choice, made and given at once (as a milestone).
  */
-function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) => void }) {
+export function ProjectPicker({
+  todo,
+  onChange,
+}: {
+  todo: Todo;
+  onChange: (change: TodoChange) => void;
+}) {
   const ui = useCloud();
   const projects = (useProjects(ui.workspace.id, todo.areaId).data ?? []).filter(
     (each) => each.areaId === todo.areaId,
@@ -2759,7 +2771,13 @@ function AuthorRow({ todo }: { todo: Todo }) {
 }
 
 /** Where it stands: one's own, or an area one may write in. */
-function PlacePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoChange) => void }) {
+export function PlacePicker({
+  todo,
+  onChange,
+}: {
+  todo: Todo;
+  onChange: (change: TodoChange) => void;
+}) {
   const ui = useCloud();
   const areas = (ui.home?.areas ?? []).filter(
     (area) => area.access === 'edit' || area.access === 'manage',
