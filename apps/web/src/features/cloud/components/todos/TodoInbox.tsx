@@ -73,7 +73,7 @@ import { LIST_AT_FOOT, LIST_FOOT_ROOM, usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
 import { TodoActions, useTodoPicks } from './TodoActions';
-import { StatusMark } from './TodoMarks';
+import { StatusMark, statusLine } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
 import { SubtaskProgress } from './TodoSubtasks';
 import {
@@ -964,7 +964,14 @@ function BoardColumn({
     <section aria-label={name} className="flex min-w-72 flex-1 flex-col gap-1">
       {/* One row high with or without its „+“: the columns' heads stand level; its mark 8px in, as
           the cards' marks. */}
-      <div className="flex h-8 items-center gap-2 pl-2">
+      {/* A line in its status's colour on top, the „Eingang“ grey as the backlog (the user,
+          2026-12-21) – inside the row, so the head stays one row high. */}
+      <div
+        className={cn(
+          'flex h-8 items-center gap-2 border-t-2 pl-2',
+          statusLine(column === 'triage' ? 'backlog' : column),
+        )}
+      >
         {column === 'triage' ? (
           <TrayIcon className="size-3.5 shrink-0 text-muted-foreground" />
         ) : (

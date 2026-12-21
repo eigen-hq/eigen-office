@@ -15,13 +15,39 @@ import { cn } from '@/lib/utils';
  * (backlog: parked), empty (to do), half (in progress), filled with a tick (done), crossed out
  * (dropped) – in the brand's colours, backlog grey.
  */
-const STATUS_ICONS: Record<TodoStatus, { Icon: Icon; tone: string; weight: IconWeight }> = {
-  backlog: { Icon: CircleDashedIcon, tone: 'text-muted-foreground', weight: 'bold' },
-  todo: { Icon: CircleIcon, tone: 'text-accent-blue', weight: 'bold' },
-  in_progress: { Icon: CircleHalfIcon, tone: 'text-accent-yellow', weight: 'fill' },
-  done: { Icon: CheckCircleIcon, tone: 'text-accent-green', weight: 'fill' },
-  canceled: { Icon: XCircleIcon, tone: 'text-accent-red', weight: 'bold' },
+const STATUS_ICONS: Record<
+  TodoStatus,
+  { Icon: Icon; tone: string; line: string; weight: IconWeight }
+> = {
+  backlog: {
+    Icon: CircleDashedIcon,
+    tone: 'text-muted-foreground',
+    line: 'border-muted-foreground',
+    weight: 'bold',
+  },
+  todo: { Icon: CircleIcon, tone: 'text-accent-blue', line: 'border-accent-blue', weight: 'bold' },
+  in_progress: {
+    Icon: CircleHalfIcon,
+    tone: 'text-accent-yellow',
+    line: 'border-accent-yellow',
+    weight: 'fill',
+  },
+  done: {
+    Icon: CheckCircleIcon,
+    tone: 'text-accent-green',
+    line: 'border-accent-green',
+    weight: 'fill',
+  },
+  canceled: {
+    Icon: XCircleIcon,
+    tone: 'text-accent-red',
+    line: 'border-accent-red',
+    weight: 'bold',
+  },
 };
+
+/** A status's colour as a line – over the board's column (the user, 2026-12-21). */
+export const statusLine = (status: TodoStatus) => STATUS_ICONS[status].line;
 
 /** `muted`: grey whatever its status – a to-do still in the Eingang, not taken in yet. */
 export function StatusMark({
