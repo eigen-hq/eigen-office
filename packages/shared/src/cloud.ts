@@ -229,6 +229,13 @@ export const cloudAreaSchema = z.object({
    * deleted or renamed. The other areas are listed under it.
    */
   root: z.boolean().default(false),
+  /**
+   * One's own area („Meine Dateien“): its owner's alone, not even the admins see it; its files are
+   * one's own files. Not deleted, renamed or opened; areas under it are areas as any.
+   */
+  personal: z.boolean().default(false),
+  /** One's own or under it: the workspace's admins see it only as anyone does (named, or as above). */
+  inOwn: z.boolean().default(false),
   /** The area's people; with `workspace` visibility those named for it, everyone else sees it too. */
   members: z.array(cloudAreaMemberSchema),
   /** Files in it, folders not counted, deleted ones left out. */
@@ -719,7 +726,10 @@ export type CloudSearchResult = z.infer<typeof cloudSearchResultSchema>;
  * the navigation, the storage bar.
  */
 export const cloudHomeSchema = z.object({
+  /** The areas the caller sees, one's own aside. */
   areas: z.array(cloudAreaSchema),
+  /** The caller's own area („Meine Dateien“); `null` for who only looks. */
+  ownArea: cloudAreaSchema.nullable().default(null),
   /** The folders the caller pinned, in the order pinned. */
   pins: z.array(cloudPinSchema),
   /** May found areas (members and admins). */

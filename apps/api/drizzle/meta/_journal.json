@@ -1513,6 +1513,13 @@
       "when": 1803384000000,
       "tag": "0215_mail_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1803470400000,
+      "tag": "0216_cloud_personal_area",
+      "breakpoints": true
     }
   ]
 }

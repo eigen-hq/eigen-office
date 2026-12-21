@@ -60,6 +60,7 @@ import {
   areaAccessIn,
   areasWithPeople,
   cloudContext,
+  placeAreas,
   requireArea,
   type CloudCtx,
 } from './cloud/context';
@@ -297,9 +298,8 @@ function manages(ctx: CloudCtx, userId: string, row: SenderChannelRow): boolean 
 
 // ── Reading ─────────────────────────────────────────────────────────────────
 
-/** The areas Sender lists: all the caller sees. */
-const listed = (ctx: CloudCtx): CloudAreaRow[] =>
-  [...ctx.areas.values()].filter((entry) => entry.access).map((entry) => entry.row);
+/** The areas Sender lists: all the caller sees – one's own has no channel. */
+const listed = (ctx: CloudCtx): CloudAreaRow[] => placeAreas(ctx).map((entry) => entry.row);
 
 /** Every area the caller sees has its channel: made the first time it is listed. */
 async function ensureAreaChannels(deps: Deps, ctx: CloudCtx, areas: readonly CloudAreaRow[]) {

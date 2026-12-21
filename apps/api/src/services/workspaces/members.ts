@@ -27,7 +27,7 @@ import {
 } from '../../db/schema';
 import { badRequest, forbidden, notFound } from '../../http/errors';
 import { audienceShrank } from '../call-audience';
-import { cloudContext } from '../cloud/context';
+import { cloudContext, placeAreas } from '../cloud/context';
 import { attachmentsOf, unsentPlanFiles } from '../purge-attachments';
 import { departDecks } from './departure';
 import { atLeast, getRole, lockWorkspaceRow, RANK, requireRole, VIEWER_LAST_RESORT } from './roles';
@@ -110,8 +110,8 @@ export async function workspacePeople(
   if (personId && rows.length === 0)
     throw notFound('Diese Person ist nicht Mitglied des Workspace.');
   // In the side bar's order.
-  const seen = [...ctx.areas.values()]
-    .filter((area) => area.access && !area.row.root)
+  const seen = placeAreas(ctx)
+    .filter((area) => !area.row.root)
     .sort((a, b) => a.row.position - b.row.position || a.row.name.localeCompare(b.row.name, 'de'));
   const memberships =
     seen.length === 0 || rows.length === 0

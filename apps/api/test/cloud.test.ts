@@ -2968,6 +2968,68 @@ describe('Cloud – the workspace’s files', () => {
       await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/search?q=Notizen`)
     ).json()) as { nodes: CloudNode[] };
     expect(search.nodes).toEqual([]);
+    // One's own area („Meine Dateien“): there from the start, hers alone – not the admin's, not
+    // to be renamed, deleted or opened; its files are her own files. An area under it is seen
+    // as it („wie darüber“) and by whom she names – the admin only once named.
+    const homeOf = async (cookie?: string) =>
+      cloudHomeSchema.parse(
+        await (
+          await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, cookie ? { cookie } : {})
+        ).json(),
+      );
+    const annaOwn = (await homeOf(anna.cookie)).ownArea;
+    const plans = await area('Pläne', { parentId: annaOwn?.id }, anna.cookie);
+    const inOwnArea = await uploaded('Liste.txt', 'x', { areaId: annaOwn?.id ?? '' }, anna.cookie);
+    const ids = async (cookie?: string) => {
+      const home = await homeOf(cookie);
+      return [home.ownArea?.id, ...home.areas.map((each) => each.id)].filter(
+        (id) => id === annaOwn?.id || id === plans.id,
+      );
+    };
+    expect([
+      annaOwn && [annaOwn.name, annaOwn.personal, annaOwn.access],
+      [plans.visibility, plans.inOwn, plans.parentId === annaOwn?.id],
+      inOwnArea.node.areaId,
+      await ids(anna.cookie),
+      await ids(),
+      (await homeOf(vera.cookie)).ownArea,
+      (
+        await ctx.request(`/api/cloud/areas/${annaOwn?.id}`, {
+          method: 'PATCH',
+          json: { name: 'X' },
+          cookie: anna.cookie,
+        })
+      ).status,
+      (
+        await ctx.request(`/api/cloud/areas/${annaOwn?.id}`, {
+          method: 'DELETE',
+          cookie: anna.cookie,
+        })
+      ).status,
+      (await ctx.request(`/api/cloud/areas/${annaOwn?.id}`, { method: 'DELETE' })).status,
+    ]).toEqual([
+      ['Meine Dateien', true, 'manage'],
+      ['parent', true, true],
+      null,
+      [annaOwn?.id, plans.id],
+      [],
+      null,
+      400,
+      400,
+      404,
+    ]);
+    await ctx.request(`/api/cloud/areas/${plans.id}/members`, {
+      method: 'PUT',
+      cookie: anna.cookie,
+      json: {
+        members: [
+          { userId: anna.user.id, title: null },
+          { userId: ctx.ownerId, title: null },
+        ],
+      },
+    });
+    expect(await ids()).toEqual([plans.id]);
+    await ctx.request(`/api/cloud/areas/${plans.id}`, { method: 'DELETE', cookie: anna.cookie });
 
     // Shared: the folder and what is in it, nothing above or beside it.
     const share = await post(

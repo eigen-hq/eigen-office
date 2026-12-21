@@ -21,7 +21,15 @@ import { ownerAuthor } from '../../authors';
 import { fileBlobs } from './blobs';
 import { deleteBlobs } from '../blob-deletions';
 import { RANK, atLeast } from '../workspaces/roles';
-import { cloudContext, requireArea, type CloudCtx, type CloudDeps } from './context';
+import {
+  areaNotFound,
+  cloudContext,
+  inOwnArea,
+  ownAreaOf,
+  requireArea,
+  type CloudCtx,
+  type CloudDeps,
+} from './context';
 import { recordEvent } from './events';
 import { audienceShrank } from '../call-audience';
 import type { AppDeps } from '../../deps';
@@ -41,7 +49,7 @@ export async function toAreaDtos(
 ): Promise<CloudArea[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const [people, everyone, sizes] = await Promise.all([
+  const [people, everyone, sizes, me] = await Promise.all([
     deps.db
       .select({ member: cloudAreaMembers, user: users, role: workspaceMembers.role })
       .from(cloudAreaMembers)
@@ -75,7 +83,21 @@ export async function toAreaDtos(
       .from(cloudNodes)
       .where(and(inArray(cloudNodes.areaId, ids), isNull(cloudNodes.deletedAt)))
       .groupBy(cloudNodes.areaId),
+    // One's own area: its owner its one person.
+    rows.some((row) => row.personal)
+      ? deps.db
+          .select({ user: users, role: workspaceMembers.role })
+          .from(workspaceMembers)
+          .innerJoin(users, eq(users.id, workspaceMembers.userId))
+          .where(
+            and(
+              eq(workspaceMembers.workspaceId, ctx.workspaceId),
+              eq(workspaceMembers.userId, ctx.userId),
+            ),
+          )
+      : [],
   ]);
+  const owner = me[0] && { ...ownerAuthor(me[0].user), title: null, role: me[0].role };
   const members = new Map<string, CloudAreaMember[]>();
   for (const row of people) {
     const list = members.get(row.member.areaId) ?? [];
@@ -89,7 +111,12 @@ export async function toAreaDtos(
       everyone.map((each) => ({ ...ownerAuthor(each.user), title: null, role: each.role })),
     );
   }
+  // One's own: its owner alone.
+  for (const row of rows) {
+    if (row.personal && row.ownerId === ctx.userId && owner) members.set(row.id, [owner]);
+  }
   const size = new Map(sizes.map((row) => [row.areaId, row]));
+  const all = new Map([...ctx.areas.values()].map((each) => [each.row.id, each.row]));
   return rows.map((row) => {
     const used = size.get(row.id);
     return {
@@ -103,6 +130,8 @@ export async function toAreaDtos(
       color: row.color,
       visibility: row.visibility,
       root: row.root,
+      personal: row.personal,
+      inOwn: inOwnArea(all, row),
       // Whoever leads comes first, as on an organisation chart.
       members: (members.get(row.id) ?? []).sort((a, b) => RANK[b.role] - RANK[a.role]),
       fileCount: Number(used?.files ?? 0),
@@ -114,10 +143,16 @@ export async function toAreaDtos(
   });
 }
 
-/** The areas open to the caller, in the side bar's order. */
+/** The caller's own area („Meine Dateien“); `null` for who only looks. */
+export async function ownArea(deps: Pick<CloudDeps, 'db'>, ctx: CloudCtx) {
+  const own = ownAreaOf(ctx);
+  return own ? ((await toAreaDtos(deps, ctx, [own.row]))[0] ?? null) : null;
+}
+
+/** The areas open to the caller, in the side bar's order – one's own aside (`ownArea`). */
 export async function listAreas(deps: Pick<CloudDeps, 'db'>, ctx: CloudCtx): Promise<CloudArea[]> {
   const rows = [...ctx.areas.values()]
-    .filter((area) => area.access)
+    .filter((area) => area.access && !area.row.personal)
     .map((area) => area.row)
     .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'de'));
   return toAreaDtos(deps, ctx, rows);
@@ -157,7 +192,9 @@ export async function createArea(
   if (input.parentId) {
     // What lies under an area is its manager's to say, as its name and its people – under the
     // workspace's own, everyone's, anyone's who founds areas.
-    const parent = requireArea(ctx, input.parentId);
+    // One's own too: its owner manages it.
+    const parent = ctx.areas.get(input.parentId);
+    if (!parent?.access) throw areaNotFound();
     if (!parent.row.root && parent.access !== 'manage') {
       throw forbidden('Unterbereiche legt an, wer den Bereich angelegt hat, oder ein Admin.');
     }
@@ -207,6 +244,11 @@ async function loadArea(deps: CloudDeps, userId: string, areaId: string) {
   const [row] = await deps.db.select().from(cloudAreas).where(eq(cloudAreas.id, areaId));
   if (!row) throw badRequest('Diesen Bereich gibt es nicht (mehr).');
   const ctx = await cloudContext(deps.db, row.workspaceId, userId);
+  if (ctx.areas.get(areaId)?.access && row.personal) {
+    throw badRequest(
+      '„Meine Dateien“ bleibt deins allein – mach darin einen Unterbereich für andere.',
+    );
+  }
   const area = requireArea(ctx, areaId);
   if (area.access !== 'manage') {
     throw forbidden('Den Bereich ändert, wer ihn angelegt hat, oder ein Admin.');

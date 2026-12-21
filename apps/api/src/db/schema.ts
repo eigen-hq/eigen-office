@@ -1632,6 +1632,15 @@ export const cloudAreas = pgTable(
      * are listed under it.
      */
     root: boolean('root').notNull().default(false),
+    /**
+     * One's own area („Meine Dateien“), one per person, there from the start: only its owner sees
+     * it – not even the workspace's admins – and that never changes; not deleted, not renamed.
+     * Its files are one's own files (no area, `cloud_nodes.owner_id`) – nothing lies in it by its
+     * id. Areas under it are areas as any, open to whom its owner says.
+     */
+    personal: boolean('personal').notNull().default(false),
+    /** Whose own area it is; `null` once that account is gone (then nobody's to see). */
+    ownerId: text('owner_id').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -1639,6 +1648,9 @@ export const cloudAreas = pgTable(
     uniqueIndex('cloud_areas_root_idx')
       .on(t.workspaceId)
       .where(sql`${t.root}`),
+    uniqueIndex('cloud_areas_personal_idx')
+      .on(t.workspaceId, t.ownerId)
+      .where(sql`${t.personal}`),
   ],
 );
 export type CloudAreaRow = typeof cloudAreas.$inferSelect;

@@ -232,7 +232,8 @@ export async function getTodo(deps: AppDeps, userId: string, todoId: string): Pr
 
 /** Where it may go: one's own, or an area one may edit in. */
 function placeOf(ctx: CloudCtx, areaId: string | null | undefined) {
-  if (!areaId) return { areaId: null, ownerId: ctx.userId };
+  // One's own area: one's own to-dos.
+  if (!areaId || ctx.areas.get(areaId)?.row.personal) return { areaId: null, ownerId: ctx.userId };
   const access = ctx.areas.get(areaId)?.access;
   if (!access) throw areaNotFound();
   if (access === 'view') throw forbidden('In diesem Bereich darfst du nur ansehen.');
@@ -251,7 +252,10 @@ async function placeIn(
   projectId: string | null | undefined,
   stays = false,
 ) {
-  const place = stays && areaId ? { areaId, ownerId: null } : placeOf(ctx, areaId);
+  const place =
+    stays && areaId && !ctx.areas.get(areaId)?.row.personal
+      ? { areaId, ownerId: null }
+      : placeOf(ctx, areaId);
   if (!projectId) return { ...place, projectId: null };
   await projectHere(deps, ctx, place.areaId, projectId);
   return { ...place, projectId };

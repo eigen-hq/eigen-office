@@ -387,7 +387,7 @@ describe('Sender – the workspace’s messages', () => {
       }),
       201,
     );
-    await ok<CloudArea>(
+    const closedArea = await ok<CloudArea>(
       send('POST', `/workspaces/${ctx.workspaceId}/cloud/areas`, {
         name: 'Geheim',
         color: 'red',
@@ -395,11 +395,25 @@ describe('Sender – the workspace’s messages', () => {
       }),
       201,
     );
+    // Under it, „wie darüber“: as closed as it.
+    await ok<CloudArea>(
+      send('POST', `/workspaces/${ctx.workspaceId}/cloud/areas`, {
+        name: 'Geheim-Protokolle',
+        color: 'red',
+        parentId: closedArea.id,
+      }),
+      201,
+    );
 
-    // Every area has its channel – the workspace's own first; a closed area only
-    // for its people.
+    // Every area has its channel – the workspace's own first; a closed area (and what lies
+    // under it as it) only for its people; one's own area („Meine Dateien“) none.
     const mine = await home();
-    expect(mine.areas.map((each) => each.name)).toEqual(['Mein Workspace', 'Vertrieb', 'Geheim']);
+    expect(mine.areas.map((each) => each.name)).toEqual([
+      'Mein Workspace',
+      'Vertrieb',
+      'Geheim',
+      'Geheim-Protokolle',
+    ]);
     expect(mine.areas[0]?.root).toBe(true);
     expect(mine.areas.some((each) => each.name === 'Entwürfe')).toBe(false);
     expect(channelOf(mine, 'Vertrieb')).toMatchObject({
@@ -408,7 +422,7 @@ describe('Sender – the workspace’s messages', () => {
       unread: 0,
     });
     const annas = await home(anna.cookie);
-    expect(annas.areas.map((each) => each.name)).not.toContain('Geheim');
+    expect(annas.areas.map((each) => each.name)).toEqual(['Mein Workspace', 'Vertrieb']);
     expect(annas.people.map((each) => each.name)).toEqual(
       expect.arrayContaining(['Anna Lenz', 'Ben Krüger', 'Vera Blum']),
     );

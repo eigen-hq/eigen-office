@@ -27,7 +27,7 @@ import {
 import type { AppDeps } from '../deps';
 import { claimAttachments, deleteAttachments } from './attachments';
 import { badRequest, forbidden, notFound } from '../http/errors';
-import { authorsOf, cloudContext, type CloudCtx } from './cloud/context';
+import { authorsOf, cloudContext, placeAreas, type CloudCtx } from './cloud/context';
 import {
   calendarConnections,
   createMailCalendar,
@@ -95,8 +95,8 @@ async function ensureDefaults(deps: AppDeps, ctx: CloudCtx, rows: CalendarRow[])
   const roots = new Set(
     rows.filter((row) => !row.parentId && !row.mailAccountId).map((row) => row.areaId ?? 'own'),
   );
-  const missing = [...ctx.areas.values()]
-    .filter((entry) => entry.access && !roots.has(entry.row.id))
+  const missing = placeAreas(ctx)
+    .filter((entry) => !roots.has(entry.row.id))
     .map((entry): { areaId: string | null; ownerId: string | null } => ({
       areaId: entry.row.id,
       ownerId: null,

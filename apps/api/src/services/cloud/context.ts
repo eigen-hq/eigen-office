@@ -78,7 +78,10 @@ export const nodeNotFound = () => notFound('Diese Datei gibt es nicht (mehr).');
 export const areaNotFound = () => notFound('Diesen Bereich gibt es nicht (mehr).');
 export const noEditRight = () => forbidden('Hier darfst du nur ansehen, nichts ändern.');
 
-type AreaShape = Pick<CloudAreaRow, 'id' | 'parentId' | 'visibility' | 'createdBy'>;
+type AreaShape = Pick<
+  CloudAreaRow,
+  'id' | 'parentId' | 'visibility' | 'createdBy' | 'personal' | 'ownerId'
+>;
 
 /**
  * Whether a person sees an area: open to the workspace, named for it, or – „wie darüber“
@@ -88,13 +91,25 @@ type AreaShape = Pick<CloudAreaRow, 'id' | 'parentId' | 'visibility' | 'createdB
 function seesArea(
   rows: ReadonlyMap<string, AreaShape>,
   row: AreaShape,
+  userId: string,
   isMember: (areaId: string) => boolean,
   depth = 0,
 ): boolean {
+  // One's own: its owner alone.
+  if (row.personal) return row.ownerId === userId;
   if (row.visibility === 'workspace' || isMember(row.id)) return true;
   if (row.visibility !== 'parent' || !row.parentId || depth > 8) return false;
   const parent = rows.get(row.parentId);
-  return parent ? seesArea(rows, parent, isMember, depth + 1) : false;
+  return parent ? seesArea(rows, parent, userId, isMember, depth + 1) : false;
+}
+
+/** Whether it is someone's own area or lies under one: there admins are as anyone. */
+export function inOwnArea(rows: ReadonlyMap<string, AreaShape>, row: AreaShape): boolean {
+  for (let at: AreaShape | undefined = row, depth = 0; at && depth < 10; depth += 1) {
+    if (at.personal) return true;
+    at = at.parentId ? rows.get(at.parentId) : undefined;
+  }
+  return false;
 }
 
 /** Whether everyone in the workspace sees it: open to it, or as an area above that is. */
@@ -116,9 +131,12 @@ export function areaAccessIn(
 ): CloudAccess | null {
   const area = rows.get(areaId);
   if (!area) return null;
-  if (role === 'admin') return 'manage';
-  if (!seesArea(rows, area, isMember)) return null;
-  if (role === 'member') return area.createdBy === userId ? 'manage' : 'edit';
+  // One's own: its owner's alone, a member's or admin's – who only looks has none.
+  if (area.personal) return area.ownerId === userId && !looksOnly(role) ? 'manage' : null;
+  // Admins manage every area – not one's own and what lies under it (the user, 2026-12-21).
+  if (role === 'admin' && !inOwnArea(rows, area)) return 'manage';
+  if (!seesArea(rows, area, userId, isMember)) return null;
+  if (role === 'member' || role === 'admin') return area.createdBy === userId ? 'manage' : 'edit';
   return 'view';
 }
 
@@ -175,6 +193,41 @@ async function makeRootArea(db: Executor, workspaceId: string): Promise<CloudAre
   return row;
 }
 
+/**
+ * One's own area („Meine Dateien“), made the first time one's files are looked at: every member
+ * and admin has one. Two asking at once make one – the second finds the first's.
+ */
+async function makeOwnArea(db: Executor, workspaceId: string, userId: string) {
+  await db
+    .insert(cloudAreas)
+    .values({
+      id: crypto.randomUUID(),
+      workspaceId,
+      name: 'Meine Dateien',
+      color: 'violet',
+      // Closed: whatever asks only „open to all?“ reads it so.
+      visibility: 'members',
+      // After the workspace's own, before every area people made.
+      position: -1,
+      personal: true,
+      ownerId: userId,
+      createdBy: userId,
+    })
+    .onConflictDoNothing();
+  const [row] = await db
+    .select()
+    .from(cloudAreas)
+    .where(
+      and(
+        eq(cloudAreas.workspaceId, workspaceId),
+        eq(cloudAreas.personal, true),
+        eq(cloudAreas.ownerId, userId),
+      ),
+    );
+  if (!row) throw new Error('No area of one’s own');
+  return row;
+}
+
 /** Throws 404 for people outside the workspace (`requireRole`). */
 export async function cloudContext(
   db: Executor,
@@ -199,6 +252,8 @@ export async function cloudContext(
     area.root ? { ...area, name: workspace } : area,
   );
   if (!areaRows.some((row) => row.root)) areaRows.push(await makeRootArea(db, workspaceId));
+  if (!looksOnly(role) && !areaRows.some((row) => row.personal && row.ownerId === userId))
+    areaRows.push(await makeOwnArea(db, workspaceId, userId));
   const memberOf = new Set(mine.map((row) => row.areaId));
   const rows = new Map(areaRows.map((row) => [row.id, row]));
   const isMember = (areaId: string) => memberOf.has(areaId);
@@ -213,10 +268,25 @@ export async function cloudContext(
   return { workspaceId, userId, role, areas };
 }
 
-/** The area, if the caller may at least `min` in it. */
+/** The caller's own area („Meine Dateien“); `null` for who only looks. */
+export const ownAreaOf = (ctx: CloudCtx): AreaEntry | null =>
+  [...ctx.areas.values()].find((each) => each.row.personal && each.row.ownerId === ctx.userId) ??
+  null;
+
+/**
+ * The areas the caller sees where things lie by area (files, channels, calendars, computers'
+ * copies) – not one's own, whose things are one's own files (no area).
+ */
+export const placeAreas = (ctx: CloudCtx): AreaEntry[] =>
+  [...ctx.areas.values()].filter((each) => each.access && !each.row.personal);
+
+/**
+ * The area, if the caller may at least `min` in it. Not one's own: nothing lies in it by its id
+ * (`resolveTarget` takes it as one's own files).
+ */
 export function requireArea(ctx: CloudCtx, areaId: string, min: CloudAccess = 'view'): AreaEntry {
   const entry = ctx.areas.get(areaId);
-  if (!entry?.access) throw areaNotFound();
+  if (!entry?.access || entry.row.personal) throw areaNotFound();
   if (!cloudAccessAtLeast(entry.access, min)) throw noEditRight();
   return entry;
 }

@@ -13,6 +13,7 @@ import {
   type CloudDeps,
   looksOnly,
   noOwnFiles,
+  ownAreaOf,
 } from './context';
 import { cloudAccessAtLeast, CLOUD_MAX_DEPTH } from '@slider/shared';
 
@@ -209,7 +210,8 @@ export async function resolveTarget(
       sharedRoot: found.sharedRoot,
     };
   }
-  if (target.areaId) {
+  // One's own area is one's own files: what is put or looked for there has no area.
+  if (target.areaId && target.areaId !== ownAreaOf(ctx)?.row.id) {
     const area = requireArea(ctx, target.areaId, min);
     return {
       place: { workspaceId: ctx.workspaceId, areaId: area.row.id, ownerId: null, parentId: null },

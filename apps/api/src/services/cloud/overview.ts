@@ -23,7 +23,7 @@ import {
   totalBytes,
   workspaceStorageUsage,
 } from '../workspace-storage';
-import { canCreateAreas, listAreas } from './areas';
+import { canCreateAreas, listAreas, ownArea } from './areas';
 import {
   cloudContext,
   cloudMaxFileBytes,
@@ -159,8 +159,9 @@ export async function cloudHome(
   workspaceId: string,
 ): Promise<CloudHome> {
   const ctx = await cloudContext(deps.db, workspaceId, userId);
-  const [areas, pins, sharedNew, trash, storage, shared] = await Promise.all([
+  const [areas, own, pins, sharedNew, trash, storage, shared] = await Promise.all([
     listAreas(deps, ctx),
+    ownArea(deps, ctx),
     listPins(deps, ctx),
     unseenShares(deps, userId, workspaceId),
     trashCount(deps.db, ctx, deps.clock.now()),
@@ -169,6 +170,7 @@ export async function cloudHome(
   ]);
   return {
     areas,
+    ownArea: own,
     pins,
     canCreateAreas: canCreateAreas(ctx),
     counts: { sharedNew, trash },
@@ -300,6 +302,7 @@ export async function cloudOverview(
   const areaSize = new Map(areaRows.map((row) => [row.areaId, row]));
   const own = areaSize.get(null);
   const byArea: CloudOverview['byArea'] = [...ctx.areas.values()]
+    .filter((area) => !area.row.personal)
     .sort((a, b) => a.row.position - b.row.position)
     .map((area) => ({
       areaId: area.row.id,

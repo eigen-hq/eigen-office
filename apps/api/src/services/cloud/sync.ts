@@ -19,7 +19,14 @@ import {
   type CloudNodeRow,
 } from '../../db/schema';
 import { DAY_MS } from '../retention-rules';
-import { baseAccess, cloudContext, looksOnly, type CloudCtx, type CloudDeps } from './context';
+import {
+  baseAccess,
+  cloudContext,
+  looksOnly,
+  placeAreas,
+  type CloudCtx,
+  type CloudDeps,
+} from './context';
 
 /*
  * Cloud on a computer (the drive in the Finder or Explorer): what changed since it last asked.
@@ -136,15 +143,18 @@ const rootsOf = (ctx: CloudCtx, shared: boolean): CloudDriveRoot[] => [
     : [
         { id: 'mine', kind: 'mine' as const, parentId: null, name: 'Meine Dateien', canEdit: true },
       ]),
-  ...[...ctx.areas.values()]
-    .filter((area) => area.access)
+  ...placeAreas(ctx)
     .sort((a, b) => a.row.position - b.row.position || a.row.name.localeCompare(b.row.name, 'de'))
     .map((area) => ({
       id: area.row.id,
       kind: area.row.root ? ('workspace' as const) : ('area' as const),
       // Under an area the caller does not see it stands at the top, as in the web.
       parentId:
-        area.row.parentId && ctx.areas.get(area.row.parentId)?.access ? area.row.parentId : null,
+        area.row.parentId &&
+        ctx.areas.get(area.row.parentId)?.access &&
+        !ctx.areas.get(area.row.parentId)?.row.personal
+          ? area.row.parentId
+          : null,
       name: area.row.name,
       canEdit: cloudAccessAtLeast(area.access, 'edit'),
     })),
