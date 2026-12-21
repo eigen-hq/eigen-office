@@ -9,6 +9,7 @@ import {
   AppsSection,
   ColorPicker,
   KeyHintsChoice,
+  MotionChoice,
   PageAlignChoice,
   ViewDefaultChoice,
 } from './components/PreferenceSections';
@@ -80,6 +81,8 @@ export function Component() {
             <ViewDefaultChoice />
             <FieldSeparator />
             <PageAlignChoice />
+            <FieldSeparator />
+            <MotionChoice />
             <FieldSeparator />
             <KeyHintsChoice />
           </FieldGroup>

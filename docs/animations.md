@@ -1,0 +1,29 @@
+# Animationen
+
+Was sich in der App bewegt, nach Bereich. Die Dauer unserer eigenen Bewegungen stellt man unter
+Einstellungen → Darstellung → **Animationsdauer** ein (pro Browser, `lib/preferences/motion-ms.ts`):
+Aus, Schnell 200 ms, Normal 400 ms (Vorgabe), Langsam 700 ms. „Bewegung reduzieren“ des Geräts
+schaltet sie immer ab. Neue eigene Animationen nehmen ihre Dauer von `useMotionMs()` und kommen
+hier in die Liste.
+
+## Mail
+
+Alles in `apps/web/src/features/sender/components/mail/MailInbox.tsx`, mit Motion (`motion/react`).
+
+| Was | Wann | Wie | Dauer |
+| --- | --- | --- | --- |
+| Ordner wechseln | Posteingang, Später, Archiv, Gesendet … | Liste gleitet 64 px zur Seite und blendet ein/aus, Richtung nach der Reihenfolge der Ordner | halbe Animationsdauer (200 ms bei Normal) |
+| Verlaufsmails erscheinen | Mail mit Verlauf geöffnet: ihre Mails aus Archiv, Gesendet … kommen in die Liste | Zeile wächst von 0 auf ihre Höhe und blendet ein, Abstand wächst mit, die Zeilen darunter rücken | Animationsdauer |
+| Verlaufsmails verschwinden | Mail geschlossen oder eine andere geöffnet | Zeile schrumpft an ihrer Stelle auf 0 und blendet aus, die Zeilen darunter rücken nach; beim Wechsel gleichzeitig mit dem Erscheinen der neuen | Animationsdauer |
+| Zeile geht | Erledigt, Später, Löschen | wie „Verlaufsmails verschwinden“ | Animationsdauer |
+| Zeile kommt | Rückgängig, neue Mail | wie „Verlaufsmails erscheinen“ | Animationsdauer |
+
+Nicht bei mehr als 20 Zeilen auf einmal (eine Seite ältere Mails nachgeladen) und nicht beim
+Wechsel von Ordner, Suche oder Filter – dort gleitet die ganze Liste.
+
+Ohne Animation: Auf- und Zuklappen der Mails im Verlauf rechts.
+
+## Überall (shadcn, unverändert)
+
+Menüs, Popover, Dialoge und Tooltips blenden mit leichtem Zoom ein und aus (`tw-animate-css`), mit
+shadcns eigener Dauer – die Animationsdauer gilt dort nicht.

@@ -67,6 +67,7 @@ import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { MailPersonChip } from './MailPeople';
+import { useMotionMs } from '@/lib/preferences/motion-ms';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
   ArrowsInLineVerticalIcon,
@@ -152,8 +153,6 @@ function withThreadMails(
   };
 }
 
-/** How long a row takes to grow into its place or shrink away. */
-const LEAVE_MS = 400;
 /** More rows than this coming or going at once (a page fetched): they just stand there. */
 const MOVING_AT_MOST = 20;
 
@@ -202,7 +201,9 @@ function MailItem({
   children: ReactNode;
 }) {
   const menu = useRowMenu();
-  const still = useReducedMotion();
+  // How long, as set (`/einstellungen` → Animationsdauer); none: the device's own wish, or off.
+  const ms = useMotionMs();
+  const still = useReducedMotion() || ms === 0;
   // Motion's own way in and out: from no height to its own and back, the rows below making room
   // or closing up (the user, 2026-12-21). Only a row coming in starts from none.
   const Item = still ? GridListItem : MotionGridListItem;
@@ -214,7 +215,7 @@ function MailItem({
         animate: leave
           ? { height: 0, opacity: 0, marginBottom: '-0.25rem' }
           : { height: 'auto', opacity: 1, marginBottom: '0rem' },
-        transition: { duration: LEAVE_MS / 1000, ease: [0.32, 0.72, 0, 1] },
+        transition: { duration: ms / 1000, ease: [0.32, 0.72, 0, 1] },
         style: { overflow: 'hidden' },
       })}
       id={id}
@@ -442,6 +443,7 @@ export function MailInbox({
     setCame({ folder, slide: was === -1 || now === -1 ? 0 : Math.sign(now - was) });
   }
   const still = useReducedMotion();
+  const motionMs = useMotionMs();
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
   // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
@@ -672,13 +674,17 @@ export function MailInbox({
       const place = after ? rows.findIndex((row) => rowKey(row) === rowKey(after)) + 1 : 0;
       rows.splice(place, 0, each);
     });
-    setMoving(gone.size + entering.size > 0 ? { rows, leaving: gone, entering } : null);
+    setMoving(
+      motionMs > 0 && !still && gone.size + entering.size > 0
+        ? { rows, leaving: gone, entering }
+        : null,
+    );
   }
   useEffect(() => {
     if (!moving) return;
-    const done = window.setTimeout(() => setMoving(null), LEAVE_MS);
+    const done = window.setTimeout(() => setMoving(null), motionMs);
     return () => window.clearTimeout(done);
-  }, [moving]);
+  }, [moving, motionMs]);
   const rendered = moving?.rows ?? shown;
   // Lying elsewhere, or going: nothing to tick off or put off on it.
   const isMirror = (key: string) => mirrors.has(key) || !!moving?.leaving.has(key);
@@ -902,7 +908,12 @@ export function MailInbox({
           initial="enter"
           animate="center"
           exit="exit"
-          transition={still ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }}
+          // Half the movements' time set (`useMotionMs`): 200 ms as it was.
+          transition={
+            still || motionMs === 0
+              ? { duration: 0 }
+              : { duration: motionMs / 2000, ease: 'easeOut' }
+          }
           className="w-full"
         >
           <GridList

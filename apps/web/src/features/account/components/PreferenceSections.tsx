@@ -10,6 +10,7 @@ import {
   type PlacedApp,
 } from '@/features/cloud';
 import { storeKeyHints, useKeyHints } from '@/lib/preferences/key-hints';
+import { storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
 import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
@@ -154,6 +155,35 @@ export function KeyHintsChoice() {
         isSelected={on}
         onChange={storeKeyHints}
         aria-describedby={`${switchId}-description`}
+      />
+    </Field>
+  );
+}
+
+const MOTION_SEGMENTS = [
+  { value: '0', label: 'Aus' },
+  { value: '200', label: 'Schnell' },
+  { value: '400', label: 'Normal' },
+  { value: '700', label: 'Langsam' },
+] as const satisfies readonly { value: `${MotionMs}`; label: string }[];
+
+/** How long the app's own movements take (`useMotionMs`), in this browser. */
+export function MotionChoice() {
+  const ms = useMotionMs();
+  return (
+    <Field orientation="responsive">
+      <FieldContent>
+        <FieldTitle>Animationsdauer</FieldTitle>
+        <FieldDescription>
+          Wie lange Zeilen ein- und ausfahren und Listen gleiten: schnell 200 ms, normal 400 ms,
+          langsam 700 ms – in diesem Browser
+        </FieldDescription>
+      </FieldContent>
+      <SegmentedControl
+        label="Animationsdauer"
+        segments={MOTION_SEGMENTS}
+        value={`${ms}`}
+        onChange={(next) => storeMotionMs(Number(next) as MotionMs)}
       />
     </Field>
   );
