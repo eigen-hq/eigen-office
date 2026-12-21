@@ -402,8 +402,8 @@ export function TodoTitle() {
                       textValue="Neues Projekt"
                       onAction={() => setNaming(true)}
                     >
-                      <PlusIcon />
                       <span>Neues Projekt</span>
+                      <PlusIcon className="ml-auto" />
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />

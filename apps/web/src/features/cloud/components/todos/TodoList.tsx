@@ -2074,7 +2074,7 @@ export function WhoPicker({
             )}
           >
             {agentLine && makes && (
-              <PickItem id={NEW_AGENT} label="Neuer Agent" icon={<RobotIcon />} />
+              <PickItem id={NEW_AGENT} label="Neuer Agent" trailing={<RobotIcon />} />
             )}
             {todo.assigneeAgent && <PickItem id={NO_AGENT} label="Kein Agent" icon={<XIcon />} />}
             {agentLine &&
