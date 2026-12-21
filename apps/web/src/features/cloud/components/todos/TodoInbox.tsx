@@ -44,6 +44,7 @@ import {
 } from '@/components/ui/grid-list';
 import { Spinner } from '@/components/ui/spinner';
 import { Toggle } from '@/components/ui/toggle';
+import { Item, ItemFooter, ItemHeader, ItemTitle } from '@/components/ui/item';
 import { Empty as UiEmpty } from '@/components/ui/empty';
 import { UserAvatar } from '@/components/user-avatar';
 import { useCloudPeople, useCreateTodo, useProjects, useTodos, useUpdateTodo } from '@/lib/api';
@@ -1041,56 +1042,56 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
       onContextMenu={(event) => {
         if (todo.canEdit) onContextMenu(event);
       }}
-      className={cn(
-        // Flat and grey, no line, no shadow – shadcn's muted Item (the user, 2026-12-21). The ring of
-        // the one open beside the page inside: the column scrolls without room round its cards.
-        // What sits in its corners 8px from both edges (the user, 2026-12-21): the 14px round less 8
-        // is the 6px round of its pictures; the status's button 6px round its mark, so 2px in.
-        'flex h-26 shrink-0 flex-col gap-1 rounded-xl bg-muted/50 text-foreground ring-inset',
-        shownBeside && highlightedCardClass,
-      )}
+      // The card itself shadcn's muted Item as it ships (the user, 2026-12-21): its grey, round,
+      // room and rows (header, title, footer); the row round it only what is dragged and focused.
+      className="h-26 shrink-0"
     >
       <TodoActions todo={todo} {...contextMenu} />
-      <div className="flex h-8 items-center gap-1 pr-2 pl-0.5">
-        <span {...itemControlProps} className="flex">
-          <StatusPicker todo={todo} onChange={change} />
-        </span>
-        <span className="text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
-        <SubtaskProgress todo={todo} />
-        {todo.dueOn && (
-          <span
-            className={cn(
-              'ml-auto text-xs tabular-nums',
-              overdue ? 'text-destructive' : 'text-muted-foreground',
-            )}
-          >
-            {dueFormat.format(new Date(`${todo.dueOn}T12:00:00`))}
-          </span>
-        )}
-      </div>
-      <span
-        className={cn(
-          'flex h-8 min-w-0 items-center px-2 text-sm font-medium',
-          open ? 'text-foreground' : 'text-muted-foreground',
-        )}
+      <Item
+        variant="muted"
+        size="xs"
+        className={cn('h-full text-foreground', shownBeside && highlightedCardClass)}
       >
-        <span className="truncate">{todo.title}</span>
-      </span>
-      <div className="flex h-8 min-w-0 items-center gap-1.5 px-2 pb-2 text-xs text-muted-foreground">
-        {area ? <AreaMark area={area} /> : <MeAvatar />}
-        <span className="truncate">
-          {area
-            ? todo.project
-              ? `${area.name} | ${todo.project.name}`
-              : area.name
-            : ui.ownFiles.name}
-        </span>
-        {todo.assignee ? (
-          <UserAvatar author={todo.assignee} size="sm" className="ml-auto shrink-0" />
-        ) : (
-          todo.assigneeAgent && <RobotIcon className="ml-auto size-4 shrink-0" />
-        )}
-      </div>
+        <ItemHeader>
+          <span className="flex min-w-0 items-center gap-1">
+            <span {...itemControlProps} className="flex">
+              <StatusPicker todo={todo} onChange={change} />
+            </span>
+            <span className="text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
+            <SubtaskProgress todo={todo} />
+          </span>
+          {todo.dueOn && (
+            <span
+              className={cn(
+                'text-xs tabular-nums',
+                overdue ? 'text-destructive' : 'text-muted-foreground',
+              )}
+            >
+              {dueFormat.format(new Date(`${todo.dueOn}T12:00:00`))}
+            </span>
+          )}
+        </ItemHeader>
+        <ItemTitle className={cn('min-w-0', open ? 'text-foreground' : 'text-muted-foreground')}>
+          <span className="truncate">{todo.title}</span>
+        </ItemTitle>
+        <ItemFooter className="text-xs text-muted-foreground">
+          <span className="flex min-w-0 items-center gap-1.5">
+            {area ? <AreaMark area={area} /> : <MeAvatar />}
+            <span className="truncate">
+              {area
+                ? todo.project
+                  ? `${area.name} | ${todo.project.name}`
+                  : area.name
+                : ui.ownFiles.name}
+            </span>
+          </span>
+          {todo.assignee ? (
+            <UserAvatar author={todo.assignee} size="sm" className="shrink-0" />
+          ) : (
+            todo.assigneeAgent && <RobotIcon className="size-4 shrink-0" />
+          )}
+        </ItemFooter>
+      </Item>
     </GridListItem>
   );
 }
