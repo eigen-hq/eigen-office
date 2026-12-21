@@ -1,5 +1,11 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { markupHtml, withSignature, type MailAutoRule, type MailPerson } from '@slider/shared';
+import {
+  mailAutoMatchLine,
+  markupHtml,
+  withSignature,
+  type MailAutoRule,
+  type MailPerson,
+} from '@slider/shared';
 import { keptMailHtml } from './mail-html';
 import { emailHash } from '../crypto/content-crypto';
 import {
@@ -10,7 +16,7 @@ import {
   type MailAutoRuleRow,
 } from '../db/schema';
 import type { AppDeps } from '../deps';
-import { notFound } from '../http/errors';
+import { badRequest, notFound } from '../http/errors';
 import { cloudContext } from './cloud/context';
 import { bareSubject, loginFor, mailServersOf, ownAccount } from './mail';
 import { MailSignInNeeded } from '../mail/sign-in-needed';
@@ -44,6 +50,40 @@ const dto = (row: MailAutoRuleRow): MailAutoRule => ({
 /** An answer's words, as a rule starts (the user writes their own). */
 const FIRST_REPLY =
   'Vielen Dank für Ihre Nachricht. Ich bin gerade nicht erreichbar und melde mich, sobald ich zurück bin.';
+
+/**
+ * What makes two rules of a mailbox the same (the user, 2026-12-21: no two doing one thing): an
+ * answer for the same mails, a forward of the same mails to the same address. A rule not yet
+ * filled in (an address, domain or words still empty; a forward without its address) is none.
+ */
+function sameKey(rule: Pick<MailAutoRuleRow, 'action' | 'match' | 'value' | 'to'>): string | null {
+  const value = rule.value.trim().toLowerCase().replace(/^@/, '');
+  if (rule.match !== 'all' && !value) return null;
+  const to = rule.to.trim().toLowerCase();
+  if (rule.action === 'forward' && !to) return null;
+  return [rule.action, rule.match, rule.match === 'all' ? '' : value, to].join('\n');
+}
+
+/** Another rule of the mailbox doing what this one would – refused, saying which. */
+async function refuseTwin(
+  deps: AppDeps,
+  rule: Pick<MailAutoRuleRow, 'id' | 'accountId' | 'action' | 'match' | 'value' | 'to'>,
+) {
+  const key = sameKey(rule);
+  if (key === null) return;
+  // Sealed values: compared as read, not in SQL.
+  const rows = await deps.db
+    .select()
+    .from(mailAutoRules)
+    .where(eq(mailAutoRules.accountId, rule.accountId));
+  if (!rows.some((one) => one.id !== rule.id && sameKey(one) === key)) return;
+  const mails = mailAutoMatchLine(rule);
+  throw badRequest(
+    rule.action === 'reply'
+      ? `Für ${mails === 'Alle Mails' ? 'alle Mails' : `„${mails}“`} gibt es in diesem Postfach schon eine automatische Antwort.`
+      : `Diese Mails gehen in diesem Postfach schon an ${rule.to.trim()}.`,
+  );
+}
 
 /** One's own rule, its mailbox one's own in its workspace – or 404. */
 async function ownRule(deps: AppDeps, userId: string, ruleId: string) {
@@ -92,9 +132,22 @@ export async function createMailAutoRule(
   userId: string,
   workspaceId: string,
   input: { accountId: string; action: MailAutoRule['action'] },
-): Promise<MailAutoRule> {
+): Promise<{ rule: MailAutoRule; made: boolean }> {
   const account = await ownAccount(deps, userId, input.accountId);
   if (account.workspaceId !== workspaceId) throw notFound('Dieses Postfach gibt es nicht.');
+  // Nothing doubled (the user, 2026-12-21): one not filled in yet is opened instead of another;
+  // a second answer starts on „Absender“, the one for all mails being there.
+  const rules = await deps.db
+    .select()
+    .from(mailAutoRules)
+    .where(eq(mailAutoRules.accountId, account.id))
+    .orderBy(asc(mailAutoRules.createdAt));
+  const unfinished = rules.find((one) => one.action === input.action && sameKey(one) === null);
+  if (unfinished) return { rule: dto(unfinished), made: false };
+  const match =
+    input.action === 'reply' && rules.some((one) => one.action === 'reply' && one.match === 'all')
+      ? ('from' as const)
+      : ('all' as const);
   const now = deps.clock.now();
   const [row] = await deps.db
     .insert(mailAutoRules)
@@ -102,7 +155,7 @@ export async function createMailAutoRule(
       id: crypto.randomUUID(),
       accountId: account.id,
       action: input.action,
-      match: 'all',
+      match,
       value: '',
       text: input.action === 'reply' ? FIRST_REPLY : '',
       html: null,
@@ -114,7 +167,7 @@ export async function createMailAutoRule(
     })
     .returning();
   if (!row) throw new Error('Rule insert returned nothing');
-  return dto(row);
+  return { rule: dto(row), made: true };
 }
 
 export async function updateMailAutoRule(
@@ -146,6 +199,20 @@ export async function updateMailAutoRule(
     ]);
     if (from.workspaceId !== to.workspaceId) throw notFound('Dieses Postfach gibt es nicht.');
   }
+  if (
+    patch.accountId !== undefined ||
+    patch.match !== undefined ||
+    patch.value !== undefined ||
+    patch.to !== undefined
+  )
+    await refuseTwin(deps, {
+      id: row.id,
+      action: row.action,
+      accountId: patch.accountId ?? row.accountId,
+      match: patch.match ?? row.match,
+      value: patch.value ?? row.value,
+      to: patch.to ?? row.to,
+    });
   const now = deps.clock.now();
   const [changed] = await deps.db
     .update(mailAutoRules)

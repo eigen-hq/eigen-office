@@ -397,8 +397,19 @@ function AutoRuleDetails({
   const [to, setTo] = useState(rule.to);
   const [againDays, setAgainDays] = useState(rule.againDays);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
+  // Refused (another rule of the mailbox does that already, the user 2026-12-21): which mails
+  // back as they were, the toast says which.
   const keep = (patch: Omit<Parameters<typeof update.mutate>[0], 'id'>) =>
-    update.mutate({ id: rule.id, ...patch }, { onError: fail });
+    update.mutate(
+      { id: rule.id, ...patch },
+      {
+        onError: (error) => {
+          setMatch(rule.match);
+          setValue(rule.value);
+          fail(error);
+        },
+      },
+    );
   const { label, icon: Icon } = ACTIONS[rule.action];
   const mailbox = labels.get(rule.accountId) ?? '';
   const MatchIcon = match === 'all' ? null : MATCH_ICON[match];
