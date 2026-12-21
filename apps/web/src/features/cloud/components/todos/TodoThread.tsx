@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  DEFAULT_PROJECT_NAME,
   TODO_PRIORITY_LABELS,
   TODO_STATUS_LABELS,
   type Todo,
@@ -39,7 +38,7 @@ function changed(event: Extract<TodoActivity, { kind: 'event' }>, ownName: strin
         ? `hat sie fällig am ${formatDay(`${to}T12:00:00`)} gesetzt`
         : 'hat das Fälligkeitsdatum entfernt';
     case 'project':
-      return `hat sie ins Projekt „${to ?? DEFAULT_PROJECT_NAME}“ verschoben`;
+      return to ? `hat sie ins Projekt „${to}“ verschoben` : 'hat sie aus dem Projekt genommen';
     case 'area':
       return `hat sie nach „${to ?? ownName}“ verschoben`;
     case 'parent':

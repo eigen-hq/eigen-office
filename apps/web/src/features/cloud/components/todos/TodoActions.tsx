@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import {
-  DEFAULT_PROJECT_NAME,
   TODO_PRIORITIES,
   TODO_PRIORITY_LABELS,
   TODO_STATUS_LABELS,
@@ -11,6 +10,7 @@ import {
 import { useCloudPeople, useDeleteTodos, useProjects, useUpdateTodo } from '@/lib/api';
 import { withCount } from '@/lib/format';
 import { useCloud } from '../../hooks/useCloud';
+import { NO_PROJECT } from '../../lib/scopes';
 import type { CloudPicks } from '../CloudPage';
 import { iso, plus, todayNoon } from '../calendar/days';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -259,7 +259,7 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
                   onSelect: () => undefined,
                   submenu: [
                     {
-                      label: DEFAULT_PROJECT_NAME,
+                      label: NO_PROJECT,
                       icon: <LayoutIcon />,
                       onSelect: set({ projectId: null }, (todo) => todo.project === null),
                     },

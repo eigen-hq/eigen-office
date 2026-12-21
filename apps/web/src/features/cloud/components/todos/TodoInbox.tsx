@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
-  DEFAULT_PROJECT_NAME,
   isOpenTodo,
   searchFold,
   TODO_STATUS_LABELS,
@@ -61,12 +60,10 @@ import { dateTimeOf } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
 import {
-  ALL_PROJECTS,
   ALL_SCOPE,
   DEFAULT_SCOPE,
   OWN_SCOPE,
   SCOPE_PARAM,
-  standardKeyOf,
   useAssignedOnly,
   WORKSPACE_SCOPE,
 } from '../../lib/scopes';
@@ -143,7 +140,7 @@ function todosInColumns(
           : name === 'place'
             ? placeName(todo)
             : name === 'project'
-              ? (todo.project?.name ?? DEFAULT_PROJECT_NAME)
+              ? (todo.project?.name ?? '')
               : (todo.assignee?.name ?? todo.assigneeAgent?.title ?? '');
   return todos.filter((todo) =>
     asked.every(([name, words]) => {
@@ -242,19 +239,17 @@ export type TodoInboxState = ReturnType<typeof useTodoInbox>;
 function usePlaced() {
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id, null);
-  const { scope, standard, target, lost, projectPlace, projectId, allProjects, milestones } =
+  const { scope, target, lost, projectPlace, projectId, allProjects, milestones } =
     useTodoPlace(null);
   const [assignedOnly] = useAssignedOnly();
   const all = todos.data;
   const placed = !all
     ? undefined
     : !scope
-      ? // „Alle“: every one – or the picked project's, or a place's „Standard“.
+      ? // „Alle“: every one – or the picked project's.
         projectId
         ? all.filter((todo) => todo.project?.id === projectId)
-        : standard
-          ? all.filter((todo) => todo.areaId === (target?.id ?? null) && !todo.project)
-          : all
+        : all
       : lost
         ? []
         : all.filter(
@@ -294,51 +289,34 @@ export function TodoTitle() {
     );
     return area ? <AreaMark area={area} size="md" /> : null;
   };
-  const {
-    everywhere,
-    standard,
-    projectPlace,
-    placeProjects,
-    project,
-    allProjects,
-    setProject,
-    target,
-    own,
-    lost,
-  } = useTodoPlace(null);
-  // The projects to pick: the place's – on „Alle“ every place's with its „Standard“, its avatar
-  // beside, by name whatever the place (the same name: in the tabs' order; the user, 2026-12-21).
+  const { everywhere, projectPlace, placeProjects, project, setProject, target, own, lost } =
+    useTodoPlace(null);
+  // The projects to pick: the place's – on „Alle“ every place's, its avatar beside, by name
+  // whatever the place (the same name: in the tabs' order; the user, 2026-12-21). No „Standard“:
+  // a place starts without a project.
   const rootId = ui.home?.areas.find((each) => each.root)?.id;
   const projectRows = everywhere
     ? tabs
         .filter((each) => each.key !== ALL_SCOPE)
         .flatMap(({ key }) => {
           const placeId = key === OWN_SCOPE ? null : key === WORKSPACE_SCOPE ? rootId : key;
-          return [
-            { id: standardKeyOf(key), name: DEFAULT_PROJECT_NAME, place: key },
-            ...placeProjects
-              .filter((each) => each.areaId === placeId)
-              .map((each) => ({ id: each.id, name: each.name, place: key })),
-          ];
+          return placeProjects
+            .filter((each) => each.areaId === placeId)
+            .map((each) => ({ id: each.id, name: each.name, place: key }));
         })
         .sort((a, b) => a.name.localeCompare(b.name, 'de'))
     : placeProjects.map((each) => ({ id: each.id, name: each.name, place: null }));
-  const picked = allProjects
-    ? ALL_PROJECTS
-    : (project?.id ?? (standard ? standardKeyOf(standard) : ''));
+  const picked = project?.id ?? '';
   const [params, setParams] = useSearchParams();
   const [naming, setNaming] = useState(false);
   const tab = tabs.find((each) => each.key === current) ?? tabs[0];
   // A new project needs its place: not on „Alle“.
   const canMake =
     !everywhere && !lost && (own || target?.access === 'edit' || target?.access === 'manage');
-  // On „Alle“ none picked is every project; in a place, its „Standard“.
-  const noProjectName = everywhere ? 'Alle Projekte' : DEFAULT_PROJECT_NAME;
-  const projectName = allProjects
-    ? 'Alle Projekte'
-    : (project?.name ?? (standard ? DEFAULT_PROJECT_NAME : noProjectName));
+  // None picked: every to-do of the place (on „Alle“ of every place), in a project or none.
+  const projectName = project?.name ?? 'Alle Projekte';
   // On „Alle“ the picked one's place, its avatar before its name (the user, 2026-12-21).
-  const pickedPlace = !everywhere ? null : project ? (project.areaId ?? OWN_SCOPE) : standard;
+  const pickedPlace = everywhere && project ? (project.areaId ?? OWN_SCOPE) : null;
   const pickPlace = (key: string) => {
     const next = new URLSearchParams(params);
     if (key === DEFAULT_SCOPE) next.delete(SCOPE_PARAM);
@@ -419,16 +397,10 @@ export function TodoTitle() {
                   if (key !== undefined) setProject(String(key) || null);
                 }}
               >
-                {/* In a place its every project at once too, above its „Standard“ – only with a
-                    project beside it, no mark (the user, 2026-12-21). */}
-                {!everywhere && placeProjects.length > 0 && (
-                  <DropdownMenuItem id={ALL_PROJECTS} textValue="Alle Projekte">
-                    <span>Alle Projekte</span>
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem id="" textValue={noProjectName}>
+                {/* Every to-do at once – in a place without a mark (the user, 2026-12-21). */}
+                <DropdownMenuItem id="" textValue="Alle Projekte">
                   {everywhere && markOf(ALL_SCOPE)}
-                  <span>{noProjectName}</span>
+                  <span>Alle Projekte</span>
                 </DropdownMenuItem>
                 {projectRows.map((each) => (
                   <DropdownMenuItem key={each.id} id={each.id} textValue={each.name}>
@@ -600,7 +572,7 @@ function NewTodoFields({
     setFields((was) => ({
       status: next.status ?? was.status,
       areaId: next.areaId !== undefined ? next.areaId : was.areaId,
-      // Moved to another place: its own „Standard“, as a to-do moved there.
+      // Moved to another place: no project, as a to-do moved there.
       projectId:
         next.projectId !== undefined
           ? next.projectId
@@ -1155,7 +1127,7 @@ function TodoInboxRow({
         <span className="truncate">{area ? area.name : ui.ownFiles.name}</span>
       </span>
       <span className={cn('truncate text-sm text-muted-foreground', COLUMNS.project)}>
-        {todo.project?.name ?? DEFAULT_PROJECT_NAME}
+        {todo.project?.name}
       </span>
       <span className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.who)}>
         {todo.assignee ? (

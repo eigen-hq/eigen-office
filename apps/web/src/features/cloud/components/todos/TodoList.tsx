@@ -2,7 +2,6 @@ import {
   APP_TASKS_SAID,
   appTaskSaid,
   appTitle,
-  DEFAULT_PROJECT_NAME,
   isOpenTodo,
   markdownToRich,
   PROGRESS_TO_TODO,
@@ -109,12 +108,11 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET } from '@/lib/page-row';
 import { useCloud } from '../../hooks/useCloud';
 import {
-  ALL_PROJECTS,
   ALL_SCOPE,
+  NO_PROJECT,
   OWN_SCOPE,
   scopeTabs,
   NO_MILESTONE,
-  standardTabOf,
   useAssignedOnly,
   useMilestoneParam,
   useProjectParam,
@@ -317,7 +315,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       ? 'Dir ist hier keine Aufgabe zugeteilt.'
       : scope === OWN_SCOPE && !placeProjects.length
         ? 'Du hast noch keine eigene Aufgabe.'
-        : `In „${project ? project.name : own ? DEFAULT_PROJECT_NAME : scope === WORKSPACE_SCOPE ? (target?.name ?? 'Workspace') : (tab?.label ?? '')}“ steht noch keine Aufgabe.`;
+        : `In „${project ? project.name : scope === WORKSPACE_SCOPE ? (target?.name ?? 'Workspace') : (tab?.label ?? '')}“ steht noch keine Aufgabe.`;
   const tiles = view === 'tiles';
   const listIds = inSight.map((todo) => todo.id);
   // Open beside the page, as a file's details – stepping from one to the next replaces it.
@@ -777,10 +775,6 @@ export function useTodoPlace(area: CloudArea | null) {
         : null;
   // The tab's place: the area open – in the overview the tab's.
   const place = area ?? areaOfTab(scope);
-  // On „Alle“ a place's „Standard“ picked (`?projekt=standard:<tab>`): one known, else none.
-  const standardTab = everywhere ? standardTabOf(projectParam) : null;
-  const standard =
-    standardTab && (standardTab === OWN_SCOPE || areaOfTab(standardTab)) ? standardTab : null;
   // Projects: an area's, or one's own on „Meine“; on „Alle“ every place's (the user, 2026-12-21).
   const own = !area && scope === OWN_SCOPE;
   const projectPlace = !!place || own;
@@ -789,19 +783,16 @@ export function useTodoPlace(area: CloudArea | null) {
     : everywhere
       ? (projects.data ?? [])
       : [];
-  // The project open – the place's „Standard“ (on „Alle“ every project) unless one is picked;
-  // in a place, „Alle Projekte“ its every one.
+  // The project open; none picked: every to-do of the place, in a project or none (the user,
+  // 2026-12-21: a place starts without a project – no „Standard“).
   const project = placeProjects.find((each) => each.id === projectParam) ?? null;
-  const allProjects = projectPlace && projectParam === ALL_PROJECTS;
+  const allProjects = projectPlace && !project;
   const projectId = project?.id ?? null;
-  // Where a new one goes: the tab's place – on „Alle“ the picked project's or „Standard“'s,
-  // else one's own.
+  // Where a new one goes: the tab's place – on „Alle“ the picked project's, else one's own.
   const target =
     everywhere && project?.areaId
       ? (areas.find((each) => each.id === project.areaId) ?? null)
-      : everywhere && standard
-        ? areaOfTab(standard)
-        : place;
+      : place;
   // A tab whose place is not known (yet): nothing of it – never one's own under its name.
   const lost = !!scope && scope !== OWN_SCOPE && !target;
   // The place's milestones, area and project (on „Alle“ every place's, or the picked project's).
@@ -809,7 +800,7 @@ export function useTodoPlace(area: CloudArea | null) {
     ? []
     : (allMilestones.data ?? []).filter(
         (milestone) =>
-          (everywhere && !project && !standard) ||
+          (everywhere && !project) ||
           (milestone.areaId === placeIdOf(target) &&
             (allProjects || milestone.projectId === projectId)),
       );
@@ -825,7 +816,6 @@ export function useTodoPlace(area: CloudArea | null) {
     areas,
     scope,
     everywhere,
-    standard,
     target,
     own,
     projectPlace,
@@ -2425,7 +2415,7 @@ function ProjectTabs({
   const rename = useUpdateProject(ui.workspace.id);
   const remove = useDeleteProject(ui.workspace.id);
   const menu = useRowMenu();
-  // The project the menu is for: the segment it was opened on („Standard“ has none).
+  // The project the menu is for: the segment it was opened on („Alle“ has none).
   const [menuFor, setMenuFor] = useState<TodoProject | null>(null);
   const [renaming, setRenaming] = useState<TodoProject | null>(null);
   const [name, setName] = useState('');
@@ -2497,7 +2487,7 @@ function ProjectTabs({
           <SegmentedControl
             label="Projekte"
             segments={[
-              { value: '', label: DEFAULT_PROJECT_NAME },
+              { value: '', label: 'Alle' },
               ...projects.map((each) => ({ value: each.id, label: each.name })),
             ]}
             value={current?.id ?? ''}
@@ -2555,7 +2545,7 @@ function ProjectTabs({
         <ConfirmDialog
           onClose={() => setDeleting(null)}
           title={`„${deleting.name}“ löschen?`}
-          description={`Seine Aufgaben und Meilensteine bleiben ${own ? 'bei dir' : 'im Bereich'}, unter „${DEFAULT_PROJECT_NAME}“.`}
+          description={`Seine Aufgaben und Meilensteine bleiben ${own ? 'bei dir' : 'im Bereich'}, ohne Projekt.`}
           confirmLabel="Löschen"
           confirmIcon={TrashIcon}
           onConfirm={() => {
@@ -2673,7 +2663,7 @@ export function ProjectPicker({
   );
   const create = useCreateProject(ui.workspace.id);
   const [name, setName] = useState('');
-  const label = todo.project?.name ?? DEFAULT_PROJECT_NAME;
+  const label = todo.project?.name ?? NO_PROJECT;
   return (
     <Picker
       wide
@@ -2697,7 +2687,7 @@ export function ProjectPicker({
               onChange({ projectId: id === NONE ? null : id }),
             )}
           >
-            <PickItem id={NONE} label={DEFAULT_PROJECT_NAME} icon={<LayoutIcon />} />
+            <PickItem id={NONE} label={NO_PROJECT} icon={<LayoutIcon />} />
             {projects.map((each) => (
               <PickItem key={each.id} id={each.id} label={each.name} icon={<LayoutIcon />} />
             ))}

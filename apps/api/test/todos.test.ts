@@ -805,10 +805,11 @@ describe('To-dos', () => {
       (await ok<Todo>(send('PATCH', `/todos/${flyerId}`, { areaId: null }))).project,
     ).toBeNull();
     await ok(send('DELETE', `/todos/${flyerId}`), 204);
-    // The place's own project by its name, „Default“ or its former „Allgemein“ – none made.
-    for (const name of ['standard', 'Default', 'Allgemein']) {
+    // No project by „Kein Projekt“ or a name of before („Standard“, „Default“, „Allgemein“) –
+    // none made (a place starts without a project).
+    for (const name of ['kein projekt', 'standard', 'Default', 'Allgemein']) {
       const poster = await app('create_todo', { title: 'Plakat', area: sales.id, project: name });
-      expect(poster.text).toContain('project „Standard“');
+      expect(poster.text).toContain('no project');
       await ok(send('DELETE', `/todos/${/^Made: (\S+) #/.exec(poster.text)?.[1]}`), 204);
     }
     expect(
@@ -818,7 +819,7 @@ describe('To-dos', () => {
         )
       )
         .map((one) => one.name.toLowerCase())
-        .filter((name) => ['standard', 'default', 'allgemein'].includes(name)),
+        .filter((name) => ['kein projekt', 'standard', 'default', 'allgemein'].includes(name)),
     ).toEqual([]);
     // A real project of such a name wins over the place's own.
     await ok(send('PATCH', `/todo-projects/${fairProject.id}`, { name: 'Default' }));
@@ -829,7 +830,7 @@ describe('To-dos', () => {
     expect((await app('read_todo', { todo: standNumber })).text).toContain('project „Messe 2027“');
     await ok(send('DELETE', `/todo-projects/${fairProject.id}`), 204);
     expect((await app('read_todo', { todo: standNumber })).text).toContain(
-      'project „Standard“, starts 2026-12-05, due 2026-12-08, milestone „Aufbau“',
+      'no project, starts 2026-12-05, due 2026-12-08, milestone „Aufbau“',
     );
 
     // The person's own beyond the files: settings (only what is on the server), Sender, mail, agents.

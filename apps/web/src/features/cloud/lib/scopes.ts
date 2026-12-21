@@ -22,18 +22,16 @@ export function useScope() {
 }
 
 /**
- * The project open in an area's „Aufgaben“ (`?projekt=`): none – or one not of that area – its
- * „Standard“. Kept through a switch of the overview's tabs; an area without it falls back.
+ * The project open in „Aufgaben“ (`?projekt=`): none – or one not of that place – every to-do
+ * of the place, with a project or without. Kept through a switch of the overview's tabs.
  */
 const PROJECT_PARAM = 'projekt';
 
-/** On „Alle“, a place's „Standard“ as `?projekt=`: `standard:` and the place's tab key. */
-const STANDARD_PREFIX = 'standard:';
-export const standardKeyOf = (tab: string) => `${STANDARD_PREFIX}${tab}`;
-/** In a place, every one of its projects at once (`?projekt=alle`; the user, 2026-12-21). */
-export const ALL_PROJECTS = 'alle';
-export const standardTabOf = (key: string | null) =>
-  key?.startsWith(STANDARD_PREFIX) ? key.slice(STANDARD_PREFIX.length) : null;
+/**
+ * A to-do in no project (the user, 2026-12-21: a place starts with none – no „Standard“ of its
+ * own, an area or one's own).
+ */
+export const NO_PROJECT = 'Kein Projekt';
 
 export function useProjectParam() {
   const [params, setParams] = useSearchParams();

@@ -1051,7 +1051,7 @@ export function todoLine(
   around: readonly Todo[] = [],
 ) {
   const place = todo.areaId
-    ? `area „${areaName(todo.areaId) ?? 'Bereich'}“ (${todo.areaId}), project „${todo.project?.name ?? DEFAULT_PROJECT_NAME}“`
+    ? `area „${areaName(todo.areaId) ?? 'Bereich'}“ (${todo.areaId}), ${todo.project ? `project „${todo.project.name}“` : 'no project'}`
     : `own${todo.project ? `, project „${todo.project.name}“` : ''}`;
   return `${todo.id} #${todo.number} [${todo.status}${todo.priority ? `, priority ${todo.priority}` : ''}] ${todo.title} – ${place}${todo.assignee ? `, ${todo.assignee.name} (${todo.assignee.id})` : ''}${todo.assigneeAgent ? `, agent ${todo.assigneeAgent.title}` : ''}${todo.startOn ? `, starts ${todo.startOn}` : ''}${todo.dueOn ? `, due ${todo.dueOn}` : ''}${todo.milestone ? `, milestone „${todo.milestone.name}“${todo.milestone.dueOn ? ` (${todo.milestone.dueOn})` : ''}` : ''}${todo.blockedBy.length ? `, waits on ${todo.blockedBy.map((id) => numberIn(id, around)).join(', ')}` : ''}${todo.parentId ? `, sub-task of ${numberIn(todo.parentId, around)}` : ''}${todo.triage ? ', in triage (not taken in yet)' : ''}`;
 }
@@ -1355,9 +1355,12 @@ export async function deleteProject(deps: AppDeps, userId: string, projectId: st
   await tellTodos(deps, row);
 }
 
-/** The names that mean a place's own project: „Standard“, „Default“ and its former „Allgemein“. */
+/**
+ * The names that mean no project: „Kein Projekt“, and „Standard“, „Default“ and „Allgemein“ of
+ * before (a place had one of its own until 2026-12-21).
+ */
 const DEFAULT_PROJECT_ALIASES = new Set(
-  [DEFAULT_PROJECT_NAME, 'Default', LEGACY_DEFAULT_PROJECT_NAME].map(fold),
+  ['Kein Projekt', DEFAULT_PROJECT_NAME, 'Default', LEGACY_DEFAULT_PROJECT_NAME].map(fold),
 );
 
 /**
