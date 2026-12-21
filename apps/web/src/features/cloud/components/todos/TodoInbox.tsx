@@ -38,7 +38,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   GridList,
-  GridListDropIndicator,
+  GridListDropBox,
   GridListItem,
   itemControlProps,
 } from '@/components/ui/grid-list';
@@ -954,7 +954,8 @@ function BoardColumn({
         .map((todo) => ({ [TODO_DRAG]: todo.id, 'text/plain': todo.title })),
     acceptedDragTypes: column === 'triage' ? [] : [TODO_DRAG],
     getDropOperation: () => 'move',
-    renderDropIndicator: (target) => <GridListDropIndicator target={target} />,
+    // An empty card where it would land, not a line (the user, 2026-12-21).
+    renderDropIndicator: (target) => <GridListDropBox target={target} className="h-26 shrink-0" />,
     onRootDrop: (event) => void dropped(event.items),
     onInsert: (event) => void dropped(event.items),
   });

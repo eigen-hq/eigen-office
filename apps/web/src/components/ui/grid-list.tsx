@@ -161,6 +161,19 @@ export function GridListDragHandle({
   );
 }
 
+/**
+ * Where a dragged card would land: an empty card in its place, the others moving aside (the user,
+ * 2026-12-21) – its size from `className`; while it is not the target it takes no room.
+ */
+export function GridListDropBox({ target, className }: { target: DropTarget; className?: string }) {
+  return (
+    <DropIndicatorPrimitive
+      target={target}
+      className={cn('hidden rounded-xl bg-muted data-drop-target:block', className)}
+    />
+  );
+}
+
 /** Where a dragged row would land: a line between the rows. */
 export function GridListDropIndicator({ target }: { target: DropTarget }) {
   return (
