@@ -16,17 +16,26 @@ import { useViewChoice } from '@/lib/view-choice';
 import { useAttachments } from '@/features/attachments';
 import { Composer } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
-import { InHead } from '@/lib/head-row';
-import { cn } from '@/lib/utils';
+import { Fold } from '@/components/motion';
 import { SegmentedControl } from '@/components/segmented-control';
+import { Button } from '@/components/ui/button';
 import { CloudPage } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
-import { FileBrowser, FileBrowserSkeleton, type CloudItems } from './components/FileBrowser';
+import { FileBrowserSkeleton, type CloudItems } from './components/FileBrowser';
 import { PageScreen } from './components/PageScreen';
-import { ScopeTabs } from './components/ScopeTabs';
+import {
+  NOTE_CARD_GAP,
+  NOTE_CARD_MIN,
+  NoteCards,
+  NoteCardsSkeleton,
+  NoteList,
+  type NoteSort,
+} from './components/NoteList';
+import { PlaceTitle } from './components/PlaceTitle';
 import { OpensHere, useCloud } from './hooks/useCloud';
+import { useScopeCover } from './hooks/useScopeCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
-import { CLOUD_SORTS, SORT_TURNS, sortNodes } from './lib/kinds';
+import { SORT_TURNS, sortNodes } from './lib/kinds';
 import { isWorkspaceOwn } from './lib/areas';
 import {
   isHomePage,
@@ -49,39 +58,33 @@ import {
   ListBulletsIcon,
   MagnifyingGlassIcon,
   NewspaperClippingIcon,
+  NotePencilIcon,
   SquaresFourIcon,
 } from '@phosphor-icons/react';
 
 /*
- * „Notizen“: one's own pages, quickly written. Over them a field as the to-dos' (`QuickAdd`):
- * typed, Enter makes the note – the first line its title – and opens it; ⌘↵ or the spark, or a
- * voice message or video sent alone, has the workspace's quick model write its title and text
- * from what was said (`services/notes.ts`); files put on it go into one's own „Notiz-Dateien“,
- * linked from it. The notes as tiles (the top of each, as it reads) or rows, the last changed
- * first; a click opens one, its details by a right click. Open, the notes stay at its left as a
- * column, to go from one to the next (`/notizen/:pageId`): the field and the same tiles or rows
- * where they stood, one tile wide – the page only grows the note beside them. They lie in „Mein Bereich“'s „Notizen“ as pages
+ * „Notizen“: one's own pages, quickly written – laid out as „Aufgaben“ and Post (the user,
+ * 2026-12-21): the place's picture over the head, the place open as the title (a click lists the
+ * others), under it the views as tabs, on their right the search and „Neue Notiz“. That opens the
+ * field over the notes: typed, Enter makes the note – the first line its title – and opens it;
+ * ⌘↵ or the spark, or a voice message or video sent alone, has the workspace's quick model write
+ * its title and text from what was said (`services/notes.ts`); files put on it go into one's own
+ * „Notiz-Dateien“, linked from it. The notes as rows (`NoteList`) or cards
+ * (`NoteCards`), the last changed first; a double click opens one, its details by a right click.
+ * Open, the notes stay at its left as a column, to go from one to the next (`/notizen/:pageId`):
+ * „Neue Notiz“ and the notes as cards, one wide. They lie in „Mein Bereich“'s „Notizen“ as pages
  * (`app: 'pages'`). An area's pages stay in the area, under its Startseite – one's own place was
  * „Seiten“, then „Privat“; the user wants notes (2026-12-15).
  */
 
-const NOTE_VIEWS = ['tiles', 'list'] as const;
+const NOTE_VIEWS = ['list', 'tiles'] as const;
+const NOTE_SORTS = ['changed', 'name'] as const satisfies readonly NoteSort[];
 const useNoteView = () => useViewChoice('slider.cloud.view:notes', NOTE_VIEWS, 'tiles');
 
-/** The tiles' grid (`TILE_GRID`): tracks at least 188 px, 16 px apart. */
-const TILE_MIN = 188;
-const TILE_GAP = 16;
-/** How wide a tile of the grid is in `width`: the open note's column is one of them. */
-function tileWidth(width: number) {
-  const tracks = Math.max(1, Math.floor((width + TILE_GAP) / (TILE_MIN + TILE_GAP)));
-  return (width - TILE_GAP * (tracks - 1)) / tracks;
-}
-
-/** Rows need room for a name, the line under it and the date; a tile is one tile wide. */
-const LIST_COLUMN = 320;
-function columnWidth(view: (typeof NOTE_VIEWS)[number], width: number) {
-  const tile = tileWidth(width);
-  return view === 'list' ? Math.max(LIST_COLUMN, tile) : tile;
+/** How wide a card of the overview is in `width`: the column beside an open note is one of them. */
+function cardWidth(width: number) {
+  const tracks = Math.max(1, Math.floor((width + NOTE_CARD_GAP) / (NOTE_CARD_MIN + NOTE_CARD_GAP)));
+  return (width - NOTE_CARD_GAP * (tracks - 1)) / tracks;
 }
 
 /**
@@ -209,121 +212,136 @@ function Overview({ notes: all, goTo }: { notes: Notes; goTo: (to: string) => vo
   // The page's own field (⌘F): those with every word in their title or words.
   const [query, setQuery] = useState('');
   // As rows the header sorts (newest first unless changed); the tiles keep that order.
-  const [sort, setSort] = useStoredChoice('slider.cloud.sort:notes', CLOUD_SORTS, 'changed');
+  const [sort, setSort] = useStoredChoice('slider.cloud.sort:notes', NOTE_SORTS, 'changed');
   const [turn, setTurn] = useStoredChoice('slider.cloud.sort-turn:notes', SORT_TURNS, 'as-is');
   const found = useMemo(
     () => sortNodes(notesSaying(notes, query), sort, turn),
     [notes, query, sort, turn],
   );
-  const excerpts = useMemo(
-    () => Object.fromEntries(found.map((note) => [note.id, note.excerpt ?? ''])),
-    [found],
-  );
   const [view, setView] = useNoteView();
+  const [adding, setAdding] = useState(false);
+  const cover = useScopeCover(at.current);
+  const off = !ownFiles && at.scope === OWN_SCOPE;
 
   return (
     <CloudPage
       docTitle="Notizen"
-      title={<ScopeTabs tabs={at.tabs} current={at.current} />}
+      title={<PlaceTitle tabs={at.tabs} current={at.current} />}
+      cover={cover}
       crumbs={[{ label: 'Notizen' }]}
       barRow={routes.cloudNotes(workspace.id)}
       nodes={found}
-      headRow
+      toolbar={
+        // The row under the title, as „Aufgaben“'s (`TodoToolbar`).
+        <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
+          <div className="flex max-w-full min-w-0">
+            <SegmentedControl
+              label="Ansicht"
+              value={view}
+              onChange={setView}
+              segments={[
+                { value: 'list', label: 'Liste', icon: ListBulletsIcon },
+                { value: 'tiles', label: 'Kacheln', icon: SquaresFourIcon },
+              ]}
+            />
+          </div>
+          <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
+            <ViewSearch
+              label="Notizen durchsuchen"
+              value={query}
+              onChange={setQuery}
+              fill
+              className="max-sm:order-last"
+            />
+            {place && <NewNoteButton onPress={() => setAdding(true)} />}
+          </div>
+        </div>
+      }
     >
       {(selection) =>
-        !ownFiles && at.scope === OWN_SCOPE ? (
+        off ? (
           <Empty
             icon={NewspaperClippingIcon}
             title="Keine Notizen"
             message="Eigene Dateien sind in diesem Workspace aus."
           />
         ) : (
-          <>
-            {/* The new note's field, the search and how they are shown: one line – as Agenten's, in
-                the page's head (on its picture). */}
-            <InHead>
-              {selection.bar}
-              <div className={cn('flex items-center gap-2', selection.bar && 'hidden')}>
-                {place ? (
-                  <div className="min-w-48 flex-1">
-                    <NoteField place={place} goTo={goTo} />
-                  </div>
-                ) : (
-                  <span className="flex-1" />
-                )}
-                {notes.length > 0 && (
-                  <ViewSearch label="Notizen durchsuchen" value={query} onChange={setQuery} />
-                )}
-                {notes.length > 0 && (
-                  <SegmentedControl
-                    label="Ansicht"
-                    iconOnly
-                    value={view}
-                    onChange={setView}
-                    segments={[
-                      { value: 'tiles', label: 'Kachelansicht', icon: SquaresFourIcon },
-                      { value: 'list', label: 'Listenansicht', icon: ListBulletsIcon },
-                    ]}
-                    className="shrink-0"
-                  />
-                )}
-              </div>
-            </InHead>
+          <div className="flex flex-col gap-1">
+            {place && (
+              <Fold open={adding}>
+                <NoteField place={place} goTo={goTo} onClose={() => setAdding(false)} />
+              </Fold>
+            )}
             {listing.isPending ? (
-              <FileBrowserSkeleton view={view} />
+              view === 'list' ? (
+                <FileBrowserSkeleton view="list" />
+              ) : (
+                <NoteCardsSkeleton />
+              )
             ) : listing.failed ? (
               <LoadFailed message={listing.failed} onRetry={listing.refetch} />
             ) : notes.length === 0 ? (
               <Empty
                 icon={NewspaperClippingIcon}
                 title="Noch keine Notiz"
-                message="Schreib oder sprich oben, was du festhalten willst."
+                message={
+                  place
+                    ? 'Schreib oder sprich mit „Neue Notiz“, was du festhalten willst.'
+                    : 'Hier steht noch keine Notiz.'
+                }
               />
             ) : found.length === 0 ? (
               <Empty
                 icon={MagnifyingGlassIcon}
-                title="Keine Treffer"
-                message={`Keine Notiz sagt „${query}“.`}
+                title={`Keine Treffer für „${query.trim()}“`}
+                message="Gesucht wird im Titel und im Anfang des Textes."
+              />
+            ) : view === 'list' ? (
+              <NoteList
+                notes={found}
+                selection={selection}
+                sort={sort}
+                turn={turn}
+                onSort={(next) => {
+                  setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
+                  setSort(next);
+                }}
               />
             ) : (
-              <div>
-                <FileBrowser
-                  nodes={found}
-                  mode="folder"
-                  view={view}
-                  selection={selection}
-                  notes={excerpts}
-                  plain
-                  sorting={{
-                    sort,
-                    turn,
-                    onSort: (next) => {
-                      setTurn(next === sort && turn === 'as-is' ? 'reversed' : 'as-is');
-                      setSort(next);
-                    },
-                  }}
-                />
-              </div>
+              <NoteCards notes={found} selection={selection} />
             )}
-          </>
+          </div>
         )
       }
     </CloudPage>
   );
 }
 
+/** „Neue Notiz“, as „Neue Aufgabe“ and „Neue Mail“: opens the field over the notes. */
+function NewNoteButton({ onPress, className }: { onPress: () => void; className?: string }) {
+  return (
+    <Button className={className ?? 'shrink-0'} onPress={onPress}>
+      <span className={className ? undefined : 'max-sm:sr-only'}>Neue Notiz</span>
+      <NotePencilIcon data-icon="inline-end" />
+    </Button>
+  );
+}
+
 /**
  * The field over the notes, as the to-dos' (`QuickAdd`): Enter makes the note as typed, ⌘↵ or
  * the spark – or a recording sent alone – has the AI write it; files, a video or a voice message
- * go with it. Made, it opens – where one still is on the notes; else a toast leads to it.
+ * go with it. Made, it opens – where one still is on the notes; else a toast leads to it. Esc
+ * closes it while nothing is written.
  */
 function NoteField({
   place,
   goTo,
+  onClose,
   beside = false,
 }: {
   place: NotePlace;
   goTo: (to: string) => void;
+  onClose: () => void;
   /** Beside an open note: what is typed is the note's, not the field's (`useTypeInto`). */
   beside?: boolean;
 }) {
@@ -339,6 +357,7 @@ function NoteField({
   });
   // How many the AI is writing right now: shown under the field till they open.
   const [writing, setWriting] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
   const here = useRef(true);
   useEffect(() => {
     here.current = true;
@@ -377,7 +396,7 @@ function NoteField({
     }
   };
   return (
-    <div data-note-field="" className="flex w-full min-w-0 flex-col gap-1.5">
+    <div ref={box} data-note-field="" className="flex w-full min-w-0 flex-col gap-1.5">
       <Composer
         conversationId={`notes:${workspace.id}`}
         keepDraft={false}
@@ -388,7 +407,9 @@ function NoteField({
         people={[]}
         attach={attach}
         maxHeight={200}
-        focusOnOpen={false}
+        onEscape={() => {
+          if (!box.current?.querySelector('textarea')?.value.trim()) onClose();
+        }}
         typeInto={!beside}
         memoWithWords
         onSend={(text, files) => make(text, files, false)}
@@ -406,8 +427,8 @@ function NoteField({
 }
 
 /**
- * A note open, the notes at its left as they were (Apple Notes' column): the overview's field and
- * its tiles or rows where they stood, one tile wide – the open one picked. A click goes to the next.
+ * A note open, the notes at its left (Apple Notes' column): „Neue Notiz“ level with the note's
+ * tools, the notes as the overview's cards, one wide – the open one picked. A click goes to the next.
  */
 function OpenNote({
   pageId,
@@ -423,13 +444,10 @@ function OpenNote({
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { folder, notes, place, at } = all;
-  const [view] = useNoteView();
+  const [adding, setAdding] = useState(false);
+  const cover = useScopeCover(at.current);
   // Where it lies: its area's top or one's own „Notizen“ (its pages beside it, its files).
   const open = notes.find((each) => each.id === pageId);
-  const excerpts = useMemo(
-    () => Object.fromEntries(notes.map((note) => [note.id, note.excerpt ?? ''])),
-    [notes],
-  );
   // The open one is the one in hand; nothing else is picked here – a click on another goes to it.
   const picked = useMemo<CloudItems>(
     () => ({
@@ -443,7 +461,7 @@ function OpenNote({
     }),
     [pageId, notes, ui],
   );
-  // One tile of the overview's grid wide, measured before it is drawn.
+  // One card of the overview's grid wide, measured before it is drawn.
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -460,7 +478,7 @@ function OpenNote({
     <div
       ref={frame}
       className="flex gap-4"
-      style={{ '--note-column': `${columnWidth(view, width || TILE_MIN)}px` } as CSSProperties}
+      style={{ '--note-column': `${cardWidth(width || NOTE_CARD_MIN)}px` } as CSSProperties}
       // Back to the notes by the path: to the notes as they were (`notesHome`).
       onClickCapture={(event) => {
         const link = (event.target as Element).closest('a');
@@ -471,31 +489,31 @@ function OpenNote({
         void navigate(notesHome);
       }}
     >
-      {/* The overview's rhythm: its title's and its path's rows (CloudPage: 36 + 4 + 36 + 4 px)
-          above the field, level with the note's tools – the column starts there, not over the
-          path, whose links take clicks (4px over it for the field's ring); the list 4 px under it (the rows' 40px grid), level with the side bar's rows;
-          8 px aside for a picked tile's ring. */}
+      {/* The overview's rhythm: its path's, its picture's and its title's rows (CloudPage: three
+          of 36px) above „Neue Notiz“, level with the note's tools – the column starts there, not
+          over the path, whose links take clicks (4px over it for a field's border); the list 4px
+          under it, level with the side bar's rows; 8px aside for a picked card's ring. Over the
+          picture's foot, which runs behind it. */}
       <aside
         aria-label="Notizen"
-
-        className="-ml-2 mt-[68px] flex h-[calc(100dvh-var(--app-header)-76px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-1 overflow-y-auto px-2 pt-1 pb-6 max-lg:hidden"
+        className="relative z-10 -ml-2 mt-[104px] flex h-[calc(100dvh-var(--app-header)-112px)] w-[calc(var(--note-column)+1rem)] shrink-0 flex-col gap-1 overflow-y-auto px-2 pt-1 pb-6 max-lg:hidden"
       >
-        {place && <NoteField place={place} goTo={goTo} beside />}
-        <FileBrowser
-          nodes={notes}
-          mode="folder"
-          view={view}
-          selection={picked}
-          notes={excerpts}
-          plain
-          headRoom={false}
-        />
+        {place && (
+          <>
+            <NewNoteButton className="w-full shrink-0" onPress={() => setAdding(true)} />
+            <Fold open={adding} className="shrink-0">
+              <NoteField place={place} goTo={goTo} onClose={() => setAdding(false)} beside />
+            </Fold>
+          </>
+        )}
+        <NoteCards notes={notes} selection={picked} column />
       </aside>
       {/* The path and the title over the column, where the notes had theirs. */}
       <div className="min-w-0 flex-1 lg:[--head-shift:calc(var(--note-column)+1.5rem)]">
         <PageScreen
           key={pageId}
           pageId={pageId}
+          cover={cover}
           place={{
             workspaceId: workspace.id,
             areaId: open ? open.areaId : null,

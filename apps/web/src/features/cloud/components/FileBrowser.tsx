@@ -29,7 +29,7 @@ import {
   highlightedRowClass,
   selectedRowClass,
 } from '@/lib/selection-classes';
-import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowMarkClass } from '@/lib/page-row';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { usePictureRetry } from '../hooks/usePictureRetry';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
@@ -90,8 +90,6 @@ interface BrowserProps {
   notes?: Readonly<Record<string, string>> | undefined;
   /** As rows, more under a name – where a chat's file would rather lie, with „Verschieben“. */
   aside?: ((node: CloudNode) => ReactNode) | undefined;
-  /** As rows, no icon before a name: all of one kind („Notizen“), what they say tells them apart. */
-  plain?: boolean;
   /** The areas under the open one, first among the files as folders (`AreaFolder`) – opened at a click, never picked. */
   areas?: readonly CloudArea[] | undefined;
   /** As rows, a header over the columns (`FilesHeader`): a click sorts by one, a second turns it round. */
@@ -755,14 +753,12 @@ function FileRow({
   selection,
   note,
   aside,
-  plain = false,
 }: {
   node: CloudNode;
   mode: BrowserMode;
   selection: CloudItems;
   note?: string | undefined;
   aside?: ReactNode;
-  plain?: boolean;
 }) {
   const { selected, alone, props, menu } = useItem(node, selection);
   const when = node.deleted?.at ?? node.updatedAt;
@@ -774,8 +770,6 @@ function FileRow({
         pageRowClass,
         'grid gap-x-3',
         ROW_GRID[mode],
-        // No mark: the name where the head's words are (`PLAIN_ROW_INSET`).
-        plain && PLAIN_ROW_INSET,
         // With more to say (a note's start, a found line) two of the bar's rows and the 4px
         // between: name and columns in the first, the rest under the name in the second.
         more && 'h-17 grid-rows-2 gap-y-1',
@@ -785,11 +779,9 @@ function FileRow({
     >
       {/* As wide as its name, never wider than its column. */}
       <div className="flex max-w-full min-w-0 items-center gap-3 justify-self-start">
-        {!plain && (
-          <span className={rowMarkClass}>
-            <RowIcon node={node} size={20} />
-          </span>
-        )}
+        <span className={rowMarkClass}>
+          <RowIcon node={node} size={20} />
+        </span>
         <NodeName node={node} className="text-sm text-foreground" />
       </div>
       {more && (
@@ -798,7 +790,7 @@ function FileRow({
         <span
           className={cn(
             'col-span-full row-start-2 flex min-w-0 items-start gap-2 self-start',
-            !plain && 'pl-9',
+            'pl-9',
           )}
         >
           {note && (
@@ -837,15 +829,7 @@ function FileRow({
  * round. In the rows' grid and hidden where their columns are. In „Papierkorb“ as its rows say it:
  * when and by whom deleted, how long it stays (not sorted by: that is when it was deleted).
  */
-function FilesHeader({
-  mode,
-  sorting,
-  plain,
-}: {
-  mode: BrowserMode;
-  sorting: ListSorting;
-  plain: boolean;
-}) {
+function FilesHeader({ mode, sorting }: { mode: BrowserMode; sorting: ListSorting }) {
   const sort = (by: CloudSort) => ({
     on: sorting.sort === by,
     reversed: sorting.turn === 'reversed',
@@ -853,11 +837,8 @@ function FilesHeader({
   });
   const trash = mode === 'trash';
   return (
-    <ListHeader
-      className={cn('grid gap-x-3', ROW_GRID[mode])}
-      {...(plain ? { inset: PLAIN_ROW_INSET } : {})}
-    >
-      <ColumnLabel label="Name" sort={sort('name')} afterMark={!plain} />
+    <ListHeader className={cn('grid gap-x-3', ROW_GRID[mode])}>
+      <ColumnLabel label="Name" sort={sort('name')} afterMark />
       <span aria-hidden />
       <ColumnLabel
         label={trash ? 'Gelöscht' : 'Geändert'}
@@ -1260,7 +1241,6 @@ export function FileBrowser({
   selection,
   notes,
   aside,
-  plain,
   areas = [],
   sorting,
   headRoom = true,
@@ -1293,7 +1273,6 @@ export function FileBrowser({
             selection={selection}
             note={notes?.[node.id] || undefined}
             aside={aside?.(node)}
-            plain={plain}
           />
         ),
       )}
@@ -1307,7 +1286,7 @@ export function FileBrowser({
         ) : (
           // Its columns by the room it has – narrower beside the details' panel than the window.
           <div className="@container">
-            {sorting && <FilesHeader mode={mode} sorting={sorting} plain={!!plain} />}
+            {sorting && <FilesHeader mode={mode} sorting={sorting} />}
             {grid(pageRowsClass)}
           </div>
         ))}

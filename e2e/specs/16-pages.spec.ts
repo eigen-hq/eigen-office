@@ -364,12 +364,13 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   await expect(page).toHaveURL(/\/bereich\/[^/]+\/dateien$/);
   await expect(page.getByText('Startseite', { exact: true })).toHaveCount(0);
   await shot(page, 'area-files');
-  // „Notizen“: one's own pages, quickly written – the field over them makes one (its first line
+  // „Notizen“: one's own pages, quickly written – „Neue Notiz“'s field makes one (its first line
   // the title) and opens it to write on; „/Seite“ makes a page from it, linked where it was typed.
   await page.getByRole('link', { name: 'Notizen', exact: true }).click();
   await expect(page).toHaveURL(/\/dateien\/notizen(\?|$)/);
   await expect(page.getByRole('heading', { name: 'Noch keine Notiz' })).toBeVisible();
   await shot(page, 'notes-empty');
+  await page.getByRole('button', { name: 'Neue Notiz' }).click();
   await page.getByRole('form', { name: 'Neue Notiz' }).getByRole('combobox').fill('Meine Woche');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/notizen\/[^/?]+\?neu/);
@@ -708,10 +709,11 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     const inkNow = (await over.first().boundingBox())!;
     const wide = Math.max(240, inkNow.x + inkNow.width - milkNow.x + 12);
     await tools.getByRole('tab', { name: 'Lasso' }).click();
-    await drag(milkNow.x - 4, milkNow.y - 1, [
+    // From just inside the line: its box begins a pixel above the page's scrolling part.
+    await drag(milkNow.x - 4, milkNow.y + 2, [
       [wide, 0],
-      [wide, milkNow.height + 2],
-      [0, milkNow.height + 2],
+      [wide, milkNow.height - 1],
+      [0, milkNow.height - 1],
       [0, 0],
     ]);
     await expect(page.locator('.page-ink-anchor .page-ink-held')).toHaveCount(1);
@@ -749,15 +751,14 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
     .click();
   await expect(page).toHaveURL(/\/dateien\/notizen(\?|$)/);
   await page.reload();
-  // Both are notes – the page made from one lies beside it –, as tiles with the top of their words.
-  const notes = page.getByRole('grid', { name: 'Dateien' });
+  // Both are notes – the page made from one lies beside it –, as cards with the top of their words.
+  const notes = page.getByRole('grid', { name: 'Notizen' });
   await expect(notes.getByRole('row')).toHaveCount(2);
   await expect(notes.getByRole('row').first()).toContainText('Milch und Brot');
   await shot(page, 'notes');
   // A double click opens one, as in the Finder (a click picks it); the notes stay at its left as they stood –
-  // the field and the same tiles, one wide, without the row left free over the tiles of the list
-  // (36, `TILES_HEAD_ROOM`: a row of the grid) – and a click there goes to the next.
-  const fieldAt = (await page.getByRole('form', { name: 'Neue Notiz' }).boundingBox())!;
+  // „Neue Notiz“ on its row and the same cards, one wide – and a click there goes to the next.
+  const buttonAt = (await page.getByRole('button', { name: 'Neue Notiz' }).boundingBox())!;
   const tileAt = (await notes.getByRole('row').first().boundingBox())!;
   await notes.getByRole('row', { name: /^Einkauf(\.md)?$/ }).dblclick();
   await expect(page).toHaveURL(/\/notizen\/[^/?]+$/);
@@ -766,14 +767,13 @@ test('a page opens in Ansehen, Schreiben writes back only what changed; areas op
   const column = page.getByRole('complementary', { name: 'Notizen' });
   await expect(column.locator('[data-selected]')).toContainText('Einkauf');
   await expect(async () => {
-    const field = (await column.getByRole('form', { name: 'Neue Notiz' }).boundingBox())!;
+    const button = (await column.getByRole('button', { name: 'Neue Notiz' }).boundingBox())!;
     const tile = (await column.getByRole('row').first().boundingBox())!;
     for (const [a, b] of [
-      [field.x, fieldAt.x],
-      [field.y, fieldAt.y],
-      [field.height, fieldAt.height],
+      [button.y, buttonAt.y],
+      [button.height, buttonAt.height],
       [tile.x, tileAt.x],
-      [tile.y, tileAt.y - 36],
+      [tile.y, tileAt.y],
       [tile.width, tileAt.width],
       [tile.height, tileAt.height],
     ] as const) {
