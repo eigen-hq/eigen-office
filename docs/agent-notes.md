@@ -20,6 +20,11 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   `apps/api/seed/demo-mailbox/` (`mails.json`, attachments in `files/`), put in by
   `bun run --cwd apps/api seed:mail [-- --workspace <id>]` – API stopped, again on a filled one adds
   nothing. Failed sends are left out. New test mails: add them to `mails.json`, not only to the DB.
+- Demo to-dos (area „Website-Relaunch“ – sub-tasks, two in the „Eingang“ from Lena and Max,
+  comments, history, days for the timeline – and a few of one's own, dates from today):
+  `bun run --cwd apps/api seed:todos [-- --workspace <id|name>]` – API stopped, joins the demo
+  people it needs, again adds nothing (by title in its place; titles are sealed, so it compares
+  what `listTodos` reads, not the column).
 - Writing the live DB (test data, e.g. the demo mailbox, whose `.invalid` server has no IMAP): stop
   the API and wait until no `src/server.ts` process is left – port 8787 frees before PGlite has
   closed, and a write in that gap was half lost (a thread row without its mails, a broken index on
