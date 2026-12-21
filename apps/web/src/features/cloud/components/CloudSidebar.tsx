@@ -50,6 +50,7 @@ import { cn } from '@/lib/utils';
 import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';
 import { useBarSearch } from '../hooks/useBarSearch';
 import { useCloudNewActions } from '../hooks/useNewActions';
+import { withOwnArea } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
 import { ChatSign, chatName, conversationOf, useChatActions, useChatPath, type Chat } from './ChatActions';
@@ -485,7 +486,8 @@ export function CloudSidebar({
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
   useSideBarMoves(folded);
-  const areas = home?.areas ?? [];
+  // One's own too („Meine Dateien“): opened from „Gemeinschaft“, it lights it as any area.
+  const areas = withOwnArea(home) ?? [];
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
   // (`barRow`): that row, not „Agenten“; under „Neu“'s page no place is.
   const placeRoutes = [
