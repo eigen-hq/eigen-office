@@ -22,14 +22,20 @@ const COMING_AT_MOST = 20;
 export function MovingGridListItem<T extends object>({
   appear = false,
   leave = false,
+  slide = true,
   children,
   ...props
 }: ComponentProps<typeof GridListItem<T>> & {
   appear?: boolean;
   /** Going: it shrinks away – the list keeps it until then (an area closed, `CommunityLayout`). */
   leave?: boolean;
+  /**
+   * Slides to a new place in the list's order. Off where rows only grow and shrink (Bereiche):
+   * there the flow moves it, and a slide after it jerked (the user, 2026-12-21).
+   */
+  slide?: boolean;
 }) {
-  const motion = <RowMotion appear={appear} leave={leave} />;
+  const motion = <RowMotion appear={appear} leave={leave} slide={slide} />;
   return (
     <GridListItem {...props}>
       {typeof children === 'function' ? (
@@ -53,7 +59,7 @@ export function MovingGridListItem<T extends object>({
  * Moves the row it stands in: grows it in (`appear`), shrinks it away (`leave`), and slides it
  * from where it stood to where it stands now when the list's order changed.
  */
-function RowMotion({ appear, leave }: { appear: boolean; leave: boolean }) {
+function RowMotion({ appear, leave, slide }: { appear: boolean; leave: boolean; slide: boolean }) {
   const ms = useMotionMs();
   const still = useReducedMotion();
   const mark = useRef<HTMLSpanElement>(null);
@@ -67,16 +73,24 @@ function RowMotion({ appear, leave }: { appear: boolean; leave: boolean }) {
     if (!row || still || !grow.current) return;
     grow.current = false;
     const height = row.offsetHeight;
-    // At no height before the first frame is drawn – never a flash at its full height first.
+    const gap = gapOf(row);
+    // At no height before the first frame is drawn – never a flash at its full height first. Its
+    // gap to the row above grows with it: nothing jumps by it at the start (the user, 2026-12-21).
     row.style.overflow = 'hidden';
     row.style.height = '0px';
     row.style.opacity = '0';
-    const run = animate(row, { height: [0, height], opacity: [0, 1] }, timing);
+    row.style.marginTop = `${-gap}px`;
+    const run = animate(
+      row,
+      { height: [0, height], opacity: [0, 1], marginTop: [-gap, 0] },
+      timing,
+    );
     let finished = false;
     const done = () => {
       row.style.height = '';
       row.style.overflow = '';
       row.style.opacity = '';
+      row.style.marginTop = '';
     };
     void run.then(() => {
       finished = true;
@@ -96,7 +110,8 @@ function RowMotion({ appear, leave }: { appear: boolean; leave: boolean }) {
     const row = rowOf();
     if (!row || still || !leave) return;
     row.style.overflow = 'hidden';
-    const run = animate(row, { height: 0, opacity: 0 }, timing);
+    // Its gap shrinks with it: when the list lets it go, nothing jumps by it.
+    const run = animate(row, { height: 0, opacity: 0, marginTop: -gapOf(row) }, timing);
     return () => run.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as it starts going
   }, [leave]);
@@ -107,40 +122,55 @@ function RowMotion({ appear, leave }: { appear: boolean; leave: boolean }) {
     const now = row.offsetTop;
     const was = top.current;
     top.current = now;
-    if (still || was === null || was === now) return;
+    if (!slide || still || was === null || was === now) return;
     animate(row, { y: [was - now, 0] }, timing);
   });
   return <span ref={mark} hidden />;
 }
 
+/** The gap the list keeps above a row (its flex `row-gap`), in px. */
+const gapOf = (row: HTMLElement) =>
+  parseFloat(getComputedStyle(row.parentElement ?? row).rowGap) || 0;
+
 /**
- * What stands in a list's row that is not one of its rows (a header's line): grows in (`appear`)
- * and shrinks away (`leave`) as the rows beside it (`MovingGridListItem`).
+ * What stands in a list beside its rows and is not one of them – a section's header with its line
+ * (Bereiche, the user, 2026-12-21): open, one row high as any; closed, no height and no gap. It
+ * grows and shrinks as the rows beside it (`MovingGridListItem`), never built anew.
  */
-export function MovingFold({
-  appear = false,
-  leave = false,
-  className,
-  children,
-}: {
-  appear?: boolean;
-  leave?: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
+export function MovingFold({ open, children }: { open: boolean; children: ReactNode }) {
   const ms = useMotionMs();
   const still = useReducedMotion();
-  if (still) return <div className={className}>{children}</div>;
+  const mark = useRef<HTMLSpanElement>(null);
+  const was = useRef<boolean | null>(null);
+  useLayoutEffect(() => {
+    const part = mark.current?.parentElement;
+    if (!part) return;
+    const first = was.current === null;
+    was.current = open;
+    const closed = { height: 0, opacity: 0, marginTop: -gapOf(part) };
+    const end = () => {
+      part.style.overflow = open ? '' : 'hidden';
+      part.style.height = open ? '' : '0px';
+      part.style.opacity = open ? '' : '0';
+      part.style.marginTop = open ? '' : `${closed.marginTop}px`;
+    };
+    if (first || still) return end();
+    part.style.overflow = 'hidden';
+    const height = open ? part.scrollHeight : 0;
+    const run = animate(
+      part,
+      open ? { height: [0, height], opacity: [0, 1], marginTop: [closed.marginTop, 0] } : closed,
+      { duration: ms / 1000, ease: EASE },
+    );
+    void run.then(end);
+    return () => run.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on opening or closing only
+  }, [open]);
   return (
-    <motion.div
-      initial={appear ? { height: 0, opacity: 0 } : false}
-      animate={leave ? { height: 0, opacity: 0 } : { height: 'auto', opacity: 1 }}
-      transition={{ duration: ms / 1000, ease: EASE }}
-      style={{ overflow: 'hidden' }}
-      className={className}
-    >
+    <>
+      <span ref={mark} hidden />
       {children}
-    </motion.div>
+    </>
   );
 }
 

@@ -336,23 +336,24 @@ function CommunityColumn({
     topOf.set(area?.id ?? DRAFT_AREA, top);
   }
   const keyOf = (area: CloudArea | null) => area?.id ?? DRAFT_AREA;
-  const lineKey = (above: string) => `line:${above}`;
   // The rows in runs: a new run where an area follows the Unterbereiche of one opened.
-  const areaChunks = shownAreas.reduce<(typeof shownAreas)[]>((runs, row, at) => {
-    const after = shownAreas[at - 1];
-    if (runs.length === 0 || (row.depth === 0 && after && after.depth > 0)) runs.push([row]);
-    else runs[runs.length - 1]!.push(row);
-    return runs;
+  // Each top area with those under it: a section that stays (its rows never built anew), with a
+  // line on top while the one before shows its Unterbereiche.
+  const areaGroups = shownAreas.reduce<(typeof shownAreas)[]>((groups, row) => {
+    if (groups.length === 0 || row.depth === 0) groups.push([row]);
+    else groups[groups.length - 1]!.push(row);
+    return groups;
   }, []);
-  /** The area whose Unterbereiche the line before run `at` follows. */
-  const lineAbove = (at: number) => topOf.get(keyOf(areaChunks[at - 1]!.at(-1)!.area)) ?? '';
-  // What newly stands there grows in: Unterbereiche opened, the line after them.
-  const areasCame = useCameIn([
-    ...shownAreas.map(({ area }) => keyOf(area)),
-    ...areaChunks.slice(1).map((_, at) => lineKey(lineAbove(at + 1))),
-  ]);
+  /** Whether the line above group `at` shows: the group before has Unterbereiche shown, not going. */
+  const lineOpen = (at: number) => {
+    const before = areaGroups[at - 1];
+    return Boolean(before && before.length > 1 && !closing.has(keyOf(before[0]!.area)));
+  };
+  // What newly stands there grows in: Unterbereiche opened.
+  const areasCame = useCameIn(shownAreas.map(({ area }) => keyOf(area)));
   /** A row's motion: grown in when it came, shrinking away under an area closing. */
   const moving = (area: CloudArea | null) => ({
+    slide: false,
     appear: areasCame.has(keyOf(area)),
     leave: closing.has(topOf.get(keyOf(area)) ?? '') && area?.id !== topOf.get(keyOf(area)),
   });
@@ -531,30 +532,24 @@ function CommunityColumn({
                 </span>
               </GridListItem>
             )}
-            {areaChunks.map((chunk, index) =>
-              index === 0 ? (
-                chunk.map(areaRow)
-              ) : (
-                // After an opened area's Unterbereiche, before the next area: a line, one row
-                // high (the user, 2026-12-21) – as above „Weitere Personen“.
-                <GridListSection
-                  key={chunk[0]?.area?.id ?? DRAFT_AREA}
-                  aria-label={chunk[0]?.area?.name ?? 'Neuer Bereich'}
-                  className={pageRowsClass}
-                >
-                  <GridListHeader>
-                    <MovingFold
-                      appear={areasCame.has(lineKey(lineAbove(index)))}
-                      leave={closing.has(lineAbove(index))}
-                      className="flex h-8 items-center"
-                    >
+            {areaGroups.map((group, index) => (
+              // After an opened area's Unterbereiche, before the next area: a line, one row high
+              // as any (the user, 2026-12-21) – as above „Weitere Personen“; else no room at all.
+              <GridListSection
+                key={keyOf(group[0]!.area)}
+                aria-label={group[0]!.area?.name ?? 'Neuer Bereich'}
+                className={pageRowsClass}
+              >
+                <GridListHeader>
+                  <MovingFold open={lineOpen(index)}>
+                    <div className="flex h-8 items-center">
                       <FieldSeparator className="w-full" />
-                    </MovingFold>
-                  </GridListHeader>
-                  {chunk.map(areaRow)}
-                </GridListSection>
-              ),
-            )}
+                    </div>
+                  </MovingFold>
+                </GridListHeader>
+                {group.map(areaRow)}
+              </GridListSection>
+            ))}
           </GridList>
         ) : null}
         {tab === 'areas' || !sender ? null : groupDraft.draft ? (
