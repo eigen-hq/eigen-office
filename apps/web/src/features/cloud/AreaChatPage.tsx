@@ -14,7 +14,7 @@ import { useAreaHead } from './components/AreaViews';
 import { CloudPage, FIELD_AT_FOOT } from './components/CloudPage';
 import { useShownCall } from './components/CallPanel';
 import { useCloud } from './hooks/useCloud';
-import { areaTrail } from './lib/areas';
+import { areaTrail, withOwnArea } from './lib/areas';
 import { ChatCircleIcon } from '@phosphor-icons/react';
 
 /**
@@ -32,7 +32,7 @@ export function Component() {
   const inSender = isSenderPath(useLocation().pathname);
   const { view } = useChatView(inSender);
   const { workspace } = ui;
-  const areas = ui.home?.areas;
+  const areas = withOwnArea(ui.home);
   const area = areas?.find((each) => each.id === areaId) ?? null;
   const channels = sender?.home?.areas.find((each) => each.id === areaId)?.channels;
   const open = channels?.find((each) => each.id === channelId) ?? channels?.[0];

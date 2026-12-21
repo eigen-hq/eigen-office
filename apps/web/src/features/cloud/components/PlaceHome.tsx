@@ -7,7 +7,7 @@ import { ApiError } from '@/lib/api-client';
 import { fetchDocument, writerKeys } from '@/lib/api/writer';
 import { routes } from '@/lib/routes';
 import { useCloud } from '../hooks/useCloud';
-import { areaTrail } from '../lib/areas';
+import { areaTrail, withOwnArea } from '../lib/areas';
 import { isHomePage, useCreatePage, type NewPage } from '../lib/pages';
 import { AreaMark } from './AreaMark';
 import { useAreaHead } from './AreaViews';
@@ -166,7 +166,7 @@ export function AreaHome({
 }) {
   const ui = useCloud();
   const { workspace } = ui;
-  const areas = ui.home?.areas;
+  const areas = withOwnArea(ui.home);
   const area = areas?.find((each) => each.id === areaId) ?? null;
   const head = useAreaHead(area, 'home');
   // Its pages – they are not among its files.

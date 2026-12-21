@@ -141,7 +141,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { ActionContextMenu } from '@/components/action-menu';
-import { areaPeople } from '../../lib/areas';
+import { areaPeople, placeIdOf } from '../../lib/areas';
 import { UserAvatar } from '@/components/user-avatar';
 import { Empty as UiEmpty } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
@@ -196,7 +196,7 @@ export interface TodosArrival {
 export function TodoList({ area }: { area: CloudArea | null }) {
   const ui = useCloud();
   const workspaceId = ui.workspace.id;
-  const todos = useTodos(workspaceId, area?.id ?? null);
+  const todos = useTodos(workspaceId, placeIdOf(area));
   const {
     setProject,
     tabs,
@@ -241,8 +241,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
     : lost
       ? []
       : all.filter(
-          (todo) =>
-            todo.areaId === (target?.id ?? null) && (todo.project?.id ?? null) === projectId,
+          (todo) => todo.areaId === placeIdOf(target) && (todo.project?.id ?? null) === projectId,
         );
   // „Mir zugeteilt“ (the page's title row): only those given to oneself.
   const mineOnly = !area && assignedOnly;
@@ -287,7 +286,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
     );
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
   const ofPlace = (milestone: TodoMilestone) =>
-    milestone.areaId === (target?.id ?? null) && milestone.projectId === projectId;
+    milestone.areaId === placeIdOf(target) && milestone.projectId === projectId;
   // Where new ones go: into the milestone filtered by – of another place („Alle“, an area's on a
   // tab), to where that milestone is, else it would leave the list as it is made.
   const into = filter.milestone;
@@ -299,7 +298,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
     );
   const newFields = into
     ? { areaId: into.areaId, projectId: into.projectId, milestoneId: into.id }
-    : { areaId: target?.id ?? null, projectId, milestoneId: null };
+    : { areaId: placeIdOf(target), projectId, milestoneId: null };
   // New ones are typed into the field over the list or a group's „+“ – not while searching.
   const addable = canAdd && !query.trim();
   // A timeline with milestones shows even with no to-do: its lines are typed into.
@@ -399,7 +398,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
                 projects={placeProjects}
                 current={project}
                 onPick={setProject}
-                newIn={canAdd ? (target?.id ?? null) : undefined}
+                newIn={canAdd ? placeIdOf(target) : undefined}
               />
             )}
             <MilestoneFilter area={area} />
@@ -468,7 +467,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
             }
             openId={shown.id}
             onToggle={shown.toggle}
-            newIn={canAdd ? { areaId: target?.id ?? null, projectId } : undefined}
+            newIn={canAdd ? { areaId: placeIdOf(target), projectId } : undefined}
             // Each line's „+“: into that milestone – one of the place made in, or the one filtered
             // by; „Ohne Meilenstein“ while not filtered by one.
             addTo={
@@ -741,8 +740,8 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
 export function useTodoPlace(area: CloudArea | null) {
   const ui = useCloud();
   const workspaceId = ui.workspace.id;
-  const projects = useProjects(workspaceId, area?.id ?? null);
-  const allMilestones = useMilestones(workspaceId, area?.id ?? null);
+  const projects = useProjects(workspaceId, placeIdOf(area));
+  const allMilestones = useMilestones(workspaceId, placeIdOf(area));
   const [projectParam, setProject] = useProjectParam();
   const [milestoneParam] = useMilestoneParam();
   // The overview's open tab (the page's title); in an area all are the area's.
@@ -761,7 +760,7 @@ export function useTodoPlace(area: CloudArea | null) {
   const own = !area && scope === OWN_SCOPE;
   const projectPlace = !!target || own;
   const placeProjects = projectPlace
-    ? (projects.data ?? []).filter((each) => each.areaId === (target?.id ?? null))
+    ? (projects.data ?? []).filter((each) => each.areaId === placeIdOf(target))
     : [];
   // The project open – the place's „Standard“ unless one of its own is picked.
   const project = placeProjects.find((each) => each.id === projectParam) ?? null;
@@ -774,7 +773,7 @@ export function useTodoPlace(area: CloudArea | null) {
     : (allMilestones.data ?? []).filter(
         (milestone) =>
           !(area || scope) ||
-          (milestone.areaId === (target?.id ?? null) && milestone.projectId === projectId),
+          (milestone.areaId === placeIdOf(target) && milestone.projectId === projectId),
       );
   // Filtered by one of them – or by none while there are some.
   const filter = {

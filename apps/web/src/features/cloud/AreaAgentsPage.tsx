@@ -6,7 +6,7 @@ import { AreaMark } from './components/AreaMark';
 import { useAreaHead } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
-import { areaTrail } from './lib/areas';
+import { areaTrail, withOwnArea } from './lib/areas';
 
 /**
  * An area's agents: the view beside its files, under the same title. Everyone who sees the
@@ -16,14 +16,16 @@ export function Component() {
   const { areaId } = useParams();
   const ui = useCloud();
   const { workspace } = ui;
-  const areas = ui.home?.areas;
+  const areas = withOwnArea(ui.home);
   const area = areas?.find((each) => each.id === areaId) ?? null;
   const shown = useAreaAgents(area);
   const head = useAreaHead(area, 'agents');
   // Picked as files are, then deleted together – as on „Agenten“.
   const { picks, dialog } = useAgentPicks(shown.found);
   // Gone or not one's to see: the area's own page says so.
-  if (areas && !area) return <Navigate to={routes.cloudArea(workspace.id, areaId ?? '')} replace />;
+  // One's own has none: its Startseite.
+  if ((areas && !area) || area?.personal)
+    return <Navigate to={routes.cloudArea(workspace.id, areaId ?? '')} replace />;
   return (
     <CloudPage
       // The area's name first: the Cloud app names the tab by it, and this is the area's tab still.

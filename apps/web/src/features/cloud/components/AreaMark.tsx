@@ -2,6 +2,7 @@ import type { CloudArea } from '@slider/shared';
 import { WorkspaceMark } from '@/features/workspaces';
 import { useCloud } from '../hooks/useCloud';
 import { AreaAvatar, AreaDot } from './AreaDot';
+import { UserAvatar } from '@/components/user-avatar';
 
 /**
  * What stands before an area's name – the workspace's own area shows the workspace's mark, as the
@@ -10,7 +11,8 @@ import { AreaAvatar, AreaDot } from './AreaDot';
  * and `lg` at its `default` – its initials on its colour, as the workspace's mark.
  */
 export function AreaMark(props: {
-  area: Pick<CloudArea, 'name' | 'color' | 'root'>;
+  area: Pick<CloudArea, 'name' | 'color' | 'root'> &
+    Partial<Pick<CloudArea, 'personal' | 'members'>>;
   size?: 'sm' | 'bar' | 'md' | 'head' | 'lg';
 }) {
   const { workspace } = useCloud();
@@ -25,10 +27,14 @@ function AreaMarkOf({
   size = 'sm',
   workspace,
 }: {
-  area: Pick<CloudArea, 'name' | 'color' | 'root'>;
+  area: Pick<CloudArea, 'name' | 'color' | 'root'> &
+    Partial<Pick<CloudArea, 'personal' | 'members'>>;
   size?: 'sm' | 'bar' | 'md' | 'head' | 'lg';
   workspace: { name: string; logoUrl?: string | null };
 }) {
+  // One's own: one's own face, as one's account shows it.
+  const owner = area.personal ? area.members?.[0] : undefined;
+  if (owner) return <UserAvatar author={owner} size={MARK_SIZE[size]} nativeTitle={false} />;
   if (!area.root)
     return size === 'sm' ? (
       <AreaDot color={area.color} />

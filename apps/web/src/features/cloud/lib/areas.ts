@@ -30,12 +30,14 @@ export function areaTree<A extends Pick<CloudArea, 'id' | 'parentId'>>(
  * The areas as the column lists them: the ones there from the start first (the workspace's own),
  * then the others, each followed by those under it.
  */
-export function listedAreaRows<A extends Pick<CloudArea, 'id' | 'parentId' | 'root'>>(
+export function listedAreaRows<A extends Pick<CloudArea, 'id' | 'parentId' | 'root' | 'personal'>>(
   areas: readonly A[],
 ): { area: A; depth: number }[] {
-  return areaTree([...areas].sort((a, b) => Number(b.root) - Number(a.root)));
+  // The two there from the start first: the workspace's, then one's own.
+  const rank = (area: A) => (area.root ? 0 : area.personal ? 1 : 2);
+  return areaTree([...areas].sort((a, b) => rank(a) - rank(b)));
 }
-export const listedAreas = <A extends Pick<CloudArea, 'id' | 'parentId' | 'root'>>(
+export const listedAreas = <A extends Pick<CloudArea, 'id' | 'parentId' | 'root' | 'personal'>>(
   areas: readonly A[],
 ): A[] => listedAreaRows(areas).map(({ area }) => area);
 
@@ -140,8 +142,21 @@ export function areaPeople(
     if (at.visibility !== 'parent') break;
     at = areas.find((each) => each.id === at?.parentId);
   }
-  return (person) => ids.has(person.id) || person.role === 'admin';
+  // In one's own area and under it, admins only as anyone.
+  return (person) => ids.has(person.id) || (!area.inOwn && person.role === 'admin');
 }
+
+/**
+ * Where things of an area lie by its id: its own – one's own area („Meine Dateien“) none, its
+ * things are one's own (no area).
+ */
+export const placeIdOf = (area: Pick<CloudArea, 'id' | 'personal'> | null | undefined) =>
+  area && !area.personal ? area.id : null;
+
+/** The areas as one sees them, one's own („Meine Dateien“) among them. */
+export const withOwnArea = (
+  home: { areas: CloudArea[]; ownArea: CloudArea | null } | undefined,
+): CloudArea[] | undefined => home && (home.ownArea ? [home.ownArea, ...home.areas] : home.areas);
 
 /** The areas standing right under one. */
 export function areasUnder(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {

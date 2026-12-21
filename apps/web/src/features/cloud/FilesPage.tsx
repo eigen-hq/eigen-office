@@ -24,6 +24,7 @@ import {
   canHaveAreasUnder,
   isWorkspaceOwn,
   openToWorkspace,
+  withOwnArea,
 } from './lib/areas';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
@@ -147,13 +148,11 @@ function Place({
   const [view, setView] = useViewChoice(CLOUD_VIEW_KEY, CLOUD_VIEWS, 'list');
 
   const data = listing.data;
-  const areas = ui.home?.areas ?? [];
+  const areas = withOwnArea(ui.home) ?? [];
   // An area's top is known before its files are: its tabs stand at once, and the switch from its
-  // chat morphs them already the first time.
-  const area =
-    data?.area ??
-    (!data && areaId && !folderId ? areas.find((each) => each.id === areaId) : null) ??
-    null;
+  // chat morphs them already the first time. One's own: its files are one's own (no area).
+  const known = areaId && !folderId ? areas.find((each) => each.id === areaId) : undefined;
+  const area = (known?.personal ? known : data?.area) ?? (!data ? known : null) ?? null;
   const folder = data?.folder ?? null;
   // In an area's „Chat-Dateien“: where the AI would rather put each file, one click away.
   const filing = useChatFileFiling(folder);
@@ -311,8 +310,9 @@ function Place({
                 } satisfies MenuAction,
               ]
             : []),
-          // The workspace's own: its people are the workspace's, and it stays.
-          ...(area.root
+          // The workspace's own: its people are the workspace's, and it stays; one's own is one's
+          // alone, as it is.
+          ...(area.root || area.personal
             ? []
             : [
                 {
@@ -321,12 +321,16 @@ function Place({
                   onSelect: () => ui.areaPeople(area),
                 } satisfies MenuAction,
               ]),
-          {
-            label: 'Bereich bearbeiten',
-            icon: <PencilSimpleIcon />,
-            onSelect: () => ui.editArea(area),
-          },
-          ...(isWorkspaceOwn(area)
+          ...(area.personal
+            ? []
+            : [
+                {
+                  label: 'Bereich bearbeiten',
+                  icon: <PencilSimpleIcon />,
+                  onSelect: () => ui.editArea(area),
+                } satisfies MenuAction,
+              ]),
+          ...(isWorkspaceOwn(area) || area.personal
             ? []
             : [
                 {

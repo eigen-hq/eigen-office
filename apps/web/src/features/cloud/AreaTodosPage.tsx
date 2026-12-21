@@ -5,14 +5,14 @@ import { useAreaHead } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
 import { TodoList } from './components/todos/TodoList';
 import { useCloud } from './hooks/useCloud';
-import { areaTrail } from './lib/areas';
+import { areaTrail, withOwnArea } from './lib/areas';
 
 /** An area's to-dos: its plan, by status, beside its files under the same title. */
 export function Component() {
   const { areaId } = useParams();
   const ui = useCloud();
   const { workspace } = ui;
-  const areas = ui.home?.areas;
+  const areas = withOwnArea(ui.home);
   const area = areas?.find((each) => each.id === areaId) ?? null;
   const head = useAreaHead(area, 'todos');
   // Gone or not one's to see: the area's own page says so.
