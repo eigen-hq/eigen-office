@@ -10,9 +10,10 @@ import {
 } from '@phosphor-icons/react';
 import type { MailPerson } from '@slider/shared';
 import type { MailRecipients } from '@/lib/api';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { rowMarkClass } from '@/lib/page-row';
 import { AddressField } from './AddressField';
+import { MailPersonChip } from './MailPeople';
 
 const ROWS: { key: keyof MailRecipients; label: string; icon: PhosphorIcon }[] = [
   { key: 'to', label: 'An', icon: AtIcon },
@@ -72,12 +73,7 @@ export function ReplyRecipients({
     const shown = ROWS.filter((row) => row.key === 'to' || recipients[row.key].length > 0);
     return (
       <div className="flex h-8 min-w-0 items-center gap-3">
-        {/* The line itself opens the fields too. */}
-        <ButtonPrimitive
-          aria-label="Empfänger bearbeiten"
-          onPress={() => onOpenChange(true)}
-          className="no-scrollbar flex min-w-0 flex-1 cursor-text items-center gap-3 overflow-x-auto outline-none"
-        >
+        <div className="no-scrollbar flex min-w-0 items-center gap-3 overflow-x-auto">
           {shown.map((row) => (
             <span key={row.key} className="flex shrink-0 items-center gap-3">
               <Mark label={row.label} icon={row.icon} />
@@ -86,20 +82,29 @@ export function ReplyRecipients({
                   <span className="text-sm text-destructive">niemand</span>
                 ) : (
                   recipients[row.key].map((address) => (
-                    // As on the mail above (`MailPersonChip`): shadcn's button's look.
-                    <span
+                    // As on the mail above: its menu on a click (the user, 2026-12-21).
+                    <MailPersonChip
                       key={address}
-                      title={address}
-                      className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-                    >
-                      {names.get(address.toLowerCase()) || address}
-                    </span>
+                      person={{
+                        name: names.get(address.toLowerCase()) ?? '',
+                        address,
+                        userId: book?.find(
+                          (one) => one.address.toLowerCase() === address.toLowerCase(),
+                        )?.userId,
+                      }}
+                    />
                   ))
                 )}
               </span>
             </span>
           ))}
-        </ButtonPrimitive>
+        </div>
+        {/* The rest of the line opens the fields. */}
+        <ButtonPrimitive
+          aria-label="Empfänger bearbeiten"
+          onPress={() => onOpenChange(true)}
+          className="h-8 min-w-0 flex-1 cursor-text outline-none"
+        />
         {/* Its own width, as open: a shadcn Field is full width and took the whole line. */}
         {aside && <span className="flex shrink-0">{aside}</span>}
         {toggle}

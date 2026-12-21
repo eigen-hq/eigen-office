@@ -14,6 +14,7 @@ import {
 import { addressesFitting, addressesIn, MAIL_ADDRESS } from '../../lib/mail-address';
 import { TextField } from '@/components/ui/text-field';
 import { Popover } from '@/components/ui/popover';
+import { MailPersonMenu } from './MailPeople';
 
 /** Without twice the same address (as typed, case aside). */
 const withoutTwice = (addresses: string[]) => {
@@ -81,6 +82,8 @@ export function AddressField({
 }) {
   const [typed, setTyped] = useState('');
   const [dismissed, setDismissed] = useState(false);
+  // A chip pressed: that person's menu under it, as on a mail (`MailPersonChip`, the user 2026-12-21).
+  const [menu, setMenu] = useState<{ address: string; at: { x: number; y: number } } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
   const fitting = dismissed ? [] : addressesFitting(book ?? [], typed, value);
@@ -169,6 +172,12 @@ export function AddressField({
                 <Tag
                   id={key}
                   textValue={name || address}
+                  data-chip={key}
+                  onAction={() => {
+                    const chip = chipsRef.current?.querySelector(`[data-chip="${CSS.escape(key)}"]`);
+                    const box = chip?.getBoundingClientRect();
+                    if (box) setMenu({ address, at: { x: box.left, y: box.bottom } });
+                  }}
                   // As a person on a mail (`MailPersonChip`): shadcn's button's look, `secondary`
                   // `sm` – one size of pill everywhere (the user, 2026-12-19). Not an address: said
                   // in the danger colour (a state shadcn's tag has no look for).
@@ -253,6 +262,19 @@ export function AddressField({
           </ListBox>
         </Popover>
       </Autocomplete>
+      {menu && (
+        <MailPersonMenu
+          person={{
+            name: nameOf(menu.address),
+            address: menu.address,
+            userId:
+              book?.find((one) => one.address.toLowerCase() === menu.address.toLowerCase())
+                ?.userId ?? null,
+          }}
+          at={menu.at}
+          onClose={() => setMenu(null)}
+        />
+      )}
     </ComboboxChips>
   );
 }

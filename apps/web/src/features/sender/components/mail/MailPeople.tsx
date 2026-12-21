@@ -18,7 +18,7 @@ import { AvatarGroup } from '@/components/ui/avatar';
 import { UserAvatar } from '@/components/user-avatar';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { cn } from '@/lib/utils';
-import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { rowMarkClass } from '@/lib/page-row';
 import { useOpenPerson } from '../../hooks/useOpenPerson';
 import { useOpenProfile } from '../ProfilePanel';
@@ -47,6 +47,48 @@ export function MailPersonChip({
   /** What stands for them instead of the name, e.g. their picture (`MailPeopleAvatars`). */
   face?: ReactNode;
 }) {
+  const name = mailName(person);
+  const actions = usePersonActions(person);
+  return (
+    <ActionMenu
+      label={`${name} | ${person.address}`}
+      actions={actions}
+      triggerChip={face ?? name}
+      // A picture: who it is – the name, else the address (the user, 2026-12-21).
+      triggerTitle={face ? person.name?.trim() || person.address : person.address}
+      triggerVariant={picked ? 'default' : 'secondary'}
+      {...(plain !== undefined && { triggerPlain: true, triggerClassName: plain })}
+      pickFirst
+    />
+  );
+}
+
+/**
+ * The same menu on a person a mail being written goes to (`AddressField`'s chips, the user
+ * 2026-12-21): under the chip pressed, at `at`.
+ */
+export function MailPersonMenu({
+  person,
+  at,
+  onClose,
+}: {
+  person: Person;
+  at: { x: number; y: number };
+  onClose: () => void;
+}) {
+  const actions = usePersonActions(person);
+  return (
+    <ActionContextMenu
+      label={`${mailName(person)} | ${person.address}`}
+      actions={actions}
+      at={at}
+      onClose={onClose}
+    />
+  );
+}
+
+/** What one can do with a person of a mail: write to them, copy the address, their chat, contact. */
+function usePersonActions(person: Person): MenuAction[] {
   const ui = useSender();
   const writeMailTo = useWriteMailTo();
   const openPerson = useOpenPerson();
@@ -54,7 +96,6 @@ export function MailPersonChip({
   const contacts = useMailContacts(ui.workspace.id).data;
   const mailboxes = useMailAccounts(ui.workspace.id).data ?? [];
   const addContact = useAddMailContact(ui.workspace.id);
-  const name = mailName(person);
   const colleague =
     person.userId && person.userId !== ui.me.id
       ? ui.home?.people.find((each) => each.id === person.userId)
@@ -118,18 +159,7 @@ export function MailPersonChip({
         ? []
         : [{ ...contactAction, divider: true }]),
   ];
-  return (
-    <ActionMenu
-      label={`${name} | ${person.address}`}
-      actions={actions}
-      triggerChip={face ?? name}
-      // A picture: who it is – the name, else the address (the user, 2026-12-21).
-      triggerTitle={face ? person.name?.trim() || person.address : person.address}
-      triggerVariant={picked ? 'default' : 'secondary'}
-      {...(plain !== undefined && { triggerPlain: true, triggerClassName: plain })}
-      pickFirst
-    />
-  );
+  return actions;
 }
 
 interface Group {
