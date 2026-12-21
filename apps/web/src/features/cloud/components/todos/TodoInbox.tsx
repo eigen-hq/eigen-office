@@ -894,9 +894,11 @@ function BoardColumn({
     onInsert: (event) => void dropped(event.items),
   });
   return (
-    <section aria-label={name} className="flex min-w-72 flex-1 flex-col gap-2">
+    // On the 36px row grid (the user, 2026-12-21): the head one row, its cards 4px below and apart,
+    // three rows each – every line level with a side bar row; no ground behind the cards.
+    <section aria-label={name} className="flex min-w-72 flex-1 flex-col gap-1">
       {/* One row high with or without its „+“: the columns' heads stand level. */}
-      <div className="flex h-8 items-center gap-2 px-2">
+      <div className="flex h-8 items-center gap-2 px-3">
         {column === 'triage' ? (
           <TrayIcon className="size-3.5 shrink-0 text-muted-foreground" />
         ) : (
@@ -930,7 +932,7 @@ function BoardColumn({
         dragAndDropHooks={dragAndDropHooks}
         renderEmptyState={() => null}
         onAction={(key) => onOpen(String(key))}
-        className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto rounded-xl bg-muted/50 p-2 data-drop-target:ring-2 data-drop-target:ring-primary"
+        className="flex min-h-26 flex-1 flex-col gap-1 overflow-y-auto rounded-xl data-drop-target:ring-2 data-drop-target:ring-primary"
       >
         {(todo) => <BoardCard todo={todo} open={openId === todo.id} />}
       </GridList>
@@ -955,12 +957,13 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
         if (todo.canEdit) onContextMenu(event);
       }}
       className={cn(
-        'flex flex-col gap-2 rounded-xl bg-card p-3 text-card-foreground ring-1 ring-foreground/10',
+        // Its ring inside: the column scrolls without room round its cards, an outer one is cut.
+        'flex h-26 shrink-0 flex-col gap-1 rounded-xl bg-card px-3 text-card-foreground ring-1 ring-foreground/10 ring-inset',
         shownBeside && highlightedCardClass,
       )}
     >
       <TodoActions todo={todo} {...contextMenu} />
-      <div className="flex items-center gap-1">
+      <div className="flex h-8 items-center gap-1">
         <span {...itemControlProps} className="flex">
           <StatusPicker todo={todo} onChange={change} />
         </span>
@@ -979,13 +982,13 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
       </div>
       <span
         className={cn(
-          'line-clamp-3 text-sm font-medium',
+          'flex h-8 min-w-0 items-center text-sm font-medium',
           open ? 'text-foreground' : 'text-muted-foreground',
         )}
       >
-        {todo.title}
+        <span className="truncate">{todo.title}</span>
       </span>
-      <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+      <div className="flex h-8 min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
         {area ? <AreaMark area={area} /> : <MeAvatar />}
         <span className="truncate">
           {area
