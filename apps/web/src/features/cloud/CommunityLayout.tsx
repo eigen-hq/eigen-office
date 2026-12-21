@@ -430,7 +430,9 @@ function CommunityColumn({
         {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
                   with the keys on it, and on the open one. */}
         {canHaveAreasUnder(areas, area) && (
-          <span {...itemControlProps} className="flex h-8 shrink-0 items-center">
+          // In the first row, at its right end, over the picture (the user, 2026-12-21) – the
+          // row's own inset from its edge (`PAGE_ROW_INSET`).
+          <span {...itemControlProps} className="absolute top-0 right-1 flex h-8 items-center">
             <Button
               variant="ghost"
               size="icon-xs"
