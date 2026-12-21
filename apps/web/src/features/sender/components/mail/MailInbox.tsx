@@ -154,6 +154,8 @@ function withThreadMails(
 
 /** How long a row takes to grow into its place or shrink away. */
 const LEAVE_MS = 400;
+/** More rows than this coming or going at once (a page fetched): they just stand there. */
+const MOVING_AT_MOST = 20;
 
 /** shadcn's grid list row as a motion part, for a row that grows into its place (`appear`). */
 const MotionGridListItem = motion.create(GridListItem) as typeof GridListItem;
@@ -192,26 +194,26 @@ function MailItem({
   onFetch: () => void;
   /** The mail just closed: ↑/↓ go on from it (`useMailKeys`). */
   justClosed?: boolean;
-  /** Come in just now (a mail of the open conversation from elsewhere): it grows into its place. */
+  /** Come in just now (back, new, a mail of the open conversation): it grows into its place. */
   appear?: boolean;
-  /** Going (its conversation closed): it shrinks away, the rows below closing up. */
+  /** Going (done, put off, its conversation closed): it shrinks away, the rows below closing up. */
   leave?: boolean;
   className: string;
   children: ReactNode;
 }) {
   const menu = useRowMenu();
   const still = useReducedMotion();
-  // Motion's own way in: from no height to its own, the rows below making room as it grows (the
-  // user, 2026-12-21).
-  const Item = appear && !still ? MotionGridListItem : GridListItem;
+  // Motion's own way in and out: from no height to its own and back, the rows below making room
+  // or closing up (the user, 2026-12-21). Only a row coming in starts from none.
+  const Item = still ? GridListItem : MotionGridListItem;
   const row = (
     <Item
       {...(Item === MotionGridListItem && {
-        // Its gap above too (the rows' `gap-1`), so nothing below moves at once.
-        initial: { height: 0, opacity: 0, marginTop: '-0.25rem' },
+        // Its gap too (the rows' `gap-1`), so nothing else moves at once.
+        initial: appear ? { height: 0, opacity: 0, marginBottom: '-0.25rem' } : false,
         animate: leave
-          ? { height: 0, opacity: 0, marginTop: '-0.25rem' }
-          : { height: 'auto', opacity: 1, marginTop: '0rem' },
+          ? { height: 0, opacity: 0, marginBottom: '-0.25rem' }
+          : { height: 'auto', opacity: 1, marginBottom: '0rem' },
         transition: { duration: LEAVE_MS / 1000, ease: [0.32, 0.72, 0, 1] },
         style: { overflow: 'hidden' },
       })}
@@ -635,22 +637,31 @@ export function MailInbox({
     () => withThreadMails(listedShown, openThread, oldestFirst, ui.me.name),
     [listedShown, openThread, oldestFirst, ui.me.name],
   );
-  // Its conversation closed: those mails go as they came – kept a moment where they stood,
-  // shrinking away, the rows below closing up (the user, 2026-12-21).
+  // A row going from the list – done, put off, deleted, its conversation closed – is kept a moment
+  // where it stood, shrinking away, the rows below closing up; one coming – back by „Rückgängig“,
+  // new, a mail of the opened conversation – grows into its place (the user, 2026-12-21). Only
+  // within one list: another folder, search or filter is a list anew (its own slide).
   // By its rows' keys: the list is made anew each render.
   const order = shown.map(rowKey).join('\n');
-  const [was, setWas] = useState({ order, shown, mirrors });
-  const [leaving, setLeaving] = useState<{
+  const listScope = [scope, folder, query, view.kinds.join(','), onlyOpen].join('|');
+  const [was, setWas] = useState({ order, shown, listScope });
+  const [moving, setMoving] = useState<{
     rows: MailThreadSummary[];
-    keys: ReadonlySet<string>;
+    leaving: ReadonlySet<string>;
+    entering: ReadonlySet<string>;
   } | null>(null);
-  if (was.order !== order) {
+  if (was.order !== order || was.listScope !== listScope) {
     const now = new Set(shown.map(rowKey));
-    const gone = new Set([...was.mirrors].filter((key) => !now.has(key)));
-    setWas({ order, shown, mirrors });
+    const before = new Set(was.shown.map(rowKey));
+    const same = was.listScope === listScope;
+    // A whole page more (older mails fetched) or less: no rows growing one by one.
+    const few = (keys: Set<string>) =>
+      same && keys.size <= MOVING_AT_MOST ? keys : new Set<string>();
+    const gone = few(new Set([...before].filter((key) => !now.has(key))));
+    const entering = few(new Set([...now].filter((key) => !before.has(key))));
+    setWas({ order, shown, listScope });
     // Each going one where it stood: after the row it followed that stays, or at the top – so
-    // another conversation opened, its mails come in while the last one's go (the user,
-    // 2026-12-21).
+    // another conversation opened, its mails come in while the last one's go.
     const rows = [...shown];
     was.shown.forEach((each, at) => {
       if (!gone.has(rowKey(each))) return;
@@ -661,15 +672,16 @@ export function MailInbox({
       const place = after ? rows.findIndex((row) => rowKey(row) === rowKey(after)) + 1 : 0;
       rows.splice(place, 0, each);
     });
-    setLeaving(gone.size > 0 ? { rows, keys: gone } : null);
+    setMoving(gone.size + entering.size > 0 ? { rows, leaving: gone, entering } : null);
   }
   useEffect(() => {
-    if (!leaving) return;
-    const done = window.setTimeout(() => setLeaving(null), LEAVE_MS);
+    if (!moving) return;
+    const done = window.setTimeout(() => setMoving(null), LEAVE_MS);
     return () => window.clearTimeout(done);
-  }, [leaving]);
-  const rendered = leaving?.rows ?? shown;
-  const isMirror = (key: string) => mirrors.has(key) || !!leaving?.keys.has(key);
+  }, [moving]);
+  const rendered = moving?.rows ?? shown;
+  // Lying elsewhere, or going: nothing to tick off or put off on it.
+  const isMirror = (key: string) => mirrors.has(key) || !!moving?.leaving.has(key);
   const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(rowKey(each)));
   // A row per mail: the conversations of those picked, each once (read, deleted as a whole).
   const threadsOf = (rows: readonly MailThreadSummary[]) => [
@@ -1044,8 +1056,8 @@ export function MailInbox({
                   several={picked && (selection?.selected.size ?? 0) > 1}
                   onSelectionMenu={selection?.onSelectionMenu}
                   justClosed={!view.threadId && closed?.id === key}
-                  appear={isMirror(key)}
-                  leave={!!leaving?.keys.has(key)}
+                  appear={!!moving?.entering.has(key)}
+                  leave={!!moving?.leaving.has(key)}
                   onFetch={() => {
                     prefetchMailThread(queryClient, ui.workspace.id, thread.id);
                   }}
