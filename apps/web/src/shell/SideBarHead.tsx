@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { DateButton, SuiteLogo } from '@/features/cloud';
-import { useWipe } from '@/components/motion';
+import { Wipe } from '@/components/motion';
 import { desktopApp, useCurrentApp } from '@/lib/apps';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import {
@@ -133,42 +133,25 @@ export function SideBarFoot({
   // Folded: the buttons over the arrow, shown on the page they were opened on.
   const [shownOn, setShownOn] = useState<string | null>(null);
   const shown = folded && shownOn === pathname;
-  // Wiped only once the arrow was pressed: at first they just are not there.
-  const [turned, setTurned] = useState(false);
-  const { className: turn, style: turnStyle } = useWipe()(!turned ? 'rest' : shown ? 'in' : 'out');
-  // Their room: there at once as they wipe in, gone once they have wiped out – no growing from
-  // below, only from the side (the user, 2026-12-21: „kein richtiges Aufklappen“).
-  const [gone, setGone] = useState(true);
-  if (shown && gone) setGone(false);
   if (!workspace) return null;
   const expanded = folded ? shown : open;
   const caret = expanded ? <CaretDownIcon /> : <CaretUpIcon />;
   const label = expanded ? 'Weniger zeigen' : 'Mehr zeigen';
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
-      {/* As the bar's icons, over the arrow: the profile, the workspace, the settings – as the
-          arrow says. */}
-      <div inert={!shown} className={cn('flex flex-col gap-1', gone && 'hidden')}>
-        {/* Wiping in from the side and out to the other, as the bar turns to the apps
-              (`CloudSidebar`, the user, 2026-12-21). */}
-        <div
-          style={turnStyle}
-          className={cn('flex flex-col gap-1', turn)}
-          onAnimationEnd={(event) => {
-            if (event.target === event.currentTarget && !shown) setGone(true);
-          }}
+      {/* As the bar's icons, over the arrow: the profile, the workspace, the settings – wiping in
+          from the side as the arrow says, as the bar turns to the apps (`Wipe`). */}
+      <Wipe shown={shown} className="flex flex-col gap-1">
+        <AccountMenu row="folded" />
+        <WorkspaceMenu row="foot" footAlign="left" />
+        <Button
+          aria-label="Einstellungen"
+          {...FOOT_ICON}
+          onPress={() => void navigate(routes.preferences())}
         >
-          <AccountMenu row="folded" />
-          <WorkspaceMenu row="foot" footAlign="left" />
-          <Button
-            aria-label="Einstellungen"
-            {...FOOT_ICON}
-            onPress={() => void navigate(routes.preferences())}
-          >
-            <GearSixIcon />
-          </Button>
-        </div>
-      </div>
+          <GearSixIcon />
+        </Button>
+      </Wipe>
       {/* The arrow first, open and folded – it never moves as the bar folds; open one's own
           picture (the profile) and the workspace's (its menu) together at the right end. */}
       <div ref={wrapperRef} className="relative flex items-center gap-1">
@@ -178,10 +161,7 @@ export function SideBarFoot({
             aria-expanded={shown}
             variant="ghost"
             size="icon"
-            onPress={() => {
-              setTurned(true);
-              setShownOn(shown ? null : pathname);
-            }}
+            onPress={() => setShownOn(shown ? null : pathname)}
           >
             {caret}
           </Button>

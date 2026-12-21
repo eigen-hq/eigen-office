@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion, type Variants } from 'motion/react';
 import { GridListItem } from '@/components/ui/grid-list';
+import { cn } from '@/lib/utils';
 import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 
 /*
@@ -26,7 +27,7 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`, `PAGE_SLIDE`), one
  *   tab's list for another („Bereiche | Team“, `PageSwitch`).
  * - Wischen: a part comes in from one side and goes out to the other – the side bar turning to the
- *   apps and back (`useWipe`).
+ *   apps and back (`useWipe`); a part shown or not, only sideways, never folding (`Wipe`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`).
  * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
  * - Laden: shadcn's `Spinner`, only for downloads and the AI.
@@ -288,6 +289,7 @@ export function useCameIn(keys: readonly string[]): ReadonlySet<string> {
   // rows did not come – they unfolded from the top at every switch (the user, 2026-12-21).
   useEffect(() => {
     if (was.came.size === 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- once, after the rows that came were drawn growing
     setWas((now) => (now === was ? { joined: now.joined, came: NONE_CAME } : now));
   }, [was]);
   if (was.joined === joined) return was.came;
@@ -364,7 +366,9 @@ export const PAGE_SLIDE: Variants = {
 /**
  * Seite wechseln of one tab's list for another (the user, 2026-12-21: „seitlich reinwischen“, as
  * Post's folders): the new one wipes in from its side (`way`, `PAGE_SLIDE`), the old one out to the
- * other, in Post's time (`pageSlide`). The first one just stands there.
+ * other, in Post's time (`pageSlide`). The first one just stands there. Both stay in its own box,
+ * cut at its sides – the one going out stands apart while it goes and would else lie over what is
+ * beside (the side bar, the user 2026-12-21); a row's focus ring keeps its room (`-mx-1 px-1`).
  */
 export function PageSwitch({
   at,
@@ -380,19 +384,60 @@ export function PageSwitch({
 }) {
   const { pageSlide } = useMotionTiming();
   return (
-    <AnimatePresence initial={false} custom={way} mode="popLayout">
-      <motion.div
-        key={at}
-        custom={way}
-        variants={PAGE_SLIDE}
-        initial="enter"
-        animate="center"
-        exit="exit"
-        {...pageSlide}
-        className={className}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <div className="relative -mx-1 overflow-x-clip px-1">
+      <AnimatePresence initial={false} custom={way} mode="popLayout">
+        <motion.div
+          key={at}
+          custom={way}
+          variants={PAGE_SLIDE}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          {...pageSlide}
+          className={className}
+        >
+          {children}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * Wischen of a part shown or not (the folded side bar's profile, workspace and settings): it comes
+ * in from the side and goes out to the other (`useWipe`) – only sideways, never folding: its room
+ * is there at once as it comes and gone once it has gone (the user, 2026-12-21: „kein richtiges
+ * Aufklappen“). At first, not shown, it just is not there; shown at first, it just stands.
+ */
+export function Wipe({
+  shown,
+  className,
+  children,
+}: {
+  shown: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const wipe = useWipe();
+  const [was, setWas] = useState(shown);
+  const [turned, setTurned] = useState(false);
+  const [gone, setGone] = useState(!shown);
+  if (was !== shown) {
+    setWas(shown);
+    setTurned(true);
+    if (shown) setGone(false);
+  }
+  const { className: turn, style } = wipe(!turned ? 'rest' : shown ? 'in' : 'out');
+  return (
+    <div
+      inert={!shown}
+      style={style}
+      className={cn(className, turn, gone && 'hidden')}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && !shown) setGone(true);
+      }}
+    >
+      {children}
+    </div>
   );
 }

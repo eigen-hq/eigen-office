@@ -510,9 +510,7 @@ function CommunityColumn({
           </DropdownMenuTrigger>
         )}
       </div>
-      {/* Sideways it cuts: a tab's list wipes in and out at its edges, no bar beneath – the one
-          going out too, which stands apart while it goes (`relative`: here, not over the side bar). */}
-      <div className="relative -mx-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1 pb-6">
+      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-6">
         {/* Another tab: its list wipes in from its side, as Post's folders (the user, 2026-12-21). */}
         <PageSwitch at={tab} way={tab === 'chats' ? 1 : -1}>
           {tab === 'areas' ? (
