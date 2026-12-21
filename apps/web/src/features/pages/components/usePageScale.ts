@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
-import { readPageAlign } from '@/lib/preferences/page-align';
+import { createContext, useContext, useLayoutEffect, useRef, type RefObject } from 'react';
+import { readPageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import { PAGE_MARGIN, PAGE_WIDTH } from '../lib/ink';
 import { penState } from '../lib/pen';
 
@@ -54,7 +54,14 @@ const isFinger = (touch: Touch) => (touch as Touch & { touchType?: string }).tou
  * in the browser and both apps (the page's own touch, not the browser's zoom). A finger still
  * scrolls, the Pencil still draws; zoomed past the room, a centred sheet goes left to pan.
  */
+/**
+ * Where the sheet stands whatever is set: beside a list of places (Gemeinschaft's column) on the
+ * title's edge, as the list beside it (the user, 2026-12-21). `null`: as set.
+ */
+export const PageAlignHere = createContext<PageAlign | null>(null);
+
 export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
+  const here = useContext(PageAlignHere);
   const pan = useRef<HTMLDivElement>(null);
   const fit = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -71,7 +78,7 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
     if (scroller) scroller.style.scrollbarGutter = 'stable';
     let zoom = 1;
     let fitted = 1;
-    const align = readPageAlign();
+    const align = here ?? readPageAlign();
     /** Across only (scale, width, place): writes no size the observer watches, so it
      *  runs in the frame the room changed – one frame late, the sheet slid with the side bar. All
      *  read before anything is written: no layout forced in between. */
@@ -244,6 +251,6 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       area.removeEventListener('gesturestart', keep);
       area.removeEventListener('gesturechange', keep);
     };
-  }, [frame]);
+  }, [frame, here]);
   return { pan, fit, sheet };
 }

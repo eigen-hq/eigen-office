@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
+import { PageAlignHere } from '@/features/pages';
 import { useMailThreads } from '@/lib/api';
 import { isSenderPath, routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -56,7 +57,10 @@ export function Component() {
     <div className={cn(beside && 'flex gap-4')}>
       {beside && <CommunityColumn areaId={open.areaId} chatId={open.chatId} />}
       <div className={cn(beside && 'min-w-0 flex-1')}>
-        <Outlet />
+        {/* Beside the column a page's sheet stands on the title's edge, not in the window's middle. */}
+        <PageAlignHere.Provider value={beside ? 'left' : null}>
+          <Outlet />
+        </PageAlignHere.Provider>
       </div>
     </div>
   );
