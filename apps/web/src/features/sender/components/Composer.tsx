@@ -974,6 +974,9 @@ export function Composer({
                         barOpen={formatting}
                         barTarget={formatBar}
                         fill={variant === 'page'}
+                        // A page's field starts three rows high (3 × 36px, the page's row grid) –
+                        // room to write before it grows (the user, 2026-12-21).
+                        className={variant === 'page' ? 'min-h-27' : undefined}
                         onKeyDownCapture={(event) => {
                           suggest.onKeyDownCapture(event);
                           if (event.isPropagationStopped()) return;
