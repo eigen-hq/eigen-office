@@ -43,11 +43,13 @@ const SCROLL_SPEED = 18;
  * surface whose drags are its own (the to-dos' „Zeitplan“: bars moved, lines drawn on).
  */
 const NOT_EMPTY_SPACE =
-  'a, button, input, textarea, select, label, [data-overlay], [role="menu"], [data-selection-bar], [data-own-drag]';
+  'a, button, input, textarea, select, label, [contenteditable="true"], [data-overlay], [role="menu"], [data-selection-bar], [data-own-drag]';
 
 /** A right click here is on a control, not on the page's empty space (its own menu, if any). */
 export const isOnControl = (target: EventTarget) =>
-  (target as Element).closest('a, button, input, textarea, select, [role="menu"]') !== null;
+  (target as Element).closest(
+    'a, button, input, textarea, select, [contenteditable="true"], [role="menu"]',
+  ) !== null;
 
 /**
  * Whether the page means this to be marked (`select-text`) – by the class, not the computed
