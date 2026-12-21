@@ -43,8 +43,11 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SegmentedControl } from '@/components/segmented-control';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { DateFieldGroup, DateInput } from '@/components/ui/date-field';
-import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
+import { Dialog } from 'react-aria-components';
+import { Calendar } from '@/components/ui/calendar';
+import { ListBox, ListBoxItem } from '@/components/ui/list-box';
+import { Popover, PopoverTrigger } from '@/components/ui/popover';
+import { Separator } from '@/components/ui/separator';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -251,6 +254,65 @@ const MATCH_ICON: Record<Exclude<MailAutoMatch, 'all'>, PhosphorIcon> = {
   subject: TextTIcon,
 };
 
+/** „Ab jetzt“ / „Für immer“'s key in a period's list – no day. */
+const NO_DAY = ':kein';
+
+const periodDay = new Intl.DateTimeFormat('de-DE', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/**
+ * One end of a rule's period (the user, 2026-12-21): never empty – „Ab jetzt“ / „Für immer“ or a
+ * day, picked from a list over the month (as a to-do's `DueCalendar`); picked, it closes.
+ */
+function PeriodPicker({
+  label,
+  none,
+  value,
+  onPick,
+}: {
+  label: string;
+  /** What no day means here: „Ab jetzt“, „Für immer“. */
+  none: string;
+  /** The day, `YYYY-MM-DD`; `null`: `none`. */
+  value: string | null;
+  onPick: (day: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const shown = value ? periodDay.format(new Date(`${value}T12:00:00`)) : none;
+  const pick = (day: string | null) => {
+    setOpen(false);
+    if (day !== value) onPick(day);
+  };
+  return (
+    <PopoverTrigger isOpen={open} onOpenChange={setOpen}>
+      <Button variant="outline" size="sm" aria-label={`${label}: ${shown}`}>
+        {shown}
+      </Button>
+      <Popover placement="bottom start" className="w-auto">
+        <Dialog aria-label={label} className="flex flex-col gap-2.5 outline-hidden">
+          <ListBox
+            aria-label={label}
+            selectionMode="single"
+            selectedKeys={value ? [] : [NO_DAY]}
+            onSelectionChange={(keys) => {
+              if (keys !== 'all' && [...keys][0] === NO_DAY) pick(null);
+            }}
+          >
+            <ListBoxItem id={NO_DAY} textValue={none}>
+              {none}
+            </ListBoxItem>
+          </ListBox>
+          <Separator />
+          <Calendar value={dayValue(value)} onChange={(day) => pick(day.toString())} />
+        </Dialog>
+      </Popover>
+    </PopoverTrigger>
+  );
+}
+
 /**
  * One rule beside the list, in the look of a mail's reply (the user, 2026-12-21): a head with its
  * kind, on/off, delete and close; then a row each – its mailbox, which mails, when, its words or
@@ -377,37 +439,23 @@ function AutoRuleDetails({
           <>
             <div className={ROW}>
               <Mark label="Zeitraum" icon={CalendarBlankIcon} />
-              <DatePicker
-                aria-label="Von"
-                value={dayValue(rule.startsAt ? dayInput(new Date(rule.startsAt)) : null)}
-                onChange={(day) =>
-                  keep({
-                    startsAt: day ? new Date(`${day.toString()}T00:00`).toISOString() : null,
-                  })
+              <PeriodPicker
+                label="Von"
+                none="Ab jetzt"
+                value={rule.startsAt ? dayInput(new Date(rule.startsAt)) : null}
+                onPick={(day) =>
+                  keep({ startsAt: day ? new Date(`${day}T00:00`).toISOString() : null })
                 }
-              >
-                <DateFieldGroup>
-                  <DateInput />
-                  <DatePickerButton />
-                </DateFieldGroup>
-                <DatePickerContent />
-              </DatePicker>
+              />
               <span className="text-sm text-muted-foreground">bis</span>
-              <DatePicker
-                aria-label="Bis"
-                value={dayValue(rule.endsAt ? dayInput(new Date(rule.endsAt)) : null)}
-                onChange={(day) =>
-                  keep({
-                    endsAt: day ? new Date(`${day.toString()}T23:59:59.999`).toISOString() : null,
-                  })
+              <PeriodPicker
+                label="Bis"
+                none="Für immer"
+                value={rule.endsAt ? dayInput(new Date(rule.endsAt)) : null}
+                onPick={(day) =>
+                  keep({ endsAt: day ? new Date(`${day}T23:59:59.999`).toISOString() : null })
                 }
-              >
-                <DateFieldGroup>
-                  <DateInput />
-                  <DatePickerButton />
-                </DateFieldGroup>
-                <DatePickerContent />
-              </DatePicker>
+              />
             </div>
             <div className={cn(ROW, 'items-start')}>
               <Mark label="Antwort" icon={TextAlignLeftIcon} />
