@@ -734,6 +734,36 @@ export const mailAutoRulePatchSchema = z
   })
   .partial();
 
+/**
+ * What makes two rules of a mailbox do the same (the user, 2026-12-21): an answer for the same
+ * mails, a forward of the same mails to the same address. `null`: not filled in yet (an address,
+ * domain or words still empty; a forward without its address) – the same as nothing.
+ */
+export function mailAutoRuleKey(
+  rule: Pick<MailAutoRule, 'action' | 'match' | 'value' | 'to'>,
+): string | null {
+  const value = rule.value.trim().toLowerCase().replace(/^@/, '');
+  if (rule.match !== 'all' && !value) return null;
+  const to = rule.to.trim().toLowerCase();
+  if (rule.action === 'forward' && !to) return null;
+  return [rule.action, rule.match, rule.match === 'all' ? '' : value, to].join('\n');
+}
+
+/**
+ * The older rule of the same mailbox doing what this one does: it covers this one, which then does
+ * nothing (a blocker over its form says so). `rules`: the mailbox's, the older first.
+ */
+export function mailAutoRuleCoveredBy<
+  T extends Pick<MailAutoRule, 'id' | 'accountId' | 'action' | 'match' | 'value' | 'to'>,
+>(rule: T, rules: readonly T[]): T | null {
+  const key = mailAutoRuleKey(rule);
+  if (key === null) return null;
+  const first = rules.find(
+    (one) => one.accountId === rule.accountId && mailAutoRuleKey(one) === key,
+  );
+  return first && first.id !== rule.id ? first : null;
+}
+
 /** How a rule names the mails it is for, in a row and over its form. */
 export function mailAutoMatchLine(rule: Pick<MailAutoRule, 'match' | 'value'>): string {
   const value = rule.value.trim();

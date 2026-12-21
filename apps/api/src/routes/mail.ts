@@ -192,14 +192,10 @@ export function mailRoutes(deps: AppDeps) {
       )
       .post('/workspaces/:workspaceId/mail/auto-rules', viewer, async (c) => {
         const input = await readJson(c, mailAutoRuleInputSchema);
-        // The one there instead where it would double (`createMailAutoRule`).
-        const { rule, made } = await createMailAutoRule(
-          deps,
-          me(c),
-          c.req.param('workspaceId'),
-          input,
+        return c.json(
+          await createMailAutoRule(deps, me(c), c.req.param('workspaceId'), input),
+          201,
         );
-        return c.json(rule, made ? 201 : 200);
       })
       .patch('/mail/auto-rules/:ruleId', viewer, async (c) => {
         const patch = await readJson(c, mailAutoRulePatchSchema);

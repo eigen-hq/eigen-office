@@ -4246,37 +4246,9 @@ describe('Sender – the workspace’s messages', () => {
       value: 'rechnung',
       to: 'chef@firma.example',
     });
-    // Nothing doubled: a second answer starts on „Absender“ (all mails have one), one not filled
-    // in is opened again instead of another, the same mails twice are refused – saying why.
-    const addRule = (action: 'reply' | 'forward', status: number) =>
-      ok<MailAutoRule>(
-        send('POST', `/workspaces/${ctx.workspaceId}/mail/auto-rules`, {
-          accountId: account.id,
-          action,
-        }),
-        status,
-      );
-    const secondAnswer = await addRule('reply', 201);
-    expect([secondAnswer.match, (await addRule('reply', 200)).id]).toEqual([
-      'from',
-      secondAnswer.id,
-    ]);
-    expect(
-      (
-        await ok<{ error: { message: string } }>(
-          send('PATCH', `/mail/auto-rules/${secondAnswer.id}`, { match: 'all' }),
-          400,
-        )
-      ).error.message,
-    ).toBe('Für alle Mails gibt es in diesem Postfach schon eine automatische Antwort.');
-    const blankForward = await addRule('forward', 201);
-    expect((await addRule('forward', 200)).id).toBe(blankForward.id);
-    await ok(
-      send('PATCH', `/mail/auto-rules/${blankForward.id}`, { to: 'buchhaltung@firma.example' }),
-      400,
-    );
-    await ok(send('DELETE', `/mail/auto-rules/${secondAnswer.id}`), 204);
-    await ok(send('DELETE', `/mail/auto-rules/${blankForward.id}`), 204);
+    // A second answer for all mails is covered by the older one (`mailAutoRuleCoveredBy`): it
+    // does nothing – the mails below get the older one's words, never „Doppelt.“.
+    const covered = await autoRule('reply', { text: 'Doppelt.' });
     sent.splice(0);
     let autoUid = 7000;
     const autoMails = async (...mails: [string, string, string[]?][]) => {
@@ -4363,6 +4335,7 @@ describe('Sender – the workspace’s messages', () => {
     ]);
     // Back to the test's time: the hour's sending budget further on counts from it.
     ctx.clock.advance(-2 * 86_400_000);
+    await ok(send('DELETE', `/mail/auto-rules/${covered.id}`), 204);
     const autoThreads = await ok<MailThreadSummary[]>(
       send('GET', `/workspaces/${ctx.workspaceId}/mail/threads`),
     );

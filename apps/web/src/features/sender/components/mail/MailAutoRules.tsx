@@ -15,12 +15,14 @@ import {
   TextAlignLeftIcon,
   TextTIcon,
   TrashIcon,
+  WarningCircleIcon,
   XIcon,
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import {
   MAIL_AUTO_AGAIN_DAYS,
   mailAutoMatchLine,
+  mailAutoRuleCoveredBy,
   mailboxLabels,
   MAX_MAIL_AUTO_TEXT,
   MAX_MAIL_AUTO_VALUE,
@@ -59,6 +61,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { InputGroup } from '@/components/ui/input-group';
 import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
@@ -115,7 +118,13 @@ const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' | ').trim();
 const shortDay = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
 
 /** On, off, waiting for its time or past it – as its row says. */
-function stateOf(rule: MailAutoRule, now = Date.now()): { line: string; active: boolean } {
+function stateOf(
+  rule: MailAutoRule,
+  covered = false,
+  now = Date.now(),
+): { line: string; active: boolean } {
+  // Another rule of its mailbox does the same: this one does nothing (`mailAutoRuleCoveredBy`).
+  if (covered) return { line: 'Abgedeckt', active: false };
   if (!rule.on) return { line: 'Aus', active: false };
   const starts = rule.startsAt ? new Date(rule.startsAt) : null;
   const ends = rule.endsAt ? new Date(rule.endsAt) : null;
@@ -211,16 +220,18 @@ function AutoRuleRow({
   rule,
   mailbox,
   isOpen,
+  covered,
   actions,
 }: {
   rule: MailAutoRule;
   mailbox: string;
   isOpen: boolean;
+  covered: boolean;
   actions: MenuAction[];
 }) {
   const menu = useRowMenu();
   const { label, icon: Icon } = ACTIONS[rule.action];
-  const state = stateOf(rule);
+  const state = stateOf(rule, covered);
   const muted = !isOpen && 'text-muted-foreground';
   return (
     <GridListItem
@@ -375,9 +386,18 @@ function AutoRuleDetails({
   rule,
   mailboxes,
   labels,
+  coveredBy,
+  onSwitch,
+  onDiscard,
   onClose,
   onDelete,
 }: {
+  /** The older rule of its mailbox doing the same: a blocker over its form (the user, 2026-12-21). */
+  coveredBy: MailAutoRule | null;
+  /** To that rule, this one left as it is. */
+  onSwitch: (id: string) => void;
+  /** This one gone, at once – it does nothing anyway. */
+  onDiscard: () => void;
   rule: MailAutoRule;
   mailboxes: MailAccount[];
   labels: Map<string, string>;
@@ -397,8 +417,7 @@ function AutoRuleDetails({
   const [to, setTo] = useState(rule.to);
   const [againDays, setAgainDays] = useState(rule.againDays);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
-  // Refused (another rule of the mailbox does that already, the user 2026-12-21): which mails
-  // back as they were, the toast says which.
+  // Refused: which mails back as they were, the toast says why.
   const keep = (patch: Omit<Parameters<typeof update.mutate>[0], 'id'>) =>
     update.mutate(
       { id: rule.id, ...patch },
@@ -441,6 +460,26 @@ function AutoRuleDetails({
           <XIcon />
         </Button>
       </header>
+      {coveredBy && (
+        // Never doubled (the user, 2026-12-21): said where one sees it, the way out beside it.
+        <Alert>
+          <WarningCircleIcon />
+          <AlertTitle>Eine andere Regel deckt das bereits ab</AlertTitle>
+          <AlertDescription>
+            {`${ACTIONS[coveredBy.action].label} | ${mailAutoMatchLine(coveredBy)}${
+              coveredBy.action === 'forward' ? ` | an ${coveredBy.to}` : ''
+            }${coveredBy.on ? '' : ' | Aus'}`}
+            <div className="flex gap-2 pt-2">
+              <Button variant="outline" size="sm" onPress={onDiscard}>
+                Verwerfen
+              </Button>
+              <Button size="sm" onPress={() => onSwitch(coveredBy.id)}>
+                Zur Regel wechseln
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pb-4">
         {/* Its mailbox: Post's sign as the mark (the user, 2026-12-21), its name a pill – a menu where there are more. */}
         <div className={ROW}>
@@ -669,6 +708,7 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
                     rule={rule}
                     mailbox={labels.get(rule.accountId) ?? ''}
                     isOpen={rule.id === open?.id}
+                    covered={!!mailAutoRuleCoveredBy(rule, rules.data)}
                     actions={actionsFor(rule)}
                   />
                 ))}
@@ -683,6 +723,14 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
               rule={open}
               mailboxes={mailboxes}
               labels={labels}
+              coveredBy={mailAutoRuleCoveredBy(open, rules.data)}
+              onSwitch={setOpen}
+              onDiscard={() =>
+                remove.mutate(open.id, {
+                  onSuccess: () => setOpen(null),
+                  onError: (error) => ui.notify(error.message, 'danger'),
+                })
+              }
               onClose={() => setOpen(null)}
               onDelete={() => setDeleting(open)}
             />
