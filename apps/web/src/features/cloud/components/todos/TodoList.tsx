@@ -512,7 +512,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
           {/* New from outside waits on top until taken in or declined, as in the overview. */}
           {waiting.length > 0 && (
             <Group
-              lead={<TrayIcon className="size-3.5 shrink-0" />}
+              lead={<TrayIcon className="size-3.5 shrink-0 text-muted-foreground" />}
               title="Eingang"
               count={waiting.length}
               tiles={tiles}

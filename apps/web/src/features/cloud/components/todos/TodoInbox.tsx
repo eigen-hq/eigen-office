@@ -701,7 +701,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
                 waiting.length > 0 && (
                   <Group
                     key="eingang"
-                    lead={<TrayIcon className="size-3.5 shrink-0" />}
+                    lead={<TrayIcon className="size-3.5 shrink-0 text-muted-foreground" />}
                     title="Eingang"
                     count={waiting.length}
                     list={rows('Eingang', waiting)}
@@ -835,7 +835,7 @@ function BoardColumn({
       {/* One row high with or without its „+“: the columns' heads stand level. */}
       <div className="flex h-8 items-center gap-2 px-2">
         {column === 'triage' ? (
-          <TrayIcon className="size-3.5 shrink-0" />
+          <TrayIcon className="size-3.5 shrink-0 text-muted-foreground" />
         ) : (
           <StatusMark status={column} />
         )}
