@@ -7,7 +7,7 @@ import { pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import { useViewChoice } from '@/lib/view-choice';
 import { ViewSearch } from '@/features/workspaces';
-import { AreaViews } from './components/AreaViews';
+import { useAreaHead } from './components/AreaViews';
 import { AreaMark } from './components/AreaMark';
 import { useChatFileFiling } from './components/ChatFileFiling';
 import { CloudPage, type Crumb } from './components/CloudPage';
@@ -156,6 +156,8 @@ function Place({
   const editable = cloudAccessAtLeast(data?.access ?? (area && !data ? area.access : null), 'edit');
   // On „Dateien“ an area's tab is its files alone: its views, people and menu stand on its page.
   const atAreaTop = Boolean(area) && !folder && !overview;
+  // An area's top: its picture, its name, its views as tabs under it (`useAreaHead`).
+  const head = useAreaHead(atAreaTop ? area : null, 'files');
   // Not loaded (yet, or the server is away): an area's page is still called by its name, a
   // folder's by none – never „Meine Dateien“, which it is not.
   const name =
@@ -313,7 +315,11 @@ function Place({
                   onSelect: () => ui.areaPeople(area),
                 } satisfies MenuAction,
               ]),
-          { label: 'Bereich bearbeiten', icon: <PencilSimpleIcon />, onSelect: () => ui.editArea(area) },
+          {
+            label: 'Bereich bearbeiten',
+            icon: <PencilSimpleIcon />,
+            onSelect: () => ui.editArea(area),
+          },
           ...(isWorkspaceOwn(area)
             ? []
             : [
@@ -332,18 +338,7 @@ function Place({
       // Columns take the room the window leaves and scroll in themselves, as Finder's.
       fill={asColumns}
       docTitle={overview ? 'Dateien' : atAreaTop && area ? `${area.name} | Dateien` : name}
-      title={
-        tabs ? (
-          tabs
-        ) : atAreaTop && area ? (
-          // An area's views: its files, its agents and its chat beside them.
-          <AreaViews area={area} current="files" />
-        ) : listing.isPending && !name ? (
-          ' '
-        ) : (
-          name
-        )
-      }
+      title={tabs ? tabs : atAreaTop && area ? head.title : listing.isPending && !name ? ' ' : name}
       lead={
         atAreaTop && area ? (
           <AreaMark area={area} size="head" />
@@ -354,7 +349,8 @@ function Place({
       crumbs={crumbs}
       barRow={barRow}
       // The overview of the workspace's files: its picture for everyone.
-      subtitle={subtitle}
+      subtitle={atAreaTop && head.subtitle ? head.subtitle : subtitle}
+      {...(atAreaTop && head.cover && { cover: head.cover })}
       nodes={pickable}
       target={target}
       actions={

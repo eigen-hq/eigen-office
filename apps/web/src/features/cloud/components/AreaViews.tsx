@@ -1,8 +1,68 @@
+import type { ReactNode } from 'react';
 import { KEPT_AREA_VIEWS, type CloudArea } from '@slider/shared';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { isSenderPath, routes } from '@/lib/routes';
-import { useChatView } from '@/features/sender';
+import { DEFAULT_COVER, useChatView } from '@/features/sender';
 import { ViewTitles } from '@/features/workspaces';
+import { SegmentedControl } from '@/components/segmented-control';
+import {
+  ChatCircleIcon,
+  FoldersIcon,
+  HouseIcon,
+  ListChecksIcon,
+  PersonSimpleTaiChiIcon,
+} from '@phosphor-icons/react';
+
+type AreaView = 'home' | 'files' | 'agents' | 'chat' | 'todos';
+
+/**
+ * An area's views as Post's folders (the user, 2026-12-21): its Startseite, files, chat, to-dos
+ * and agents – shadcn's tabs under its name.
+ */
+export function AreaTabs({ area, current }: { area: CloudArea; current: AreaView }) {
+  const navigate = useNavigate();
+  const to: Record<AreaView, string> = {
+    home: routes.cloudArea(area.workspaceId, area.id),
+    files: routes.cloudAreaFiles(area.workspaceId, area.id),
+    chat: routes.cloudAreaChat(area.workspaceId, area.id),
+    todos: routes.cloudAreaTodos(area.workspaceId, area.id),
+    agents: routes.cloudAreaAgents(area.workspaceId, area.id),
+  };
+  return (
+    <SegmentedControl
+      label={`Ansichten von ${area.name}`}
+      value={current}
+      onChange={(view) => {
+        if (view !== current) void navigate(to[view]);
+      }}
+      segments={[
+        { value: 'home', label: 'Startseite', icon: HouseIcon },
+        { value: 'files', label: 'Dateien', icon: FoldersIcon },
+        { value: 'chat', label: 'Chat', icon: ChatCircleIcon },
+        { value: 'todos', label: 'Aufgaben', icon: ListChecksIcon },
+        { value: 'agents', label: 'Agenten', icon: PersonSimpleTaiChiIcon },
+      ]}
+    />
+  );
+}
+
+/**
+ * An area's head in Cloud (the user, 2026-12-21): a picture over it, its name as the title, its
+ * views as tabs under it (`AreaTabs`). Sender keeps its views as the title (`AreaViews`).
+ */
+export function useAreaHead(
+  area: CloudArea | null,
+  current: AreaView,
+): { title: ReactNode; subtitle?: ReactNode; cover?: typeof DEFAULT_COVER } {
+  const inSender = isSenderPath(useLocation().pathname);
+  if (!area) return { title: ' ' };
+  if (inSender) return { title: <AreaViews area={area} current={current} /> };
+  return {
+    title: area.name,
+    subtitle: <AreaTabs area={area} current={current} />,
+    cover: DEFAULT_COVER,
+  };
+}
 
 /**
  * An area's title: its name, then „Chat“, „Aufgaben“ and „Agenten“ beside it – its views

@@ -140,7 +140,13 @@ export const router = createBrowserRouter([
                 // Cloud – the workspace's files, with a side bar of its own.
                 path: 'dateien',
                 lazy: () => import('@/features/cloud/CloudLayout'),
-                children: cloudPages,
+                // „Gemeinschaft“'s column beside an area's and a chat's pages (the user, 2026-12-21).
+                children: [
+                  {
+                    lazy: () => import('@/features/cloud/CommunityLayout'),
+                    children: cloudPages,
+                  },
+                ],
               },
               {
                 // Sender: Cloud's pages and side bar, Sender's defaults on them (the user,

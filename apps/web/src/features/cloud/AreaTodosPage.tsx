@@ -1,7 +1,7 @@
 import { Navigate, useParams } from 'react-router';
 import { routes } from '@/lib/routes';
 import { AreaMark } from './components/AreaMark';
-import { AreaViews } from './components/AreaViews';
+import { useAreaHead } from './components/AreaViews';
 import { CloudPage } from './components/CloudPage';
 import { TodoList } from './components/todos/TodoList';
 import { useCloud } from './hooks/useCloud';
@@ -14,13 +14,14 @@ export function Component() {
   const { workspace } = ui;
   const areas = ui.home?.areas;
   const area = areas?.find((each) => each.id === areaId) ?? null;
+  const head = useAreaHead(area, 'todos');
   // Gone or not one's to see: the area's own page says so.
   if (areas && !area) return <Navigate to={routes.cloudArea(workspace.id, areaId ?? '')} replace />;
   return (
     <CloudPage
       // The area's name first: the Cloud app names the tab by it, and this is the area's tab still.
       docTitle={area ? `${area.name} | Aufgaben` : 'Aufgaben'}
-      title={area ? <AreaViews area={area} current="todos" /> : ' '}
+      {...head}
       lead={area ? <AreaMark area={area} size="head" /> : null}
       crumbs={
         area

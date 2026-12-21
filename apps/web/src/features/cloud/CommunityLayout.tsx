@@ -1,0 +1,179 @@
+import { useState } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router';
+import type { CloudArea } from '@slider/shared';
+import { useMailThreads } from '@/lib/api';
+import { isSenderPath, routes } from '@/lib/routes';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { chatsOf, Unread, useSenderOrNull, withMailChats } from '@/features/sender';
+import { GridList, GridListItem } from '@/components/ui/grid-list';
+import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/segmented-control';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { openRowClass } from '@/lib/selection-classes';
+import { cn } from '@/lib/utils';
+import { ChatsCircleIcon, PlusIcon, UsersFourIcon } from '@phosphor-icons/react';
+import { AreaMark } from './components/AreaMark';
+import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
+import { NewAreaField } from './components/NewAreaField';
+import { useCloud } from './hooks/useCloud';
+import { areaTree } from './lib/areas';
+
+/** The column's tabs (the user, 2026-12-21): the areas, beside them the chats with people. */
+const TABS = [
+  { value: 'areas', label: 'Bereiche', icon: UsersFourIcon },
+  { value: 'chats', label: 'Chats', icon: ChatsCircleIcon },
+] as const;
+type Tab = (typeof TABS)[number]['value'];
+
+/** Wide enough for the column beside the page; narrower, „Gemeinschaft“ is the list alone. */
+export const COMMUNITY_QUERY = '(min-width: 1024px)';
+
+/** What of „Gemeinschaft“ the address opens: an area (its tabs, a folder in it) or a chat. */
+function useCommunityOpen(): { areaId: string | null; chatId: string | null; shown: boolean } {
+  const ui = useCloud();
+  const { pathname } = useLocation();
+  if (isSenderPath(pathname)) return { areaId: null, chatId: null, shown: false };
+  const area =
+    /\/bereich\/([^/?]+)/.exec(pathname)?.[1] ?? /\/bereich\/([^/?]+)/.exec(ui.barRow ?? '')?.[1];
+  const chat = /\/chat\/([^/?]+)/.exec(pathname)?.[1];
+  const list = /\/bereiche\/?$/.test(pathname);
+  return {
+    areaId: area ?? null,
+    chatId: chat && !area ? chat : null,
+    shown: Boolean(area || chat || list),
+  };
+}
+
+/**
+ * „Gemeinschaft“ (the user, 2026-12-21): a column at the page's left – its tabs „Bereiche“ and
+ * „Chats“ in the first row, the names under them – and the area or chat open beside it, each its
+ * own page with its head. Every other page as it is.
+ */
+export function Component() {
+  const open = useCommunityOpen();
+  const wide = useMediaQuery(COMMUNITY_QUERY);
+  const beside = open.shown && wide;
+  return (
+    <div className={cn(beside && 'flex gap-6')}>
+      {beside && <CommunityColumn areaId={open.areaId} chatId={open.chatId} />}
+      <div className={cn(beside && 'min-w-0 flex-1')}>
+        <Outlet />
+      </div>
+    </div>
+  );
+}
+
+function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: string | null }) {
+  const ui = useCloud();
+  const navigate = useNavigate();
+  // The tab with what is open (a chat: „Chats“); picked by hand, it stays until another opens.
+  const at = chatId ?? areaId;
+  const [picked, setPicked] = useState<{ tab: Tab; at: string | null } | null>(null);
+  const tab: Tab = picked && picked.at === at ? picked.tab : chatId ? 'chats' : 'areas';
+  const setTab = (next: Tab) => setPicked({ tab: next, at });
+  const areas = ui.home?.areas ?? [];
+  const root = areas.find((area) => area.root);
+  const shownAreas: CloudArea[] = [
+    ...(root ? [root] : []),
+    ...areaTree(areas.filter((area) => !area.root)).map(({ area }) => area),
+  ];
+  // The chats with people and groups – what opens here (`chat/:id`); agents and mails have pages
+  // of their own.
+  const sender = useSenderOrNull();
+  const threads = useMailThreads(ui.workspace.id).data;
+  const chatPath = useChatPath();
+  const chats = withMailChats(chatsOf(sender?.home), threads).filter(
+    (chat) => conversationOf(chat) !== null,
+  );
+  return (
+    <aside
+      aria-label="Gemeinschaft"
+      className="flex h-[calc(100dvh-var(--app-header)-8px)] w-64 shrink-0 flex-col gap-3"
+    >
+      <div className="flex min-h-8 items-center gap-2">
+        <SegmentedControl
+          label="Bereiche oder Chats"
+          segments={TABS}
+          value={tab}
+          onChange={setTab}
+        />
+        {tab === 'areas' && ui.home?.canCreateAreas && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="ml-auto"
+            aria-label="Neuer Bereich"
+            title="Neuer Bereich"
+            onPress={() => ui.newArea()}
+          >
+            <PlusIcon />
+          </Button>
+        )}
+      </div>
+      {tab === 'areas' && ui.areaDraft && ui.home?.canCreateAreas && <NewAreaField />}
+      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-6">
+        {tab === 'areas' ? (
+          <GridList
+            aria-label="Bereiche"
+            onAction={(id) => void navigate(routes.cloudArea(ui.workspace.id, String(id)))}
+            className={cn('w-full', pageRowsClass)}
+          >
+            {shownAreas.map((area) => (
+              <GridListItem
+                key={area.id}
+                id={area.id}
+                textValue={area.name}
+                className={cn(
+                  pageRowClass,
+                  'flex cursor-pointer gap-3',
+                  area.id === areaId && openRowClass,
+                )}
+              >
+                <span className={rowMarkClass}>
+                  <AreaMark area={area} />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm">{area.name}</span>
+              </GridListItem>
+            ))}
+          </GridList>
+        ) : chats.length === 0 ? (
+          <p className="px-2.5 py-1.5 text-sm text-muted-foreground">Noch kein Chat</p>
+        ) : (
+          <GridList
+            aria-label="Chats"
+            onAction={(id) => {
+              const chat = chats.find((each) => each.id === String(id));
+              if (chat) void navigate(chatPath(chat));
+            }}
+            className={cn('w-full', pageRowsClass)}
+          >
+            {chats.map((chat) => {
+              const conversation = conversationOf(chat);
+              return (
+                <GridListItem
+                  key={chat.id}
+                  id={chat.id}
+                  textValue={chatName(chat)}
+                  className={cn(
+                    pageRowClass,
+                    'flex cursor-pointer gap-3',
+                    chat.id === chatId && openRowClass,
+                  )}
+                >
+                  <span className={rowMarkClass}>
+                    <ChatSign chat={chat} className="size-4 shrink-0" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm">{chatName(chat)}</span>
+                  <Unread
+                    count={conversation?.muted ? 0 : chat.unread}
+                    mentioned={Boolean(conversation?.mentioned)}
+                  />
+                </GridListItem>
+              );
+            })}
+          </GridList>
+        )}
+      </div>
+    </aside>
+  );
+}

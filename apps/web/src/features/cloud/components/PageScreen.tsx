@@ -17,12 +17,7 @@ import { Input } from '@/components/ui/input';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty as UiEmpty } from '@/components/ui/empty';
-import {
-  DownloadSimpleIcon,
-  FileTextIcon,
-  LockSimpleIcon,
-  TrashIcon,
-} from '@phosphor-icons/react';
+import { DownloadSimpleIcon, FileTextIcon, LockSimpleIcon, TrashIcon } from '@phosphor-icons/react';
 
 /*
  * A page open in Cloud: its title, the row under it (the tools on the left, its search on the
@@ -53,6 +48,10 @@ interface PageScreenProps {
   lead?: ReactNode;
   /** In the title's place (an area's views); the page's own title otherwise, renamed in it. */
   title?: ReactNode;
+  /** Under the title (an area's views as tabs). */
+  subtitle?: ReactNode;
+  /** A picture over the head (an area's Startseite). */
+  cover?: { url: string; dark: boolean | null; preset?: string | null } | null;
   docTitle?: string;
   /** Just made: the caret in it at once. */
   fresh?: boolean;
@@ -69,6 +68,8 @@ export function PageScreen({
   barRow,
   lead,
   title,
+  subtitle,
+  cover,
   docTitle,
   fresh = false,
   toolKey,
@@ -161,7 +162,11 @@ export function PageScreen({
   // A Startseite without a file yet has nothing in its ⋯.
   const menu: MenuAction[] = node
     ? [
-        { label: 'Herunterladen', icon: <DownloadSimpleIcon />, onSelect: () => ui.download([node]) },
+        {
+          label: 'Herunterladen',
+          icon: <DownloadSimpleIcon />,
+          onSelect: () => ui.download([node]),
+        },
         // An area's Startseite belongs to the area – emptied, never deleted; one of that name
         // among one's notes is a note.
         ...(cloudAccessAtLeast(node.access, 'edit') &&
@@ -196,6 +201,8 @@ export function PageScreen({
     <CloudPage
       docTitle={docTitle ?? (name || 'Seite')}
       title={heading}
+      subtitle={subtitle}
+      {...(cover !== undefined && { cover })}
       lead={lead}
       crumbs={crumbs?.(name)}
       barRow={barRow}

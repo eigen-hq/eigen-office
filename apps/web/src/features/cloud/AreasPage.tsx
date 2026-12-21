@@ -1,10 +1,12 @@
-import { useEffect, useId, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { searchFold, type CloudArea, type CloudAreaColor } from '@slider/shared';
-import { useCreateCloudArea, useMailThreads } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { searchFold, type CloudArea } from '@slider/shared';
+import { useMailThreads } from '@/lib/api';
 import { formatRelativeTime, pluralize } from '@/lib/format';
-import { routes } from '@/lib/routes';
-import { chatsOf, Composer, Unread, useSenderOrNull, withMailChats } from '@/features/sender';
+import { isSenderPath, routes } from '@/lib/routes';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { COMMUNITY_QUERY } from './CommunityLayout';
+import { chatsOf, Unread, useSenderOrNull, withMailChats } from '@/features/sender';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { pageRowsClass } from '@/lib/page-row';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
@@ -19,8 +21,7 @@ import {
 import { ViewSearch } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { cn } from '@/lib/utils';
-import { AREA_COLORS, AreaColorPicker, freeAreaColor } from './components/AreaColorPicker';
-import { AreaDot } from './components/AreaDot';
+import { NewAreaField } from './components/NewAreaField';
 import { AreaMark } from './components/AreaMark';
 import {
   ChatSign,
@@ -35,12 +36,9 @@ import { Empty } from './components/Empty';
 import { useCloud } from './hooks/useCloud';
 import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
 import { Button } from '@/components/ui/button';
-import { Popover } from '@/components/ui/popover';
-import { usePopover } from '@/hooks/use-popover';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  CaretDownIcon,
   ChatsCircleIcon,
   LockSimpleIcon,
   PencilSimpleIcon,
@@ -221,102 +219,6 @@ function ChatItem({ chat, to }: { chat: Chat; to: string }) {
   );
 }
 
-/**
- * „Neuer Bereich“: the field on the page's picture a new area's name is typed into – as „Aufgaben“'s
- * and „Agenten“'s. Its colour is picked in front, as a to-do's status there; Enter makes it at the
- * top and opens it. Under another one it is made from that one's ⋯, where it then stands.
- */
-function NewAreaField() {
-  const ui = useCloud();
-  // „Neuer Unterbereich“ (an area's menu) or „Neuer Bereich“ (`ui.newArea`): typed here, under it.
-  const parentId = ui.areaDraft?.parentId ?? null;
-  const parent = parentId ? ui.home?.areas.find((area) => area.id === parentId) : undefined;
-  const navigate = useNavigate();
-  const create = useCreateCloudArea(ui.workspace.id);
-  const [color, setColor] = useState<CloudAreaColor>(() =>
-    freeAreaColor((ui.home?.areas ?? []).map((area) => area.color)),
-  );
-  const colorLabel = useId();
-  // Its colours in `<body>` (as the side bar's new area): inside the field and the head's
-  // layer they turned with the field and took no click.
-  const { open, close, wrapperRef, triggerProps, triggerRef, popoverProps } = usePopover({
-    hasPopup: 'dialog',
-  });
-  const colorName = AREA_COLORS.find((each) => each.color === color)?.name ?? 'Eigene';
-  return (
-    <Composer
-      // Anew for each draft: asked for one, the field takes the keys.
-      conversationId={`areas:${ui.workspace.id}:${parentId ?? ''}`}
-      keepDraft={false}
-      rich={false}
-      variant="top"
-      label={parent ? `Name des Unterbereichs von ${parent.name}` : 'Name des neuen Bereichs'}
-      placeholder={parent ? `Neuer Unterbereich von ${parent.name} …` : 'Neuer Bereich …'}
-      people={[]}
-      maxLength={60}
-      focusOnOpen={!!ui.areaDraft}
-      // Esc: no new area – the field goes, as it came with „Neuer Bereich“.
-      onEscape={ui.endAreaDraft}
-      busy={create.isPending}
-      onSend={(text) => {
-        const name = text.trim().split('\n')[0]?.trim() ?? '';
-        if (!name) return Promise.resolve(false);
-        return create
-          .mutateAsync({ name, description: '', color, visibility: 'workspace', parentId })
-          .then(
-            (area) => {
-              ui.endAreaDraft();
-              void navigate(routes.cloudArea(ui.workspace.id, area.id));
-              return true;
-            },
-            (error: Error) => {
-              ui.notify(error.message, 'danger');
-              return false;
-            },
-          );
-      }}
-      leading={
-        // Its wrapper counts as inside: a click on the open trigger closes it, not reopens.
-        <div ref={wrapperRef} className="relative flex shrink-0">
-          <Button
-            variant="ghost"
-            {...triggerProps}
-            aria-label={`Farbe des neuen Bereichs: ${colorName}`}
-            title="Farbe"
-          >
-            <AreaDot color={color} size="md" />
-            <span className="text-muted-foreground">{colorName}</span>
-            <CaretDownIcon data-icon="inline-end" />
-          </Button>
-          {open && (
-            <Popover
-              {...popoverProps}
-              placement="bottom start"
-              offset={8}
-              aria-labelledby={colorLabel}
-              className="w-64 overflow-y-auto"
-            >
-              <span id={colorLabel} className="text-xs text-muted-foreground">
-                Farbe
-              </span>
-              <AreaColorPicker
-                value={color}
-                onChange={(next) => next && setColor(next)}
-                // Closed on a colour on offer; one's own is mixed first, then taken by its check.
-                onDone={() => {
-                  close();
-                  triggerRef.current?.focus();
-                }}
-                labelledBy={colorLabel}
-              />
-            </Popover>
-          )}
-        </div>
-      }
-    />
-  );
-}
-
 /** The areas named so, with those they lie under – the tree stays in one piece. */
 function areasNamed(areas: readonly CloudArea[], fold: string): CloudArea[] {
   const byId = new Map(areas.map((area) => [area.id, area]));
@@ -367,6 +269,13 @@ export function Component() {
   const named = fold ? areasNamed(areas, fold) : areas;
   // Only the workspace's own: it alone, to open as any – „Noch kein Bereich“ only without it.
   const shows = Boolean(ui.home) && (areas.length > 0 || Boolean(root));
+  // Cloud, wide: the column beside the page lists them (`CommunityLayout`) – one is always open,
+  // the workspace's own first (the user, 2026-12-21). Sender and narrow: this list alone.
+  const wide = useMediaQuery(COMMUNITY_QUERY);
+  const inSender = isSenderPath(useLocation().pathname);
+  const first = root ?? areaTree(areas)[0]?.area;
+  if (wide && !inSender && first)
+    return <Navigate to={routes.cloudArea(ui.workspace.id, first.id)} replace />;
   return (
     <CloudPage
       docTitle="Gemeinschaft"

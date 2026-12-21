@@ -10,7 +10,7 @@ import { useCloud } from '../hooks/useCloud';
 import { areaTrail } from '../lib/areas';
 import { isHomePage, useCreatePage, type NewPage } from '../lib/pages';
 import { AreaMark } from './AreaMark';
-import { AreaViews } from './AreaViews';
+import { useAreaHead } from './AreaViews';
 import { CloudPage, type Crumb } from './CloudPage';
 import { PageRow } from './PageRow';
 import { PageScreen } from './PageScreen';
@@ -29,6 +29,10 @@ import { Empty } from '@/components/ui/empty';
 interface PlaceChrome {
   docTitle: string;
   title: ReactNode;
+  /** Under the title: an area's views as tabs (`useAreaHead`). */
+  subtitle?: ReactNode;
+  /** A picture over the head (an area's, `useAreaHead`). */
+  cover?: ReturnType<typeof useAreaHead>['cover'];
   lead?: ReactNode;
   barRow?: string;
   crumbs: Crumb[];
@@ -164,6 +168,7 @@ export function AreaHome({
   const { workspace } = ui;
   const areas = ui.home?.areas;
   const area = areas?.find((each) => each.id === areaId) ?? null;
+  const head = useAreaHead(area, 'home');
   // Its pages – they are not among its files.
   const list = useCloudList(
     workspace.id,
@@ -179,7 +184,7 @@ export function AreaHome({
     : area
       ? {
           docTitle: area.name,
-          title: <AreaViews area={area} current="home" />,
+          ...head,
           lead: <AreaMark area={area} size="head" />,
           barRow: routes.cloudArea(workspace.id, area.id),
           crumbs: [
