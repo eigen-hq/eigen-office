@@ -19,7 +19,6 @@ import {
   MagnifyingGlassIcon,
   PlusIcon,
   RobotIcon,
-  SquaresFourIcon,
   TicketIcon,
   UserIcon,
 } from '@phosphor-icons/react';
@@ -34,7 +33,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { SegmentedControl } from '@/components/segmented-control';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   GridList,
@@ -50,7 +48,6 @@ import { UserAvatar } from '@/components/user-avatar';
 import { useCloudPeople, useCreateTodo, useProjects, useTodos, useUpdateTodo } from '@/lib/api';
 import { useViewChoice } from '@/lib/view-choice';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
-import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { cn } from '@/lib/utils';
 import { gridSelectionProps } from '@/hooks/use-grid-selection';
 import {
@@ -61,15 +58,9 @@ import {
 import { dateTimeOf } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
-import {
-  ALL_SCOPE,
-  DEFAULT_SCOPE,
-  OWN_SCOPE,
-  SCOPE_PARAM,
-  useAssignedOnly,
-  WORKSPACE_SCOPE,
-} from '../../lib/scopes';
+import { ALL_SCOPE, OWN_SCOPE, useAssignedOnly, WORKSPACE_SCOPE } from '../../lib/scopes';
 import { AreaMark } from '../AreaMark';
+import { PlaceMark, PlaceTitle, TITLE_TRIGGER } from '../PlaceTitle';
 import type { CloudItems } from '../FileBrowser';
 import { LIST_AT_FOOT, LIST_FOOT_ROOM, usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';
@@ -268,10 +259,6 @@ function usePlaced() {
   return { todos: shown, target, lost, assignedOnly, projectId, milestones, scope, canAdd };
 }
 
-/** A word of the title that opens its choice: the words as they stand, shadcn's focus ring. */
-const TITLE_TRIGGER =
-  'flex min-w-0 cursor-pointer items-baseline gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
-
 /**
  * The title (the user, 2026-12-21): only the place open – a click lists the others –, beside it
  * its project, a click lists the place's projects, „Neues Projekt“ on top (typed where it stands).
@@ -279,22 +266,6 @@ const TITLE_TRIGGER =
 export function TodoTitle() {
   const ui = useCloud();
   const { tabs, current } = useTodoScope();
-  // Each place with its avatar, as the side bar's „Gemeinschaft“ shows it; one's own, one's face.
-  const markOf = (key: string) => {
-    if (key === OWN_SCOPE) return <MeAvatar />;
-    if (key === ALL_SCOPE)
-      return (
-        <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
-          <AvatarFallback>
-            <SquaresFourIcon />
-          </AvatarFallback>
-        </Avatar>
-      );
-    const area = ui.home?.areas.find((each) =>
-      key === WORKSPACE_SCOPE ? each.root : each.id === key,
-    );
-    return area ? <AreaMark area={area} size="md" /> : null;
-  };
   const { everywhere, projectPlace, placeProjects, project, setProject, target, own, lost } =
     useTodoPlace(null);
   // The projects to pick: the place's – on „Alle“ every place's, its avatar beside, by name
@@ -313,9 +284,7 @@ export function TodoTitle() {
         .sort((a, b) => a.name.localeCompare(b.name, 'de'))
     : placeProjects.map((each) => ({ id: each.id, name: each.name, place: null }));
   const picked = project?.id ?? '';
-  const [params, setParams] = useSearchParams();
   const [naming, setNaming] = useState(false);
-  const tab = tabs.find((each) => each.key === current) ?? tabs[0];
   // A new project needs its place: not on „Alle“.
   const canMake =
     !everywhere && !lost && (own || target?.access === 'edit' || target?.access === 'manage');
@@ -323,40 +292,10 @@ export function TodoTitle() {
   const projectName = project?.name ?? 'Alle Projekte';
   // On „Alle“ the picked one's place, its avatar before its name (the user, 2026-12-21).
   const pickedPlace = everywhere && project ? (project.areaId ?? OWN_SCOPE) : null;
-  const pickPlace = (key: string) => {
-    const next = new URLSearchParams(params);
-    if (key === DEFAULT_SCOPE) next.delete(SCOPE_PARAM);
-    else next.set(SCOPE_PARAM, key);
-    setParams(next);
-  };
   const NEW = ':neu';
   return (
     <span className="flex min-w-0 items-baseline gap-5">
-      <DropdownMenuTrigger>
-        <ButtonPrimitive aria-label={`Bereich: ${tab?.label ?? ''}`} className={TITLE_TRIGGER}>
-          <span className="truncate">{tab?.label}</span>
-          <CaretDownIcon className="size-4 shrink-0 self-center" />
-        </ButtonPrimitive>
-        <DropdownMenu className="w-max">
-          <DropdownMenuGroup
-            aria-label="Bereiche"
-            selectionMode="single"
-            disallowEmptySelection
-            selectedKeys={[current]}
-            onSelectionChange={(keys) => {
-              const key = keys === 'all' ? undefined : [...keys][0];
-              if (key !== undefined) pickPlace(String(key));
-            }}
-          >
-            {tabs.map((each) => (
-              <DropdownMenuItem key={each.key} id={each.key} textValue={each.label}>
-                {markOf(each.key)}
-                <span title={each.hint}>{each.label}</span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        </DropdownMenu>
-      </DropdownMenuTrigger>
+      <PlaceTitle tabs={tabs} current={current} />
       {(projectPlace || everywhere) &&
         (naming ? (
           <NewProjectField
@@ -372,7 +311,9 @@ export function TodoTitle() {
               className={cn(TITLE_TRIGGER, 'text-muted-foreground hover:text-foreground')}
             >
               {pickedPlace && (
-                <span className="mr-1 flex shrink-0 self-center">{markOf(pickedPlace)}</span>
+                <span className="mr-1 flex shrink-0 self-center">
+                  <PlaceMark scope={pickedPlace} />
+                </span>
               )}
               <span className="truncate">{projectName}</span>
               <CaretDownIcon className="size-4 shrink-0 self-center" />
@@ -405,12 +346,12 @@ export function TodoTitle() {
               >
                 {/* Every to-do at once – in a place without a mark (the user, 2026-12-21). */}
                 <DropdownMenuItem id="" textValue="Alle Projekte">
-                  {everywhere && markOf(ALL_SCOPE)}
+                  {everywhere && <PlaceMark scope={ALL_SCOPE} />}
                   <span>Alle Projekte</span>
                 </DropdownMenuItem>
                 {projectRows.map((each) => (
                   <DropdownMenuItem key={each.id} id={each.id} textValue={each.name}>
-                    {each.place && markOf(each.place)}
+                    {each.place && <PlaceMark scope={each.place} />}
                     <span>{each.name}</span>
                   </DropdownMenuItem>
                 ))}

@@ -1,10 +1,7 @@
-import { DEFAULT_COVER } from '@/features/sender';
 import { CloudPage } from './components/CloudPage';
 import { TodoInbox, TodoTitle, TodoToolbar, useTodoInbox } from './components/todos/TodoInbox';
 import { useTodoScope } from './components/todos/TodoList';
-import { useCloud } from './hooks/useCloud';
-import { ALL_SCOPE, OWN_SCOPE, WORKSPACE_SCOPE } from './lib/scopes';
-import { areaCover, withOwnArea } from './lib/areas';
+import { useScopeCover } from './hooks/useScopeCover';
 
 /**
  * Cloud's „Aufgaben“: the overview, laid out as Post (the user, 2026-12-21) – its picture over
@@ -15,23 +12,13 @@ import { areaCover, withOwnArea } from './lib/areas';
  */
 export function Component() {
   const inbox = useTodoInbox();
-  const ui = useCloud();
   const { current } = useTodoScope();
-  const area =
-    current === OWN_SCOPE
-      ? (ui.home?.ownArea ?? null)
-      : (ui.home?.areas.find((each) =>
-          current === WORKSPACE_SCOPE ? each.root : each.id === current,
-        ) ?? null);
+  const cover = useScopeCover(current);
   return (
     <CloudPage
       docTitle="Aufgaben"
       title={<TodoTitle />}
-      cover={
-        current === ALL_SCOPE
-          ? null
-          : ((area && areaCover(area, withOwnArea(ui.home) ?? [])) ?? DEFAULT_COVER)
-      }
+      cover={cover}
       crumbs={[{ label: 'Aufgaben' }]}
       toolbar={<TodoToolbar inbox={inbox} />}
       nodes={[]}
