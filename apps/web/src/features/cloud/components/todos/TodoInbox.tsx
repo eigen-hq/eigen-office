@@ -896,7 +896,8 @@ function TodoBoard({
   };
   const waiting = todos.filter((todo) => todo.triage);
   return (
-    <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto overscroll-x-contain pb-4">
+    // Its columns end 8px over the window's foot, level with the side bar's lowest button.
+    <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto overscroll-x-contain pb-2">
       {/* New from outside first, as the list's group – taken in by a drag, or in its panel. */}
       {waiting.length > 0 && (
         <BoardColumn
@@ -961,17 +962,18 @@ function BoardColumn({
   return (
     // On the 36px row grid (the user, 2026-12-21): the head one row, its cards 4px below and apart,
     // three rows each – every line level with a side bar row; no ground behind the cards.
-    <section aria-label={name} className="flex min-w-72 flex-1 flex-col gap-1">
+    // A line in its status's colour at its foot, the „Eingang“ grey as the backlog (the user,
+    // 2026-12-21).
+    <section
+      aria-label={name}
+      className={cn(
+        'flex min-w-72 flex-1 flex-col gap-1 border-b-2',
+        statusLine(column === 'triage' ? 'backlog' : column),
+      )}
+    >
       {/* One row high with or without its „+“: the columns' heads stand level; its mark 8px in, as
           the cards' marks. */}
-      {/* A line in its status's colour on top, the „Eingang“ grey as the backlog (the user,
-          2026-12-21) – inside the row, so the head stays one row high. */}
-      <div
-        className={cn(
-          'flex h-8 items-center gap-2 border-t-2 pl-2',
-          statusLine(column === 'triage' ? 'backlog' : column),
-        )}
-      >
+      <div className="flex h-8 items-center gap-2 pl-2">
         {column === 'triage' ? (
           <TrayIcon className="size-3.5 shrink-0 text-muted-foreground" />
         ) : (
