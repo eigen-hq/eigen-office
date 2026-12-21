@@ -32,11 +32,8 @@ import {
 } from './components/ChatActions';
 import { CloudPage } from './components/CloudPage';
 import { Empty } from './components/Empty';
-import { PeopleGraph } from './components/PeopleGraph';
 import { useCloud } from './hooks/useCloud';
-import { useStoredChoice } from './hooks/useStoredChoice';
 import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
-import { peopleFound } from './lib/people-graph';
 import { Button } from '@/components/ui/button';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
@@ -45,7 +42,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   CaretDownIcon,
   ChatsCircleIcon,
-  ListBulletsIcon,
   LockSimpleIcon,
   PencilSimpleIcon,
   PlusIcon,
@@ -53,14 +49,6 @@ import {
   TrashIcon,
   UsersIcon,
 } from '@phosphor-icons/react';
-
-/** The two ways to look at the areas: one under the other as a list, or who works in them. */
-const VIEWS = [
-  { value: 'list', label: 'Liste', icon: ListBulletsIcon },
-  { value: 'people', label: 'Personen', icon: UsersIcon },
-] as const;
-type View = (typeof VIEWS)[number]['value'];
-const VIEW_KEY = 'slider.cloud.areasView';
 
 /** The page's tabs, as Post's folders: the areas, beside them the chats outside them. */
 const TABS = [
@@ -96,7 +84,11 @@ function areaActions(
                 onSelect: () => ui.areaPeople(area),
               } satisfies MenuAction,
             ]),
-        { label: 'Bereich bearbeiten', icon: <PencilSimpleIcon />, onSelect: () => ui.editArea(area) },
+        {
+          label: 'Bereich bearbeiten',
+          icon: <PencilSimpleIcon />,
+          onSelect: () => ui.editArea(area),
+        },
         ...(isWorkspaceOwn(area)
           ? []
           : [
@@ -189,9 +181,7 @@ function ChatItem({ chat, to }: { chat: Chat; to: string }) {
       : 'title' in chat
         ? chat.owner.name
         : chat.topic ||
-          (chat.person
-            ? ''
-            : chat.members.map((member) => member.name.split(/\s+/)[0]).join(', '));
+          (chat.person ? '' : chat.members.map((member) => member.name.split(/\s+/)[0]).join(', '));
   return (
     <GridListItem
       id={chat.id}
@@ -210,9 +200,7 @@ function ChatItem({ chat, to }: { chat: Chat; to: string }) {
           <ItemTitle className="max-w-full min-w-0">
             <span className="truncate">{name}</span>
           </ItemTitle>
-          {about && (
-            <ItemDescription className="line-clamp-none truncate">{about}</ItemDescription>
-          )}
+          {about && <ItemDescription className="line-clamp-none truncate">{about}</ItemDescription>}
         </ItemContent>
         <ItemActions {...itemControlProps}>
           <Unread
@@ -357,11 +345,6 @@ export function Component() {
   // The workspace's own area is the tree's top, not one of these.
   const root = ui.home?.areas.find((area) => area.root);
   const areas = (ui.home?.areas ?? []).filter((area) => !isWorkspaceOwn(area));
-  const [view, setView] = useStoredChoice<View>(
-    VIEW_KEY,
-    VIEWS.map((each) => each.value),
-    'list',
-  );
   // Typed where it stands, in the bar beside the views: lights up the net's people, or leaves
   // the tree the areas named so.
   const [query, setQuery] = useState('');
@@ -381,11 +364,9 @@ export function Component() {
   const chats = withMailChats(chatsOf(sender?.home), threads).filter(
     (chat) => !fold || searchFold(chatName(chat)).includes(fold),
   );
-  const named = view === 'list' && fold ? areasNamed(areas, fold) : areas;
+  const named = fold ? areasNamed(areas, fold) : areas;
   // Only the workspace's own: it alone, to open as any – „Noch kein Bereich“ only without it.
   const shows = Boolean(ui.home) && (areas.length > 0 || Boolean(root));
-  // Who is in none of the areas is found too: the workspace's own area holds everyone.
-  const found = peopleFound(root ? [...areas, root] : areas, query);
   return (
     <CloudPage
       docTitle="Leute"
@@ -403,7 +384,12 @@ export function Component() {
         <div className="flex flex-col gap-3">
           {tab === 'areas' && ui.areaDraft && ui.home?.canCreateAreas && <NewAreaField />}
           <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
-            <SegmentedControl label="Bereiche oder Chats" segments={TABS} value={tab} onChange={setTab} />
+            <SegmentedControl
+              label="Bereiche oder Chats"
+              segments={TABS}
+              value={tab}
+              onChange={setTab}
+            />
             <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
               {words !== '' && (
                 <span className="text-xs whitespace-nowrap text-muted-foreground" role="status">
@@ -411,37 +397,18 @@ export function Component() {
                     ? chats.length === 0
                       ? 'Kein Chat gefunden'
                       : pluralize(chats.length, 'Chat', 'Chats')
-                    : view === 'people'
-                      ? found === 0
-                        ? 'Niemand gefunden'
-                        : pluralize(found, 'Person', 'Personen')
-                      : named.length === 0
-                        ? 'Kein Bereich gefunden'
-                        : pluralize(named.length, 'Bereich', 'Bereiche')}
+                    : named.length === 0
+                      ? 'Kein Bereich gefunden'
+                      : pluralize(named.length, 'Bereich', 'Bereiche')}
                 </span>
               )}
               <ViewSearch
-                label={
-                  tab === 'chats'
-                    ? 'Chats durchsuchen'
-                    : view === 'people'
-                      ? 'Person suchen'
-                      : 'Bereiche durchsuchen'
-                }
+                label={tab === 'chats' ? 'Chats durchsuchen' : 'Bereiche durchsuchen'}
                 value={query}
                 onChange={setQuery}
                 fill
                 className="max-sm:order-last"
               />
-              {tab === 'areas' && shows && (
-                <SegmentedControl
-                  label="Ansicht"
-                  segments={VIEWS}
-                  value={view}
-                  onChange={setView}
-                  iconOnly
-                />
-              )}
               {tab === 'areas' && ui.home?.canCreateAreas && (
                 <Button className="shrink-0" onPress={() => ui.newArea()}>
                   <PlusIcon data-icon="inline-start" />
@@ -501,34 +468,18 @@ export function Component() {
               }
             />
           ) : (
-            <>
-              {/* People: a net to move and zoom in – an area can have hundreds of them. */}
-              {view === 'people' && (
-                <PeopleGraph
-                  areas={areas}
-                  everyone={root?.members ?? []}
-                  query={query}
-                  workspace={ui.workspace}
-                  userId={ui.userId}
-                  areaTo={(area) => routes.cloudArea(ui.workspace.id, area.id)}
-                  actionsFor={(area) => areaActions(ui, area, areas)}
-                />
+            // The workspace's own first, then the areas one under the other as they nest.
+            <GridList
+              aria-label="Bereiche"
+              onAction={(id) => void navigate(routes.cloudArea(ui.workspace.id, String(id)))}
+              className={cn('w-full overflow-y-auto', pageRowsClass)}
+            >
+              {[...(root && !fold ? [root] : []), ...areaTree(named).map(({ area }) => area)].map(
+                (area) => (
+                  <AreaItem key={area.id} area={area} areas={ui.home!.areas} />
+                ),
               )}
-              {/* The workspace's own first, then the areas one under the other as they nest. */}
-              {view === 'list' && (
-                <GridList
-                  aria-label="Bereiche"
-                  onAction={(id) => void navigate(routes.cloudArea(ui.workspace.id, String(id)))}
-                  className={cn('w-full overflow-y-auto', pageRowsClass)}
-                >
-                  {[...(root && !fold ? [root] : []), ...areaTree(named).map(({ area }) => area)].map(
-                    (area) => (
-                      <AreaItem key={area.id} area={area} areas={ui.home!.areas} />
-                    ),
-                  )}
-                </GridList>
-              )}
-            </>
+            </GridList>
           )}
         </>
       )}
