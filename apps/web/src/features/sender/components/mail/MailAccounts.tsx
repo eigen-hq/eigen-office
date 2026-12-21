@@ -734,9 +734,9 @@ export const initialsOf = (text: string) => {
 };
 
 /**
- * A mailbox in „Postfächer“ as an area in „Gemeinschaft“'s list (the user, 2026-12-21): one of the
- * page's rows, no empty one over it – its picture behind it as over its head (`CoverPicture`);
- * its mark, its name, after it muted its address and how it does, its menu.
+ * A mailbox in „Postfächer“ as an area in „Gemeinschaft“'s list (the user, 2026-12-21): two of the
+ * page's rows high, its picture in them as over its head (`CoverPicture`), running out downwards;
+ * in the second row its mark, its name, after it muted its address and how it does, its menu.
  */
 function MailboxRow({
   account,
@@ -766,7 +766,7 @@ function MailboxRow({
       {...menu.props}
       className={cn(
         pageRowClass,
-        'isolate flex cursor-pointer items-center gap-3 overflow-hidden',
+        'isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
         ROW_MENU_CLASS,
         isOpen && openRowClass,
       )}
@@ -1454,11 +1454,8 @@ export function MailAccounts() {
             </EmptyContent>
           </Empty>
         ) : (
-          // One block: the column's gap not between the free row and the rows.
+          // Right under the tabs, no row free over them (the user, 2026-12-21).
           <div className="flex flex-col">
-            {/* A head's row free over them, without words (the user, 2026-12-20): the first
-              mailbox stands where the first signature and the first mail do (`ListHeader`). */}
-            <div aria-hidden className="mb-1 h-8 shrink-0" />
             <div
               className={pageRowsClass}
               // Esc closes the open one, as a mail's.
