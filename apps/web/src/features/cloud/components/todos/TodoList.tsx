@@ -135,7 +135,7 @@ import { heldUpBy } from './timeline';
 import { WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
 import { Button } from '@/components/ui/button';
-import { InlineButton } from '@/components/ui/link';
+import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
@@ -173,7 +173,6 @@ import {
   LinkSimpleIcon,
   ListBulletsIcon,
   ListChecksIcon,
-  ListPlusIcon,
   MagnifyingGlassIcon,
   NotePencilIcon,
   PaperPlaneRightIcon,
@@ -1054,20 +1053,22 @@ export function Group({
     <section
       className={cn('flex flex-col', tiles ? 'gap-2' : 'gap-1', tiles && nested && 'col-span-full')}
     >
-      <div className="relative flex items-center gap-1">
+      {/* One row: a click on it folds the group, its „+“ inside it at its end (shadcn's
+          collapsible, not a link – no underline). */}
+      <Collapsible
+        isExpanded={!shut}
+        onExpandedChange={(open) => setShut(!open)}
+        className={cn(pageRowClass, PLAIN_ROW_INSET, 'flex gap-2 has-data-focus-visible:bg-muted')}
+      >
         {/* The arrow in the middle of the whole line, its „+“ counted – a click anywhere folds it. */}
         <span className="pointer-events-none absolute left-1/2 z-10 flex -translate-x-1/2">
           <CaretRightIcon
             className={cn('size-3 shrink-0', 'text-muted-foreground', !shut && 'rotate-90')}
           />
         </span>
-        <InlineButton
-          aria-expanded={!shut}
-          onPress={() => setShut(!shut)}
+        <CollapsibleTrigger
           className={cn(
-            pageRowClass,
-            PLAIN_ROW_INSET,
-            'flex min-w-0 flex-1 gap-2 text-left text-sm',
+            'flex h-full min-w-0 flex-1 items-center gap-2 text-left text-sm outline-none',
             nested ? 'text-muted-foreground' : 'font-medium text-foreground',
           )}
         >
@@ -1075,20 +1076,20 @@ export function Group({
           {lead && <span className="flex shrink-0">{lead}</span>}
           <span className="truncate">{title}</span>
           <span className="font-mono text-muted-foreground tabular-nums">{count}</span>
-        </InlineButton>
+        </CollapsibleTrigger>
         {add && (
           <Button
             aria-label={`Neue Aufgabe in „${title}“`}
-            size="icon"
+            size="icon-sm"
             onPress={startTyping}
             variant="ghost"
             title={`Neue Aufgabe in „${title}“`}
             className="shrink-0"
           >
-            <ListPlusIcon />
+            <PlusIcon />
           </Button>
         )}
-      </div>
+      </Collapsible>
       {!shut && typing && add && (
         <NewTodoRow
           placeholder={`Neue Aufgabe in „${title}“ …`}
@@ -1540,10 +1541,13 @@ export function Picker({
   wide = false,
   calendar = false,
   fluid = false,
+  icon = false,
   className,
   children,
 }: {
   label: string;
+  /** Its trigger a mark alone (a row's status): shadcn's icon button, square in its column. */
+  icon?: boolean;
   trigger: ReactNode;
   disabled: boolean;
   wide?: boolean;
@@ -1579,7 +1583,7 @@ export function Picker({
         <Button
           {...triggerProps}
           variant={look === 'chip' ? 'outline' : 'ghost'}
-          size={look === 'row' ? 'lg' : 'sm'}
+          size={look === 'row' ? 'lg' : icon ? 'icon-sm' : 'sm'}
           isDisabled={disabled}
           aria-label={label}
           title={label}
@@ -1758,6 +1762,7 @@ export function StatusPicker({
     <Picker
       label={`Status: ${TODO_STATUS_LABELS[todo.status]}`}
       disabled={!todo.canEdit}
+      icon={!labelled}
       trigger={
         <>
           <StatusMark status={todo.status} muted={todo.triage} />

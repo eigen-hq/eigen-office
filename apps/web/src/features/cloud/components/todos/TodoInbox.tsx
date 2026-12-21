@@ -850,7 +850,7 @@ function BoardColumn({
             onPress={() => setTyping(true)}
             className="ml-auto shrink-0"
           >
-            <ListPlusIcon />
+            <PlusIcon />
           </Button>
         )}
       </div>
