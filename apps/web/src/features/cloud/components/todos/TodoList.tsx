@@ -112,6 +112,7 @@ import {
   OWN_SCOPE,
   scopeTabs,
   NO_MILESTONE,
+  standardTabOf,
   useAssignedOnly,
   useMilestoneParam,
   useProjectParam,
@@ -751,14 +752,19 @@ export function useTodoPlace(area: CloudArea | null) {
   const scope = area || current === ALL_SCOPE ? null : current;
   // The overview's „Alle“: every place at once.
   const everywhere = !area && !scope;
-  // The tab's place: the area open – in the overview the tab's, none on „Alle“ and „Meine“.
-  const place =
-    area ??
-    (scope === WORKSPACE_SCOPE
+  // A tab's area: the workspace's own, an area – none for „Alle“ and „Meine“.
+  const areaOfTab = (key: string | null) =>
+    key === WORKSPACE_SCOPE
       ? (areas.find((each) => each.root) ?? null)
-      : scope && scope !== OWN_SCOPE
-        ? (areas.find((each) => each.id === scope) ?? null)
-        : null);
+      : key && key !== OWN_SCOPE
+        ? (areas.find((each) => each.id === key) ?? null)
+        : null;
+  // The tab's place: the area open – in the overview the tab's.
+  const place = area ?? areaOfTab(scope);
+  // On „Alle“ a place's „Standard“ picked (`?projekt=standard:<tab>`): one known, else none.
+  const standardTab = everywhere ? standardTabOf(projectParam) : null;
+  const standard =
+    standardTab && (standardTab === OWN_SCOPE || areaOfTab(standardTab)) ? standardTab : null;
   // Projects: an area's, or one's own on „Meine“; on „Alle“ every place's (the user, 2026-12-21).
   const own = !area && scope === OWN_SCOPE;
   const projectPlace = !!place || own;
@@ -770,11 +776,14 @@ export function useTodoPlace(area: CloudArea | null) {
   // The project open – the place's „Standard“ (on „Alle“ every project) unless one is picked.
   const project = placeProjects.find((each) => each.id === projectParam) ?? null;
   const projectId = project?.id ?? null;
-  // Where a new one goes: the tab's place – on „Alle“ the picked project's, else one's own.
+  // Where a new one goes: the tab's place – on „Alle“ the picked project's or „Standard“'s,
+  // else one's own.
   const target =
     everywhere && project?.areaId
       ? (areas.find((each) => each.id === project.areaId) ?? null)
-      : place;
+      : everywhere && standard
+        ? areaOfTab(standard)
+        : place;
   // A tab whose place is not known (yet): nothing of it – never one's own under its name.
   const lost = !!scope && scope !== OWN_SCOPE && !target;
   // The place's milestones, area and project (on „Alle“ every place's, or the picked project's).
@@ -782,7 +791,7 @@ export function useTodoPlace(area: CloudArea | null) {
     ? []
     : (allMilestones.data ?? []).filter(
         (milestone) =>
-          (everywhere && !project) ||
+          (everywhere && !project && !standard) ||
           (milestone.areaId === placeIdOf(target) && milestone.projectId === projectId),
       );
   // Filtered by one of them – or by none while there are some.
@@ -797,6 +806,7 @@ export function useTodoPlace(area: CloudArea | null) {
     areas,
     scope,
     everywhere,
+    standard,
     target,
     own,
     projectPlace,

@@ -26,6 +26,13 @@ export function useScope() {
  * „Standard“. Kept through a switch of the overview's tabs; an area without it falls back.
  */
 const PROJECT_PARAM = 'projekt';
+
+/** On „Alle“, a place's „Standard“ as `?projekt=`: `standard:` and the place's tab key. */
+const STANDARD_PREFIX = 'standard:';
+export const standardKeyOf = (tab: string) => `${STANDARD_PREFIX}${tab}`;
+export const standardTabOf = (key: string | null) =>
+  key?.startsWith(STANDARD_PREFIX) ? key.slice(STANDARD_PREFIX.length) : null;
+
 export function useProjectParam() {
   const [params, setParams] = useSearchParams();
   const set = (projectId: string | null) =>

@@ -56,6 +56,7 @@ import {
   DEFAULT_SCOPE,
   OWN_SCOPE,
   SCOPE_PARAM,
+  standardKeyOf,
   useAssignedOnly,
   WORKSPACE_SCOPE,
 } from '../../lib/scopes';
@@ -187,16 +188,19 @@ export type TodoInboxState = ReturnType<typeof useTodoInbox>;
 function usePlaced() {
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id, null);
-  const { scope, target, lost, projectPlace, projectId, milestones } = useTodoPlace(null);
+  const { scope, standard, target, lost, projectPlace, projectId, milestones } =
+    useTodoPlace(null);
   const [assignedOnly] = useAssignedOnly();
   const all = todos.data;
   const placed = !all
     ? undefined
     : !scope
-      ? // „Alle“: every one – or the picked project's, wherever it stands.
+      ? // „Alle“: every one – or the picked project's, or a place's „Standard“.
         projectId
         ? all.filter((todo) => todo.project?.id === projectId)
-        : all
+        : standard
+          ? all.filter((todo) => todo.areaId === (target?.id ?? null) && !todo.project)
+          : all
       : lost
         ? []
         : all.filter(
@@ -236,8 +240,34 @@ export function TodoTitle() {
     );
     return area ? <AreaMark area={area} size="md" /> : null;
   };
-  const { everywhere, projectPlace, placeProjects, project, setProject, target, own, lost } =
-    useTodoPlace(null);
+  const {
+    everywhere,
+    standard,
+    projectPlace,
+    placeProjects,
+    project,
+    setProject,
+    target,
+    own,
+    lost,
+  } = useTodoPlace(null);
+  // The projects to pick: the place's – on „Alle“ every place in the tabs' order, each its
+  // „Standard“ first, its avatar beside (the user, 2026-12-21).
+  const rootId = ui.home?.areas.find((each) => each.root)?.id;
+  const projectRows = everywhere
+    ? tabs
+        .filter((each) => each.key !== ALL_SCOPE)
+        .flatMap(({ key }) => {
+          const placeId = key === OWN_SCOPE ? null : key === WORKSPACE_SCOPE ? rootId : key;
+          return [
+            { id: standardKeyOf(key), name: DEFAULT_PROJECT_NAME, place: key },
+            ...placeProjects
+              .filter((each) => each.areaId === placeId)
+              .map((each) => ({ id: each.id, name: each.name, place: key })),
+          ];
+        })
+    : placeProjects.map((each) => ({ id: each.id, name: each.name, place: null }));
+  const picked = project?.id ?? (standard ? standardKeyOf(standard) : '');
   const [params, setParams] = useSearchParams();
   const [naming, setNaming] = useState(false);
   const tab = tabs.find((each) => each.key === current) ?? tabs[0];
@@ -246,6 +276,7 @@ export function TodoTitle() {
     !everywhere && !lost && (own || target?.access === 'edit' || target?.access === 'manage');
   // On „Alle“ none picked is every project; in a place, its „Standard“.
   const noProjectName = everywhere ? 'Alle Projekte' : DEFAULT_PROJECT_NAME;
+  const projectName = project?.name ?? (standard ? DEFAULT_PROJECT_NAME : noProjectName);
   const pickPlace = (key: string) => {
     const next = new URLSearchParams(params);
     if (key === DEFAULT_SCOPE) next.delete(SCOPE_PARAM);
@@ -291,10 +322,10 @@ export function TodoTitle() {
         ) : (
           <DropdownMenuTrigger>
             <ButtonPrimitive
-              aria-label={`Projekt: ${project?.name ?? noProjectName}`}
+              aria-label={`Projekt: ${projectName}`}
               className={cn(TITLE_TRIGGER, 'text-muted-foreground hover:text-foreground')}
             >
-              <span className="truncate">{project?.name ?? noProjectName}</span>
+              <span className="truncate">{projectName}</span>
               <CaretDownIcon className="size-4 shrink-0 self-center" />
             </ButtonPrimitive>
             <DropdownMenu className="w-max">
@@ -317,7 +348,7 @@ export function TodoTitle() {
                 aria-label="Projekte"
                 selectionMode="single"
                 disallowEmptySelection
-                selectedKeys={[project?.id ?? '']}
+                selectedKeys={[picked]}
                 onSelectionChange={(keys) => {
                   const key = keys === 'all' ? undefined : [...keys][0];
                   if (key !== undefined) setProject(String(key) || null);
@@ -327,10 +358,9 @@ export function TodoTitle() {
                   {everywhere && markOf(ALL_SCOPE)}
                   <span>{noProjectName}</span>
                 </DropdownMenuItem>
-                {placeProjects.map((each) => (
+                {projectRows.map((each) => (
                   <DropdownMenuItem key={each.id} id={each.id} textValue={each.name}>
-                    {/* On „Alle“ beside each its place's avatar, one's own one's face. */}
-                    {everywhere && markOf(each.areaId ?? OWN_SCOPE)}
+                    {each.place && markOf(each.place)}
                     <span>{each.name}</span>
                   </DropdownMenuItem>
                 ))}
