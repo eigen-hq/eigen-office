@@ -10,6 +10,11 @@ drafts, the trash) is one row of 32px, as shadcn's side bar row – `lib/page-ro
 `pageRowsClass`, `rowMarkClass`. The side bars are shadcn's `sidebar` (`SidebarMenuButton`,
 `SidebarMenuAction`).
 
+**Everything stands on the row grid** (the user, 2026-12-21): rows of 32px, 4px apart – a 36px step
+from the top, the side bar's. A column beside the page (Gemeinschaft's list) or a page's list: its head
+(tabs, its buttons) is one row of it, its first row 4px under it (`gap-1`), so each row is level with one
+of the side bar's. A head with more room under it than between the rows breaks the grid.
+
 **Fields have no focus ring** (the user, 2026-12-19): `input`, `textarea`, `input-group`,
 `date-field` (and `lib/links/WebTextarea`) show focus only by their border (`border-ring`) –
 browsers set `:focus-visible` on a text field after a mouse click too, and the ring's halo looked

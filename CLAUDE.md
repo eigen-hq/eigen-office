@@ -53,7 +53,9 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
   numbers (`h-*`/`p-*`/`gap-*`/`rounded-*`/`text-*`, `[..px]`, `!`, negative margins) on its parts, no
   dated look of our own. Something sits off: remove the override or use the shadcn part made for that place,
   never a correction. Only placement stays (`w-full`, `min-w-0`, `ml-auto`, an overlay's position). Rows:
-  `h-8` as shadcn's side bar row (`lib/page-row.ts`).
+  `h-8` as shadcn's side bar row (`lib/page-row.ts`), on a 36px row grid: a column's head (tabs, buttons)
+  is one row, its rows follow 4px apart (`gap-1`), every row level with a side bar row – never more room
+  between a head and its first row than between rows.
 - Composed app pieces (ConfirmDialog, SegmentedControl, ActionMenu …) live in `apps/web/src/components/`, built
   from `components/ui/*` as they ship; behaviour in `@/hooks`, helpers in `@/lib`.
 - Same for everything else (behaviour, parsing, dates, drag & drop, state, server parts): first look for the

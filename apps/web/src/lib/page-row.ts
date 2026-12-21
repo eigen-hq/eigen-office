@@ -1,7 +1,7 @@
 /**
  * A row of a page's list – a mail, an agent, a file, a note, a to-do: one look everywhere (the
  * user, 2026-12-17). 32px as the side bar's rows, each level with one of them, 4px apart
- * (`pageRowsClass`, the bar's 36px rows: design-system.md, „Rows and edges“). Its parts in one line – its mark in `rowMarkClass` (24px wide, a 24px picture
+ * (`pageRowsClass`, the bar's 36px rows: design-system.md, „the row grid“). Its parts in one line – its mark in `rowMarkClass` (24px wide, a 24px picture
  * or a 20px icon in its middle), 12px (`gap-3`) to the title, what else it says muted after it or
  * in columns on the right; its menu `compact` (28px). Add `flex` or `grid` and its gap. Its picked
  * look starts at the page's edge – never out towards the side bar; inside it the mark 4px from
