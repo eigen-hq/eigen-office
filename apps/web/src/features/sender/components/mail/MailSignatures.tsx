@@ -28,6 +28,7 @@ import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { initialsOf } from './MailAccounts';
+import { SettingsSplit } from './SettingsSplit';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -78,7 +79,6 @@ export function NewSignatureButton() {
   const [, setOpen] = useOpenSignature();
   return (
     <Button
-      variant="secondary"
       onPress={() =>
         add.mutate(
           { name: 'Neue Signatur', text: '' },
@@ -334,65 +334,62 @@ export function MailSignatures() {
     },
   ];
   return (
-    <div className="flex min-h-0 flex-1 gap-4">
-      <div
-        className={cn(
-          'flex min-h-0 min-w-0 flex-col overflow-y-auto',
-          open ? 'w-1/2 shrink-0' : 'flex-1',
-        )}
+    <>
+      <SettingsSplit
         // Esc closes the open one, as a mail's.
-        onKeyDown={(event) => {
+        onListKeyDown={(event) => {
           if (event.key === 'Escape' && open) setOpen(null);
         }}
-      >
-        {list.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle role="heading" aria-level={2}>
-                Noch keine Signatur
-              </EmptyTitle>
-              <EmptyDescription>
-                Leg so viele an, wie du brauchst – jedes Postfach nimmt eine davon.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <NewSignatureButton />
-            </EmptyContent>
-          </Empty>
-        ) : (
-          <>
-            <SignatureHeader />
-            <GridList
-              aria-label="Signaturen"
-              className={pageRowsClass}
-              onAction={(key) => setOpen(open?.id === key ? null : String(key))}
-            >
-              {list.map((signature) => (
-                <SignatureRow
-                  key={signature.id}
-                  signature={signature}
-                  mailboxes={mailboxesOf(signature)}
-                  text={oneLine(signature.text) || 'Noch ohne Text'}
-                  isOpen={signature.id === open?.id}
-                  actions={actionsFor(signature)}
-                />
-              ))}
-            </GridList>
-          </>
-        )}
-      </div>
-      {open && (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <SignatureDetails
-            key={open.id}
-            signature={open}
-            mailboxes={mailboxes}
-            labels={labels}
-            onClose={() => setOpen(null)}
-            onDelete={() => setDeleting(open)}
-          />
-        </div>
-      )}
+        list={
+          list.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle role="heading" aria-level={2}>
+                  Noch keine Signatur
+                </EmptyTitle>
+                <EmptyDescription>
+                  Leg so viele an, wie du brauchst – jedes Postfach nimmt eine davon.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <NewSignatureButton />
+              </EmptyContent>
+            </Empty>
+          ) : (
+            <>
+              <SignatureHeader />
+              <GridList
+                aria-label="Signaturen"
+                className={pageRowsClass}
+                onAction={(key) => setOpen(open?.id === key ? null : String(key))}
+              >
+                {list.map((signature) => (
+                  <SignatureRow
+                    key={signature.id}
+                    signature={signature}
+                    mailboxes={mailboxesOf(signature)}
+                    text={oneLine(signature.text) || 'Noch ohne Text'}
+                    isOpen={signature.id === open?.id}
+                    actions={actionsFor(signature)}
+                  />
+                ))}
+              </GridList>
+            </>
+          )
+        }
+        detail={
+          open && (
+            <SignatureDetails
+              key={open.id}
+              signature={open}
+              mailboxes={mailboxes}
+              labels={labels}
+              onClose={() => setOpen(null)}
+              onDelete={() => setDeleting(open)}
+            />
+          )
+        }
+      />
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
@@ -416,6 +413,6 @@ export function MailSignatures() {
           }
         />
       )}
-    </div>
+    </>
   );
 }

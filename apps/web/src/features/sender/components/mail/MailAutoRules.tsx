@@ -8,6 +8,7 @@ import {
   CaretDownIcon,
   FunnelSimpleIcon,
   GlobeIcon,
+  MailboxIcon,
   PlusIcon,
   TextAlignLeftIcon,
   TextTIcon,
@@ -33,7 +34,6 @@ import {
   useUpdateMailAutoRule,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { dayValue } from '@/lib/date-values';
@@ -42,7 +42,6 @@ import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/act
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SegmentedControl } from '@/components/segmented-control';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DateFieldGroup, DateInput } from '@/components/ui/date-field';
 import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
@@ -62,7 +61,7 @@ import { useSender } from '../../hooks/useSender';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { dayInput } from '../../lib/later';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
-import { initialsOf } from './MailAccounts';
+import { SettingsSplit } from './SettingsSplit';
 
 /** Which rule stands open beside the list (`?offen=`), as a signature in its tab. */
 const OPEN_PARAM = 'offen';
@@ -150,6 +149,8 @@ export function NewAutoRuleButton({ accountId }: { accountId: string | undefined
     <ActionMenu
       label="Neue Regel"
       triggerText="Neue Regel"
+      // Full, as „Neue Mail“ (the user, 2026-12-21: more contrast).
+      triggerVariant="default"
       triggerIcon={PlusIcon}
       actions={(['reply', 'forward'] as const).map((action) => {
         const { label, icon: Icon } = ACTIONS[action];
@@ -311,13 +312,9 @@ function AutoRuleDetails({
         </Button>
       </header>
       <div className="mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pb-4">
-        {/* Its mailbox: its picture as the mark, its name a pill – a menu where there are more. */}
+        {/* Its mailbox: Post's sign as the mark (the user, 2026-12-21), its name a pill – a menu where there are more. */}
         <div className={ROW}>
-          <span className={rowMarkClass} role="img" aria-label="Postfach" title="Postfach">
-            <Avatar size="sm" className={SQUARE_AVATAR}>
-              <AvatarFallback>{initialsOf(mailbox)}</AvatarFallback>
-            </Avatar>
-          </span>
+          <Mark label="Postfach" icon={MailboxIcon} />
           {mailboxes.length > 1 ? (
             <DropdownMenuTrigger>
               <Button variant="secondary" size="sm" aria-label={`Postfach: ${mailbox}`}>
@@ -488,65 +485,62 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
     },
   ];
   return (
-    <div className="flex min-h-0 flex-1 gap-4">
-      <div
-        className={cn(
-          'flex min-h-0 min-w-0 flex-col overflow-y-auto',
-          open ? 'w-1/2 shrink-0' : 'flex-1',
-        )}
+    <>
+      <SettingsSplit
         // Esc closes the open one, as a signature's.
-        onKeyDown={(event) => {
+        onListKeyDown={(event) => {
           if (event.key === 'Escape' && open) setOpen(null);
         }}
-      >
-        {list.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle role="heading" aria-level={2}>
-                Noch keine Regel
-              </EmptyTitle>
-              <EmptyDescription>
-                Antworte automatisch, wenn du weg bist, oder leite Mails weiter – für alle oder nur
-                für bestimmte Absender.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <NewAutoRuleButton accountId={accountId} />
-            </EmptyContent>
-          </Empty>
-        ) : (
-          <>
-            <AutoRuleHeader />
-            <GridList
-              aria-label="Regeln"
-              className={pageRowsClass}
-              onAction={(key) => setOpen(open?.id === key ? null : String(key))}
-            >
-              {list.map((rule) => (
-                <AutoRuleRow
-                  key={rule.id}
-                  rule={rule}
-                  mailbox={labels.get(rule.accountId) ?? ''}
-                  isOpen={rule.id === open?.id}
-                  actions={actionsFor(rule)}
-                />
-              ))}
-            </GridList>
-          </>
-        )}
-      </div>
-      {open && (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <AutoRuleDetails
-            key={open.id}
-            rule={open}
-            mailboxes={mailboxes}
-            labels={labels}
-            onClose={() => setOpen(null)}
-            onDelete={() => setDeleting(open)}
-          />
-        </div>
-      )}
+        list={
+          list.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle role="heading" aria-level={2}>
+                  Noch keine Regel
+                </EmptyTitle>
+                <EmptyDescription>
+                  Antworte automatisch, wenn du weg bist, oder leite Mails weiter – für alle oder
+                  nur für bestimmte Absender.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <NewAutoRuleButton accountId={accountId} />
+              </EmptyContent>
+            </Empty>
+          ) : (
+            <>
+              <AutoRuleHeader />
+              <GridList
+                aria-label="Regeln"
+                className={pageRowsClass}
+                onAction={(key) => setOpen(open?.id === key ? null : String(key))}
+              >
+                {list.map((rule) => (
+                  <AutoRuleRow
+                    key={rule.id}
+                    rule={rule}
+                    mailbox={labels.get(rule.accountId) ?? ''}
+                    isOpen={rule.id === open?.id}
+                    actions={actionsFor(rule)}
+                  />
+                ))}
+              </GridList>
+            </>
+          )
+        }
+        detail={
+          open && (
+            <AutoRuleDetails
+              key={open.id}
+              rule={open}
+              mailboxes={mailboxes}
+              labels={labels}
+              onClose={() => setOpen(null)}
+              onDelete={() => setDeleting(open)}
+            />
+          )
+        }
+      />
       {deleting && (
         <ConfirmDialog
           onClose={() => setDeleting(null)}
@@ -566,6 +560,6 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
           }
         />
       )}
-    </div>
+    </>
   );
 }

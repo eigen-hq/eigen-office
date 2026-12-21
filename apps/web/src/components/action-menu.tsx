@@ -104,7 +104,7 @@ export function ActionMenu({
   actions,
   className,
   triggerSize = 'icon',
-  triggerVariant = 'ghost',
+  triggerVariant,
   triggerClassName,
   triggerText,
   triggerIcon: TriggerIcon,
@@ -149,7 +149,7 @@ export function ActionMenu({
           tip(
             <Button
               ref={triggerRef}
-              variant={triggerVariant}
+              variant={triggerVariant ?? 'ghost'}
               size="sm"
               className={triggerClassName}
             >
@@ -157,7 +157,11 @@ export function ActionMenu({
             </Button>,
           )
         ) : triggerText ? (
-          <Button ref={triggerRef} variant="outline" className={triggerClassName}>
+          <Button
+            ref={triggerRef}
+            variant={triggerVariant ?? 'outline'}
+            className={triggerClassName}
+          >
             {TriggerIcon && <TriggerIcon data-icon="inline-start" />}
             {triggerText}
             <CaretDownIcon data-icon="inline-end" />
@@ -167,7 +171,7 @@ export function ActionMenu({
             ref={triggerRef}
             aria-label={label}
             size={triggerSize}
-            variant={triggerVariant}
+            variant={triggerVariant ?? 'ghost'}
             title={label}
             className={triggerClassName}
           >
