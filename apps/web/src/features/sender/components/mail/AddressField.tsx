@@ -174,7 +174,9 @@ export function AddressField({
                   textValue={name || address}
                   data-chip={key}
                   onAction={() => {
-                    const chip = chipsRef.current?.querySelector(`[data-chip="${CSS.escape(key)}"]`);
+                    const chip = chipsRef.current?.querySelector(
+                      `[data-chip="${CSS.escape(key)}"]`,
+                    );
                     const box = chip?.getBoundingClientRect();
                     if (box) setMenu({ address, at: { x: box.left, y: box.bottom } });
                   }}
