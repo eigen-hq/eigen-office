@@ -50,12 +50,17 @@ const isDraft = (value: unknown): value is Draft => {
   );
 };
 
-/** Something written: words – or, for a new mail, to whom or its subject; a mail's files. */
+/**
+ * Something written: words – or, for a new mail, to whom or its subject; a reply's own subject or
+ * people (kept only where they differ from the conversation's); a mail's files.
+ */
 export const hasWords = (draft: Pick<Draft, 'text' | 'target'> | undefined): boolean =>
   !!draft &&
   (!!draft.text.trim() ||
     (draft.target?.kind === 'mail-new' &&
       !!(draft.target.to.trim() || draft.target.subject.trim())) ||
+    (draft.target?.kind === 'mail' &&
+      (draft.target.subject !== undefined || draft.target.recipients !== undefined)) ||
     ((draft.target?.kind === 'mail' || draft.target?.kind === 'mail-new') &&
       (draft.target.uploads?.length ?? 0) > 0));
 

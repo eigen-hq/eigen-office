@@ -460,6 +460,14 @@ export const senderDraftTargetSchema = z.discriminatedUnion('kind', [
     subject: z.string().max(500).optional(),
     /** The signature picked for it (`SignatureChoice`): `null` none; not there, the mailbox's. */
     signatureId: z.string().max(100).nullable().optional(),
+    /** Whom it goes to, as set by hand (none: as „Allen antworten“ picks). */
+    recipients: z
+      .object({
+        to: z.array(z.string().max(320)).max(100),
+        cc: z.array(z.string().max(320)).max(100),
+        bcc: z.array(z.string().max(320)).max(100),
+      })
+      .optional(),
   }),
   z.object({
     kind: z.literal('agent'),

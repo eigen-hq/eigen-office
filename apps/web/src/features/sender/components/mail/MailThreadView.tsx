@@ -1034,8 +1034,12 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // The opened mail (`mail`), or the whole conversation (`thread`).
   const [deleting, setDeleting] = useState<false | 'mail' | 'thread'>(false);
   const [all, setAll] = useState(true);
-  // Whom the reply goes to, once set by hand (else as „Allen antworten“ picks) – and its fields open.
-  const [custom, setCustom] = useState<MailRecipients | null>(null);
+  // Whom the reply goes to, once set by hand (else as „Allen antworten“ picks) – kept with its
+  // draft – and its fields open.
+  const [custom, setCustom] = useState<MailRecipients | null>(() => {
+    const target = draftFor(draftKeys.mail(threadId))?.target;
+    return (target?.kind === 'mail' && target.recipients) || null;
+  });
   // The mail the reply answers, picked by its „Antworten“ – none: the latest that came in.
   const [answering, setAnswering] = useState<string | null>(null);
   const [recipientsOpen, setRecipientsOpen] = useState(false);
@@ -1073,21 +1077,31 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     mailbox?.signature ?? null,
   );
   const reply = useReplyMail(workspaceId, threadId, own, signature);
-  const keepReply = (patch: { subject?: string; signatureId?: string | null | undefined }) => {
+  const keepReply = (patch: {
+    subject?: string;
+    signatureId?: string | null | undefined;
+    recipients?: MailRecipients | undefined;
+  }) => {
     const draft = draftFor(replyKey);
     const target = draft?.target;
-    if (target?.kind === 'mail')
-      setDraft(replyKey, draft?.text ?? '', { ...target, ...patch }, draft?.html);
-    else if (thread)
-      setDraft(replyKey, draft?.text ?? '', {
-        kind: 'mail',
-        workspaceId,
-        threadId: thread.id,
-        name: thread.subject,
-        uploads,
-        subject: replySubject,
-        ...patch,
-      });
+    const base =
+      target?.kind === 'mail'
+        ? target
+        : thread
+          ? ({
+              kind: 'mail',
+              workspaceId,
+              threadId: thread.id,
+              name: thread.subject,
+              uploads,
+            } as const)
+          : null;
+    if (!base) return;
+    const { subject, ...rest } = { ...base, ...patch };
+    // The conversation's „Re: …“ is none of its own: closed with nothing else changed, the reply
+    // is no draft and stays closed when the mail opens again (the user, 2026-12-21).
+    const own = subject !== undefined && subject !== reSubject(thread?.subject ?? '');
+    setDraft(replyKey, draft?.text ?? '', own ? { ...rest, subject } : rest, draft?.html);
   };
   const files = useMailUploads({
     accountId: thread?.account.id ?? '',
@@ -1112,8 +1126,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   // A refused answer comes back into the field: the field starts anew with it as its draft.
   const [round, setRound] = useState(0);
 
-  // Esc closes its draft first (from its fields too, as „Neue Mail“'s), then the mail, back to
-  // the list – beside the list and where it is the page. The draft stays kept.
+  // Esc closes the mail, back to the list – from its draft's fields too: the draft is closed with
+  // the conversation, not on its own (the user, 2026-12-21). The draft stays kept.
   const closeHref = `${ui.mailPath}${search}`;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1123,14 +1137,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         event.target instanceof Element && !!event.target.closest('[data-mail-reply]');
       if (isTextTarget(event.target) && !inDraft) return;
       event.preventDefault();
-      if (replying) setReplying(false);
-      else void navigate(closeHref);
+      void navigate(closeHref);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [navigate, closeHref, replying, setReplying]);
-  // Opened with a reply begun (words or files kept): its draft open beside it (a mail, not a
-  // colleagues' chat – its field stays under it).
+  }, [navigate, closeHref]);
+  // Opened with a reply begun (words, files, its own subject or people kept): its draft open (a
+  // mail, not a colleagues' chat – its field stays under it).
   const loaded = !!thread;
   useEffect(() => {
     if (!thread || mailThreadKind(thread.people) === 'group') return;
@@ -1195,9 +1208,14 @@ export function MailThreadView({ threadId }: { threadId: string }) {
     return { to, cc, bcc: [] };
   })();
   const recipients = custom ?? picked;
-  // Back to whom „Allen antworten“ picks; or set by hand.
-  const pick = () => setCustom(null);
-  const setRecipients = setCustom;
+  // Set by hand – kept with the draft, unless it is whom „Allen antworten“ picks anyway; or back to
+  // those.
+  const setRecipients = (next: MailRecipients | null) => {
+    const own = next && JSON.stringify(next) !== JSON.stringify(picked) ? next : null;
+    setCustom(own);
+    keepReply({ recipients: own ?? undefined });
+  };
+  const pick = () => setRecipients(null);
   // The names the conversation knows its addresses by – for the chips.
   const names = new Map<string, string>();
   for (const message of thread.messages)
@@ -1631,9 +1649,13 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       // Beside the list the focus stays there; a draft opened by R or „Antworten“ takes it
       // (`focusReply`).
       focusOnOpen={chatLike ? !split : focusDraft}
-      // Esc in the draft's field closes the draft (kept), as from its other fields.
+      // Esc in the draft's field closes the mail (the draft kept), as from its other fields.
       onEscape={
-        chatLike ? (answered ? () => setAnswering(null) : undefined) : () => setReplying(false)
+        chatLike
+          ? answered
+            ? () => setAnswering(null)
+            : undefined
+          : () => void navigate(closeHref)
       }
       // A mail's reply the whole of its column, a group's under the chat with its cap.
       maxHeight={chatLike ? undefined : Infinity}
@@ -1714,7 +1736,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         </span>
         {/* Its subject, typed where it stands as a new mail's (`MailCompose`): no frame, its word
             as placeholder (the user, 2026-12-20); left empty, the conversation's with „Re:“. As high as
-            the mail's head beside it (32px): its close on the same line. */}
+            the mail's head beside it (32px): its buttons on the same line. */}
         <Input
           aria-label="Betreff"
           placeholder="Betreff"
@@ -1728,16 +1750,8 @@ export function MailThreadView({ threadId }: { threadId: string }) {
         />
         {/* Clip, AI and delete as one button group, put here by the field (`headTools`). */}
         {/* The field's buttons straight in the group: its first and last as shadcn rounds them. */}
+        {/* No close of its own: one closing it closes the conversation (the user, 2026-12-21). */}
         <ButtonGroup ref={setHeadTools} />
-        <Button
-          aria-label="Entwurf schließen"
-          title="Entwurf schließen (Esc)"
-          size="icon"
-          variant="ghost"
-          onPress={() => setReplying(false)}
-        >
-          <XIcon />
-        </Button>
       </header>
       <div className="mt-1 flex min-w-0 flex-col gap-0.5">{replyFields}</div>
       {/* The format bar's rows: under its field (`formatBar`). */}
