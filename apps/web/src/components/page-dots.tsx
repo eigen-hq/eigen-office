@@ -95,7 +95,13 @@ export function dotsGaps(list: HTMLElement | null) {
   };
 }
 
-/** The empty rows between the parts of each list (`dotsGaps`), from `top` down: [from, to]. */
+/** Between two rows of a list (`pageRowsClass`, `gap-1`): dots still stand in it. */
+const ROW_GAP = 4;
+
+/**
+ * The empty rows between the parts of each list (`dotsGaps`), from `top` down: [from, to]. Only
+ * the row itself – the rows' own gap above and below it keeps its dots (the user, 2026-12-21).
+ */
 function gapsIn(top: number): [number, number][] {
   const gaps: [number, number][] = [];
   for (const list of gapLists) {
@@ -103,7 +109,9 @@ function gapsIn(top: number): [number, number][] {
     for (const part of list.children) {
       const box = part.getBoundingClientRect();
       if (box.height === 0) continue;
-      if (above !== null && box.top > above) gaps.push([above - top, box.top - top]);
+      const from = above === null ? 0 : above + ROW_GAP;
+      const to = box.top - ROW_GAP;
+      if (above !== null && to > from) gaps.push([from - top, to - top]);
       above = box.bottom;
     }
   }
