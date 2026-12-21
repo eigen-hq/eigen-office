@@ -161,10 +161,10 @@ export function KeyHintsChoice() {
 }
 
 const MOTION_SEGMENTS = [
-  { value: '0', label: 'Aus' },
-  { value: '200', label: 'Schnell' },
-  { value: '400', label: 'Normal' },
-  { value: '700', label: 'Langsam' },
+  { value: '150', label: '150 ms' },
+  { value: '300', label: '300 ms' },
+  { value: '500', label: '500 ms' },
+  { value: '750', label: '750 ms' },
 ] as const satisfies readonly { value: `${MotionMs}`; label: string }[];
 
 /** How long the app's own movements take (`useMotionMs`), in this browser. */
@@ -175,8 +175,8 @@ export function MotionChoice() {
       <FieldContent>
         <FieldTitle>Animationsdauer</FieldTitle>
         <FieldDescription>
-          Wie lange Zeilen ein- und ausfahren und Listen gleiten: schnell 200 ms, normal 400 ms,
-          langsam 700 ms – in diesem Browser
+          Wie lange Zeilen ein- und ausfahren, Listen und die Seitenleiste gleiten – in diesem
+          Browser
         </FieldDescription>
       </FieldContent>
       <SegmentedControl

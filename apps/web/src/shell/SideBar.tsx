@@ -51,7 +51,7 @@ export const sideBarGlide = (ms: number): CSSProperties => ({ transitionDuration
 export function useFoldLook(folded: boolean, ms: number): boolean {
   const [look, setLook] = useState(folded);
   useEffect(() => {
-    if (!folded || ms === 0) {
+    if (!folded) {
       setLook(folded);
       return;
     }

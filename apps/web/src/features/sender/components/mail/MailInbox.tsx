@@ -261,7 +261,7 @@ function MailItem({
   const menu = useRowMenu();
   // How long, as set (`/einstellungen` → Animationsdauer); none: the device's own wish, or off.
   const ms = useMotionMs();
-  const still = useReducedMotion() || ms === 0;
+  const still = useReducedMotion();
   // Motion's own way in and out: from no height to its own and back, the rows below making room
   // or closing up (the user, 2026-12-21). Only a row coming in starts from none.
   const Item = still ? GridListItem : MotionGridListItem;
@@ -918,7 +918,7 @@ export function MailInbox({
           initial={came.slide === 0 ? false : 'enter'}
           animate="center"
           transition={
-            still || motionMs === 0
+            still
               ? { duration: 0 }
               : { duration: motionMs / 2000, ease: 'easeOut' }
           }
@@ -1016,7 +1016,7 @@ export function MailInbox({
           exit="exit"
           // Half the movements' time set (`useMotionMs`): 200 ms as it was.
           transition={
-            still || motionMs === 0
+            still
               ? { duration: 0 }
               : { duration: motionMs / 2000, ease: 'easeOut' }
           }

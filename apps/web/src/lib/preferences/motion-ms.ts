@@ -1,19 +1,19 @@
 import { useSyncExternalStore } from 'react';
 import { createStoredStore } from '../storage';
 
-/** The choices for how long the app's own movements take, in ms (0: none). */
-export const MOTION_MS = [0, 200, 400, 700] as const;
+/** The choices for how long the app's own movements take, in ms – none without (the user, 2026-12-21). */
+export const MOTION_MS = [150, 300, 500, 750] as const;
 export type MotionMs = (typeof MOTION_MS)[number];
 
 /**
  * How long the app's own movements take – rows growing in and shrinking away, a list sliding to
  * another folder – kept in this browser (`/einstellungen` → Darstellung, the user, 2026-12-21).
- * 400 ms unless changed; the device's „Bewegung reduzieren“ stops them either way.
+ * 300 ms unless changed; the device's „Bewegung reduzieren“ stops them either way.
  */
 const store = createStoredStore<MotionMs>({
   key: 'slider.motionMs',
-  parse: (value) => (MOTION_MS.includes(value as MotionMs) ? (value as MotionMs) : 400),
-  fallback: 400,
+  parse: (value) => (MOTION_MS.includes(value as MotionMs) ? (value as MotionMs) : 300),
+  fallback: 300,
   crossTab: true,
 });
 
