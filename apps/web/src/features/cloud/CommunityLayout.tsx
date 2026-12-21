@@ -22,7 +22,7 @@ import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import {
   CaretDownIcon,
-  CaretRightIcon,
+  CaretUpIcon,
   ChatsCircleIcon,
   PlusIcon,
   RowsPlusBottomIcon,
@@ -460,9 +460,9 @@ function CommunityColumn({
                         onPress={() => changeArea(area.id, null)}
                       >
                         {openAreas.has(area.id) || shownAnyway.has(area.id) ? (
-                          <CaretDownIcon />
+                          <CaretUpIcon />
                         ) : (
-                          <CaretRightIcon />
+                          <CaretDownIcon />
                         )}
                       </Button>
                     </span>
