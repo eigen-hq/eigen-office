@@ -187,3 +187,6 @@ export function folderColor(
   const area = node.areaId ? areas?.find((each) => each.id === node.areaId) : undefined;
   return area && !isWorkspaceOwn(area) ? area.color : null;
 }
+
+/** Wide enough for „Gemeinschaft“'s column beside the page; narrower, it is the list alone. */
+export const COMMUNITY_QUERY = '(min-width: 1024px)';

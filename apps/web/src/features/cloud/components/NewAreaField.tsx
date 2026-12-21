@@ -9,6 +9,7 @@ import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
+import { withOwnArea } from '../lib/areas';
 import { AREA_COLORS, AreaColorPicker, freeAreaColor } from './AreaColorPicker';
 import { AreaDot } from './AreaDot';
 
@@ -21,7 +22,10 @@ export function NewAreaField() {
   const ui = useCloud();
   // „Neuer Unterbereich“ (an area's menu) or „Neuer Bereich“ (`ui.newArea`): typed here, under it.
   const parentId = ui.areaDraft?.parentId ?? null;
-  const parent = parentId ? ui.home?.areas.find((area) => area.id === parentId) : undefined;
+  // One's own too („Meine Dateien“): areas under it are areas as any.
+  const parent = parentId
+    ? withOwnArea(ui.home)?.find((area) => area.id === parentId)
+    : undefined;
   const navigate = useNavigate();
   const create = useCreateCloudArea(ui.workspace.id);
   const [color, setColor] = useState<CloudAreaColor>(() =>

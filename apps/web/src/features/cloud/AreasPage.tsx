@@ -243,7 +243,6 @@ export function Component() {
   // Left, the draft goes: back here it is a new area at the top again. Here, not in its field –
   // the field comes and goes with the draft (`Neuer Bereich`).
   const { endAreaDraft } = ui;
-  useEffect(() => endAreaDraft, [endAreaDraft]);
   const areas = ui.home?.areas ?? [];
   // Typed where it stands, in the bar beside the views: lights up the net's people, or leaves
   // the tree the areas named so.
@@ -271,7 +270,10 @@ export function Component() {
   const wide = useMediaQuery(COMMUNITY_QUERY);
   const inSender = isSenderPath(useLocation().pathname);
   const first = listedAreas(areas)[0];
-  if (wide && !inSender && first)
+  const passing = wide && !inSender && Boolean(first);
+  // Passed on to an area (the column beside it lists the areas): the draft goes with it, typed there.
+  useEffect(() => (passing ? undefined : endAreaDraft), [passing, endAreaDraft]);
+  if (passing && first)
     return <Navigate to={routes.cloudArea(ui.workspace.id, first.id)} replace />;
   return (
     <CloudPage

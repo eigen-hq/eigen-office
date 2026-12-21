@@ -16,6 +16,7 @@ import { NARROW_QUERY } from '@/shell/SideBarHead';
 import { SearchOpener, useSearchKey } from '@/shell/SearchOpener';
 import { SidePanel, SidePanelHeader } from '@/components/side-panel';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { COMMUNITY_QUERY } from './lib/areas';
 import { FoldForPage, foldedByPage } from './lib/page-fold';
 import { CloudSidebar } from './components/CloudSidebar';
 import { Preview } from './components/Preview';
@@ -92,7 +93,12 @@ export function Component() {
         // A new area is typed on „Bereiche“'s page (the side bar lists no areas): it opens there.
         onAreaDraft={() => {
           const to = routes.cloudAreas(workspace.id);
-          if (location.pathname !== to) void navigate(to);
+          // On an area's page the column beside it takes the name (`CommunityLayout`).
+          const besideColumn =
+            !isSenderPath(location.pathname) &&
+            /\/bereich\//.test(location.pathname) &&
+            window.matchMedia(COMMUNITY_QUERY).matches;
+          if (location.pathname !== to && !besideColumn) void navigate(to);
         }}
       >
         <PageBefore value={before}>

@@ -5,7 +5,7 @@ import { useMailThreads } from '@/lib/api';
 import { isSenderPath, routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { chatsOf, Unread, useSenderOrNull, withMailChats } from '@/features/sender';
-import { GridList, GridListItem } from '@/components/ui/grid-list';
+import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
@@ -33,7 +33,7 @@ import { ChatSign, chatName, conversationOf, useChatPath } from './components/Ch
 import { useKeptWidth } from './components/AgentAside';
 import { NewAreaField } from './components/NewAreaField';
 import { useCloud } from './hooks/useCloud';
-import { canHaveAreasUnder, listedAreaRows, withOwnArea } from './lib/areas';
+import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from './lib/areas';
 
 /** The column's tabs (the user, 2026-12-21): the areas, beside them the chats with people. */
 const TABS = [
@@ -42,8 +42,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
-/** Wide enough for the column beside the page; narrower, „Gemeinschaft“ is the list alone. */
-export const COMMUNITY_QUERY = '(min-width: 1024px)';
+export { COMMUNITY_QUERY };
 
 /** What of „Gemeinschaft“ the address opens: an area (its tabs, a folder in it) or a chat. */
 function useCommunityOpen(): { areaId: string | null; chatId: string | null; shown: boolean } {
@@ -170,9 +169,6 @@ function CommunityColumn({
   const areas = withOwnArea(ui.home) ?? [];
   const [sort, setSort] = useAreaSort();
   const shownAreas = listedAreaRows(sortedAreas(areas, sort));
-  // The „+“ at the top makes one under the area open; a new one of its own is the list's last row.
-  const openArea = areas.find((area) => area.id === areaId);
-  const underOpen = openArea && canHaveAreasUnder(areas, openArea) ? openArea : null;
   // The chats with people and groups – what opens here (`chat/:id`); agents and mails have pages
   // of their own.
   const sender = useSenderOrNull();
@@ -195,24 +191,12 @@ function CommunityColumn({
           value={tab}
           onChange={setTab}
         />
-        {tab === 'areas' && underOpen && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="ml-auto"
-            aria-label={`Neuer Unterbereich in „${underOpen.name}“`}
-            title={`Neuer Unterbereich in „${underOpen.name}“`}
-            onPress={() => ui.newArea(underOpen)}
-          >
-            <RowsPlusBottomIcon />
-          </Button>
-        )}
         {tab === 'areas' && (
           <DropdownMenuTrigger>
             <Button
               variant="ghost"
               size="icon"
-              className={cn(!underOpen && 'ml-auto')}
+              className="ml-auto"
               aria-label="Sortieren"
               title="Sortieren"
             >
@@ -273,7 +257,7 @@ function CommunityColumn({
                 style={depth ? { paddingLeft: `calc(0.25rem + ${depth}rem)` } : undefined}
                 className={cn(
                   pageRowClass,
-                  'flex cursor-pointer gap-3',
+                  'group/area flex cursor-pointer gap-3',
                   area.id === areaId && openRowClass,
                 )}
               >
@@ -281,6 +265,25 @@ function CommunityColumn({
                   <AreaMark area={area} />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm">{area.name}</span>
+                {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
+                    with the keys on it, and on the open one. */}
+                {canHaveAreasUnder(areas, area) && (
+                  <span {...itemControlProps} className="flex shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`Neuer Unterbereich in „${area.name}“`}
+                      title={`Neuer Unterbereich in „${area.name}“`}
+                      onPress={() => ui.newArea(area)}
+                      className={cn(
+                        area.id !== areaId &&
+                          'opacity-0 group-hover/area:opacity-100 group-data-focus-visible/area:opacity-100 focus-visible:opacity-100',
+                      )}
+                    >
+                      <RowsPlusBottomIcon />
+                    </Button>
+                  </span>
+                )}
               </GridListItem>
             ))}
           </GridList>
