@@ -51,7 +51,9 @@ import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from 
 /** The column's tabs (the user, 2026-12-21): the areas, beside them the chats with people. */
 const TABS = [
   { value: 'areas', label: 'Bereiche', icon: UsersFourIcon },
-  { value: 'chats', label: 'Chats', icon: ChatsCircleIcon },
+  // „Team“ (the user, 2026-12-21): the workspace's people and groups – not „Kontakte“, which are
+  // mail addresses too.
+  { value: 'chats', label: 'Team', icon: ChatsCircleIcon },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
@@ -111,6 +113,9 @@ function sortedAreas(areas: readonly CloudArea[], sort: AreaSort): CloudArea[] {
 
 /** The row „Neuer Bereich“ among the areas' (no area has this id). */
 const NEW_AREA = ':neu';
+
+/** The row „Neue Gruppe“ among the chats' (no chat has this id), as „Neuer Bereich“'s. */
+const NEW_GROUP = ':gruppe';
 
 /** The row a new area's name is typed into, where it will stand (no area has this id). */
 const DRAFT_AREA = ':entwurf';
@@ -222,7 +227,7 @@ function CommunityColumn({
     >
       <div className="flex min-h-8 items-center gap-2">
         <SegmentedControl
-          label="Bereiche oder Chats"
+          label="Bereiche oder Team"
           segments={TABS}
           value={tab}
           onChange={setTab}
@@ -339,18 +344,27 @@ function CommunityColumn({
             )}
           </GridList>
         ) : null}
-        {tab === 'areas' ? null : chats.length === 0 && people.length === 0 ? (
-          <p className="px-2.5 py-1.5 text-sm text-muted-foreground">Noch kein Chat</p>
-        ) : (
+        {tab === 'areas' || !sender ? null : (
           <GridList
-            aria-label="Chats"
+            aria-label="Team"
             onAction={(id) => {
+              if (id === NEW_GROUP) return void navigate(sender.newPath('gruppe'));
               if (chatWith(id)) return;
               const chat = chats.find((each) => each.id === String(id));
               if (chat) void navigate(chatPath(chat));
             }}
             className={cn('w-full', pageRowsClass)}
           >
+            <GridListItem
+              id={NEW_GROUP}
+              textValue="Neue Gruppe"
+              className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
+            >
+              <span className={rowMarkClass}>
+                <PlusIcon />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm">Neue Gruppe</span>
+            </GridListItem>
             {chats.map((chat) => {
               const conversation = conversationOf(chat);
               return (

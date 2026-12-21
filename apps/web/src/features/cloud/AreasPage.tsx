@@ -62,7 +62,8 @@ import {
 /** The page's tabs, as Post's folders: the areas, beside them the chats outside them. */
 const TABS = [
   { value: 'areas', label: 'Bereiche', icon: UsersFourIcon },
-  { value: 'chats', label: 'Chats', icon: ChatsCircleIcon },
+  // „Team“ (the user, 2026-12-21): the workspace's people and groups – not „Kontakte“.
+  { value: 'chats', label: 'Team', icon: ChatsCircleIcon },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
@@ -309,7 +310,7 @@ export function Component() {
           {tab === 'areas' && ui.areaDraft && ui.home?.canCreateAreas && <NewAreaField />}
           <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
             <SegmentedControl
-              label="Bereiche oder Chats"
+              label="Bereiche oder Team"
               segments={TABS}
               value={tab}
               onChange={setTab}
@@ -327,7 +328,7 @@ export function Component() {
                 </span>
               )}
               <ViewSearch
-                label={tab === 'chats' ? 'Chats durchsuchen' : 'Bereiche durchsuchen'}
+                label={tab === 'chats' ? 'Team durchsuchen' : 'Bereiche durchsuchen'}
                 value={query}
                 onChange={setQuery}
                 fill
@@ -337,6 +338,15 @@ export function Component() {
                 <Button className="shrink-0" onPress={() => ui.newArea()}>
                   <PlusIcon data-icon="inline-start" />
                   <span className="max-sm:sr-only">Neuer Bereich</span>
+                </Button>
+              )}
+              {tab === 'chats' && sender && (
+                <Button
+                  className="shrink-0"
+                  onPress={() => void navigate(sender.newPath('gruppe'))}
+                >
+                  <PlusIcon data-icon="inline-start" />
+                  <span className="max-sm:sr-only">Neue Gruppe</span>
                 </Button>
               )}
             </div>

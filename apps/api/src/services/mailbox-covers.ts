@@ -328,3 +328,58 @@ export async function dropMailboxCover(
 ): Promise<void> {
   await dropCover(deps, { workspaceId, userId, head: headOf(accountId) });
 }
+
+/*
+ * A person's own picture (the user, 2026-12-21): each sets theirs for themselves – in the chat with
+ * oneself – and whoever chats with them sees it over that chat's head. One per person and
+ * workspace (`person`, their `userId`).
+ */
+const PERSON_HEAD = 'person';
+const personHead = (workspaceId: string, userId: string): CoverHead => ({
+  workspaceId,
+  userId,
+  head: PERSON_HEAD,
+});
+
+/** `GET /workspaces/:id/people/covers`: the workspace's people's own pictures, by their id. */
+export async function listPeopleCovers(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+): Promise<MailboxCovers> {
+  await requireRole(deps.db, workspaceId, userId);
+  const rows = await deps.db
+    .select({ userId: headCovers.userId, cover: headCovers.cover })
+    .from(headCovers)
+    .where(and(eq(headCovers.workspaceId, workspaceId), eq(headCovers.head, PERSON_HEAD)));
+  const covers: MailboxCovers = {};
+  for (const row of rows) {
+    const shown = row.userId ? shownOf(row.cover) : null;
+    if (shown && row.userId) covers[row.userId] = shown;
+  }
+  return covers;
+}
+
+/** `PUT /workspaces/:id/me/cover`: one's own picture – an upload or one of the app's banners. */
+export async function setOwnCover(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+  input: { bytes: Uint8Array } | { preset: string },
+): Promise<MailboxCover> {
+  await requireRole(deps.db, workspaceId, userId);
+  const at = personHead(workspaceId, userId);
+  return 'preset' in input
+    ? presetCover(deps, at, input.preset)
+    : drawCover(deps, at, input.bytes, `users/${userId}/covers/${crypto.randomUUID()}.jpg`);
+}
+
+/** `DELETE /workspaces/:id/me/cover`: the clouds of the hour again. */
+export async function deleteOwnCover(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+): Promise<void> {
+  await requireRole(deps.db, workspaceId, userId);
+  await dropCover(deps, personHead(workspaceId, userId));
+}

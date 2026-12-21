@@ -104,10 +104,13 @@ import { mailAddressBook } from '../services/mail-addresses';
 import { unsubscribeMailThread } from '../services/mail-unsubscribe';
 import {
   deleteMailboxCover,
+  deleteOwnCover,
   dropMailboxCover,
   listMailboxCovers,
+  listPeopleCovers,
   setMailboxCover,
   setMailboxPreset,
+  setOwnCover,
 } from '../services/mailbox-covers';
 import { MAX_PICTURE_BYTES } from '../services/user-pictures';
 
@@ -261,6 +264,34 @@ export function mailRoutes(deps: AppDeps) {
       })
       .delete('/mail/accounts/:accountId/cover', viewer, async (c) => {
         await deleteMailboxCover(deps, me(c), c.req.param('accountId'));
+        return c.body(null, 204);
+      })
+      // Each person's own picture over the chats with them (the user, 2026-12-21), set by them.
+      .get('/workspaces/:workspaceId/people/covers', viewer, async (c) =>
+        c.json<MailboxCovers>(await listPeopleCovers(deps, me(c), c.req.param('workspaceId'))),
+      )
+      .put('/workspaces/:workspaceId/me/cover', viewer, coverSized, async (c) => {
+        const userId = me(c);
+        assertWithinLimit(
+          c,
+          aiLimits(deps).pictureUploads.hit(userId),
+          'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
+        );
+        const body = await c.req.parseBody().catch(() => {
+          throw badRequest('Das Bild konnte nicht gelesen werden.');
+        });
+        const workspaceId = c.req.param('workspaceId');
+        if (typeof body['preset'] === 'string')
+          return c.json<MailboxCover>(
+            await setOwnCover(deps, userId, workspaceId, { preset: body['preset'] }),
+          );
+        const file = body['file'];
+        if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        return c.json<MailboxCover>(await setOwnCover(deps, userId, workspaceId, { bytes }));
+      })
+      .delete('/workspaces/:workspaceId/me/cover', viewer, async (c) => {
+        await deleteOwnCover(deps, me(c), c.req.param('workspaceId'));
         return c.body(null, 204);
       })
       // Its mailbox removed (its calendars, if on, stay – `deleteMailAccount`).

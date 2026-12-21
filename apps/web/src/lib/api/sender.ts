@@ -17,6 +17,8 @@ import {
   type SenderUpdateChannel,
   type MailThread,
   type MailThreadSummary,
+  type MailboxCover,
+  type MailboxCovers,
 } from '@slider/shared';
 import {
   useInfiniteQuery,
@@ -53,7 +55,53 @@ export const senderKeys = {
     ['sender', workspaceId, 'messages', channelId] as const,
   scheduled: (workspaceId: string, channelId: string) =>
     ['sender', workspaceId, 'scheduled', channelId] as const,
+  covers: (workspaceId: string) => ['sender', workspaceId, 'people-covers'] as const,
 };
+
+/**
+ * Each person's own picture by their id (the user, 2026-12-21): over the chat with them; one's own
+ * set in the chat with oneself. None: the clouds of the hour.
+ */
+export const usePeopleCovers = (workspaceId: string) =>
+  useQuery({
+    queryKey: senderKeys.covers(workspaceId),
+    queryFn: () => api.get<MailboxCovers>(`/workspaces/${workspaceId}/people/covers`),
+    enabled: workspaceId !== '',
+    staleTime: 5 * 60_000,
+  });
+
+/**
+ * One's own picture: a banner of ours, an upload, or none (`file` null) – a banner shown at once,
+ * an upload once it is drawn, as an area's (`useSetCloudAreaCover`); refused, as it was.
+ */
+export function useSetOwnCover(workspaceId: string, userId: string) {
+  const queryClient = useQueryClient();
+  const key = senderKeys.covers(workspaceId);
+  const put = (cover: MailboxCover | null) =>
+    queryClient.setQueryData<MailboxCovers>(key, (covers = {}) => {
+      const { [userId]: _, ...others } = covers;
+      return cover ? { ...others, [userId]: cover } : others;
+    });
+  return useMutation({
+    mutationFn: ({ file, preset }: { file: File | null; preset?: string }) => {
+      const path = `/workspaces/${workspaceId}/me/cover`;
+      if (!preset && !file) return apiRequest<void>(path, { method: 'DELETE' }).then(() => null);
+      const form = new FormData();
+      if (preset) form.append('preset', preset);
+      else if (file) form.append('file', file);
+      return apiRequest<MailboxCover>(path, { method: 'PUT', body: form });
+    },
+    onMutate: async ({ file, preset }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<MailboxCovers>(key);
+      if (preset) put({ url: `/covers/${preset}-hell.webp`, dark: null, preset });
+      else if (!file) put(null);
+      return { before };
+    },
+    onSuccess: (cover) => put(cover),
+    onError: (_error, _input, context) => queryClient.setQueryData(key, context?.before),
+  });
+}
 
 type Pages = InfiniteData<SenderMessagePage, number | null>;
 

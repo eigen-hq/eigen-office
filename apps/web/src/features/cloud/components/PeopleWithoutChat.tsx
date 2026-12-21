@@ -41,9 +41,9 @@ export function PeopleWithoutChat({
   const open = sender?.home?.direct.find((each) => each.id === openChatId)?.person?.id;
   if (people.length === 0) return null;
   return (
-    <GridListSection aria-label="Noch kein Chat" className={pageRowsClass}>
+    <GridListSection aria-label="Weitere Personen" className={pageRowsClass}>
       <GridListHeader className="flex h-8 items-center">
-        <FieldSeparator className="w-full">Noch kein Chat</FieldSeparator>
+        <FieldSeparator className="w-full">Weitere Personen</FieldSeparator>
       </GridListHeader>
       {people.map((person) => (
         <GridListItem
