@@ -1,36 +1,36 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import { useCloudAgents, useOrderCloudAgent } from '@/lib/api';
-import { draftKeys } from '@/lib/drafts';
-import { routes } from '@/lib/routes';
+import { cloudAccessAtLeast } from '@slider/shared';
+import { useCloudAgents } from '@/lib/api';
 import { canCreateDecks, ViewSearch } from '@/features/workspaces';
-import { cn } from '@/lib/utils';
 import { useAgentPicks } from './components/AgentActions';
-import { AgentComposer } from './components/AgentComposer';
 import {
   AgentList,
   AgentListSkeleton,
   AgentsNoHits,
   agentsSaying,
-  AgentViewToggle,
+  AgentViews,
+  useAgentOrder,
   useAgentView,
 } from './components/AgentList';
+import { AgentOrder, NewAgentButton, useAgentOrdering } from './components/AgentOrder';
 import { CloudPage } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
-import { ScopeTabs } from './components/ScopeTabs';
+import { PlaceTitle } from './components/PlaceTitle';
 import { useCloud } from './hooks/useCloud';
+import { useScopeCover } from './hooks/useScopeCover';
 import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
 import { SparkleIcon } from '@phosphor-icons/react';
 
 /**
  * „Agenten“: orders to the AI that it works on in the server, across as many files as it takes.
- * Tabs as the title, as Post's mailboxes: all, one's own, the workspace's, then each area's.
- * A new one starts with what is to be done – one's own under „Alle“ and „Meine“, under
- * „Workspace“ or an area's tab given to its people, as one written in the area itself.
+ * Laid out as „Aufgaben“, „Notizen“ and Post (the user, 2026-12-21): the place's picture over the
+ * head, the place open as the title (a click lists the others), under it rows or cards, the search
+ * and „Neuer Agent“. That opens the field over the agents: a new one starts with what is to be done
+ * – one's own under „Alle“ and one's own place, under the workspace or an area given to its people,
+ * as one written in the area itself.
  */
 export function Component() {
   const ui = useCloud();
-  const navigate = useNavigate();
   const agents = useCloudAgents(ui.workspace.id);
   const list = agents.data ?? [];
   const areas = ui.home?.areas ?? [];
@@ -44,15 +44,9 @@ export function Component() {
     ui.workspace.name,
     ui.ownFiles.name,
   );
-  // An order goes where the tab stands: under „Alle“ and „Meine“ one's own, under „Workspace“
-  // the workspace's, under an area's that area's – as in the area itself.
+  // An order goes where the title stands: under „Alle“ and one's own place one's own, else that
+  // place's – as in the area itself.
   const place = current === ALL_SCOPE || current === OWN_SCOPE ? null : current;
-  const order = useOrderCloudAgent(
-    ui.workspace.id,
-    place === WORKSPACE_SCOPE ? null : place,
-    undefined,
-    place !== null,
-  );
   // One's own wherever they stand; the workspace's are given to it and stand in no area.
   const shown =
     current === ALL_SCOPE
@@ -62,126 +56,86 @@ export function Component() {
         : current === WORKSPACE_SCOPE
           ? list.filter((agent) => agent.shared && !agent.areaId)
           : list.filter((agent) => agent.areaId === current);
-  const tab = tabs.find((each) => each.key === current);
-  const none =
-    current === OWN_SCOPE
-      ? 'Du hast noch keinen eigenen Agenten.'
-      : current === WORKSPACE_SCOPE
-        ? 'Dem Workspace ist noch kein Agent gegeben.'
-        : `In „${tab?.label ?? ''}“ steht noch kein Agent.`;
+  const name = tabs.find((each) => each.key === current)?.label ?? '';
   const [view, setView] = useAgentView();
   // The page's own field (⌘F): only those with every word in them.
   const [query, setQuery] = useState('');
-  const found = agentsSaying(shown, query);
+  const { ordered: found, sortBy } = useAgentOrder(agentsSaying(shown, query));
   // Picked as files are – a box over the page, ⌘/Shift-click, ⌘A –, then deleted together.
   const { picks, dialog } = useAgentPicks(found);
-  // Who looks or comments reads what agents did; giving one work is for members and admins (as the server says).
-  const orders = canCreateDecks(ui.workspace.role);
+  // Who looks or comments reads what agents did; giving one work is for members and admins, in an
+  // area for who may change things in it (as the server says).
+  const area = areas.find((each) => each.id === place);
+  const orders =
+    canCreateDecks(ui.workspace.role) && (!area || cloudAccessAtLeast(area.access, 'edit'));
+  const ordering = useAgentOrdering(null);
+  const cover = useScopeCover(current);
   return (
     <CloudPage
       docTitle="Agenten"
-      title={<ScopeTabs tabs={tabs} current={current} />}
+      title={<PlaceTitle tabs={tabs} current={current} />}
+      cover={cover}
       crumbs={[{ label: 'Agenten' }]}
       nodes={[]}
       picks={picks}
+      toolbar={
+        // The row under the title, as „Aufgaben“'s (`TodoToolbar`).
+        <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
+          <div className="flex max-w-full min-w-0">
+            <AgentViews view={view} onChange={setView} />
+          </div>
+          <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
+            <ViewSearch
+              label="Agenten durchsuchen"
+              value={query}
+              onChange={setQuery}
+              fill
+              className="max-sm:order-last"
+            />
+            {orders && <NewAgentButton ordering={ordering} />}
+          </div>
+        </div>
+      }
     >
       {(selection) => (
-        <>
-          {!orders && (
-            <p className="text-sm text-muted-foreground">
-              Agenten beauftragen Mitglieder und Admins.
-            </p>
-          )}
-          {(selection.bar || orders || list.length > 0) && (
-            // The field's row stands on the side bar's „Aktuell“, the list's header on the next
-            // row: 4px under it as between the bar's rows, not the page's 20.
-            <div className="-mb-4 flex flex-col">
-              {/* What is picked and what to do with it, in the row's place – as files' bar. */}
-              {selection.bar}
-              {(orders || list.length > 0) && (
-                // The order's field and how the agents below are shown: one line. Under the bar it
-                // stays as typed (hidden, not gone).
-                <div className={cn('flex items-center gap-3', selection.bar && 'hidden')}>
-                  {orders && (
-                    <div className="min-w-48 flex-1">
-                      <AgentComposer
-                        top
-                        placeholder={
-                          place === null
-                            ? 'Was soll erledigt werden?'
-                            : `Was soll in „${place === WORKSPACE_SCOPE ? ui.workspace.name : (tab?.label ?? '')}“ erledigt werden?`
-                        }
-                        // Not focused on opening (no ring at once): the first key typed goes in.
-                        typeInto
-                        keep={{
-                          key: draftKeys.newAgent(ui.workspace.id),
-                          target: { kind: 'agent-new', workspaceId: ui.workspace.id },
-                        }}
-                        busy={order.isPending}
-                        workspaceId={ui.workspace.id}
-                        onSend={(text, attachments) =>
-                          order.mutateAsync({ text, attachments }).then(
-                            (agent) => {
-                              void navigate(routes.cloudAgent(ui.workspace.id, agent.id));
-                              return true;
-                            },
-                            (error: Error) => {
-                              ui.notify(error.message, 'danger');
-                              return false;
-                            },
-                          )
-                        }
-                      />
-                    </div>
-                  )}
-                  {/* The search on the right, in the row – as Post's. */}
-                  {list.length > 0 && (
-                    <ViewSearch label="Agenten durchsuchen" value={query} onChange={setQuery} />
-                  )}
-                  {list.length > 0 && <AgentViewToggle view={view} onChange={setView} />}
-                </div>
-              )}
-            </div>
+        <div className="flex flex-col gap-1">
+          {orders && (
+            <AgentOrder
+              ordering={ordering}
+              given={place !== null}
+              area={area ?? null}
+              {...(place !== null && { name })}
+            />
           )}
           {agents.isPending ? (
-            <AgentListSkeleton headed />
+            <AgentListSkeleton view={view} />
           ) : agents.isLoadingError ? (
             <LoadFailed message={agents.error.message} onRetry={() => void agents.refetch()} />
-          ) : list.length === 0 ? (
+          ) : shown.length === 0 ? (
             <Empty
               icon={SparkleIcon}
               title="Noch kein Agent"
               message={
                 orders
-                  ? 'Schreib oben, was erledigt werden soll.'
-                  : 'Hier steht, was Agenten im Workspace erledigt haben.'
+                  ? 'Schreib mit „Neuer Agent“, was erledigt werden soll.'
+                  : 'Hier steht, was Agenten erledigt haben.'
               }
             />
+          ) : found.length === 0 ? (
+            <AgentsNoHits query={query} />
           ) : (
-            // The open tab's.
-            <section
-              aria-label={current === ALL_SCOPE ? 'Alle Agenten' : (tab?.label ?? 'Agenten')}
-              className="flex flex-col gap-3"
-            >
-              {shown.length === 0 ? (
-                <Empty icon={SparkleIcon} title="Noch kein Agent" message={none} />
-              ) : found.length === 0 ? (
-                <AgentsNoHits query={query} />
-              ) : (
-                <AgentList
-                  label={tab?.label ?? 'Agenten'}
-                  agents={found}
-                  view={view}
-                  // Any may stand in an area: which, is said on each.
-                  showArea={current === ALL_SCOPE || current === OWN_SCOPE}
-                  selection={selection}
-                  headed
-                />
-              )}
-            </section>
+            <AgentList
+              label={current === ALL_SCOPE ? 'Alle Agenten' : name}
+              agents={found}
+              view={view}
+              // Any may stand in an area: which, is said on each.
+              showArea={current === ALL_SCOPE || current === OWN_SCOPE}
+              selection={selection}
+              sortBy={sortBy}
+            />
           )}
           {dialog}
-        </>
+        </div>
       )}
     </CloudPage>
   );

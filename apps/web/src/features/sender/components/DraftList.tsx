@@ -2,9 +2,9 @@ import { useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router';
 import {
   AgentAvatar,
-  AGENT_GRID,
   Empty,
   TILE_CARD_HEIGHT,
+  TILE_GRID,
   TILES_HEAD_ROOM,
   usePagePicks,
 } from '@/features/cloud';
@@ -166,7 +166,7 @@ export function DraftList({
           aria-label="Entwürfe"
           layout="grid"
           {...listProps}
-          className={cn(AGENT_GRID, TILES_HEAD_ROOM)}
+          className={cn(TILE_GRID, TILES_HEAD_ROOM)}
         >
           {entries.map(({ key, place, name: title, draft }) => (
             <GridListItem

@@ -120,7 +120,6 @@ import {
   WORKSPACE_SCOPE,
 } from '../../lib/scopes';
 import { AgentAvatar } from '../AgentAvatar';
-import { GRID } from '../AgentList';
 import { AreaMark } from '../AreaMark';
 import { usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';
@@ -130,7 +129,7 @@ import { SubtaskProgress, TodoSubtasks } from './TodoSubtasks';
 import { TodoActions, TodoTriage, useTodoPicks } from './TodoActions';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
-import { TILE_CARD_HEIGHT, TILES_HEAD_ROOM, type CloudItems } from '../FileBrowser';
+import { TILE_CARD_HEIGHT, TILE_GRID, TILES_HEAD_ROOM, type CloudItems } from '../FileBrowser';
 import { heldUpBy } from './timeline';
 import { WebTextarea } from '@/lib/links';
 import { overlayOpen } from '@/lib/overlays';
@@ -1098,9 +1097,9 @@ export function Group({
           page opens, it unfolds from the top (`appear`), as Post's and Gemeinschaft's lists. */}
       <Fold open={!shut} appear>
         {list ? (
-          list(tiles ? GRID : pageRowsClass)
+          list(tiles ? TILE_GRID : pageRowsClass)
         ) : (
-          <ul className={tiles ? GRID : pageRowsClass}>{children}</ul>
+          <ul className={tiles ? TILE_GRID : pageRowsClass}>{children}</ul>
         )}
       </Fold>
     </section>

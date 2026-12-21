@@ -69,6 +69,8 @@ export function useCloudNewActions(): MenuAction[] {
                 area && !isWorkspaceOwn(area)
                   ? routes.cloudAreaAgents(workspace.id, area.id)
                   : routes.cloudAgents(workspace.id),
+                // On „Agenten“ the order's field opens.
+                { state: { newAgent: true } },
               ),
           },
         ]

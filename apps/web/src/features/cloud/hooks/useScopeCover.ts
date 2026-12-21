@@ -4,7 +4,7 @@ import { ALL_SCOPE, OWN_SCOPE, WORKSPACE_SCOPE } from '../lib/scopes';
 import { useCloud } from './useCloud';
 
 /**
- * The picture over an overview's head („Aufgaben“, „Notizen“) by the place open in it: the area's
+ * The picture over an overview's head („Aufgaben“, „Notizen“, „Agenten“) by the place open in it: the area's
  * as on its own page (the workspace's and one's own too), changed only there; „Alle“ none (the
  * user, 2026-12-21).
  */

@@ -898,12 +898,13 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   `shared` false first (the FK only nulls `area_id`; left `shared` they would be the
   workspace's). One list from the server (`CloudAgentSummary.areaId`), split in the pages.
   „Agenten“ and „Aufgaben“ (their own section atop the side bar) are overviews whose title is
-  tabs, as Post's mailboxes (`ScopeTabs`, `lib/scopes.ts`, `?von=`; none given „Alle“ – Dateien
+  the place open, a click lists the others (`PlaceTitle`, `lib/scopes.ts`, `?von=`; none given „Alle“ – Dateien
   too, the user's call 2026-12-15; „Mein Bereich“ links say `?von=meine`): „Alle“, „Meine“ (agents:
   all one's own, in an area named by its dot – `showArea`; to-dos: those in no area),
   „Workspace“ (agents shared in no area; to-dos of the workspace's own area) and every other
-  area; the root area's „Agenten“ tab opens „Workspace“. Under the title the order field,
-  search, tiles or rows; an area's are its second view beside its files under the same
+  area; the root area's „Agenten“ tab opens „Workspace“. Under the title „Liste“ / „Kacheln“,
+  search and „Neuer Agent“, which opens the order's field over the agents (`AgentOrder`; open by
+  itself while a draft waits in it, Esc closes it empty); an area's are its second view beside its files under the same
   title – „TestBereich Agenten“ (`AreaViews` →
   `ViewTitles` from `WorkspaceViews`, the same morph; `/dateien/bereich/:id/agenten`,
   `AreaAgentsPage` with `AreaAgents`: no „Meine“/„Bereich“ switch – the agents standing in the
@@ -999,8 +1000,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   the app where the page has one; in Cloud's app (`app.newTab`) every other page
   gets a free tab as „+“ makes them (`openFree`) – never a window. A `popup` and
   `/api/…` stay a window.
-- Agents' cards are all one height (`CARD_HEIGHT` in `AgentList.tsx`): beside the face, under the
-  title, the sheets of what it made – or, with none, how its last answer begins
+- Agents' cards are the notes' (`lib/cards.ts`: muted `Item`, four rows of the grid): under the
+  title the sheets of what it made – or, with none, how its last answer begins
   (`CloudAgentSummary.summary`, `summaryOf`: links by their names, no Markdown marks, one line).
 - An agent's card shows what lies open on its desk as sheets peeking out, like a folder's files:
   `desk` on `CloudAgentSummary` (the first 3, `summaries`), the rest as „+N“. „Agenten“ and the desk each have tiles and rows
