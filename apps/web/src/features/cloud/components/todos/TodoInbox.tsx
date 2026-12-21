@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { dotsGaps } from '@/components/page-dots';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   DEFAULT_PROJECT_NAME,
@@ -751,7 +750,6 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
         {/* Its groups one empty row apart (`gap-10`: 4 + 32 + 4), every row level with a side bar
             row (the user, 2026-12-21). */}
         <div
-          ref={dotsGaps}
           className={cn(
             'relative flex min-h-0 flex-1 flex-col gap-10 overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md',
             LIST_FOOT_ROOM,
