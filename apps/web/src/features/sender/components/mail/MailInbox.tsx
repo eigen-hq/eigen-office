@@ -27,7 +27,7 @@ class MailRowsLayout extends ListLayout<object> {
   }
 }
 const ROWS_LAYOUT = { estimatedRowSize: MAIL_ROW_PX + MAIL_ROW_GAP_PX, gap: 0 };
-import { AnimatePresence, motion, PresenceContext, type Variants } from 'motion/react';
+import { AnimatePresence, motion, PresenceContext } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -89,7 +89,7 @@ import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { MailPersonChip } from './MailPeople';
-import { MOVING_AT_MOST, useMotionTiming, useRowFoldProps } from '@/components/motion';
+import { MOVING_AT_MOST, PAGE_SLIDE, useMotionTiming, useRowFoldProps } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
   ArrowsInLineVerticalIcon,
@@ -363,13 +363,6 @@ function useFileSlots(list: string) {
  * ones, as the chats bring older messages („Ältere laden …“). Refused: said so, tried again on a
  * click.
  */
-/** A folder's list as it comes and goes: `slide` 1 its tab right of the last, -1 left of it. */
-const SLIDE: Variants = {
-  enter: (slide: number) => ({ x: slide * 64, opacity: slide ? 0 : 1 }),
-  center: { x: 0, opacity: 1 },
-  exit: (slide: number) => ({ x: slide * -64, opacity: slide ? 0 : 1 }),
-};
-
 /** How long asking for older mails runs before the list's end says so. */
 const SAY_ASKING_MS = 600;
 
@@ -891,7 +884,7 @@ export function MailInbox({
         <motion.div
           key={folder}
           custom={came.slide}
-          variants={SLIDE}
+          variants={PAGE_SLIDE}
           initial={came.slide === 0 ? false : 'enter'}
           animate="center"
           {...pageSlide}
@@ -980,7 +973,7 @@ export function MailInbox({
         <motion.div
           key={folder}
           custom={came.slide}
-          variants={SLIDE}
+          variants={PAGE_SLIDE}
           initial="enter"
           // Its slide once the page is free again: a long list takes the browser a while to lay
           // out, and a slide started meanwhile would be over before it is seen (the user,

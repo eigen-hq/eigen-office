@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -6,7 +7,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { animate, useReducedMotion } from 'motion/react';
+import { AnimatePresence, animate, motion, useReducedMotion, type Variants } from 'motion/react';
 import { GridListItem } from '@/components/ui/grid-list';
 import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 
@@ -22,7 +23,8 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
  *   `useSlide` for what moves among such rows.
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
  *   slide through Motion's own props there – with this timing (`useMotionTiming`), the same look.
- * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`).
+ * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`, `PAGE_SLIDE`), one
+ *   tab's list for another („Bereiche | Team“, `PageSwitch`).
  * - Wischen: a part comes in from one side and goes out to the other – the side bar turning to the
  *   apps and back (`useWipe`).
  * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`).
@@ -184,11 +186,22 @@ export function FoldMark({
     () =>
       of === 'row'
         ? (mark.current?.closest<HTMLElement>('[role="row"]') ?? null)
-        : (mark.current?.parentElement ?? null),
+        : boxOf(mark.current?.parentElement ?? null),
     open,
     { appear },
   );
   return <span ref={mark} hidden />;
+}
+
+/**
+ * The element with a box of its own, from `element` up: past a wrapper drawn as `display: contents`
+ * (React Aria's inside a list's header) – on that one height and margin do nothing, the line above
+ * an area stood always (the user, 2026-12-21).
+ */
+function boxOf(element: HTMLElement | null): HTMLElement | null {
+  let at = element;
+  while (at && getComputedStyle(at).display === 'contents') at = at.parentElement;
+  return at;
 }
 
 /** Gleiten of the row it stands in: from where it stood to its new place in the list's order. */
@@ -258,6 +271,8 @@ export function useSlide() {
   return still ? {} : ({ layout: 'position', transition } as const);
 }
 
+const NONE_CAME: ReadonlySet<string> = new Set();
+
 /**
  * Of these keys, those not there at the last render – none at the first, nor when many come at
  * once: the rows that grow in (`appear`).
@@ -267,8 +282,14 @@ export function useCameIn(keys: readonly string[]): ReadonlySet<string> {
   const joined = keys.join('\n');
   const [was, setWas] = useState<{ joined: string; came: ReadonlySet<string> }>(() => ({
     joined,
-    came: new Set(),
+    came: NONE_CAME,
   }));
+  // Grown in, they are not new any more: a list built anew later (back on its tab) stands, its
+  // rows did not come – they unfolded from the top at every switch (the user, 2026-12-21).
+  useEffect(() => {
+    if (was.came.size === 0) return;
+    setWas((now) => (now === was ? { joined: now.joined, came: NONE_CAME } : now));
+  }, [was]);
   if (was.joined === joined) return was.came;
   const before = new Set(was.joined ? was.joined.split('\n') : []);
   const came = keys.filter((key) => !before.has(key));
@@ -328,4 +349,50 @@ export function useFade() {
     className: 'transition-opacity',
     style: { transitionDuration: `${still ? 0 : ms}ms` } as CSSProperties,
   };
+}
+
+/**
+ * Seite wechseln: a list as it comes and goes sideways – `way` 1 its tab right of the last (it
+ * comes from the right, the old one goes left), -1 left of it, 0 none.
+ */
+export const PAGE_SLIDE: Variants = {
+  enter: (way: number) => ({ x: way * 64, opacity: way ? 0 : 1 }),
+  center: { x: 0, opacity: 1 },
+  exit: (way: number) => ({ x: way * -64, opacity: way ? 0 : 1 }),
+};
+
+/**
+ * Seite wechseln of one tab's list for another (the user, 2026-12-21: „seitlich reinwischen“, as
+ * Post's folders): the new one wipes in from its side (`way`, `PAGE_SLIDE`), the old one out to the
+ * other, in Post's time (`pageSlide`). The first one just stands there.
+ */
+export function PageSwitch({
+  at,
+  way,
+  className,
+  children,
+}: {
+  /** Which one shows: another, and they switch. */
+  at: string;
+  way: number;
+  className?: string;
+  children: ReactNode;
+}) {
+  const { pageSlide } = useMotionTiming();
+  return (
+    <AnimatePresence initial={false} custom={way} mode="popLayout">
+      <motion.div
+        key={at}
+        custom={way}
+        variants={PAGE_SLIDE}
+        initial="enter"
+        animate="center"
+        exit="exit"
+        {...pageSlide}
+        className={className}
+      >
+        {children}
+      </motion.div>
+    </AnimatePresence>
+  );
 }

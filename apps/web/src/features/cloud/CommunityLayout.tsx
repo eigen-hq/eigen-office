@@ -61,7 +61,13 @@ import {
   unwritten,
   useChatWithPerson,
 } from './components/PeopleWithoutChat';
-import { FoldMark, MovingGridListItem, useCameIn, useMotionTiming } from '@/components/motion';
+import {
+  FoldMark,
+  MovingGridListItem,
+  PageSwitch,
+  useCameIn,
+  useMotionTiming,
+} from '@/components/motion';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from './lib/areas';
 
@@ -504,101 +510,105 @@ function CommunityColumn({
           </DropdownMenuTrigger>
         )}
       </div>
-      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-6">
-        {tab === 'areas' ? (
-          <GridList
-            aria-label="Bereiche"
-            onAction={(id) => {
-              if (id === NEW_AREA) ui.newArea();
-              else if (id !== DRAFT_AREA)
-                void navigate(routes.cloudArea(ui.workspace.id, String(id)));
-            }}
-            className={cn('w-full', pageRowsClass)}
-          >
-            {/* A new one of its own: the list's first row, as an area's. */}
-            {ui.home?.canCreateAreas && (
+      {/* Sideways it cuts: a tab's list wipes in and out at its edges, no bar beneath. */}
+      <div className="-mx-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1 pb-6">
+        {/* Another tab: its list wipes in from its side, as Post's folders (the user, 2026-12-21). */}
+        <PageSwitch at={tab} way={tab === 'chats' ? 1 : -1}>
+          {tab === 'areas' ? (
+            <GridList
+              aria-label="Bereiche"
+              onAction={(id) => {
+                if (id === NEW_AREA) ui.newArea();
+                else if (id !== DRAFT_AREA)
+                  void navigate(routes.cloudArea(ui.workspace.id, String(id)));
+              }}
+              className={cn('w-full', pageRowsClass)}
+            >
+              {/* A new one of its own: the list's first row, as an area's. */}
+              {ui.home?.canCreateAreas && (
+                <GridListItem
+                  id={NEW_AREA}
+                  textValue="Neuer Bereich"
+                  className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
+                >
+                  {/* Its icon at the row's end (the user, 2026-12-21). */}
+                  <span className="min-w-0 flex-1 truncate text-sm">Neuer Bereich</span>
+                  <span className={rowMarkClass}>
+                    <RowsPlusBottomIcon />
+                  </span>
+                </GridListItem>
+              )}
+              {areaGroups.map((group, index) => (
+                // After an opened area's Unterbereiche, before the next area: a line, one row high
+                // as any (the user, 2026-12-21) – as above „Weitere Personen“; else no room at all.
+                <GridListSection
+                  key={keyOf(group[0]!.area)}
+                  aria-label={group[0]!.area?.name ?? 'Neuer Bereich'}
+                  className={pageRowsClass}
+                >
+                  <GridListHeader>
+                    <FoldMark of="parent" open={lineOpen(index)} />
+                    <div className="flex h-8 items-center">
+                      <FieldSeparator className="w-full" />
+                    </div>
+                  </GridListHeader>
+                  {group.map(areaRow)}
+                </GridListSection>
+              ))}
+            </GridList>
+          ) : null}
+          {tab === 'areas' || !sender ? null : groupDraft.draft ? (
+            <GroupDraftList draft={groupDraft.draft} />
+          ) : (
+            <GridList
+              aria-label="Team"
+              onAction={(id) => {
+                if (id === NEW_GROUP) return groupDraft.start();
+                if (chatWith(id)) return;
+                const chat = chats.find((each) => each.id === String(id));
+                if (chat) void navigate(chatPath(chat));
+              }}
+              className={cn('w-full', pageRowsClass)}
+            >
               <GridListItem
-                id={NEW_AREA}
-                textValue="Neuer Bereich"
+                id={NEW_GROUP}
+                textValue="Neue Gruppe"
                 className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
               >
-                {/* Its icon at the row's end (the user, 2026-12-21). */}
-                <span className="min-w-0 flex-1 truncate text-sm">Neuer Bereich</span>
                 <span className={rowMarkClass}>
-                  <RowsPlusBottomIcon />
+                  <PlusIcon />
                 </span>
+                <span className="min-w-0 flex-1 truncate text-sm">Neue Gruppe</span>
               </GridListItem>
-            )}
-            {areaGroups.map((group, index) => (
-              // After an opened area's Unterbereiche, before the next area: a line, one row high
-              // as any (the user, 2026-12-21) – as above „Weitere Personen“; else no room at all.
-              <GridListSection
-                key={keyOf(group[0]!.area)}
-                aria-label={group[0]!.area?.name ?? 'Neuer Bereich'}
-                className={pageRowsClass}
-              >
-                <GridListHeader>
-                  <FoldMark of="parent" open={lineOpen(index)} />
-                  <div className="flex h-8 items-center">
-                    <FieldSeparator className="w-full" />
-                  </div>
-                </GridListHeader>
-                {group.map(areaRow)}
-              </GridListSection>
-            ))}
-          </GridList>
-        ) : null}
-        {tab === 'areas' || !sender ? null : groupDraft.draft ? (
-          <GroupDraftList draft={groupDraft.draft} />
-        ) : (
-          <GridList
-            aria-label="Team"
-            onAction={(id) => {
-              if (id === NEW_GROUP) return groupDraft.start();
-              if (chatWith(id)) return;
-              const chat = chats.find((each) => each.id === String(id));
-              if (chat) void navigate(chatPath(chat));
-            }}
-            className={cn('w-full', pageRowsClass)}
-          >
-            <GridListItem
-              id={NEW_GROUP}
-              textValue="Neue Gruppe"
-              className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
-            >
-              <span className={rowMarkClass}>
-                <PlusIcon />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-sm">Neue Gruppe</span>
-            </GridListItem>
-            {chats.map((chat) => {
-              const conversation = conversationOf(chat);
-              return (
-                <MovingGridListItem
-                  key={chat.id}
-                  id={chat.id}
-                  appear={came.has(chat.id)}
-                  textValue={chatName(chat)}
-                  className={cn(
-                    pageRowClass,
-                    'flex cursor-pointer gap-3',
-                    chat.id === chatId && openRowClass,
-                  )}
-                >
-                  <span className={rowMarkClass}>
-                    <ChatSign chat={chat} className="size-4 shrink-0" />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm">{chatName(chat)}</span>
-                  <Unread
-                    count={conversation?.muted ? 0 : chat.unread}
-                    mentioned={Boolean(conversation?.mentioned)}
-                  />
-                </MovingGridListItem>
-              );
-            })}
-            <PeopleWithoutChat people={people} openChatId={chatId} came={came} />
-          </GridList>
-        )}
+              {chats.map((chat) => {
+                const conversation = conversationOf(chat);
+                return (
+                  <MovingGridListItem
+                    key={chat.id}
+                    id={chat.id}
+                    appear={came.has(chat.id)}
+                    textValue={chatName(chat)}
+                    className={cn(
+                      pageRowClass,
+                      'flex cursor-pointer gap-3',
+                      chat.id === chatId && openRowClass,
+                    )}
+                  >
+                    <span className={rowMarkClass}>
+                      <ChatSign chat={chat} className="size-4 shrink-0" />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{chatName(chat)}</span>
+                    <Unread
+                      count={conversation?.muted ? 0 : chat.unread}
+                      mentioned={Boolean(conversation?.mentioned)}
+                    />
+                  </MovingGridListItem>
+                );
+              })}
+              <PeopleWithoutChat people={people} openChatId={chatId} came={came} />
+            </GridList>
+          )}
+        </PageSwitch>
       </div>
     </aside>
   );
