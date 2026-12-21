@@ -263,6 +263,8 @@ export const cloudAreaInputSchema = z.object({
 });
 /** Areas under areas, this deep at most (the top counts as one). */
 export const CLOUD_AREA_MAX_DEPTH = 4;
+/** One's own area's name, the same for everyone (the user, 2026-12-21) – not renamed. */
+export const OWN_AREA_NAME = 'Mein Bereich';
 /** `POST /workspaces/:id/cloud/areas`: with `parentId` an area under that one. */
 export const cloudAreaCreateSchema = cloudAreaInputSchema.extend({
   parentId: z.string().min(1).nullable().default(null),

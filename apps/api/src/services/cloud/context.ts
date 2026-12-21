@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import {
   strongerCloudAccess,
   cloudAccessAtLeast,
+  OWN_AREA_NAME,
   type Author,
   type CloudAccess,
   type WorkspaceRole,
@@ -203,7 +204,7 @@ async function makeOwnArea(db: Executor, workspaceId: string, userId: string) {
     .values({
       id: crypto.randomUUID(),
       workspaceId,
-      name: 'Meine Dateien',
+      name: OWN_AREA_NAME,
       color: 'violet',
       // Closed: whatever asks only „open to all?“ reads it so.
       visibility: 'members',
@@ -247,9 +248,13 @@ export async function cloudContext(
       .innerJoin(cloudAreas, eq(cloudAreas.id, cloudAreaMembers.areaId))
       .where(and(eq(cloudAreas.workspaceId, workspaceId), eq(cloudAreaMembers.userId, userId))),
   ]);
-  // The workspace's own area is called as the workspace is now.
+  // The workspace's own area is called as the workspace is now; one's own „Mein Bereich“.
   const areaRows = found.map(({ area, workspace }) =>
-    area.root ? { ...area, name: workspace } : area,
+    area.root
+      ? { ...area, name: workspace }
+      : area.personal && area.ownerId === userId
+        ? { ...area, name: OWN_AREA_NAME }
+        : area,
   );
   if (!areaRows.some((row) => row.root)) areaRows.push(await makeRootArea(db, workspaceId));
   if (!looksOnly(role) && !areaRows.some((row) => row.personal && row.ownerId === userId))

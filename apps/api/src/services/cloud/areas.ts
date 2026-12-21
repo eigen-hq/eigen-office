@@ -128,8 +128,8 @@ export async function toAreaDtos(
       workspaceId: row.workspaceId,
       // Under an area the caller does not see it stands at the top.
       parentId: row.parentId && ctx.areas.get(row.parentId)?.access ? row.parentId : null,
-      // The workspace's own is called as the workspace is (`cloudContext` reads that).
-      name: (row.root && ctx.areas.get(row.id)?.row.name) || row.name,
+      // The workspace's own is called as the workspace is, one's own „Mein Bereich“ (`cloudContext`).
+      name: ((row.root || row.personal) && ctx.areas.get(row.id)?.row.name) || row.name,
       description: row.description,
       color: row.color,
       visibility: row.visibility,

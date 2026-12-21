@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   DEFAULT_PROJECT_NAME,
   isOpenTodo,
+  OWN_AREA_NAME,
   TODO_STATUS_LABELS,
   type Todo,
   type TodoStatus,
@@ -266,8 +267,8 @@ export function TodoTitle() {
               .map((each) => ({ id: each.id, name: each.name, place: key })),
           ];
         })
-    : placeProjects.map((each) => ({ id: each.id, name: each.name, place: null }));
         .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    : placeProjects.map((each) => ({ id: each.id, name: each.name, place: null }));
   const picked = project?.id ?? (standard ? standardKeyOf(standard) : '');
   const [params, setParams] = useSearchParams();
   const [naming, setNaming] = useState(false);
@@ -821,7 +822,7 @@ function BoardCard({ todo }: { todo: Todo }) {
       <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
         {area ? <AreaDot color={area.color} /> : <MeAvatar />}
         <span className="truncate">
-          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : 'Meine'}
+          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : OWN_AREA_NAME}
         </span>
         {todo.assignee ? (
           <UserAvatar author={todo.assignee} size="sm" className="ml-auto shrink-0" />
@@ -872,7 +873,7 @@ function TodoInboxRow({ todo }: { todo: Todo }) {
       >
         {area ? <AreaDot color={area.color} /> : <MeAvatar />}
         <span className="truncate">
-          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : 'Meine'}
+          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : OWN_AREA_NAME}
         </span>
       </span>
       <span className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.who)}>

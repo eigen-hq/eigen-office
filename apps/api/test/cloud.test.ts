@@ -3008,7 +3008,7 @@ describe('Cloud – the workspace’s files', () => {
       ).status,
       (await ctx.request(`/api/cloud/areas/${annaOwn?.id}`, { method: 'DELETE' })).status,
     ]).toEqual([
-      ['Meine Dateien', true, 'manage'],
+      ['Mein Bereich', true, 'manage'],
       ['parent', true, true],
       null,
       [annaOwn?.id, plans.id],
