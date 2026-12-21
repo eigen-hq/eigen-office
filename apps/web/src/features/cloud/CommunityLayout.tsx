@@ -4,13 +4,7 @@ import { PageAlignHere } from '@/features/pages';
 import { useMailThreads } from '@/lib/api';
 import { isSenderPath, routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import {
-  chatsOf,
-  DEFAULT_COVER,
-  Unread,
-  useSenderOrNull,
-  withMailChats,
-} from '@/features/sender';
+import { chatsOf, DEFAULT_COVER, Unread, useSenderOrNull, withMailChats } from '@/features/sender';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -38,7 +32,7 @@ import { AreaMark } from './components/AreaMark';
 import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
 import { useKeptWidth } from './components/AgentAside';
 import { CoverPicture } from './components/CloudPage';
-import { NewAreaField } from './components/NewAreaField';
+import { NewAreaRowContent } from './components/NewAreaRow';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from './lib/areas';
 
@@ -105,6 +99,26 @@ function sortedAreas(areas: readonly CloudArea[], sort: AreaSort): CloudArea[] {
 
 /** The row „Neuer Bereich“ among the areas' (no area has this id). */
 const NEW_AREA = ':neu';
+
+/** The row a new area's name is typed into, where it will stand (no area has this id). */
+const DRAFT_AREA = ':entwurf';
+
+/**
+ * The rows with the new one's among them (the user, 2026-12-21): under its area after the ones
+ * already there, a step in; a new one at the top level at the end, where it is then listed.
+ */
+function withDraftRow(
+  rows: { area: CloudArea; depth: number }[],
+  draft: { parentId: string | null } | null,
+): { area: CloudArea | null; depth: number }[] {
+  if (!draft) return rows;
+  const at = draft.parentId ? rows.findIndex(({ area }) => area.id === draft.parentId) : -1;
+  if (at < 0) return [...rows, { area: null, depth: 0 }];
+  const depth = rows[at]!.depth + 1;
+  let end = at + 1;
+  while (end < rows.length && rows[end]!.depth >= depth) end++;
+  return [...rows.slice(0, end), { area: null, depth }, ...rows.slice(end)];
+}
 
 /** The column's width as one pulls it, kept in this browser. */
 const COLUMN_WIDTH_KEY = 'slider.community.columnWidth';
@@ -175,7 +189,7 @@ function CommunityColumn({
   const setTab = (next: Tab) => setPicked({ tab: next, at });
   const areas = withOwnArea(ui.home) ?? [];
   const [sort, setSort] = useAreaSort();
-  const shownAreas = listedAreaRows(sortedAreas(areas, sort));
+  const shownAreas = withDraftRow(listedAreaRows(sortedAreas(areas, sort)), ui.areaDraft);
   // The chats with people and groups – what opens here (`chat/:id`); agents and mails have pages
   // of their own.
   const sender = useSenderOrNull();
@@ -231,14 +245,14 @@ function CommunityColumn({
           </DropdownMenuTrigger>
         )}
       </div>
-      {tab === 'areas' && ui.areaDraft && ui.home?.canCreateAreas && <NewAreaField />}
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-6">
         {tab === 'areas' ? (
           <GridList
             aria-label="Bereiche"
             onAction={(id) => {
               if (id === NEW_AREA) ui.newArea();
-              else void navigate(routes.cloudArea(ui.workspace.id, String(id)));
+              else if (id !== DRAFT_AREA)
+                void navigate(routes.cloudArea(ui.workspace.id, String(id)));
             }}
             className={cn('w-full', pageRowsClass)}
           >
@@ -255,49 +269,61 @@ function CommunityColumn({
                 <span className="min-w-0 flex-1 truncate text-sm">Neuer Bereich</span>
               </GridListItem>
             )}
-            {shownAreas.map(({ area, depth }) => (
-              <GridListItem
-                key={area.id}
-                id={area.id}
-                textValue={area.name}
-                // Under its area, a step in – as the places to put files (`DestinationDialog`).
-                style={depth ? { paddingLeft: `calc(0.25rem + ${depth}rem)` } : undefined}
-                // Two rows high (the user, 2026-12-21): its picture above, as over its page's head,
-                // its mark and name in the second row, on the grid's rows.
-                className={cn(
-                  pageRowClass,
-                  'group/area isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
-                  area.id === areaId && openRowClass,
-                )}
-              >
-                <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-                  <CoverPicture cover={area.cover ?? DEFAULT_COVER} />
-                </span>
-                <span className={rowMarkClass}>
-                  <AreaMark area={area} />
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm leading-8">{area.name}</span>
-                {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
-                    with the keys on it, and on the open one. */}
-                {canHaveAreasUnder(areas, area) && (
-                  <span {...itemControlProps} className="flex h-8 shrink-0 items-center">
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Neuer Unterbereich in „${area.name}“`}
-                      title={`Neuer Unterbereich in „${area.name}“`}
-                      onPress={() => ui.newArea(area)}
-                      className={cn(
-                        area.id !== areaId &&
-                          'opacity-0 group-hover/area:opacity-100 group-data-focus-visible/area:opacity-100 focus-visible:opacity-100',
-                      )}
-                    >
-                      <RowsPlusBottomIcon />
-                    </Button>
+            {shownAreas.map(({ area, depth }) =>
+              area === null ? (
+                <GridListItem
+                  key={DRAFT_AREA}
+                  id={DRAFT_AREA}
+                  textValue="Neuer Bereich"
+                  style={depth ? { paddingLeft: `calc(0.25rem + ${depth}rem)` } : undefined}
+                  className={cn(pageRowClass, 'isolate flex h-17 items-end gap-3 overflow-hidden')}
+                >
+                  <NewAreaRowContent />
+                </GridListItem>
+              ) : (
+                <GridListItem
+                  key={area.id}
+                  id={area.id}
+                  textValue={area.name}
+                  // Under its area, a step in – as the places to put files (`DestinationDialog`).
+                  style={depth ? { paddingLeft: `calc(0.25rem + ${depth}rem)` } : undefined}
+                  // Two rows high (the user, 2026-12-21): its picture above, as over its page's head,
+                  // its mark and name in the second row, on the grid's rows.
+                  className={cn(
+                    pageRowClass,
+                    'group/area isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
+                    area.id === areaId && openRowClass,
+                  )}
+                >
+                  <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+                    <CoverPicture cover={area.cover ?? DEFAULT_COVER} />
                   </span>
-                )}
-              </GridListItem>
-            ))}
+                  <span className={rowMarkClass}>
+                    <AreaMark area={area} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm leading-8">{area.name}</span>
+                  {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
+                    with the keys on it, and on the open one. */}
+                  {canHaveAreasUnder(areas, area) && (
+                    <span {...itemControlProps} className="flex h-8 shrink-0 items-center">
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Neuer Unterbereich in „${area.name}“`}
+                        title={`Neuer Unterbereich in „${area.name}“`}
+                        onPress={() => ui.newArea(area)}
+                        className={cn(
+                          area.id !== areaId &&
+                            'opacity-0 group-hover/area:opacity-100 group-data-focus-visible/area:opacity-100 focus-visible:opacity-100',
+                        )}
+                      >
+                        <RowsPlusBottomIcon />
+                      </Button>
+                    </span>
+                  )}
+                </GridListItem>
+              ),
+            )}
           </GridList>
         ) : null}
         {tab === 'areas' ? null : chats.length === 0 ? (
