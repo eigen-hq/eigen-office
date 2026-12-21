@@ -17,7 +17,6 @@ import { SideBarFoldButton, sideBarEdge, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
-import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { CaretDownIcon, CaretUpIcon, GearSixIcon } from '@phosphor-icons/react';
 
 /*
@@ -145,16 +144,13 @@ export function SideBarFoot({
         <MovingFold open={shown}>
           <AccountMenu row="folded" />
           <WorkspaceMenu row="foot" footAlign="left" />
-          <TooltipTrigger>
-            <Button
-              aria-label="Einstellungen"
-              {...FOOT_ICON}
-              onPress={() => void navigate(routes.preferences())}
-            >
-              <GearSixIcon />
-            </Button>
-            <Tooltip placement="right">Einstellungen</Tooltip>
-          </TooltipTrigger>
+          <Button
+            aria-label="Einstellungen"
+            {...FOOT_ICON}
+            onPress={() => void navigate(routes.preferences())}
+          >
+            <GearSixIcon />
+          </Button>
         </MovingFold>
       </div>
       {/* The arrow first, open and folded – it never moves as the bar folds; open one's own
