@@ -896,7 +896,9 @@ function TodoBoard({
   };
   const waiting = todos.filter((todo) => todo.triage);
   return (
-    <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto overscroll-x-contain pb-4">
+    // The columns' grounds 4px out at the sides and 8px apart: their cards as wide as without a ground,
+    // their edges level with the page's (the user, 2026-12-21).
+    <div className="-mx-1 flex min-h-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pb-4">
       {/* New from outside first, as the list's group – taken in by a drag, or in its panel. */}
       {waiting.length > 0 && (
         <BoardColumn
@@ -964,7 +966,7 @@ function BoardColumn({
     // (the user, 2026-12-21), its cards 4px in at the sides and foot – the head stays on its row.
     <section
       aria-label={name}
-      className="flex min-w-72 flex-1 flex-col gap-1 rounded-2xl bg-muted px-1 pb-1"
+      className="flex min-w-74 flex-1 flex-col gap-1 rounded-2xl bg-muted px-1 pb-1"
     >
       {/* One row high with or without its „+“: the columns' heads stand level. */}
       <div className="flex h-8 items-center gap-2 px-3">
