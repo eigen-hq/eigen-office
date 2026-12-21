@@ -72,7 +72,6 @@ import {
   useChatPath,
   type Chat,
 } from './ChatActions';
-import { StorageMeter } from './StorageMeter';
 import { isMine } from './todos/order';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import {
@@ -91,11 +90,8 @@ import {
 } from '@phosphor-icons/react';
 import type { BarIcon } from '@/shell/SideBarPlaces';
 
-/** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
 /** An app picked in the bar (`SideBarApps`): its bar, mounted anew, comes in turning. */
 let turnOnMount = false;
-
-const FOOT_BOX = 'h-[46px] px-2.5 py-1.5';
 
 /**
  * A row of the side bar as a place to drop onto: what is dragged inside the page goes to
@@ -579,14 +575,6 @@ export function CloudSidebar({
     pathname,
   );
   const chatRoute = currentOf(chats.map(chatPath), pathname);
-  // On narrow screens (the panel, never folded): the meter at the bar's foot.
-  const storage = home && (
-    <div>
-      <div className={FOOT_BOX}>
-        <StorageMeter storage={home.storage} />
-      </div>
-    </div>
-  );
   return (
     <Folded value={look}>
       <nav
@@ -798,12 +786,9 @@ export function CloudSidebar({
             />
           </div>
         </div>
-        {/* At its foot: one's profile with the date and the workspace (`SideBarFoot`). */}
-        {search ? (
-          <SideBarFoot onFold={onFold} />
-        ) : (
-          <div className="mt-auto flex flex-col gap-1 pt-8">{storage}</div>
-        )}
+        {/* At its foot: one's profile with the date and the workspace (`SideBarFoot`); on narrow
+          screens (the panel) nothing – no storage (the user, 2026-12-21). */}
+        {search && <SideBarFoot onFold={onFold} />}
       </nav>
     </Folded>
   );
