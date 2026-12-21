@@ -44,6 +44,7 @@ import { ListBox, ListBoxItem, ListBoxSeparator } from '@/components/ui/list-box
 import { AutocompleteEditor } from '@/components/ui/autocomplete-editor';
 import { mergeRefs } from 'react-aria/mergeRefs';
 import { RichField } from './LazyRichField';
+import { MAIL_ROW_GAP_PX, MAIL_ROW_PX } from '../lib/mail-rows';
 import type { RichFieldHandle } from './RichField';
 import { Button } from '@/components/ui/button';
 import { FileTrigger } from '@/components/ui/file-trigger';
@@ -362,6 +363,26 @@ export function Composer({
   const [canFilm] = useState(canRecord);
   const filmRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  // A page's field (a mail's reply): as high as whole rows of the page's grid, whatever font and
+  // size its words are in – the field takes the rest to the next row (the user, 2026-12-21: „das
+  // feld soll von der größe immer an zeilen ausgerichtet sein“). Measured without that first:
+  // anew as the words change (they may take less room) and as it grows.
+  const fitRows = useEffectEvent(() => {
+    const form = formRef.current;
+    if (variant !== 'page' || !form) return;
+    const row = MAIL_ROW_PX + MAIL_ROW_GAP_PX;
+    form.style.minHeight = '';
+    const held = form.getBoundingClientRect().height;
+    form.style.minHeight = `${Math.ceil(held / row - 0.01) * row}px`;
+  });
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    if (variant !== 'page' || !form || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => fitRows());
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, [variant]);
+  useLayoutEffect(() => fitRows(), [body, html]);
   useFocusLoop(filmRef, filming);
   // Files dropped on the field: from the computer up and on it, from Cloud pointed to.
   const drop = useFileDrop(attach, focusField);
@@ -1022,7 +1043,9 @@ export function Composer({
             </div>
           </div>
           {(signature || signatureChoice) && body.trim() && (
-            <InputGroupAddon align="block-end" className="flex-col items-start">
+            // Empty (no signature to choose or show): not there – its room pushed the field down
+            // as one began to type (the user, 2026-12-21).
+            <InputGroupAddon align="block-end" className="flex-col items-start empty:hidden">
               {signatureChoice}
               {signature && (
                 <InputGroupText aria-label="Signatur" className="whitespace-pre-wrap">
