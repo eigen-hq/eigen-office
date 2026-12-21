@@ -1054,7 +1054,8 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
       >
         <ItemHeader>
           <span className="flex min-w-0 items-center gap-1">
-            <span {...itemControlProps} className="flex">
+            {/* Its mark level with the title (the user, 2026-12-21): the button's own 6px room out. */}
+            <span {...itemControlProps} className="-ml-1.5 flex">
               <StatusPicker todo={todo} onChange={change} />
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
