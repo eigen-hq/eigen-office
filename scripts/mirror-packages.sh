@@ -18,13 +18,15 @@ mirror() { # <package> <commit>
     echo "Mirror: splitting packages/$1 failed" >&2
     return
   }
-  if git push --quiet "git@github.com:eigen-hq/$1.git" "$split:refs/heads/main"; then
+  # From the hook the secret scan already ran over every commit: no second one per mirror.
+  if git push --quiet $verify "git@github.com:eigen-hq/$1.git" "$split:refs/heads/main"; then
     echo "Mirror: eigen-hq/$1 at ${split%"${split#???????}"}"
   else
     echo "Mirror: pushing eigen-hq/$1 failed – it catches up on the next push" >&2
   fi
 }
 
+verify=
 if [ -t 0 ] || [ "${1:-}" = all ]; then
   for p in $packages; do mirror "$p" main; done
   exit 0
@@ -34,6 +36,7 @@ case "${2:-}" in
 *eigen-hq/eigen-office*) ;;
 *) exit 0 ;;
 esac
+verify=--no-verify
 zero=0000000000000000000000000000000000000000
 while read -r _ local_sha remote_ref remote_sha; do
   [ "$remote_ref" = refs/heads/main ] && [ "$local_sha" != "$zero" ] || continue
