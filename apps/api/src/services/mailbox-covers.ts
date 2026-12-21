@@ -341,7 +341,7 @@ const personHead = (workspaceId: string, userId: string): CoverHead => ({
   head: PERSON_HEAD,
 });
 
-/** `GET /workspaces/:id/people/covers`: the workspace's people's own pictures, by their id. */
+/** `GET /workspaces/:id/member-covers`: the workspace's people's own pictures, by their id. */
 export async function listPeopleCovers(
   deps: AppDeps,
   userId: string,

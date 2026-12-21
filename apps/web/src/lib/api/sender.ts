@@ -65,7 +65,7 @@ export const senderKeys = {
 export const usePeopleCovers = (workspaceId: string) =>
   useQuery({
     queryKey: senderKeys.covers(workspaceId),
-    queryFn: () => api.get<MailboxCovers>(`/workspaces/${workspaceId}/people/covers`),
+    queryFn: () => api.get<MailboxCovers>(`/workspaces/${workspaceId}/member-covers`),
     enabled: workspaceId !== '',
     staleTime: 5 * 60_000,
   });

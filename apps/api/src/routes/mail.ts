@@ -267,7 +267,7 @@ export function mailRoutes(deps: AppDeps) {
         return c.body(null, 204);
       })
       // Each person's own picture over the chats with them (the user, 2026-12-21), set by them.
-      .get('/workspaces/:workspaceId/people/covers', viewer, async (c) =>
+      .get('/workspaces/:workspaceId/member-covers', viewer, async (c) =>
         c.json<MailboxCovers>(await listPeopleCovers(deps, me(c), c.req.param('workspaceId'))),
       )
       .put('/workspaces/:workspaceId/me/cover', viewer, coverSized, async (c) => {
