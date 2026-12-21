@@ -1080,7 +1080,8 @@ export function Group({
         {add && (
           <Button
             aria-label={`Neue Aufgabe in „${title}“`}
-            size="icon-sm"
+            // 4px from the row's edges all round, as the Bereiche rows' buttons (the user, 2026-12-21).
+            size="icon-xs"
             onPress={startTyping}
             variant="ghost"
             title={`Neue Aufgabe in „${title}“`}
