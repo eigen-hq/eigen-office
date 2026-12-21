@@ -17,6 +17,7 @@ import {
   MagnifyingGlassIcon,
   PlusIcon,
   RobotIcon,
+  SquaresFourIcon,
   UserIcon,
 } from '@phosphor-icons/react';
 import { Button as ButtonPrimitive, useDragAndDrop, type DropItem } from 'react-aria-components';
@@ -30,6 +31,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { SegmentedControl } from '@/components/segmented-control';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   GridList,
@@ -43,11 +45,20 @@ import { UserAvatar } from '@/components/user-avatar';
 import { useCreateTodo, useTodos, useUpdateTodo } from '@/lib/api';
 import { useViewChoice } from '@/lib/view-choice';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
+import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { cn } from '@/lib/utils';
 import { dateTimeOf } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
-import { DEFAULT_SCOPE, SCOPE_PARAM, useAssignedOnly } from '../../lib/scopes';
+import {
+  ALL_SCOPE,
+  DEFAULT_SCOPE,
+  OWN_SCOPE,
+  SCOPE_PARAM,
+  useAssignedOnly,
+  WORKSPACE_SCOPE,
+} from '../../lib/scopes';
+import { AreaMark } from '../AreaMark';
 import { AreaDot } from '../AreaDot';
 import { LIST_AT_FOOT, LIST_FOOT_ROOM } from '../CloudPage';
 import { Empty } from '../Empty';
@@ -203,7 +214,24 @@ const TITLE_TRIGGER =
  * its project, a click lists the place's projects, „Neues Projekt“ on top (typed where it stands).
  */
 export function TodoTitle() {
+  const ui = useCloud();
   const { tabs, current } = useTodoScope();
+  // Each place with its avatar, as the side bar's „Gemeinschaft“ shows it; one's own, one's face.
+  const markOf = (key: string) => {
+    if (key === OWN_SCOPE) return <MeAvatar />;
+    if (key === ALL_SCOPE)
+      return (
+        <Avatar size="sm" aria-hidden className={SQUARE_AVATAR}>
+          <AvatarFallback>
+            <SquaresFourIcon />
+          </AvatarFallback>
+        </Avatar>
+      );
+    const area = ui.home?.areas.find((each) =>
+      key === WORKSPACE_SCOPE ? each.root : each.id === key,
+    );
+    return area ? <AreaMark area={area} size="md" /> : null;
+  };
   const { projectPlace, placeProjects, project, setProject, target, own, lost } =
     useTodoPlace(null);
   const [params, setParams] = useSearchParams();
@@ -237,6 +265,7 @@ export function TodoTitle() {
           >
             {tabs.map((each) => (
               <DropdownMenuItem key={each.key} id={each.key} textValue={each.label}>
+                {markOf(each.key)}
                 <span title={each.hint}>{each.label}</span>
               </DropdownMenuItem>
             ))}
