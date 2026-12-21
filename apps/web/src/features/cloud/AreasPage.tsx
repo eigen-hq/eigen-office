@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { hasAreaAccess } from './components/AreaDialog';
+import { AreaNameInput } from './components/NewAreaRow';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { searchFold, type CloudArea } from '@slider/shared';
 import { useMailThreads } from '@/lib/api';
@@ -91,11 +93,17 @@ function areaActions(
                 onSelect: () => ui.areaPeople(area),
               } satisfies MenuAction,
             ]),
-        {
-          label: 'Bereich bearbeiten',
-          icon: <PencilSimpleIcon />,
-          onSelect: () => ui.editArea(area),
-        },
+        { label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => ui.renameArea(area) },
+        // Who sees it (the user, 2026-12-21) – not for the workspace's own two nor one's own.
+        ...(hasAreaAccess(area)
+          ? [
+              {
+                label: 'Zugriff …',
+                icon: <LockSimpleIcon />,
+                onSelect: () => ui.editArea(area),
+              } satisfies MenuAction,
+            ]
+          : []),
         ...(isWorkspaceOwn(area)
           ? []
           : [
@@ -139,7 +147,12 @@ function AreaItem({ area, areas }: { area: CloudArea; areas: readonly CloudArea[
         </ItemMedia>
         <ItemContent className="min-w-0">
           <ItemTitle className="max-w-full min-w-0">
-            <span className="truncate">{area.name}</span>
+            {ui.areaNaming === area.id ? (
+              // „Umbenennen“: its name typed where it stands, as in the column (`AreaNameInput`).
+              <AreaNameInput area={area} />
+            ) : (
+              <span className="truncate">{area.name}</span>
+            )}
             {!openToWorkspace(areas, area) && (
               <LockSimpleIcon
                 className="size-3.5 shrink-0 text-muted-foreground"

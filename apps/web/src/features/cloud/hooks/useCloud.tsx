@@ -62,7 +62,7 @@ import { ShareDialog } from '../components/ShareDialog';
 import { UploadTray } from '../components/UploadTray';
 import { appFor } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
-import { COMMUNITY_QUERY, ownAreaName } from '../lib/areas';
+import { ownAreaName } from '../lib/areas';
 import {
   cloudBridge,
   fileManagerName,
@@ -221,13 +221,14 @@ export interface CloudUi {
   endAreaDraft: () => void;
   /**
    * „Umbenennen“ (the user, 2026-12-21): its row in the column turns its name into the field a new
-   * one's is typed in (`AreaNameInput`) – the same row, only its name editable. No column beside
-   * (a narrow window): „Bereich bearbeiten“.
+   * one's is typed in (`AreaNameInput`) – the same row, only its name editable; in a narrow window
+   * in the list of areas.
    */
   renameArea: (area: CloudArea) => void;
   /** The area whose name is being typed in its row (`renameArea`). */
   areaNaming: string | null;
   endAreaNaming: () => void;
+  /** „Zugriff …“: who sees it (`AreaDialog`). */
   editArea: (area: CloudArea) => void;
   areaPeople: (area: CloudArea) => void;
   deleteArea: (area: CloudArea) => void;
@@ -340,9 +341,10 @@ export function CloudProvider({
   const [areaDraft, setAreaDraft] = useState<CloudUi['areaDraft']>(null);
   const [areaNaming, setAreaNaming] = useState<string | null>(null);
   const showAreaDraft = useEffectEvent(() => onAreaDraft?.());
+  // Its row shown – the column beside, or the list of areas in a narrow window (`onAreaDraft`).
   useEffect(() => {
-    if (areaDraft) showAreaDraft();
-  }, [areaDraft]);
+    if (areaDraft || areaNaming) showAreaDraft();
+  }, [areaDraft, areaNaming]);
   // Under the workspace's own means at the top: every area stands under it.
   const newArea = useCallback((parent?: CloudArea) => {
     setAreaNaming(null);
@@ -1026,11 +1028,8 @@ export function CloudProvider({
       areaDraft,
       endAreaDraft,
       renameArea: (area) => {
-        // Where its row stands beside the page (`CommunityLayout`); else the dialog.
-        if (window.matchMedia(COMMUNITY_QUERY).matches) {
-          setAreaDraft(null);
-          setAreaNaming(area.id);
-        } else setDialog({ kind: 'area', area });
+        setAreaDraft(null);
+        setAreaNaming(area.id);
       },
       areaNaming,
       endAreaNaming,
