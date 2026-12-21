@@ -146,6 +146,9 @@ function withThreadMails(
   };
 }
 
+/** shadcn's grid list row as a motion part, for a row that grows into its place (`appear`). */
+const MotionGridListItem = motion.create(GridListItem) as typeof GridListItem;
+
 function MailItem({
   id,
   textValue,
@@ -155,6 +158,7 @@ function MailItem({
   onSelectionMenu,
   onFetch,
   justClosed,
+  appear = false,
   isOpen,
   conversation,
   message,
@@ -178,12 +182,24 @@ function MailItem({
   onFetch: () => void;
   /** The mail just closed: ↑/↓ go on from it (`useMailKeys`). */
   justClosed?: boolean;
+  /** Come in just now (a mail of the open conversation from elsewhere): it grows into its place. */
+  appear?: boolean;
   className: string;
   children: ReactNode;
 }) {
   const menu = useRowMenu();
+  const still = useReducedMotion();
+  // Motion's own way in: from no height to its own, the rows below making room as it grows (the
+  // user, 2026-12-21).
+  const Item = appear && !still ? MotionGridListItem : GridListItem;
   return (
-    <GridListItem
+    <Item
+      {...(Item === MotionGridListItem && {
+        initial: { height: 0, opacity: 0 },
+        animate: { height: 'auto', opacity: 1 },
+        transition: { duration: 0.2, ease: 'easeOut' },
+        style: { overflow: 'hidden' },
+      })}
       id={id}
       textValue={textValue}
       {...{
@@ -210,7 +226,7 @@ function MailItem({
       {menu.at && (
         <ActionContextMenu label={menuLabel} actions={actions} at={menu.at} onClose={menu.close} />
       )}
-    </GridListItem>
+    </Item>
   );
 }
 
@@ -971,6 +987,7 @@ export function MailInbox({
                   several={picked && (selection?.selected.size ?? 0) > 1}
                   onSelectionMenu={selection?.onSelectionMenu}
                   justClosed={!view.threadId && closed?.id === key}
+                  appear={mirrors.has(key)}
                   onFetch={() => {
                     prefetchMailThread(queryClient, ui.workspace.id, thread.id);
                   }}
