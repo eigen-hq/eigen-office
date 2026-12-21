@@ -805,6 +805,9 @@ export function useSenderLive(
         }
         case 'changed':
           placeMessage(queryClient, workspaceId, event.channelId, event.message);
+          // Deleted: was it the chat's last, it is no chat any more (`SenderChannel.written`).
+          if (event.message.deleted)
+            void queryClient.invalidateQueries({ queryKey: senderKeys.home(workspaceId) });
           break;
         case 'typing':
           onTyping(event.channelId, event.author);

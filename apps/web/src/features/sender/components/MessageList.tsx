@@ -445,10 +445,9 @@ export function MessageList({
   const rows: ReactNode[] = [];
   let previous: SenderMessage | undefined;
   for (const message of messages) {
-    if (
-      searching &&
-      (message.deleted || !chatMatches(`${message.mail?.subject ?? ''}\n${message.text}`, query))
-    )
+    // Deleted: gone, nothing left in its place (the user, 2026-12-21).
+    if (message.deleted) continue;
+    if (searching && !chatMatches(`${message.mail?.subject ?? ''}\n${message.text}`, query))
       continue;
     const newDay = !previous || dayKey(previous.createdAt) !== dayKey(message.createdAt);
     const isFirstNew = !searching && message === firstNew;
@@ -457,7 +456,6 @@ export function MessageList({
       isFirstNew ||
       !previous ||
       whoOf(previous) !== whoOf(message) ||
-      previous.deleted ||
       new Date(message.createdAt).getTime() - new Date(previous.createdAt).getTime() > BLOCK_MS;
     // One's own on the right in a bubble, everyone else's on the left – as in an agent's chat.
     const own = !message.agent && !message.call && message.author?.id === me.id;
@@ -604,8 +602,6 @@ export function MessageList({
                   onSave(message, text);
                 }}
               />
-            ) : message.deleted ? (
-              <p className="text-sm text-muted-foreground italic">Nachricht gelöscht</p>
             ) : custom !== undefined ? (
               custom
             ) : message.call && callHref ? (

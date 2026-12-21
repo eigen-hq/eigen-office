@@ -387,6 +387,22 @@ interface Lookup {
   pins: Map<string, string>;
   /** The conversations the caller muted („Stummschalten“). */
   muted: Set<string>;
+  /** Those with a message not deleted (`writtenOf`); absent: any ever written (`lastSeq`). */
+  written?: Set<string>;
+}
+
+/**
+ * Of these conversations, those with a message still there: a direct chat counts as one only then
+ * – its messages all deleted, its person stands among those without a chat again (the user,
+ * 2026-12-21).
+ */
+async function writtenOf(db: Executor, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db
+    .selectDistinct({ id: senderMessages.channelId })
+    .from(senderMessages)
+    .where(and(inArray(senderMessages.channelId, ids), isNull(senderMessages.deletedAt)));
+  return new Set(rows.map((row) => row.id));
 }
 
 /** Of these, the conversations the caller muted. */
@@ -542,7 +558,7 @@ function channelDto(
     canManage: manages(ctx, userId, row),
     agents: look.agents.get(row.id) ?? [],
     updatedAt: row.updatedAt.toISOString(),
-    written: row.lastSeq > 0,
+    written: look.written ? look.written.has(row.id) : row.lastSeq > 0,
     pinnedAt: look.pins.get(row.id) ?? null,
     muted: look.muted.has(row.id),
   };
@@ -725,7 +741,7 @@ export async function senderHome(
   const ctx = await cloudContext(deps.db, workspaceId, userId);
   const { areas, inAreas, own } = await visibleChannels(deps, ctx, userId, workspaceId);
   const all = [...inAreas, ...own];
-  const [people, members, unread, tagged, pins, muted, ai] = await Promise.all([
+  const [people, members, unread, tagged, pins, muted, ai, written] = await Promise.all([
     peopleOf(deps.db, workspaceId),
     membersOf(
       deps.db,
@@ -750,8 +766,12 @@ export async function senderHome(
       all.map((row) => row.id),
     ),
     workspaceAiConnection(deps, workspaceId),
+    writtenOf(
+      deps.db,
+      own.map((row) => row.id),
+    ),
   ]);
-  const look = { people, members, unread, agents: tagged, pins, muted };
+  const look = { people, members, unread, agents: tagged, pins, muted, written };
   const latest = (a: SenderChannelRow, b: SenderChannelRow) =>
     b.updatedAt.getTime() - a.updatedAt.getTime();
 
