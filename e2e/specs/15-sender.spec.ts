@@ -110,8 +110,8 @@ test('Sender: a message is formatted, answered with its quote, found from the he
   await expect(bar.getByRole('link', { name: /^Aufgaben/ })).toHaveCount(0);
   await expect(bar.getByRole('link', { name: 'Notizen' })).toHaveCount(0);
   await expect(bar.getByRole('link', { name: 'Agenten' })).toHaveCount(0);
-  // The areas: one entry „Bereiche“ in the bar, the page lists them (the workspace's own first).
-  await bar.getByRole('link', { name: 'Bereiche', exact: true }).click();
+  // The areas: one entry „Leute“ in the bar, the page lists them (the workspace's own first).
+  await bar.getByRole('link', { name: 'Leute', exact: true }).click();
   await expect(page).toHaveURL(/\/nachrichten\/bereiche$/);
   await page.getByRole('grid', { name: 'Bereiche' }).getByRole('row').first().click();
   await expect(page).toHaveURL(/\/nachrichten\/bereich\/[^/]+\/chat$/);

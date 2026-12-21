@@ -513,7 +513,7 @@ export function CloudSidebar({
       ? barRow
       : null
     : currentOf(areaRoutes, pathname);
-  // The areas are not in the bar, „Bereiche“ alone (as Slack's): it stands for each of them.
+  // The areas are not in the bar, „Leute“ alone (as Slack's): it stands for each of them.
   const placeShown = areaRoute ? routes.cloudAreas(workspace.id) : placeRoute;
   const pinRoute = currentOf(
     (home?.pins ?? []).map((pin) => routes.cloudFolder(workspace.id, pin.id)),
@@ -607,11 +607,12 @@ export function CloudSidebar({
                   // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
                   // for them, folded or not – no area of its own in it.
                   id: 'areas',
-                  label: 'Bereiche',
+                  // „Leute“ (the user, 2026-12-21: „People“): the areas and the chats.
+                  label: 'Leute',
                   icon: UsersFourIcon,
                   row: (
                     <NavRow to={routes.cloudAreas(workspace.id)} icon={UsersFourIcon}>
-                      Bereiche
+                      Leute
                     </NavRow>
                   ),
                 },

@@ -389,9 +389,9 @@ export function Component() {
   const found = peopleFound(root ? [...areas, root] : areas, query);
   return (
     <CloudPage
-      docTitle={root ? `${root.name} | Bereiche` : 'Bereiche'}
+      docTitle={root ? `${root.name} | Leute` : 'Leute'}
       // A tab of the workspace's own area, beside its files and its chat: its name above, as there.
-      title={root ? <AreaViews area={root} current="areas" /> : 'Bereiche'}
+      title={root ? <AreaViews area={root} current="areas" /> : 'Leute'}
       crumbs={root ? [{ label: root.name }] : undefined}
       barRow={routes.cloudAreas(ui.workspace.id)}
       lead={root ? <AreaMark area={root} size="head" /> : null}

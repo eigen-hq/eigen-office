@@ -73,7 +73,8 @@ export function AreaViews({
           ? [
               {
                 key: 'areas',
-                label: 'Bereiche',
+                // The areas and chats – who works where (the user, 2026-12-21: „People“).
+                label: 'Leute',
                 to: routes.cloudAreas(area.workspaceId),
               },
             ]
