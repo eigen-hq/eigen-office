@@ -153,7 +153,7 @@ function withThreadMails(
 }
 
 /** How long a row takes to grow into its place or shrink away. */
-const LEAVE_MS = 200;
+const LEAVE_MS = 400;
 
 /** shadcn's grid list row as a motion part, for a row that grows into its place (`appear`). */
 const MotionGridListItem = motion.create(GridListItem) as typeof GridListItem;
@@ -207,9 +207,12 @@ function MailItem({
   const row = (
     <Item
       {...(Item === MotionGridListItem && {
-        initial: { height: 0, opacity: 0 },
-        animate: leave ? { height: 0, opacity: 0 } : { height: 'auto', opacity: 1 },
-        transition: { duration: LEAVE_MS / 1000, ease: 'easeOut' },
+        // Its gap above too (the rows' `gap-1`), so nothing below moves at once.
+        initial: { height: 0, opacity: 0, marginTop: '-0.25rem' },
+        animate: leave
+          ? { height: 0, opacity: 0, marginTop: '-0.25rem' }
+          : { height: 'auto', opacity: 1, marginTop: '0rem' },
+        transition: { duration: LEAVE_MS / 1000, ease: [0.32, 0.72, 0, 1] },
         style: { overflow: 'hidden' },
       })}
       id={id}
