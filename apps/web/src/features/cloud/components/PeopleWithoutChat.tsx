@@ -1,0 +1,68 @@
+import type { Key } from 'react-aria-components';
+import { useNavigate } from 'react-router';
+import type { AccountAuthor } from '@slider/shared';
+import { PersonFace, useSenderOrNull } from '@/features/sender';
+import { FieldSeparator } from '@/components/ui/field';
+import { GridListHeader, GridListItem, GridListSection } from '@/components/ui/grid-list';
+import { useOpenSenderDirect } from '@/lib/api';
+import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { cn } from '@/lib/utils';
+import { useCloud } from '../hooks/useCloud';
+
+/** A person's row among the chats' (no chat has such an id). */
+const PERSON_ROW = 'person:';
+
+/**
+ * The people of the workspace one has not written with yet (the user, 2026-12-21): under the chats,
+ * below a line that says so – one row high, as a row. A click starts the chat, which then stands
+ * among the others. In the chats' `GridList` (Gemeinschaft's column, „Bereiche › Chats“).
+ */
+export function PeopleWithoutChat({ people }: { people: readonly AccountAuthor[] }) {
+  const ui = useCloud();
+  if (people.length === 0) return null;
+  return (
+    <GridListSection aria-label="Noch kein Chat" className={pageRowsClass}>
+      <GridListHeader className="flex h-8 items-center">
+        <FieldSeparator className="w-full">Noch kein Chat</FieldSeparator>
+      </GridListHeader>
+      {people.map((person) => (
+        <GridListItem
+          key={person.id}
+          id={`${PERSON_ROW}${person.id}`}
+          textValue={person.name}
+          className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
+        >
+          <span className={rowMarkClass}>
+            <PersonFace person={person} size="sm" workspaceId={ui.workspace.id} />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-sm">
+            {person.name}
+            {/* Oneself, as among the members (`MembersSection`). */}
+            {person.id === ui.userId && <span className="text-muted-foreground"> (du)</span>}
+          </span>
+        </GridListItem>
+      ))}
+    </GridListSection>
+  );
+}
+
+/**
+ * The list's `onAction` for a person's row: their chat, made at the click (as the search starts
+ * it). `false` for any other row – the list opens that itself.
+ */
+export function useChatWithPerson(): (key: Key) => boolean {
+  const ui = useCloud();
+  const sender = useSenderOrNull();
+  const navigate = useNavigate();
+  const open = useOpenSenderDirect(ui.workspace.id);
+  return (key) => {
+    const id = String(key);
+    if (!id.startsWith(PERSON_ROW)) return false;
+    if (!sender || open.isPending) return true;
+    open.mutate(id.slice(PERSON_ROW.length), {
+      onSuccess: (channel) => void navigate(sender.pathOf(channel)),
+      onError: (error) => sender.notify(error.message, 'danger'),
+    });
+    return true;
+  };
+}

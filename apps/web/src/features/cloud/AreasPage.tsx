@@ -6,7 +6,13 @@ import { formatRelativeTime, pluralize } from '@/lib/format';
 import { isSenderPath, routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { COMMUNITY_QUERY } from './CommunityLayout';
-import { chatsOf, Unread, useSenderOrNull, withMailChats } from '@/features/sender';
+import {
+  chatsOf,
+  peopleWithoutChat,
+  Unread,
+  useSenderOrNull,
+  withMailChats,
+} from '@/features/sender';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { pageRowsClass } from '@/lib/page-row';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
@@ -33,6 +39,7 @@ import {
 } from './components/ChatActions';
 import { CloudPage } from './components/CloudPage';
 import { Empty } from './components/Empty';
+import { PeopleWithoutChat, useChatWithPerson } from './components/PeopleWithoutChat';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, isWorkspaceOwn, listedAreas, openToWorkspace } from './lib/areas';
 import { Button } from '@/components/ui/button';
@@ -263,6 +270,11 @@ export function Component() {
   const chats = withMailChats(chatsOf(sender?.home), threads).filter(
     (chat) => !fold || searchFold(chatName(chat)).includes(fold),
   );
+  // Everyone of the workspace (the user, 2026-12-21): those not written with yet under a line.
+  const people = peopleWithoutChat(sender?.home).filter(
+    (person) => !fold || searchFold(person.name).includes(fold),
+  );
+  const chatWith = useChatWithPerson();
   const named = fold ? areasNamed(areas, fold) : areas;
   const shows = Boolean(ui.home) && areas.length > 0;
   // Cloud, wide: the column beside the page lists them (`CommunityLayout`) – one is always open,
@@ -302,9 +314,9 @@ export function Component() {
               {words !== '' && (
                 <span className="text-xs whitespace-nowrap text-muted-foreground" role="status">
                   {tab === 'chats'
-                    ? chats.length === 0
+                    ? chats.length === 0 && people.length === 0
                       ? 'Kein Chat gefunden'
-                      : pluralize(chats.length, 'Chat', 'Chats')
+                      : pluralize(chats.length + people.length, 'Chat', 'Chats')
                     : named.length === 0
                       ? 'Kein Bereich gefunden'
                       : pluralize(named.length, 'Bereich', 'Bereiche')}
@@ -331,7 +343,7 @@ export function Component() {
       {() => (
         <>
           {tab === 'chats' ? (
-            chats.length === 0 ? (
+            chats.length === 0 && people.length === 0 ? (
               <Empty
                 icon={ChatsCircleIcon}
                 title={fold ? 'Kein Chat gefunden' : 'Noch kein Chat'}
@@ -345,6 +357,7 @@ export function Component() {
               <GridList
                 aria-label="Chats"
                 onAction={(id) => {
+                  if (chatWith(id)) return;
                   const chat = chats.find((each) => each.id === String(id));
                   if (chat) void navigate(chatPath(chat));
                 }}
@@ -353,6 +366,7 @@ export function Component() {
                 {chats.map((chat) => (
                   <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
                 ))}
+                <PeopleWithoutChat people={people} />
               </GridList>
             )
           ) : !ui.home ? (

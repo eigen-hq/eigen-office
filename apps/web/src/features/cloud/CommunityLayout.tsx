@@ -4,7 +4,14 @@ import { PageAlignHere } from '@/features/pages';
 import { useMailThreads } from '@/lib/api';
 import { isSenderPath, routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { chatsOf, DEFAULT_COVER, Unread, useSenderOrNull, withMailChats } from '@/features/sender';
+import {
+  chatsOf,
+  DEFAULT_COVER,
+  peopleWithoutChat,
+  Unread,
+  useSenderOrNull,
+  withMailChats,
+} from '@/features/sender';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -33,6 +40,7 @@ import { ChatSign, chatName, conversationOf, useChatPath } from './components/Ch
 import { useKeptWidth } from './components/AgentAside';
 import { CoverPicture } from './components/CloudPage';
 import { NewAreaRowContent } from './components/NewAreaRow';
+import { PeopleWithoutChat, useChatWithPerson } from './components/PeopleWithoutChat';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from './lib/areas';
 
@@ -198,6 +206,9 @@ function CommunityColumn({
   const chats = withMailChats(chatsOf(sender?.home), threads).filter(
     (chat) => conversationOf(chat) !== null,
   );
+  // Everyone of the workspace (the user, 2026-12-21): those not written with yet under a line.
+  const people = peopleWithoutChat(sender?.home);
+  const chatWith = useChatWithPerson();
   return (
     <aside
       ref={ref}
@@ -264,18 +275,17 @@ function CommunityColumn({
                 className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
               >
                 <span className={rowMarkClass}>
-                  <PlusIcon />
+                  <RowsPlusBottomIcon />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm">Neuer Bereich</span>
               </GridListItem>
             )}
-            {shownAreas.map(({ area, depth }) =>
+            {shownAreas.map(({ area }) =>
               area === null ? (
                 <GridListItem
                   key={DRAFT_AREA}
                   id={DRAFT_AREA}
                   textValue="Neuer Bereich"
-                  style={depth ? { paddingLeft: `calc(0.25rem + ${depth}rem)` } : undefined}
                   className={cn(pageRowClass, 'isolate flex h-17 items-end gap-3 overflow-hidden')}
                 >
                   <NewAreaRowContent />
@@ -285,8 +295,7 @@ function CommunityColumn({
                   key={area.id}
                   id={area.id}
                   textValue={area.name}
-                  // Under its area, a step in – as the places to put files (`DestinationDialog`).
-                  style={depth ? { paddingLeft: `calc(0.25rem + ${depth}rem)` } : undefined}
+                  // Under its area, never a step in (the user, 2026-12-21): its place says it.
                   // Two rows high (the user, 2026-12-21): its picture above, as over its page's head,
                   // its mark and name in the second row, on the grid's rows.
                   className={cn(
@@ -317,7 +326,7 @@ function CommunityColumn({
                             'opacity-0 group-hover/area:opacity-100 group-data-focus-visible/area:opacity-100 focus-visible:opacity-100',
                         )}
                       >
-                        <RowsPlusBottomIcon />
+                        <PlusIcon />
                       </Button>
                     </span>
                   )}
@@ -326,12 +335,13 @@ function CommunityColumn({
             )}
           </GridList>
         ) : null}
-        {tab === 'areas' ? null : chats.length === 0 ? (
+        {tab === 'areas' ? null : chats.length === 0 && people.length === 0 ? (
           <p className="px-2.5 py-1.5 text-sm text-muted-foreground">Noch kein Chat</p>
         ) : (
           <GridList
             aria-label="Chats"
             onAction={(id) => {
+              if (chatWith(id)) return;
               const chat = chats.find((each) => each.id === String(id));
               if (chat) void navigate(chatPath(chat));
             }}
@@ -361,6 +371,7 @@ function CommunityColumn({
                 </GridListItem>
               );
             })}
+            <PeopleWithoutChat people={people} />
           </GridList>
         )}
       </div>

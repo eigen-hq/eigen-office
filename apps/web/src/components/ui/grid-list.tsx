@@ -7,8 +7,12 @@ import type {
 import {
   DropIndicator as DropIndicatorPrimitive,
   GridList as GridListPrimitive,
+  GridListHeader as GridListHeaderPrimitive,
   GridListItem as GridListItemPrimitive,
+  GridListSection as GridListSectionPrimitive,
   type DropTarget,
+  type GridListHeaderProps,
+  type GridListSectionProps,
   type GridListItemProps as RacGridListItemProps,
   type GridListItemRenderProps,
   type GridListProps as RacGridListProps,
@@ -77,6 +81,16 @@ type GridListItemProps<T extends object> = Omit<
    */
   dragLabel?: string;
 };
+
+/** A group of the list's items – the arrows walk on through it into the next. */
+export function GridListSection<T extends object>(props: GridListSectionProps<T>) {
+  return <GridListSectionPrimitive {...props} />;
+}
+
+/** A section's head: read out with it, never focused by the arrows. */
+export function GridListHeader(props: GridListHeaderProps) {
+  return <GridListHeaderPrimitive {...props} />;
+}
 
 /** One row or tile: the focus ring where the keys are, faint while it is dragged. */
 export function GridListItem<T extends object>({

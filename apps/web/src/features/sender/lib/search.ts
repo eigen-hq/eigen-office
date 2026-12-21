@@ -32,12 +32,20 @@ export function searchConversations(
         matches(...channel.members.filter((each) => each.id !== meId).map((each) => each.name)),
     ),
   );
+  const people = peopleWithoutChat(home).filter((person) => matches(person.name));
+  return [...named, ...people, ...byPeople];
+}
+
+/**
+ * The workspace's people one has no direct chat with yet, by name – a click starts it (the search,
+ * the chats' list under its line). Oneself too: a conversation with oneself notes things down.
+ */
+export function peopleWithoutChat(home: SenderHome | undefined): AccountAuthor[] {
+  if (!home) return [];
   const talkedTo = new Set(
     home.direct.flatMap((channel) => (channel.person ? [channel.person.id] : [])),
   );
-  const people = home.people
-    // Oneself too: a conversation with oneself notes things down.
-    .filter((person) => !talkedTo.has(person.id) && matches(person.name))
+  return home.people
+    .filter((person) => !talkedTo.has(person.id))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  return [...named, ...people, ...byPeople];
 }

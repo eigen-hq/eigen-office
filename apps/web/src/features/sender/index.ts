@@ -19,7 +19,7 @@ export { Unread } from './components/Unread';
 export { chatsOf } from './lib/direct';
 export { HIT, PAGE_HIT, PAGE_HITS, toSearchField } from './components/ConversationSearch';
 export { useMailHits } from './components/mail/MailHits';
-export { searchConversations } from './lib/search';
+export { peopleWithoutChat, searchConversations } from './lib/search';
 export { SenderProvider, useSenderOrNull } from './hooks/useSender';
 export { isNewKind } from './lib/new';
 export { MailAccounts, NewMailbox, NewMailboxButton } from './components/mail/MailAccounts';
