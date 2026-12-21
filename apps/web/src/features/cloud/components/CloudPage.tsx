@@ -9,12 +9,14 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type CSSProperties,
   type Dispatch,
   type DragEvent,
   type MouseEvent,
   type ReactNode,
   type SetStateAction,
 } from 'react';
+import { useFade } from '@/components/motion';
 import { useSearchParams } from 'react-router';
 import {
   Breadcrumb,
@@ -354,9 +356,17 @@ const COVER_FADE = easedFade(20, 80);
 const COVER_GLOW = easedFade(45, 100);
 
 /** A cover's picture over its own glow (`COVER_FADE`, `COVER_GLOW`). */
-function CoverLayers({ url, className }: { url: string; className?: string }) {
+function CoverLayers({
+  url,
+  className,
+  style,
+}: {
+  url: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
-    <div className={cn('absolute inset-0', className)}>
+    <div className={cn('absolute inset-0', className)} style={style}>
       <img
         src={url}
         alt=""
@@ -386,17 +396,21 @@ export function CoverPicture({
   cover: { url: string; dark: boolean | null; preset?: string | null };
 }) {
   const dayPart = useDayPart();
+  // Überblenden as everywhere (`useFade`): light and dark crossing with the theme.
+  const fade = useFade();
   return cover.preset ? (
     // One of the app's banners: its light and its dark picture, one over the other,
     // crossing with the theme (the user, 2026-12-20).
     <>
       <CoverLayers
         url={bannerUrl(cover.preset, 'hell', dayPart)}
-        className="opacity-100 transition-opacity duration-700 dark:opacity-0"
+        className={cn('opacity-100 dark:opacity-0', fade.className)}
+        style={fade.style}
       />
       <CoverLayers
         url={bannerUrl(cover.preset, 'dunkel', dayPart)}
-        className="opacity-0 transition-opacity duration-700 dark:opacity-100"
+        className={cn('opacity-0 dark:opacity-100', fade.className)}
+        style={fade.style}
       />
     </>
   ) : (

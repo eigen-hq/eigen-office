@@ -1,7 +1,14 @@
-import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { animate, useReducedMotion } from 'motion/react';
 import { GridListItem } from '@/components/ui/grid-list';
-import { useMotionMs } from '@/lib/preferences/motion-ms';
+import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 
 /*
  * The app's own movements – one place for each kind, the same everywhere (the user, 2026-12-21:
@@ -16,7 +23,13 @@ import { useMotionMs } from '@/lib/preferences/motion-ms';
  * - Post's rows stand in a virtualizer (`MailInbox`): its layout places them, so they fold and
  *   slide through Motion's own props there – with this timing (`useMotionTiming`), the same look.
  * - Seite wechseln: Post's list slides sideways to another folder (`pageSlide`).
- * - The side bar's width glides by CSS, one step faster (`oneFaster`, `sideBarGlide`).
+ * - Wischen: a part comes in from one side and goes out to the other – the side bar turning to the
+ *   apps and back (`useWipe`).
+ * - Seitenleiste: its width glides, one step faster than the rest (`useGlide`, `GLIDE_CLASS`).
+ * - Überblenden: one look fading into another – a banner's light and dark picture (`useFade`).
+ * - Laden: shadcn's `Spinner`, only for downloads and the AI.
+ *
+ * The motion catalog (`styles/motion-catalog.test.ts`) allows motion in this file only.
  */
 
 /** As Post's rows have always moved: the one curve of the app's movements. */
@@ -34,7 +47,9 @@ export function useMotionTiming() {
     still,
     transition: still ? { duration: 0 } : ({ duration: ms / 1000, ease: MOTION_EASE } as const),
     /** Seite wechseln (Post's list to another folder): half as long, easing out – 200 ms as it was. */
-    pageSlide: still ? { duration: 0 } : ({ duration: ms / 2000, ease: 'easeOut' } as const),
+    pageSlide: {
+      transition: still ? { duration: 0 } : ({ duration: ms / 2000, ease: 'easeOut' } as const),
+    },
   };
 }
 
@@ -260,4 +275,57 @@ export function useCameIn(keys: readonly string[]): ReadonlySet<string> {
   const now = { joined, came: new Set(came.length <= MOVING_AT_MOST ? came : []) };
   setWas(now);
   return now.came;
+}
+
+/**
+ * Motion's props for a row Motion draws itself – Post's, in a virtualizer whose layout places them
+ * (`MailInbox`): it grows in (`appear`) and shrinks away (`leave`) as `FoldMark`'s rows do. None
+ * where the device asks for stillness: the row just stands.
+ */
+export function useRowFoldProps() {
+  const { still, transition } = useMotionTiming();
+  if (still) return null;
+  return ({ appear, leave }: { appear: boolean; leave: boolean }) => ({
+    initial: appear ? { height: 0, opacity: 0 } : (false as const),
+    animate: leave ? { height: 0, opacity: 0 } : { height: 'auto', opacity: 1 },
+    transition,
+    style: { overflow: 'hidden' } as CSSProperties,
+  });
+}
+
+/**
+ * Wischen: a part comes in from the right (`in`) or goes out to the left (`out`, and stays gone),
+ * as long as the side bar glides; `rest` – no wipe (it has not turned yet).
+ */
+export function useWipe() {
+  const { ms } = useGlide();
+  const style = { '--tw-animation-duration': `${ms}ms` } as CSSProperties;
+  return (state: 'in' | 'out' | 'rest') => ({
+    style,
+    className:
+      state === 'in'
+        ? 'animate-in slide-in-from-right'
+        : state === 'out'
+          ? 'pointer-events-none animate-out fill-mode-forwards slide-out-to-left'
+          : '',
+  });
+}
+
+/** Seitenleiste: what glides in width (the bar), linear, as `useGlide` times it. */
+export const GLIDE_CLASS = 'transition-[width] ease-linear';
+
+/** The side bar's gliding time: one choice faster than the movements set (`oneFaster`). */
+export function useGlide() {
+  const { ms, still } = useMotionTiming();
+  const glide = still ? 0 : oneFaster(ms);
+  return { ms: glide, style: { transitionDuration: `${glide}ms` } as CSSProperties };
+}
+
+/** Überblenden: what fades from one look to another (by a class it gains, `dark:`) – as long as set. */
+export function useFade() {
+  const { ms, still } = useMotionTiming();
+  return {
+    className: 'transition-opacity',
+    style: { transitionDuration: `${still ? 0 : ms}ms` } as CSSProperties,
+  };
 }

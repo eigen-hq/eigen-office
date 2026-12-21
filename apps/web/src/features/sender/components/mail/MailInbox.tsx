@@ -27,13 +27,7 @@ class MailRowsLayout extends ListLayout<object> {
   }
 }
 const ROWS_LAYOUT = { estimatedRowSize: MAIL_ROW_PX + MAIL_ROW_GAP_PX, gap: 0 };
-import {
-  AnimatePresence,
-  motion,
-  PresenceContext,
-  useReducedMotion,
-  type Variants,
-} from 'motion/react';
+import { AnimatePresence, motion, PresenceContext, type Variants } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -95,8 +89,7 @@ import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { MailPersonChip } from './MailPeople';
-import { useMotionMs } from '@/lib/preferences/motion-ms';
-import { MOTION_EASE, MOVING_AT_MOST, useMotionTiming } from '@/components/motion';
+import { MOVING_AT_MOST, useMotionTiming, useRowFoldProps } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
   ArrowsInLineVerticalIcon,
@@ -251,21 +244,14 @@ function MailItem({
   children: ReactNode;
 }) {
   const menu = useRowMenu();
-  // How long, as set (`/einstellungen` → Animationsdauer); none: the device's own wish, or off.
-  const ms = useMotionMs();
-  const still = useReducedMotion();
-  // Motion's own way in and out: from no height to its own and back, the rows below making room
-  // or closing up (the user, 2026-12-21). Only a row coming in starts from none.
-  const Item = still ? GridListItem : MotionGridListItem;
+  // Aufklappen as everywhere (`useRowFoldProps`, the user, 2026-12-21): from no height to its own
+  // and back, the rows below making room or closing up – its room below too (`MailRowsLayout`), so
+  // nothing else moves at once. Only a row coming in starts from none; still: it just stands.
+  const fold = useRowFoldProps();
+  const Item = fold ? MotionGridListItem : GridListItem;
   const row = (
     <Item
-      {...(Item === MotionGridListItem && {
-        // Its room below too (`MailRowsLayout`), so nothing else moves at once.
-        initial: appear ? { height: 0, opacity: 0 } : false,
-        animate: leave ? { height: 0, opacity: 0 } : { height: 'auto', opacity: 1 },
-        transition: { duration: ms / 1000, ease: MOTION_EASE },
-        style: { overflow: 'hidden' },
-      })}
+      {...fold?.({ appear, leave })}
       id={id}
       textValue={textValue}
       {...{
@@ -491,9 +477,7 @@ export function MailInbox({
     const now = view.folders.findIndex((each) => each.key === folder);
     setCame({ folder, slide: was === -1 || now === -1 ? 0 : Math.sign(now - was) });
   }
-  const still = useReducedMotion();
-  const motionMs = useMotionMs();
-  const { pageSlide } = useMotionTiming();
+  const { ms: motionMs, still, pageSlide } = useMotionTiming();
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
   // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
@@ -910,7 +894,7 @@ export function MailInbox({
           variants={SLIDE}
           initial={came.slide === 0 ? false : 'enter'}
           animate="center"
-          transition={pageSlide}
+          {...pageSlide}
           className="m-auto in-data-empty-frame:my-0"
         >
           <Empty
@@ -1003,8 +987,8 @@ export function MailInbox({
           // 2026-12-21: Archiv came in at once).
           animate={came.slide === 0 || slideReady ? 'center' : 'enter'}
           exit="exit"
-          // Half the movements' time set (`useMotionMs`): 200 ms as it was.
-          transition={pageSlide}
+          // Seite wechseln (`pageSlide`): half the movements' time set, 200 ms as it was.
+          {...pageSlide}
           className="w-full"
         >
           <Virtualizer layout={MailRowsLayout} layoutOptions={ROWS_LAYOUT} shouldObserveItemSize>

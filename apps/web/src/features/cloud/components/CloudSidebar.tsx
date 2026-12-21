@@ -3,7 +3,6 @@ import {
   use,
   useEffect,
   useState,
-  type CSSProperties,
   type DragEvent,
   type HTMLAttributes,
   type ReactNode,
@@ -23,14 +22,13 @@ import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
 import { useMailInboxCount, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { useSideBarMoves } from '@/lib/page-give';
-import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
+import { useGlide, useWipe } from '@/components/motion';
 import { isSenderPath, routes } from '@/lib/routes';
 import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   SideBarFolded as Folded,
   SideBarMark,
-  sideBarGlide,
   sideBarHide as foldedHide,
   sideBarNav,
   useFoldLook,
@@ -507,8 +505,10 @@ export function CloudSidebar({
   const { workspace, home } = ui;
   useSideBarMoves(folded);
   // Folding: open till the width has arrived (`useFoldLook`) – the bar glides one choice faster
-  // than the movements set (`oneFaster`).
-  const motionMs = oneFaster(useMotionMs());
+  // than the movements set (`useGlide`); the apps wipe in and out as long (`useWipe`).
+  const glide = useGlide();
+  const motionMs = glide.ms;
+  const wipe = useWipe();
   const look = useFoldLook(folded, motionMs);
   // The logo turns the bar to the apps (`SideBarApps`), a press there or on it again turns it on
   // to the app's bar – always onward, as a tab after another (the user, 2026-12-21). Going to
@@ -523,17 +523,9 @@ export function CloudSidebar({
     setTurned(true);
     setAppsOn(next ? pathname : null);
   };
-  const turnStyle = { '--tw-animation-duration': `${motionMs}ms` } as CSSProperties;
-  const bar = !turned
-    ? ''
-    : apps
-      ? 'pointer-events-none animate-out fill-mode-forwards slide-out-to-left'
-      : 'animate-in slide-in-from-right';
-  const appsTurn = apps
-    ? 'animate-in slide-in-from-right'
-    : turned
-      ? 'pointer-events-none animate-out fill-mode-forwards slide-out-to-left'
-      : 'hidden';
+  const turnStyle = wipe('rest').style;
+  const bar = wipe(!turned ? 'rest' : apps ? 'out' : 'in').className;
+  const appsTurn = apps ? wipe('in').className : turned ? wipe('out').className : 'hidden';
   // One's own too („Mein Bereich“): opened from „Gemeinschaft“, it lights it as any area.
   const areas = withOwnArea(home) ?? [];
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
@@ -580,7 +572,7 @@ export function CloudSidebar({
       <nav
         aria-label={inSender ? 'Sender' : 'Workspace'}
         className={cn(sideBarNav(folded, look), className)}
-        style={sideBarGlide(motionMs)}
+        style={glide.style}
       >
         {/* The app and the workspace level with the page's title, the fold button and the search
           with its path – the first place then with its toolbar. */}

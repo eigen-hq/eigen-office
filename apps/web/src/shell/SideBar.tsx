@@ -1,5 +1,6 @@
-import { createContext, use, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { GLIDE_CLASS } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { sidebarMenuButtonVariants } from '@/components/ui/sidebar';
 import { SidebarSimpleIcon } from '@phosphor-icons/react';
@@ -35,7 +36,9 @@ export const sideBarFoldedRow = 'bar-beside:w-8';
 export const sideBarNav = (folded: boolean, look: boolean = folded) =>
   cn(
     // A container (`@container`): its rows are cut at its width as it glides (`sideBarEdge`).
-    'relative @container flex w-57 shrink-0 flex-col gap-1 overflow-x-clip transition-[width] ease-linear',
+    'relative @container flex w-57 shrink-0 flex-col gap-1 overflow-x-clip',
+    // Seitenleiste: its width glides (`GLIDE_CLASS`, timed by `useGlide`).
+    GLIDE_CLASS,
     folded && 'bar-beside:w-8',
     // Open, or still folding: its parts at the open width, a row's count or chevron at its end
     // from the start, not a moment over its icon (the user, 2026-12-19).
@@ -49,9 +52,6 @@ export const sideBarNav = (folded: boolean, look: boolean = folded) =>
  */
 export const sideBarEdge =
   '[clip-path:inset(0_max(0px,calc(100%_-_100cqw))_0_0_round_var(--radius-md))]';
-
-/** The bar's gliding time (`sideBarNav`): one choice faster than the app's movements' (`oneFaster`). */
-export const sideBarGlide = (ms: number): CSSProperties => ({ transitionDuration: `${ms}ms` });
 
 /**
  * How the bar looks while it glides (`sideBarNav`): opening, open at once – folding, open till its

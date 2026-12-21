@@ -1,9 +1,8 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { useMotionMs } from '@/lib/preferences/motion-ms';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { DateButton, SuiteLogo } from '@/features/cloud';
-import { FoldMark } from '@/components/motion';
+import { FoldMark, useWipe } from '@/components/motion';
 import { desktopApp, useCurrentApp } from '@/lib/apps';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import {
@@ -136,12 +135,7 @@ export function SideBarFoot({
   const shown = folded && shownOn === pathname;
   // Wiped only once the arrow was pressed: at first they just are not there.
   const [turned, setTurned] = useState(false);
-  const turn = !turned
-    ? ''
-    : shown
-      ? 'animate-in slide-in-from-right'
-      : 'animate-out fill-mode-forwards slide-out-to-left';
-  const turnStyle = { '--tw-animation-duration': `${useMotionMs()}ms` } as CSSProperties;
+  const { className: turn, style: turnStyle } = useWipe()(!turned ? 'rest' : shown ? 'in' : 'out');
   if (!workspace) return null;
   const expanded = folded ? shown : open;
   const caret = expanded ? <CaretDownIcon /> : <CaretUpIcon />;

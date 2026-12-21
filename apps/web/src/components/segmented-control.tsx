@@ -2,7 +2,8 @@ import type { JSX, ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SpinnerGapIcon, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { Spinner } from '@/components/ui/spinner';
 
 export interface Segment<T extends string> {
   value: T;
@@ -111,11 +112,7 @@ export function SegmentedControl<T extends string>({
                 />
               )}
             >
-              {segment.busy ? (
-                <SpinnerGapIcon className="animate-spin" />
-              ) : (
-                (segment.lead ?? (segment.icon && <segment.icon />))
-              )}
+              {segment.busy ? <Spinner /> : (segment.lead ?? (segment.icon && <segment.icon />))}
               {!folded && segment.label}
               {/* In the segment's own colour: grey beside a picked label it stood out (the user). */}
               {segment.count !== undefined && (

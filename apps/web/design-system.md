@@ -24,11 +24,16 @@ and „Bewegung reduzieren“ are settled there:
 - **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
   `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
 - **Seite wechseln** – Post's list sliding to another folder: `useMotionTiming().pageSlide`.
-- **Seitenleiste** – its width by CSS, one step faster (`oneFaster`, `sideBarGlide`).
+- **Wischen** – in from one side, out to the other (the side bar turning to the apps): `useWipe`.
+- **Seitenleiste** – its width glides, one step faster: `GLIDE_CLASS` timed by `useGlide`.
+- **Überblenden** – one look fading into another (a banner's light and dark, a message dimming):
+  `useFade`.
+- **Laden** – shadcn's `Spinner`, only for downloads and the AI.
 
-Post's rows stand in a virtualizer whose layout places them: they fold and slide through Motion's own
-props (`MailInbox`) – with the same timing, the same look. Every other list uses the parts above.
-shadcn's own motion (menus, dialogs, popovers) stays as it ships.
+Post's rows stand in a virtualizer whose layout places them: Motion draws them, with the same props
+(`useRowFoldProps`) – the same look. Every other list uses the parts above. shadcn's own motion
+(menus, dialogs, popovers) stays as it ships. The motion catalog (`styles/motion-catalog.test.ts`)
+allows motion in `components/motion.tsx` only.
 
 **Fields have no focus ring** (the user, 2026-12-19): `input`, `textarea`, `input-group`,
 `date-field` (and `lib/links/WebTextarea`) show focus only by their border (`border-ring`) –

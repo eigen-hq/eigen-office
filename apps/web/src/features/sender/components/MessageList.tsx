@@ -1,4 +1,5 @@
 import { SentAttachments } from '@/features/attachments';
+import { useFade } from '@/components/motion';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   aiAuthor,
@@ -349,6 +350,8 @@ export function MessageList({
   /** Under the last message (what an agent noticed where it watches). */
   after?: ReactNode;
 }) {
+  // Its messages dimming and back (sending, another answered): Überblenden as everywhere.
+  const fade = useFade();
   const listRef = useRef<HTMLDivElement>(null);
   const newRef = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
@@ -522,9 +525,11 @@ export function MessageList({
         <article
           aria-label={`${name}, ${timeOf(message.createdAt)}`}
           data-message={message.id}
+          style={fade.style}
           onClick={showHit(message.id)}
           className={cn(
-            'group/message relative flex max-w-full min-w-0 flex-col gap-1 transition-opacity',
+            'group/message relative flex max-w-full min-w-0 flex-col gap-1',
+            fade.className,
             // Editing, or a call over: as wide as the conversation.
             editing === message.id || (message.call && !message.deleted)
               ? 'self-stretch'

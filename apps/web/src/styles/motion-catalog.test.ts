@@ -30,6 +30,9 @@ const LOOSE_MOTION = [
 
 /** Where motion or hover stands outside the catalog, and why. Nothing else may. */
 const OWN_MOTION: Record<string, string> = {
+  // The one place of the app's movements, each kind once (the user, 2026-12-21: „stell alle
+  // Animationen auf shared Animations um“) – everything else takes them from there.
+  'components/motion.tsx': 'the movements',
   // Follows the pointer (outside the rule, design-system.md §7).
   'hooks/use-drag-sort.ts': 'pointer',
   // Came over from Slider's viewer with the chat, the recorder and the reactions

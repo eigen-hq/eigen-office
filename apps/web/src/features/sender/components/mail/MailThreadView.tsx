@@ -107,7 +107,7 @@ import { UserAvatar, AvatarStack } from '@/components/user-avatar';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FileDropHint } from '@/features/attachments';
 import {
   ArrowBendDoubleUpLeftIcon,
@@ -512,9 +512,9 @@ function MailCards({
                 <Collapsible
                   isExpanded={open}
                   onExpandedChange={(next) => toggle(message.id, next)}
-                  // Closed, its panel still stands (React Aria's `hidden="until-found"`): no gap
-                  // for it, so the closed ones are 4px apart as the list's rows, level with them.
-                  className={cn('flex grow flex-col', open && 'gap-1')}
+                  // Closed, its words fold away with their gap (`Fold`), so the closed ones are 4px
+                  // apart as the list's rows, level with them.
+                  className="flex grow flex-col gap-1"
                 >
                   {/* Each mail its head – who and when; one alone too (the user, 2026-12-20). */}
                   {/* Closed: two lines – who and when, under it its words (the user, 2026-12-21). */}
@@ -626,57 +626,57 @@ function MailCards({
                       </div>
                     )}
                   </div>
-                  <CollapsibleContent className="flex grow flex-col gap-1">
-                    {open && (
-                      <>
-                        {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
-                        {recipientsShown && (
-                          <MailRecipientLines
-                            to={message.to.map(known)}
-                            cc={message.cc.map(known)}
-                            bcc={(message.bcc ?? []).map(known)}
-                          />
-                        )}
-                        {subjectShown && (
-                          <div className="flex h-8 min-w-0 items-center gap-3">
-                            <span
-                              className={rowMarkClass}
-                              role="img"
-                              aria-label="Betreff"
-                              title="Betreff"
-                            >
-                              <EnvelopeSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
-                            </span>
-                            <span className="min-w-0 truncate text-sm font-medium">{subject}</span>
+                  {/* Its words: Aufklappen as everywhere (`Fold`, the user, 2026-12-21) – not React
+                      Aria's panel, which hides at once as it closes. */}
+                  <Fold open={open} className={cn('flex flex-col gap-1', open && 'grow')}>
+                    <>
+                      {/* Cc, Bcc and to whom: one line, parted on demand (`MailRecipientLines`). */}
+                      {recipientsShown && (
+                        <MailRecipientLines
+                          to={message.to.map(known)}
+                          cc={message.cc.map(known)}
+                          bcc={(message.bcc ?? []).map(known)}
+                        />
+                      )}
+                      {subjectShown && (
+                        <div className="flex h-8 min-w-0 items-center gap-3">
+                          <span
+                            className={rowMarkClass}
+                            role="img"
+                            aria-label="Betreff"
+                            title="Betreff"
+                          >
+                            <EnvelopeSimpleIcon className="size-4 shrink-0 text-muted-foreground" />
+                          </span>
+                          <span className="min-w-0 truncate text-sm font-medium">{subject}</span>
+                        </div>
+                      )}
+                      {message.outbox && (
+                        <div className="flex items-center gap-3">
+                          <span className={rowMarkClass} />
+                          <div className="min-w-0 flex-1">
+                            <MailOutboxLine
+                              outbox={message.outbox}
+                              onTakeBack={() => onTakeBack(message)}
+                              onSendAgain={() => onSendAgain(message)}
+                            />
                           </div>
-                        )}
-                        {message.outbox && (
-                          <div className="flex items-center gap-3">
-                            <span className={rowMarkClass} />
-                            <div className="min-w-0 flex-1">
-                              <MailOutboxLine
-                                outbox={message.outbox}
-                                onTakeBack={() => onTakeBack(message)}
-                                onSendAgain={() => onSendAgain(message)}
-                              />
-                            </div>
-                          </div>
-                        )}
-                        <Attachments threadId={thread.id} attachments={message.attachments} />
-                        {message.html ? (
-                          // Its sheet the column's width.
-                          <OnRows className="flex min-w-0 grow flex-col">
-                            <MailHtml threadId={thread.id} message={message} />
-                          </OnRows>
-                        ) : (
-                          // The words from the left edge, flush with the picture above them.
-                          <OnRows className="min-w-0">
-                            <MailText text={message.text} />
-                          </OnRows>
-                        )}
-                      </>
-                    )}
-                  </CollapsibleContent>
+                        </div>
+                      )}
+                      <Attachments threadId={thread.id} attachments={message.attachments} />
+                      {message.html ? (
+                        // Its sheet the column's width.
+                        <OnRows className="flex min-w-0 grow flex-col">
+                          <MailHtml threadId={thread.id} message={message} />
+                        </OnRows>
+                      ) : (
+                        // The words from the left edge, flush with the picture above them.
+                        <OnRows className="min-w-0">
+                          <MailText text={message.text} />
+                        </OnRows>
+                      )}
+                    </>
+                  </Fold>
                 </Collapsible>
                 {/* Between every two mails a row with the line in it, open or closed (the user,
                     2026-12-21). */}
