@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  PresenceContext,
+  useReducedMotion,
+  type Variants,
+} from 'motion/react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -198,7 +204,7 @@ function MailItem({
   // Motion's own way in: from no height to its own, the rows below making room as it grows (the
   // user, 2026-12-21).
   const Item = appear && !still ? MotionGridListItem : GridListItem;
-  return (
+  const row = (
     <Item
       {...(Item === MotionGridListItem && {
         initial: { height: 0, opacity: 0 },
@@ -233,6 +239,13 @@ function MailItem({
         <ActionContextMenu label={menuLabel} actions={actions} at={menu.at} onClose={menu.close} />
       )}
     </Item>
+  );
+  // Out of the list's AnimatePresence (`initial={false}` for the folder's first show): that stays
+  // in its context for good and would let a row come in at once, not grow.
+  return Item === MotionGridListItem ? (
+    <PresenceContext.Provider value={null}>{row}</PresenceContext.Provider>
+  ) : (
+    row
   );
 }
 
