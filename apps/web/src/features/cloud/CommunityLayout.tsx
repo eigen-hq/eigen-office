@@ -48,7 +48,13 @@ import {
   NewGroupPage,
   useGroupDraft,
 } from './components/GroupDraft';
-import { PeopleWithoutChat, unwritten, useChatWithPerson } from './components/PeopleWithoutChat';
+import {
+  PeopleWithoutChat,
+  personRowId,
+  unwritten,
+  useChatWithPerson,
+} from './components/PeopleWithoutChat';
+import { MovingGridListItem, useCameIn } from './components/MovingRow';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from './lib/areas';
 
@@ -290,6 +296,12 @@ function CommunityColumn({
   const people = peopleWithoutChat(sender?.home, { written: true });
   const chatWith = useChatWithPerson();
   const groupDraft = useGroupDraft();
+  // Written in, a chat goes to the top; a person's first chat leaves them for it – the rows slide
+  // and grow there, as Post's (the user, 2026-12-21).
+  const came = useCameIn([
+    ...chats.map((chat) => chat.id),
+    ...people.map((person) => personRowId(person.id)),
+  ]);
   return (
     <aside
       ref={ref}
@@ -482,9 +494,10 @@ function CommunityColumn({
             {chats.map((chat) => {
               const conversation = conversationOf(chat);
               return (
-                <GridListItem
+                <MovingGridListItem
                   key={chat.id}
                   id={chat.id}
+                  appear={came.has(chat.id)}
                   textValue={chatName(chat)}
                   className={cn(
                     pageRowClass,
@@ -500,10 +513,10 @@ function CommunityColumn({
                     count={conversation?.muted ? 0 : chat.unread}
                     mentioned={Boolean(conversation?.mentioned)}
                   />
-                </GridListItem>
+                </MovingGridListItem>
               );
             })}
-            <PeopleWithoutChat people={people} openChatId={chatId} />
+            <PeopleWithoutChat people={people} openChatId={chatId} came={came} />
           </GridList>
         )}
       </div>

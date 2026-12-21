@@ -39,6 +39,7 @@ import {
 } from './components/ChatActions';
 import { CloudPage } from './components/CloudPage';
 import { Empty } from './components/Empty';
+import { MovingGridListItem } from './components/MovingRow';
 import {
   PeopleWithoutChat,
   unwritten,
@@ -193,7 +194,8 @@ function ChatItem({ chat, to }: { chat: Chat; to: string }) {
         : chat.topic ||
           (chat.person ? '' : chat.members.map((member) => member.name.split(/\s+/)[0]).join(', '));
   return (
-    <GridListItem
+    // Written in, it goes to the top: it slides there, as Post's rows (the user, 2026-12-21).
+    <MovingGridListItem
       id={chat.id}
       textValue={name}
       {...menu.props}
@@ -227,7 +229,7 @@ function ChatItem({ chat, to }: { chat: Chat; to: string }) {
         <ActionContextMenu label={label} actions={actions} at={menu.at} onClose={menu.close} />
       )}
       {dialog}
-    </GridListItem>
+    </MovingGridListItem>
   );
 }
 

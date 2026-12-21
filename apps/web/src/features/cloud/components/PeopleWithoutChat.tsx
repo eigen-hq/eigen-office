@@ -3,16 +3,18 @@ import { useNavigate } from 'react-router';
 import type { AccountAuthor } from '@slider/shared';
 import { PersonFace, useSenderOrNull } from '@/features/sender';
 import { FieldSeparator } from '@/components/ui/field';
-import { GridListHeader, GridListItem, GridListSection } from '@/components/ui/grid-list';
+import { GridListHeader, GridListSection } from '@/components/ui/grid-list';
 import { useOpenSenderDirect } from '@/lib/api';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
+import { MovingGridListItem, MovingLine, useMovingLine } from './MovingRow';
 import { conversationOf, type Chat } from './ChatActions';
 
 /** A person's row among the chats' (no chat has such an id). */
 const PERSON_ROW = 'person:';
+export const personRowId = (userId: string) => `${PERSON_ROW}${userId}`;
 
 /**
  * A direct chat nobody wrote in yet: no chat to list (the user, 2026-12-21) – its person stands
@@ -31,24 +33,31 @@ export const unwritten = (chat: Chat) => {
 export function PeopleWithoutChat({
   people,
   openChatId,
+  came,
 }: {
   people: readonly AccountAuthor[];
   /** The chat open beside the list: its person's row is lit, its chat not written in yet. */
   openChatId?: string | null;
+  /** The list's rows that just came (`useCameIn`, by `personRowId`): they grow in. */
+  came?: ReadonlySet<string>;
 }) {
   const ui = useCloud();
+  const line = useMovingLine();
   const sender = useSenderOrNull();
   const open = sender?.home?.direct.find((each) => each.id === openChatId)?.person?.id;
   if (people.length === 0) return null;
   return (
     <GridListSection aria-label="Weitere Personen" className={pageRowsClass}>
       <GridListHeader className="flex h-8 items-center">
-        <FieldSeparator className="w-full">Weitere Personen</FieldSeparator>
+        <MovingLine {...line} className="w-full">
+          <FieldSeparator className="w-full">Weitere Personen</FieldSeparator>
+        </MovingLine>
       </GridListHeader>
       {people.map((person) => (
-        <GridListItem
+        <MovingGridListItem
           key={person.id}
-          id={`${PERSON_ROW}${person.id}`}
+          id={personRowId(person.id)}
+          appear={came?.has(personRowId(person.id))}
           textValue={person.name}
           className={cn(
             pageRowClass,
@@ -64,7 +73,7 @@ export function PeopleWithoutChat({
             {/* Oneself, as among the members (`MembersSection`). */}
             {person.id === ui.userId && <span className="text-muted-foreground"> (du)</span>}
           </span>
-        </GridListItem>
+        </MovingGridListItem>
       ))}
     </GridListSection>
   );
