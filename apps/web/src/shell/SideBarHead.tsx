@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { DateButton } from '@/features/cloud';
+import { DateButton, SuiteLogo } from '@/features/cloud';
+import { desktopApp, useCurrentApp } from '@/lib/apps';
+import { SidebarMenuButton } from '@/components/ui/sidebar';
 import {
   AccountMenu,
   OnlineMembers,
@@ -53,14 +55,35 @@ export function useHeadInBar() {
 }
 
 /**
- * The bar's first row: the app, its whole width (its menu); folded its mark – shadcn's sidebar
- * menu button as every row (`AppSwitcher`), its mark on the rows' icons' axis, open and folded.
+ * The bar's first row: the app, its whole width; folded its mark – shadcn's sidebar menu button
+ * as every row, its mark on the rows' icons' axis, open and folded. A press turns the bar to the
+ * apps (`SideBarApps`) and on again.
  */
-export function SideBarHead() {
+export function SideBarHead({
+  apps,
+  onApps,
+}: {
+  /** The apps shown in the bar's place (`SideBarApps`). */
+  apps?: boolean;
+  /** The logo turns the bar to the apps and back – no menu (the user, 2026-12-21). */
+  onApps?: () => void;
+}) {
   const folded = useSideBarFolded();
+  const app = useCurrentApp();
   return (
     <div className={cn('flex h-8 shrink-0 items-center', folded && 'bar-beside:w-8', sideBarEdge)}>
-      <AppLogo folded={folded} row />
+      {onApps && !desktopApp ? (
+        <SidebarMenuButton
+          aria-label="Apps"
+          aria-expanded={!!apps}
+          onPress={onApps}
+          className={folded ? 'w-8' : 'text-foreground'}
+        >
+          <SuiteLogo app={app} folded={folded} />
+        </SidebarMenuButton>
+      ) : (
+        <AppLogo folded={folded} row />
+      )}
     </div>
   );
 }

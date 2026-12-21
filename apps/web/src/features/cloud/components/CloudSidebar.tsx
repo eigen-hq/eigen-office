@@ -1,5 +1,14 @@
 import { TodayIcon } from '@/components/today-icon';
-import { use, useState, type DragEvent, type HTMLAttributes, type ReactNode } from 'react';
+import {
+  use,
+  useEffect,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react';
+import { SideBarApps } from './AppSwitcher';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   ALL_MAILBOXES,
@@ -83,6 +92,9 @@ import {
 import type { BarIcon } from '@/shell/SideBarPlaces';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
+/** An app picked in the bar (`SideBarApps`): its bar, mounted anew, comes in turning. */
+let turnOnMount = false;
+
 const FOOT_BOX = 'h-[46px] px-2.5 py-1.5';
 
 /**
@@ -502,6 +514,30 @@ export function CloudSidebar({
   // than the movements set (`oneFaster`).
   const motionMs = oneFaster(useMotionMs());
   const look = useFoldLook(folded, motionMs);
+  // The logo turns the bar to the apps (`SideBarApps`), a press there or on it again turns it on
+  // to the app's bar – always onward, as a tab after another (the user, 2026-12-21). Going to
+  // another page turns it back. Another app's bar is mounted anew: it comes in turning too.
+  const [appsOn, setAppsOn] = useState<string | null>(null);
+  const apps = appsOn === pathname;
+  const [turned, setTurned] = useState(() => turnOnMount);
+  useEffect(() => {
+    turnOnMount = false;
+  }, []);
+  const turn = (next: boolean) => {
+    setTurned(true);
+    setAppsOn(next ? pathname : null);
+  };
+  const turnStyle = { '--tw-animation-duration': `${motionMs}ms` } as CSSProperties;
+  const bar = !turned
+    ? ''
+    : apps
+      ? 'pointer-events-none animate-out fill-mode-forwards slide-out-to-left'
+      : 'animate-in slide-in-from-right';
+  const appsTurn = apps
+    ? 'animate-in slide-in-from-right'
+    : turned
+      ? 'pointer-events-none animate-out fill-mode-forwards slide-out-to-left'
+      : 'hidden';
   // One's own too („Mein Bereich“): opened from „Gemeinschaft“, it lights it as any area.
   const areas = withOwnArea(home) ?? [];
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
@@ -554,7 +590,7 @@ export function CloudSidebar({
   return (
     <Folded value={look}>
       <nav
-        aria-label={inSender ? 'Sender' : 'Cloud'}
+        aria-label={inSender ? 'Sender' : 'Workspace'}
         className={cn(sideBarNav(folded, look), className)}
         style={sideBarGlide(motionMs)}
       >
@@ -562,7 +598,7 @@ export function CloudSidebar({
           with its path – the first place then with its toolbar. */}
         {search && (
           <>
-            <SideBarHead />
+            <SideBarHead apps={apps} onApps={() => turn(!apps)} />
             <SideBarSearchRow
               search={search}
               // Who only looks (by their role in the workspace) makes nothing: no „Neu“.
@@ -572,170 +608,195 @@ export function CloudSidebar({
         )}
         {/* Under its head one list that scrolls as a whole – places, areas, chats, a free row
           between them; no parts of their own to drag or scroll (the user, 2026-12-16). */}
-        <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
-          <div className="flex shrink-0 flex-col gap-1">
-            {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
-            <SideBarPlaces
-              app={inSender ? 'sender' : 'cloud'}
-              selectedRoute={placeShown}
-              places={[
-                {
-                  // What works shows on the agents' page, not as a count here.
-                  id: 'agents',
-                  label: 'Agenten',
-                  icon: PersonSimpleTaiChiIcon,
-                  shown: !inSender,
-                  row: (
-                    <NavRow to={routes.cloudAgents(workspace.id)} icon={PersonSimpleTaiChiIcon}>
-                      Agenten
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
-                  // for them, folded or not – no area of its own in it.
-                  id: 'areas',
-                  // „Gemeinschaft“ (the user, 2026-12-21: „People“, then „Gemeinschaft“): the areas and the chats.
-                  label: 'Gemeinschaft',
-                  icon: UsersFourIcon,
-                  row: (
-                    <NavRow to={routes.cloudAreas(workspace.id)} icon={UsersFourIcon}>
-                      Gemeinschaft
-                    </NavRow>
-                  ),
-                },
-                {
-                  id: 'todos',
-                  label: 'Aufgaben',
-                  icon: ListChecksIcon,
-                  shown: !inSender,
-                  row: (
-                    <NavRow
-                      to={routes.cloudTodos(workspace.id)}
-                      icon={ListChecksIcon}
-                      count={myTodos}
-                    >
-                      Aufgaben
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
-                  id: 'files',
-                  label: 'Dateien',
-                  icon: FoldersIcon,
-                  shown: !inSender,
-                  available: home?.ownFiles !== false,
-                  row: (
-                    <NavRow
-                      to={routes.cloudFiles(workspace.id)}
-                      icon={FoldersIcon}
-                      onNodes={(nodes) => ui.moveInto(nodes, ui.ownFiles)}
-                      onFiles={(data) => filesInto(data, ui.ownFiles)}
-                    >
-                      Dateien
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Everyone of the workspace – off at first in Cloud, on in Sender, „Anpassen“.
-                  id: 'contacts',
-                  label: 'Kontakte',
-                  icon: UserIcon,
-                  shown: inSender,
-                  row: (
-                    <NavRow to={routes.cloudContacts(workspace.id)} icon={UserIcon}>
-                      Kontakte
-                    </NavRow>
-                  ),
-                },
-                {
-                  // One's own notes – a folder in one's own files, so only where there are those
-                  // (the id from when they were „Seiten“, so kept orders keep them).
-                  id: 'pages',
-                  label: 'Notizen',
-                  icon: ScrollIcon,
-                  shown: !inSender,
-                  available: home?.ownFiles !== false,
-                  row: (
-                    <NavRow to={routes.cloudNotes(workspace.id)} icon={ScrollIcon}>
-                      Notizen
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Over „Post“ (the user, 2026-12-19) – besides the button in the side bar's head.
-                  id: 'calendar',
-                  label: 'Kalender',
-                  icon: TodayIcon,
-                  row: (
-                    <NavRow to={routes.cloudCalendar(workspace.id)} icon={TodayIcon}>
-                      Kalender
-                    </NavRow>
-                  ),
-                },
-                {
-                  // Mail from outside – a colleague's lands in the chat with them.
-                  id: 'mail',
-                  label: 'Post',
-                  icon: MailboxIcon,
-                  available: !!sender,
-                  row: (
-                    <NavRow
-                      to={routes.cloudMail(workspace.id)}
-                      icon={MailboxIcon}
-                      count={inboxCount}
-                    >
-                      Post
-                    </NavRow>
-                  ),
-                },
-                {
-                  // What was written in any chat and not sent – across areas, groups and people.
-                  id: 'drafts',
-                  label: 'Entwürfe',
-                  icon: PencilSimpleIcon,
-                  available: !!sender,
-                  row: (
-                    <NavRow
-                      to={routes.cloudDrafts(workspace.id)}
-                      icon={PencilSimpleIcon}
-                      count={drafts.length}
-                    >
-                      Entwürfe
-                    </NavRow>
-                  ),
-                },
-              ]}
-            />
-            {home && home.pins.length > 0 && (
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div
+            inert={apps}
+            style={turnStyle}
+            className={cn(
+              'no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto',
+              bar,
+            )}
+          >
+            <div className="flex shrink-0 flex-col gap-1">
+              {/* Right click › „Anpassen“: which show, in what order (`SideBarPlaces`). */}
+              <SideBarPlaces
+                app={inSender ? 'sender' : 'cloud'}
+                selectedRoute={placeShown}
+                places={[
+                  {
+                    // What works shows on the agents' page, not as a count here.
+                    id: 'agents',
+                    label: 'Agenten',
+                    icon: PersonSimpleTaiChiIcon,
+                    shown: !inSender,
+                    row: (
+                      <NavRow to={routes.cloudAgents(workspace.id)} icon={PersonSimpleTaiChiIcon}>
+                        Agenten
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // Every area as a list (the user, 2026-12-20, as Slack's): the bar's one row
+                    // for them, folded or not – no area of its own in it.
+                    id: 'areas',
+                    // „Gemeinschaft“ (the user, 2026-12-21: „People“, then „Gemeinschaft“): the areas and the chats.
+                    label: 'Gemeinschaft',
+                    icon: UsersFourIcon,
+                    row: (
+                      <NavRow to={routes.cloudAreas(workspace.id)} icon={UsersFourIcon}>
+                        Gemeinschaft
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    id: 'todos',
+                    label: 'Aufgaben',
+                    icon: ListChecksIcon,
+                    shown: !inSender,
+                    row: (
+                      <NavRow
+                        to={routes.cloudTodos(workspace.id)}
+                        icon={ListChecksIcon}
+                        count={myTodos}
+                      >
+                        Aufgaben
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // Dropped on, it goes to one's own – as what comes in on „Dateien“'s „Alle“.
+                    id: 'files',
+                    label: 'Dateien',
+                    icon: FoldersIcon,
+                    shown: !inSender,
+                    available: home?.ownFiles !== false,
+                    row: (
+                      <NavRow
+                        to={routes.cloudFiles(workspace.id)}
+                        icon={FoldersIcon}
+                        onNodes={(nodes) => ui.moveInto(nodes, ui.ownFiles)}
+                        onFiles={(data) => filesInto(data, ui.ownFiles)}
+                      >
+                        Dateien
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // Everyone of the workspace – off at first in Cloud, on in Sender, „Anpassen“.
+                    id: 'contacts',
+                    label: 'Kontakte',
+                    icon: UserIcon,
+                    shown: inSender,
+                    row: (
+                      <NavRow to={routes.cloudContacts(workspace.id)} icon={UserIcon}>
+                        Kontakte
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // One's own notes – a folder in one's own files, so only where there are those
+                    // (the id from when they were „Seiten“, so kept orders keep them).
+                    id: 'pages',
+                    label: 'Notizen',
+                    icon: ScrollIcon,
+                    shown: !inSender,
+                    available: home?.ownFiles !== false,
+                    row: (
+                      <NavRow to={routes.cloudNotes(workspace.id)} icon={ScrollIcon}>
+                        Notizen
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // Over „Post“ (the user, 2026-12-19) – besides the button in the side bar's head.
+                    id: 'calendar',
+                    label: 'Kalender',
+                    icon: TodayIcon,
+                    row: (
+                      <NavRow to={routes.cloudCalendar(workspace.id)} icon={TodayIcon}>
+                        Kalender
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // Mail from outside – a colleague's lands in the chat with them.
+                    id: 'mail',
+                    label: 'Post',
+                    icon: MailboxIcon,
+                    available: !!sender,
+                    row: (
+                      <NavRow
+                        to={routes.cloudMail(workspace.id)}
+                        icon={MailboxIcon}
+                        count={inboxCount}
+                      >
+                        Post
+                      </NavRow>
+                    ),
+                  },
+                  {
+                    // What was written in any chat and not sent – across areas, groups and people.
+                    id: 'drafts',
+                    label: 'Entwürfe',
+                    icon: PencilSimpleIcon,
+                    available: !!sender,
+                    row: (
+                      <NavRow
+                        to={routes.cloudDrafts(workspace.id)}
+                        icon={PencilSimpleIcon}
+                        count={drafts.length}
+                      >
+                        Entwürfe
+                      </NavRow>
+                    ),
+                  },
+                ]}
+              />
+              {home && home.pins.length > 0 && (
+                <>
+                  <SidebarGroupLabel className={cn(look && foldedHide)}>
+                    Angepinnt
+                  </SidebarGroupLabel>
+                  {look && (
+                    <div className="mx-2 hidden h-8 items-center bar-beside:flex">
+                      <div className="flex-1 border-t border-border" />
+                    </div>
+                  )}
+                  <Tree aria-label="Angepinnt" selectedRoute={pinRoute}>
+                    {home.pins.map((pin) => (
+                      <PinItem key={pin.id} pin={pin} />
+                    ))}
+                  </Tree>
+                </>
+              )}
+            </div>
+            {/* Agents and mails a colleague is on, set apart by a free row as the areas are from the
+              places; the chats with people are „Gemeinschaft“'s. */}
+            {sender && chats.length > 0 && (
               <>
-                <SidebarGroupLabel className={cn(look && foldedHide)}>Angepinnt</SidebarGroupLabel>
-                {look && (
-                  <div className="mx-2 hidden h-8 items-center bar-beside:flex">
-                    <div className="flex-1 border-t border-border" />
-                  </div>
-                )}
-                <Tree aria-label="Angepinnt" selectedRoute={pinRoute}>
-                  {home.pins.map((pin) => (
-                    <PinItem key={pin.id} pin={pin} />
+                <div className="h-8 shrink-0" />
+                <Tree aria-label="Chats" selectedRoute={chatRoute} className="shrink-0">
+                  {chats.map((chat) => (
+                    <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
                   ))}
                 </Tree>
               </>
             )}
           </div>
-          {/* Agents and mails a colleague is on, set apart by a free row as the areas are from the
-            places; the chats with people are „Gemeinschaft“'s. */}
-          {sender && chats.length > 0 && (
-            <>
-              <div className="h-8 shrink-0" />
-              <Tree aria-label="Chats" selectedRoute={chatRoute} className="shrink-0">
-                {chats.map((chat) => (
-                  <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
-                ))}
-              </Tree>
-            </>
-          )}
+          {/* The apps in the bar's place, over it while it turns away. */}
+          <div
+            inert={!apps}
+            style={turnStyle}
+            className={cn('absolute inset-0 flex flex-col', appsTurn)}
+          >
+            <SideBarApps
+              workspaceId={workspace.id}
+              onPick={(other) => {
+                turnOnMount = other;
+                turn(false);
+              }}
+            />
+          </div>
         </div>
         {/* At its foot: one's profile with the date and the workspace (`SideBarFoot`). */}
         {search ? (

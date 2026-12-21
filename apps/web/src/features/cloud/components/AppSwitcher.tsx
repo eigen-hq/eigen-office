@@ -12,6 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import type { Key } from 'react-aria-components';
 import { CaretDownIcon } from '@phosphor-icons/react';
+import { SidebarMenuButton } from '@/components/ui/sidebar';
+import { sideBarFoldedRow, sideBarHide, sideBarRow, useSideBarFolded } from '@/shell/SideBar';
 
 /**
  * A side bar's first row, as the console's (the user, 2026-12-16): Eigen's mark, „Eigen“, a stroke
@@ -61,7 +63,7 @@ export function suiteApps(workspaceId: string): AppEntry[] {
   return [
     {
       id: 'cloud',
-      name: 'Cloud',
+      name: APP_NAMES.cloud,
       note: 'Dateien',
       mark: mark(<AppMark app="cloud" width={20} />),
       to: routes.cloudApp(workspaceId),
@@ -222,5 +224,48 @@ export function AppSwitcher({
         );
       }}
     </HeaderPopover>
+  );
+}
+
+/**
+ * The apps as the side bar's rows (the user, 2026-12-21): the logo turns the bar to them – no
+ * menu over it –, a press on one (or on the logo again) turns it on to that app's bar. The open
+ * one picked, as a place; folded their marks alone.
+ */
+export function SideBarApps({
+  workspaceId,
+  onPick,
+}: {
+  workspaceId: string;
+  /** Picked: whether it opens another app here (its bar comes in anew). */
+  onPick: (other: boolean) => void;
+}) {
+  const app = useCurrentApp();
+  const openApp = useOpenApp();
+  const folded = useSideBarFolded();
+  return (
+    <div role="list" aria-label="Apps" className="flex flex-col gap-1">
+      {suiteApps(workspaceId).map((each) => (
+        <div key={each.id} role="listitem" className="flex">
+          <SidebarMenuButton
+            aria-current={each.id === app ? 'page' : undefined}
+            title={folded ? each.name : undefined}
+            className={cn(sideBarRow({ isActive: each.id === app }), folded && sideBarFoldedRow)}
+            onPress={() => {
+              onPick(each.id !== app && !desktopApp);
+              openApp(each);
+            }}
+          >
+            <AppMark app={each.id} width={16} />
+            <span className={cn('truncate', folded && sideBarHide)}>{each.name}</span>
+            {each.stage && (
+              <Badge variant="secondary" className={cn('ml-auto', folded && sideBarHide)}>
+                {each.stage}
+              </Badge>
+            )}
+          </SidebarMenuButton>
+        </div>
+      ))}
+    </div>
   );
 }
