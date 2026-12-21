@@ -22,7 +22,6 @@ import { cn } from '@/lib/utils';
 import { AREA_COLORS, AreaColorPicker, freeAreaColor } from './components/AreaColorPicker';
 import { AreaDot } from './components/AreaDot';
 import { AreaMark } from './components/AreaMark';
-import { AreaViews } from './components/AreaViews';
 import {
   ChatSign,
   chatName,
@@ -389,12 +388,11 @@ export function Component() {
   const found = peopleFound(root ? [...areas, root] : areas, query);
   return (
     <CloudPage
-      docTitle={root ? `${root.name} | Leute` : 'Leute'}
-      // A tab of the workspace's own area, beside its files and its chat: its name above, as there.
-      title={root ? <AreaViews area={root} current="areas" /> : 'Leute'}
-      crumbs={root ? [{ label: root.name }] : undefined}
+      docTitle="Leute"
+      // Its own name as the title, as Post's – the tabs under it say what (the user, 2026-12-21).
+      title="Leute"
+      crumbs={[{ label: 'Leute' }]}
       barRow={routes.cloudAreas(ui.workspace.id)}
-      lead={root ? <AreaMark area={root} size="head" /> : null}
       nodes={[]}
       // The list scrolls in itself, as Post's (the user, 2026-12-21); the net takes the room too.
       fill
