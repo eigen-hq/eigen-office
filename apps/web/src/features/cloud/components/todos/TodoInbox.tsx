@@ -19,6 +19,7 @@ import {
   PlusIcon,
   RobotIcon,
   SquaresFourIcon,
+  TrayIcon,
   UserIcon,
 } from '@phosphor-icons/react';
 import { Button as ButtonPrimitive, useDragAndDrop, type DropItem } from 'react-aria-components';
@@ -74,6 +75,7 @@ import { useContextMenuAt } from '../../hooks/useContextMenuAt';
 import { TodoActions, useTodoPicks } from './TodoActions';
 import { StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
+import { SubtaskProgress } from './TodoSubtasks';
 import {
   Group,
   MeAvatar,
@@ -116,15 +118,16 @@ const FIRST: TodoStatus = 'todo';
 const STATUS_PARAM = 'status';
 
 /** The date and the row's menu, as Post's (`MailInbox`): „17. Dez 26 08:25“. */
-const DATE_COLUMN = 'w-40 shrink-0';
+// Narrow, only its menu stays.
+const DATE_COLUMN = 'w-40 shrink-0 @max-xl:w-8';
 // Narrow (a to-do open beside it), the title keeps its room: the words, then where and who go.
 const COLUMNS = {
   number: 'w-10 shrink-0',
-  title: 'w-80 min-w-0 overflow-hidden @max-3xl:flex-1',
-  text: 'min-w-0 flex-1 overflow-hidden @max-3xl:hidden',
-  place: 'w-36 min-w-0 overflow-hidden @max-2xl:hidden',
-  who: 'w-36 min-w-0 overflow-hidden @max-xl:hidden',
-  due: 'w-16 shrink-0 @max-md:hidden',
+  title: 'w-80 min-w-0 overflow-hidden @max-5xl:flex-1',
+  text: 'min-w-0 flex-1 overflow-hidden @max-5xl:hidden',
+  place: 'w-36 min-w-0 overflow-hidden @max-4xl:hidden',
+  who: 'w-36 min-w-0 overflow-hidden @max-3xl:hidden',
+  due: 'w-16 shrink-0 @max-xl:hidden',
 };
 
 const dueFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
@@ -495,11 +498,17 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
   );
   // Picked as files are – a box, ⌘/⇧-click, ⌘A –, then changed or deleted together, in the list's
   // order (by status, as its groups). Not on the board (its cards are dragged) nor the timeline.
+  // New from outside (an agent made it, someone made it for another) waits in the „Eingang“ on
+  // top until taken in or declined – Linear's triage.
+  const waiting = list.filter((todo) => todo.triage);
+  const byStatus = (status: TodoStatus) =>
+    list.filter((todo) => !todo.triage && todo.status === status);
   const ordered =
     inbox.view === 'list'
-      ? LIST_ORDER.filter((status) => inbox.statuses.includes(status)).flatMap((status) =>
-          list.filter((todo) => todo.status === status),
-        )
+      ? [
+          ...waiting,
+          ...LIST_ORDER.filter((status) => inbox.statuses.includes(status)).flatMap(byStatus),
+        ]
       : [];
   const { picks, dialog } = useTodoPicks(ordered);
   const selection = usePagePicks(picks) ?? undefined;
@@ -628,6 +637,38 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
         )}
       </div>
     );
+  // Each group's own list, one pick over all of them (`CloudPage`): a click picks – one alone
+  // opens beside –, ⌘/⇧ pick more, Enter opens; ⌘A all.
+  const rows = (name: string, here: readonly Todo[]) => (className: string) => (
+    <GridList
+      aria-label={name}
+      className={cn('@container w-full', className)}
+      {...(selection && {
+        ...gridSelectionProps(selection, ids),
+        onSelectionChange: (keys: Parameters<CloudItems['select']>[0]) => {
+          selection.select(keys, ids);
+          const picked = keys === 'all' ? ids : [...keys].map(String);
+          if (picked.length === 1 && picked[0]) openTodo(picked[0]);
+        },
+      })}
+      onAction={(key) => openTodo(String(key))}
+    >
+      {here.map((todo) => (
+        <TodoInboxRow
+          key={todo.id}
+          todo={todo}
+          open={panel.id === todo.id}
+          selection={selection}
+          onPress={() => {
+            // The one picked alone, closed since: React Aria sees the same pick and tells
+            // nothing – the press opens it (as in Post).
+            if (selection?.selected.size === 1 && selection.selected.has(todo.id))
+              openTodo(todo.id);
+          }}
+        />
+      ))}
+    </GridList>
+  );
   const columnNames = (
     <ListHeader className="flex gap-3">
       <ColumnLabel label="Nr." afterMark className="w-19 shrink-0" />
@@ -637,7 +678,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
       <ColumnLabel label="Zuständig" className={COLUMNS.who} />
       <ColumnLabel label="Fällig" className={COLUMNS.due} />
       <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
-        <ColumnLabel label="Geändert" className="justify-end" />
+        <ColumnLabel label="Geändert" className="justify-end @max-xl:hidden" />
         <span aria-hidden className="w-8 shrink-0" />
       </span>
     </ListHeader>
@@ -656,57 +697,37 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
           {newRow}
           {empty && !inbox.adding
             ? empty
-            : LIST_ORDER.filter((status) => inbox.statuses.includes(status)).map((status) => {
-                const here = list.filter((todo) => todo.status === status);
-                if (here.length === 0) return null;
-                const name = TODO_STATUS_LABELS[status];
-                return (
-                  // By status, as the board's columns (the user, 2026-12-21): its „+“ types one in.
+            : [
+                waiting.length > 0 && (
                   <Group
-                    key={status}
-                    lead={<StatusMark status={status} />}
-                    title={name}
-                    count={here.length}
-                    add={
-                      addable && isOpenTodo(status)
-                        ? (title) => addTodo(title, { status })
-                        : undefined
-                    }
-                    list={(className) => (
-                      // Each status's own list, one pick over all of them (`CloudPage`): a click
-                      // picks – one alone opens beside –, ⌘/⇧ pick more, Enter opens; ⌘A all.
-                      <GridList
-                        aria-label={name}
-                        className={cn('@container w-full', className)}
-                        {...(selection && {
-                          ...gridSelectionProps(selection, ids),
-                          onSelectionChange: (keys: Parameters<CloudItems['select']>[0]) => {
-                            selection.select(keys, ids);
-                            const picked = keys === 'all' ? ids : [...keys].map(String);
-                            if (picked.length === 1 && picked[0]) openTodo(picked[0]);
-                          },
-                        })}
-                        onAction={(key) => openTodo(String(key))}
-                      >
-                        {here.map((todo) => (
-                          <TodoInboxRow
-                            key={todo.id}
-                            todo={todo}
-                            open={panel.id === todo.id}
-                            selection={selection}
-                            onPress={() => {
-                              // The one picked alone, closed since: React Aria sees the same
-                              // pick and tells nothing – the press opens it (as in Post).
-                              if (selection?.selected.size === 1 && selection.selected.has(todo.id))
-                                openTodo(todo.id);
-                            }}
-                          />
-                        ))}
-                      </GridList>
-                    )}
+                    key="eingang"
+                    lead={<TrayIcon className="size-3.5 shrink-0" />}
+                    title="Eingang"
+                    count={waiting.length}
+                    list={rows('Eingang', waiting)}
                   />
-                );
-              })}
+                ),
+                ...LIST_ORDER.filter((status) => inbox.statuses.includes(status)).map((status) => {
+                  const here = byStatus(status);
+                  if (here.length === 0) return null;
+                  const name = TODO_STATUS_LABELS[status];
+                  return (
+                    // By status, as the board's columns (the user, 2026-12-21): its „+“ types one in.
+                    <Group
+                      key={status}
+                      lead={<StatusMark status={status} />}
+                      title={name}
+                      count={here.length}
+                      add={
+                        addable && isOpenTodo(status)
+                          ? (title) => addTodo(title, { status })
+                          : undefined
+                      }
+                      list={rows(name, here)}
+                    />
+                  );
+                }),
+              ]}
         </div>
       </div>
     </div>
@@ -861,6 +882,7 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
           <StatusPicker todo={todo} onChange={change} />
         </span>
         <span className="text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
+        <SubtaskProgress todo={todo} />
         {todo.dueOn && (
           <span
             className={cn(
@@ -938,11 +960,11 @@ function TodoInboxRow({
       <span className={cn('text-xs text-muted-foreground tabular-nums', COLUMNS.number)}>
         #{todo.number}
       </span>
-      <span
-        className={cn('truncate text-sm font-semibold', COLUMNS.title, tone)}
-        title={todo.title}
-      >
-        {todo.title}
+      <span className={cn('flex items-center gap-2', COLUMNS.title)}>
+        <span className={cn('truncate text-sm font-semibold', tone)} title={todo.title}>
+          {todo.title}
+        </span>
+        <SubtaskProgress todo={todo} />
       </span>
       <span className={cn('truncate text-sm text-muted-foreground', COLUMNS.text)}>
         {todo.description.replace(/\s+/g, ' ').trim()}
@@ -987,7 +1009,7 @@ function TodoInboxRow({
         {...itemControlProps}
         className={cn('relative ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}
       >
-        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-xl:hidden">
           {dateTimeOf(todo.updatedAt)}
         </span>
         <span className="flex w-8 shrink-0 justify-center">

@@ -18,12 +18,17 @@ import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/act
 import { UserAvatar } from '@/components/user-avatar';
 import {
   CalendarBlankIcon,
+  CheckIcon,
   ClockIcon,
   LayoutIcon,
   TrashIcon,
+  TrayIcon,
   UserIcon,
+  XCircleIcon,
   XIcon,
 } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import { peopleFor } from './TodoList';
 
@@ -163,7 +168,34 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
           ['In einer Woche', iso(plus(today, 7))],
           ['Kein Datum', null],
         ];
+        // In the „Eingang“: taken in or declined together.
+        const waiting = editable.filter((todo) => todo.triage);
+        const triage: MenuAction[] =
+          waiting.length > 0
+            ? [
+                {
+                  label: withCount('Annehmen', waiting.length, picked.length),
+                  icon: <CheckIcon />,
+                  onSelect: () => {
+                    for (const todo of waiting)
+                      update.mutate({ id: todo.id, change: { triage: false } }, { onError: fail });
+                  },
+                },
+                {
+                  label: withCount('Ablehnen', waiting.length, picked.length),
+                  icon: <XCircleIcon />,
+                  onSelect: () => {
+                    for (const todo of waiting)
+                      update.mutate(
+                        { id: todo.id, change: { triage: false, status: 'canceled' } },
+                        { onError: fail },
+                      );
+                  },
+                },
+              ]
+            : [];
         return [
+          ...triage,
           {
             label: label('Status'),
             icon: <StatusMark status="in_progress" />,
@@ -264,4 +296,39 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
     },
     dialog: deleting && <DeleteTodosDialog todos={deleting} onClose={() => setDeleting(null)} />,
   };
+}
+
+/**
+ * At the head of a to-do's panel while it waits in the „Eingang“: who made it, and to take it in
+ * or decline it (declined: „Verworfen“) – as Linear's triage.
+ */
+export function TodoTriage({
+  todo,
+  onChange,
+}: {
+  todo: Todo;
+  onChange: (change: TodoChange) => void;
+}) {
+  if (!todo.triage || !todo.canEdit) return null;
+  const maker = todo.agent?.title ?? todo.createdBy?.name;
+  return (
+    <Card size="sm" role="region" aria-label="Eingang">
+      <CardContent className="flex flex-col gap-(--card-spacing)">
+        <p className="flex items-center gap-2 text-sm">
+          <TrayIcon className="size-4 shrink-0 text-muted-foreground" />
+          <span>Neu im Eingang{maker ? `, angelegt von ${maker}` : ''}.</span>
+        </p>
+        <div className="flex gap-2">
+          <Button onPress={() => onChange({ triage: false })}>
+            <CheckIcon data-icon="inline-start" />
+            Annehmen
+          </Button>
+          <Button variant="outline" onPress={() => onChange({ triage: false, status: 'canceled' })}>
+            <XCircleIcon data-icon="inline-start" />
+            Ablehnen
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }

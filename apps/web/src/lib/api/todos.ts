@@ -6,6 +6,7 @@ import type {
   ProjectChange,
   ProjectInput,
   Todo,
+  TodoActivity,
   TodoChange,
   TodoInput,
   TodoMilestone,
@@ -48,8 +49,11 @@ function updateLists(
   );
 }
 
-const settle = (queryClient: QueryClient, workspaceId: string) => () =>
-  queryClient.invalidateQueries({ queryKey: todoKeys.all(workspaceId) });
+const settle = (queryClient: QueryClient, workspaceId: string) => () => {
+  // A change is told in its history.
+  void queryClient.invalidateQueries({ queryKey: activityKeys.all(workspaceId) });
+  return queryClient.invalidateQueries({ queryKey: todoKeys.all(workspaceId) });
+};
 
 export function useCreateTodo(workspaceId: string) {
   const queryClient = useQueryClient();
@@ -175,8 +179,48 @@ export function useDeleteTodos(workspaceId: string) {
 /** The live stream said to-dos changed: every list fetched anew, their milestones and projects too. */
 export function todosChanged(queryClient: QueryClient, workspaceId: string) {
   void queryClient.invalidateQueries({ queryKey: todoKeys.all(workspaceId) });
+  void queryClient.invalidateQueries({ queryKey: activityKeys.all(workspaceId) });
   void queryClient.invalidateQueries({ queryKey: milestoneKeys.all(workspaceId) });
   void queryClient.invalidateQueries({ queryKey: projectKeys.all(workspaceId) });
+}
+
+/**
+ * A to-do's thread (`listTodoActivity`): its comments and history, oldest first – apart from the
+ * lists (`updateLists` changes those as to-dos), fetched anew with them.
+ */
+const activityKeys = {
+  all: (workspaceId: string) => ['todo-activity', workspaceId] as const,
+  one: (workspaceId: string, todoId: string) => ['todo-activity', workspaceId, todoId] as const,
+};
+
+export function useTodoActivity(workspaceId: string, todoId: string) {
+  return useQuery({
+    queryKey: activityKeys.one(workspaceId, todoId),
+    queryFn: () => api.get<TodoActivity[]>(`/todos/${todoId}/activity`),
+  });
+}
+
+/** Says something on a to-do: the thread as it stands then comes back. */
+export function useAddTodoComment(workspaceId: string, todoId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) => api.post<TodoActivity[]>(`/todos/${todoId}/comments`, { body }),
+    onSuccess: (thread) => queryClient.setQueryData(activityKeys.one(workspaceId, todoId), thread),
+  });
+}
+
+/** One's own comment deleted: gone at once. */
+export function useDeleteTodoComment(workspaceId: string, todoId: string) {
+  const queryClient = useQueryClient();
+  const key = activityKeys.one(workspaceId, todoId);
+  return useMutation({
+    mutationFn: (commentId: string) => api.delete(`/todo-comments/${commentId}`),
+    onMutate: (commentId) =>
+      queryClient.setQueryData<TodoActivity[]>(key, (thread) =>
+        thread?.filter((one) => one.id !== commentId),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
 }
 
 /**

@@ -125,7 +125,9 @@ import { AreaMark } from '../AreaMark';
 import { usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';
 import { DueCalendar } from './DueCalendar';
-import { TodoActions, useTodoPicks } from './TodoActions';
+import { TodoThread } from './TodoThread';
+import { SubtaskProgress, TodoSubtasks } from './TodoSubtasks';
+import { TodoActions, TodoTriage, useTodoPicks } from './TodoActions';
 import { PriorityMark, StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
 import { TILE_CARD_HEIGHT, TILES_HEAD_ROOM, type CloudItems } from '../FileBrowser';
@@ -1346,6 +1348,7 @@ function TodoRow({
           >
             {todo.title}
           </span>
+          <SubtaskProgress todo={todo} />
         </span>
       </div>
       {area && (
@@ -2945,6 +2948,8 @@ function TodoDetail({
           maxLength={300}
           aria-label="Titel"
         />
+        {/* New from outside: taken in or declined first. */}
+        <TodoTriage todo={todo} onChange={onChange} />
         {/* How it stands, right with its title. */}
         <PickerLook value="chip">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -2993,6 +2998,8 @@ function TodoDetail({
             }}
           />
         )}
+        {/* Its sub-tasks (or the one it is a sub-task of), as Linear's under the words. */}
+        <TodoSubtasks todo={todo} />
         {/* Who else does it, when, where: lines across, each with its mark in front. */}
         <PickerLook value="row">
           <div className="border-t border-border pt-3">
@@ -3009,6 +3016,8 @@ function TodoDetail({
             </div>
           </div>
         </PickerLook>
+        {/* What changed and what was said, the field to say something under it. */}
+        <TodoThread todo={todo} />
         {/* At its foot, whatever the words' length: the agent that works on it, who made it. */}
         <div className="mt-auto flex flex-col gap-3 pt-6">
           {agentShown && (
