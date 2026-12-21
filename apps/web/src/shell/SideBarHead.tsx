@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { DateButton } from '@/features/cloud';
 import {
@@ -16,12 +16,12 @@ import { Button } from '@/components/ui/button';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
-import { CaretDownIcon, CaretUpIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, CaretUpIcon, GearSixIcon } from '@phosphor-icons/react';
 
 /*
  * Cloud and Sender, wide, have no header (the user, 2026-12-15: „Top-Leiste verschwinden lassen“):
  * what it held stands in their side bar – the app at its top, the search beside the fold button,
- * at its foot the storage, one's profile with the date and the workspace, each a row of its width.
+ * at its foot one's profile with the date and the workspace, each a row of its width.
  * No AI panel beside their pages (the user: „KI-Seitenmenüs … einfach mal allgemein weg“). The
  * page beside keeps its rows level with the bar's: its title with the app's, its path with the
  * fold button's, its toolbar with „Aktuell“ (`CloudPage`).
@@ -66,8 +66,7 @@ export function SideBarHead() {
 }
 
 /**
- * The row under it, level with the page's path: the search. Folded the search is the magnifier at
- * the foot (`SideBarFoot`): it opens the search page as the field does.
+ * The row under it, level with the page's path: the search, open only.
  */
 export function SideBarSearchRow({
   search,
@@ -89,92 +88,91 @@ export function SideBarSearchRow({
 /**
  * The bar's foot (the user, 2026-12-16: „per Default da unten alles eingeklappt“): open, the
  * arrow, one's picture (the profile) and the workspace's picture (its menu); folded the arrow alone.
- * The arrow opens the rest over it as rows of the bar – no ground, only a blur: today (its month
- * over it), Cloud's storage (`children`); folded the search, the
- * storage's ring (the calendar is a place of the bar), the profile and the workspace. Going to another page closes it. A meeting coming
- * up shows over it while the bar is open.
+ * Open, the arrow opens the rest over it as rows of the bar – no ground, only a blur: who is
+ * online, today (its month over it). Folded, it is no menu (the user, 2026-12-21): the profile,
+ * the workspace and the settings stand over the fold button, the arrow folds them away again. No
+ * search and no storage here. Going to another page closes it. A meeting coming up shows over it
+ * while the bar is open.
  */
 export function SideBarFoot({
-  onSearch,
   onFold,
-  children,
 }: {
-  onSearch: () => void;
   /** The fold button, over the arrow (the user, 2026-12-20): open and folded in the same place. */
   onFold?: ((folded: boolean) => void) | undefined;
-  /** Over the profile: Cloud's storage. */
-  children?: ReactNode;
 }) {
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
+  const navigate = useNavigate();
   const { open, close, wrapperRef, triggerProps, popoverProps } = usePopover();
-  // A row picked in it (the day, the storage) goes to its page: the rows close behind it.
+  // A row picked in it (the day, the settings) goes to its page: the rows close behind it.
   const { pathname } = useLocation();
   useEffect(close, [pathname, close]);
+  // Folded: the buttons over the fold button, shown on the page they were opened on.
+  const [shownOn, setShownOn] = useState<string | null>(null);
+  const shown = folded && shownOn === pathname;
   if (!workspace) return null;
-  const more = (
-    <Button
-      aria-label={open ? 'Weniger zeigen' : 'Mehr zeigen'}
-      variant="ghost"
-      size="icon"
-      {...triggerProps}
-    >
-      {open ? <CaretDownIcon /> : <CaretUpIcon />}
-    </Button>
-  );
+  const expanded = folded ? shown : open;
+  const caret = expanded ? <CaretDownIcon /> : <CaretUpIcon />;
+  const label = expanded ? 'Weniger zeigen' : 'Mehr zeigen';
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
+      {folded && shown && (
+        // As the bar's icons, over the fold button: the profile, the workspace, the settings.
+        <div className="flex flex-col gap-1">
+          <AccountMenu row="folded" />
+          <WorkspaceMenu row="foot" footAlign="left" />
+          <TooltipTrigger>
+            <Button
+              aria-label="Einstellungen"
+              {...FOOT_ICON}
+              onPress={() => void navigate(routes.preferences())}
+            >
+              <GearSixIcon />
+            </Button>
+            <Tooltip placement="right">Einstellungen</Tooltip>
+          </TooltipTrigger>
+        </div>
+      )}
       {onFold && (
         <div className="flex">
           <SideBarFoldButton folded={folded} onFold={onFold} />
         </div>
       )}
       {/* The arrow first, open and folded – it never moves as the bar folds; open one's own
-          picture (the profile) and the workspace's (its menu) together at the right end. Folded
-          only the arrow; its menu holds all. */}
+          picture (the profile) and the workspace's (its menu) together at the right end. */}
       <div ref={wrapperRef} className="relative flex items-center gap-1">
-        {more}
+        {folded ? (
+          <Button
+            aria-label={label}
+            aria-expanded={shown}
+            variant="ghost"
+            size="icon"
+            onPress={() => setShownOn(shown ? null : pathname)}
+          >
+            {caret}
+          </Button>
+        ) : (
+          <Button aria-label={label} variant="ghost" size="icon" {...triggerProps}>
+            {caret}
+          </Button>
+        )}
         {!folded && (
           <span className="ml-auto flex shrink-0 items-center gap-1">
             <AccountMenu row="folded" />
             <WorkspaceMenu row="foot" />
           </span>
         )}
-        {/* Escape and a press beside it close the rows, the focus goes in (shadcn's popover). */}
-        <Popover {...popoverProps} placement="top start" className={cn(folded && 'w-auto')}>
-          {folded ? (
-            // Folded: the rest as the bar's icons.
-            <>
-              <TooltipTrigger>
-                <Button
-                  aria-label="Suchen"
-                  {...FOOT_ICON}
-                  onPress={() => {
-                    close();
-                    onSearch();
-                  }}
-                >
-                  <MagnifyingGlassIcon />
-                </Button>
-                <Tooltip placement="top start">Suchen</Tooltip>
-              </TooltipTrigger>
-              {children}
-              <AccountMenu row="folded" />
-              <WorkspaceMenu row="foot" footAlign="left" />
-            </>
-          ) : (
-            // Open: the day first (its month opens beside), the storage under it.
-            <>
-              <div className="flex h-8 items-center justify-end gap-1 empty:hidden">
-                <OnlineMembers />
-              </div>
-              <div className="flex">
-                <DateButton workspaceId={workspace.id} row />
-              </div>
-              {children && <div className="flex flex-col gap-1">{children}</div>}
-            </>
-          )}
-        </Popover>
+        {/* Open: Escape and a press beside it close the rows, the focus goes in (shadcn's popover). */}
+        {!folded && (
+          <Popover {...popoverProps} placement="top start">
+            <div className="flex h-8 items-center justify-end gap-1 empty:hidden">
+              <OnlineMembers />
+            </div>
+            <div className="flex">
+              <DateButton workspaceId={workspace.id} row />
+            </div>
+          </Popover>
+        )}
       </div>
     </div>
   );

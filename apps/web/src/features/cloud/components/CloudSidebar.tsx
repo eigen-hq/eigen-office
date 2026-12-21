@@ -51,7 +51,6 @@ import {
 } from '@/components/ui/tree';
 import { cn } from '@/lib/utils';
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
-import { useBarSearch } from '../hooks/useBarSearch';
 import { useCloudNewActions } from '../hooks/useNewActions';
 import { withOwnArea } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
@@ -64,7 +63,7 @@ import {
   useChatPath,
   type Chat,
 } from './ChatActions';
-import { StorageBar, StorageLegend, StorageMeter, StorageRing, usedText } from './StorageMeter';
+import { StorageMeter } from './StorageMeter';
 import { isMine } from './todos/order';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
 import {
@@ -82,7 +81,6 @@ import {
   UserIcon,
 } from '@phosphor-icons/react';
 import type { BarIcon } from '@/shell/SideBarPlaces';
-import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /** The storage meter's box at the bar's foot: a row's inset, 46px high like the folded ring's. */
 const FOOT_BOX = 'h-[46px] px-2.5 py-1.5';
@@ -478,7 +476,6 @@ export function CloudSidebar({
   search?: ReactNode;
 }) {
   const ui = useCloud();
-  const { openSearch } = useBarSearch();
   const sender = useSenderOrNull();
   // Sender is Cloud with other places on at first (the user, 2026-12-17): only contacts, mail
   // and drafts – agents, to-dos, files and notes offered off; kept apart, „Anpassen“ each its own.
@@ -553,44 +550,6 @@ export function CloudSidebar({
         <StorageMeter storage={home.storage} />
       </div>
     </div>
-  );
-  // In the foot's menu (`SideBarFoot`): one slim row – the words over a thin bar, its width.
-  const footStorageBody = home && (
-    <>
-      <span className="flex items-baseline justify-between gap-2 text-sm whitespace-nowrap">
-        <span className="text-muted-foreground">Speicher</span>
-        <span className="text-xs text-muted-foreground tabular-nums">{usedText(home.storage)}</span>
-      </span>
-      <StorageBar storage={home.storage} className="h-1" />
-    </>
-  );
-  // One row of the bar: its words and its bar, two lines in 32px.
-  const footStorageRow = 'flex h-8 flex-col justify-center gap-1 rounded-lg px-2';
-  // Its parts – files, mail, attachments, the trash – in the tip over the bar or ring.
-  const storageTip = home && (
-    <span className="flex flex-col gap-1.5">
-      <span>{`Speicher | ${usedText(home.storage)}`}</span>
-      <StorageLegend storage={home.storage} />
-    </span>
-  );
-  const footStorage = home && (
-    <TooltipTrigger>
-      <div className={cn(footStorageRow, 'w-full')}>{footStorageBody}</div>
-      <Tooltip placement="top start" className="max-w-64">
-        {storageTip}
-      </Tooltip>
-    </TooltipTrigger>
-  );
-  // Folded, in the foot's column of icons: the ring alone, as big as its buttons.
-  const footRing = home && (
-    <TooltipTrigger>
-      <span className="flex h-8 w-8 items-center justify-center">
-        <StorageRing storage={home.storage} />
-      </span>
-      <Tooltip placement="top start" className="max-w-64">
-        {storageTip}
-      </Tooltip>
-    </TooltipTrigger>
   );
   return (
     <Folded value={look}>
@@ -778,11 +737,9 @@ export function CloudSidebar({
             </>
           )}
         </div>
-        {/* At its foot: the storage, under it one's profile with the date and the workspace (`SideBarFoot`). */}
+        {/* At its foot: one's profile with the date and the workspace (`SideBarFoot`). */}
         {search ? (
-          <SideBarFoot onSearch={openSearch} onFold={onFold}>
-            {look ? footRing : footStorage}
-          </SideBarFoot>
+          <SideBarFoot onFold={onFold} />
         ) : (
           <div className="mt-auto flex flex-col gap-1 pt-8">{storage}</div>
         )}
