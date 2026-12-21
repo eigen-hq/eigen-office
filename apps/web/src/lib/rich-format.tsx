@@ -32,6 +32,7 @@ import {
   MailClearButton,
   MailColorButtons,
   MailFontMenus,
+  MailMenuButton,
   MailParagraphButtons,
 } from './rich-format-mail';
 import {
@@ -251,19 +252,38 @@ export function RichFormatToolbar({
   const link = button(LinkSimpleIcon, state.link ? 'Link entfernen' : 'Link', state.link, () =>
     state.link ? editor.dispatchCommand(TOGGLE_LINK_COMMAND, null) : setLinking(''),
   );
-  // A mail's: two rows – the words (how they look), then the paragraphs (where they stand).
+  // A mail's: one row – the words (how they look), then the paragraphs (where they stand);
+  // it wraps only where the column is too narrow (the user, 2026-12-21).
   if (mail)
     return (
       <Bar aria-label="Text formatieren">
-        <div role="group" aria-label="Zeichen" className="flex w-full flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           <MailFontMenus />
           <ButtonGroup>{marks}</ButtonGroup>
           <MailColorButtons />
           <MailClearButton />
-        </div>
-        <div role="group" aria-label="Absatz" className="flex w-full flex-wrap gap-2">
           <MailParagraphButtons />
-          <ButtonGroup>{lists}</ButtonGroup>
+          <ButtonGroup>
+            {/* Aufzählung or Nummerierung: one menu, its icon the list one is in (the user,
+                2026-12-21); the picked one again takes the list off. */}
+            <MailMenuButton
+              icon={state.block === 'ol' ? ListNumbersIcon : ListBulletsIcon}
+              label="Liste"
+              items={(
+                [
+                  ['ul', 'Aufzählung (- )', ListBulletsIcon],
+                  ['ol', 'Nummerierung (1. )', ListNumbersIcon],
+                ] as const
+              ).map(([kind, label, Icon]) => ({
+                label,
+                icon: <Icon />,
+                run: () => list(kind),
+              }))}
+            />
+            {button(QuotesIcon, 'Zitat (> )', state.block === 'quote', () =>
+              block(state.block === 'quote' ? 'paragraph' : 'quote'),
+            )}
+          </ButtonGroup>
           <ButtonGroup>{link}</ButtonGroup>
         </div>
       </Bar>

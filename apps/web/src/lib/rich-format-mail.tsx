@@ -176,7 +176,7 @@ function useBackToWords() {
  * A button opening a menu of choices – shadcn's dropdown menu straight on the button, as
  * `ActionMenu`'s (its wrapper would part the button group's joined corners).
  */
-function MenuButton({
+export function MailMenuButton({
   icon: Icon,
   label,
   text,
@@ -241,7 +241,7 @@ export function MailFontMenus() {
   const style = useStyle(editor);
   return (
     <ButtonGroup>
-      <MenuButton
+      <MailMenuButton
         icon={TextAaIcon}
         label="Schriftart"
         text={FONTS.find((font) => font.css === picked.font)?.label ?? FONTS[0]!.label}
@@ -251,7 +251,7 @@ export function MailFontMenus() {
           run: () => style({ 'font-family': css }),
         }))}
       />
-      <MenuButton
+      <MailMenuButton
         icon={TextHTwoIcon}
         label="Schriftgröße"
         items={SIZES.map(({ label, css }) => ({
@@ -354,7 +354,7 @@ export function MailParagraphButtons() {
   const current = ALIGNS.find((one) => one.format === picked.align) ?? ALIGNS[0]!;
   return (
     <ButtonGroup>
-      <MenuButton
+      <MailMenuButton
         icon={current.icon}
         label="Ausrichtung"
         items={ALIGNS.map(({ label, format, icon: Icon }) => ({
