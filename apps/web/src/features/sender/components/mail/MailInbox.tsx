@@ -647,17 +647,21 @@ export function MailInbox({
   if (was.order !== order) {
     const now = new Set(shown.map(rowKey));
     const gone = new Set([...was.mirrors].filter((key) => !now.has(key)));
-    const before = new Set(was.shown.map(rowKey));
     setWas({ order, shown, mirrors });
-    // Only where nothing else changed order: no row new to the list.
-    setLeaving(
-      gone.size > 0 && shown.every((each) => before.has(rowKey(each)))
-        ? {
-            rows: was.shown.filter((each) => now.has(rowKey(each)) || gone.has(rowKey(each))),
-            keys: gone,
-          }
-        : null,
-    );
+    // Each going one where it stood: after the row it followed that stays, or at the top – so
+    // another conversation opened, its mails come in while the last one's go (the user,
+    // 2026-12-21).
+    const rows = [...shown];
+    was.shown.forEach((each, at) => {
+      if (!gone.has(rowKey(each))) return;
+      const after = was.shown
+        .slice(0, at)
+        .reverse()
+        .find((one) => rows.some((row) => rowKey(row) === rowKey(one)));
+      const place = after ? rows.findIndex((row) => rowKey(row) === rowKey(after)) + 1 : 0;
+      rows.splice(place, 0, each);
+    });
+    setLeaving(gone.size > 0 ? { rows, keys: gone } : null);
   }
   useEffect(() => {
     if (!leaving) return;
