@@ -1,11 +1,19 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   ArrowBendUpLeftIcon,
   ArrowBendUpRightIcon,
+  AtIcon,
+  CalendarBlankIcon,
+  CaretDownIcon,
+  FunnelSimpleIcon,
+  GlobeIcon,
   PlusIcon,
+  TextAlignLeftIcon,
+  TextTIcon,
   TrashIcon,
   XIcon,
+  type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import {
   mailAutoMatchLine,
@@ -35,21 +43,11 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SegmentedControl } from '@/components/segmented-control';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { DateFieldGroup, DateInput } from '@/components/ui/date-field';
 import { DatePicker, DatePickerButton, DatePickerContent } from '@/components/ui/date-picker';
-import { Field, FieldContent, FieldDescription, FieldTitle } from '@/components/ui/field';
+import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
 import { Textarea } from '@/components/ui/textarea';
@@ -63,6 +61,8 @@ import {
 import { useSender } from '../../hooks/useSender';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { dayInput } from '../../lib/later';
+import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
+import { initialsOf } from './MailAccounts';
 
 /** Which rule stands open beside the list (`?offen=`), as a signature in its tab. */
 const OPEN_PARAM = 'offen';
@@ -227,9 +227,33 @@ function AutoRuleRow({
   );
 }
 
+/** A row's sign in the column of marks (`rowMarkClass`), as the reply's (`ReplyRecipients`). */
+function Mark({ label, icon: Icon }: { label: string; icon: PhosphorIcon }) {
+  return (
+    <span className={rowMarkClass} role="img" aria-label={label} title={label}>
+      <Icon className="size-4 shrink-0 text-muted-foreground" />
+    </span>
+  );
+}
+
+/** A row of the open rule: its mark, then what it holds – 32px, 4px to the next (the row grid). */
+const ROW = 'flex min-h-8 min-w-0 items-center gap-3';
+
+/** Typed where it stands, no field's frame – as the reply's subject (`MailThreadView`). */
+const BARE_FIELD =
+  'min-w-0 flex-1 border-0 px-0 shadow-none focus-visible:ring-0 dark:bg-transparent';
+
+const MATCH_ICON: Record<Exclude<MailAutoMatch, 'all'>, PhosphorIcon> = {
+  from: AtIcon,
+  domain: GlobeIcon,
+  subject: TextTIcon,
+};
+
 /**
- * One rule beside the list: typed where it stands, kept as one leaves the field (no „Speichern“,
- * no toast) – on or off, its mailbox, which mails, then its answer and time or where it goes.
+ * One rule beside the list, in the look of a mail's reply (the user, 2026-12-21): a head with its
+ * kind, on/off, delete and close; then a row each – its mailbox, which mails, when, its words or
+ * where it goes – a mark before each, no boxes, no sentences. Typed where it stands, kept as one
+ * leaves the field (no „Speichern“, no toast).
  */
 function AutoRuleDetails({
   rule,
@@ -246,7 +270,6 @@ function AutoRuleDetails({
 }) {
   const ui = useSender();
   const update = useUpdateMailAutoRule(ui.workspace.id);
-  const switchId = useId();
   const [on, setOn] = useState(rule.on);
   const [match, setMatch] = useState(rule.match);
   const [value, setValue] = useState(rule.value);
@@ -257,192 +280,186 @@ function AutoRuleDetails({
     update.mutate({ id: rule.id, ...patch }, { onError: fail });
   const { label, icon: Icon } = ACTIONS[rule.action];
   const mailbox = labels.get(rule.accountId) ?? '';
+  const MatchIcon = match === 'all' ? null : MATCH_ICON[match];
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex shrink-0 items-start gap-3">
-        <Avatar size="lg" className={SQUARE_AVATAR}>
-          <AvatarFallback>
-            <Icon />
-          </AvatarFallback>
-        </Avatar>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="truncate font-semibold">{label}</h2>
-          <span className="truncate text-sm text-muted-foreground">
-            {`${mailbox} | ${mailAutoMatchLine({ match, value })}`}
-          </span>
-        </div>
-        <Button variant="ghost" size="icon" aria-label="Löschen" onPress={onDelete}>
+    <section aria-label={label} className="flex min-h-0 flex-1 flex-col">
+      <header className={PAGE_HEADER}>
+        <span className={rowMarkClass}>
+          <Icon className="size-4 shrink-0 text-muted-foreground" />
+        </span>
+        <h2 className={cn(MAIL_SUBJECT, 'flex-1')}>{label}</h2>
+        <Switch
+          aria-label="An"
+          isSelected={on}
+          onChange={(next) => {
+            setOn(next);
+            keep({ on: next });
+          }}
+        />
+        <Button variant="ghost" size="icon" aria-label="Löschen" title="Löschen" onPress={onDelete}>
           <TrashIcon />
         </Button>
-        <Button variant="ghost" size="icon" aria-label="Schließen" onPress={onClose}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Schließen"
+          title="Schließen (Esc)"
+          onPress={onClose}
+        >
           <XIcon />
         </Button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
-        <div className="flex flex-col gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Regel</CardTitle>
-              <CardDescription>
-                Gilt für Mails, die neu im Posteingang ankommen – solange Post das Postfach abruft.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <Field orientation="horizontal">
-                <FieldContent>
-                  <FieldTitle>An</FieldTitle>
-                  <FieldDescription id={`${switchId}-description`}>
-                    Aus, bleibt sie hier und tut nichts.
-                  </FieldDescription>
-                </FieldContent>
-                <Switch
-                  id={switchId}
-                  aria-label="An"
-                  aria-describedby={`${switchId}-description`}
-                  isSelected={on}
-                  onChange={(next) => {
-                    setOn(next);
-                    keep({ on: next });
-                  }}
-                />
-              </Field>
-              {mailboxes.length > 1 && (
-                <Select value={rule.accountId} onChange={(key) => keep({ accountId: String(key) })}>
-                  <Label>Postfach</Label>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {mailboxes.map((one) => (
-                        <SelectItem key={one.id} id={one.id}>
-                          {labels.get(one.id) ?? one.address}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              )}
-              <div className="flex flex-col gap-2">
-                <Label>Für</Label>
-                <SegmentedControl
-                  label="Für welche Mails"
-                  value={match}
-                  onChange={(next) => {
-                    setMatch(next);
-                    keep({ match: next });
-                  }}
-                  segments={MATCH_SEGMENTS}
-                />
-              </div>
-              {match !== 'all' && (
-                <TextField
-                  aria-label={MATCH_SEGMENTS.find((one) => one.value === match)?.label}
-                  value={value}
-                  onChange={setValue}
-                  onBlur={() => {
-                    if (value.trim() !== rule.value) keep({ value: value.trim() });
-                  }}
-                >
-                  <Input maxLength={MAX_MAIL_AUTO_VALUE} placeholder={MATCH_PLACEHOLDER[match]} />
-                </TextField>
-              )}
-            </CardContent>
-          </Card>
-          {rule.action === 'reply' ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Antwort</CardTitle>
-                <CardDescription>
-                  Jeder Absender bekommt sie einmal in vier Tagen, darunter die Signatur des
-                  Postfachs. Nie an Newsletter, Listen oder andere automatische Antworten. Passen
-                  mehrere Antworten, geht die genaueste: Absender vor Domain vor Betreff vor allen.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <TextField
-                  value={text}
-                  onChange={setText}
-                  onBlur={() => {
-                    if (text.trim() !== rule.text) keep({ text: text.trim() });
-                  }}
-                >
-                  <Label>Text</Label>
-                  <Textarea rows={6} maxLength={MAX_MAIL_AUTO_TEXT} />
-                </TextField>
-                <div className="flex flex-wrap gap-4">
-                  <DatePicker
-                    value={dayValue(rule.startsAt ? dayInput(new Date(rule.startsAt)) : null)}
-                    onChange={(day) =>
-                      keep({
-                        startsAt: day ? new Date(`${day.toString()}T00:00`).toISOString() : null,
-                      })
-                    }
+      </header>
+      <div className="mt-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pb-4">
+        {/* Its mailbox: its picture as the mark, its name a pill – a menu where there are more. */}
+        <div className={ROW}>
+          <span className={rowMarkClass} role="img" aria-label="Postfach" title="Postfach">
+            <Avatar size="sm" className={SQUARE_AVATAR}>
+              <AvatarFallback>{initialsOf(mailbox)}</AvatarFallback>
+            </Avatar>
+          </span>
+          {mailboxes.length > 1 ? (
+            <DropdownMenuTrigger>
+              <Button variant="secondary" size="sm" aria-label={`Postfach: ${mailbox}`}>
+                {mailbox}
+                <CaretDownIcon data-icon="inline-end" />
+              </Button>
+              <DropdownMenu aria-label="Postfach" placement="bottom start" className="w-max">
+                {mailboxes.map((one) => (
+                  <DropdownMenuItem
+                    key={one.id}
+                    id={one.id}
+                    textValue={labels.get(one.id) ?? one.address}
+                    onAction={() => keep({ accountId: one.id })}
                   >
-                    <Label>Von</Label>
-                    <DateFieldGroup>
-                      <DateInput />
-                      <DatePickerButton />
-                    </DateFieldGroup>
-                    <DatePickerContent />
-                  </DatePicker>
-                  <DatePicker
-                    value={dayValue(rule.endsAt ? dayInput(new Date(rule.endsAt)) : null)}
-                    onChange={(day) =>
-                      keep({
-                        endsAt: day
-                          ? new Date(`${day.toString()}T23:59:59.999`).toISOString()
-                          : null,
-                      })
-                    }
-                  >
-                    <Label>Bis</Label>
-                    <DateFieldGroup>
-                      <DateInput />
-                      <DatePickerButton />
-                    </DateFieldGroup>
-                    <DatePickerContent />
-                  </DatePicker>
-                </div>
-              </CardContent>
-            </Card>
+                    {labels.get(one.id) ?? one.address}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenu>
+            </DropdownMenuTrigger>
           ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Weiterleiten an</CardTitle>
-                <CardDescription>
-                  Mit Anhängen. Wer darauf antwortet, schreibt dem Absender. Passen mehrere
-                  Weiterleitungen, gehen alle.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <TextField
-                  aria-label="Adresse"
-                  type="email"
-                  value={to}
-                  onChange={setTo}
-                  onBlur={() => {
-                    const next = to.trim().toLowerCase();
-                    if (next !== rule.to)
-                      update.mutate(
-                        { id: rule.id, to: next },
-                        {
-                          onError: (error) => {
-                            setTo(rule.to);
-                            fail(error);
-                          },
-                        },
-                      );
-                  }}
-                >
-                  <Input placeholder="name@firma.de" />
-                </TextField>
-              </CardContent>
-            </Card>
+            <span className={buttonVariants({ variant: 'secondary', size: 'sm' })}>{mailbox}</span>
           )}
         </div>
+        <div className={ROW}>
+          <Mark label="Für" icon={FunnelSimpleIcon} />
+          <SegmentedControl
+            label="Für welche Mails"
+            value={match}
+            onChange={(next) => {
+              setMatch(next);
+              keep({ match: next });
+            }}
+            segments={MATCH_SEGMENTS}
+          />
+        </div>
+        {match !== 'all' && MatchIcon && (
+          <div className={ROW}>
+            <Mark
+              label={MATCH_SEGMENTS.find((one) => one.value === match)!.label}
+              icon={MatchIcon}
+            />
+            <TextField
+              aria-label={MATCH_SEGMENTS.find((one) => one.value === match)?.label}
+              value={value}
+              onChange={setValue}
+              onBlur={() => {
+                if (value.trim() !== rule.value) keep({ value: value.trim() });
+              }}
+              className="min-w-0 flex-1"
+            >
+              <Input
+                maxLength={MAX_MAIL_AUTO_VALUE}
+                placeholder={MATCH_PLACEHOLDER[match]}
+                className={BARE_FIELD}
+              />
+            </TextField>
+          </div>
+        )}
+        {rule.action === 'reply' ? (
+          <>
+            <div className={ROW}>
+              <Mark label="Zeitraum" icon={CalendarBlankIcon} />
+              <DatePicker
+                aria-label="Von"
+                value={dayValue(rule.startsAt ? dayInput(new Date(rule.startsAt)) : null)}
+                onChange={(day) =>
+                  keep({
+                    startsAt: day ? new Date(`${day.toString()}T00:00`).toISOString() : null,
+                  })
+                }
+              >
+                <DateFieldGroup>
+                  <DateInput />
+                  <DatePickerButton />
+                </DateFieldGroup>
+                <DatePickerContent />
+              </DatePicker>
+              <span className="text-sm text-muted-foreground">bis</span>
+              <DatePicker
+                aria-label="Bis"
+                value={dayValue(rule.endsAt ? dayInput(new Date(rule.endsAt)) : null)}
+                onChange={(day) =>
+                  keep({
+                    endsAt: day ? new Date(`${day.toString()}T23:59:59.999`).toISOString() : null,
+                  })
+                }
+              >
+                <DateFieldGroup>
+                  <DateInput />
+                  <DatePickerButton />
+                </DateFieldGroup>
+                <DatePickerContent />
+              </DatePicker>
+            </div>
+            <div className={cn(ROW, 'items-start')}>
+              <Mark label="Antwort" icon={TextAlignLeftIcon} />
+              <TextField
+                aria-label="Antwort"
+                value={text}
+                onChange={setText}
+                onBlur={() => {
+                  if (text.trim() !== rule.text) keep({ text: text.trim() });
+                }}
+                className="min-w-0 flex-1"
+              >
+                {/* Three rows high to start (3 × 36px), as a reply's field (`Composer`). */}
+                <Textarea
+                  maxLength={MAX_MAIL_AUTO_TEXT}
+                  placeholder="Text der Antwort"
+                  className={cn(BARE_FIELD, 'min-h-27 resize-none')}
+                />
+              </TextField>
+            </div>
+          </>
+        ) : (
+          <div className={ROW}>
+            <Mark label="Weiterleiten an" icon={ArrowBendUpRightIcon} />
+            <TextField
+              aria-label="Weiterleiten an"
+              type="email"
+              value={to}
+              onChange={setTo}
+              onBlur={() => {
+                const next = to.trim().toLowerCase();
+                if (next !== rule.to)
+                  update.mutate(
+                    { id: rule.id, to: next },
+                    {
+                      onError: (error) => {
+                        setTo(rule.to);
+                        fail(error);
+                      },
+                    },
+                  );
+              }}
+              className="min-w-0 flex-1"
+            >
+              <Input placeholder="name@firma.de" className={BARE_FIELD} />
+            </TextField>
+          </div>
+        )}
       </div>
-    </div>
+    </section>
   );
 }
 
