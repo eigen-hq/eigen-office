@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { useOpenSenderDirect } from '@/lib/api';
 import { isSenderPath, routes } from '@/lib/routes';
 import {
   ChatFiles,
@@ -20,7 +22,8 @@ import { ChatCircleIcon } from '@phosphor-icons/react';
 /**
  * An area's chat: the view beside its files and agents, under the same title – the area is its one
  * chat, nothing to open besides. Channels made before (there are no new ones) stand as pills above
- * it. Everyone who sees the area reads along.
+ * it. Everyone who sees the area reads along. One's own area's chat is the one with oneself (the
+ * user, 2026-12-21) – made the first time it is opened.
  */
 export function Component() {
   const { areaId = '', channelId } = useParams();
@@ -34,12 +37,22 @@ export function Component() {
   const { workspace } = ui;
   const areas = withOwnArea(ui.home);
   const area = areas?.find((each) => each.id === areaId) ?? null;
-  const channels = sender?.home?.areas.find((each) => each.id === areaId)?.channels;
+  const self = sender?.home?.direct.find((each) => each.person?.id === ui.userId);
+  const channels = area?.personal
+    ? self && [self]
+    : sender?.home?.areas.find((each) => each.id === areaId)?.channels;
   const open = channels?.find((each) => each.id === channelId) ?? channels?.[0];
+  // One's own without its chat yet: made now – it then comes with Sender's home.
+  const openDirect = useOpenSenderDirect(workspace.id);
+  const making = Boolean(area?.personal && sender?.home && !self);
+  const { mutate: makeSelf, isIdle } = openDirect;
+  useEffect(() => {
+    if (making && isIdle) makeSelf(ui.userId);
+  }, [making, isIdle, makeSelf, ui.userId]);
   // In Sender its files are the chat's own view (`?ansicht=dateien`); in Cloud the tab „Chat“.
   const head = useAreaHead(area, inSender ? view : 'chat');
   // Gone, not one's to see, or without a channel: the area's own page says so.
-  if ((areas && !area) || (sender?.home && !open)) {
+  if ((areas && !area) || (sender?.home && !open && !making && !openDirect.isPending)) {
     return (
       <Navigate
         to={inSender ? routes.cloud(workspace.id) : routes.cloudArea(workspace.id, areaId)}

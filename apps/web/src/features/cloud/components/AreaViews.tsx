@@ -39,8 +39,8 @@ export function AreaTabs({ area, current }: { area: CloudArea; current: AreaView
       segments={[
         { value: 'home', label: 'Startseite', icon: HouseIcon },
         { value: 'files', label: 'Dateien', icon: FoldersIcon },
-        // One's own: no chat with oneself, no agents of its own.
-        ...(area.personal ? [] : [{ value: 'chat' as const, label: 'Chat', icon: ChatCircleIcon }]),
+        // One's own: its chat is the one with oneself (the user, 2026-12-21); no agents of its own.
+        { value: 'chat', label: 'Chat', icon: ChatCircleIcon },
         { value: 'todos', label: 'Aufgaben', icon: ListChecksIcon },
         ...(area.personal
           ? []
