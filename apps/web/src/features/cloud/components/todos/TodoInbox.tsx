@@ -688,9 +688,11 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
       {dialog}
       <div className={cn('@container flex min-h-0 min-w-0 flex-1 flex-col', LIST_AT_FOOT)}>
         <div className="shrink-0">{columnNames}</div>
+        {/* Its groups one empty row apart (`gap-10`: 4 + 32 + 4), every row level with a side bar
+            row (the user, 2026-12-21). */}
         <div
           className={cn(
-            'relative flex min-h-0 flex-1 flex-col gap-6 overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md',
+            'relative flex min-h-0 flex-1 flex-col gap-10 overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md',
             LIST_FOOT_ROOM,
           )}
         >
