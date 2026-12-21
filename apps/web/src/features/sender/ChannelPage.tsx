@@ -655,7 +655,7 @@ export function Conversation({
                     placeholder={own ? 'Notiz an dich' : `Nachricht an ${shownName}`}
                     people={people}
                     agents={agentsToTag(channel, callable)}
-                    onSend={send}
+                    onSend={(text, attachments) => send(text, attachments)}
                     onAsk={
                       ui.home?.aiReady
                         ? (text, attachments) => send(text, attachments, true)
