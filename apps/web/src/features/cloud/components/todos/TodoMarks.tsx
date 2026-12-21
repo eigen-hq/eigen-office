@@ -13,14 +13,14 @@ import { cn } from '@/lib/utils';
 /**
  * A to-do's status as Phosphor's circles (the user, 2026-12-21), as Linear marks them: dashed
  * (backlog: parked), empty (to do), half (in progress), filled with a tick (done), crossed out
- * (dropped).
+ * (dropped) – in the brand's colours, backlog grey.
  */
 const STATUS_ICONS: Record<TodoStatus, { Icon: Icon; tone: string; weight: IconWeight }> = {
   backlog: { Icon: CircleDashedIcon, tone: 'text-muted-foreground', weight: 'bold' },
-  todo: { Icon: CircleIcon, tone: 'text-muted-foreground', weight: 'bold' },
-  in_progress: { Icon: CircleHalfIcon, tone: 'text-amber-600', weight: 'fill' },
-  done: { Icon: CheckCircleIcon, tone: 'text-green-600', weight: 'fill' },
-  canceled: { Icon: XCircleIcon, tone: 'text-muted-foreground', weight: 'bold' },
+  todo: { Icon: CircleIcon, tone: 'text-accent-blue', weight: 'bold' },
+  in_progress: { Icon: CircleHalfIcon, tone: 'text-accent-yellow', weight: 'fill' },
+  done: { Icon: CheckCircleIcon, tone: 'text-accent-green', weight: 'fill' },
+  canceled: { Icon: XCircleIcon, tone: 'text-accent-red', weight: 'bold' },
 };
 
 export function StatusMark({ status, size = 14 }: { status: TodoStatus; size?: number }) {

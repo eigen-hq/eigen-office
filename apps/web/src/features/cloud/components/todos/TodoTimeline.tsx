@@ -851,7 +851,7 @@ export function TodoTimeline({
                             size="lg"
                             className={cn(
                               ROW_MENU_CLASS,
-                              'w-full min-w-0 justify-start text-left',
+                              'w-full min-w-0 cursor-pointer justify-start text-left',
                               !open && lift?.id === todo.id && 'cursor-grabbing',
                             )}
                           >
