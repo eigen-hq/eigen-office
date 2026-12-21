@@ -90,6 +90,7 @@ export const TOOL_CARDS: Readonly<Record<string, ToolCard>> = {
   read_todo: { app: 'todo', ...reads },
   create_todo: { app: 'todo' },
   update_todo: { app: 'todo' },
+  comment_todo: { app: 'todo' },
   delete_todo: { app: 'todo', ok: 'Löschen' },
   list_milestones: { app: 'todo', ...reads },
   update_milestone: { app: 'todo' },

@@ -276,6 +276,7 @@ describe('To-dos', () => {
       description: 'Für Acme.',
     });
     plan = [
+      { name: 'comment_todo', input: { todo: String(plan2.number), text: 'Folien stehen.' } },
       { name: 'update_todo', input: { todo: String(plan2.number), status: 'done' } },
       { name: 'list_milestones', input: { area: sales.id } },
       { name: 'delete_todo', input: { todo: String(plan2.number) } },
@@ -296,6 +297,14 @@ describe('To-dos', () => {
       .toBe('done');
     expect(told.join('\n')).toContain(`Bearbeite die Aufgabe #${plan2.number}: Präsentation bauen`);
     expect(told.join('\n')).toContain('Für Acme.');
+    // Its comment stands as the agent's, for the one who sent it.
+    expect(await ok<TodoActivity[]>(send('GET', `/todos/${plan2.id}/activity`))).toContainEqual(
+      expect.objectContaining({
+        kind: 'comment',
+        body: 'Folien stehen.',
+        agent: { id: salesAgent, title: 'Vertriebsagent' },
+      }),
+    );
     const [byAgent] = await ctx.deps.db.select().from(todos).where(eq(todos.id, plan2.id));
     expect(byAgent?.assigneeAgentId).toBe(salesAgent);
     // Deleting it only asks: a card waits for whose rights it runs with; the to-do stays.
@@ -933,6 +942,17 @@ describe('To-dos', () => {
     );
     expect(moves).toMatchObject([{ kind: 'event', field: 'area', to: 'Vertrieb' }]);
     expect(JSON.stringify(moves)).not.toContain('Geheim');
+    // An app works the thread as the person: a sub-task, a comment, taking one in.
+    const leaflet = await make({ title: 'Flyer', areaId: sales.id, assigneeId: anna.user.id });
+    const flyerRef = String(leaflet.number);
+    await app('create_todo', { title: 'Druckerei fragen', area: sales.id, parent: flyerRef });
+    await app('comment_todo', { todo: flyerRef, text: 'Bis Freitag' });
+    await app('update_todo', { todo: flyerRef, inbox: 'accept' });
+    const flyerText = (await app('read_todo', { todo: flyerRef })).text;
+    expect(flyerText).toContain('Sub-tasks (0 of 1 done):\n- #');
+    expect(flyerText).toContain(' wrote: Bis Freitag');
+    expect(flyerText).toContain('changed triage: triage → taken');
+    expect(flyerText).not.toContain('in triage');
 
     // Deleted: gone for everyone; the data export carries one's own.
     await ok(send('DELETE', `/todos/${plan2.id}`), 204);

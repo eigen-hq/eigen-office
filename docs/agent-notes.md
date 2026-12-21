@@ -521,6 +521,10 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   „1/3“ via `SubtaskProgress` on rows/cards), the „Eingang“ group on top of the overview list.
   Several picked: `useTodoPicks` sets status/priority/assignee/due/project/triage for each one
   may change; `SelectionBar` opens an action's `submenu` under its button (`ActionMenuButton`).
+  Agents and apps (`cloud-agents.ts`, `mcp-cloud.ts`, Cloud's chat): `read_todo` adds the sub-tasks
+  and the thread (`todoThreadText`), `create_todo`/`update_todo` take `parent`, `update_todo`
+  `inbox: accept | decline` (`threadChange`), `comment_todo` writes one – an agent's stands as its
+  own for its person (`author_agent_id`), an app's under the person's name.
 - Zeitplan order (`todos.position`, migration 0187, user's call 2026-11-25): a milestone's lines
   stand as put by hand – sorted by `position`, then number; the backfill took the old order (by
   start, the unplanned last). A line dragged up/down (by its name, or its bar pulled vertically

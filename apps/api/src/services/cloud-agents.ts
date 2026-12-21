@@ -24,6 +24,7 @@ import {
   MAX_PROJECT_NAME,
   MAX_TODO_DESCRIPTION,
   MAX_TODO_TITLE,
+  todoCommentInputSchema,
   PRODUCT_NAME,
   TODO_STATUSES,
   type Attachment,
@@ -222,6 +223,9 @@ import {
   blockersByRef,
   waitingOn,
   todoByRef,
+  todoThreadText,
+  threadChange,
+  addTodoComment,
   todoLine,
   updateMilestone,
   updateTodo,
@@ -360,6 +364,7 @@ const TODO_INPUTS = {
     due: todoDue.optional(),
     milestone: todoMilestone.optional(),
     project: todoProject.optional(),
+    parent: id.optional(),
   }),
   update_todo: z.object({
     todo: id,
@@ -374,7 +379,10 @@ const TODO_INPUTS = {
     project: todoProject.optional(),
     before: id.nullable().optional(),
     blocked_by: z.array(id).max(MAX_BLOCKED_BY).optional(),
+    parent: id.nullable().optional(),
+    inbox: z.enum(['accept', 'decline']).optional(),
   }),
+  comment_todo: z.object({ todo: id, text: todoCommentInputSchema.shape.body }),
   delete_todo: z.object({ todo: id }),
   list_milestones: z.object({ area: id.optional() }),
   update_milestone: z.object({
@@ -697,7 +705,8 @@ const TODO_TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: 'read_todo',
-    description: 'One to-do in full, by its id or its number („12“ for #12).',
+    description:
+      'One to-do in full – its sub-tasks and its thread (who made it, each change, the comments) too – by its id or its number („12“ for #12).',
     input_schema: {
       type: 'object',
       properties: { todo: { type: 'string' } },
@@ -713,6 +722,11 @@ const TODO_TOOLS: Anthropic.Beta.BetaTool[] = [
       properties: {
         ...TODO_FIELDS,
         area: { type: 'string', description: 'An area id; left out: the person’s own.' },
+        parent: {
+          type: 'string',
+          description:
+            'Makes it a sub-task of this to-do (id or number) – one of the same place, itself no sub-task. Splitting a to-do you were sent on: its steps as its sub-tasks.',
+        },
       },
       required: ['title'],
     },
@@ -737,8 +751,29 @@ const TODO_TOOLS: Anthropic.Beta.BetaTool[] = [
           description:
             'What it waits on („Wartet auf“): to-dos (id or number) of its own place and project, the whole list as it should stand – [] waits on nothing. Itself or a loop is refused.',
         },
+        parent: {
+          type: ['string', 'null'],
+          description:
+            'The to-do it is a sub-task of (id or number) – one of the same place, itself no sub-task; null: none.',
+        },
+        inbox: {
+          type: 'string',
+          enum: ['accept', 'decline'],
+          description:
+            'For one „in triage“ (in the Eingang: made by an agent, or for someone else): accept takes it in, decline cancels it. Only when your person says so – what you made yourself stays there for them.',
+        },
       },
       required: ['todo'],
+    },
+  },
+  {
+    name: 'comment_todo',
+    description:
+      'Writes a comment under a to-do (id or number), shown as yours for your person – everyone who sees the to-do reads it. For what the people on it should know: a question, what you found, why it is stuck. Not for each step: its status says that.',
+    input_schema: {
+      type: 'object',
+      properties: { todo: { type: 'string' }, text: { type: 'string' } },
+      required: ['todo', 'text'],
     },
   },
   {
@@ -862,7 +897,7 @@ ${
 - Sharing and the person's own: share_file (on their „Freigeben“) and unshare_file share a file or folder with a person of the workspace or stop it; list_deleted and restore_files bring back what was deleted (the „Papierkorb“, 30 days); update_area renames an area or says who sees it, delete_area deletes one (on their „Löschen“); copy_files copies (into an area on their „Kopieren“), set_color colours a folder, pin_folder pins one to their side bar; share_link makes a link for anyone (on their „Freigeben“), end_link ends it; label_version names a version, delete_version deletes one (on their „Löschen“); read_settings and change_settings read and change the person's own settings (name, colour, the voice in calls, how often mail is checked) – only what they ask for. What lives in their browser (look, notifications) they set under „Einstellungen“ themselves.`
     : "- A file's shares and details, the areas' people, sharing files, what was deleted and the person's settings: only in the person's own private agent and on their own message – say so when asked here."
 }
-- To-dos („Aufgaben“ in ${PRODUCT_NAME} – call them so to the person): list_todos, read_todo, create_todo, update_todo, delete_todo (on their „Löschen“), and list_milestones, update_milestone, delete_milestone (on their „Löschen“) – the person's own and each area's (each place's list is its plan: „Standard“ and the projects made beside it, each with its own milestones; project names one). Sent on a to-do, keep its status up to date. A shared agent, and any run you started by yourself, keeps to the to-dos of areas.
+- To-dos („Aufgaben“ in ${PRODUCT_NAME} – call them so to the person): list_todos, read_todo (with its sub-tasks and thread), create_todo, update_todo, comment_todo, delete_todo (on their „Löschen“), and list_milestones, update_milestone, delete_milestone (on their „Löschen“) – the person's own and each area's (each place's list is its plan: „Standard“ and the projects made beside it, each with its own milestones; project names one). Sent on a to-do, keep its status up to date. A shared agent, and any run you started by yourself, keeps to the to-dos of areas.
 - The calendar („Kalender“): list_calendars (each area's, the person's private one, sub-calendars, their mailboxes' – changed at the provider, as far as it lets), list_events, create_event, update_event, delete_event; create_calendar, update_calendar, delete_calendar (on their „Löschen“) – times are Berlin time. Put events in only when the order asks for it; a shared agent, and any run you started by yourself, keeps to areas' calendars.
 - Sender, the workspace's messages: list_conversations, read_conversation, post_message; edit_message and delete_message for what you wrote there yourself; react_message and mark_read as the person, on their word; open_direct, create_group, add_to_group (on their „Hinzufügen“), remove_from_group and leave_group for their direct conversations and groups. Write there only when asked to, or when the people there are waiting for exactly what you did. A shared agent, and any run you started by yourself (a repeated order, a watch), keeps to the channels of areas – groups and direct conversations are refused there.
 - Working by yourself: when the order says to do something again and again („jeden Montag“, „täglich“) or whenever something happens („wenn sich in … was ändert“, „immer wenn in … etwas Neues liegt“, „sobald …“, „wenn jemand zum Bereich dazukommt“), set that up yourself – repeat_order for a time, watch for a change – as the first thing you do, before the rest of the work and before any question: look up the id you need, call the tool. Never ask for times or forms; where a detail is missing take the sensible one and say which. Something else in the order you cannot do, or are unsure about, is no reason to wait with it: set it up anyway, with an order text for the part you can do, and say what is open. Never say you will keep an eye on something or do it again without having called watch or repeat_order in this very turn – otherwise nothing will happen and the person waits in vain. Then do the work once now, unless the order is clearly only about later („wenn sich was ändert“ with nothing to do yet: just set it up and say so). The person changes it by telling you („lieber dienstags“, „hör auf damit“): replace or end what is set (stop_repeating, stop_watching). A run you start by yourself begins with a message that names what happened or that it is time; work it off and report as always.
@@ -1212,9 +1247,7 @@ async function whereOf(
       // The folders above it, the nearest first.
       const above = [...loaded.chain].reverse().map((each) => each.name);
       const names = inside ? [...above, loaded.node.name] : above;
-      const top = loaded.node.areaId
-        ? (areas.get(loaded.node.areaId) ?? 'Bereich')
-        : own;
+      const top = loaded.node.areaId ? (areas.get(loaded.node.areaId) ?? 'Bereich') : own;
       return [top, ...names].join(' › ');
     } catch {
       return GONE;
@@ -1793,6 +1826,7 @@ async function runTodoTool(
           waiting ? `\nWaiting on it: ${waiting}` : '',
           todo.description ? `\n${todo.description}` : '',
           todo.source?.url ? `\nFrom a mail; where it is done: ${todo.source.url}` : '',
+          await todoThreadText(deps, userId, todo, around),
         ].join(''),
         changed: false,
       };
@@ -1831,6 +1865,7 @@ async function runTodoTool(
                 projectId,
               )
             : undefined,
+          parentId: input.parent ? (await find(input.parent)).id : undefined,
         },
         { agentId: agent.id },
       );
@@ -1873,6 +1908,10 @@ async function runTodoTool(
           blockedBy: input.blocked_by
             ? await blockersByRef(deps, userId, actor.workspaceId, input.blocked_by).catch(refused)
             : undefined,
+          ...(input.parent !== undefined && {
+            parentId: input.parent === null ? null : (await find(input.parent)).id,
+          }),
+          ...(await threadChange(deps, userId, actor.workspaceId, { inbox: input.inbox })),
         },
         { agentId: agent.id },
       );
@@ -1894,6 +1933,12 @@ async function runTodoTool(
         { agentId: agent.id },
       );
       return { content: `Changed: ${line(placed, around)}`, changed: true };
+    }
+    case 'comment_todo': {
+      const input = TODO_INPUTS.comment_todo.parse(raw);
+      const todo = await find(input.todo);
+      await addTodoComment(deps, userId, todo.id, input.text, { agentId: agent.id }).catch(refused);
+      return { content: `Commented on #${todo.number}.`, changed: true };
     }
     case 'delete_todo': {
       const input = TODO_INPUTS.delete_todo.parse(raw);
@@ -2301,6 +2346,8 @@ function deskLabel(name: string, input: unknown): string | null {
       return said('title') ? `Legt die Aufgabe „${said('title')}“ an` : 'Legt eine Aufgabe an';
     case 'update_todo':
       return 'Ändert eine Aufgabe';
+    case 'comment_todo':
+      return 'Kommentiert eine Aufgabe';
     case 'list_milestones':
       return 'Sieht die Meilensteine durch';
     case 'update_milestone':

@@ -966,6 +966,56 @@ export const waitingOn = (todo: Todo, around: readonly Todo[]) =>
     .map((each) => `#${each.number}`)
     .join(', ');
 
+/**
+ * A to-do's sub-tasks and its thread – who made it, each change, the comments – for `read_todo`:
+ * what the person sees under it in the panel. '' with neither.
+ */
+export async function todoThreadText(
+  deps: AppDeps,
+  userId: string,
+  todo: Todo,
+  around: readonly Todo[],
+): Promise<string> {
+  const subtasks = around.filter((each) => each.parentId === todo.id);
+  const activity = await listTodoActivity(deps, userId, todo.id);
+  const who = (person: { name: string } | null, agent: { title: string } | null) =>
+    agent ? `agent ${agent.title} (for ${person?.name ?? 'someone'})` : (person?.name ?? 'someone');
+  const lines = activity.map((each) =>
+    each.kind === 'comment'
+      ? `${each.createdAt} ${who(each.author, each.agent)} wrote: ${each.body}`
+      : `${each.createdAt} ${who(each.actor, each.agent)} changed ${each.field}: ${each.from ?? '–'} → ${each.to ?? '–'}`,
+  );
+  const done = subtasks.filter((each) => !isOpenTodo(each.status)).length;
+  return [
+    subtasks.length
+      ? `\nSub-tasks (${done} of ${subtasks.length} done):\n${subtasks.map((each) => `- #${each.number} [${each.status}] ${each.title}`).join('\n')}`
+      : '',
+    lines.length ? `\nActivity (oldest first):\n${lines.join('\n')}` : '',
+  ].join('');
+}
+
+/**
+ * What an agent's or app's `parent` and `inbox` ask of a to-do, as `updateTodo` takes it: the
+ * parent by id or number (null: none), „accept“ takes it in from the Eingang, „decline“ cancels it.
+ */
+export async function threadChange(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+  input: { parent?: string | null; inbox?: 'accept' | 'decline' },
+): Promise<Pick<TodoChange, 'parentId' | 'triage' | 'status'>> {
+  return {
+    ...(input.parent !== undefined && {
+      parentId:
+        input.parent === null
+          ? null
+          : (await todoByRef(deps, userId, workspaceId, input.parent)).id,
+    }),
+    ...(input.inbox && { triage: false as const }),
+    ...(input.inbox === 'decline' && { status: 'canceled' as const }),
+  };
+}
+
 /** The to-dos named (ids or numbers) as what one waits on – each found as `todoByRef` finds it. */
 export const blockersByRef = (
   deps: AppDeps,

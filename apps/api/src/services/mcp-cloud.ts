@@ -19,6 +19,7 @@ import {
   MAX_ATTACHMENTS,
   MAX_BLOCKED_BY,
   MAX_TODO_TITLE,
+  todoCommentInputSchema,
   searchFold,
   TODO_STATUSES,
   type TodoPriority,
@@ -77,6 +78,9 @@ import {
   blockersByRef,
   waitingOn,
   todoByRef,
+  todoThreadText,
+  threadChange,
+  addTodoComment,
   todoLine,
   updateTodo,
 } from './todos';
@@ -328,7 +332,12 @@ const INPUTS = {
   edit_document: z.object({ document: id, changes: z.array(changeSchema).min(1).max(MAX_CHANGES) }),
   list_todos: z.object({ area: id.optional(), open_only: z.boolean().optional() }),
   read_todo: z.object({ todo: id }),
-  create_todo: z.object({ title: todoTitle, area: id.optional(), ...todoInput }),
+  create_todo: z.object({
+    title: todoTitle,
+    area: id.optional(),
+    ...todoInput,
+    parent: id.optional(),
+  }),
   update_todo: z.object({
     todo: id,
     title: todoTitle.optional(),
@@ -336,7 +345,10 @@ const INPUTS = {
     ...todoInput,
     before: id.nullable().optional(),
     blocked_by: z.array(id).max(MAX_BLOCKED_BY).optional(),
+    parent: id.nullable().optional(),
+    inbox: z.enum(['accept', 'decline']).optional(),
   }),
+  comment_todo: z.object({ todo: id, text: todoCommentInputSchema.shape.body }),
 };
 type MoreName = keyof typeof INPUTS;
 
@@ -598,7 +610,7 @@ const MORE_TOOLS: McpTool[] = [
   tool(
     'read_todo',
     'Read a to-do',
-    'One to-do in full – with its description and where it came from – by its id or its number („12“ for #12).',
+    'One to-do in full – with its description, where it came from, its sub-tasks and its thread (who made it, each change, the comments) – by its id or its number („12“ for #12).',
     { todo: { type: 'string' } },
     ['todo'],
     read,
@@ -611,6 +623,11 @@ const MORE_TOOLS: McpTool[] = [
       title: { type: 'string', description: 'Short, as a task: what is to be done.' },
       area: { type: 'string', description: 'An area id; left out: the person’s own.' },
       ...todoProperties,
+      parent: {
+        type: 'string',
+        description:
+          'Makes it a sub-task of this to-do (id or number) – one of the same place, itself no sub-task.',
+      },
     },
     ['title'],
   ),
@@ -634,8 +651,26 @@ const MORE_TOOLS: McpTool[] = [
         description:
           'What it waits on („Wartet auf“): to-dos (id or number) of its own place and project, the whole list as it should stand – [] waits on nothing. Itself or a loop is refused.',
       },
+      parent: {
+        type: ['string', 'null'],
+        description:
+          'The to-do it is a sub-task of (id or number) – one of the same place, itself no sub-task; null: none.',
+      },
+      inbox: {
+        type: 'string',
+        enum: ['accept', 'decline'],
+        description:
+          'For one „in triage“ (in the Eingang: made by an agent, or for someone else): accept takes it in, decline cancels it. Only when the person says so.',
+      },
     },
     ['todo'],
+  ),
+  tool(
+    'comment_todo',
+    'Comment on a to-do',
+    'Writes a comment under a to-do (id or number), under the person’s name – everyone who sees the to-do reads it. Only when the person asks for it; write as they would, in their language.',
+    { todo: { type: 'string' }, text: { type: 'string' } },
+    ['todo', 'text'],
   ),
 ];
 
@@ -1147,7 +1182,7 @@ async function writeChanges(
 /** To-dos as the person may (`services/todos.ts`) – an app works as them, under their name. */
 async function runTodoTool(
   call: Call,
-  name: 'list_todos' | 'read_todo' | 'create_todo' | 'update_todo',
+  name: 'list_todos' | 'read_todo' | 'create_todo' | 'update_todo' | 'comment_todo',
   raw: unknown,
 ): Promise<string> {
   const { deps, userId } = call;
@@ -1181,6 +1216,7 @@ async function runTodoTool(
         waiting ? `\nWaiting on it: ${waiting}` : '',
         todo.description ? `\n${todo.description}` : '',
         todo.source?.url ? `\nFrom a mail; where it is done: ${todo.source.url}` : '',
+        await todoThreadText(deps, userId, todo, around),
         `\n${deps.config.webOrigin}/w/${workspaceId}/dateien/${todo.areaId ? `bereich/${todo.areaId}/aufgaben` : 'aufgaben'}`,
       ].join('');
     }
@@ -1216,6 +1252,9 @@ async function runTodoTool(
                 input.milestone,
                 projectId,
               )
+            : undefined,
+          parentId: input.parent
+            ? (await todoByRef(deps, userId, workspaceId, input.parent)).id
             : undefined,
         },
         {},
@@ -1255,6 +1294,7 @@ async function runTodoTool(
           blockedBy: input.blocked_by
             ? await blockersByRef(deps, userId, workspaceId, input.blocked_by)
             : undefined,
+          ...(await threadChange(deps, userId, workspaceId, input)),
         },
         {},
       );
@@ -1268,6 +1308,12 @@ async function runTodoTool(
       });
       return `Changed: ${line(placed, around)}`;
     }
+    case 'comment_todo': {
+      const input = INPUTS.comment_todo.parse(raw);
+      const todo = await todoByRef(deps, userId, workspaceId, input.todo);
+      await addTodoComment(deps, userId, todo.id, input.text);
+      return `Commented on #${todo.number}.`;
+    }
   }
 }
 
@@ -1278,6 +1324,7 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
     case 'read_todo':
     case 'create_todo':
     case 'update_todo':
+    case 'comment_todo':
       return runTodoTool(call, name, raw);
     case 'list_areas': {
       const ctx = await cloudContext(deps.db, await call.workspaceId(), userId);
