@@ -183,6 +183,7 @@ import {
   SquaresFourIcon,
   TextAlignLeftIcon,
   TrashIcon,
+  TrayIcon,
   UserIcon,
   UserMinusIcon,
   XIcon,
@@ -268,7 +269,9 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       else next.delete(status);
       return next;
     });
-  const inSight = list.filter((todo) => !shutStatuses.has(todo.status));
+  // New from outside (an agent made it, someone made it for another): the „Eingang“ on top.
+  const waiting = list.filter((todo) => todo.triage);
+  const inSight = list.filter((todo) => todo.triage || !shutStatuses.has(todo.status));
   // Picked as files are – a box over the page, ⌘/Shift-click, ⌘A –, then deleted together.
   // Not on the timeline: its bars have their own drags, nothing picked stays there unseen.
   const { picks, dialog } = useTodoPicks(view === 'timeline' ? [] : inSight);
@@ -506,8 +509,18 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         // right of each row (on „Alle“ where it stands too). The open ones' „+“ types a new one in.
         // As tiles under a free row (as on „Dateien“), the groups' heads under it.
         <div className={cn('flex flex-col gap-10', tiles && TILES_HEAD_ROOM)}>
+          {/* New from outside waits on top until taken in or declined, as in the overview. */}
+          {waiting.length > 0 && (
+            <Group
+              lead={<TrayIcon className="size-3.5 shrink-0" />}
+              title="Eingang"
+              count={waiting.length}
+              tiles={tiles}
+              list={rows(waiting, 'Eingang')}
+            />
+          )}
           {BY_STATUS.map((status) => {
-            const here = list.filter((todo) => todo.status === status);
+            const here = list.filter((todo) => !todo.triage && todo.status === status);
             if (here.length === 0) return null;
             return (
               <Group

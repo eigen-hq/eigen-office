@@ -53,6 +53,7 @@ import {
   NotePencilIcon,
   PlusIcon,
   TrashIcon,
+  TrayIcon,
   WarningIcon,
 } from '@phosphor-icons/react';
 
@@ -882,6 +883,14 @@ export function TodoTimeline({
                             >
                               {todo.title}
                             </span>
+                            {/* In the „Eingang“: not taken in yet (a plan's line stays put). */}
+                            {todo.triage && (
+                              <TrayIcon
+                                className="shrink-0 text-muted-foreground"
+                                aria-label="Im Eingang, noch nicht angenommen"
+                                role="img"
+                              />
+                            )}
                             {tooEarly && (
                               <WarningIcon
                                 className="shrink-0 text-destructive"

@@ -757,21 +757,34 @@ function TodoBoard({
 }) {
   const ui = useCloud();
   const update = useUpdateTodo(ui.workspace.id);
+  // Dragged out of the „Eingang“ into a column: taken in, with that status.
   const move = (id: string, status: TodoStatus) => {
     const todo = todos.find((each) => each.id === id);
-    if (!todo || todo.status === status || !todo.canEdit) return;
+    if (!todo || (todo.status === status && !todo.triage) || !todo.canEdit) return;
     update.mutate(
-      { id, change: { status } },
+      { id, change: { status, ...(todo.triage && { triage: false as const }) } },
       { onError: (error) => ui.notify(error.message, 'danger') },
     );
   };
+  const waiting = todos.filter((todo) => todo.triage);
   return (
     <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto overscroll-x-contain pb-4">
+      {/* New from outside first, as the list's group – taken in by a drag, or in its panel. */}
+      {waiting.length > 0 && (
+        <BoardColumn
+          column="triage"
+          todos={waiting}
+          onMove={move}
+          openId={openId}
+          onOpen={onOpen}
+          add={undefined}
+        />
+      )}
       {FLOW.filter((status) => statuses.includes(status)).map((status) => (
         <BoardColumn
           key={status}
-          status={status}
-          todos={todos.filter((todo) => todo.status === status)}
+          column={status}
+          todos={todos.filter((todo) => !todo.triage && todo.status === status)}
           onMove={move}
           openId={openId}
           onOpen={onOpen}
@@ -783,14 +796,15 @@ function TodoBoard({
 }
 
 function BoardColumn({
-  status,
+  column,
   todos,
   onMove,
   openId,
   onOpen,
   add,
 }: {
-  status: TodoStatus;
+  /** A status, or the „Eingang“ (nothing is dropped into it). */
+  column: TodoStatus | 'triage';
   todos: readonly Todo[];
   onMove: (id: string, status: TodoStatus) => void;
   openId: string | null;
@@ -798,18 +812,19 @@ function BoardColumn({
   add: ((title: string) => void) | undefined;
 }) {
   const [typing, setTyping] = useState(false);
-  const name = TODO_STATUS_LABELS[status];
+  const name = column === 'triage' ? 'Eingang' : TODO_STATUS_LABELS[column];
   const dropped = async (items: readonly DropItem[]) => {
+    if (column === 'triage') return;
     for (const item of items)
       if (item.kind === 'text' && item.types.has(TODO_DRAG))
-        onMove(await item.getText(TODO_DRAG), status);
+        onMove(await item.getText(TODO_DRAG), column);
   };
   const { dragAndDropHooks } = useDragAndDrop({
     getItems: (keys) =>
       todos
         .filter((todo) => keys.has(todo.id) && todo.canEdit)
         .map((todo) => ({ [TODO_DRAG]: todo.id, 'text/plain': todo.title })),
-    acceptedDragTypes: [TODO_DRAG],
+    acceptedDragTypes: column === 'triage' ? [] : [TODO_DRAG],
     getDropOperation: () => 'move',
     renderDropIndicator: (target) => <GridListDropIndicator target={target} />,
     onRootDrop: (event) => void dropped(event.items),
@@ -817,8 +832,13 @@ function BoardColumn({
   });
   return (
     <section aria-label={name} className="flex min-w-72 flex-1 flex-col gap-2">
-      <div className="flex items-center gap-2 px-2">
-        <StatusMark status={status} />
+      {/* One row high with or without its „+“: the columns' heads stand level. */}
+      <div className="flex h-8 items-center gap-2 px-2">
+        {column === 'triage' ? (
+          <TrayIcon className="size-3.5 shrink-0" />
+        ) : (
+          <StatusMark status={column} />
+        )}
         <span className="truncate text-sm font-medium">{name}</span>
         <span className="font-mono text-sm text-muted-foreground tabular-nums">{todos.length}</span>
         {add && (
