@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { DateButton, SuiteLogo } from '@/features/cloud';
+import { DateButton, MovingFold, SuiteLogo } from '@/features/cloud';
 import { desktopApp, useCurrentApp } from '@/lib/apps';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import {
@@ -139,9 +139,10 @@ export function SideBarFoot({
   const label = expanded ? 'Weniger zeigen' : 'Mehr zeigen';
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
-      {folded && shown && (
-        // As the bar's icons, over the arrow: the profile, the workspace, the settings.
-        <div className="flex flex-col gap-1">
+      {/* As the bar's icons, over the arrow: the profile, the workspace, the settings – growing
+          in and shrinking away as the arrow says (`MovingFold`, the user, 2026-12-21). */}
+      <div inert={!shown} className="flex flex-col gap-1">
+        <MovingFold open={shown}>
           <AccountMenu row="folded" />
           <WorkspaceMenu row="foot" footAlign="left" />
           <TooltipTrigger>
@@ -154,8 +155,8 @@ export function SideBarFoot({
             </Button>
             <Tooltip placement="right">Einstellungen</Tooltip>
           </TooltipTrigger>
-        </div>
-      )}
+        </MovingFold>
+      </div>
       {/* The arrow first, open and folded – it never moves as the bar folds; open one's own
           picture (the profile) and the workspace's (its menu) together at the right end. */}
       <div ref={wrapperRef} className="relative flex items-center gap-1">
