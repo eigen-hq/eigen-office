@@ -8,12 +8,11 @@ import {
   useMailListLook,
   useMailView,
 } from '@/features/sender';
-import { useMailAutoRules } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { ActionMenu } from '@/components/action-menu';
-import { CaretUpDownIcon, GearSixIcon, LightningIcon } from '@phosphor-icons/react';
+import { CaretUpDownIcon, GearSixIcon } from '@phosphor-icons/react';
 
 /**
  * Cloud's „Post“, as in Sender: the mailboxes as the title, the open one's folders, its mail
@@ -27,8 +26,6 @@ export function Component() {
   const navigate = useNavigate();
   const [look, setLook] = useMailListLook();
   // The open mailbox's rules (Einstellungen › Automatisch): ticked while one of them is on.
-  const autoRules = useMailAutoRules(ui.workspace.id).data ?? [];
-  const autoOn = autoRules.some((rule) => rule.accountId === view.account?.id && rule.on);
   if (view.threadId && !view.wide) return <Outlet />;
   return (
     <CloudPage
@@ -49,18 +46,7 @@ export function Component() {
                 icon: <GearSixIcon />,
                 onSelect: () => navigate(routes.cloudMailAccounts(ui.workspace.id)),
               },
-              // Answer and pass on by itself – the open mailbox's; not over all of them.
-              ...(view.account
-                ? [
-                    {
-                      label: 'Automatisch',
-                      icon: <LightningIcon />,
-                      checked: autoOn,
-                      onSelect: () =>
-                        navigate(`${routes.cloudMailAccounts(ui.workspace.id)}?tab=automatisch`),
-                    },
-                  ]
-                : []),
+              // „Automatisch“ is a tab of „Einstellungen“: not here as well (the user, 2026-12-21).
               // How a conversation opens – all its mails open, else the one opened alone; kept in
               // this browser (out of „Filter“ into here, the user, 2026-12-21).
               {
