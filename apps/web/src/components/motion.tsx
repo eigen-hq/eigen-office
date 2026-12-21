@@ -92,6 +92,10 @@ function useFold(
     if (!part) return;
     const firstShow = first.current;
     first.current = false;
+    // Already where it goes (StrictMode's second run of the first show): nothing to fold. It
+    // measured the rows before React Aria drew them and grew from no height – Aufgaben unfolded at
+    // every visit, in development only (2026-12-21).
+    if (!firstShow && part.style.height === (open ? '' : '0px')) return;
     if (still || (firstShow && !(open && appear))) {
       if (open) setOpen(part);
       else {
@@ -122,7 +126,14 @@ function useFold(
     const run = animate(0, 1, {
       ...timing,
       onUpdate: (done) => {
-        const height = open ? part.scrollHeight : to.height;
+        // Opening: as far as the window shows it – a long list (Post) unfolds at the pace of a
+        // short one, the rest below the window comes with the end.
+        const height = open
+          ? Math.min(
+              part.scrollHeight,
+              Math.max(0, window.innerHeight - part.getBoundingClientRect().top),
+            )
+          : to.height;
         part.style.height = `${from.height + (height - from.height) * done}px`;
         part.style.opacity = String(from.opacity + (to.opacity - from.opacity) * done);
         part.style.marginTop = `${from.marginTop + (to.marginTop - from.marginTop) * done}px`;
@@ -145,21 +156,25 @@ function useFold(
 
 /**
  * Aufklappen of a block among others in a column (a reply's draft, a group's rows): open, its
- * children; closed, no height and no gap. Its children stay while it closes, then go.
+ * children; closed, no height and no gap. Its children stay while it closes, then go. `appear`:
+ * open at its first show, it unfolds from the top – a page's list as the page opens (Aufgaben,
+ * Post, Gemeinschaft, the user 2026-12-21).
  */
 export function Fold({
   open,
+  appear = false,
   className,
   children,
 }: {
   open: boolean;
+  appear?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(open);
   if (open && !shown) setShown(true);
-  useFold(() => box.current, open, { onClosed: () => setShown(false) });
+  useFold(() => box.current, open, { appear, onClosed: () => setShown(false) });
   return (
     <div ref={box} className={className}>
       {shown && children}
@@ -293,7 +308,9 @@ export function useCameIn(keys: readonly string[]): ReadonlySet<string> {
   }, [was]);
   if (was.joined === joined) return was.came;
   const before = new Set(was.joined ? was.joined.split('\n') : []);
-  const came = keys.filter((key) => !before.has(key));
+  // From none (the list's first load): the list comes as a whole (`Fold appear`), no row grows
+  // on its own beside it – they fought (the user, 2026-12-21: „ruckelt“).
+  const came = before.size === 0 ? [] : keys.filter((key) => !before.has(key));
   const now = { joined, came: new Set(came.length <= MOVING_AT_MOST ? came : []) };
   setWas(now);
   return now.came;

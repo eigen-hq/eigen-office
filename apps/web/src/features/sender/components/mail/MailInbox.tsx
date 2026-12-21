@@ -89,7 +89,13 @@ import { InlineButton } from '@/components/ui/link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { MailPersonChip } from './MailPeople';
-import { MOVING_AT_MOST, PAGE_SLIDE, useMotionTiming, useRowFoldProps } from '@/components/motion';
+import {
+  Fold,
+  MOVING_AT_MOST,
+  PAGE_SLIDE,
+  useMotionTiming,
+  useRowFoldProps,
+} from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
   ArrowsInLineVerticalIcon,
@@ -973,371 +979,375 @@ export function MailInbox({
       {/* Not on the page's first show; after another folder was picked, also when its mails
           come only then (fetched: the list was nothing meanwhile) – each folder slides in (the
           user, 2026-12-21). */}
-      <AnimatePresence initial={came.slide !== 0} custom={came.slide} mode="popLayout">
-        <motion.div
-          key={folder}
-          custom={came.slide}
-          variants={PAGE_SLIDE}
-          initial="enter"
-          // Its slide once the page is free again: a long list takes the browser a while to lay
-          // out, and a slide started meanwhile would be over before it is seen (the user,
-          // 2026-12-21: Archiv came in at once).
-          animate={came.slide === 0 || slideReady ? 'center' : 'enter'}
-          exit="exit"
-          // Seite wechseln (`pageSlide`): half the movements' time set, 200 ms as it was.
-          {...pageSlide}
-          className="w-full"
-        >
-          <Virtualizer layout={MailRowsLayout} layoutOptions={ROWS_LAYOUT} shouldObserveItemSize>
-            <GridList
-              {...listProps}
-              // As a page's rows (`pageRowClass`, `pageRowsClass`); narrow, the preview goes (as Cloud's
-              // file rows drop a column).
-              className={cn('@container w-full', pageRowsClass)}
-              aria-label={query ? 'Treffer' : folderName}
-              data-mail-list
-              // Kept while the old folder's list slides away (it goes after the new one comes).
-              ref={(element: HTMLDivElement | null) => {
-                if (element) listEl.current = element;
-              }}
-            >
-              {rendered.map((thread) => {
-                const group = mailThreadKind(thread.people) === 'group';
-                const unread = thread.unread > 0;
-                const name = group ? mailGroupName(thread) : mailName(thread.person);
-                const key = rowKey(thread);
-                const picked = selection?.selected.has(key) ?? false;
-                // Open, or picked alone: lit as the open one (the user, 2026-12-20: „gewählt“ is
-                // marked strongly, not as the pointer's hover).
-                const isOpen = key === openId || (picked && (selection?.selected.size ?? 0) === 1);
-                // Another mail of the open conversation: its ground lit lightly, so one sees which
-                // rows belong to it (the user, 2026-12-20).
-                const sibling = !isOpen && !!view.threadId && thread.id === view.threadId;
-                // Its words: open, all alike on the black ground, read or not (the user, 2026-12-19).
-                const tone = isOpen
-                  ? 'text-primary-foreground'
-                  : unread
-                    ? 'text-foreground'
-                    : 'text-muted-foreground';
-                // Who it is with, as the conversation knows them: a colleague's id, signed or not.
-                const on = thread.people.find((each) => each.address === thread.person.address);
-                // Unread: all its words in `fg` – read, a step back each. The subject bold and the name
-                // medium either way.
-                const marks =
-                  thread.pinnedAt || spamMarkOf(thread) ? (
-                    <>
-                      {thread.pinnedAt && <PinnedMark />}
-                      <SpamMark thread={thread} />
-                    </>
-                  ) : undefined;
-                // The same in its „…“ menu and at the pointer: pin it first.
-                const actions: MenuAction[] = [
-                  // That mail alone (a row per mail); the whole conversation by its own entry.
-                  thread.messageId
-                    ? pinAction('mail-message', thread.messageId, thread.pinnedAt)
-                    : pinAction('mail', thread.id, thread.pinnedAt),
-                  ...(thread.messageId
-                    ? [
-                        {
-                          ...pinAction('mail', thread.id, thread.threadPinnedAt),
-                          label: thread.threadPinnedAt ? 'Verlauf lösen' : 'Verlauf anpinnen',
+      {/* As the page opens, its list unfolds from the top, as Aufgaben's (the user, 2026-12-21). */}
+      <Fold open appear className="w-full">
+        <AnimatePresence initial={came.slide !== 0} custom={came.slide} mode="popLayout">
+          <motion.div
+            key={folder}
+            custom={came.slide}
+            variants={PAGE_SLIDE}
+            initial="enter"
+            // Its slide once the page is free again: a long list takes the browser a while to lay
+            // out, and a slide started meanwhile would be over before it is seen (the user,
+            // 2026-12-21: Archiv came in at once).
+            animate={came.slide === 0 || slideReady ? 'center' : 'enter'}
+            exit="exit"
+            // Seite wechseln (`pageSlide`): half the movements' time set, 200 ms as it was.
+            {...pageSlide}
+            className="w-full"
+          >
+            <Virtualizer layout={MailRowsLayout} layoutOptions={ROWS_LAYOUT} shouldObserveItemSize>
+              <GridList
+                {...listProps}
+                // As a page's rows (`pageRowClass`, `pageRowsClass`); narrow, the preview goes (as Cloud's
+                // file rows drop a column).
+                className={cn('@container w-full', pageRowsClass)}
+                aria-label={query ? 'Treffer' : folderName}
+                data-mail-list
+                // Kept while the old folder's list slides away (it goes after the new one comes).
+                ref={(element: HTMLDivElement | null) => {
+                  if (element) listEl.current = element;
+                }}
+              >
+                {rendered.map((thread) => {
+                  const group = mailThreadKind(thread.people) === 'group';
+                  const unread = thread.unread > 0;
+                  const name = group ? mailGroupName(thread) : mailName(thread.person);
+                  const key = rowKey(thread);
+                  const picked = selection?.selected.has(key) ?? false;
+                  // Open, or picked alone: lit as the open one (the user, 2026-12-20: „gewählt“ is
+                  // marked strongly, not as the pointer's hover).
+                  const isOpen =
+                    key === openId || (picked && (selection?.selected.size ?? 0) === 1);
+                  // Another mail of the open conversation: its ground lit lightly, so one sees which
+                  // rows belong to it (the user, 2026-12-20).
+                  const sibling = !isOpen && !!view.threadId && thread.id === view.threadId;
+                  // Its words: open, all alike on the black ground, read or not (the user, 2026-12-19).
+                  const tone = isOpen
+                    ? 'text-primary-foreground'
+                    : unread
+                      ? 'text-foreground'
+                      : 'text-muted-foreground';
+                  // Who it is with, as the conversation knows them: a colleague's id, signed or not.
+                  const on = thread.people.find((each) => each.address === thread.person.address);
+                  // Unread: all its words in `fg` – read, a step back each. The subject bold and the name
+                  // medium either way.
+                  const marks =
+                    thread.pinnedAt || spamMarkOf(thread) ? (
+                      <>
+                        {thread.pinnedAt && <PinnedMark />}
+                        <SpamMark thread={thread} />
+                      </>
+                    ) : undefined;
+                  // The same in its „…“ menu and at the pointer: pin it first.
+                  const actions: MenuAction[] = [
+                    // That mail alone (a row per mail); the whole conversation by its own entry.
+                    thread.messageId
+                      ? pinAction('mail-message', thread.messageId, thread.pinnedAt)
+                      : pinAction('mail', thread.id, thread.pinnedAt),
+                    ...(thread.messageId
+                      ? [
+                          {
+                            ...pinAction('mail', thread.id, thread.threadPinnedAt),
+                            label: thread.threadPinnedAt ? 'Verlauf lösen' : 'Verlauf anpinnen',
+                          },
+                        ]
+                      : []),
+                    // As a mail program: read or new again, its row bold at once.
+                    unread
+                      ? {
+                          label: 'Als gelesen markieren',
+                          icon: <EnvelopeSimpleIcon />,
+                          onSelect: () => read.mutate(targetOf(thread), { onError: fail }),
+                        }
+                      : {
+                          label: 'Als ungelesen markieren',
+                          icon: <EnvelopeIcon />,
+                          onSelect: () => unreadAgain.mutate(targetOf(thread), { onError: fail }),
                         },
-                      ]
-                    : []),
-                  // As a mail program: read or new again, its row bold at once.
-                  unread
-                    ? {
-                        label: 'Als gelesen markieren',
-                        icon: <EnvelopeSimpleIcon />,
-                        onSelect: () => read.mutate(targetOf(thread), { onError: fail }),
-                      }
-                    : {
-                        label: 'Als ungelesen markieren',
-                        icon: <EnvelopeIcon />,
-                        onSelect: () => unreadAgain.mutate(targetOf(thread), { onError: fail }),
-                      },
-                  // Out of the inbox (inbox zero): the conversation by its entry – that mail has its
-                  // tick in the row, so not again here (the user, 2026-12-20).
-                  // Lying elsewhere (`withThreadMails`): not this folder's to tick off or put off.
-                  ...(isMirror(key) ? NO_MOVES : archiving)
-                    .actions(
+                    // Out of the inbox (inbox zero): the conversation by its entry – that mail has its
+                    // tick in the row, so not again here (the user, 2026-12-20).
+                    // Lying elsewhere (`withThreadMails`): not this folder's to tick off or put off.
+                    ...(isMirror(key) ? NO_MOVES : archiving)
+                      .actions(
+                        {
+                          threadId: thread.id,
+                          messageId: thread.messageId,
+                          outgoing: thread.outgoing,
+                        },
+                        folder,
+                      )
+                      .filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
+                    // „Später“: until a time back in the Posteingang; open, the next mail opens.
+                    ...(isMirror(key) ? NO_MOVES : snoozing).actions(
                       {
                         threadId: thread.id,
                         messageId: thread.messageId,
                         outgoing: thread.outgoing,
+                        until: thread.snoozedUntil,
                       },
                       folder,
-                    )
-                    .filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
-                  // „Später“: until a time back in the Posteingang; open, the next mail opens.
-                  ...(isMirror(key) ? NO_MOVES : snoozing).actions(
-                    {
-                      threadId: thread.id,
-                      messageId: thread.messageId,
-                      outgoing: thread.outgoing,
-                      until: thread.snoozedUntil,
-                    },
-                    folder,
-                    {
-                      // The whole conversation goes: open, any of its rows – the next opens.
-                      onDone:
-                        thread.id === view.threadId && folder === INBOX
-                          ? () => goOn()()
-                          : undefined,
-                      onPickTime: () => pickTimeFor(thread),
-                      reminderSet: !!thread.outgoing && !!thread.snoozedUntil,
-                    },
-                  ),
-                  // That mail alone; the whole conversation by its own entry below.
-                  ...spamActions(thread, (isSpam, toast) =>
-                    spam.mutate(
-                      { ...targetOf(thread), spam: isSpam },
-                      { onSuccess: () => ui.notify(toast), onError: fail },
+                      {
+                        // The whole conversation goes: open, any of its rows – the next opens.
+                        onDone:
+                          thread.id === view.threadId && folder === INBOX
+                            ? () => goOn()()
+                            : undefined,
+                        onPickTime: () => pickTimeFor(thread),
+                        reminderSet: !!thread.outgoing && !!thread.snoozedUntil,
+                      },
                     ),
-                  ),
-                  ...(thread.messageId && !thread.spam
-                    ? [
-                        {
-                          label: 'Verlauf als Spam markieren',
-                          icon: <WarningOctagonIcon />,
-                          onSelect: () =>
-                            spam.mutate(
-                              { threadId: thread.id, spam: true },
-                              {
-                                onSuccess: () => ui.notify('Verlauf als Spam markiert'),
-                                onError: fail,
-                              },
-                            ),
-                        },
-                      ]
-                    : []),
-                  // Its sender's label, for all its mails (the user, 2026-12-20).
-                  ...(group ? [] : labelAction(rowLabelTarget(thread))),
-                  // A rule for its sender – a group's only from the open mail, where its sender shows.
-                  ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
-                  {
-                    label: 'Löschen',
-                    icon: <TrashIcon />,
-                    tone: 'danger',
-                    onSelect: () => setDeleting({ rows: [thread], whole: false }),
-                  },
-                  // The whole conversation it is of, every mail in it (the user, 2026-12-20).
-                  ...(thread.messageId
-                    ? [
-                        {
-                          label: 'Verlauf löschen',
-                          icon: <TrashIcon />,
-                          tone: 'danger' as const,
-                          onSelect: () => setDeleting({ rows: [thread], whole: true }),
-                        },
-                      ]
-                    : []),
-                ];
-                return (
-                  <MailItem
-                    key={key}
-                    id={key}
-                    conversation={thread.id}
-                    message={thread.messageId}
-                    isOpen={key === openId}
-                    textValue={name}
-                    menuLabel={`Aktionen für „${name}“`}
-                    actions={actions}
-                    several={picked && (selection?.selected.size ?? 0) > 1}
-                    onSelectionMenu={selection?.onSelectionMenu}
-                    justClosed={!view.threadId && closed?.id === key}
-                    appear={!!moving?.entering.has(key)}
-                    leave={!!moving?.leaving.has(key)}
-                    onPress={(event) => pressRow(key, event)}
-                    onFetch={() => {
-                      prefetchMailThread(queryClient, ui.workspace.id, thread.id);
-                    }}
-                    // The open one: black as the side bar's place; just closed, lit as picked;
-                    // several picked, lit as files; picked alone otherwise, lit as a file.
-                    // A click opens it: the hand (the user, 2026-12-19).
-                    className={cn(
-                      pageRowClass,
-                      'flex cursor-pointer gap-3',
-                      picked &&
-                        ((selection?.selected.size ?? 0) > 1
-                          ? selectedRowClass
-                          : closed?.id !== key && highlightedRowClass),
-                      !isOpen && closed?.id === key && highlightedRowClass,
-                      sibling && !picked && 'bg-muted',
-                      isOpen && openRowClass,
-                    )}
-                  >
-                    {/* Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
+                    // That mail alone; the whole conversation by its own entry below.
+                    ...spamActions(thread, (isSpam, toast) =>
+                      spam.mutate(
+                        { ...targetOf(thread), spam: isSpam },
+                        { onSuccess: () => ui.notify(toast), onError: fail },
+                      ),
+                    ),
+                    ...(thread.messageId && !thread.spam
+                      ? [
+                          {
+                            label: 'Verlauf als Spam markieren',
+                            icon: <WarningOctagonIcon />,
+                            onSelect: () =>
+                              spam.mutate(
+                                { threadId: thread.id, spam: true },
+                                {
+                                  onSuccess: () => ui.notify('Verlauf als Spam markiert'),
+                                  onError: fail,
+                                },
+                              ),
+                          },
+                        ]
+                      : []),
+                    // Its sender's label, for all its mails (the user, 2026-12-20).
+                    ...(group ? [] : labelAction(rowLabelTarget(thread))),
+                    // A rule for its sender – a group's only from the open mail, where its sender shows.
+                    ...(group ? [] : ruleActions(thread.id, thread.ruleSender, thread.spam)),
+                    {
+                      label: 'Löschen',
+                      icon: <TrashIcon />,
+                      tone: 'danger',
+                      onSelect: () => setDeleting({ rows: [thread], whole: false }),
+                    },
+                    // The whole conversation it is of, every mail in it (the user, 2026-12-20).
+                    ...(thread.messageId
+                      ? [
+                          {
+                            label: 'Verlauf löschen',
+                            icon: <TrashIcon />,
+                            tone: 'danger' as const,
+                            onSelect: () => setDeleting({ rows: [thread], whole: true }),
+                          },
+                        ]
+                      : []),
+                  ];
+                  return (
+                    <MailItem
+                      key={key}
+                      id={key}
+                      conversation={thread.id}
+                      message={thread.messageId}
+                      isOpen={key === openId}
+                      textValue={name}
+                      menuLabel={`Aktionen für „${name}“`}
+                      actions={actions}
+                      several={picked && (selection?.selected.size ?? 0) > 1}
+                      onSelectionMenu={selection?.onSelectionMenu}
+                      justClosed={!view.threadId && closed?.id === key}
+                      appear={!!moving?.entering.has(key)}
+                      leave={!!moving?.leaving.has(key)}
+                      onPress={(event) => pressRow(key, event)}
+                      onFetch={() => {
+                        prefetchMailThread(queryClient, ui.workspace.id, thread.id);
+                      }}
+                      // The open one: black as the side bar's place; just closed, lit as picked;
+                      // several picked, lit as files; picked alone otherwise, lit as a file.
+                      // A click opens it: the hand (the user, 2026-12-19).
+                      className={cn(
+                        pageRowClass,
+                        'flex cursor-pointer gap-3',
+                        picked &&
+                          ((selection?.selected.size ?? 0) > 1
+                            ? selectedRowClass
+                            : closed?.id !== key && highlightedRowClass),
+                        !isOpen && closed?.id === key && highlightedRowClass,
+                        sibling && !picked && 'bg-muted',
+                        isOpen && openRowClass,
+                      )}
+                    >
+                      {/* Its mark as every row's (`rowMarkClass`); a group's sign in the same place. Read:
                   the picture faded – only the unread ones stand out. */}
-                    <span className={cn(rowMarkClass, !unread && !isOpen && 'opacity-50')}>
-                      {group ? (
-                        <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
-                      ) : thread.outgoing ? (
-                        // One's own: one's own picture, as in the open conversation.
-                        <UserAvatar author={ui.me} size="sm" />
-                      ) : (
-                        // Its picture as its name: a click brings the person's menu (the user,
-                        // 2026-12-21).
-                        <MailPersonChip
-                          person={{ ...thread.person, userId: on?.userId }}
-                          plain="flex"
-                          face={
-                            <MailAvatar
-                              person={{ ...thread.person, userId: on?.userId }}
-                              vouched={!!on?.vouched}
-                              size="sm"
-                            />
-                          }
-                        />
-                      )}
-                    </span>
-                    {/* Its columns, as the head's: sender (with its marks), subject, its words – each
+                      <span className={cn(rowMarkClass, !unread && !isOpen && 'opacity-50')}>
+                        {group ? (
+                          <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
+                        ) : thread.outgoing ? (
+                          // One's own: one's own picture, as in the open conversation.
+                          <UserAvatar author={ui.me} size="sm" />
+                        ) : (
+                          // Its picture as its name: a click brings the person's menu (the user,
+                          // 2026-12-21).
+                          <MailPersonChip
+                            person={{ ...thread.person, userId: on?.userId }}
+                            plain="flex"
+                            face={
+                              <MailAvatar
+                                person={{ ...thread.person, userId: on?.userId }}
+                                vouched={!!on?.vouched}
+                                size="sm"
+                              />
+                            }
+                          />
+                        )}
+                      </span>
+                      {/* Its columns, as the head's: sender (with its marks), subject, its words – each
                   cut short where it does not fit; narrow, the words go. */}
-                    <span
-                      className={cn(
-                        'flex w-36 min-w-0 items-center gap-2 text-sm font-medium',
-                        COLUMNS.person,
-                        tone,
-                      )}
-                    >
-                      {thread.reminded && (
-                        <AlarmIcon
-                          aria-label="Keine Antwort gekommen"
-                          className="size-4 shrink-0"
-                        />
-                      )}
-                      {/* The name opens the mail as the row does; its picture brings the person's menu (the
+                      <span
+                        className={cn(
+                          'flex w-36 min-w-0 items-center gap-2 text-sm font-medium',
+                          COLUMNS.person,
+                          tone,
+                        )}
+                      >
+                        {thread.reminded && (
+                          <AlarmIcon
+                            aria-label="Keine Antwort gekommen"
+                            className="size-4 shrink-0"
+                          />
+                        )}
+                        {/* The name opens the mail as the row does; its picture brings the person's menu (the
                         user, 2026-12-21). */}
-                      <span className="min-w-0 truncate">{name}</span>
-                      {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
-                    </span>
-                    {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
-                    <span
-                      className={cn(
-                        '@container/label flex min-w-0 items-center',
-                        COLUMNS.label,
-                        !unread && !isOpen && 'opacity-50',
-                      )}
-                    >
-                      <MailLabel thread={thread} />
-                    </span>
-                    <span
-                      className={cn(
-                        'w-80 min-w-0 truncate text-sm font-semibold',
-                        COLUMNS.subject,
-                        tone,
-                      )}
-                      title={group ? undefined : thread.subject}
-                    >
-                      {/* As the mail says it („Re: …“ too): which of the conversation it is. */}
-                      {!group && thread.subject}
-                    </span>
-                    <span
-                      data-col="text"
-                      className={cn('min-w-0 flex-1 truncate text-sm', COLUMNS.text, tone)}
-                      title={thread.snippet}
-                    >
-                      {thread.snippet}
-                    </span>
-                    {/* „Anhang“: its files, as avatars (`MailFiles`). Read: faded as the picture,
+                        <span className="min-w-0 truncate">{name}</span>
+                        {marks && <span className="flex shrink-0 items-center gap-1">{marks}</span>}
+                      </span>
+                      {/* „Label“: what kind of mail (`mail-labels`), none where not sure. */}
+                      <span
+                        className={cn(
+                          '@container/label flex min-w-0 items-center',
+                          COLUMNS.label,
+                          !unread && !isOpen && 'opacity-50',
+                        )}
+                      >
+                        <MailLabel thread={thread} />
+                      </span>
+                      <span
+                        className={cn(
+                          'w-80 min-w-0 truncate text-sm font-semibold',
+                          COLUMNS.subject,
+                          tone,
+                        )}
+                        title={group ? undefined : thread.subject}
+                      >
+                        {/* As the mail says it („Re: …“ too): which of the conversation it is. */}
+                        {!group && thread.subject}
+                      </span>
+                      <span
+                        data-col="text"
+                        className={cn('min-w-0 flex-1 truncate text-sm', COLUMNS.text, tone)}
+                        title={thread.snippet}
+                      >
+                        {thread.snippet}
+                      </span>
+                      {/* „Anhang“: its files, as avatars (`MailFiles`). Read: faded as the picture,
                       the stack as one (opacity on it, not on each: no file shows through the one
                       over it). Their rings in the row's own ground, not seen as a frame (the
                       user, 2026-12-20): open, lit, of the open conversation, under the pointer or none. */}
-                    <span
-                      data-col="files"
-                      className={cn(
-                        'flex items-center',
-                        narrowFiles ? COLUMNS.filesNarrow : COLUMNS.files,
-                        !unread && !isOpen && 'opacity-50',
-                        isOpen
-                          ? FILE_RINGS.open
-                          : picked || closed?.id === key
-                            ? FILE_RINGS.lit
-                            : sibling
-                              ? FILE_RINGS.muted
-                              : FILE_RINGS.plain,
-                      )}
-                    >
-                      {/* Its files, as many as the column holds (`useFileSlots`); room for one
-                        only, one paperclip. */}
-                      {narrowFiles ? (
-                        (thread.attachments ?? 0) > 0 && (
-                          <PaperclipIcon
-                            role="img"
-                            aria-label={`${thread.attachments} ${thread.attachments === 1 ? 'Anhang' : 'Anhänge'}`}
-                            className="size-4 shrink-0"
-                          />
-                        )
-                      ) : (
-                        <MailFiles thread={thread} max={fileSlots} />
-                      )}
-                    </span>
-                    <span
-                      {...itemControlProps}
-                      className={cn(
-                        'relative ml-auto flex items-center justify-end gap-2',
-                        DATE_COLUMN,
-                        COLUMNS.date,
-                      )}
-                    >
                       <span
+                        data-col="files"
                         className={cn(
-                          'text-xs whitespace-nowrap tabular-nums',
+                          'flex items-center',
+                          narrowFiles ? COLUMNS.filesNarrow : COLUMNS.files,
+                          !unread && !isOpen && 'opacity-50',
                           isOpen
-                            ? tone
-                            : unread
-                              ? 'font-medium text-foreground'
-                              : 'text-muted-foreground',
+                            ? FILE_RINGS.open
+                            : picked || closed?.id === key
+                              ? FILE_RINGS.lit
+                              : sibling
+                                ? FILE_RINGS.muted
+                                : FILE_RINGS.plain,
                         )}
                       >
-                        {/* In „Später“: when it comes back. */}
-                        {thread.snoozedUntil
-                          ? whenPlanned(thread.snoozedUntil)
-                          : dateTimeOf(thread.sentAt ?? thread.updatedAt)}
+                        {/* Its files, as many as the column holds (`useFileSlots`); room for one
+                        only, one paperclip. */}
+                        {narrowFiles ? (
+                          (thread.attachments ?? 0) > 0 && (
+                            <PaperclipIcon
+                              role="img"
+                              aria-label={`${thread.attachments} ${thread.attachments === 1 ? 'Anhang' : 'Anhänge'}`}
+                              className="size-4 shrink-0"
+                            />
+                          )
+                        ) : (
+                          <MailFiles thread={thread} max={fileSlots} />
+                        )}
                       </span>
-                      {/* No count to see: its words in `fg` say it's unread; said only to screen
-                    readers. */}
-                      <span className="sr-only">
-                        <Unread count={thread.unread} />
-                      </span>
-                      {/* Ticked off (inbox zero, the user, 2026-12-20): to the archive; open, the
-                    next mail opens in its place. */}
-                      {folder === INBOX && !isMirror(key) && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`„${name}“ erledigt`}
-                          title="Erledigt (E)"
-                          onPress={() => {
-                            // The whole conversation goes: open, any of its rows – the next opens.
-                            const then = thread.id === view.threadId ? goOn() : undefined;
-                            archiving.run(
-                              {
-                                threadId: thread.id,
-                                messageId: thread.messageId,
-                                outgoing: thread.outgoing,
-                              },
-                              folder,
-                            );
-                            then?.();
-                          }}
+                      <span
+                        {...itemControlProps}
+                        className={cn(
+                          'relative ml-auto flex items-center justify-end gap-2',
+                          DATE_COLUMN,
+                          COLUMNS.date,
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'text-xs whitespace-nowrap tabular-nums',
+                            isOpen
+                              ? tone
+                              : unread
+                                ? 'font-medium text-foreground'
+                                : 'text-muted-foreground',
+                          )}
                         >
-                          <ChecksIcon />
-                        </Button>
-                      )}
-                      <ActionMenu
-                        label={`Aktionen für „${name}“`}
-                        actions={actions}
-                        triggerSize="icon-sm"
-                      />
-                    </span>
-                  </MailItem>
-                );
-              })}
-            </GridList>
-          </Virtualizer>
-        </motion.div>
-      </AnimatePresence>
+                          {/* In „Später“: when it comes back. */}
+                          {thread.snoozedUntil
+                            ? whenPlanned(thread.snoozedUntil)
+                            : dateTimeOf(thread.sentAt ?? thread.updatedAt)}
+                        </span>
+                        {/* No count to see: its words in `fg` say it's unread; said only to screen
+                    readers. */}
+                        <span className="sr-only">
+                          <Unread count={thread.unread} />
+                        </span>
+                        {/* Ticked off (inbox zero, the user, 2026-12-20): to the archive; open, the
+                    next mail opens in its place. */}
+                        {folder === INBOX && !isMirror(key) && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`„${name}“ erledigt`}
+                            title="Erledigt (E)"
+                            onPress={() => {
+                              // The whole conversation goes: open, any of its rows – the next opens.
+                              const then = thread.id === view.threadId ? goOn() : undefined;
+                              archiving.run(
+                                {
+                                  threadId: thread.id,
+                                  messageId: thread.messageId,
+                                  outgoing: thread.outgoing,
+                                },
+                                folder,
+                              );
+                              then?.();
+                            }}
+                          >
+                            <ChecksIcon />
+                          </Button>
+                        )}
+                        <ActionMenu
+                          label={`Aktionen für „${name}“`}
+                          actions={actions}
+                          triggerSize="icon-sm"
+                        />
+                      </span>
+                    </MailItem>
+                  );
+                })}
+              </GridList>
+            </Virtualizer>
+          </motion.div>
+        </AnimatePresence>
+      </Fold>
       {searchingLine}
       {!query && (
         <ListEnd
