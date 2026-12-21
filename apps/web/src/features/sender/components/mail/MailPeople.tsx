@@ -123,7 +123,8 @@ export function MailPersonChip({
       label={`${name} | ${person.address}`}
       actions={actions}
       triggerChip={face ?? name}
-      triggerTitle={person.address}
+      // A picture: who it is – the name, else the address (the user, 2026-12-21).
+      triggerTitle={face ? person.name?.trim() || person.address : person.address}
       triggerVariant={picked ? 'default' : 'secondary'}
       {...(plain !== undefined && { triggerPlain: true, triggerClassName: plain })}
       pickFirst

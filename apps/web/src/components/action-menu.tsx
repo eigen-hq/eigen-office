@@ -22,6 +22,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import {
   CaretDownIcon,
@@ -83,7 +84,7 @@ interface MenuProps {
    * chevron (a person on a mail: their name opens what one can do with them).
    */
   triggerChip?: ReactNode;
-  /** The trigger's native tooltip (`triggerChip`), e.g. the address. */
+  /** The tooltip on the thing as trigger (`triggerChip`), e.g. the address. */
   triggerTitle?: string;
   /**
    * `triggerChip` as plain words, no button's look – React Aria's bare button with shadcn's focus
@@ -114,6 +115,16 @@ export function ActionMenu({
 }: MenuProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const items = useActionItems(actions, false, triggerRef);
+  // The thing's own trigger (`triggerChip`): what it stands for in shadcn's tooltip on hover.
+  const tip = (trigger: ReactNode) =>
+    triggerTitle ? (
+      <TooltipTrigger>
+        {trigger}
+        <Tooltip>{triggerTitle}</Tooltip>
+      </TooltipTrigger>
+    ) : (
+      trigger
+    );
 
   return (
     // `relative` unless the caller places the wrapper itself (`absolute top-2 right-2` on a card).
@@ -122,26 +133,29 @@ export function ActionMenu({
           the menu itself (React Aria's MenuTrigger). */}
       <DropdownMenuTrigger>
         {triggerChip && triggerPlain ? (
-          <ButtonPrimitive
-            ref={triggerRef}
-            aria-label={label}
-            className={cn(
-              'min-w-0 cursor-pointer rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-              triggerClassName,
-            )}
-          >
-            {triggerChip}
-          </ButtonPrimitive>
+          tip(
+            <ButtonPrimitive
+              ref={triggerRef}
+              aria-label={label}
+              className={cn(
+                'min-w-0 cursor-pointer rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                triggerClassName,
+              )}
+            >
+              {triggerChip}
+            </ButtonPrimitive>,
+          )
         ) : triggerChip ? (
-          <Button
-            ref={triggerRef}
-            variant={triggerVariant}
-            size="sm"
-            title={triggerTitle}
-            className={triggerClassName}
-          >
-            {triggerChip}
-          </Button>
+          tip(
+            <Button
+              ref={triggerRef}
+              variant={triggerVariant}
+              size="sm"
+              className={triggerClassName}
+            >
+              {triggerChip}
+            </Button>,
+          )
         ) : triggerText ? (
           <Button ref={triggerRef} variant="outline" className={triggerClassName}>
             {TriggerIcon && <TriggerIcon data-icon="inline-start" />}

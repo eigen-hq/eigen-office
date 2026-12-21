@@ -585,7 +585,6 @@ function MailCards({
                             {recipientGroups(message).map(({ kind, people }) => (
                               <span
                                 key={kind.key}
-                                title={`${kind.label}: ${people.map(mailName).join(', ')}`}
                                 className="pointer-events-auto flex shrink-0 items-center gap-1.5"
                               >
                                 {/* Each kind its sign, as everywhere (the user, 2026-12-21). */}
