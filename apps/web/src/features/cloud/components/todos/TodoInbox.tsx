@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   DEFAULT_PROJECT_NAME,
   isOpenTodo,
+  searchFold,
   TODO_STATUS_LABELS,
   type Todo,
   type TodoStatus,
@@ -112,6 +113,40 @@ const VIEW_SEGMENTS = [
 const FLOW = ['backlog', 'todo', 'in_progress', 'done', 'canceled'] as const;
 /** The list's groups: what is under way first, the finished last. */
 const LIST_ORDER = ['in_progress', 'todo', 'backlog', 'done', 'canceled'] as const;
+
+/** The list's columns one can search in, by their head (as Post's, `ColumnLabel`): empty, none. */
+const NO_TODO_COLUMNS = { number: '', title: '', text: '', place: '', project: '', who: '' };
+type TodoColumns = typeof NO_TODO_COLUMNS;
+
+/** Of these to-dos, those whose every searched column holds its words – each where it stands. */
+function todosInColumns(
+  todos: readonly Todo[],
+  columns: TodoColumns,
+  placeName: (todo: Todo) => string,
+): readonly Todo[] {
+  const asked = (Object.keys(columns) as (keyof TodoColumns)[])
+    .map((name) => [name, searchFold(columns[name].trim()).split(/\s+/).filter(Boolean)] as const)
+    .filter(([, words]) => words.length > 0);
+  if (asked.length === 0) return todos;
+  const textOf = (todo: Todo, name: keyof TodoColumns) =>
+    name === 'number'
+      ? `#${todo.number}`
+      : name === 'title'
+        ? todo.title
+        : name === 'text'
+          ? todo.description
+          : name === 'place'
+            ? placeName(todo)
+            : name === 'project'
+              ? (todo.project?.name ?? DEFAULT_PROJECT_NAME)
+              : (todo.assignee?.name ?? todo.assigneeAgent?.title ?? '');
+  return todos.filter((todo) =>
+    asked.every(([name, words]) => {
+      const hay = searchFold(textOf(todo, name));
+      return words.every((word) => hay.includes(word));
+    }),
+  );
+}
 /** Shown until the filter says otherwise: the open ones. */
 const OPEN: readonly TodoStatus[] = FLOW.filter((status) => isOpenTodo(status));
 /** Where „Neue Aufgabe“ puts one. */
@@ -508,7 +543,15 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
   const create = useCreateTodo(ui.workspace.id);
   const panel = useShownTodo();
   const shown = (todos ?? []).filter((todo) => inbox.statuses.includes(todo.status));
-  const list = todosSaying(shown, inbox.query).toSorted((a, b) =>
+  // Its columns' heads searched in, as Post's (the user, 2026-12-21): what each holds narrows it.
+  const [typed, setTyped] = useState(NO_TODO_COLUMNS);
+  const typeColumn = (name: keyof TodoColumns) => ({
+    value: typed[name],
+    onChange: (value: string) => setTyped((was) => ({ ...was, [name]: value })),
+  });
+  const placeName = (todo: Todo) =>
+    ui.home?.areas.find((each) => each.id === todo.areaId)?.name ?? ui.ownFiles.name;
+  const list = todosInColumns(todosSaying(shown, inbox.query), typed, placeName).toSorted((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
   );
   // Picked as files are – a box, ⌘/⇧-click, ⌘A –, then changed or deleted together, in the list's
@@ -686,12 +729,12 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
   );
   const columnNames = (
     <ListHeader className="flex gap-3">
-      <ColumnLabel label="Nr." afterMark className="w-19 shrink-0" />
-      <ColumnLabel label="Titel" className={COLUMNS.title} />
-      <ColumnLabel label="Beschreibung" className={COLUMNS.text} />
-      <ColumnLabel label="Ort" className={COLUMNS.place} />
-      <ColumnLabel label="Projekt" className={COLUMNS.project} />
-      <ColumnLabel label="Zuständig" className={COLUMNS.who} />
+      <ColumnLabel label="Nr." search={typeColumn('number')} afterMark className="w-19 shrink-0" />
+      <ColumnLabel label="Titel" search={typeColumn('title')} className={COLUMNS.title} />
+      <ColumnLabel label="Beschreibung" search={typeColumn('text')} className={COLUMNS.text} />
+      <ColumnLabel label="Ort" search={typeColumn('place')} className={COLUMNS.place} />
+      <ColumnLabel label="Projekt" search={typeColumn('project')} className={COLUMNS.project} />
+      <ColumnLabel label="Zuständig" search={typeColumn('who')} className={COLUMNS.who} />
       <ColumnLabel label="Fällig" className={COLUMNS.due} />
       <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
         <ColumnLabel label="Geändert" className="justify-end @max-lg:hidden" />
