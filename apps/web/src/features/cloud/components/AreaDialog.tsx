@@ -89,7 +89,7 @@ export function AreaDialog({
           </div>
         )}
         {/* An Unterbereich: as the area above, for all, or for its people only. */}
-        {!fixed && area.parentId && (
+        {!fixed && !area.personal && area.parentId && (
           <Field>
             <FieldLabel>Wer ihn sieht</FieldLabel>
             <SegmentedControl
@@ -111,7 +111,7 @@ export function AreaDialog({
             </FieldDescription>
           </Field>
         )}
-        {!fixed && !area.parentId && (
+        {!fixed && !area.personal && !area.parentId && (
           <Field orientation="horizontal">
             <FieldContent>
               <FieldLabel htmlFor={switchId}>Nur für die Personen des Bereichs</FieldLabel>

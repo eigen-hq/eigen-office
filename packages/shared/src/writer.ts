@@ -531,7 +531,7 @@ export const writerDocumentSchema = z.object({
   workspaceId: z.string(),
   title: z.string(),
   fileName: z.string(),
-  /** Where it lies („Meine Dateien“, an area, a folder in one). */
+  /** Where it lies („Mein Bereich“, an area, a folder in one). */
   place: z.string(),
   sizeBytes: z.number(),
   pinned: z.boolean().optional(),

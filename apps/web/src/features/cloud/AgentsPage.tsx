@@ -42,6 +42,7 @@ export function Component() {
       workspace: 'Alle im Workspace lesen mit',
     },
     ui.workspace.name,
+    ui.ownFiles.name,
   );
   // An order goes where the tab stands: under „Alle“ and „Meine“ one's own, under „Workspace“
   // the workspace's, under an area's that area's – as in the area itself.

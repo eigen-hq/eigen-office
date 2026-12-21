@@ -1,0 +1,1 @@
+UPDATE "cloud_areas" SET "name" = 'Mein Bereich' WHERE "personal" AND "name" = 'Meine Dateien';

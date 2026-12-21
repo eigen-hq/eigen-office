@@ -3,7 +3,7 @@ import type { CloudNode } from '@slider/shared';
 import { cloudAccessAtLeast } from '@slider/shared';
 import { useCloudHome, useCloudList, type CloudPlace } from '@/lib/api';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
-import { areaTree } from '../lib/areas';
+import { areaTree, ownAreaName } from '../lib/areas';
 import { AreaDot } from './AreaDot';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -82,7 +82,7 @@ export function DestinationDialog({
     step.at === 'top'
       ? null
       : step.at === 'own'
-        ? { name: 'Meine Dateien' }
+        ? { name: ownAreaName(home.data) }
         : step.at === 'area'
           ? { areaId: step.areaId, name: step.name }
           : { parentId: step.folderId, name: listing.data?.folder?.name ?? '' };
@@ -113,7 +113,7 @@ export function DestinationDialog({
       ? [
           {
             id: 'own',
-            label: 'Meine Dateien',
+            label: ownAreaName(home.data),
             icon: <HouseIcon className="size-4 shrink-0" />,
             go: () => setStep({ at: 'own' }),
           },

@@ -230,7 +230,7 @@ export const cloudAreaSchema = z.object({
    */
   root: z.boolean().default(false),
   /**
-   * One's own area („Meine Dateien“): its owner's alone, not even the admins see it; its files are
+   * One's own area („Mein Bereich“): its owner's alone, not even the admins see it; its files are
    * one's own files. Not deleted, renamed or opened; areas under it are areas as any.
    */
   personal: z.boolean().default(false),
@@ -305,7 +305,7 @@ export type CloudApp = z.infer<typeof cloudAppSchema>;
 
 /** Where a file lies, for lists across folders (Zuletzt, the search, Gelöscht). */
 export const cloudLocationSchema = z.object({
-  /** `null`: someone's own files („Meine Dateien“). */
+  /** `null`: someone's own files („Mein Bereich“). */
   areaId: z.string().nullable(),
   areaName: z.string().nullable(),
   areaColor: cloudAreaColorSchema.nullable(),
@@ -735,7 +735,7 @@ export type CloudSearchResult = z.infer<typeof cloudSearchResultSchema>;
 export const cloudHomeSchema = z.object({
   /** The areas the caller sees, one's own aside. */
   areas: z.array(cloudAreaSchema),
-  /** The caller's own area („Meine Dateien“); `null` for who only looks. */
+  /** The caller's own area („Mein Bereich“); `null` for who only looks. */
   ownArea: cloudAreaSchema.nullable().default(null),
   /** The folders the caller pinned, in the order pinned. */
   pins: z.array(cloudPinSchema),

@@ -25,7 +25,7 @@ import type { AppDeps } from '../deps';
 import { ApiError } from '../http/errors';
 import { CONTENT_IS_NOT_INSTRUCTION } from './ai-prompt-parts';
 import { runToolCall } from './ai-providers';
-import { ancestorsOf, cloudContext, type CloudCtx } from './cloud/context';
+import { ancestorsOf, cloudContext, ownPlaceName, type CloudCtx } from './cloud/context';
 import { searchNodes } from './cloud/nodes';
 import { workspaceAiConnection } from './integration-keys';
 import { ATTACHMENTS_ARE_DATA, attachmentsText } from './mail-attachment-text';
@@ -232,7 +232,7 @@ interface Folder {
 }
 
 const areaName = (ctx: CloudCtx, areaId: string | null) =>
-  areaId ? (ctx.areas.get(areaId)?.row.name ?? 'Bereich') : 'Meine Dateien';
+  areaId ? (ctx.areas.get(areaId)?.row.name ?? 'Bereich') : ownPlaceName(ctx);
 
 /** Where a file lies, or – for a folder – the folder itself: „Vertrieb / Kunden / Acme“. */
 async function placeOf(
@@ -745,7 +745,7 @@ async function insightsOf(
         why: said.why,
       };
     } else {
-      pick = { folder: { areaId: null, parentId: null }, place: 'Meine Dateien', why: '' };
+      pick = { folder: { areaId: null, parentId: null }, place: ownPlaceName(ctx), why: '' };
     }
     filing.push({
       attachmentId: attachment.id,

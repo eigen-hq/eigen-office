@@ -22,7 +22,7 @@ export function NewAreaField() {
   const ui = useCloud();
   // „Neuer Unterbereich“ (an area's menu) or „Neuer Bereich“ (`ui.newArea`): typed here, under it.
   const parentId = ui.areaDraft?.parentId ?? null;
-  // One's own too („Meine Dateien“): areas under it are areas as any.
+  // One's own too („Mein Bereich“): areas under it are areas as any.
   const parent = parentId
     ? withOwnArea(ui.home)?.find((area) => area.id === parentId)
     : undefined;

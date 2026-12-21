@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   DEFAULT_PROJECT_NAME,
   isOpenTodo,
-  OWN_AREA_NAME,
   TODO_STATUS_LABELS,
   type Todo,
   type TodoStatus,
@@ -822,7 +821,7 @@ function BoardCard({ todo }: { todo: Todo }) {
       <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
         {area ? <AreaDot color={area.color} /> : <MeAvatar />}
         <span className="truncate">
-          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : OWN_AREA_NAME}
+          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : ui.ownFiles.name}
         </span>
         {todo.assignee ? (
           <UserAvatar author={todo.assignee} size="sm" className="ml-auto shrink-0" />
@@ -873,7 +872,7 @@ function TodoInboxRow({ todo }: { todo: Todo }) {
       >
         {area ? <AreaDot color={area.color} /> : <MeAvatar />}
         <span className="truncate">
-          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : OWN_AREA_NAME}
+          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : ui.ownFiles.name}
         </span>
       </span>
       <span className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.who)}>

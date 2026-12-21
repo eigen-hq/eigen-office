@@ -123,7 +123,7 @@ struct Api {
 
   /**
    * What changed since `cursor`. The top folders come under names a folder can carry, as the
-   * workspaces do: the fixed ones („Meine Dateien“, „Geteilt“) keep theirs, an area called the
+   * workspaces do: the fixed ones („Mein Bereich“, „Geteilt“) keep theirs, an area called the
    * same or like another one in the same folder says which it is (by id, so it stays the same
    * one).
    */

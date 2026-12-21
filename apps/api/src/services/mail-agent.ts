@@ -243,7 +243,7 @@ export const MAIL_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'file_mail_attachment',
     description:
-      "Puts an attachment of one of the person's mail conversations into the files, as a new file (a name taken gets a number): into a folder by its id, at the top of an area by its id, or – neither – into the person's own files („Meine Dateien“). It lands on your desk; the person takes it back from there.",
+      "Puts an attachment of one of the person's mail conversations into the files, as a new file (a name taken gets a number): into a folder by its id, at the top of an area by its id, or – neither – into the person's own files (their own area). It lands on your desk; the person takes it back from there.",
     input_schema: {
       type: 'object',
       properties: {

@@ -91,7 +91,7 @@ export const CHAT_FILES_FOLDER = 'Chat-Dateien';
 
 /** Where the AI would put a chat's file in Cloud: a folder (`parentId`) or an area's top. */
 export interface SenderFileFiling {
-  /** `null` with `parentId` `null`: one's own files („Meine Dateien“). */
+  /** `null` with `parentId` `null`: one's own files („Mein Bereich“). */
   areaId: string | null;
   parentId: string | null;
   /** How the place reads: „Vertrieb / Angebote“. */

@@ -406,7 +406,7 @@ describe('Sender – the workspace’s messages', () => {
     );
 
     // Every area has its channel – the workspace's own first; a closed area (and what lies
-    // under it as it) only for its people; one's own area („Meine Dateien“) none.
+    // under it as it) only for its people; one's own area („Mein Bereich“) none.
     const mine = await home();
     expect(mine.areas.map((each) => each.name)).toEqual([
       'Mein Workspace',
@@ -1157,10 +1157,10 @@ describe('Sender – the workspace’s messages', () => {
       await ok(
         send('POST', `/sender/files/${annasFile.id}/place`, { areaId: null, parentId: null }),
       ),
-    ).toMatchObject({ name: 'Notiz.txt', place: 'Meine Dateien' });
+    ).toMatchObject({ name: 'Notiz.txt', place: 'Mein Bereich' });
     expect(
       (await ok<SenderFile[]>(send('GET', `/sender/channels/${toAnna.id}/files`)))[0]?.node?.place,
-    ).toBe('Meine Dateien');
+    ).toBe('Mein Bereich');
     expect(
       (
         await ok<SenderFile[]>(
@@ -1839,7 +1839,7 @@ describe('Sender – the workspace’s messages', () => {
               attachmentId: pdf!.id,
               areaId: null,
               parentId: null,
-              place: 'Meine Dateien',
+              place: 'Mein Bereich',
               why: '',
               newFolder: 'Messe Acme',
               nodeId: null,
@@ -1858,7 +1858,7 @@ describe('Sender – the workspace’s messages', () => {
       .where(eq(mailThreads.id, offer.id));
     const filingOf = async () =>
       (await ok<MailInsights>(send('GET', `/mail/threads/${offer.id}/insights`))).filing[0];
-    expect(await filingOf()).toMatchObject({ place: 'Meine Dateien', newFolder: 'Messe Acme' });
+    expect(await filingOf()).toMatchObject({ place: 'Mein Bereich', newFolder: 'Messe Acme' });
     const ownCalendar = (
       await ok<Calendar[]>(send('GET', `/workspaces/${ctx.workspaceId}/calendars`))
     ).find((one) => one.kind === 'private' && !one.parentId)!;
@@ -1904,7 +1904,7 @@ describe('Sender – the workspace’s messages', () => {
         .map((one) => one.parentId),
     ).toEqual([folder[0]!.id, folder[0]!.id]);
     expect(await filingOf()).toMatchObject({
-      place: 'Meine Dateien / Messe Acme',
+      place: 'Mein Bereich / Messe Acme',
       parentId: folder[0]!.id,
     });
     expect((await filingOf())?.newFolder).toBeUndefined();

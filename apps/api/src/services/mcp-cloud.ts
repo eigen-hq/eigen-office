@@ -45,6 +45,7 @@ import { listMessages, postMessage, senderHome } from './sender';
 import { scheduleForTool } from './sender-scheduled';
 import {
   cloudContext,
+  ownPlaceName,
   copyNodes,
   createArea,
   createShare,
@@ -1352,7 +1353,11 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
       const detail = await nodeDetail(deps, userId, item);
       const { node } = detail;
       const where = [
-        detail.area ? `area „${detail.area.name}“` : 'Meine Dateien',
+        detail.area
+          ? `area „${detail.area.name}“`
+          : node.owner.id === userId
+            ? ownPlaceName(await cloudContext(deps.db, node.workspaceId, userId))
+            : node.owner.name,
         ...detail.path.slice(0, -1).map((each) => each.name),
       ].join(' › ');
       const reach =

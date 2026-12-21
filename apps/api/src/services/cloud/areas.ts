@@ -128,8 +128,8 @@ export async function toAreaDtos(
       workspaceId: row.workspaceId,
       // Under an area the caller does not see it stands at the top.
       parentId: row.parentId && ctx.areas.get(row.parentId)?.access ? row.parentId : null,
-      // The workspace's own is called as the workspace is, one's own „Mein Bereich“ (`cloudContext`).
-      name: ((row.root || row.personal) && ctx.areas.get(row.id)?.row.name) || row.name,
+      // The workspace's own is called as the workspace is (`cloudContext` reads that).
+      name: (row.root && ctx.areas.get(row.id)?.row.name) || row.name,
       description: row.description,
       color: row.color,
       visibility: row.visibility,
@@ -148,7 +148,7 @@ export async function toAreaDtos(
   });
 }
 
-/** The caller's own area („Meine Dateien“); `null` for who only looks. */
+/** The caller's own area („Mein Bereich“); `null` for who only looks. */
 export async function ownArea(deps: Pick<CloudDeps, 'db' | 'storage'>, ctx: CloudCtx) {
   const own = ownAreaOf(ctx);
   return own ? ((await toAreaDtos(deps, ctx, [own.row]))[0] ?? null) : null;
@@ -293,13 +293,15 @@ export async function deleteAreaCover(deps: AppDeps, userId: string, areaId: str
   await dropCover(deps, areaHead(await coveredArea(deps, userId, areaId)));
 }
 
-async function loadArea(deps: CloudDeps, userId: string, areaId: string) {
+/** `own`: one's own area may be loaded too – its name, words and colour are one's own to change. */
+async function loadArea(deps: CloudDeps, userId: string, areaId: string, own = false) {
   const [row] = await deps.db.select().from(cloudAreas).where(eq(cloudAreas.id, areaId));
   if (!row) throw badRequest('Diesen Bereich gibt es nicht (mehr).');
   const ctx = await cloudContext(deps.db, row.workspaceId, userId);
+  if (own && row.personal && row.ownerId === userId) return { row, ctx };
   if (ctx.areas.get(areaId)?.access && row.personal) {
     throw badRequest(
-      '„Meine Dateien“ bleibt deins allein – mach darin einen Unterbereich für andere.',
+      `„${row.name}“ bleibt deins allein – mach darin einen Unterbereich für andere.`,
     );
   }
   const area = requireArea(ctx, areaId);
@@ -313,9 +315,12 @@ export async function updateArea(
   deps: CloudDeps,
   userId: string,
   areaId: string,
-  input: Partial<Pick<CloudAreaRow, 'name' | 'description' | 'color' | 'visibility'>>,
+  asked: Partial<Pick<CloudAreaRow, 'name' | 'description' | 'color' | 'visibility'>>,
 ): Promise<CloudArea> {
-  const { row, ctx } = await loadArea(deps, userId, areaId);
+  const { row, ctx } = await loadArea(deps, userId, areaId, true);
+  // One's own: called as one likes (the user, 2026-12-21), but one's own alone – who sees it
+  // stays (the schema's default would open it).
+  const input = row.personal ? { ...asked, visibility: undefined } : asked;
   // The workspace's own: its colour and words can change, not what it is.
   if (
     row.root &&
@@ -335,7 +340,7 @@ export async function updateArea(
   // For its people only: who no longer sees it is out of its channels' calls.
   if (input.visibility !== undefined && input.visibility !== row.visibility)
     audienceShrank(row.workspaceId);
-  if (input.name !== undefined && !row.root && input.name !== row.name) {
+  if (input.name !== undefined && !row.root && !row.personal && input.name !== row.name) {
     await recordEvent(
       deps.db,
       {

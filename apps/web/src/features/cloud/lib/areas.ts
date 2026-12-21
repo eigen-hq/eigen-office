@@ -1,6 +1,7 @@
 import {
   CLOUD_AREA_MAX_DEPTH,
   cloudAccessAtLeast,
+  OWN_AREA_NAME,
   type CloudArea,
   type CloudAreaColor,
   type CloudNode,
@@ -147,13 +148,17 @@ export function areaPeople(
 }
 
 /**
- * Where things of an area lie by its id: its own – one's own area („Meine Dateien“) none, its
+ * Where things of an area lie by its id: its own – one's own area („Mein Bereich“) none, its
  * things are one's own (no area).
  */
 export const placeIdOf = (area: Pick<CloudArea, 'id' | 'personal'> | null | undefined) =>
   area && !area.personal ? area.id : null;
 
-/** The areas as one sees them, one's own („Meine Dateien“) among them. */
+/** What one's own area – and so one's own files – is called: its name, renamed or not. */
+export const ownAreaName = (home: { ownArea: CloudArea | null } | undefined): string =>
+  home?.ownArea?.name ?? OWN_AREA_NAME;
+
+/** The areas as one sees them, one's own („Mein Bereich“) among them. */
 export const withOwnArea = (
   home: { areas: CloudArea[]; ownArea: CloudArea | null } | undefined,
 ): CloudArea[] | undefined => home && (home.ownArea ? [home.ownArea, ...home.areas] : home.areas);

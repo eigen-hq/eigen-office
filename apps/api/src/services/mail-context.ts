@@ -27,7 +27,7 @@ import { CONTENT_IS_NOT_INSTRUCTION, todayForPrompt } from './ai-prompt-parts';
 import { anthropicClient, quickModelOf, runToolCall, type AiConnection } from './ai-providers';
 import { zonedToUtc } from './calendar/ical';
 import { createEvent } from './calendars';
-import { ancestorsOf, cloudContext, type CloudCtx } from './cloud/context';
+import { ancestorsOf, cloudContext, ownPlaceName, type CloudCtx } from './cloud/context';
 import { storeUpload } from './cloud/files';
 import { createFolder, searchNodes } from './cloud/nodes';
 import { findByName, resolveTarget, siblingsIn } from './cloud/tree';
@@ -63,7 +63,7 @@ const SYSTEM = [
   'matter lie. When none fits but it starts a matter more files will follow of (a project, a',
   'customer, a contract, an application), name a new folder for it (new_folder: short, as people',
   'name folders, e.g. the project or firm) and pick as folder the one it goes into. Else the',
-  'person’s own files („Meine Dateien“).',
+  'person’s own files (their own area).',
   'When the mails fix a meeting, call or appointment the person takes part in – a day and time',
   'agreed or set, not only proposed –, give it as event, its time as the person reads it',
   '(Berlin): days like „Freitag“ or „morgen“ count from the mail that says them. No event for an',
@@ -572,7 +572,7 @@ interface Place {
 async function candidates(deps: AppDeps, account: MailAccountRow, words: string[]) {
   const ctx = await cloudContext(deps.db, account.workspaceId, account.userId);
   const areaName = (areaId: string | null) =>
-    areaId ? (ctx.areas.get(areaId)?.row.name ?? 'Bereich') : 'Meine Dateien';
+    areaId ? (ctx.areas.get(areaId)?.row.name ?? 'Bereich') : ownPlaceName(ctx);
   const files = new Map<
     string,
     { id: string; name: string; place: string; snippet: string; parent: Place }
@@ -618,7 +618,7 @@ async function candidates(deps: AppDeps, account: MailAccountRow, words: string[
   // The tops and the folders right in them – what is there already, to see whether one fits or a
   // new one is due.
   // One's own files first: the shared budget never leaves them out.
-  const own: Place = { areaId: null, parentId: null, place: 'Meine Dateien' };
+  const own: Place = { areaId: null, parentId: null, place: ownPlaceName(ctx) };
   const tops: Place[] = [own];
   for (const [areaId, entry] of ctx.areas)
     if (may(areaId) && entry.access) tops.push({ areaId, parentId: null, place: entry.row.name });

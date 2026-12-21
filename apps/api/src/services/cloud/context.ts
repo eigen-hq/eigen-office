@@ -28,7 +28,7 @@ import { atLeast, requireRole } from '../workspaces/roles';
  *
  * An area gives everyone it is open to a right by their workspace role: admins manage, members
  * edit (and manage the areas they founded), reviewers and viewers read. One's own files
- * („Meine Dateien“, no area) are one's own alone – not even the workspace's admins see them.
+ * („Mein Bereich“, no area) are one's own alone – not even the workspace's admins see them.
  * A share adds to that, for the shared file or folder and everything in it. Nothing takes a
  * right away, so the strongest of them counts.
  */
@@ -195,7 +195,7 @@ async function makeRootArea(db: Executor, workspaceId: string): Promise<CloudAre
 }
 
 /**
- * One's own area („Meine Dateien“), made the first time one's files are looked at: every member
+ * One's own area („Mein Bereich“), made the first time one's files are looked at: every member
  * and admin has one. Two asking at once make one – the second finds the first's.
  */
 async function makeOwnArea(db: Executor, workspaceId: string, userId: string) {
@@ -248,13 +248,9 @@ export async function cloudContext(
       .innerJoin(cloudAreas, eq(cloudAreas.id, cloudAreaMembers.areaId))
       .where(and(eq(cloudAreas.workspaceId, workspaceId), eq(cloudAreaMembers.userId, userId))),
   ]);
-  // The workspace's own area is called as the workspace is now; one's own „Mein Bereich“.
+  // The workspace's own area is called as the workspace is now.
   const areaRows = found.map(({ area, workspace }) =>
-    area.root
-      ? { ...area, name: workspace }
-      : area.personal && area.ownerId === userId
-        ? { ...area, name: OWN_AREA_NAME }
-        : area,
+    area.root ? { ...area, name: workspace } : area,
   );
   if (!areaRows.some((row) => row.root)) areaRows.push(await makeRootArea(db, workspaceId));
   if (!looksOnly(role) && !areaRows.some((row) => row.personal && row.ownerId === userId))
@@ -273,10 +269,16 @@ export async function cloudContext(
   return { workspaceId, userId, role, areas };
 }
 
-/** The caller's own area („Meine Dateien“); `null` for who only looks. */
+/** The caller's own area („Mein Bereich“ unless renamed); `null` for who only looks. */
 export const ownAreaOf = (ctx: CloudCtx): AreaEntry | null =>
   [...ctx.areas.values()].find((each) => each.row.personal && each.row.ownerId === ctx.userId) ??
   null;
+
+/**
+ * How one's own files' place is called: one's own area's name – renamed, it is called so
+ * everywhere at once (the user, 2026-12-21).
+ */
+export const ownPlaceName = (ctx: CloudCtx): string => ownAreaOf(ctx)?.row.name ?? OWN_AREA_NAME;
 
 /**
  * The areas the caller sees where things lie by area (files, channels, calendars, computers'

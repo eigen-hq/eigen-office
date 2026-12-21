@@ -149,7 +149,7 @@ export function SearchResults() {
   const members = useMembers(ui.workspace.id);
   const places: { value: SearchPlace; label: string }[] = [
     { value: '', label: 'Alle Orte' },
-    ...(ui.home?.ownFiles !== false ? [{ value: 'own', label: 'Meine Dateien' }] : []),
+    ...(ui.home?.ownFiles !== false ? [{ value: 'own', label: ui.ownFiles.name }] : []),
     { value: 'shared', label: 'Mit mir geteilt' },
     ...(ui.home?.areas ?? []).map((area) => ({ value: area.id, label: area.name })),
   ];

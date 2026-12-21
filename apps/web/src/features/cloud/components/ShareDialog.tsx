@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/select';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { FILE_KINDS } from '../lib/kinds';
+import { ownAreaName } from '../lib/areas';
 import { AreaAvatar } from './AreaDot';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
@@ -84,7 +85,8 @@ export function ShareDialog({
   notify: (text: string, tone?: 'neutral' | 'danger') => void;
 }) {
   const detail = useCloudNode(workspaceId, node.id);
-  const links = useCloudHome(workspaceId).data?.links === true;
+  const home = useCloudHome(workspaceId).data;
+  const links = home?.links === true;
   const people = useCloudPeople(workspaceId);
   const create = useCreateCloudShare(workspaceId);
   const update = useUpdateCloudShare(workspaceId);
@@ -165,7 +167,7 @@ export function ShareDialog({
     area
       ? `Bereich ${area.name}`
       : node.areaId === null && node.owner.id === userId
-        ? 'Meine Dateien'
+        ? ownAreaName(home)
         : null,
     node.kind === 'folder' ? 'Ordner' : FILE_KINDS[node.fileType ?? 'other'].label,
   ]

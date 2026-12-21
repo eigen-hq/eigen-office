@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm';
 import {
   CHAT_FILES_FOLDER,
+  OWN_AREA_NAME,
   isCloudReference,
   type Attachment,
   type SenderFile,
@@ -13,7 +14,7 @@ import { badRequest, notFound } from '../http/errors';
 import { runToolCall } from './ai-providers';
 import { CONTENT_IS_NOT_INSTRUCTION, promptName } from './ai-prompt-parts';
 import { asReference, attachmentBlocks } from './attachments';
-import { ancestorsOf, authorsOf, cloudContext, loadNode, type CloudCtx } from './cloud/context';
+import { ancestorsOf, authorsOf, cloudContext, loadNode, ownPlaceName, type CloudCtx } from './cloud/context';
 import { storeUpload } from './cloud/files';
 import { moveNodes, searchNodes } from './cloud/nodes';
 import { siblingsIn } from './cloud/tree';
@@ -119,14 +120,16 @@ export async function keepSenderFiles(
   );
 }
 
-/** How a place reads: „Vertrieb / Angebote“, „Meine Dateien“. */
+/** How a place reads: „Vertrieb / Angebote“, „Mein Bereich“. */
 async function placeName(
   deps: AppDeps,
   ctx: CloudCtx,
-  node: { areaId: string | null; parentId: string | null },
+  node: { areaId: string | null; parentId: string | null; ownerId: string | null },
 ): Promise<string> {
   const above = await ancestorsOf(deps.db, node);
-  const area = node.areaId ? (ctx.areas.get(node.areaId)?.row.name ?? 'Bereich') : 'Meine Dateien';
+  // One's own files as one's own area is called; someone else's by the usual name.
+  const own = node.ownerId === ctx.userId ? ownPlaceName(ctx) : OWN_AREA_NAME;
+  const area = node.areaId ? (ctx.areas.get(node.areaId)?.row.name ?? 'Bereich') : own;
   return [area, ...above.reverse().map((each) => each.name)].join(' / ');
 }
 
@@ -141,7 +144,7 @@ async function folderChoices(
   const may = (id: string | null) =>
     id === null || ['edit', 'manage'].includes(ctx.areas.get(id)?.access ?? '');
   const areaName = (id: string | null) =>
-    id ? (ctx.areas.get(id)?.row.name ?? 'Bereich') : 'Meine Dateien';
+    id ? (ctx.areas.get(id)?.row.name ?? 'Bereich') : ownPlaceName(ctx);
   const choices = new Map<string, SenderFileFiling>();
   const add = (place: Omit<SenderFileFiling, 'why'>) => {
     if (choices.size < MAX_FOLDERS && may(place.areaId))
@@ -191,8 +194,8 @@ async function folderChoices(
   if (areaId) await folders({ areaId, ownerId: null }, areaName(areaId));
   for (const [id, entry] of ctx.areas)
     if (entry.access) add({ areaId: id, parentId: null, place: entry.row.name });
-  await folders({ areaId: null, ownerId: userId }, 'Meine Dateien');
-  choices.set('null:null', { areaId: null, parentId: null, place: 'Meine Dateien', why: '' });
+  await folders({ areaId: null, ownerId: userId }, ownPlaceName(ctx));
+  choices.set('null:null', { areaId: null, parentId: null, place: ownPlaceName(ctx), why: '' });
   return { choices: [...choices.values()], files };
 }
 

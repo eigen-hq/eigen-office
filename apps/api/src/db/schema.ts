@@ -1633,7 +1633,7 @@ export const cloudAreas = pgTable(
      */
     root: boolean('root').notNull().default(false),
     /**
-     * One's own area („Meine Dateien“), one per person, there from the start: only its owner sees
+     * One's own area („Mein Bereich“), one per person, there from the start: only its owner sees
      * it – not even the workspace's admins – and that never changes; not deleted, not renamed.
      * Its files are one's own files (no area, `cloud_nodes.owner_id`) – nothing lies in it by its
      * id. Areas under it are areas as any, open to whom its owner says.

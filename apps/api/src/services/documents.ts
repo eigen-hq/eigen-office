@@ -39,6 +39,7 @@ import { isDeckKey } from './cloud/blobs';
 import {
   loadNode,
   nodeDto,
+  ownPlaceName,
   recordEvent,
   toNodeDtos,
   touchRecent,
@@ -208,10 +209,12 @@ async function openFile(
   }
 }
 
-const placeOf = (node: CloudNode): string => {
+const placeOf = (ctx: CloudCtx, node: CloudNode): string => {
   const location = node.location;
   if (!location) return '';
-  return [location.areaName ?? 'Meine Dateien', ...location.folders.map((folder) => folder.name)]
+  // Own files: one's own area's name; someone else's: theirs, as the file list says.
+  const own = node.owner.id === ctx.userId ? ownPlaceName(ctx) : node.owner.name;
+  return [location.areaName ?? own, ...location.folders.map((folder) => folder.name)]
     .filter(Boolean)
     .join(' / ');
 };
@@ -254,7 +257,7 @@ function toDocument(
     workspaceId: node.workspaceId,
     title: titleOf(node.name),
     fileName: node.name,
-    place: placeOf(node),
+    place: placeOf(ctx, node),
     sizeBytes: node.sizeBytes,
     hasThumbnail: node.thumbnail,
     versionId: node.versionId,

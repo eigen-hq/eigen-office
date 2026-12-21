@@ -45,15 +45,12 @@ export function useAreaSettings(area: CloudArea | null): {
     ...(area.root || area.personal
       ? []
       : [{ label: 'Personen …', icon: <UsersIcon />, onSelect: () => ui.areaPeople(area) }]),
-    ...(area.personal
-      ? []
-      : [
-          {
-            label: 'Bereich bearbeiten',
-            icon: <PencilSimpleIcon />,
-            onSelect: () => ui.editArea(area),
-          },
-        ]),
+    // One's own too: its name, words and colour are one's own (the user, 2026-12-21).
+    {
+      label: 'Bereich bearbeiten',
+      icon: <PencilSimpleIcon />,
+      onSelect: () => ui.editArea(area),
+    },
     ...cover.actions.map((action, index) => (index === 0 ? { ...action, divider: true } : action)),
     ...(isWorkspaceOwn(area) || area.personal
       ? []

@@ -1520,6 +1520,13 @@
       "when": 1803470400000,
       "tag": "0216_cloud_personal_area",
       "breakpoints": true
+    },
+    {
+      "idx": 217,
+      "version": "7",
+      "when": 1803556800000,
+      "tag": "0217_own_area_name",
+      "breakpoints": true
     }
   ]
 }

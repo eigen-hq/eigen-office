@@ -60,7 +60,7 @@ import {
  * linked from it. The notes as tiles (the top of each, as it reads) or rows, the last changed
  * first; a click opens one, its details by a right click. Open, the notes stay at its left as a
  * column, to go from one to the next (`/notizen/:pageId`): the field and the same tiles or rows
- * where they stood, one tile wide – the page only grows the note beside them. They lie in „Meine Dateien“'s „Notizen“ as pages
+ * where they stood, one tile wide – the page only grows the note beside them. They lie in „Mein Bereich“'s „Notizen“ as pages
  * (`app: 'pages'`). An area's pages stay in the area, under its Startseite – one's own place was
  * „Seiten“, then „Privat“; the user wants notes (2026-12-15).
  */
@@ -97,6 +97,7 @@ function useNotesScope() {
     useScope(),
     { own: 'Nur du siehst sie', workspace: 'Alle im Workspace sehen sie' },
     ui.workspace.name,
+    ui.ownFiles.name,
   );
   const root = areas.find((each) => isWorkspaceOwn(each));
   // The workspace's own not known (yet): all of it, never one's own under its name.

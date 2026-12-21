@@ -14,6 +14,7 @@ import {
   looksOnly,
   noOwnFiles,
   ownAreaOf,
+  ownPlaceName,
 } from './context';
 import { cloudAccessAtLeast, CLOUD_MAX_DEPTH } from '@slider/shared';
 
@@ -241,6 +242,6 @@ export function assertDepth(target: Target, extra = 1): void {
   }
 }
 
-/** What the place is called, for „nach … verschoben“. */
-export const targetName = (target: Target): string =>
-  target.folder?.name ?? target.area?.row.name ?? 'Meine Dateien';
+/** What the place is called, for „nach … verschoben“; one's own files as one's own area is. */
+export const targetName = (ctx: CloudCtx, target: Target): string =>
+  target.folder?.name ?? target.area?.row.name ?? ownPlaceName(ctx);

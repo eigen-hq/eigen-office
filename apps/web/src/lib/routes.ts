@@ -39,7 +39,7 @@ export const routes = {
    * workspace's, each area's (`?von=`).
    */
   cloudFiles: (workspaceId: string) => `${place(workspaceId)}/meine`,
-  /** One's own files („Meine Dateien“): „Dateien“'s tab „Meine“. */
+  /** One's own files („Mein Bereich“): „Dateien“'s tab „Meine“. */
   cloudOwn: (workspaceId: string) => `${place(workspaceId)}/meine?von=meine`,
   /** An area: its Startseite – in Sender its chat, the first there (the user, 2026-12-16). */
   cloudArea: (workspaceId: string, areaId: string) =>
@@ -52,7 +52,7 @@ export const routes = {
     `${place(workspaceId)}/bereich/${areaId}/${inSender() ? 'chat?ansicht=dateien' : 'dateien'}`,
   /** A page (a Markdown file), read and written in Cloud. */
   cloudPage: (workspaceId: string, pageId: string) => `${place(workspaceId)}/seite/${pageId}`,
-  /** „Notizen“: one's own pages, in „Meine Dateien“' folder „Notizen“. */
+  /** „Notizen“: one's own pages, in „Mein Bereich“'s folder „Notizen“. */
   cloudNotes: (workspaceId: string) => `${place(workspaceId)}/notizen`,
   /** A note open, the notes beside it to go from one to the next. */
   cloudNote: (workspaceId: string, pageId: string) => `${place(workspaceId)}/notizen/${pageId}`,

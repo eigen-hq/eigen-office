@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { OWN_AREA_NAME, type CloudArea } from '@slider/shared';
+import type { CloudArea } from '@slider/shared';
 
 /** Which of the overview's tabs is open (`?von=`): none given, all one reaches („Alle“). */
 export const SCOPE_PARAM = 'von';
@@ -97,11 +97,13 @@ export function scopeTabs(
   hints: { own: string; workspace: string },
   /** The workspace's name: its tab's label. */
   workspaceName: string,
+  /** One's own area's name: its tab's label (`CloudUi.ownFiles`). */
+  ownName: string,
 ) {
   const tabs: ScopeTab[] = [
     { key: ALL_SCOPE, label: 'Alle' },
-    // One's own area, by its name (the user, 2026-12-21).
-    { key: OWN_SCOPE, label: OWN_AREA_NAME, hint: hints.own },
+    // One's own area, by its name – renamed, renamed here too (the user, 2026-12-21).
+    { key: OWN_SCOPE, label: ownName, hint: hints.own },
     { key: WORKSPACE_SCOPE, label: workspaceName, hint: hints.workspace },
     ...areas.filter((area) => !area.root).map((area) => ({ key: area.id, label: area.name })),
   ];

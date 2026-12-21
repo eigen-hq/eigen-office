@@ -356,7 +356,7 @@ export async function runMailTool(
         });
       }
       return {
-        content: `„${filed.name}“ is in the files now (file id ${filed.nodeId})${parentId || areaId ? '' : ", in the person's own files („Meine Dateien“)"}.`,
+        content: `„${filed.name}“ is in the files now (file id ${filed.nodeId})${parentId || areaId ? '' : ", in the person's own files (their own area)"}.`,
         changed: true,
       };
     }

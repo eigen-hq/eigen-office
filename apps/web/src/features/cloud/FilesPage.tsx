@@ -17,7 +17,7 @@ import { FileBrowser, FileBrowserSkeleton, TILES_HEAD_ROOM } from './components/
 import { FileIcon } from './components/FileIcon';
 import { ListToolbar } from './components/ListToolbar';
 import { ScopeTabs } from './components/ScopeTabs';
-import { OWN_FILES, useCloud, type CloudTarget } from './hooks/useCloud';
+import { useCloud, type CloudTarget } from './hooks/useCloud';
 import {
   areaTrail,
   areasUnder,
@@ -81,6 +81,7 @@ function Overview() {
       workspace: 'Alle im Workspace sehen sie',
     },
     ui.workspace.name,
+    ui.ownFiles.name,
   );
   const root = areas.find((area) => isWorkspaceOwn(area));
   // The workspace's own not known (yet): all of it, never one's own under its name.
@@ -158,7 +159,7 @@ function Place({
   // An area's top: its picture, its name, its views as tabs under it (`useAreaHead`).
   const head = useAreaHead(atAreaTop ? area : null, 'files');
   // Not loaded (yet, or the server is away): an area's page is still called by its name, a
-  // folder's by none – never „Meine Dateien“, which it is not.
+  // folder's by none – never „Mein Bereich“, which it is not.
   const name =
     folder?.name ??
     area?.name ??
@@ -168,18 +169,18 @@ function Place({
         ? ''
         : data?.sharedBy
           ? 'Geteilt'
-          : 'Meine Dateien');
+          : ui.ownFiles.name);
   const target: CloudTarget | null = across
     ? // All of it: what comes in goes to one's own, as „Neu“ from here.
       ui.home?.ownFiles !== false
-      ? OWN_FILES
+      ? ui.ownFiles
       : null
     : (data || area) && editable
       ? folder
         ? { parentId: folder.id, name: folder.name }
         : area
           ? { areaId: area.id, name: area.name }
-          : { name: 'Meine Dateien' }
+          : ui.ownFiles
       : null;
 
   const under = atAreaTop && area ? areasUnder(areas, area) : [];
@@ -205,7 +206,7 @@ function Place({
       const trail = areaTrail(workspace.id, areas, area);
       crumbs.push(...(folder ? trail : trail.slice(0, -1)));
     } else if (folder) {
-      crumbs.push({ label: 'Meine Dateien', to: routes.cloudOwn(workspace.id), into: OWN_FILES });
+      crumbs.push({ label: ui.ownFiles.name, to: routes.cloudOwn(workspace.id), into: ui.ownFiles });
     }
     for (const each of data.path.slice(0, -1)) {
       crumbs.push({

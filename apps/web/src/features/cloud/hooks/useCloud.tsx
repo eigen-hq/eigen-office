@@ -62,6 +62,7 @@ import { ShareDialog } from '../components/ShareDialog';
 import { UploadTray } from '../components/UploadTray';
 import { appFor } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
+import { ownAreaName } from '../lib/areas';
 import {
   cloudBridge,
   fileManagerName,
@@ -123,6 +124,8 @@ export interface CloudUi {
   workspace: Workspace;
   userId: string;
   home: CloudHome | undefined;
+  /** One's own files' top – where things go when no folder or area is open – by its area's name. */
+  ownFiles: CloudTarget;
   notify: Notify;
   uploads: Uploads;
   /** Where „Neu“ puts things: the open folder or area, else one's own files. */
@@ -221,8 +224,6 @@ export interface CloudUi {
   deleteArea: (area: CloudArea) => void;
 }
 
-/** One's own files' top – where things go when no folder or area is open. */
-export const OWN_FILES: CloudTarget = { name: 'Meine Dateien' };
 
 const CloudContext = createContext<CloudUi | null>(null);
 
@@ -324,6 +325,8 @@ export function CloudProvider({
   const [, setSearchParams] = useSearchParams();
   const { user } = useAccount();
   const home = useCloudHome(workspace.id).data;
+  const ownName = ownAreaName(home);
+  const ownFiles = useMemo<CloudTarget>(() => ({ name: ownName }), [ownName]);
   const uploads = useUploads(workspace.id);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [areaDraft, setAreaDraft] = useState<CloudUi['areaDraft']>(null);
@@ -968,7 +971,8 @@ export function CloudProvider({
       home,
       notify: showToast,
       uploads,
-      place: place ?? OWN_FILES,
+      ownFiles,
+      place: place ?? ownFiles,
       setPlace,
       barRow,
       setBarRow,

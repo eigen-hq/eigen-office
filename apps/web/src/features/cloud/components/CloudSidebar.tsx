@@ -47,7 +47,7 @@ import {
   type TreeItemRenderProps,
 } from '@/components/ui/tree';
 import { cn } from '@/lib/utils';
-import { OWN_FILES, useCloud, type CloudTarget } from '../hooks/useCloud';
+import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { useBarSearch } from '../hooks/useBarSearch';
 import { useCloudNewActions } from '../hooks/useNewActions';
 import { withOwnArea } from '../lib/areas';
@@ -488,7 +488,7 @@ export function CloudSidebar({
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
   useSideBarMoves(folded);
-  // One's own too („Meine Dateien“): opened from „Gemeinschaft“, it lights it as any area.
+  // One's own too („Mein Bereich“): opened from „Gemeinschaft“, it lights it as any area.
   const areas = withOwnArea(home) ?? [];
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
   // (`barRow`): that row, not „Agenten“; under „Neu“'s page no place is.
@@ -646,8 +646,8 @@ export function CloudSidebar({
                     <NavRow
                       to={routes.cloudFiles(workspace.id)}
                       icon={FoldersIcon}
-                      onNodes={(nodes) => ui.moveInto(nodes, OWN_FILES)}
-                      onFiles={(data) => filesInto(data, OWN_FILES)}
+                      onNodes={(nodes) => ui.moveInto(nodes, ui.ownFiles)}
+                      onFiles={(data) => filesInto(data, ui.ownFiles)}
                     >
                       Dateien
                     </NavRow>

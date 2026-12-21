@@ -980,7 +980,7 @@ export async function moveNodes(
     }
     const siblings = await siblingsIn(deps.db, target.place);
     if (findByName(siblings, node.name)) {
-      throw badRequest(`„${node.name}“ gibt es in „${targetName(target)}“ schon.`);
+      throw badRequest(`„${node.name}“ gibt es in „${targetName(ctx, target)}“ schon.`);
     }
     const now = deps.clock.now();
     const space = {
@@ -1016,7 +1016,7 @@ export async function moveNodes(
         node: row,
         workspaceId: row.workspaceId,
         name: row.name,
-        detail: targetName(target),
+        detail: targetName(ctx, target),
         groupKey: `moved:${target.place.parentId ?? target.place.areaId ?? 'own'}`,
       },
       now,

@@ -17,6 +17,7 @@ import { badRequest } from '../http/errors';
 import { userViewer } from '../auth/viewer';
 import {
   cloudContext,
+  ownPlaceName,
   createFolder,
   createShare,
   moveNodes,
@@ -75,7 +76,7 @@ async function placeDeck(
   const ctx = await cloudContext(deps.db, deck.workspaceId, userId);
   const where = await resolveTarget(deps, ctx, target, 'edit');
   if (where.place.areaId === null && where.place.ownerId !== deck.ownerId) {
-    throw badRequest('In „Meine Dateien“ liegt nur, was dir gehört.');
+    throw badRequest(`In „${ownPlaceName(ctx)}“ liegt nur, was dir gehört.`);
   }
   const [there] = deck.cloudNodeId
     ? await deps.db

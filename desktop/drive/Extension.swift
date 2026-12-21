@@ -289,7 +289,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     run({ account in
       let id = item.itemIdentifier.rawValue
       guard !isFixedPlace(item.itemIdentifier) else {
-        // A fixed place (a workspace, „Meine Dateien“, a team's): the Finder notes things on it
+        // A fixed place (a workspace, „Mein Bereich“, a team's): the Finder notes things on it
         // by itself (last opened, its view's attributes). Refusing leaves the place marked as
         // failed – a cloud with „!“ – and the system asking again; the place as it is says the
         // same without the mark, and puts a name or a move back.

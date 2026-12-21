@@ -3,13 +3,13 @@ import { useCloudNode } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import type { Crumb } from './components/CloudPage';
 import { PageScreen } from './components/PageScreen';
-import { OWN_FILES, useCloud } from './hooks/useCloud';
+import { useCloud } from './hooks/useCloud';
 import { areaTrail } from './lib/areas';
 import { NEW_PAGE_PARAM, NOTES_FOLDER } from './lib/pages';
 
 /**
  * `/dateien/seite/:pageId` – a page (a Markdown file) wherever it lies: its path from the area or
- * „Meine Dateien“ through its folders, the side bar's row of where it lies lit. One's own notes
+ * „Mein Bereich“ through its folders, the side bar's row of where it lies lit. One's own notes
  * open among the notes instead (`NotesPage`).
  */
 export function Component() {
@@ -36,7 +36,7 @@ export function Component() {
     const out: Crumb[] = [];
     if (area) out.push(...areaTrail(workspace.id, areas, area));
     else if (node) {
-      out.push({ label: 'Meine Dateien', to: routes.cloudOwn(workspace.id), into: OWN_FILES });
+      out.push({ label: ui.ownFiles.name, to: routes.cloudOwn(workspace.id), into: ui.ownFiles });
     }
     for (const each of folders) {
       out.push({ label: each.name, to: routes.cloudFolder(workspace.id, each.id) });

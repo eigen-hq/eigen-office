@@ -830,6 +830,7 @@ export function useTodoScope() {
       workspace: 'Alle im Workspace sehen sie',
     },
     ui.workspace.name,
+    ui.ownFiles.name,
   );
 }
 
@@ -2690,7 +2691,7 @@ function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: Todo
   );
 }
 
-/** One's own to-dos stand under one's own picture, as „Meine Dateien“ are one's own. */
+/** One's own to-dos stand under one's own picture, as „Mein Bereich“ are one's own. */
 const MINE = 'Meine Aufgaben';
 export function MeAvatar() {
   const me = useMe().data?.viewer.author;

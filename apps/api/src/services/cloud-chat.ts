@@ -19,6 +19,7 @@ import type { AiConnection } from './ai-providers';
 import {
   ancestorsOf,
   cloudContext,
+  ownPlaceName,
   openToWorkspace,
   createFolder,
   listAreas,
@@ -119,7 +120,7 @@ const destinationProperties = {
   ...placeProperties,
   own: {
     type: 'boolean',
-    description: 'true: the top of the person’s own files („Meine Dateien“).',
+    description: 'true: the top of the person’s own files (their own area).',
   },
 } as const;
 const planDestinationProperties = {
@@ -132,7 +133,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: 'list_folder',
     description:
-      'Lists what lies in a folder, at the top of an area, or – with neither – at the top of the person’s own files („Meine Dateien“), and names the areas. Each entry: id, kind, name, size, last change.',
+      'Lists what lies in a folder, at the top of an area, or – with neither – at the top of the person’s own files (their own area), and names the areas. Each entry: id, kind, name, size, last change.',
     input_schema: { type: 'object', properties: placeProperties },
   },
   {
@@ -360,7 +361,7 @@ const system = (
   workspace: string,
   today: string,
   where: string,
-) => `You are the AI in Cloud, the place for a team's files in the workspace „${promptName(workspace)}“: folders and files in each person's own files („Meine Dateien“) and in areas („Bereiche“) shared by a team. One person chats with you in a side panel beside their files. You work with their rights: you see and change what they may. Today is ${today}. ${where}
+) => `You are the AI in Cloud, the place for a team's files in the workspace „${promptName(workspace)}“: folders and files in each person's own files (their own area) and in areas („Bereiche“) shared by a team. One person chats with you in a side panel beside their files. You work with their rights: you see and change what they may. Today is ${today}. ${where}
 
 What you can do, with the tools:
 - Find things: search_files by name, list_folder to look around, list_tree to see a whole folder or area at any depth at once, read_file to see what a file is about. When the person does not know the name, think of likely words, search several, look into likely folders, read the candidates – then say where it lies.
@@ -473,7 +474,7 @@ export const target = (input: { folder?: string; area?: string; own?: boolean })
   const said = [input.folder, input.area, input.own === true].filter(Boolean).length;
   if (said !== 1) {
     throw new ToolError(
-      'Say where to: exactly one of folder (a folder id), area (an area id) or own: true (the top of „Meine Dateien“).',
+      'Say where to: exactly one of folder (a folder id), area (an area id) or own: true (the top of the person’s own files).',
     );
   }
   return input.folder ? { parentId: input.folder } : input.area ? { areaId: input.area } : {};
@@ -540,6 +541,8 @@ export async function runTool(
   made?: string;
 }> {
   const { userId, workspaceId } = chat;
+  /** What the person's own files are called: as their own area is. */
+  const ownName = async () => ownPlaceName(await cloudContext(deps.db, workspaceId, userId));
   if (!(name in INPUTS)) throw new ToolError(`No tool "${name}".`);
   const tool = name as ToolName;
   /** Only things of this workspace: an id from elsewhere (read in a file, say) is not there. */
@@ -564,7 +567,7 @@ export async function runTool(
         ...(input.area && !input.folder ? { area: input.area } : {}),
       });
       const path = listing.path.map((each) => each.name).join(' › ');
-      const where = `${listing.area ? `Area „${listing.area.name}“` : 'Meine Dateien'}${path ? ` › ${path}` : ''}`;
+      const where = `${listing.area ? `Area „${listing.area.name}“` : await ownName()}${path ? ` › ${path}` : ''}`;
       let content = `${where}:\n${lines(listing.nodes)}`;
       if (!input.folder && !input.area) {
         const ctx = await cloudContext(deps.db, workspaceId, userId);
@@ -578,13 +581,14 @@ export async function runTool(
       const found = await searchNodes(deps, userId, workspaceId, { q: query, limit: 60 });
       const ctx = await cloudContext(deps.db, workspaceId, userId);
       const areas = new Map((await listAreas(deps, ctx)).map((area) => [area.id, area.name]));
+      const own = ownPlaceName(ctx);
       const content =
         found.nodes.length === 0
           ? 'Nothing found by that name.'
           : found.nodes
               .map(
                 (node) =>
-                  `${line(node)} – in ${node.areaId ? `area „${areas.get(node.areaId) ?? node.areaId}“` : 'Meine Dateien'}${node.parentId ? `, folder ${node.parentId}` : ', top level'}`,
+                  `${line(node)} – in ${node.areaId ? `area „${areas.get(node.areaId) ?? node.areaId}“` : own}${node.parentId ? `, folder ${node.parentId}` : ', top level'}`,
               )
               .join('\n') + (found.more ? '\n… more match; search more exactly.' : '');
       return { content, changed: false };
@@ -670,7 +674,7 @@ export async function runTool(
         };
         if (items.some((each) => each.areaId !== to && closed(each.areaId))) {
           throw new ToolError(
-            'Not moved: this would take things out of „Meine Dateien“ or out of an area for its people only into another area, where other people see them. The person does that themselves („Verschieben“ in the menu). Tell them so.',
+            'Not moved: this would take things out of the person’s own files or out of an area for its people only into another area, where other people see them. The person does that themselves („Verschieben“ in the menu). Tell them so.',
           );
         }
       }
@@ -775,7 +779,7 @@ export async function runTool(
       };
       walk(TOP, 0);
       const path = listing.path.map((each) => each.name).join(' › ');
-      const where = `${listing.area ? `Area „${listing.area.name}“` : 'Meine Dateien'}${path ? ` › ${path}` : ''}`;
+      const where = `${listing.area ? `Area „${listing.area.name}“` : await ownName()}${path ? ` › ${path}` : ''}`;
       const count = `${all.length} ${withFiles ? 'folders and files' : 'folders'}`;
       const topFiles = withFiles ? '' : `, ${filesIn.get(TOP) ?? 0} files at its top`;
       return {
@@ -801,7 +805,7 @@ export async function runTool(
           const said = [one.folder, one.area, one.own === true, one.new].filter(Boolean).length;
           if (said !== 1)
             throw new ToolError(
-              'Say where to, for every folder and every move: exactly one of folder (a folder id), area (an area id), own: true (the top of „Meine Dateien“) or new (the key of a folder this plan makes). Nothing was done.',
+              'Say where to, for every folder and every move: exactly one of folder (a folder id), area (an area id), own: true (the top of the person’s own files) or new (the key of a folder this plan makes). Nothing was done.',
             );
           if (one.new && !known.has(one.new))
             throw new ToolError(
@@ -848,7 +852,7 @@ export async function runTool(
           });
       }
       for (const each of moves) {
-        const what = `the move of ${each.items.length} into ${each.new ? `"${each.new}"` : (each.folder ?? each.area ?? 'Meine Dateien')}`;
+        const what = `the move of ${each.items.length} into ${each.new ? `"${each.new}"` : (each.folder ?? each.area ?? 'the person’s own files')}`;
         const to = into(each);
         if (!to) left.push(`Not done – ${what}: ${unmade}`);
         else

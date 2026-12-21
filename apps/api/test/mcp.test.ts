@@ -221,7 +221,7 @@ describe('KI-Apps over MCP', () => {
     // written, a folder made.
     expect(names).toEqual(expect.arrayContaining(['list_folder', 'move_files', 'write_file']));
     const top = (await call(tokens.access_token, 'list_folder')).text;
-    expect(top).toMatch(/^Meine Dateien:/);
+    expect(top).toMatch(/^Mein Bereich:/);
     expect(top).toContain('Areas:');
     const wrote = await call(tokens.access_token, 'write_file', {
       name: 'Notiz.md',
@@ -263,7 +263,7 @@ describe('KI-Apps over MCP', () => {
       /^Plan carried out: 2 folders made, 1 moved, 1 renamed\.\nNew folder "y": id \S+\nNew folder "n": id \S+\nLeft out – everything else is done:\nNot done – the move of 1 into /,
     );
     const tree = (await call(tokens.access_token, 'list_tree')).text;
-    expect(tree).toMatch(/^Meine Dateien, everything below \(4 folders and files\):\n/);
+    expect(tree).toMatch(/^Mein Bereich, everything below \(4 folders and files\):\n/);
     expect(tree).toMatch(
       /\nfolder \S+ „2026“\n {2}folder \S+ „Notizen“\n {4}file \S+ „Notiz\.md“\n/,
     );

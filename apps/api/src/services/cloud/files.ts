@@ -805,7 +805,7 @@ export async function copyNodes(
           node: copy,
           workspaceId: copy.workspaceId,
           name: copy.name,
-          detail: targetName(target),
+          detail: targetName(ctx, target),
         },
         deps.clock.now(),
       );

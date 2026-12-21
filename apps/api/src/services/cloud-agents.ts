@@ -81,6 +81,7 @@ import { fileChatFiles } from './chat-files';
 import { promptName, todayForPrompt } from './ai-prompt-parts';
 import {
   cloudContext,
+  ownPlaceName,
   createFolder,
   listAreas,
   loadNode,
@@ -835,7 +836,7 @@ const system = (
   mail: boolean,
   /** Its owner's „Anweisungen“: how it is to work. */
   instructions = '',
-) => `You are an agent in Cloud, the place for a team's files in the workspace „${promptName(workspace)}“ – folders and files in each person's own files („Meine Dateien“) and in areas („Bereiche“) shared by a team ${promptName(person)} gave you an order; you work on the server until it is done, across as many files as it takes. You work with their rights: you see and change what they may, nothing else. Others in the workspace may read this chat and write in it too; a message from someone else starts with their name in square brackets. Today is ${today}.${home ? ` You are an agent of the area „${promptName(home.name)}“ (area id ${home.id})${home.shared ? ': everyone who sees that area reads along' : ', kept to the person alone – nobody else reads along'}. Unless the order names another place, look there and put what you make there.` : ''}
+) => `You are an agent in Cloud, the place for a team's files in the workspace „${promptName(workspace)}“ – folders and files in each person's own files (their own area) and in areas („Bereiche“) shared by a team ${promptName(person)} gave you an order; you work on the server until it is done, across as many files as it takes. You work with their rights: you see and change what they may, nothing else. Others in the workspace may read this chat and write in it too; a message from someone else starts with their name in square brackets. Today is ${today}.${home ? ` You are an agent of the area „${promptName(home.name)}“ (area id ${home.id})${home.shared ? ': everyone who sees that area reads along' : ', kept to the person alone – nobody else reads along'}. Unless the order names another place, look there and put what you make there.` : ''}
 
 What you can do, with the tools:
 - Files: search_files by name, list_folder to look around, list_tree to see a whole folder or area at any depth in one call, read_file to read (PDFs, documents and text, CSV too). Read what you need before you write – several files, page by page where they are long.
@@ -868,7 +869,7 @@ ${
 ${auto}
 - Name the chat first: call name_chat once, before anything else, with a few words for what the order is about („CCT Dateien finden“, „Angebote 2026 ordnen“). Again only when the chat turns to something else.
 - At the end say briefly what you did, by name. Never write a bare id.
-- Link what you name: the first time your answer names a file, folder, area that exists, write it as [[file:ID|Name]], [[folder:ID|Name]] or [[area:ID|Name]] – with its id from the tools and its name as it is called. The person sees its name as a link that opens it, and all you linked in a list beside the chat. So when asked where something is, link the things themselves and the folder they lie in. „Meine Dateien“ has no id: write it plainly.
+- Link what you name: the first time your answer names a file, folder, area that exists, write it as [[file:ID|Name]], [[folder:ID|Name]] or [[area:ID|Name]] – with its id from the tools and its name as it is called. The person sees its name as a link that opens it, and all you linked in a list beside the chat. So when asked where something is, link the things themselves and the folder they lie in. The person's own files have no id: write their place plainly.
 - Write in the person's language (usually German), plainly: start with the result, no preamble, no closing offers. Short lists for several things. No tables.
 - Do not announce tool calls – just call them, then write.${instructionsPrompt(
   instructions,
@@ -1201,6 +1202,8 @@ async function whereOf(
   file: CloudAgentFileRow,
   areas: ReadonlyMap<string, string>,
   desk: ReadonlyMap<string, CloudAgentFileRow>,
+  /** What the order's person's own area is called. */
+  own: string,
 ): Promise<string> {
   /** The path to a node (`inside`: with it, as a place to put things). */
   const pathOf = async (nodeId: string, inside: boolean) => {
@@ -1211,7 +1214,7 @@ async function whereOf(
       const names = inside ? [...above, loaded.node.name] : above;
       const top = loaded.node.areaId
         ? (areas.get(loaded.node.areaId) ?? 'Bereich')
-        : 'Meine Dateien';
+        : own;
       return [top, ...names].join(' › ');
     } catch {
       return GONE;
@@ -1235,10 +1238,10 @@ async function whereOf(
       if (file.deskParentId) {
         const parent = desk.get(file.deskParentId);
         if (!parent) return GONE;
-        return `${await whereOf(deps, agent, parent, areas, desk)} › ${parent.name}`;
+        return `${await whereOf(deps, agent, parent, areas, desk, own)} › ${parent.name}`;
       }
       if (file.parentId) return pathOf(file.parentId, true);
-      return file.areaId ? (areas.get(file.areaId) ?? GONE) : 'Meine Dateien';
+      return file.areaId ? (areas.get(file.areaId) ?? GONE) : own;
     }
   }
 }
@@ -1330,7 +1333,7 @@ async function fileDtos(
       kind: row.kind,
       status: row.status,
       chars: isText(row) ? row.content.length : 0,
-      where: await whereOf(deps, agent, row, areas, desk),
+      where: await whereOf(deps, agent, row, areas, desk, ownPlaceName(ctx)),
       // A rename keeps what the thing was called when it was put on the desk.
       from: row.kind === 'rename' ? row.content : null,
       nodeId: row.nodeId,

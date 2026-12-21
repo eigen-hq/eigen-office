@@ -822,7 +822,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   beside one it would be inert – seen, but „Rückgängig“ not clickable. A confirm dialog shows its
   own failure (`error`).
 - A move takes the rows out of the folder lists at once (`useMoveCloudNodes`, only keys of scope
-  `folder` – „Zuletzt“ keeps its rows); the side bar's „Meine Dateien“, „Gelöscht“, pins and
+  `folder` – „Zuletzt“ keeps its rows); the side bar's „Mein Bereich“, „Gelöscht“, pins and
   areas take drops through one hook (`useRowDrop`). A chat's row takes files only where one may
   write (an agent: member and up, as its `canWrite`; a conversation: `canWrite`) – handed files
   nobody takes would be lost; they wait in `hand-to-chat.ts` for the chat's own page
@@ -874,7 +874,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   workspace's). One list from the server (`CloudAgentSummary.areaId`), split in the pages.
   „Agenten“ and „Aufgaben“ (their own section atop the side bar) are overviews whose title is
   tabs, as Post's mailboxes (`ScopeTabs`, `lib/scopes.ts`, `?von=`; none given „Alle“ – Dateien
-  too, the user's call 2026-12-15; „Meine Dateien“ links say `?von=meine`): „Alle“, „Meine“ (agents:
+  too, the user's call 2026-12-15; „Mein Bereich“ links say `?von=meine`): „Alle“, „Meine“ (agents:
   all one's own, in an area named by its dot – `showArea`; to-dos: those in no area),
   „Workspace“ (agents shared in no area; to-dos of the workspace's own area) and every other
   area; the root area's „Agenten“ tab opens „Workspace“. Under the title the order field,
@@ -1262,11 +1262,11 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
 - Cloud's folder tabs (`openFromHome` in `tabs.mjs`): home shows the folder at once (its
   router's step) while the tab loads the same page behind it and takes over when its title is
   the same – a tab picked right away showed a blank page and the list jumping back.
-- The drive never refuses a change to a fixed place (`root:…`, „Meine Dateien“): the Finder
+- The drive never refuses a change to a fixed place (`root:…`, „Mein Bereich“): the Finder
   writes on it by itself (last opened, view attributes); an error from `modifyItem` leaves the
   place „not uploaded“ – a cloud with „!“ beside its name – and the system asking again. It
   answers with the place as it is. Check: `fileproviderctl evaluate <place>` → `isUploaded = 1`.
-- The drive's top folders (areas, „Meine Dateien“) carry no cursor: `enumerateChanges` tells all
+- The drive's top folders (areas, „Mein Bereich“) carry no cursor: `enumerateChanges` tells all
   of them every time and those that went (`Store.left`, kept). Compared with the store's own
   list they never changed – any other call (`refresh`) had taken the new name in before the
   Finder asked, so an area renamed in Cloud kept its old folder name (seen 2026-11-18, „Writer“
@@ -1920,7 +1920,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   ends it). Small searches names only – the header's panel (`BarHits`: files/folders, areas,
   `ConversationHitRows`) –; the page (`SearchResults`, in the page's place) always names
   and what files say (`in=all`: names first, then text hits, their place a line under the name –
-  `FileBrowser` `notes`), „Suche nach: „…““ where the path stands, „Ort“ (all, Meine Dateien, Mit mir geteilt, an area: API `area=own|shared|<id>`)
+  `FileBrowser` `notes`), „Suche nach: „…““ where the path stands, „Ort“ (all, Mein Bereich, Mit mir geteilt, an area: API `area=own|shared|<id>`)
   and „Von“ (API `owner=<user id>`) as `Select`s – narrowed, areas and chats step aside (the user's
   call 2026-11-19). An area found as such hides its own
   chat from the chat hits. Keys (the user's call 2026-11-24;
@@ -1934,7 +1934,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   then folds; below sm always open. The input lies over the folded field (opacity 0), so e2e
   `fill()` still works. `ViewToolbar`/`ListToolbar` fit their row to it open or folded
   (`search[data-open]`), not to its measured width: folded, the filter may show labels; opened,
-  they fold away. Pages: Meine Dateien/areas/folders, Geteilt, Gelöscht (`ListToolbar search`, narrows 352 → 200px
+  they fold away. Pages: Mein Bereich/areas/folders, Geteilt, Gelöscht (`ListToolbar search`, narrows 352 → 200px
   before wrapping), Post, Agenten and Aufgaben (beside the view toggle). Not on Zuletzt (the
   header's is its search), Bereiche (tree/net), short lists (Verbindungen, Postfächer, Entwürfe). Mails are in every search: the header's and `SearchResults` – the header's
   by subject, names, addresses; the page and Post's field (`?in=all`) by what the
@@ -2248,7 +2248,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   in all), „Passende Dokumente“ (`searchNodes` per `searchWords` word, most hits first, the AI
   context's picks before), „Anhänge ablegen“ (where earlier attachments of the same sender/firm
   went – `nodeId` noted on `mail_messages.attachments` by `fileMailAttachment` –, a folder hit,
-  the AI context's pick, else Meine Dateien; optimistic, toast „… abgelegt“). Only the bullets
+  the AI context's pick, else Mein Bereich; optimistic, toast „… abgelegt“). Only the bullets
   come from the model: one quick-model tool call (`mail_summary`, names + firm domain, no
   addresses, ≤ 8,000 chars, ~1–3k tokens in, ≤ 700 out), only for ≥ 2 mails or one ≥ 1,500
   chars, never spam; auto when the mailbox's `ai_reads` is on, else „Zusammenfassen“. Kept in
@@ -2392,7 +2392,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   area's). An area's chat copies it at once into the area's top folder „Chat-Dateien“ (as its
   writer; no edit right → chat only). In the background the
   workspace AI picks a folder (similar files' places, the area's folders two deep, area tops,
-  „Meine Dateien“) – `filing`, shown as „nach X“ while the file is not in Cloud or still in
+  „Mein Bereich“) – `filing`, shown as „nach X“ while the file is not in Cloud or still in
   „Chat-Dateien“. „Verschieben“ moves the Cloud file, „Ablegen“ (chats outside areas) files a copy
   into the place; Cloud's „Chat-Dateien“ rows show the same line (`GET /cloud/folders/:id/filing`).
   Bun loads the repo's `.env`, so a scratch API calls the real AI here.
@@ -2501,7 +2501,7 @@ allow-popups-to-escape-sandbox">`: no scripts ever run; same origin only so the 
   (last picked, else private – shared with `EventPanel`) and notes `context.event.eventId` (kept
   across re-looks while the start stays) → „Im Kalender“. „Anhänge ablegen“ may carry
   `newFolder` (AI: nothing fits, a matter of its own): „neuer Ordner „X“ in …“, made on „Ablegen“
-  or found by name (`folderNamed`); in `insightsOf` the AI's pick (not plain „Meine Dateien“)
+  or found by name (`folderNamed`); in `insightsOf` the AI's pick (not plain „Mein Bereich“)
   goes before a folder merely named like a mail word, after where the firm's files went before.
   The `context` writers (`fileMailAttachment`, `addMailEvent`, the end of `lookAt`) run one at a
   time per thread (`oneAtATime`, in-process) – else one's write lost the other's.

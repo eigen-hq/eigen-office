@@ -15,7 +15,7 @@ import { accountHeader, api, apiErrorFromText, unreachableError } from '@/lib/ap
  * are shared and deleted as files are, but belong to the pages (`app: 'pages'`): no list of the
  * files shows them, nor the diagrams drawn on them – a page's menu downloads it. An area has its
  * Startseite, the page „Startseite“ at its top where its pages lie; one's own pages are notes, in
- * „Meine Dateien“'s folder „Notizen“ (`NotesPage`). Pages made from a page lie beside it.
+ * „Mein Bereich“'s folder „Notizen“ (`NotesPage`). Pages made from a page lie beside it.
  */
 
 export const isPageName = (name: string) => /\.(md|markdown)$/i.test(name);
@@ -27,7 +27,7 @@ export const pageTitle = (name: string) => name.replace(/\.(md|markdown)$/i, '')
 const HOME_PAGE_NAME = 'Startseite.md';
 /** A place's Startseite: it belongs to the place – emptied, never deleted. */
 export const isHomePage = (name: string) => name.toLowerCase() === HOME_PAGE_NAME.toLowerCase();
-/** The folder in „Meine Dateien“ one's own pages – the notes – lie in. */
+/** The folder in „Mein Bereich“ one's own pages – the notes – lie in. */
 export const NOTES_FOLDER = CLOUD_NOTES_FOLDER;
 /** `?neu` on a page's address: just made, it opens to be written in. */
 export const NEW_PAGE_PARAM = 'neu';

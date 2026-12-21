@@ -1204,8 +1204,8 @@ describe('Cloud – the workspace’s files', () => {
     expect(
       read.files.map((each) => [each.name, each.kind, each.status, each.where, each.undoable]),
     ).toEqual([
-      ['Bericht.md', 'new', 'taken', 'Meine Dateien', true],
-      ['Plan.md', 'change', 'taken', 'Meine Dateien', true],
+      ['Bericht.md', 'new', 'taken', 'Mein Bereich', true],
+      ['Plan.md', 'change', 'taken', 'Mein Bereich', true],
     ]);
     const [, change] = read.files;
     expect(names(await list({}, anna.cookie)).sort()).toEqual(['Bericht.md', 'Plan.md']);
@@ -1698,11 +1698,11 @@ describe('Cloud – the workspace’s files', () => {
     expect(done.interrupted).toBe(false);
     const did = done.files.slice(-6);
     expect(did.map((each) => [each.name, each.kind, each.status, each.where, each.from])).toEqual([
-      ['Ablage', 'folder', 'taken', 'Meine Dateien', null],
-      ['Zahlen.ods', 'new', 'taken', 'Meine Dateien › Ablage', null],
-      ['Plan.md', 'move', 'taken', 'Meine Dateien › Ablage', null],
-      ['Planung.md', 'rename', 'taken', 'Meine Dateien › Ablage', 'Plan.md'],
-      ['Planung.md', 'change', 'taken', 'Meine Dateien › Ablage', null],
+      ['Ablage', 'folder', 'taken', 'Mein Bereich', null],
+      ['Zahlen.ods', 'new', 'taken', 'Mein Bereich › Ablage', null],
+      ['Plan.md', 'move', 'taken', 'Mein Bereich › Ablage', null],
+      ['Planung.md', 'rename', 'taken', 'Mein Bereich › Ablage', 'Plan.md'],
+      ['Planung.md', 'change', 'taken', 'Mein Bereich › Ablage', null],
       // Done on Anna's „Löschen“: after the rest.
       ['Bericht.md', 'delete', 'taken', 'Gelöscht', null],
     ]);
@@ -2968,8 +2968,8 @@ describe('Cloud – the workspace’s files', () => {
       await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud/search?q=Notizen`)
     ).json()) as { nodes: CloudNode[] };
     expect(search.nodes).toEqual([]);
-    // One's own area („Meine Dateien“): there from the start, hers alone – not the admin's, not
-    // to be renamed, deleted or opened; its files are her own files. An area under it is seen
+    // One's own area („Mein Bereich“): there from the start, hers alone – not the admin's; she
+    // may rename it (then her files are called so), never open or delete it; its files are her own files. An area under it is seen
     // as it („wie darüber“) and by whom she names – the admin only once named.
     const homeOf = async (cookie?: string) =>
       cloudHomeSchema.parse(
@@ -2996,7 +2996,23 @@ describe('Cloud – the workspace’s files', () => {
       (
         await ctx.request(`/api/cloud/areas/${annaOwn?.id}`, {
           method: 'PATCH',
-          json: { name: 'X' },
+          json: { name: 'Annas Ablage' },
+          cookie: anna.cookie,
+        })
+      ).status,
+      (await homeOf(anna.cookie)).ownArea?.name,
+      (
+        await ctx.request(`/api/cloud/areas/${annaOwn?.id}`, {
+          method: 'PATCH',
+          json: { visibility: 'workspace' },
+          cookie: anna.cookie,
+        })
+      ).status,
+      (await homeOf(anna.cookie)).ownArea?.visibility,
+      (
+        await ctx.request(`/api/cloud/areas/${annaOwn?.id}`, {
+          method: 'PATCH',
+          json: { name: 'Mein Bereich' },
           cookie: anna.cookie,
         })
       ).status,
@@ -3014,7 +3030,11 @@ describe('Cloud – the workspace’s files', () => {
       [annaOwn?.id, plans.id],
       [],
       null,
-      400,
+      200,
+      'Annas Ablage',
+      200,
+      'members',
+      200,
       400,
       404,
     ]);
@@ -3796,7 +3816,7 @@ describe('Cloud – the workspace’s files', () => {
     const mine = await uploaded('Privat.txt', 'privat');
     const vera = await member('Vera', 'viewer');
     const start = await changes();
-    expect(start.roots).toEqual(['Meine Dateien', 'Mein Workspace', 'Vertrieb']);
+    expect(start.roots).toEqual(['Mein Bereich', 'Mein Workspace', 'Vertrieb']);
     expect([...start.nodes.values()].map((node) => node.name).sort()).toEqual([
       'Alt.pdf',
       'Angebote',
