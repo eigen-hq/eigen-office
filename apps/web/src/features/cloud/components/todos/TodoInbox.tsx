@@ -119,15 +119,15 @@ const STATUS_PARAM = 'status';
 
 /** The date and the row's menu, as Post's (`MailInbox`): „17. Dez 26 08:25“. */
 // Narrow, only its menu stays.
-const DATE_COLUMN = 'w-40 shrink-0 @max-xl:w-8';
+const DATE_COLUMN = 'w-40 shrink-0 @max-lg:w-8';
 // Narrow (a to-do open beside it), the title keeps its room: the words, then where and who go.
 const COLUMNS = {
   number: 'w-10 shrink-0',
   title: 'w-80 min-w-0 overflow-hidden @max-5xl:flex-1',
   text: 'min-w-0 flex-1 overflow-hidden @max-5xl:hidden',
-  place: 'w-36 min-w-0 overflow-hidden @max-4xl:hidden',
+  place: 'w-36 min-w-0 overflow-hidden @max-2xl:hidden',
   who: 'w-36 min-w-0 overflow-hidden @max-3xl:hidden',
-  due: 'w-16 shrink-0 @max-xl:hidden',
+  due: 'w-16 shrink-0 @max-lg:hidden',
 };
 
 const dueFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
@@ -678,7 +678,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
       <ColumnLabel label="Zuständig" className={COLUMNS.who} />
       <ColumnLabel label="Fällig" className={COLUMNS.due} />
       <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
-        <ColumnLabel label="Geändert" className="justify-end @max-xl:hidden" />
+        <ColumnLabel label="Geändert" className="justify-end @max-lg:hidden" />
         <span aria-hidden className="w-8 shrink-0" />
       </span>
     </ListHeader>
@@ -1009,7 +1009,7 @@ function TodoInboxRow({
         {...itemControlProps}
         className={cn('relative ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}
       >
-        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-xl:hidden">
+        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-lg:hidden">
           {dateTimeOf(todo.updatedAt)}
         </span>
         <span className="flex w-8 shrink-0 justify-center">

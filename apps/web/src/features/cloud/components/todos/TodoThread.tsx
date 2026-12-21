@@ -10,6 +10,7 @@ import {
 } from '@slider/shared';
 import { ArrowUpIcon, RobotIcon, TrashIcon } from '@phosphor-icons/react';
 import { ActionMenu } from '@/components/action-menu';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
   InputGroup,
   InputGroupAddon,
@@ -61,6 +62,7 @@ export function TodoThread({ todo }: { todo: Todo }) {
   const add = useAddTodoComment(ui.workspace.id, todo.id);
   const remove = useDeleteTodoComment(ui.workspace.id, todo.id);
   const [text, setText] = useState('');
+  const [deleting, setDeleting] = useState<string | null>(null);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   const send = () => {
     const body = text.trim();
@@ -124,7 +126,7 @@ export function TodoThread({ todo }: { todo: Todo }) {
                         label: 'Löschen',
                         icon: <TrashIcon />,
                         tone: 'danger',
-                        onSelect: () => remove.mutate(item.id, { onError: fail }),
+                        onSelect: () => setDeleting(item.id),
                       },
                     ]}
                   />
@@ -135,6 +137,19 @@ export function TodoThread({ todo }: { todo: Todo }) {
           );
         })}
       </ol>
+      {deleting && (
+        <ConfirmDialog
+          title="Kommentar löschen?"
+          description="Er verschwindet für alle, die die Aufgabe sehen."
+          confirmLabel="Löschen"
+          onClose={() => setDeleting(null)}
+          onConfirm={() => {
+            const id = deleting;
+            setDeleting(null);
+            remove.mutate(id, { onError: fail });
+          }}
+        />
+      )}
       <InputGroup>
         <InputGroupTextarea
           aria-label="Kommentar"
