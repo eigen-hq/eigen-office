@@ -574,10 +574,11 @@ function CommunityColumn({
                 textValue="Neue Gruppe"
                 className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
               >
+                {/* Its icon at the row's end, as „Neuer Bereich“ (the user, 2026-12-21). */}
+                <span className="min-w-0 flex-1 truncate text-sm">Neue Gruppe</span>
                 <span className={rowMarkClass}>
                   <PlusIcon />
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm">Neue Gruppe</span>
               </GridListItem>
               {chats.map((chat) => {
                 const conversation = conversationOf(chat);
