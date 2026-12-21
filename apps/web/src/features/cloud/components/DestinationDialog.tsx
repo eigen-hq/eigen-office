@@ -199,7 +199,6 @@ export function DestinationDialog({
               <ListBoxItem
                 id={row.id}
                 textValue={row.label}
-                style={row.depth ? { paddingLeft: 8 + row.depth * 16 } : undefined}
                 className="shrink-0"
               >
                 {row.icon}
