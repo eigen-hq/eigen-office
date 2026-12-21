@@ -1,0 +1,55 @@
+name: Mirror
+
+# Mirrors the standalone packages into their own public repositories, on every push to main that
+# changes them: packages/mail-labels → eigen-hq/mail-labels, packages/mail-parts →
+# eigen-hq/mail-parts. `git subtree split` gives the package's own history (the same commits every
+# time), so each push is a fast-forward – never forced; a commit made in a mirror itself stops the
+# mirroring there (changes go into this repository). Each mirror takes a deploy key with write
+# access, its private half a secret here: MIRROR_KEY_MAIL_LABELS, MIRROR_KEY_MAIL_PARTS.
+#
+# Runs only in eigen-hq/eigen-office, never in a fork.
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/mail-labels/**
+      - packages/mail-parts/**
+      - .github/workflows/mirror.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: Mirror ${{ matrix.package }}
+    if: github.repository == 'eigen-hq/eigen-office'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: mirror-${{ matrix.package }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: mail-labels
+            key: MIRROR_KEY_MAIL_LABELS
+          - package: mail-parts
+            key: MIRROR_KEY_MAIL_PARTS
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Split packages/${{ matrix.package }}
+        run: git subtree split --prefix=packages/${{ matrix.package }} -b mirror
+      - name: Push to eigen-hq/${{ matrix.package }}
+        env:
+          KEY: ${{ secrets[matrix.key] }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::Secret ${{ matrix.key }} is missing"; exit 1; fi
+          install -m 600 /dev/null "$RUNNER_TEMP/key"
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git push git@github.com:eigen-hq/${{ matrix.package }}.git mirror:main
+          rm -f "$RUNNER_TEMP/key"

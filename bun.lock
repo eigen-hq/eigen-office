@@ -131,12 +131,20 @@
     "packages/mail-labels": {
       "name": "@eigen/mail-labels",
       "version": "0.1.0",
+      "devDependencies": {
+        "typescript": "~6.0",
+        "vitest": "^5.0.3",
+      },
     },
     "packages/mail-parts": {
       "name": "@eigen/mail-parts",
       "version": "0.1.0",
       "dependencies": {
         "email-reply-parser": "^3.0.1",
+      },
+      "devDependencies": {
+        "typescript": "~6.0",
+        "vitest": "^5.0.3",
       },
     },
     "packages/odp": {
