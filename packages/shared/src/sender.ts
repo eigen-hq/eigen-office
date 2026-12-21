@@ -80,6 +80,11 @@ export interface SenderChannel {
   agents: SenderChannelAgent[];
   /** When something was last written; the side bar's order within a section. */
   updatedAt: string;
+  /**
+   * Someone wrote here at least once: a direct chat counts as one only then – before, its person
+   * stands among those without a chat (the user, 2026-12-21). Absent: as written.
+   */
+  written?: boolean;
   /** When the caller pinned it („Anpinnen“): it stands above the rest, the latest pinned first. */
   pinnedAt?: string | null;
   /** The caller muted it („Stummschalten“): no count on the app's icon, no notification. */

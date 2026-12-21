@@ -542,6 +542,7 @@ function channelDto(
     canManage: manages(ctx, userId, row),
     agents: look.agents.get(row.id) ?? [],
     updatedAt: row.updatedAt.toISOString(),
+    written: row.lastSeq > 0,
     pinnedAt: look.pins.get(row.id) ?? null,
     muted: look.muted.has(row.id),
   };

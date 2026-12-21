@@ -40,7 +40,11 @@ import { ChatSign, chatName, conversationOf, useChatPath } from './components/Ch
 import { useKeptWidth } from './components/AgentAside';
 import { CoverPicture } from './components/CloudPage';
 import { NewAreaRowContent } from './components/NewAreaRow';
-import { PeopleWithoutChat, useChatWithPerson } from './components/PeopleWithoutChat';
+import {
+  PeopleWithoutChat,
+  unwritten,
+  useChatWithPerson,
+} from './components/PeopleWithoutChat';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from './lib/areas';
 
@@ -204,10 +208,10 @@ function CommunityColumn({
   const threads = useMailThreads(ui.workspace.id).data;
   const chatPath = useChatPath();
   const chats = withMailChats(chatsOf(sender?.home), threads).filter(
-    (chat) => conversationOf(chat) !== null,
+    (chat) => conversationOf(chat) !== null && !unwritten(chat),
   );
   // Everyone of the workspace (the user, 2026-12-21): those not written with yet under a line.
-  const people = peopleWithoutChat(sender?.home);
+  const people = peopleWithoutChat(sender?.home, { written: true });
   const chatWith = useChatWithPerson();
   return (
     <aside
@@ -371,7 +375,7 @@ function CommunityColumn({
                 </GridListItem>
               );
             })}
-            <PeopleWithoutChat people={people} />
+            <PeopleWithoutChat people={people} openChatId={chatId} />
           </GridList>
         )}
       </div>

@@ -39,7 +39,11 @@ import {
 } from './components/ChatActions';
 import { CloudPage } from './components/CloudPage';
 import { Empty } from './components/Empty';
-import { PeopleWithoutChat, useChatWithPerson } from './components/PeopleWithoutChat';
+import {
+  PeopleWithoutChat,
+  unwritten,
+  useChatWithPerson,
+} from './components/PeopleWithoutChat';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, isWorkspaceOwn, listedAreas, openToWorkspace } from './lib/areas';
 import { Button } from '@/components/ui/button';
@@ -268,10 +272,10 @@ export function Component() {
   const threads = useMailThreads(ui.workspace.id).data;
   const chatPath = useChatPath();
   const chats = withMailChats(chatsOf(sender?.home), threads).filter(
-    (chat) => !fold || searchFold(chatName(chat)).includes(fold),
+    (chat) => !unwritten(chat) && (!fold || searchFold(chatName(chat)).includes(fold)),
   );
   // Everyone of the workspace (the user, 2026-12-21): those not written with yet under a line.
-  const people = peopleWithoutChat(sender?.home).filter(
+  const people = peopleWithoutChat(sender?.home, { written: true }).filter(
     (person) => !fold || searchFold(person.name).includes(fold),
   );
   const chatWith = useChatWithPerson();

@@ -480,7 +480,10 @@ export function CloudSidebar({
   const threads = useMailThreads(ui.workspace.id).data;
   // „Post“: how many mails lie in the Posteingang, read or not – as its tab (the user, 2026-12-21).
   const inboxCount = useMailInboxCount(ui.workspace.id, sender ? ALL_MAILBOXES : '').data?.count;
-  const chats = withMailChats(chatsOf(sender?.home), threads);
+  // People and groups are „Gemeinschaft“'s, listed in its column (the user, 2026-12-21); agents
+  // and mails a colleague is on stay here.
+  const all = withMailChats(chatsOf(sender?.home), threads);
+  const chats = all.filter((chat) => conversationOf(chat) === null);
   const drafts = useWorkspaceDrafts();
   // What is one's to do: one's own and an area's given to one – open.
   const todos = useTodos(ui.workspace.id).data ?? [];
@@ -517,13 +520,18 @@ export function CloudSidebar({
       ? barRow
       : null
     : currentOf(areaRoutes, pathname);
+  const chatPath = useChatPath();
+  // A chat with people opens beside „Gemeinschaft“'s column: that row stands for it.
+  const conversationRoute = barRow
+    ? null
+    : currentOf(all.filter((chat) => conversationOf(chat) !== null).map(chatPath), pathname);
   // The areas are not in the bar, „Gemeinschaft“ alone (as Slack's): it stands for each of them.
-  const placeShown = areaRoute ? routes.cloudAreas(workspace.id) : placeRoute;
+  const placeShown =
+    areaRoute || conversationRoute ? routes.cloudAreas(workspace.id) : placeRoute;
   const pinRoute = currentOf(
     (home?.pins ?? []).map((pin) => routes.cloudFolder(workspace.id, pin.id)),
     pathname,
   );
-  const chatPath = useChatPath();
   const chatRoute = currentOf(chats.map(chatPath), pathname);
   // On narrow screens (the panel, never folded): the meter at the bar's foot.
   const storage = home && (
@@ -742,8 +750,8 @@ export function CloudSidebar({
               </>
             )}
           </div>
-          {/* The chats outside the areas – people, groups, agents – set apart by a free row as the
-            areas are from the places; the search finds a person to start one with. */}
+          {/* Agents and mails a colleague is on, set apart by a free row as the areas are from the
+            places; the chats with people are „Gemeinschaft“'s. */}
           {sender && chats.length > 0 && (
             <>
               <div className="h-8 shrink-0" />
