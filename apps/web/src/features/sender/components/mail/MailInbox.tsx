@@ -72,7 +72,7 @@ import {
   ArrowsInLineVerticalIcon,
   AlarmIcon,
   CaretUpDownIcon,
-  CheckIcon,
+  ChecksIcon,
   EnvelopeSimpleIcon,
   MagnifyingGlassIcon,
   PlusIcon,
@@ -813,7 +813,7 @@ export function MailInbox({
               query || byColumns
                 ? MagnifyingGlassIcon
                 : folder === INBOX && view.kinds.length === 0
-                  ? CheckIcon
+                  ? ChecksIcon
                   : EnvelopeSimpleIcon
             }
             title={
@@ -1209,7 +1209,7 @@ export function MailInbox({
                           then?.();
                         }}
                       >
-                        <CheckIcon />
+                        <ChecksIcon />
                       </Button>
                     )}
                     <ActionMenu

@@ -1,4 +1,4 @@
-import { CheckIcon, TrayIcon } from '@phosphor-icons/react';
+import { ChecksIcon, TrayIcon } from '@phosphor-icons/react';
 import { useMailArchive } from '@/lib/api';
 import { type MenuAction } from '@/components/action-menu';
 import type { ShowToast } from '@/lib/toast';
@@ -53,7 +53,7 @@ export function useMailArchiveActions(workspaceId: string, notify: ShowToast) {
         },
       ];
     if (folder !== 'inbox') return [];
-    return [{ label: 'Erledigt', icon: <CheckIcon />, onSelect: () => run(row, folder) }];
+    return [{ label: 'Erledigt', icon: <ChecksIcon />, onSelect: () => run(row, folder) }];
   };
   return { actions, run };
 }

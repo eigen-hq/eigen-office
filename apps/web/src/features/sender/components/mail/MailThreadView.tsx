@@ -117,7 +117,7 @@ import {
   ArrowsInLineVerticalIcon,
   AlarmIcon,
   CaretUpDownIcon,
-  CheckIcon,
+  ChecksIcon,
   PaperclipIcon,
   SignatureIcon,
   QuotesIcon,
@@ -1826,7 +1826,7 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             title="Erledigt (E)"
             onPress={done}
           >
-            <CheckIcon />
+            <ChecksIcon />
           </Button>
         )}
         {/* „Später“: its times beside the tick (inbox zero). */}
