@@ -16,6 +16,7 @@ import {
   useMailThreads,
   useSyncMailAccount,
 } from '@/lib/api';
+import { mailRows, revealMailRow } from '../../lib/mail-rows';
 import { isTextTarget, tabStep } from '@/lib/dom';
 import { FIELD_AT_FOOT, LIST_AT_FOOT, LIST_FOOT_ROOM, useKeptWidth } from '@/features/cloud';
 import { onSidePanelMoved } from '@/lib/page-give';
@@ -468,19 +469,18 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
       const target = event.target as Node;
       // On nothing: from the open mail, or the one just closed (its row still lit) – the page
       // never scrolls under the keys instead (the user, 2026-12-19).
-      const closedRow = list.querySelector<HTMLElement>('[data-mail-closed]');
-      const fromNothing = target === document.body && (!!now.threadId || !!closedRow);
+      // The rows in their order (`mailRows`: the list holds only those in sight); the open one
+      // and the one just closed by their keys.
+      const { rows, open: openKey, closed: closedKey } = mailRows();
+      const fromNothing = target === document.body && (!!now.threadId || !!closedKey);
       if (!list.contains(target) && !fromNothing) return;
-      // A row per mail (`data-mail-thread` its key); the open one marked `data-mail-open`.
-      const rows = [...list.querySelectorAll<HTMLElement>('[data-mail-thread]')];
-      const ids = rows.map((row) => row.dataset.mailThread ?? '');
+      const ids = rows.map((row) => row.key);
       if (ids.length === 0) return;
       event.preventDefault();
-      const openKey = list.querySelector<HTMLElement>('[data-mail-open]')?.dataset.mailThread;
       const from = ids.indexOf(
         aimed.current ??
           openKey ??
-          closedRow?.dataset.mailThread ??
+          closedKey ??
           (document.activeElement as HTMLElement | null)?.dataset.mailThread ??
           '',
       );
@@ -490,7 +490,7 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
       if (!next || !row || next === (aimed.current ?? openKey)) return;
       stepped.current = true;
       aimed.current = next;
-      void navigate(now.threadHref(row.dataset.mailConversation ?? next, row.dataset.mailMessage), {
+      void navigate(now.threadHref(row.conversation, row.message), {
         replace: !!now.threadId,
         flushSync: true,
       });
@@ -500,12 +500,21 @@ function useMailKeys(view: MailViewState, listRef: RefObject<HTMLElement | null>
   }, [wide, navigate, listRef]);
   // The open one in sight in the list – and focused, where the keys took it there.
   useLayoutEffect(() => {
-    const row = threadId ? listRef.current?.querySelector<HTMLElement>('[data-mail-open]') : null;
-    if (!threadId || row?.dataset.mailThread === aimed.current) aimed.current = null;
-    if (!threadId) return;
-    row?.scrollIntoView({ block: 'nearest' });
-    if (stepped.current) row?.focus({ preventScroll: true });
+    const openKey = threadId ? mailRows().open : undefined;
+    if (!threadId || openKey === aimed.current) aimed.current = null;
+    if (!threadId || !openKey) return;
+    // Out of sight it is not in the page yet: scrolled to, then there to focus.
+    const row = revealMailRow(openKey);
+    const focus = stepped.current;
     stepped.current = false;
+    if (!focus) return;
+    if (row) row.focus({ preventScroll: true });
+    else
+      requestAnimationFrame(() =>
+        listRef.current
+          ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(openKey)}"]`)
+          ?.focus({ preventScroll: true }),
+      );
   }, [threadId, mailId, listRef]);
 }
 

@@ -18,6 +18,10 @@ Alles in `apps/web/src/features/sender/components/mail/MailInbox.tsx`, mit Motio
 | Zeile geht | Erledigt, Später, Löschen | wie „Verlaufsmails verschwinden“ | Animationsdauer |
 | Zeile kommt | Rückgängig, neue Mail | wie „Verlaufsmails erscheinen“ | Animationsdauer |
 
+Die Liste ist virtualisiert (nur Zeilen im Bild stehen in der Seite, React Arias `Virtualizer`):
+eine Zeile wächst und schrumpft samt ihrem Abstand von 4 px, der Virtualizer misst sie dabei jedes
+Bild neu und rückt die darunter nach (`MailRowsLayout`).
+
 Nicht bei mehr als 20 Zeilen auf einmal (eine Seite ältere Mails nachgeladen) und nicht beim
 Wechsel von Ordner, Suche oder Filter – dort gleitet die ganze Liste.
 

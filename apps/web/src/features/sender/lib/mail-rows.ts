@@ -1,0 +1,60 @@
+/**
+ * The mail list's rows in their order, as `MailInbox` shows them – for what steps through them
+ * (j/k, the next mail once the open one goes). The list is virtualized: a row out of sight is not
+ * in the page, so its order is read here and not from the DOM.
+ */
+export interface MailRow {
+  /** The row's key (`data-mail-thread`): its mail, or its conversation. */
+  key: string;
+  conversation: string;
+  message: string | undefined;
+}
+
+/** One row's height and the room under it, as the list lays them out (`MailRowsLayout`). */
+export const MAIL_ROW_PX = 32;
+export const MAIL_ROW_GAP_PX = 4;
+
+let state: { rows: readonly MailRow[]; open?: string; closed?: string; list?: HTMLElement } = {
+  rows: [],
+};
+
+export function setMailRows(next: typeof state): void {
+  state = next;
+}
+
+export function mailRows(): typeof state {
+  return state;
+}
+
+/** The nearest box that scrolls around `element`, else the page. */
+function scroller(element: HTMLElement): HTMLElement | null {
+  for (let at = element.parentElement; at; at = at.parentElement) {
+    const { overflowY } = getComputedStyle(at);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && at.scrollHeight > at.clientHeight)
+      return at;
+  }
+  return null;
+}
+
+/**
+ * A row brought into sight, as `scrollIntoView({ block: 'nearest' })` – also one out of sight,
+ * not in the page yet: from its place in the list.
+ */
+export function revealMailRow(key: string): HTMLElement | null {
+  const { rows, list } = state;
+  if (!list) return null;
+  const row = list.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+  if (row) {
+    row.scrollIntoView({ block: 'nearest' });
+    return row;
+  }
+  const at = rows.findIndex((each) => each.key === key);
+  if (at < 0) return null;
+  const top = list.getBoundingClientRect().top + at * (MAIL_ROW_PX + MAIL_ROW_GAP_PX);
+  const bottom = top + MAIL_ROW_PX;
+  const box = scroller(list);
+  const sight = box ? box.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+  const by = top < sight.top ? top - sight.top : bottom > sight.bottom ? bottom - sight.bottom : 0;
+  if (by) (box ?? window).scrollBy(0, by);
+  return null;
+}

@@ -2030,6 +2030,15 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `mailAccountsPath`). Looking at it: mail rows are encrypted, so seed nothing – a scratch API +
   Vite (dev login) and Playwright `page.route(/\/api\/(workspaces\/[^/]+\/)?mail\//)` with
   fixtures shows every page.
+- Mail list virtualized (2026-12-21, the user: an archive holds thousands): React Aria's `Virtualizer` with
+  `MailRowsLayout` (`MailInbox`) – only the rows in sight are in the page. Never read the list's order or the
+  open row from the DOM: `mailRows()` / `revealMailRow()` (`features/sender/lib/mail-rows.ts`, j/k, the next mail
+  after Erledigt). The Virtualizer draws only rows with room (`Rect.intersects`: area > 0) – a row growing in from
+  height 0 vanished at once (and the first load showed none): `MailRowsLayout.updateItemSize` keeps 1px at least
+  and counts the 4px under a row into its size, so the gap grows and shrinks with it (layout `gap: 0`). The rows'
+  DOM order is not their order on screen (views reused): sort by position in tests. „ResizeObserver loop completed
+  with undelivered notifications“ while rows grow or shrink comes from React Aria's own observer on the list:
+  harmless.
 - Mail list rows (`MailInbox`, `useMailListLook` › `lines`, picked in the list's own row as the other pages' „Ansicht“ – `gridView` for two rows, `viewList` for one (`MailLinesPicker` in `MailToolbar`, not in Einstellungen), the
   user 2026-12-17): 1 or 2 of the page's 36px rows with 2px between (as a note's two in
   `FileBrowser`), 2 unless chosen; „Abstand“ und „Vorschau“ are gone. The first row: the picture
