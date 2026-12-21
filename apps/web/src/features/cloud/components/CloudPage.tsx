@@ -375,6 +375,35 @@ function CoverLayers({ url, className }: { url: string; className?: string }) {
   );
 }
 
+/**
+ * A head's picture as the head draws it – one of the app's banners in the light of the hour,
+ * crossing with the theme, or one's own – running out at its foot. Also small, in an area's row
+ * („Gemeinschaft“, the user, 2026-12-21).
+ */
+export function CoverPicture({
+  cover,
+}: {
+  cover: { url: string; dark: boolean | null; preset?: string | null };
+}) {
+  const dayPart = useDayPart();
+  return cover.preset ? (
+    // One of the app's banners: its light and its dark picture, one over the other,
+    // crossing with the theme (the user, 2026-12-20).
+    <>
+      <CoverLayers
+        url={bannerUrl(cover.preset, 'hell', dayPart)}
+        className="opacity-100 transition-opacity duration-700 dark:opacity-0"
+      />
+      <CoverLayers
+        url={bannerUrl(cover.preset, 'dunkel', dayPart)}
+        className="opacity-0 transition-opacity duration-700 dark:opacity-100"
+      />
+    </>
+  ) : (
+    <CoverLayers url={cover.url} />
+  );
+}
+
 export function CloudPage({
   docTitle,
   title,
@@ -393,8 +422,6 @@ export function CloudPage({
   children,
 }: CloudPageProps) {
   const ui = useCloud();
-  // A banner of the hour shows the part of the day's picture (`bannerUrl`).
-  const dayPart = useDayPart();
   // Where the page's own first row goes (`headRow`).
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   const [pathEnd, setPathEnd] = useState<HTMLElement | null>(null);
@@ -755,22 +782,7 @@ export function CloudPage({
                   aria-hidden
                   className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-t-lg"
                 >
-                  {cover.preset ? (
-                    // One of the app's banners: its light and its dark picture, one over the other,
-                    // crossing with the theme (the user, 2026-12-20).
-                    <>
-                      <CoverLayers
-                        url={bannerUrl(cover.preset, 'hell', dayPart)}
-                        className="opacity-100 transition-opacity duration-700 dark:opacity-0"
-                      />
-                      <CoverLayers
-                        url={bannerUrl(cover.preset, 'dunkel', dayPart)}
-                        className="opacity-0 transition-opacity duration-700 dark:opacity-100"
-                      />
-                    </>
-                  ) : (
-                    <CoverLayers url={cover.url} />
-                  )}
+                  <CoverPicture cover={cover} />
                 </div>
               </>
             )}
