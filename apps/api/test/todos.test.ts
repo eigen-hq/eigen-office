@@ -889,8 +889,9 @@ describe('To-dos', () => {
     const forAnna = await make({ title: 'Preisliste', areaId: sales.id, assigneeId: anna.user.id });
     expect(forAnna.triage).toBe(true);
     // Sub-tasks: of its very place, one level deep.
+    // … waiting with its to-do in the „Eingang“, taken in with it.
     const step = await make({ title: 'Preise klären', areaId: sales.id, parentId: forAnna.id });
-    expect(step).toMatchObject({ parentId: forAnna.id, triage: false });
+    expect(step).toMatchObject({ parentId: forAnna.id, triage: true });
     for (const parentId of [mine.id, step.id])
       expect(
         (
@@ -908,6 +909,7 @@ describe('To-dos', () => {
       send('PATCH', `/todos/${forAnna.id}`, { triage: false, status: 'in_progress' }, anna.cookie),
     );
     expect(taken.triage).toBe(false);
+    expect((await ok<Todo>(send('GET', `/todos/${step.id}`))).triage).toBe(false);
     const thread = await ok<TodoActivity[]>(
       send('POST', `/todos/${forAnna.id}/comments`, { body: ' Passt so ' }, vera.cookie),
       201,
@@ -953,6 +955,7 @@ describe('To-dos', () => {
     expect(flyerText).toContain(' wrote: Bis Freitag');
     expect(flyerText).toContain('changed triage: triage → taken');
     expect(flyerText).not.toContain('in triage');
+    expect(flyerText).toContain(' made it\n');
 
     // Deleted: gone for everyone; the data export carries one's own.
     await ok(send('DELETE', `/todos/${plan2.id}`), 204);

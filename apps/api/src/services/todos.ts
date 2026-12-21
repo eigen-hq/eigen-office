@@ -327,7 +327,9 @@ export async function createTodo(
   await checkAssignee(deps, ctx, place.areaId, input.assigneeId);
   if (input.assigneeAgentId) await sendable(deps, ctx, place.areaId, input.assigneeAgentId);
   if (input.milestoneId) await milestoneHere(deps, ctx.workspaceId, place, input.milestoneId);
-  if (input.parentId) await checkParent(deps.db, null, place, input.parentId);
+  const parent = input.parentId
+    ? await checkParent(deps.db, null, place, input.parentId)
+    : undefined;
   // From a mail: one of the writer's own – nobody names another's thread as its source.
   if (input.source) {
     const [own] = await deps.db
@@ -369,8 +371,10 @@ export async function createTodo(
             createdByAgent: agentId,
             parentId: input.parentId ?? null,
             // From outside: an agent made it, or someone made it for another – it waits to be
-            // taken in.
-            triage: agentId !== null || (!!input.assigneeId && input.assigneeId !== userId),
+            // taken in. A sub-task goes with its to-do: taken in with it, or waiting with it.
+            triage: parent
+              ? parent.triage
+              : agentId !== null || (!!input.assigneeId && input.assigneeId !== userId),
             completedAt: isOpenTodo(status) ? null : now,
             createdAt: now,
             updatedAt: now,
@@ -517,6 +521,12 @@ export async function updateTodo(
       .returning();
     // Moved, its sub-tasks stay where they stand – on their own.
     if (moved) await tx.update(todos).set({ parentId: null }).where(eq(todos.parentId, row.id));
+    // Taken in (or declined), its sub-tasks go with it: none stays behind in the „Eingang“.
+    if (row.triage && !triage)
+      await tx
+        .update(todos)
+        .set({ triage: false, updatedAt: now })
+        .where(and(eq(todos.parentId, row.id), eq(todos.triage, true)));
     if (events.length)
       await tx.insert(todoEvents).values(
         events.map((event) => ({
@@ -564,7 +574,12 @@ async function checkParent(
 ) {
   if (parentId === todoId) throw badRequest('Eine Aufgabe ist nicht ihre eigene Unteraufgabe.');
   const [parent] = await db
-    .select({ areaId: todos.areaId, ownerId: todos.ownerId, parentId: todos.parentId })
+    .select({
+      areaId: todos.areaId,
+      ownerId: todos.ownerId,
+      parentId: todos.parentId,
+      triage: todos.triage,
+    })
     .from(todos)
     .where(eq(todos.id, parentId));
   if (
@@ -582,6 +597,7 @@ async function checkParent(
       .limit(1);
     if (child) throw badRequest('Eine Aufgabe mit Unteraufgaben wird selbst keine.');
   }
+  return parent;
 }
 
 /**
@@ -968,7 +984,7 @@ export const waitingOn = (todo: Todo, around: readonly Todo[]) =>
 
 /**
  * A to-do's sub-tasks and its thread – who made it, each change, the comments – for `read_todo`:
- * what the person sees under it in the panel. '' with neither.
+ * what the person sees under it in the panel.
  */
 export async function todoThreadText(
   deps: AppDeps,
@@ -986,11 +1002,12 @@ export async function todoThreadText(
       : `${each.createdAt} ${who(each.actor, each.agent)} changed ${each.field}: ${each.from ?? '–'} → ${each.to ?? '–'}`,
   );
   const done = subtasks.filter((each) => !isOpenTodo(each.status)).length;
+  lines.unshift(`${todo.createdAt} ${who(todo.createdBy, todo.agent)} made it`);
   return [
     subtasks.length
       ? `\nSub-tasks (${done} of ${subtasks.length} done):\n${subtasks.map((each) => `- #${each.number} [${each.status}] ${each.title}`).join('\n')}`
       : '',
-    lines.length ? `\nActivity (oldest first):\n${lines.join('\n')}` : '',
+    `\nActivity (oldest first):\n${lines.join('\n')}`,
   ].join('');
 }
 

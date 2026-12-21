@@ -512,7 +512,8 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - To-do threads (migration 0219, user's call 2026-12-21, Linear's core): sub-tasks (`todos.parent_id`,
   one level, same area or same owner – `checkParent`; moved, a to-do leaves its parent and its
   sub-tasks stand alone; parent deleted: `set null`), „Eingang“ (`todos.triage`: made by an agent or
-  for another person; `PATCH {triage:false}` takes it in, with `status:'canceled'` declines),
+  for another person – a sub-task takes its to-do's state, and goes with it when that one is
+  taken in; `PATCH {triage:false}` takes it in, with `status:'canceled'` declines),
   comments (`todo_comments`, body sealed, anyone who sees the to-do writes, own deleted) and history
   (`todo_events`, written in `updateTodo`: field + from/to as status, priority number, day or the
   id of a person/project/area/parent – named when read, never words of the to-do). Web: the
