@@ -186,8 +186,11 @@ export type CloudShareRole = z.infer<typeof cloudShareRoleSchema>;
 
 // ── Areas ───────────────────────────────────────────────────────────────────
 
-/** `workspace`: everyone in the workspace; `members`: only the people of the area (and admins). */
-export const CLOUD_AREA_VISIBILITIES = ['workspace', 'members'] as const;
+/**
+ * `workspace`: everyone in the workspace; `members`: only the people of the area (and admins);
+ * `parent` („wie darüber“, an Unterbereich's own): who sees the area above, and its own people.
+ */
+export const CLOUD_AREA_VISIBILITIES = ['workspace', 'members', 'parent'] as const;
 export const cloudAreaVisibilitySchema = z.enum(CLOUD_AREA_VISIBILITIES);
 export type CloudAreaVisibility = z.infer<typeof cloudAreaVisibilitySchema>;
 
@@ -251,6 +254,8 @@ export const CLOUD_AREA_MAX_DEPTH = 4;
 /** `POST /workspaces/:id/cloud/areas`: with `parentId` an area under that one. */
 export const cloudAreaCreateSchema = cloudAreaInputSchema.extend({
   parentId: z.string().min(1).nullable().default(null),
+  // Not said: at the top for the workspace, under an area as it (`parent`).
+  visibility: cloudAreaVisibilitySchema.optional(),
 });
 export type CloudAreaCreate = z.input<typeof cloudAreaCreateSchema>;
 export const cloudAreaUpdateSchema = cloudAreaInputSchema.partial();

@@ -31,6 +31,7 @@ import {
   cloudContext,
   cloudPublicLinks,
   loadNode,
+  openToWorkspace,
   type CloudDeps,
 } from './context';
 import { nodeEvents, recordEvent } from './events';
@@ -356,17 +357,26 @@ export async function nodeDetail(
   const [areaDto] = area ? await toAreaDtos(deps, ctx, [area.row]) : [];
   let audience: CloudNodeDetail['audience'] = { kind: 'owner', count: 1 };
   if (area) {
-    if (area.row.visibility === 'workspace') {
+    const rows = new Map([...ctx.areas.values()].map((each) => [each.row.id, each.row]));
+    if (openToWorkspace(rows, area.row)) {
       const [row] = await deps.db
         .select({ count: sql<number>`count(*)::int` })
         .from(workspaceMembers)
         .where(eq(workspaceMembers.workspaceId, node.workspaceId));
       audience = { kind: 'workspace', count: Number(row?.count ?? 0) };
     } else {
+      // Its people – „wie darüber“ also those of the areas above, up to one for its people.
+      const chain = [area.row.id];
+      for (let at = area.row; at.visibility === 'parent' && at.parentId;) {
+        const above = rows.get(at.parentId);
+        if (!above || chain.includes(above.id)) break;
+        chain.push(above.id);
+        at = above;
+      }
       const [row] = await deps.db
-        .select({ count: sql<number>`count(*)::int` })
+        .select({ count: sql<number>`count(distinct ${cloudAreaMembers.userId})::int` })
         .from(cloudAreaMembers)
-        .where(eq(cloudAreaMembers.areaId, area.row.id));
+        .where(inArray(cloudAreaMembers.areaId, chain));
       audience = { kind: 'area', count: Number(row?.count ?? 0) };
     }
   }

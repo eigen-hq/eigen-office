@@ -33,7 +33,7 @@ import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowMarkClass } from '@/li
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { usePictureRetry } from '../hooks/usePictureRetry';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
-import { folderColor } from '../lib/areas';
+import { folderColor, openToWorkspace } from '../lib/areas';
 import { useOnThisComputer } from '../lib/computer';
 import { NODES_DRAG, nodesCarried } from '../lib/drag';
 import { FILE_KINDS } from '../lib/kinds';
@@ -624,11 +624,7 @@ function RefusedMark({ id }: { id: string }) {
   if (!reason) return null;
   return (
     <TooltipTrigger>
-      <WarningIcon
-        className="size-3.5 shrink-0 text-amber-600"
-        aria-label={reason}
-        role="img"
-      />
+      <WarningIcon className="size-3.5 shrink-0 text-amber-600" aria-label={reason} role="img" />
       <Tooltip className="max-w-64">{reason}</Tooltip>
     </TooltipTrigger>
   );
@@ -1166,9 +1162,10 @@ function AreaFolder({
   mode: BrowserMode;
 }) {
   const navigate = useNavigate();
+  const ui = useCloud();
   const tint = areaColor(area.color);
   const files = pluralize(area.fileCount, 'Datei', 'Dateien');
-  const lock = area.visibility === 'members' && (
+  const lock = !openToWorkspace(ui.home?.areas ?? [], area) && (
     <LockSimpleIcon
       className="size-3.5 shrink-0 text-muted-foreground"
       aria-label="Nur für seine Personen"

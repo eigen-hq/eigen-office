@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { SegmentedControl } from '@/components/segmented-control';
 
 /**
  * „Bereich bearbeiten“: a name, what it is for, its colour, and whether everyone in the workspace
@@ -87,7 +88,30 @@ export function AreaDialog({
             />
           </div>
         )}
-        {!fixed && (
+        {/* An Unterbereich: as the area above, for all, or for its people only. */}
+        {!fixed && area.parentId && (
+          <Field>
+            <FieldLabel>Wer ihn sieht</FieldLabel>
+            <SegmentedControl
+              label="Wer den Bereich sieht"
+              value={visibility}
+              onChange={setVisibility}
+              segments={[
+                { value: 'parent', label: 'Wie darüber' },
+                { value: 'workspace', label: 'Alle' },
+                { value: 'members', label: 'Nur seine Personen' },
+              ]}
+            />
+            <FieldDescription>
+              {visibility === 'parent'
+                ? 'Wer den Bereich darüber sieht, sieht ihn – seine Personen dazu.'
+                : visibility === 'workspace'
+                  ? 'Alle im Workspace sehen ihn.'
+                  : 'Nur wer dazugehört und die Admins.'}
+            </FieldDescription>
+          </Field>
+        )}
+        {!fixed && !area.parentId && (
           <Field orientation="horizontal">
             <FieldContent>
               <FieldLabel htmlFor={switchId}>Nur für die Personen des Bereichs</FieldLabel>

@@ -890,7 +890,7 @@ async function personNamed(call: Call, workspaceId: string, wanted: string) {
 
 const day = (iso: string) => iso.slice(0, 10);
 const areaLine = (area: CloudArea) =>
-  `area ${area.id} „${area.name}“ – ${area.visibility === 'workspace' ? 'everyone in the workspace sees it' : 'only its people see it'}; people: ${area.members.map((each) => each.name).join(', ') || 'none named'}; ${area.fileCount} files; the person may ${area.access}`;
+  `area ${area.id} „${area.name}“ – ${area.visibility === 'workspace' ? 'everyone in the workspace sees it' : area.visibility === 'parent' ? 'whoever sees the area above sees it, and its people' : 'only its people see it'}; people: ${area.members.map((each) => each.name).join(', ') || 'none named'}; ${area.fileCount} files; the person may ${area.access}`;
 /** An area the call may reach, as the person sees it. */
 async function areaOf(call: Call, areaId: string): Promise<CloudArea> {
   const workspaceId = call.held ?? (await call.workspaceId());
@@ -1295,7 +1295,8 @@ async function runMore(call: Call, name: MoreName, raw: unknown): Promise<string
         description: '',
         // The brand colour fewest areas wear, as the field offers it.
         color: freeBrandColor([...ctx.areas.values()].map((each) => each.row.color)),
-        visibility: input.people_only ? 'members' : 'workspace',
+        // Not people only: the workspace's, under an area as that one (`parent`).
+        visibility: input.people_only ? 'members' : undefined,
         parentId: input.parent ? (await areaOf(call, input.parent)).id : null,
       });
       const others = members.filter((each) => each.id !== userId);

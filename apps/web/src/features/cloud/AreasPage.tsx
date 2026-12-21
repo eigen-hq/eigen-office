@@ -34,7 +34,7 @@ import {
 import { CloudPage } from './components/CloudPage';
 import { Empty } from './components/Empty';
 import { useCloud } from './hooks/useCloud';
-import { canHaveAreasUnder, isWorkspaceOwn, listedAreas } from './lib/areas';
+import { canHaveAreasUnder, isWorkspaceOwn, listedAreas, openToWorkspace } from './lib/areas';
 import { Button } from '@/components/ui/button';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -131,7 +131,7 @@ function AreaItem({ area, areas }: { area: CloudArea; areas: readonly CloudArea[
         <ItemContent className="min-w-0">
           <ItemTitle className="max-w-full min-w-0">
             <span className="truncate">{area.name}</span>
-            {area.visibility === 'members' && (
+            {!openToWorkspace(areas, area) && (
               <LockSimpleIcon
                 className="size-3.5 shrink-0 text-muted-foreground"
                 aria-label="Nur für seine Personen"
@@ -380,11 +380,9 @@ export function Component() {
               onAction={(id) => void navigate(routes.cloudArea(ui.workspace.id, String(id)))}
               className={cn('w-full overflow-y-auto', pageRowsClass)}
             >
-              {listedAreas(named).map(
-                (area) => (
-                  <AreaItem key={area.id} area={area} areas={ui.home!.areas} />
-                ),
-              )}
+              {listedAreas(named).map((area) => (
+                <AreaItem key={area.id} area={area} areas={ui.home!.areas} />
+              ))}
             </GridList>
           )}
         </>

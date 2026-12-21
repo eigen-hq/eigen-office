@@ -18,7 +18,13 @@ import { FileIcon } from './components/FileIcon';
 import { ListToolbar } from './components/ListToolbar';
 import { ScopeTabs } from './components/ScopeTabs';
 import { OWN_FILES, useCloud, type CloudTarget } from './hooks/useCloud';
-import { areaTrail, areasUnder, canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
+import {
+  areaTrail,
+  areasUnder,
+  canHaveAreasUnder,
+  isWorkspaceOwn,
+  openToWorkspace,
+} from './lib/areas';
 import { useStoredChoice } from './hooks/useStoredChoice';
 import { useOpenedFrom } from './hooks/useOpenedFrom';
 import {
@@ -467,6 +473,7 @@ function Place({
 
 /** As columns, the areas under the open one above them – as rows and tiles they are folders among the files (`FileBrowser`'s `areas`). */
 function AreasUnder({ areas }: { areas: readonly CloudArea[] }) {
+  const all = useCloud().home?.areas ?? areas;
   return (
     <nav aria-label="Unterbereiche" className={TILES_HEAD_ROOM}>
       <ul className="flex flex-wrap gap-2">
@@ -484,7 +491,7 @@ function AreasUnder({ areas }: { areas: readonly CloudArea[] }) {
               <ItemContent className="min-w-0">
                 <ItemTitle className="max-w-full">
                   <span className="truncate">{area.name}</span>
-                  {area.visibility === 'members' && (
+                  {!openToWorkspace(all, area) && (
                     <LockSimpleIcon
                       className="size-4 shrink-0"
                       aria-label="Nur für seine Personen"

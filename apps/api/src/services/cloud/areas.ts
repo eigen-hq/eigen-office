@@ -1,5 +1,10 @@
 import { and, asc, eq, inArray, isNull, max, sql } from 'drizzle-orm';
-import { CLOUD_AREA_MAX_DEPTH, type CloudArea, type CloudAreaMember } from '@slider/shared';
+import {
+  CLOUD_AREA_MAX_DEPTH,
+  type CloudArea,
+  type CloudAreaMember,
+  type CloudAreaVisibility,
+} from '@slider/shared';
 import {
   calendars,
   cloudAreaMembers,
@@ -118,6 +123,8 @@ export async function listAreas(deps: Pick<CloudDeps, 'db'>, ctx: CloudCtx): Pro
   return toAreaDtos(deps, ctx, rows);
 }
 
+const noAreaAbove = () => badRequest('„Wie der Bereich darüber“ gibt es nur für Unterbereiche.');
+
 export const canCreateAreas = (ctx: CloudCtx) => atLeast(ctx.role, 'member');
 
 function assertFreeName(ctx: CloudCtx, name: string, exceptId?: string): void {
@@ -133,8 +140,17 @@ export async function createArea(
   deps: CloudDeps,
   userId: string,
   workspaceId: string,
-  input: Pick<CloudAreaRow, 'name' | 'description' | 'color' | 'visibility' | 'parentId'>,
+  given: Pick<CloudAreaRow, 'name' | 'description' | 'color' | 'parentId'> & {
+    visibility?: CloudAreaVisibility | undefined;
+  },
 ): Promise<CloudArea> {
+  // A new area is seen by the whole workspace, a new Unterbereich by who sees its area (the user,
+  // 2026-12-21); its people may be more.
+  const input = {
+    ...given,
+    visibility: given.visibility ?? (given.parentId ? 'parent' : 'workspace'),
+  };
+  if (input.visibility === 'parent' && !input.parentId) throw noAreaAbove();
   const ctx = await cloudContext(deps.db, workspaceId, userId);
   if (!canCreateAreas(ctx)) throw forbidden('Bereiche legen Mitglieder und Admins an.');
   assertFreeName(ctx, input.name);
@@ -213,6 +229,7 @@ export async function updateArea(
   ) {
     throw badRequest('Der Bereich des Workspace heißt wie der Workspace und ist für alle darin.');
   }
+  if (input.visibility === 'parent' && !row.parentId) throw noAreaAbove();
   if (input.name !== undefined) assertFreeName(ctx, input.name, areaId);
   const [updated] = await deps.db
     .update(cloudAreas)

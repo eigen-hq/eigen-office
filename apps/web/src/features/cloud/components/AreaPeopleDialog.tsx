@@ -70,7 +70,9 @@ export function AreaPeopleDialog({
         <DialogDescription>
           {area.visibility === 'members'
             ? 'Nur diese Personen und die Admins sehen den Bereich.'
-            : 'Alle im Workspace sehen den Bereich. Hier steht, wer dazugehört.'}
+            : area.visibility === 'parent'
+              ? 'Wer den Bereich darüber sieht, sieht auch diesen – und diese Personen dazu.'
+              : 'Alle im Workspace sehen den Bereich. Hier steht, wer dazugehört.'}
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-3">

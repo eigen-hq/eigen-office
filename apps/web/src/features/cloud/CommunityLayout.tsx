@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import type { CloudArea } from '@slider/shared';
 import { useMailThreads } from '@/lib/api';
 import { isSenderPath, routes } from '@/lib/routes';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -16,7 +15,7 @@ import { AreaMark } from './components/AreaMark';
 import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
 import { NewAreaField } from './components/NewAreaField';
 import { useCloud } from './hooks/useCloud';
-import { listedAreas } from './lib/areas';
+import { listedAreaRows } from './lib/areas';
 
 /** The column's tabs (the user, 2026-12-21): the areas, beside them the chats with people. */
 const TABS = [
@@ -72,7 +71,7 @@ function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: st
   const tab: Tab = picked && picked.at === at ? picked.tab : chatId ? 'chats' : 'areas';
   const setTab = (next: Tab) => setPicked({ tab: next, at });
   const areas = ui.home?.areas ?? [];
-  const shownAreas: CloudArea[] = listedAreas(areas);
+  const shownAreas = listedAreaRows(areas);
   // The chats with people and groups – what opens here (`chat/:id`); agents and mails have pages
   // of their own.
   const sender = useSenderOrNull();
@@ -114,11 +113,13 @@ function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: st
             onAction={(id) => void navigate(routes.cloudArea(ui.workspace.id, String(id)))}
             className={cn('w-full', pageRowsClass)}
           >
-            {shownAreas.map((area) => (
+            {shownAreas.map(({ area, depth }) => (
               <GridListItem
                 key={area.id}
                 id={area.id}
                 textValue={area.name}
+                // Under its area, a step in – as the places to put files (`DestinationDialog`).
+                style={depth ? { paddingLeft: `calc(0.25rem + ${depth}rem)` } : undefined}
                 className={cn(
                   pageRowClass,
                   'flex cursor-pointer gap-3',

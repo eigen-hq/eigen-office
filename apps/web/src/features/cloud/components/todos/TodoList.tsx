@@ -141,6 +141,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
 import { ActionContextMenu } from '@/components/action-menu';
+import { areaPeople } from '../../lib/areas';
 import { UserAvatar } from '@/components/user-avatar';
 import { Empty as UiEmpty } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
@@ -1797,12 +1798,12 @@ function peopleFor(
   todo: Todo,
   people: readonly CloudPerson[],
   area: CloudArea | undefined,
+  areas: readonly CloudArea[],
   me: string,
 ) {
   if (!todo.areaId) return people.filter((person) => person.id === me);
-  if (!area || area.visibility === 'workspace') return people;
-  const members = new Set(area.members.map((member) => member.id));
-  return people.filter((person) => members.has(person.id) || person.role === 'admin');
+  const sees = area && areaPeople(areas, area);
+  return sees ? people.filter(sees) : people;
 }
 
 /**
@@ -1903,7 +1904,7 @@ function WhoPicker({
   ]
     .filter(Boolean)
     .join(' | ');
-  const candidates = peopleFor(todo, people, area, ui.userId);
+  const candidates = peopleFor(todo, people, area, ui.home?.areas ?? [], ui.userId);
   const sendable = agentsFor(todo, agents);
   const agentLine = showAgent && (makes || sendable.length > 0);
   if (part === 'agent' && !agentLine && !todo.assigneeAgent) return null;

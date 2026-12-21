@@ -33,7 +33,6 @@ import {
 import type { Executor } from '../db/client';
 import {
   cloudAgents,
-  cloudAreaMembers,
   cloudAreas,
   senderChannelAgents,
   senderChannels,
@@ -57,7 +56,13 @@ import { dropAgentChats } from './agent-chats';
 import { keepSenderFiles } from './sender-files';
 import { ownerAuthor } from '../authors';
 import { aiNameOf, cloudAccessAtLeast } from '@slider/shared';
-import { areaAccess, cloudContext, requireArea, type CloudCtx } from './cloud/context';
+import {
+  areaAccessIn,
+  areasWithPeople,
+  cloudContext,
+  requireArea,
+  type CloudCtx,
+} from './cloud/context';
 import { audienceShrank } from './call-audience';
 import { atLeast } from './workspaces/roles';
 import { callBriefs } from './call-records';
@@ -189,22 +194,17 @@ export async function audienceOf(db: Executor, row: SenderChannelRow): Promise<S
 
 /** Everyone who sees an area. */
 export async function areaAudience(db: Executor, workspaceId: string, areaId: string) {
-  const [area] = await db.select().from(cloudAreas).where(eq(cloudAreas.id, areaId));
-  if (!area) return new Set<string>();
-  const [people, inIt] = await Promise.all([
+  const [{ rows, isMember }, people] = await Promise.all([
+    areasWithPeople(db, workspaceId),
     db
       .select({ userId: workspaceMembers.userId, role: workspaceMembers.role })
       .from(workspaceMembers)
       .where(eq(workspaceMembers.workspaceId, workspaceId)),
-    db
-      .select({ userId: cloudAreaMembers.userId })
-      .from(cloudAreaMembers)
-      .where(eq(cloudAreaMembers.areaId, area.id)),
   ]);
-  const members = new Set(inIt.map((each) => each.userId));
+  if (!rows.has(areaId)) return new Set<string>();
   return new Set(
     people
-      .filter((each) => areaAccess(area, each.role, each.userId, members.has(each.userId)))
+      .filter((each) => areaAccessIn(rows, areaId, each.role, each.userId, isMember(each.userId)))
       .map((each) => each.userId),
   );
 }
@@ -2066,15 +2066,13 @@ export async function openDirect(
     .onConflictDoNothing()
     .returning();
   if (made) {
-    await deps.db
-      .insert(senderMembers)
-      .values(
-        [...new Set([userId, otherId])].map((id) => ({
-          channelId: made.id,
-          userId: id,
-          createdAt: now,
-        })),
-      );
+    await deps.db.insert(senderMembers).values(
+      [...new Set([userId, otherId])].map((id) => ({
+        channelId: made.id,
+        userId: id,
+        createdAt: now,
+      })),
+    );
     return oneChannel(deps, ctx, userId, made);
   }
   const [found] = await deps.db
@@ -2317,4 +2315,3 @@ export async function conversationForCall(deps: Deps, userId: string, channelId:
 export async function seesSender(deps: Deps, userId: string, workspaceId: string) {
   await cloudContext(deps.db, workspaceId, userId);
 }
-

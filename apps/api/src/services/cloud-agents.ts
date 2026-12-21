@@ -63,7 +63,7 @@ import {
   type CloudAgentFileRow,
   type CloudAgentRow,
 } from '../db/schema';
-import { cloudAreaMembers, cloudAreas, workspaceMembers, type CloudAreaRow } from '../db/schema';
+import { cloudAreas, workspaceMembers, type CloudAreaRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { ApiError, badRequest, forbidden, notFound } from '../http/errors';
 import { claimAttachments, deleteAttachments } from './attachments';
@@ -94,7 +94,7 @@ import {
   versionToServe,
 } from './cloud';
 import { createArea } from './cloud/areas';
-import { areaAccess, requireArea, type CloudCtx } from './cloud/context';
+import { areaAccessIn, areasWithPeople, requireArea, type CloudCtx } from './cloud/context';
 import {
   doingLabel as cloudLabel,
   runTool as runCloudTool,
@@ -2652,7 +2652,8 @@ async function runAgentTool(
       description: '',
       // The brand colour fewest areas wear, as the field offers it.
       color: freeBrandColor([...ctx.areas.values()].map((each) => each.row.color)),
-      visibility: 'workspace',
+      // At the top the workspace's, under an area as that one (`parent`).
+      visibility: undefined,
       // Checked there: an area the person may manage, not too deep.
       parentId: parent ?? null,
     }).catch((error: unknown) => {
@@ -4046,25 +4047,23 @@ async function dropAgent(deps: AppDeps, row: CloudAgentRow) {
 export async function releaseAreaAgents(deps: AppDeps, area: CloudAreaRow) {
   const agents = await deps.db.select().from(cloudAgents).where(eq(cloudAgents.areaId, area.id));
   const kept: CloudAgentRow[] = [];
+  const { rows, isMember } = await areasWithPeople(deps.db, area.workspaceId);
+  // As it stands now (`area`: its row after the change).
+  rows.set(area.id, area);
   for (const agent of agents) {
-    const [[member], [inArea]] = await Promise.all([
-      deps.db
-        .select({ role: workspaceMembers.role })
-        .from(workspaceMembers)
-        .where(
-          and(
-            eq(workspaceMembers.workspaceId, area.workspaceId),
-            eq(workspaceMembers.userId, agent.userId),
-          ),
+    const [member] = await deps.db
+      .select({ role: workspaceMembers.role })
+      .from(workspaceMembers)
+      .where(
+        and(
+          eq(workspaceMembers.workspaceId, area.workspaceId),
+          eq(workspaceMembers.userId, agent.userId),
         ),
-      deps.db
-        .select({ userId: cloudAreaMembers.userId })
-        .from(cloudAreaMembers)
-        .where(
-          and(eq(cloudAreaMembers.areaId, area.id), eq(cloudAreaMembers.userId, agent.userId)),
-        ),
-    ]);
-    if (agent.shared && (!member || !areaAccess(area, member.role, agent.userId, Boolean(inArea))))
+      );
+    if (
+      agent.shared &&
+      (!member || !areaAccessIn(rows, area.id, member.role, agent.userId, isMember(agent.userId)))
+    )
       await dropAgent(deps, agent);
     // Its owner's alone from now on: others' work in it goes.
     else if (agent.shared) {

@@ -52,19 +52,17 @@ export function NewAreaField() {
       onSend={(text) => {
         const name = text.trim().split('\n')[0]?.trim() ?? '';
         if (!name) return Promise.resolve(false);
-        return create
-          .mutateAsync({ name, description: '', color, visibility: 'workspace', parentId })
-          .then(
-            (area) => {
-              ui.endAreaDraft();
-              void navigate(routes.cloudArea(ui.workspace.id, area.id));
-              return true;
-            },
-            (error: Error) => {
-              ui.notify(error.message, 'danger');
-              return false;
-            },
-          );
+        return create.mutateAsync({ name, description: '', color, parentId }).then(
+          (area) => {
+            ui.endAreaDraft();
+            void navigate(routes.cloudArea(ui.workspace.id, area.id));
+            return true;
+          },
+          (error: Error) => {
+            ui.notify(error.message, 'danger');
+            return false;
+          },
+        );
       }}
       leading={
         // Its wrapper counts as inside: a click on the open trigger closes it, not reopens.

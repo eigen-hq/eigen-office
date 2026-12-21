@@ -78,16 +78,70 @@ export const nodeNotFound = () => notFound('Diese Datei gibt es nicht (mehr).');
 export const areaNotFound = () => notFound('Diesen Bereich gibt es nicht (mehr).');
 export const noEditRight = () => forbidden('Hier darfst du nur ansehen, nichts ändern.');
 
-export function areaAccess(
-  area: Pick<CloudAreaRow, 'visibility' | 'createdBy'>,
+type AreaShape = Pick<CloudAreaRow, 'id' | 'parentId' | 'visibility' | 'createdBy'>;
+
+/**
+ * Whether a person sees an area: open to the workspace, named for it, or – „wie darüber“
+ * (`parent`) – seeing the area it lies under (the user, 2026-12-21: a new Unterbereich is seen by
+ * who sees its area; its own people see it besides, more than above may).
+ */
+function seesArea(
+  rows: ReadonlyMap<string, AreaShape>,
+  row: AreaShape,
+  isMember: (areaId: string) => boolean,
+  depth = 0,
+): boolean {
+  if (row.visibility === 'workspace' || isMember(row.id)) return true;
+  if (row.visibility !== 'parent' || !row.parentId || depth > 8) return false;
+  const parent = rows.get(row.parentId);
+  return parent ? seesArea(rows, parent, isMember, depth + 1) : false;
+}
+
+/** Whether everyone in the workspace sees it: open to it, or as an area above that is. */
+export function openToWorkspace(rows: ReadonlyMap<string, AreaShape>, row: AreaShape): boolean {
+  for (let at: AreaShape | undefined = row, depth = 0; at && depth < 10; depth += 1) {
+    if (at.visibility !== 'parent') return at.visibility === 'workspace';
+    at = at.parentId ? rows.get(at.parentId) : undefined;
+  }
+  return false;
+}
+
+/** What a person may do in an area, among the workspace's areas (`rows`); `null`: not theirs. */
+export function areaAccessIn(
+  rows: ReadonlyMap<string, AreaShape>,
+  areaId: string,
   role: WorkspaceRole,
   userId: string,
-  member: boolean,
+  isMember: (areaId: string) => boolean,
 ): CloudAccess | null {
+  const area = rows.get(areaId);
+  if (!area) return null;
   if (role === 'admin') return 'manage';
-  if (area.visibility === 'members' && !member) return null;
+  if (!seesArea(rows, area, isMember)) return null;
   if (role === 'member') return area.createdBy === userId ? 'manage' : 'edit';
   return 'view';
+}
+
+/** A workspace's areas and who is named for each – to ask `areaAccessIn` for many people. */
+export async function areasWithPeople(db: Executor, workspaceId: string) {
+  const [rows, named] = await Promise.all([
+    db.select().from(cloudAreas).where(eq(cloudAreas.workspaceId, workspaceId)),
+    db
+      .select({ areaId: cloudAreaMembers.areaId, userId: cloudAreaMembers.userId })
+      .from(cloudAreaMembers)
+      .innerJoin(cloudAreas, eq(cloudAreas.id, cloudAreaMembers.areaId))
+      .where(eq(cloudAreas.workspaceId, workspaceId)),
+  ]);
+  const people = new Map<string, Set<string>>();
+  for (const each of named) {
+    const set = people.get(each.areaId) ?? new Set<string>();
+    set.add(each.userId);
+    people.set(each.areaId, set);
+  }
+  return {
+    rows: new Map(rows.map((row) => [row.id, row])),
+    isMember: (userId: string) => (areaId: string) => people.get(areaId)?.has(userId) ?? false,
+  };
 }
 
 /**
@@ -146,10 +200,15 @@ export async function cloudContext(
   );
   if (!areaRows.some((row) => row.root)) areaRows.push(await makeRootArea(db, workspaceId));
   const memberOf = new Set(mine.map((row) => row.areaId));
+  const rows = new Map(areaRows.map((row) => [row.id, row]));
+  const isMember = (areaId: string) => memberOf.has(areaId);
   const areas = new Map<string, AreaEntry>();
   for (const row of areaRows) {
-    const member = memberOf.has(row.id);
-    areas.set(row.id, { row, member, access: areaAccess(row, role, userId, member) });
+    areas.set(row.id, {
+      row,
+      member: memberOf.has(row.id),
+      access: areaAccessIn(rows, row.id, role, userId, isMember),
+    });
   }
   return { workspaceId, userId, role, areas };
 }

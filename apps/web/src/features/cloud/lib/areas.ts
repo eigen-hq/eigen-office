@@ -30,12 +30,14 @@ export function areaTree<A extends Pick<CloudArea, 'id' | 'parentId'>>(
  * The areas as the column lists them: the ones there from the start first (the workspace's own),
  * then the others, each followed by those under it.
  */
-export function listedAreas<A extends Pick<CloudArea, 'id' | 'parentId' | 'root'>>(
+export function listedAreaRows<A extends Pick<CloudArea, 'id' | 'parentId' | 'root'>>(
   areas: readonly A[],
-): A[] {
-  const first = [...areas].sort((a, b) => Number(b.root) - Number(a.root));
-  return areaTree(first).map(({ area }) => area);
+): { area: A; depth: number }[] {
+  return areaTree([...areas].sort((a, b) => Number(b.root) - Number(a.root)));
 }
+export const listedAreas = <A extends Pick<CloudArea, 'id' | 'parentId' | 'root'>>(
+  areas: readonly A[],
+): A[] => listedAreaRows(areas).map(({ area }) => area);
 
 /**
  * The way to an area, as crumbs: the areas it lies under, then the area itself – every area at
@@ -108,6 +110,37 @@ function areasAbove(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {
     above.unshift(at);
   }
   return above;
+}
+
+/** Whether everyone in the workspace sees it: open to it, or „wie darüber“ under one that is. */
+export function openToWorkspace(
+  areas: readonly Pick<CloudArea, 'id' | 'parentId' | 'visibility'>[],
+  area: Pick<CloudArea, 'id' | 'parentId' | 'visibility'>,
+): boolean {
+  for (let at: typeof area | undefined = area, depth = 0; at && depth < 10; depth += 1) {
+    if (at.visibility !== 'parent') return at.visibility === 'workspace';
+    // An area above one does not see is not open to all.
+    at = areas.find((each) => each.id === at?.parentId);
+  }
+  return false;
+}
+
+/**
+ * Who sees an area, by id – `null`: everyone in the workspace. Its people, „wie darüber“ also
+ * those of the areas above; the admins always.
+ */
+export function areaPeople(
+  areas: readonly CloudArea[],
+  area: CloudArea,
+): ((person: { id: string; role: string }) => boolean) | null {
+  if (openToWorkspace(areas, area)) return null;
+  const ids = new Set<string>();
+  for (let at: CloudArea | undefined = area, depth = 0; at && depth < 10; depth += 1) {
+    for (const member of at.members) ids.add(member.id);
+    if (at.visibility !== 'parent') break;
+    at = areas.find((each) => each.id === at?.parentId);
+  }
+  return (person) => ids.has(person.id) || person.role === 'admin';
 }
 
 /** The areas standing right under one. */

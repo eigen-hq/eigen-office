@@ -19,6 +19,7 @@ import type { AiConnection } from './ai-providers';
 import {
   ancestorsOf,
   cloudContext,
+  openToWorkspace,
   createFolder,
   listAreas,
   listNodes,
@@ -662,8 +663,11 @@ export async function runTool(
       // is the person's own hand that does it.
       if (to !== null) {
         const { areas } = await cloudContext(deps.db, workspaceId, userId);
-        const closed = (areaId: string | null) =>
-          areaId === null || areas.get(areaId)?.row.visibility === 'members';
+        const rows = new Map([...areas.values()].map((each) => [each.row.id, each.row]));
+        const closed = (areaId: string | null) => {
+          const row = areaId === null ? undefined : rows.get(areaId);
+          return !row || !openToWorkspace(rows, row);
+        };
         if (items.some((each) => each.areaId !== to && closed(each.areaId))) {
           throw new ToolError(
             'Not moved: this would take things out of „Meine Dateien“ or out of an area for its people only into another area, where other people see them. The person does that themselves („Verschieben“ in the menu). Tell them so.',

@@ -2922,6 +2922,40 @@ describe('Cloud – the workspace’s files', () => {
       { name: 'Anna', title: 'Assistenz' },
     ]);
     expect((await content(secret.node.id, { cookie: anna.cookie })).status).toBe(200);
+    // An area under it is seen by who sees it („wie darüber“), its own people besides – more
+    // than above may: Vera sees the one she is named for, at the top, not the area above.
+    const minutes = await area('Protokolle', { parentId: board.id });
+    const visit = await area('Besuch', { parentId: board.id });
+    await ctx.request(`/api/cloud/areas/${visit.id}/members`, {
+      method: 'PUT',
+      json: { members: [{ userId: vera.user.id, title: null }] },
+    });
+    const seenAreas = async (cookie: string) =>
+      cloudHomeSchema
+        .parse(
+          await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`, { cookie })).json(),
+        )
+        .areas.filter((each) => [board.id, minutes.id, visit.id].includes(each.id))
+        .map((each) => `${each.name}:${each.parentId === board.id ? 'unter' : 'oben'}`);
+    expect([
+      minutes.visibility,
+      (
+        await post(`/workspaces/${ctx.workspaceId}/cloud/areas`, {
+          name: 'Ganz oben',
+          color: 'cyan',
+          visibility: 'parent',
+        })
+      ).status,
+      await seenAreas(anna.cookie),
+      await seenAreas(vera.cookie),
+    ]).toEqual([
+      'parent',
+      400,
+      ['Geschäftsführung:oben', 'Protokolle:unter', 'Besuch:unter'],
+      ['Besuch:oben'],
+    ]);
+    await ctx.request(`/api/cloud/areas/${visit.id}`, { method: 'DELETE' });
+    await ctx.request(`/api/cloud/areas/${minutes.id}`, { method: 'DELETE' });
 
     // One's own files: not even the workspace's admin sees them.
     const diary = await uploaded('Notizen.md', '# privat', {}, anna.cookie);
