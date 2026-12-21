@@ -76,9 +76,9 @@ const ROW = 32;
 const GROUP_GAP = 40;
 /** A bar's gap to its line's edge, above and below (px): shadcn's xs button (24px) in the 36px line. */
 const BAR_INSET = 6;
-/** Room a bar's words need beside them in it: its padding, the avatar and its gap (px). */
+/** Room a bar's words need beside them in it: its padding, and the avatar at its start (px). */
 const BAR_PAD = 20;
-const BAR_AVATAR = 28;
+const BAR_AVATAR = 22;
 /**
  * A line from what one waits on to it: a band, chevrons cut out of it the way it runs – its width,
  * its corners' radius, a chevron's depth and stroke, the room between two (px). Its ends meet the
@@ -495,7 +495,8 @@ export function TodoTimeline({
   // it – both planned and shown (not in a folded milestone). Where each line's middle stands, by
   // the order drawn: each milestone's line and its lines, an empty one between.
   const middles = new Map<string, number>();
-  let top = 0;
+  // „Neuer Meilenstein“ is the first line, where one can be made.
+  let top = newIn ? LINE : 0;
   for (const group of groups) {
     top += ROW;
     if (!shut.has(group.key))
@@ -668,58 +669,62 @@ export function TodoTimeline({
         <div className="flex min-h-full">
           {/* The names: the list's rows, their status picked where it stands. */}
           <div
-            className={cn('flex shrink-0 flex-col gap-10', LIST_FOOT_ROOM)}
+            className={cn('flex shrink-0 flex-col gap-1', LIST_FOOT_ROOM)}
             style={{ width: names }}
           >
-            {groups.map((group) => {
-              const folded = shut.has(group.key);
-              const done = group.todos.filter((todo) => !isOpenTodo(todo.status)).length;
-              const slot = slotIn(group.key);
-              return (
-                <div
-                  key={group.key}
-                  role="group"
-                  aria-label={group.milestone?.name ?? 'Ohne Meilenstein'}
-                  className={cn(
-                    'relative flex flex-col gap-1 rounded-l-md',
-                    isTarget(group.key) && 'bg-accent',
-                  )}
-                  ref={(part) => {
-                    if (part) groupBoxes.current.set(group.key, part);
-                    else groupBoxes.current.delete(group.key);
-                  }}
-                >
-                  {slot === null && slotLine('-bottom-0.5')}
-                  <MilestoneLine
-                    milestone={group.milestone}
-                    onAdd={addTo?.(group.milestone)}
-                    folded={folded}
-                    onFold={() => fold(group.key)}
-                    count={`${done}/${group.todos.length}`}
-                    lead={lead && group.milestone ? lead(group.milestone.areaId) : undefined}
-                  />
-                  {group.todos.length > 0 && (
-                    <Fold open={!folded} className="flex flex-col gap-1">
-                      {group.todos.map((todo) => (
-                        <NameLine
-                          key={todo.id}
-                          todo={todo}
-                          open={openId === todo.id}
-                          marked={linked.has(todo.id)}
-                          tooEarly={late.get(todo.id)?.map((one) => byId.get(one.id)?.number ?? 0)}
-                          press={press(todo)}
-                          className={lineClass(todo)}
-                          {...lineProps(todo)}
-                        >
-                          {slot === todo.id && slotLine('-top-[3px]')}
-                        </NameLine>
-                      ))}
-                    </Fold>
-                  )}
-                </div>
-              );
-            })}
             {newIn && <NewMilestone areaId={newIn.areaId} projectId={newIn.projectId} />}
+            <div className="flex flex-col gap-10">
+              {groups.map((group) => {
+                const folded = shut.has(group.key);
+                const done = group.todos.filter((todo) => !isOpenTodo(todo.status)).length;
+                const slot = slotIn(group.key);
+                return (
+                  <div
+                    key={group.key}
+                    role="group"
+                    aria-label={group.milestone?.name ?? 'Ohne Meilenstein'}
+                    className={cn(
+                      'relative flex flex-col gap-1 rounded-l-md',
+                      isTarget(group.key) && 'bg-accent',
+                    )}
+                    ref={(part) => {
+                      if (part) groupBoxes.current.set(group.key, part);
+                      else groupBoxes.current.delete(group.key);
+                    }}
+                  >
+                    {slot === null && slotLine('-bottom-0.5')}
+                    <MilestoneLine
+                      milestone={group.milestone}
+                      onAdd={addTo?.(group.milestone)}
+                      folded={folded}
+                      onFold={() => fold(group.key)}
+                      count={`${done}/${group.todos.length}`}
+                      lead={lead && group.milestone ? lead(group.milestone.areaId) : undefined}
+                    />
+                    {group.todos.length > 0 && (
+                      <Fold open={!folded} className="flex flex-col gap-1">
+                        {group.todos.map((todo) => (
+                          <NameLine
+                            key={todo.id}
+                            todo={todo}
+                            open={openId === todo.id}
+                            marked={linked.has(todo.id)}
+                            tooEarly={late
+                              .get(todo.id)
+                              ?.map((one) => byId.get(one.id)?.number ?? 0)}
+                            press={press(todo)}
+                            className={lineClass(todo)}
+                            {...lineProps(todo)}
+                          >
+                            {slot === todo.id && slotLine('-top-[3px]')}
+                          </NameLine>
+                        ))}
+                      </Fold>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
           {/* The days, down to the window's foot. */}
           <div
@@ -727,9 +732,10 @@ export function TodoTimeline({
             onScroll={(event) => {
               if (daysHead.current) daysHead.current.scrollLeft = event.currentTarget.scrollLeft;
             }}
-            className="flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain"
+            // Its own layer: the scroll bar lies over the weekends, the bars and today's line.
+            className="relative isolate flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain"
           >
-            <div className="relative isolate shrink-0 overflow-x-clip" style={{ width }}>
+            <div className="relative shrink-0 overflow-x-clip" style={{ width }}>
               {/* Weekends, as quiet as the board's cards: the page's dots show through. */}
               <div
                 aria-hidden
@@ -822,7 +828,8 @@ export function TodoTimeline({
                   ))}
                 </svg>
               )}
-              <div className={cn('flex flex-col gap-10', LIST_FOOT_ROOM)}>
+              {/* Its first line free beside „Neuer Meilenstein“. */}
+              <div className={cn('flex flex-col gap-10', newIn && 'pt-9', LIST_FOOT_ROOM)}>
                 {groups.map((group) => {
                   const done = group.todos.filter((todo) => !isOpenTodo(todo.status)).length;
                   const slot = slotIn(group.key);
@@ -933,8 +940,14 @@ export function TodoTimeline({
                             const barWidth = span
                               ? (between(at(span[0]), at(span[1])) + 1) * DAY - 4
                               : 0;
+                            // The avatar fills the bar's start; a single day is no wider than it
+                            // is: there it stands beside, the day keeps its colour.
+                            const faceIn = !!todo.assignee && barWidth > DAY;
+                            const face = todo.assignee && (
+                              <UserAvatar author={todo.assignee} size="sm" nativeTitle={false} />
+                            );
                             const fits =
-                              wordsWidth(todo.title) + BAR_PAD + (todo.assignee ? BAR_AVATAR : 0) <=
+                              wordsWidth(todo.title) + BAR_PAD + (face ? BAR_AVATAR : 0) <=
                               barWidth;
                             return (
                               <div
@@ -977,6 +990,8 @@ export function TodoTimeline({
                                       {
                                         left: xOf(span[0]) + 2,
                                         width: barWidth,
+                                        // As high as the avatar in it: its colour under its clear edge too.
+                                        backgroundClip: 'border-box',
                                         backgroundColor:
                                           'color-mix(in oklab, var(--tone) var(--mix), var(--background))',
                                         '--tone': tooEarly
@@ -1020,24 +1035,25 @@ export function TodoTimeline({
                                         : 'cursor-pointer',
                                     )}
                                   >
-                                    {/* Whose it is and its title: whole in the bar, or whole beside it. */}
+                                    {/* Whose it is, in the bar's own corners. */}
+                                    {faceIn && (
+                                      <span className="absolute -inset-px flex overflow-clip rounded-[inherit]">
+                                        {face}
+                                      </span>
+                                    )}
+                                    {/* Its title: whole in the bar, or whole beside it. */}
                                     <span
                                       className={cn(
                                         'flex items-center gap-1.5',
                                         isOpenTodo(todo.status)
                                           ? 'text-foreground'
                                           : 'text-muted-foreground',
+                                        fits && faceIn && 'pl-5.5',
                                         !fits && 'absolute left-full',
                                         !fits && (leading.has(todo.id) ? 'pl-5' : 'pl-1.5'),
                                       )}
                                     >
-                                      {todo.assignee && (
-                                        <UserAvatar
-                                          author={todo.assignee}
-                                          size="sm"
-                                          nativeTitle={false}
-                                        />
-                                      )}
+                                      {!faceIn && face}
                                       <span
                                         className={cn(todo.status === 'canceled' && 'line-through')}
                                       >
@@ -1349,35 +1365,61 @@ function MilestoneLine({
   );
 }
 
-/** Typed where it stands, under the last line: Enter makes it – the place's, without a date yet. */
+/**
+ * The first line, as „Neuer Bereich“ is among the areas: pressed, its name is typed where it
+ * stands; Enter makes it – the place's, without a date yet – and stays for the next one.
+ */
 function NewMilestone({ areaId, projectId }: { areaId: string | null; projectId: string | null }) {
   const ui = useCloud();
   const create = useCreateMilestone(ui.workspace.id);
+  const [typing, setTyping] = useState(false);
   const [name, setName] = useState('');
+  const close = () => {
+    setName('');
+    setTyping(false);
+  };
+  if (!typing)
+    return (
+      <Button
+        variant="ghost"
+        onPress={() => setTyping(true)}
+        // No clear edge: its marks level with the groups' under it.
+        className="w-full justify-start gap-2 border-0 text-muted-foreground"
+      >
+        <FlagIcon className="size-3.5" />
+        <span className="min-w-0 flex-1 truncate text-left">Neuer Meilenstein</span>
+        <PlusIcon className="size-3" />
+      </Button>
+    );
   return (
-    <div className="shrink-0 pr-3">
-      <InputGroup>
-        <InputGroupAddon>
-          <PlusIcon />
-        </InputGroupAddon>
-        <InputGroupInput
-          value={name}
-          maxLength={MAX_MILESTONE_NAME}
-          placeholder="Neuer Meilenstein …"
-          aria-label="Neuer Meilenstein"
-          onChange={(event) => setName(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') setName('');
-            if (event.key !== 'Enter' || !name.trim()) return;
-            const text = name.trim();
-            setName('');
-            create.mutate(
-              { name: text, areaId, projectId },
-              { onError: (error) => ui.notify(error.message, 'danger') },
-            );
-          }}
-        />
-      </InputGroup>
-    </div>
+    <InputGroup>
+      <InputGroupAddon>
+        <FlagIcon className="size-3.5" />
+      </InputGroupAddon>
+      <InputGroupInput
+        autoFocus
+        value={name}
+        maxLength={MAX_MILESTONE_NAME}
+        placeholder="Neuer Meilenstein …"
+        aria-label="Neuer Meilenstein"
+        onChange={(event) => setName(event.target.value)}
+        onBlur={() => {
+          if (!name.trim()) close();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            close();
+          }
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing || !name.trim()) return;
+          const text = name.trim();
+          setName('');
+          create.mutate(
+            { name: text, areaId, projectId },
+            { onError: (error) => ui.notify(error.message, 'danger') },
+          );
+        }}
+      />
+    </InputGroup>
   );
 }
