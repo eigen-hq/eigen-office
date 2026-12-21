@@ -14,6 +14,7 @@ import {
   KanbanIcon,
   ListBulletsIcon,
   ListChecksIcon,
+  ListPlusIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   RobotIcon,
@@ -419,7 +420,7 @@ export function TodoToolbar({ inbox }: { inbox: TodoInboxState }) {
         <TodoFilter inbox={inbox} />
         {canAdd && (
           <Button className="shrink-0" onPress={inbox.add}>
-            <PlusIcon data-icon="inline-start" />
+            <ListPlusIcon data-icon="inline-start" />
             <span className="max-sm:sr-only">Neue Aufgabe</span>
           </Button>
         )}
