@@ -159,7 +159,7 @@ export function NewAutoRuleButton({ accountId }: { accountId: string | undefined
   );
 }
 
-/** Its columns, the head's over the rows': what, which mailbox, for which mails, what it does. */
+/** Its columns, the head's over the rows': its state, which mailbox, for which mails, what it does. */
 const COLUMNS = {
   mailbox: 'w-40 min-w-0 truncate',
   match: 'w-48 min-w-0 truncate',
@@ -171,10 +171,11 @@ function AutoRuleHeader() {
   return (
     <ListHeader className="flex gap-3">
       <span aria-hidden className={rowMarkClass} />
+      {/* Its state first, after its sign (the user, 2026-12-21). */}
+      <ColumnLabel label="Status" className={COLUMNS.state} />
       <ColumnLabel label="Postfach" className={COLUMNS.mailbox} />
       <ColumnLabel label="Für" className={COLUMNS.match} />
       <ColumnLabel label="Tut" className={COLUMNS.does} />
-      <ColumnLabel label="Status" className={COLUMNS.state} />
       <span aria-hidden className="w-7 shrink-0" />
     </ListHeader>
   );
@@ -210,10 +211,10 @@ function AutoRuleRow({
       <span className={rowMarkClass}>
         <Icon aria-label={label} className="size-4 shrink-0 text-muted-foreground" />
       </span>
+      <span className={cn('text-sm', COLUMNS.state, !state.active && muted)}>{state.line}</span>
       <span className={cn('text-sm font-medium', COLUMNS.mailbox)}>{mailbox}</span>
       <span className={cn('text-sm', COLUMNS.match)}>{mailAutoMatchLine(rule)}</span>
       <span className={cn('text-sm', COLUMNS.does, muted)}>{doesLine(rule)}</span>
-      <span className={cn('text-sm', COLUMNS.state, !state.active && muted)}>{state.line}</span>
       <ActionMenu label={`Aktionen für „${label}“`} actions={actions} triggerSize="icon-sm" />
       {menu.at && (
         <ActionContextMenu
