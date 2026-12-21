@@ -6,6 +6,8 @@ import { DEFAULT_COVER, useChatView } from '@/features/sender';
 import { ViewTitles } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useAreaSettings } from './AreaSettings';
+import { useCloud } from '../hooks/useCloud';
+import { areaCover, withOwnArea } from '../lib/areas';
 import {
   ChatCircleIcon,
   FoldersIcon,
@@ -66,13 +68,15 @@ export function useAreaHead(
 } {
   const inSender = isSenderPath(useLocation().pathname);
   const settings = useAreaSettings(area);
+  // An Unterbereich without its own: its area's (`areaCover`).
+  const areas = withOwnArea(useCloud().home) ?? [];
   if (!area) return { title: ' ' };
   if (inSender) return { title: <AreaViews area={area} current={current} /> };
   return {
     title: area.name,
     subtitle: <AreaTabs area={area} current={current} />,
     // Its own picture, else the clouds of the hour – the one the menu's focus is on meanwhile.
-    cover: settings.preview ?? area.cover ?? DEFAULT_COVER,
+    cover: settings.preview ?? areaCover(area, areas) ?? DEFAULT_COVER,
     ...(settings.menu && { actions: settings.menu }),
   };
 }

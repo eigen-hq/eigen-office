@@ -48,7 +48,7 @@ import { AreaMark } from './components/AreaMark';
 import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
 import { useKeptWidth } from './components/AgentAside';
 import { CoverPicture } from './components/CloudPage';
-import { NewAreaRowContent } from './components/NewAreaRow';
+import { AreaNameInput, NewAreaRowContent } from './components/NewAreaRow';
 import {
   GroupDraftList,
   GroupDraftProvider,
@@ -69,7 +69,13 @@ import {
   useMotionTiming,
 } from '@/components/motion';
 import { useCloud } from './hooks/useCloud';
-import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from './lib/areas';
+import {
+  areaCover,
+  canHaveAreasUnder,
+  COMMUNITY_QUERY,
+  listedAreaRows,
+  withOwnArea,
+} from './lib/areas';
 
 /** The column's tabs (the user, 2026-12-21): the areas, beside them the chats with people. */
 const TABS = [
@@ -290,11 +296,36 @@ function CommunityColumn({
     if (above) changeArea(above, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per area opened
   }, [above]);
+  // A new Unterbereich typed in: its area opens – and stays so once it is made, never closing and
+  // opening again around it (the user, 2026-12-21).
+  const draftUnder = ui.areaDraft?.parentId ?? null;
+  useEffect(() => {
+    if (draftUnder) changeArea(draftUnder, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per draft
+  }, [draftUnder]);
   // Open anyway: the one a new Unterbereich is typed in.
   const shownAnyway = new Set(ui.areaDraft?.parentId ? [ui.areaDraft.parentId] : []);
   const hasUnder = new Set(areas.map((each) => each.parentId).filter((id): id is string => !!id));
+  // The areas there when a new one's row opened: one made from it stays hidden until that row
+  // goes, then stands in its place at once, not growing in – one row, only no longer typed in
+  // (the user, 2026-12-21).
+  const [before, setBefore] = useState<{
+    draft: typeof ui.areaDraft;
+    ids: ReadonlySet<string> | null;
+  }>({ draft: null, ids: null });
+  if (before.draft !== ui.areaDraft && (ui.areaDraft || before.draft))
+    setBefore({
+      draft: ui.areaDraft,
+      ids: ui.areaDraft ? new Set(areas.map((each) => each.id)) : before.ids,
+    });
+  const made = (id: string) => !!before.ids && !before.ids.has(id);
   const shownAreas = openRows(
-    withDraftRow(listedAreaRows(sortedAreas(areas, sort)), ui.areaDraft),
+    withDraftRow(
+      listedAreaRows(
+        sortedAreas(ui.areaDraft ? areas.filter((each) => !made(each.id)) : areas, sort),
+      ),
+      ui.areaDraft,
+    ),
     openAreas,
     shownAnyway,
   );
@@ -340,6 +371,8 @@ function CommunityColumn({
     topOf.set(area?.id ?? DRAFT_AREA, top);
   }
   const keyOf = (area: CloudArea | null) => area?.id ?? DRAFT_AREA;
+  // To what grows in, one made from the new one's row is that row (`made`).
+  const cameKey = (area: CloudArea | null) => (area && !made(area.id) ? area.id : DRAFT_AREA);
   // The rows in runs: a new run where an area follows the Unterbereiche of one opened.
   // Each top area with those under it: a section that stays (its rows never built anew), with a
   // line on top while the one before shows its Unterbereiche.
@@ -354,11 +387,11 @@ function CommunityColumn({
     return Boolean(before && before.length > 1 && !closing.has(keyOf(before[0]!.area)));
   };
   // What newly stands there grows in: Unterbereiche opened.
-  const areasCame = useCameIn(shownAreas.map(({ area }) => keyOf(area)));
+  const areasCame = useCameIn(shownAreas.map(({ area }) => cameKey(area)));
   /** A row's motion: grown in when it came, shrinking away under an area closing. */
   const moving = (area: CloudArea | null) => ({
     slide: false,
-    appear: areasCame.has(keyOf(area)),
+    appear: areasCame.has(cameKey(area)) && !(area && made(area.id)),
     leave: closing.has(topOf.get(keyOf(area)) ?? '') && area?.id !== topOf.get(keyOf(area)),
   });
   const areaRow = ({ area, depth }: { area: CloudArea | null; depth: number }) =>
@@ -400,12 +433,17 @@ function CommunityColumn({
         )}
       >
         <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <CoverPicture cover={area.cover ?? DEFAULT_COVER} />
+          <CoverPicture cover={areaCover(area, areas) ?? DEFAULT_COVER} />
         </span>
         <span className={rowMarkClass}>
           <AreaMark area={area} />
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm">{area.name}</span>
+        {ui.areaNaming === area.id ? (
+          // „Umbenennen“: its name typed where it stands, as a new one's (`AreaNameInput`).
+          <AreaNameInput area={area} />
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-sm">{area.name}</span>
+        )}
       </MovingGridListItem>
     ) : (
       <GridListItem
@@ -422,12 +460,16 @@ function CommunityColumn({
         )}
       >
         <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <CoverPicture cover={area.cover ?? DEFAULT_COVER} />
+          <CoverPicture cover={areaCover(area, areas) ?? DEFAULT_COVER} />
         </span>
         <span className={rowMarkClass}>
           <AreaMark area={area} />
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm leading-8">{area.name}</span>
+        {ui.areaNaming === area.id ? (
+          <AreaNameInput area={area} />
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-sm leading-8">{area.name}</span>
+        )}
         {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
                   with the keys on it, and on the open one. */}
         {canHaveAreasUnder(areas, area) && (

@@ -181,3 +181,24 @@ export const canHaveAreasUnder = (areas: readonly CloudArea[], area: CloudArea) 
 
 /** Wide enough for „Gemeinschaft“'s column beside the page; narrower, it is the list alone. */
 export const COMMUNITY_QUERY = '(min-width: 1024px)';
+
+/**
+ * An area's picture: its own, else the one of the area it lies under – an Unterbereich takes its
+ * area's by default (the user, 2026-12-21), and follows it while it has none of its own. `null`:
+ * none up the line, the clouds of the hour.
+ */
+export function areaCover(
+  area: Pick<CloudArea, 'cover' | 'parentId'>,
+  areas: readonly Pick<CloudArea, 'id' | 'cover' | 'parentId'>[],
+): CloudArea['cover'] {
+  const seen = new Set<string>();
+  let at: Pick<CloudArea, 'cover' | 'parentId'> | undefined = area;
+  while (at) {
+    if (at.cover) return at.cover;
+    const parentId: string | null = at.parentId;
+    if (!parentId || seen.has(parentId)) return null;
+    seen.add(parentId);
+    at = areas.find((each) => each.id === parentId);
+  }
+  return null;
+}

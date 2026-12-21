@@ -62,7 +62,7 @@ import { ShareDialog } from '../components/ShareDialog';
 import { UploadTray } from '../components/UploadTray';
 import { appFor } from '../lib/kinds';
 import { pageTitle } from '../lib/pages';
-import { ownAreaName } from '../lib/areas';
+import { COMMUNITY_QUERY, ownAreaName } from '../lib/areas';
 import {
   cloudBridge,
   fileManagerName,
@@ -219,11 +219,19 @@ export interface CloudUi {
   /** The new area being typed in the side bar: under the area `parentId` (`null`: at the top). */
   areaDraft: { parentId: string | null } | null;
   endAreaDraft: () => void;
+  /**
+   * „Umbenennen“ (the user, 2026-12-21): its row in the column turns its name into the field a new
+   * one's is typed in (`AreaNameInput`) – the same row, only its name editable. No column beside
+   * (a narrow window): „Bereich bearbeiten“.
+   */
+  renameArea: (area: CloudArea) => void;
+  /** The area whose name is being typed in its row (`renameArea`). */
+  areaNaming: string | null;
+  endAreaNaming: () => void;
   editArea: (area: CloudArea) => void;
   areaPeople: (area: CloudArea) => void;
   deleteArea: (area: CloudArea) => void;
 }
-
 
 const CloudContext = createContext<CloudUi | null>(null);
 
@@ -330,16 +338,18 @@ export function CloudProvider({
   const uploads = useUploads(workspace.id);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [areaDraft, setAreaDraft] = useState<CloudUi['areaDraft']>(null);
+  const [areaNaming, setAreaNaming] = useState<string | null>(null);
   const showAreaDraft = useEffectEvent(() => onAreaDraft?.());
   useEffect(() => {
     if (areaDraft) showAreaDraft();
   }, [areaDraft]);
   // Under the workspace's own means at the top: every area stands under it.
-  const newArea = useCallback(
-    (parent?: CloudArea) => setAreaDraft({ parentId: parent?.id ?? null }),
-    [],
-  );
+  const newArea = useCallback((parent?: CloudArea) => {
+    setAreaNaming(null);
+    setAreaDraft({ parentId: parent?.id ?? null });
+  }, []);
   const endAreaDraft = useCallback(() => setAreaDraft(null), []);
+  const endAreaNaming = useCallback(() => setAreaNaming(null), []);
   const extensions = useShowExtensions();
   const [place, setPlace] = useState<CloudTarget | null>(null);
   const [barRow, setBarRow] = useState<string | null>(null);
@@ -774,7 +784,11 @@ export function CloudProvider({
             }),
         };
       }
-      return { label: 'Herunterladen', icon: <DownloadSimpleIcon />, onSelect: () => download(nodes) };
+      return {
+        label: 'Herunterladen',
+        icon: <DownloadSimpleIcon />,
+        onSelect: () => download(nodes),
+      };
     },
     [download, workspace.id],
   );
@@ -1011,6 +1025,15 @@ export function CloudProvider({
       newArea,
       areaDraft,
       endAreaDraft,
+      renameArea: (area) => {
+        // Where its row stands beside the page (`CommunityLayout`); else the dialog.
+        if (window.matchMedia(COMMUNITY_QUERY).matches) {
+          setAreaDraft(null);
+          setAreaNaming(area.id);
+        } else setDialog({ kind: 'area', area });
+      },
+      areaNaming,
+      endAreaNaming,
       editArea: (area) => setDialog({ kind: 'area', area }),
       areaPeople: (area) => setDialog({ kind: 'areaPeople', area }),
       deleteArea: (area) => setDialog({ kind: 'deleteArea', area }),
@@ -1051,6 +1074,8 @@ export function CloudProvider({
       newArea,
       areaDraft,
       endAreaDraft,
+      areaNaming,
+      endAreaNaming,
     ],
   );
 

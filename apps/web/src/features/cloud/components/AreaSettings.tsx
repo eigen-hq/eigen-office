@@ -45,6 +45,8 @@ export function useAreaSettings(area: CloudArea | null): {
     ...(area.root || area.personal
       ? []
       : [{ label: 'Personen …', icon: <UsersIcon />, onSelect: () => ui.areaPeople(area) }]),
+    // Its name typed in its own row in the column, as a new one's (the user, 2026-12-21).
+    { label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => ui.renameArea(area) },
     // One's own too: its name, words and colour are one's own (the user, 2026-12-21).
     {
       label: 'Bereich bearbeiten',
