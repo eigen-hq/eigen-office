@@ -9,30 +9,40 @@ import {
 } from '@slider/shared';
 import {
   CaretDownIcon,
+  ChartBarHorizontalIcon,
   FunnelIcon,
+  KanbanIcon,
+  ListBulletsIcon,
   ListChecksIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   RobotIcon,
   UserIcon,
 } from '@phosphor-icons/react';
-import { Button as ButtonPrimitive } from 'react-aria-components';
+import { Button as ButtonPrimitive, useDragAndDrop, type DropItem } from 'react-aria-components';
 import {
   DropdownMenu,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Button } from '@/components/ui/button';
-import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import {
+  GridList,
+  GridListDropIndicator,
+  GridListItem,
+  itemControlProps,
+} from '@/components/ui/grid-list';
 import { Spinner } from '@/components/ui/spinner';
 import { Empty as UiEmpty } from '@/components/ui/empty';
 import { UserAvatar } from '@/components/user-avatar';
-import { useCreateTodo, useTodos } from '@/lib/api';
-import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { useCreateTodo, useTodos, useUpdateTodo } from '@/lib/api';
+import { useViewChoice } from '@/lib/view-choice';
+import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { cn } from '@/lib/utils';
 import { dateTimeOf } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
@@ -44,7 +54,9 @@ import { Empty } from '../Empty';
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
 import { TodoActions } from './TodoActions';
 import { StatusMark } from './TodoMarks';
+import { TodoTimeline } from './TodoTimeline';
 import {
+  Group,
   MeAvatar,
   NewProjectField,
   NewTodoRow,
@@ -57,14 +69,30 @@ import {
 } from './TodoList';
 
 /**
- * „Aufgaben“ laid out as Post (the user, 2026-12-21): the statuses as Post's folders in the row
- * under the title, on its right the search, „Mir zugeteilt“ and „Neue Aufgabe“; under it one flat
- * list with its column names standing still. Opening one comes later – a row opens nothing yet.
+ * „Aufgaben“ laid out as Post (the user, 2026-12-21): in the row under the title the views as
+ * tabs – „Liste“, „Board“, „Zeitleiste“ –, on its right the search, the filter (the statuses shown,
+ * „Mir zugeteilt“) and „Neue Aufgabe“. The list under it by status, its column names standing
+ * still; the board a column per status, dragged between them. Opening one comes later.
  */
 
-/** The statuses as tabs, as Post's folders: what is to do first, the finished last. */
-const TABS = ['todo', 'in_progress', 'backlog', 'done', 'canceled'] as const;
+/** The views as tabs (the user, 2026-12-21): what is shown, not which part of it. */
+const VIEWS = ['list', 'board', 'timeline'] as const;
+type TodoView = (typeof VIEWS)[number];
+const VIEW_SEGMENTS = [
+  { value: 'list', label: 'Liste', icon: ListBulletsIcon },
+  { value: 'board', label: 'Board', icon: KanbanIcon },
+  { value: 'timeline', label: 'Zeitleiste', icon: ChartBarHorizontalIcon },
+] as const;
+
+/** The statuses as they follow each other – the board's columns, the filter's choices. */
+const FLOW = ['backlog', 'todo', 'in_progress', 'done', 'canceled'] as const;
+/** The list's groups: what is under way first, the finished last. */
+const LIST_ORDER = ['in_progress', 'todo', 'backlog', 'done', 'canceled'] as const;
+/** Shown until the filter says otherwise: the open ones. */
+const OPEN = FLOW.filter((status) => isOpenTodo(status));
+/** Where „Neue Aufgabe“ puts one. */
 const FIRST: TodoStatus = 'todo';
+const STATUS_PARAM = 'status';
 
 /** The date and the row's menu, as Post's (`MailInbox`): „17. Dez 26 08:25“. */
 const DATE_COLUMN = 'w-40 shrink-0';
@@ -80,17 +108,25 @@ const COLUMNS = {
 const dueFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
 const today = () => new Date().toLocaleDateString('sv-SE');
 
-/** What the page's head row and its list share: the tab, the search, a new one being typed. */
+/**
+ * What the page's head row and its view share: the view, the statuses shown, the search, a new
+ * one being typed.
+ */
 export function useTodoInbox() {
+  const [view, setView] = useViewChoice<TodoView>('slider.cloud.todos-tabs', VIEWS, 'list');
   const [params, setParams] = useSearchParams();
-  const said = params.get('status');
-  const status = TABS.find((each) => each === said) ?? FIRST;
-  const setStatus = (next: TodoStatus) =>
+  const said = params.get(STATUS_PARAM);
+  const statuses: readonly TodoStatus[] =
+    said === null ? OPEN : FLOW.filter((status) => said.split(',').includes(status));
+  const statusesChanged =
+    statuses.length !== OPEN.length || OPEN.some((status) => !statuses.includes(status));
+  const setStatuses = (next: readonly TodoStatus[]) =>
     setParams(
       (current) => {
         const after = new URLSearchParams(current);
-        if (next === FIRST) after.delete('status');
-        else after.set('status', next);
+        const same = next.length === OPEN.length && OPEN.every((status) => next.includes(status));
+        if (same) after.delete(STATUS_PARAM);
+        else after.set(STATUS_PARAM, FLOW.filter((status) => next.includes(status)).join(','));
         return after;
       },
       { replace: true },
@@ -114,13 +150,24 @@ export function useTodoInbox() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
   }, [arrival]);
-  // New ones are open: from a finished tab it goes to „Zu tun“, where it will stand.
+  // A new one is „Zu tun“: filtered away, „Zu tun“ is shown again, else it would leave as made.
   const add = () => {
-    if (!isOpenTodo(status)) setStatus(FIRST);
+    if (!statuses.includes(FIRST)) setStatuses([...statuses, FIRST]);
     setQuery('');
     setAdding(true);
   };
-  return { status, setStatus, query, setQuery, adding, setAdding, add };
+  return {
+    view,
+    setView,
+    statuses,
+    statusesChanged,
+    setStatuses,
+    query,
+    setQuery,
+    adding,
+    setAdding,
+    add,
+  };
 }
 export type TodoInboxState = ReturnType<typeof useTodoInbox>;
 
@@ -128,7 +175,7 @@ export type TodoInboxState = ReturnType<typeof useTodoInbox>;
 function usePlaced() {
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id, null);
-  const { scope, target, lost, projectPlace, projectId } = useTodoPlace(null);
+  const { scope, target, lost, projectPlace, projectId, milestones } = useTodoPlace(null);
   const [assignedOnly] = useAssignedOnly();
   const all = todos.data;
   const placed = !all
@@ -143,7 +190,8 @@ function usePlaced() {
               (!projectPlace || (todo.project?.id ?? null) === projectId),
           );
   const shown = assignedOnly ? placed?.filter((todo) => todo.assignee?.id === ui.userId) : placed;
-  return { todos: shown, target, lost, assignedOnly, projectId };
+  const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
+  return { todos: shown, target, lost, assignedOnly, projectId, milestones, scope, canAdd };
 }
 
 /** A word of the title that opens its choice: the words as they stand, shadcn's focus ring. */
@@ -255,29 +303,55 @@ export function TodoTitle() {
 }
 
 /**
- * „Filter“ as Post's (`MailLabelFilter`, the user, 2026-12-21): its icon, a menu with „Mir
- * zugeteilt“ – on, the button stands out with its name.
+ * „Filter“ as Post's (`MailLabelFilter`, the user, 2026-12-21): its icon, a menu with the statuses
+ * shown (the open ones unless picked otherwise) and „Mir zugeteilt“ – set, the button stands out
+ * with what is picked, as in every view.
  */
-function TodoFilter() {
-  const [on, set] = useAssignedOnly();
+function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
+  const [mine, setMine] = useAssignedOnly();
+  const picked = [
+    ...(inbox.statusesChanged ? inbox.statuses.map((status) => TODO_STATUS_LABELS[status]) : []),
+    ...(mine ? ['Mir zugeteilt'] : []),
+  ];
+  // The first one's name, the rest counted („Erledigt +1“) – as Post's.
+  const named =
+    picked.length > 0 ? `${picked[0]}${picked.length > 1 ? ` +${picked.length - 1}` : ''}` : null;
   return (
     <DropdownMenuTrigger>
       <Button
-        variant={on ? 'secondary' : 'ghost'}
-        size={on ? 'default' : 'icon'}
-        aria-label={on ? 'Filter: Mir zugeteilt' : 'Filtern'}
+        variant={named ? 'secondary' : 'ghost'}
+        size={named ? 'default' : 'icon'}
+        aria-label={named ? `Filter: ${picked.join(', ')}` : 'Filtern'}
         className="shrink-0"
       >
-        <FunnelIcon data-icon={on ? 'inline-start' : undefined} />
-        {on && <span className="max-sm:sr-only">Mir zugeteilt</span>}
+        <FunnelIcon data-icon={named ? 'inline-start' : undefined} />
+        {named && <span className="max-sm:sr-only">{named}</span>}
       </Button>
       <DropdownMenu placement="bottom end" className="w-auto">
         <DropdownMenuGroup
-          aria-label="Filter"
+          aria-label="Status"
           selectionMode="multiple"
-          selectedKeys={on ? ['mine'] : []}
-          onSelectionChange={(keys) => set(keys === 'all' || keys.has('mine'))}
+          selectedKeys={inbox.statuses}
+          onSelectionChange={(keys) =>
+            inbox.setStatuses(keys === 'all' ? FLOW : FLOW.filter((status) => keys.has(status)))
+          }
         >
+          <DropdownMenuLabel>Status</DropdownMenuLabel>
+          {FLOW.map((status) => (
+            <DropdownMenuItem key={status} id={status} textValue={TODO_STATUS_LABELS[status]}>
+              <StatusMark status={status} />
+              <span>{TODO_STATUS_LABELS[status]}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup
+          aria-label="Zuständig"
+          selectionMode="multiple"
+          selectedKeys={mine ? ['mine'] : []}
+          onSelectionChange={(keys) => setMine(keys === 'all' || keys.has('mine'))}
+        >
+          <DropdownMenuLabel>Zuständig</DropdownMenuLabel>
           <DropdownMenuItem id="mine" textValue="Mir zugeteilt">
             <UserIcon />
             <span>Mir zugeteilt</span>
@@ -288,27 +362,17 @@ function TodoFilter() {
   );
 }
 
-/** The row under the title, as Post's (`MailToolbar`): the statuses, then search and „Neu“. */
+/** The row under the title, as Post's (`MailToolbar`): the views, then search, filter and „Neu“. */
 export function TodoToolbar({ inbox }: { inbox: TodoInboxState }) {
-  const { todos, target, lost } = usePlaced();
-  const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
-  const countOf = (status: TodoStatus) => {
-    const count = todos?.filter((todo) => todo.status === status).length ?? 0;
-    return count > 0 ? count : undefined;
-  };
+  const { canAdd } = usePlaced();
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
       <div className="flex max-w-full min-w-0">
-        <SegmentedControl<TodoStatus>
-          label="Status"
-          value={inbox.status}
-          onChange={inbox.setStatus}
-          segments={TABS.map((status) => ({
-            value: status,
-            label: TODO_STATUS_LABELS[status],
-            lead: <StatusMark status={status} />,
-            count: countOf(status),
-          }))}
+        <SegmentedControl<TodoView>
+          label="Ansicht"
+          value={inbox.view}
+          onChange={inbox.setView}
+          segments={VIEW_SEGMENTS.map((segment) => ({ ...segment }))}
         />
       </div>
       <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
@@ -319,7 +383,7 @@ export function TodoToolbar({ inbox }: { inbox: TodoInboxState }) {
           fill
           className="max-sm:order-last"
         />
-        <TodoFilter />
+        <TodoFilter inbox={inbox} />
         {canAdd && (
           <Button className="shrink-0" onPress={inbox.add}>
             <PlusIcon data-icon="inline-start" />
@@ -331,11 +395,134 @@ export function TodoToolbar({ inbox }: { inbox: TodoInboxState }) {
   );
 }
 
-/** The list under it, as Post's (`MailBody`): column names standing still, the rows scrolling. */
+/** The view under it – list, board or timeline – of the to-dos the filter and search leave. */
 export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
   const ui = useCloud();
-  const { todos, target, assignedOnly, projectId } = usePlaced();
+  const { todos, target, assignedOnly, projectId, milestones, scope, canAdd } = usePlaced();
   const create = useCreateTodo(ui.workspace.id);
+  if (!todos)
+    return (
+      <UiEmpty aria-busy>
+        <Spinner />
+      </UiEmpty>
+    );
+  const shown = todos.filter((todo) => inbox.statuses.includes(todo.status));
+  const list = todosSaying(shown, inbox.query).toSorted((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt),
+  );
+  const addable = canAdd && !inbox.query.trim();
+  // Made here: where the title points, given to oneself under „Mir zugeteilt“.
+  const addTodo = (
+    title: string,
+    fields: {
+      status?: TodoStatus;
+      areaId?: string | null;
+      projectId?: string | null;
+      milestoneId?: string | null;
+    } = {},
+  ) =>
+    create.mutate(
+      {
+        title,
+        status: FIRST,
+        areaId: target?.id ?? null,
+        projectId,
+        milestoneId: null,
+        ...(assignedOnly ? { assigneeId: ui.userId } : {}),
+        ...fields,
+      },
+      { onError: (error) => ui.notify(error.message, 'danger') },
+    );
+  const newRow = inbox.adding && (
+    // Over the view, not in it: a field among the items would lose its keys to the list.
+    <div className="mb-1 shrink-0">
+      <NewTodoRow
+        placeholder={`Neue Aufgabe in „${TODO_STATUS_LABELS[FIRST]}“ …`}
+        onClose={() => inbox.setAdding(false)}
+        onAdd={(title) => addTodo(title)}
+      />
+    </div>
+  );
+  // A timeline with milestones shows even with no to-do: its lines are typed into.
+  const timelineStands = inbox.view === 'timeline' && milestones.length > 0;
+  const empty =
+    list.length > 0 || timelineStands ? null : inbox.query.trim() && shown.length > 0 ? (
+      <Empty
+        icon={MagnifyingGlassIcon}
+        title={`Keine Treffer für „${inbox.query.trim()}“`}
+        message="Gesucht wird im Titel, in der Beschreibung und nach wem sie gegeben ist."
+      />
+    ) : todos.length > 0 ? (
+      <Empty
+        icon={FunnelIcon}
+        title="Nichts im Filter"
+        message="Keine Aufgabe hier hat einen der Status, die der Filter zeigt."
+      />
+    ) : (
+      <Empty
+        icon={ListChecksIcon}
+        title={assignedOnly ? 'Nichts zugeteilt' : 'Noch keine Aufgabe'}
+        message={
+          assignedOnly ? 'Dir ist hier keine Aufgabe zugeteilt.' : 'Hier steht noch keine Aufgabe.'
+        }
+      />
+    );
+  if (inbox.view === 'board')
+    return (
+      <div className={cn('flex min-h-0 flex-1 flex-col', LIST_AT_FOOT)}>
+        {newRow}
+        {list.length === 0 && !inbox.adding && empty && inbox.query.trim() ? (
+          empty
+        ) : (
+          <TodoBoard
+            todos={list}
+            statuses={inbox.statuses}
+            add={addable ? (status, title) => addTodo(title, { status }) : undefined}
+          />
+        )}
+      </div>
+    );
+  if (inbox.view === 'timeline')
+    return (
+      <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', LIST_AT_FOOT)}>
+        {newRow}
+        {empty && !inbox.adding ? (
+          empty
+        ) : (
+          <TodoTimeline
+            todos={list}
+            milestones={milestones}
+            // Opening one comes later: nothing opens beside the page yet.
+            openId={null}
+            onToggle={() => undefined}
+            newIn={canAdd ? { areaId: target?.id ?? null, projectId } : undefined}
+            addTo={
+              addable
+                ? (milestone) => (title) =>
+                    addTodo(
+                      title,
+                      milestone
+                        ? {
+                            areaId: milestone.areaId,
+                            projectId: milestone.projectId,
+                            milestoneId: milestone.id,
+                          }
+                        : {},
+                    )
+                : undefined
+            }
+            lead={
+              scope
+                ? undefined
+                : (areaId) => {
+                    const place = ui.home?.areas.find((each) => each.id === areaId);
+                    return place ? <AreaDot color={place.color} /> : <MeAvatar />;
+                  }
+            }
+          />
+        )}
+      </div>
+    );
   const columnNames = (
     <ListHeader className="flex gap-3">
       <ColumnLabel label="Nr." afterMark className="w-19 shrink-0" />
@@ -350,79 +537,215 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
       </span>
     </ListHeader>
   );
-  if (!todos)
-    return (
-      <UiEmpty aria-busy>
-        <Spinner />
-      </UiEmpty>
-    );
-  const here = todos.filter((todo) => todo.status === inbox.status);
-  const list = todosSaying(here, inbox.query).toSorted((a, b) =>
-    b.updatedAt.localeCompare(a.updatedAt),
-  );
-  const name = TODO_STATUS_LABELS[inbox.status];
   return (
     <div className="relative flex min-h-0 flex-1 overflow-x-clip">
       <div className={cn('@container flex min-h-0 min-w-0 flex-1 flex-col', LIST_AT_FOOT)}>
         <div className="shrink-0">{columnNames}</div>
         <div
           className={cn(
-            'relative flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md',
+            'relative flex min-h-0 flex-1 flex-col gap-6 overflow-x-clip overflow-y-auto overscroll-contain rounded-t-md',
             LIST_FOOT_ROOM,
           )}
         >
-          {inbox.adding && (
-            // Over the list, not in it: a field among the items would lose its keys to the list.
-            <div className="mb-1">
-              <NewTodoRow
-                placeholder={`Neue Aufgabe in „${name}“ …`}
-                onClose={() => inbox.setAdding(false)}
-                onAdd={(title) =>
-                  create.mutate(
-                    {
-                      title,
-                      status: inbox.status,
-                      areaId: target?.id ?? null,
-                      projectId,
-                      milestoneId: null,
-                      ...(assignedOnly ? { assigneeId: ui.userId } : {}),
-                    },
-                    { onError: (error) => ui.notify(error.message, 'danger') },
-                  )
-                }
-              />
-            </div>
-          )}
-          {list.length === 0 ? (
-            inbox.query.trim() && here.length > 0 ? (
-              <Empty
-                icon={MagnifyingGlassIcon}
-                title={`Keine Treffer für „${inbox.query.trim()}“`}
-                message="Gesucht wird im Titel, in der Beschreibung und nach wem sie gegeben ist."
-              />
-            ) : (
-              !inbox.adding && (
-                <Empty
-                  icon={ListChecksIcon}
-                  title={`Nichts in „${name}“`}
-                  message={
-                    assignedOnly
-                      ? 'Dir ist hier keine Aufgabe mit diesem Status zugeteilt.'
-                      : 'Hier steht keine Aufgabe mit diesem Status.'
-                  }
-                />
-              )
-            )
-          ) : (
-            <GridList aria-label={name} className={cn('@container w-full', pageRowsClass)}>
-              {list.map((todo) => (
-                <TodoInboxRow key={todo.id} todo={todo} />
-              ))}
-            </GridList>
-          )}
+          {newRow}
+          {empty && !inbox.adding
+            ? empty
+            : LIST_ORDER.filter((status) => inbox.statuses.includes(status)).map((status) => {
+                const here = list.filter((todo) => todo.status === status);
+                if (here.length === 0) return null;
+                const name = TODO_STATUS_LABELS[status];
+                return (
+                  // By status, as the board's columns (the user, 2026-12-21): its „+“ types one in.
+                  <Group
+                    key={status}
+                    lead={<StatusMark status={status} />}
+                    title={name}
+                    count={here.length}
+                    add={
+                      addable && isOpenTodo(status)
+                        ? (title) => addTodo(title, { status })
+                        : undefined
+                    }
+                    list={(className) => (
+                      <GridList aria-label={name} className={cn('@container w-full', className)}>
+                        {here.map((todo) => (
+                          <TodoInboxRow key={todo.id} todo={todo} />
+                        ))}
+                      </GridList>
+                    )}
+                  />
+                );
+              })}
         </div>
       </div>
     </div>
+  );
+}
+
+/** What a dragged card carries: its id (dropped into another column, its status changes). */
+const TODO_DRAG = 'application/x-eigen-todo';
+
+/**
+ * The board (the user, 2026-12-21): a column per status the filter shows, in their order; a card
+ * dragged into another column takes its status (React Aria's drag and drop, by the keys too).
+ */
+function TodoBoard({
+  todos,
+  statuses,
+  add,
+}: {
+  todos: readonly Todo[];
+  statuses: readonly TodoStatus[];
+  add: ((status: TodoStatus, title: string) => void) | undefined;
+}) {
+  const ui = useCloud();
+  const update = useUpdateTodo(ui.workspace.id);
+  const move = (id: string, status: TodoStatus) => {
+    const todo = todos.find((each) => each.id === id);
+    if (!todo || todo.status === status || !todo.canEdit) return;
+    update.mutate(
+      { id, change: { status } },
+      { onError: (error) => ui.notify(error.message, 'danger') },
+    );
+  };
+  return (
+    <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto overscroll-x-contain pb-4">
+      {FLOW.filter((status) => statuses.includes(status)).map((status) => (
+        <BoardColumn
+          key={status}
+          status={status}
+          todos={todos.filter((todo) => todo.status === status)}
+          onMove={move}
+          add={add && isOpenTodo(status) ? (title) => add(status, title) : undefined}
+        />
+      ))}
+    </div>
+  );
+}
+
+function BoardColumn({
+  status,
+  todos,
+  onMove,
+  add,
+}: {
+  status: TodoStatus;
+  todos: readonly Todo[];
+  onMove: (id: string, status: TodoStatus) => void;
+  add: ((title: string) => void) | undefined;
+}) {
+  const [typing, setTyping] = useState(false);
+  const name = TODO_STATUS_LABELS[status];
+  const dropped = async (items: readonly DropItem[]) => {
+    for (const item of items)
+      if (item.kind === 'text' && item.types.has(TODO_DRAG))
+        onMove(await item.getText(TODO_DRAG), status);
+  };
+  const { dragAndDropHooks } = useDragAndDrop({
+    getItems: (keys) =>
+      todos
+        .filter((todo) => keys.has(todo.id) && todo.canEdit)
+        .map((todo) => ({ [TODO_DRAG]: todo.id, 'text/plain': todo.title })),
+    acceptedDragTypes: [TODO_DRAG],
+    getDropOperation: () => 'move',
+    renderDropIndicator: (target) => <GridListDropIndicator target={target} />,
+    onRootDrop: (event) => void dropped(event.items),
+    onInsert: (event) => void dropped(event.items),
+  });
+  return (
+    <section aria-label={name} className="flex w-72 shrink-0 flex-col gap-2">
+      <div className="flex items-center gap-2 px-2">
+        <StatusMark status={status} />
+        <span className="truncate text-sm font-medium">{name}</span>
+        <span className="font-mono text-sm text-muted-foreground tabular-nums">{todos.length}</span>
+        {add && (
+          <Button
+            aria-label={`Neue Aufgabe in „${name}“`}
+            title={`Neue Aufgabe in „${name}“`}
+            size="icon"
+            variant="ghost"
+            onPress={() => setTyping(true)}
+            className="ml-auto shrink-0"
+          >
+            <PlusIcon />
+          </Button>
+        )}
+      </div>
+      {typing && add && (
+        <NewTodoRow
+          placeholder={`Neue Aufgabe in „${name}“ …`}
+          onAdd={add}
+          onClose={() => setTyping(false)}
+        />
+      )}
+      <GridList
+        aria-label={name}
+        items={todos}
+        dragAndDropHooks={dragAndDropHooks}
+        renderEmptyState={() => null}
+        className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto rounded-xl bg-muted/50 p-2 data-drop-target:ring-2 data-drop-target:ring-primary"
+      >
+        {(todo) => <BoardCard todo={todo} />}
+      </GridList>
+    </section>
+  );
+}
+
+/** One to-do on the board: its status and number, its title, where it stands, who has it. */
+function BoardCard({ todo }: { todo: Todo }) {
+  const ui = useCloud();
+  const change = useChange(todo);
+  const { onContextMenu, ...contextMenu } = useContextMenuAt();
+  const area = ui.home?.areas.find((each) => each.id === todo.areaId);
+  const open = isOpenTodo(todo.status);
+  const overdue = todo.dueOn !== null && open && todo.dueOn < today();
+  return (
+    <GridListItem
+      id={todo.id}
+      textValue={todo.title}
+      dragLabel={`„${todo.title}“ ziehen`}
+      onContextMenu={(event) => {
+        if (todo.canEdit) onContextMenu(event);
+      }}
+      className="flex flex-col gap-2 rounded-xl bg-card p-3 text-card-foreground ring-1 ring-foreground/10"
+    >
+      <TodoActions todo={todo} {...contextMenu} />
+      <div className="flex items-center gap-1">
+        <span {...itemControlProps} className="flex">
+          <StatusPicker todo={todo} onChange={change} />
+        </span>
+        <span className="text-xs text-muted-foreground tabular-nums">#{todo.number}</span>
+        {todo.dueOn && (
+          <span
+            className={cn(
+              'ml-auto text-xs tabular-nums',
+              overdue ? 'text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            {dueFormat.format(new Date(`${todo.dueOn}T12:00:00`))}
+          </span>
+        )}
+      </div>
+      <span
+        className={cn(
+          'line-clamp-3 text-sm font-medium',
+          open ? 'text-foreground' : 'text-muted-foreground',
+        )}
+      >
+        {todo.title}
+      </span>
+      <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+        {area ? <AreaDot color={area.color} /> : <MeAvatar />}
+        <span className="truncate">
+          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : 'Meine'}
+        </span>
+        {todo.assignee ? (
+          <UserAvatar author={todo.assignee} size="sm" className="ml-auto shrink-0" />
+        ) : (
+          todo.assigneeAgent && <RobotIcon className="ml-auto size-4 shrink-0" />
+        )}
+      </div>
+    </GridListItem>
   );
 }
 

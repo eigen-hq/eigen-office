@@ -974,7 +974,7 @@ function AppTaskRow({
   );
 }
 
-function Group({
+export function Group({
   lead,
   title,
   count,
