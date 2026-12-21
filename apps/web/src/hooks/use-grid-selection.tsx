@@ -14,6 +14,11 @@ import { SelectionBox } from '@/components/selection-marks';
  */
 
 const NONE: ReadonlySet<string> = new Set();
+type AriaSet = new (
+  keys: Iterable<string>,
+  anchorKey: string,
+  currentKey: string,
+) => ReadonlySet<string>;
 
 /** What a list needs of the page's picks (`useGridSelection`). */
 export interface GridSelection {
@@ -43,9 +48,23 @@ export function useGridSelection(
     [selectedIds, picked],
   );
   const clear = () => setPicked(NONE);
-  const pickOne = (id: string) => setPicked(new Set([id]));
-  const select: GridSelection['select'] = (keys, all) =>
+  // React Aria's own kind of set (its `Selection`, not exported): it holds where a ⇧-click's range
+  // starts – a plain set makes such a click pick only its own row. Taken from the first it hands
+  // over (`select`), so one picked here (opened by j/k) starts a range as a clicked one does.
+  const ariaSet = useRef<AriaSet | null>(null);
+  const pickOne = (id: string) =>
+    setPicked((was) =>
+      // Already that one alone (a click picked it, then it opened): React Aria's own kept.
+      was.size === 1 && was.has(id)
+        ? was
+        : ariaSet.current
+          ? new ariaSet.current([id], id, id)
+          : new Set([id]),
+    );
+  const select: GridSelection['select'] = (keys, all) => {
+    if (keys !== 'all' && keys.constructor !== Set) ariaSet.current = keys.constructor as AriaSet;
     setPicked(keys === 'all' ? new Set(all) : (keys as ReadonlySet<string>));
+  };
 
   const onKeyDown = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (event.defaultPrevented || isTextTarget(event.target) || overlayOpen()) return;
