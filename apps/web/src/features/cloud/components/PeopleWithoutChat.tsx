@@ -66,10 +66,17 @@ export function PeopleWithoutChat({
             person.id === open && openRowClass,
           )}
         >
-          <span className={rowMarkClass}>
+          {/* No chat yet: as a read mail in Post – its picture faded, its name muted; the open one
+              as it is (the user, 2026-12-21). */}
+          <span className={cn(rowMarkClass, person.id !== open && 'opacity-50')}>
             <PersonFace person={person} size="sm" workspaceId={ui.workspace.id} />
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm">
+          <span
+            className={cn(
+              'min-w-0 flex-1 truncate text-sm',
+              person.id !== open && 'text-muted-foreground',
+            )}
+          >
             {person.name}
             {/* Oneself, as among the members (`MembersSection`). */}
             {person.id === ui.userId && <span className="text-muted-foreground"> (du)</span>}
