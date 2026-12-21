@@ -2844,7 +2844,7 @@ describe('Cloud – the workspace’s files', () => {
       ).status,
     ).toBe(403);
     // The workspace itself is an area too: called as it is, everyone in it its people; not
-    // deleted, not renamed, nobody named for it – and an area under it stands at the top.
+    // deleted, not renamed, nobody named for it – and an area under it lies under it, as under any.
     const cloudNow = async () =>
       (await (await ctx.request(`/api/workspaces/${ctx.workspaceId}/cloud`)).json()) as CloudHome;
     const rootArea = (await cloudNow()).areas.find((area) => area.root);
@@ -2883,7 +2883,7 @@ describe('Cloud – the workspace’s files', () => {
         parentId: rootArea?.id,
       })
     ).json()) as CloudArea;
-    expect(underRoot.parentId).toBeNull();
+    expect(underRoot.parentId).toBe(rootArea?.id);
     await ctx.request(`/api/cloud/areas/${underRoot.id}`, { method: 'DELETE' });
     // Renamed, the workspace's area is called as the workspace is now.
     await ctx.deps.db

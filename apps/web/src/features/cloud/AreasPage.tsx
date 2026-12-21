@@ -34,7 +34,7 @@ import {
 import { CloudPage } from './components/CloudPage';
 import { Empty } from './components/Empty';
 import { useCloud } from './hooks/useCloud';
-import { areaTree, canHaveAreasUnder, isWorkspaceOwn } from './lib/areas';
+import { canHaveAreasUnder, isWorkspaceOwn, listedAreas } from './lib/areas';
 import { Button } from '@/components/ui/button';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -244,9 +244,7 @@ export function Component() {
   // the field comes and goes with the draft (`Neuer Bereich`).
   const { endAreaDraft } = ui;
   useEffect(() => endAreaDraft, [endAreaDraft]);
-  // The workspace's own area is the tree's top, not one of these.
-  const root = ui.home?.areas.find((area) => area.root);
-  const areas = (ui.home?.areas ?? []).filter((area) => !isWorkspaceOwn(area));
+  const areas = ui.home?.areas ?? [];
   // Typed where it stands, in the bar beside the views: lights up the net's people, or leaves
   // the tree the areas named so.
   const [query, setQuery] = useState('');
@@ -267,13 +265,12 @@ export function Component() {
     (chat) => !fold || searchFold(chatName(chat)).includes(fold),
   );
   const named = fold ? areasNamed(areas, fold) : areas;
-  // Only the workspace's own: it alone, to open as any – „Noch kein Bereich“ only without it.
-  const shows = Boolean(ui.home) && (areas.length > 0 || Boolean(root));
+  const shows = Boolean(ui.home) && areas.length > 0;
   // Cloud, wide: the column beside the page lists them (`CommunityLayout`) – one is always open,
   // the workspace's own first (the user, 2026-12-21). Sender and narrow: this list alone.
   const wide = useMediaQuery(COMMUNITY_QUERY);
   const inSender = isSenderPath(useLocation().pathname);
-  const first = root ?? areaTree(areas)[0]?.area;
+  const first = listedAreas(areas)[0];
   if (wide && !inSender && first)
     return <Navigate to={routes.cloudArea(ui.workspace.id, first.id)} replace />;
   return (
@@ -377,13 +374,13 @@ export function Component() {
               }
             />
           ) : (
-            // The workspace's own first, then the areas one under the other as they nest.
+            // The ones there from the start first, then the areas one under the other as they nest.
             <GridList
               aria-label="Bereiche"
               onAction={(id) => void navigate(routes.cloudArea(ui.workspace.id, String(id)))}
               className={cn('w-full overflow-y-auto', pageRowsClass)}
             >
-              {[...(root && !fold ? [root] : []), ...areaTree(named).map(({ area }) => area)].map(
+              {listedAreas(named).map(
                 (area) => (
                   <AreaItem key={area.id} area={area} areas={ui.home!.areas} />
                 ),

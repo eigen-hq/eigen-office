@@ -16,7 +16,7 @@ import { AreaMark } from './components/AreaMark';
 import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
 import { NewAreaField } from './components/NewAreaField';
 import { useCloud } from './hooks/useCloud';
-import { areaTree } from './lib/areas';
+import { listedAreas } from './lib/areas';
 
 /** The column's tabs (the user, 2026-12-21): the areas, beside them the chats with people. */
 const TABS = [
@@ -72,11 +72,7 @@ function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: st
   const tab: Tab = picked && picked.at === at ? picked.tab : chatId ? 'chats' : 'areas';
   const setTab = (next: Tab) => setPicked({ tab: next, at });
   const areas = ui.home?.areas ?? [];
-  const root = areas.find((area) => area.root);
-  const shownAreas: CloudArea[] = [
-    ...(root ? [root] : []),
-    ...areaTree(areas.filter((area) => !area.root)).map(({ area }) => area),
-  ];
+  const shownAreas: CloudArea[] = listedAreas(areas);
   // The chats with people and groups – what opens here (`chat/:id`); agents and mails have pages
   // of their own.
   const sender = useSenderOrNull();

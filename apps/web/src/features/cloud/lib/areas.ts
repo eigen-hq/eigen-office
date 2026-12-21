@@ -27,20 +27,27 @@ export function areaTree<A extends Pick<CloudArea, 'id' | 'parentId'>>(
 }
 
 /**
- * The way to an area, as crumbs: the workspace first (its own area – the root of every trail,
- * never „Bereiche“, which is one of its tabs), the areas it lies under, then the area itself.
- * Each a link to its page; the workspace's own area alone is just itself. Files dragged onto one
- * go into that area, where one may put them there.
+ * The areas as the column lists them: the ones there from the start first (the workspace's own),
+ * then the others, each followed by those under it.
+ */
+export function listedAreas<A extends Pick<CloudArea, 'id' | 'parentId' | 'root'>>(
+  areas: readonly A[],
+): A[] {
+  const first = [...areas].sort((a, b) => Number(b.root) - Number(a.root));
+  return areaTree(first).map(({ area }) => area);
+}
+
+/**
+ * The way to an area, as crumbs: the areas it lies under, then the area itself – every area at
+ * the top stands on its own, the workspace's own too (the user, 2026-12-21). Each a link to its
+ * page. Files dragged onto one go into that area, where one may put them there.
  */
 export function areaTrail(
   workspaceId: string,
   areas: readonly CloudArea[],
   area: CloudArea,
 ): { label: string; to: string; into?: { areaId: string; name: string } }[] {
-  const root = areas.find((each) => each.root);
-  const chain = area.root
-    ? [area]
-    : [...(root ? [root] : []), ...areasAbove(areas, area).filter((each) => !each.root), area];
+  const chain = [...areasAbove(areas, area), area];
   return chain.map((each) => ({
     label: each.name,
     to: routes.cloudArea(workspaceId, each.id),
@@ -103,15 +110,9 @@ function areasAbove(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {
   return above;
 }
 
-/**
- * The areas standing right under one, as the side bar has them: under the workspace's own those
- * at the top.
- */
+/** The areas standing right under one. */
 export function areasUnder(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {
-  const made = areas.filter((each) => !each.root);
-  if (!area.root) return made.filter((each) => each.parentId === area.id);
-  const known = new Set(made.map((each) => each.id));
-  return made.filter((each) => each.parentId === null || !known.has(each.parentId));
+  return areas.filter((each) => each.parentId === area.id);
 }
 
 /**
@@ -122,9 +123,8 @@ export const isWorkspaceOwn = (area: Pick<CloudArea, 'root'>) => area.root;
 
 /** Whether an area may still get one under it. */
 export const canHaveAreasUnder = (areas: readonly CloudArea[], area: CloudArea) =>
-  // Under the workspace's own every area stands as it is.
-  !isWorkspaceOwn(area) &&
-  area.access === 'manage' &&
+  // Under the workspace's own, anyone who edits there; else whoever manages it.
+  (area.root ? cloudAccessAtLeast(area.access, 'edit') : area.access === 'manage') &&
   areasAbove(areas, area).length + 1 < CLOUD_AREA_MAX_DEPTH;
 
 /**

@@ -138,13 +138,11 @@ export async function createArea(
   const ctx = await cloudContext(deps.db, workspaceId, userId);
   if (!canCreateAreas(ctx)) throw forbidden('Bereiche legen Mitglieder und Admins an.');
   assertFreeName(ctx, input.name);
-  // Every area is the workspace's: under its own area means at the top.
-  if (input.parentId && ctx.areas.get(input.parentId)?.row.root) {
-    input = { ...input, parentId: null };
-  }
   if (input.parentId) {
-    // What lies under an area is its manager's to say, as its name and its people.
-    if (requireArea(ctx, input.parentId).access !== 'manage') {
+    // What lies under an area is its manager's to say, as its name and its people – under the
+    // workspace's own, everyone's, anyone's who founds areas.
+    const parent = requireArea(ctx, input.parentId);
+    if (!parent.row.root && parent.access !== 'manage') {
       throw forbidden('Unterbereiche legt an, wer den Bereich angelegt hat, oder ein Admin.');
     }
     let depth = 1;

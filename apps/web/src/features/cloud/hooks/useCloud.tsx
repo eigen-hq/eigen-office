@@ -333,7 +333,7 @@ export function CloudProvider({
   }, [areaDraft]);
   // Under the workspace's own means at the top: every area stands under it.
   const newArea = useCallback(
-    (parent?: CloudArea) => setAreaDraft({ parentId: parent && !parent.root ? parent.id : null }),
+    (parent?: CloudArea) => setAreaDraft({ parentId: parent?.id ?? null }),
     [],
   );
   const endAreaDraft = useCallback(() => setAreaDraft(null), []);
