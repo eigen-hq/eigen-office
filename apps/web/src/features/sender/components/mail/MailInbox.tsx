@@ -159,6 +159,27 @@ const MOVING_AT_MOST = 20;
 /** shadcn's grid list row as a motion part, for a row that grows into its place (`appear`). */
 const MotionGridListItem = motion.create(GridListItem) as typeof GridListItem;
 
+/**
+ * The key once the page has drawn two quick frames in a row after it changed (or a second at most)
+ * – the browser free again, the work of showing it done.
+ */
+function useSettledAfter(key: string): string | undefined {
+  const [settled, setSettled] = useState<string>();
+  useEffect(() => {
+    let quick = 0;
+    let last = performance.now();
+    const until = last + 1000;
+    let id = requestAnimationFrame(function tick(now) {
+      quick = now - last < 50 ? quick + 1 : 0;
+      last = now;
+      if (quick >= 2 || now > until) setSettled(key);
+      else id = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [key]);
+  return settled;
+}
+
 function MailItem({
   id,
   textValue,
@@ -798,6 +819,8 @@ export function MailInbox({
     // Only as the list first comes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listed]);
+  // The folder's mails there to show (fetched): from then on its slide waits for the page.
+  const slideReady = useSettledAfter(`${folder}|${listed ? 'da' : ''}`) === `${folder}|da`;
   if (!view.accounts) return null;
   if (!scope) {
     return (
@@ -832,7 +855,20 @@ export function MailInbox({
     return (
       <>
         {header}
-        <div className="m-auto in-data-empty-frame:my-0">
+        {/* An empty folder slides in as a full one does (the user, 2026-12-21). */}
+        <motion.div
+          key={folder}
+          custom={came.slide}
+          variants={SLIDE}
+          initial={came.slide === 0 ? false : 'enter'}
+          animate="center"
+          transition={
+            still || motionMs === 0
+              ? { duration: 0 }
+              : { duration: motionMs / 2000, ease: 'easeOut' }
+          }
+          className="m-auto in-data-empty-frame:my-0"
+        >
           <Empty
             icon={
               query || byColumns
@@ -864,7 +900,7 @@ export function MailInbox({
                         : `In „${folderName}“ liegt keine Mail.`
             }
           />
-        </div>
+        </motion.div>
       </>
     );
   }
@@ -900,13 +936,19 @@ export function MailInbox({
   return (
     <>
       {header}
-      <AnimatePresence initial={false} custom={came.slide} mode="popLayout">
+      {/* Not on the page's first show; after another folder was picked, also when its mails
+          come only then (fetched: the list was nothing meanwhile) – each folder slides in (the
+          user, 2026-12-21). */}
+      <AnimatePresence initial={came.slide !== 0} custom={came.slide} mode="popLayout">
         <motion.div
           key={folder}
           custom={came.slide}
           variants={SLIDE}
           initial="enter"
-          animate="center"
+          // Its slide once the page is free again: a long list takes the browser a while to lay
+          // out, and a slide started meanwhile would be over before it is seen (the user,
+          // 2026-12-21: Archiv came in at once).
+          animate={came.slide === 0 || slideReady ? 'center' : 'enter'}
           exit="exit"
           // Half the movements' time set (`useMotionMs`): 200 ms as it was.
           transition={

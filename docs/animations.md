@@ -12,7 +12,7 @@ Alles in `apps/web/src/features/sender/components/mail/MailInbox.tsx`, mit Motio
 
 | Was | Wann | Wie | Dauer |
 | --- | --- | --- | --- |
-| Ordner wechseln | Posteingang, Später, Archiv, Gesendet … | Liste gleitet 64 px zur Seite und blendet ein/aus, Richtung nach der Reihenfolge der Ordner | halbe Animationsdauer (200 ms bei Normal) |
+| Ordner wechseln | jeder Tab: Posteingang, Später, Archiv, Gesendet, Spam, Papierkorb, Geplant | Liste (oder „Keine Mails“) gleitet 64 px zur Seite und blendet ein/aus, Richtung nach der Reihenfolge der Tabs; die neue Liste startet erst, wenn der Browser mit ihrem Aufbau fertig ist (große Ordner wie das Archiv brauchen dafür einen Moment) | halbe Animationsdauer (200 ms bei Normal) |
 | Verlaufsmails erscheinen | Mail mit Verlauf geöffnet: ihre Mails aus Archiv, Gesendet … kommen in die Liste | Zeile wächst von 0 auf ihre Höhe und blendet ein, Abstand wächst mit, die Zeilen darunter rücken | Animationsdauer |
 | Verlaufsmails verschwinden | Mail geschlossen oder eine andere geöffnet | Zeile schrumpft an ihrer Stelle auf 0 und blendet aus, die Zeilen darunter rücken nach; beim Wechsel gleichzeitig mit dem Erscheinen der neuen | Animationsdauer |
 | Zeile geht | Erledigt, Später, Löschen | wie „Verlaufsmails verschwinden“ | Animationsdauer |
