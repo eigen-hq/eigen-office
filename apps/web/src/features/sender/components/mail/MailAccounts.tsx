@@ -734,9 +734,9 @@ export const initialsOf = (text: string) => {
 };
 
 /**
- * A mailbox in „Postfächer“ as an area in „Gemeinschaft“'s list (the user, 2026-12-21): two of the
- * page's rows high, its picture in them as over its head (`CoverPicture`), running out downwards;
- * in the second row its mark, its name, after it muted its address and how it does, its menu.
+ * A mailbox in „Postfächer“ as an area in „Gemeinschaft“'s list (the user, 2026-12-21): one of the
+ * page's rows, no empty one over it – its picture behind it as over its head (`CoverPicture`);
+ * its mark, its name, after it muted its address and how it does, its menu.
  */
 function MailboxRow({
   account,
@@ -766,7 +766,7 @@ function MailboxRow({
       {...menu.props}
       className={cn(
         pageRowClass,
-        'isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
+        'isolate flex cursor-pointer items-center gap-3 overflow-hidden',
         ROW_MENU_CLASS,
         isOpen && openRowClass,
       )}
