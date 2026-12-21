@@ -963,8 +963,9 @@ function BoardColumn({
     // three rows each – every line level with a side bar row. A muted ground behind each column, as
     // wide as its cards (the user, 2026-12-21).
     <section aria-label={name} className="flex min-w-72 flex-1 flex-col gap-1 rounded-xl bg-muted">
-      {/* One row high with or without its „+“: the columns' heads stand level. */}
-      <div className="flex h-8 items-center gap-2 px-3">
+      {/* One row high with or without its „+“: the columns' heads stand level; its mark 8px in, as
+          the cards' marks. */}
+      <div className="flex h-8 items-center gap-2 pl-2">
         {column === 'triage' ? (
           <TrayIcon className="size-3.5 shrink-0 text-muted-foreground" />
         ) : (
@@ -1024,12 +1025,14 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
       }}
       className={cn(
         // Its ring inside: the column scrolls without room round its cards, an outer one is cut.
-        'flex h-26 shrink-0 flex-col gap-1 rounded-xl bg-card px-3 text-card-foreground ring-1 ring-foreground/10 ring-inset',
+        // What sits in its corners 8px from both edges (the user, 2026-12-21): the 14px round less 8
+        // is the 6px round of its pictures; the status's button 6px round its mark, so 2px in.
+        'flex h-26 shrink-0 flex-col gap-1 rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 ring-inset',
         shownBeside && highlightedCardClass,
       )}
     >
       <TodoActions todo={todo} {...contextMenu} />
-      <div className="flex h-8 items-center gap-1">
+      <div className="flex h-8 items-center gap-1 pr-2 pl-0.5">
         <span {...itemControlProps} className="flex">
           <StatusPicker todo={todo} onChange={change} />
         </span>
@@ -1048,13 +1051,13 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
       </div>
       <span
         className={cn(
-          'flex h-8 min-w-0 items-center text-sm font-medium',
+          'flex h-8 min-w-0 items-center px-2 text-sm font-medium',
           open ? 'text-foreground' : 'text-muted-foreground',
         )}
       >
         <span className="truncate">{todo.title}</span>
       </span>
-      <div className="flex h-8 min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+      <div className="flex h-8 min-w-0 items-center gap-1.5 px-2 pb-2 text-xs text-muted-foreground">
         {area ? <AreaMark area={area} /> : <MeAvatar />}
         <span className="truncate">
           {area
