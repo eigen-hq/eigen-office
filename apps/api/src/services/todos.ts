@@ -623,27 +623,53 @@ export async function listTodoActivity(
   const projectIds = valuesOf('project');
   const projects = projectIds.length
     ? await deps.db
-        .select({ id: todoProjects.id, name: todoProjects.name })
+        .select({
+          id: todoProjects.id,
+          name: todoProjects.name,
+          areaId: todoProjects.areaId,
+          ownerId: todoProjects.ownerId,
+        })
         .from(todoProjects)
         .where(inArray(todoProjects.id, projectIds))
     : [];
   const parentIds = valuesOf('parent');
   const parents = parentIds.length
     ? await deps.db
-        .select({ id: todos.id, number: todos.number, title: todos.title })
+        .select({
+          id: todos.id,
+          number: todos.number,
+          title: todos.title,
+          areaId: todos.areaId,
+          ownerId: todos.ownerId,
+        })
         .from(todos)
         .where(inArray(todos.id, parentIds))
     : [];
+  // Named only where the caller sees it now: moved here from a closed area, its old place and
+  // what stood there stay unnamed.
   const GONE = 'gelöscht';
+  const UNSEEN = 'unbekannt';
+  const seen = <T extends { areaId: string | null; ownerId: string | null }>(
+    one: T | undefined,
+    name: (one: T) => string,
+  ) => (!one ? GONE : accessTo(ctx, one) ? name(one) : UNSEEN);
   const named = (field: TodoEventField, value: string | null) => {
     if (value === null) return null;
     if (field === 'assignee') return people.get(value)?.name ?? GONE;
-    if (field === 'project') return projects.find((one) => one.id === value)?.name ?? GONE;
-    if (field === 'area') return ctx.areas.get(value)?.row.name ?? GONE;
-    if (field === 'parent') {
-      const parent = parents.find((one) => one.id === value);
-      return parent ? `#${parent.number} ${parent.title}` : GONE;
+    if (field === 'project')
+      return seen(
+        projects.find((one) => one.id === value),
+        (one) => one.name,
+      );
+    if (field === 'area') {
+      const area = ctx.areas.get(value);
+      return !area ? GONE : area.access ? area.row.name : UNSEEN;
     }
+    if (field === 'parent')
+      return seen(
+        parents.find((one) => one.id === value),
+        (one) => `#${one.number} ${one.title}`,
+      );
     return value;
   };
   const items: TodoActivity[] = [

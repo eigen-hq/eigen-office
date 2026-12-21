@@ -925,6 +925,14 @@ describe('To-dos', () => {
       403,
     );
     await ok(send('DELETE', `/todo-comments/${said.id}`, undefined, vera.cookie), 204);
+    // Brought over from a closed area: who sees it now does not read where it came from.
+    const hidden = await make({ title: 'Umzug', areaId: secret.id });
+    await ok(send('PATCH', `/todos/${hidden.id}`, { areaId: sales.id }));
+    const moves = await ok<TodoActivity[]>(
+      send('GET', `/todos/${hidden.id}/activity`, undefined, anna.cookie),
+    );
+    expect(moves).toMatchObject([{ kind: 'event', field: 'area', to: 'Vertrieb' }]);
+    expect(JSON.stringify(moves)).not.toContain('Geheim');
 
     // Deleted: gone for everyone; the data export carries one's own.
     await ok(send('DELETE', `/todos/${plan2.id}`), 204);
