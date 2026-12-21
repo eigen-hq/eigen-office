@@ -170,6 +170,7 @@ import {
   LinkSimpleIcon,
   ListBulletsIcon,
   ListChecksIcon,
+  ListPlusIcon,
   MagnifyingGlassIcon,
   NotePencilIcon,
   PaperPlaneRightIcon,
@@ -1048,7 +1049,7 @@ export function Group({
             title={`Neue Aufgabe in „${title}“`}
             className="shrink-0"
           >
-            <PlusIcon />
+            <ListPlusIcon />
           </Button>
         )}
       </div>
