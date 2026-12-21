@@ -685,6 +685,11 @@ export interface MailAutoRule {
   value: string;
   /** An answer's words. */
   text: string;
+  /**
+   * An answer's words with fonts, colours and places, as a reply's field writes them (`html` of a
+   * send); `null`: the plain words alone.
+   */
+  html: string | null;
   /** Where a forward goes. */
   to: string;
   /** Off: kept, does nothing. */
@@ -708,6 +713,7 @@ export const mailAutoRulePatchSchema = z
     match: z.enum(['all', 'from', 'domain', 'subject']),
     value: z.string().trim().max(MAX_MAIL_AUTO_VALUE),
     text: z.string().trim().max(MAX_MAIL_AUTO_TEXT),
+    html: writtenMailHtml.nullable(),
     to: z.union([
       z.literal(''),
       z.string().trim().toLowerCase().email('Das ist keine E-Mail-Adresse.').max(320),

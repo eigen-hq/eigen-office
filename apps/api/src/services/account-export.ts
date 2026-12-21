@@ -1310,6 +1310,7 @@ async function buildExport(
           match: rule.match,
           value: rule.value,
           text: rule.text,
+          html: rule.html ?? null,
           to: rule.to,
           on: rule.on,
           startsAt: rule.startsAt?.toISOString() ?? null,

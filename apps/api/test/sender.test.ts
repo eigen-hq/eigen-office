@@ -4237,7 +4237,8 @@ describe('Sender – the workspace’s messages', () => {
       );
       return ok<MailAutoRule>(send('PATCH', `/mail/auto-rules/${made.id}`, patch));
     };
-    await autoRule('reply', { text: 'Bin im Urlaub.' });
+    // Written with fonts and colours: its HTML goes with it (the signature under it).
+    await autoRule('reply', { text: 'Bin im Urlaub.', html: '<p><b>Bin</b> im Urlaub.</p>' });
     await autoRule('reply', { match: 'domain', value: 'kunde.example', text: 'Dringend an Anna.' });
     await autoRule('forward', { to: 'buchhaltung@firma.example' });
     const offRule = await autoRule('forward', {
@@ -4272,7 +4273,7 @@ describe('Sender – the workspace’s messages', () => {
         one.subject,
         // An answer by its words, so one sees which rule gave it.
         one.headers?.['X-Eigen-Auto'] === 'reply'
-          ? one.text.split('\n')[0]
+          ? `${one.text.split('\n')[0]}${one.html?.includes('<b>Bin</b>') ? ' (HTML)' : ''}`
           : one.headers?.['X-Eigen-Auto'],
         one.headers?.['Auto-Submitted'] ?? one.replyTo ?? null,
       ]);
@@ -4300,7 +4301,12 @@ describe('Sender – the workspace’s messages', () => {
       ['buchhaltung@firma.example', 'WG: Noch eine Rechnung', 'forward', 'eva@kunde.example'],
       ['buchhaltung@firma.example', 'WG: Angebote', 'forward', 'news@shop.example'],
       ['buchhaltung@firma.example', 'WG: Abwesend', 'forward', 'tom@andere.example'],
-      ['tom@andere.example', 'Automatische Antwort: Frage', 'Bin im Urlaub.', 'auto-replied'],
+      [
+        'tom@andere.example',
+        'Automatische Antwort: Frage',
+        'Bin im Urlaub. (HTML)',
+        'auto-replied',
+      ],
       ['buchhaltung@firma.example', 'WG: Frage', 'forward', 'tom@andere.example'],
     ]);
     const autoThreads = await ok<MailThreadSummary[]>(

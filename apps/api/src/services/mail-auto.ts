@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { withSignature, type MailAutoRule, type MailPerson } from '@slider/shared';
+import { markupHtml, withSignature, type MailAutoRule, type MailPerson } from '@slider/shared';
+import { keptMailHtml } from './mail-html';
 import { emailHash } from '../crypto/content-crypto';
 import {
   mailAccounts,
@@ -31,6 +32,7 @@ const dto = (row: MailAutoRuleRow): MailAutoRule => ({
   match: row.match,
   value: row.value,
   text: row.text,
+  html: row.html ?? null,
   to: row.to,
   on: row.on,
   startsAt: row.startsAt?.toISOString() ?? null,
@@ -102,6 +104,7 @@ export async function createMailAutoRule(
       match: 'all',
       value: '',
       text: input.action === 'reply' ? FIRST_REPLY : '',
+      html: null,
       to: '',
       on: true,
       onSince: now,
@@ -120,7 +123,7 @@ export async function updateMailAutoRule(
   patch: Partial<
     Pick<
       MailAutoRule,
-      'accountId' | 'match' | 'value' | 'text' | 'to' | 'on' | 'startsAt' | 'endsAt'
+      'accountId' | 'match' | 'value' | 'text' | 'html' | 'to' | 'on' | 'startsAt' | 'endsAt'
     >
   >,
 ): Promise<MailAutoRule> {
@@ -141,6 +144,7 @@ export async function updateMailAutoRule(
       ...(patch.match !== undefined ? { match: patch.match } : {}),
       ...(patch.value !== undefined ? { value: patch.value } : {}),
       ...(patch.text !== undefined ? { text: patch.text } : {}),
+      ...(patch.html !== undefined ? { html: patch.html } : {}),
       ...(patch.to !== undefined ? { to: patch.to } : {}),
       ...(patch.on !== undefined ? { on: patch.on } : {}),
       ...(patch.startsAt !== undefined
@@ -151,7 +155,10 @@ export async function updateMailAutoRule(
         : {}),
       // Switched on again: for what comes from now on; the answer new: everyone gets it once more.
       ...(patch.on && !row.on ? { onSince: now, replied: {} } : {}),
-      ...(patch.text !== undefined && patch.text !== row.text ? { replied: {} } : {}),
+      ...((patch.text !== undefined && patch.text !== row.text) ||
+      (patch.html !== undefined && patch.html !== row.html)
+        ? { replied: {} }
+        : {}),
     })
     .where(eq(mailAutoRules.id, row.id))
     .returning();
@@ -235,6 +242,12 @@ function withinHour(accountId: string, now: number): boolean {
   if (recent.length >= MAX_AN_HOUR) return false;
   recent.push(now);
   return true;
+}
+
+/** An answer's HTML part as a reply's (`writtenHtml` in `mail.ts`): none for plain words. */
+function answerHtml(html: string | null, signature: string | null): { html: string } | null {
+  const body = html ? keptMailHtml(html) : null;
+  return body === null ? null : { html: body + (signature ? markupHtml(signature) : '') };
 }
 
 const escapeHtml = (text: string) =>
@@ -326,6 +339,8 @@ export async function runMailAutoRules(
         cc: [],
         subject: subject ? `Automatische Antwort: ${subject}` : 'Automatische Antwort',
         text: withSignature(answer.text, account.signature),
+        // As written with fonts and colours (cleaned as any mail's HTML), the signature under it.
+        ...(answerHtml(answer.html, account.signature) ?? {}),
         inReplyTo: mail.messageId,
         references: [...mail.references, mail.messageId],
         headers: {

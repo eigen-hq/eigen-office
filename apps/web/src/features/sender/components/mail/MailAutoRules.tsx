@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   ArrowBendUpLeftIcon,
@@ -50,9 +50,9 @@ import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { InputGroup } from '@/components/ui/input-group';
 import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Empty,
   EmptyContent,
@@ -65,6 +65,7 @@ import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
 import { dayInput } from '../../lib/later';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { SettingsSplit } from './SettingsSplit';
+import { RichField, type RichFieldHandle } from '../RichField';
 
 /** Which rule stands open beside the list (`?offen=`), as a signature in its tab. */
 const OPEN_PARAM = 'offen';
@@ -338,6 +339,10 @@ function AutoRuleDetails({
   const [match, setMatch] = useState(rule.match);
   const [value, setValue] = useState(rule.value);
   const [text, setText] = useState(rule.text);
+  const [html, setHtml] = useState(rule.html);
+  const textRef = useRef<RichFieldHandle>(null);
+  // The format bar's place: at the column's foot, as a reply's (`MailCompose`).
+  const [formatBar, setFormatBar] = useState<HTMLElement | null>(null);
   const [to, setTo] = useState(rule.to);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   const keep = (patch: Omit<Parameters<typeof update.mutate>[0], 'id'>) =>
@@ -457,24 +462,38 @@ function AutoRuleDetails({
                 }
               />
             </div>
-            <div className={cn(ROW, 'items-start')}>
+            {/* Its words in a reply's own field (the user, 2026-12-21): fonts, colours, places,
+                the format bar at the column's foot, the page's dots behind them – the rest of
+                the column. Kept as one leaves it. */}
+            <div
+              className={cn(ROW, 'min-h-0 flex-1 cursor-text items-start')}
+              onClick={(event) => {
+                if (event.target === event.currentTarget) textRef.current?.focus();
+              }}
+            >
               <Mark label="Antwort" icon={TextAlignLeftIcon} />
-              <TextField
-                aria-label="Antwort"
-                value={text}
-                onChange={setText}
-                onBlur={() => {
-                  if (text.trim() !== rule.text) keep({ text: text.trim() });
-                }}
-                className="min-w-0 flex-1"
-              >
-                {/* Three rows high to start (3 × 36px), as a reply's field (`Composer`). */}
-                <Textarea
-                  maxLength={MAX_MAIL_AUTO_TEXT}
+              <InputGroup className="h-auto min-h-0 flex-1 flex-col self-stretch rounded-none border-0 dark:bg-transparent">
+                <RichField
+                  ref={textRef}
+                  label="Antwort"
                   placeholder="Text der Antwort"
-                  className={cn(BARE_FIELD, 'min-h-27 resize-none')}
+                  maxLength={MAX_MAIL_AUTO_TEXT}
+                  value={text}
+                  html={html}
+                  styled
+                  onChange={(next, written) => {
+                    setText(next);
+                    setHtml(written);
+                  }}
+                  onBlur={() => {
+                    if (text.trim() !== rule.text || html !== rule.html)
+                      keep({ text: text.trim(), html });
+                  }}
+                  barOpen
+                  barTarget={formatBar}
+                  fill
                 />
-              </TextField>
+              </InputGroup>
             </div>
           </>
         ) : (
@@ -505,6 +524,8 @@ function AutoRuleDetails({
           </div>
         )}
       </div>
+      {/* The format bar's rows: at the column's foot whatever its height (`formatBar`). */}
+      <div ref={setFormatBar} className="shrink-0" />
     </section>
   );
 }

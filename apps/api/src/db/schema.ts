@@ -2784,6 +2784,8 @@ export const mailAutoRules = pgTable(
     match: text('match').$type<MailAutoMatch>().notNull(),
     value: encryptedText('mail_auto_rules', 'value').notNull(),
     text: encryptedText('mail_auto_rules', 'text').notNull(),
+    /** An answer's words with fonts, colours and places (`MailAutoRule.html`). */
+    html: encryptedText('mail_auto_rules', 'html'),
     to: encryptedText('mail_auto_rules', 'to').notNull(),
     on: boolean('on').notNull().default(true),
     startsAt: timestamptz('starts_at'),

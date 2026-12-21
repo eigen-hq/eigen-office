@@ -1541,6 +1541,13 @@
       "when": 1803729600000,
       "tag": "0219_todo_threads",
       "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1803816000000,
+      "tag": "0220_mail_auto_rule_html",
+      "breakpoints": true
     }
   ]
 }

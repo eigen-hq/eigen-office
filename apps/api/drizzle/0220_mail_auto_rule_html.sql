@@ -1,0 +1,1 @@
+ALTER TABLE "mail_auto_rules" ADD COLUMN "html" text;
