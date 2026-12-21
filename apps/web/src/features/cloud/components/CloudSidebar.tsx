@@ -2,6 +2,7 @@ import { TodayIcon } from '@/components/today-icon';
 import { use, useState, type DragEvent, type HTMLAttributes, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
+  ALL_MAILBOXES,
   cloudReference,
   type CloudNode,
   type CloudPin,
@@ -11,7 +12,7 @@ import {
 } from '@slider/shared';
 import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
-import { useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
+import { useMailInboxCount, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { useSideBarMoves } from '@/lib/page-give';
 import { isSenderPath, routes } from '@/lib/routes';
 import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead';
@@ -30,7 +31,6 @@ import {
   MutedMark,
   PinnedMark,
   ROW_MENU_CLASS,
-  unreadMailOf,
   useRowMenu,
   withMailChats,
   isNewKind,
@@ -478,6 +478,8 @@ export function CloudSidebar({
   const [params] = useSearchParams();
   const away = isNewKind(params.get('neu'));
   const threads = useMailThreads(ui.workspace.id).data;
+  // „Post“: how many mails lie in the Posteingang, read or not – as its tab (the user, 2026-12-21).
+  const inboxCount = useMailInboxCount(ui.workspace.id, sender ? ALL_MAILBOXES : '').data?.count;
   const chats = withMailChats(chatsOf(sender?.home), threads);
   const drafts = useWorkspaceDrafts();
   // What is one's to do: one's own and an area's given to one – open.
@@ -698,7 +700,7 @@ export function CloudSidebar({
                     <NavRow
                       to={routes.cloudMail(workspace.id)}
                       icon={MailboxIcon}
-                      count={unreadMailOf(threads)}
+                      count={inboxCount}
                     >
                       Post
                     </NavRow>
