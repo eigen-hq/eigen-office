@@ -42,8 +42,6 @@ import { routes } from '@/lib/routes';
 import { canCreateDecks } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
-import { bannerUrl } from '@/lib/cover-banner';
-import { useDayPart } from '@/hooks/use-day-part';
 import type { MailboxCover } from '@slider/shared';
 import { useNoMailboxMessage } from '../../hooks/useNoMailboxMessage';
 import { useSender } from '../../hooks/useSender';
@@ -53,7 +51,8 @@ import { DEFAULT_COVER } from './MailboxCover';
 import { MailboxNameInput } from './MailboxNameInput';
 import { MailRules } from './MailRules';
 import { ROW_MENU_CLASS, useRowMenu } from '../../hooks/useRowMenu';
-import { PAGE_ROW_INSET, pageRowClass, pageRowsClass } from '@/lib/page-row';
+import { PAGE_ROW_INSET, pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { CoverPicture } from '@/features/cloud';
 import { openRowClass } from '@/lib/selection-classes';
 import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -735,43 +734,9 @@ export const initialsOf = (text: string) => {
 };
 
 /**
- * A mailbox's picture behind its row (the user, 2026-12-20): the head's own, light and dark as
- * the theme; faded in from the left, so its words and the row's own ground (hover, open) show.
- */
-const ROW_COVER_FADE = 'linear-gradient(to right, transparent 20%, black)';
-function RowCover({ cover }: { cover: MailboxCover }) {
-  const part = useDayPart();
-  const layer = 'absolute inset-0 size-full object-cover';
-  return (
-    <span
-      aria-hidden
-      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-md"
-      style={{ maskImage: ROW_COVER_FADE }}
-    >
-      {cover.preset ? (
-        <>
-          <img
-            src={bannerUrl(cover.preset, 'hell', part, true)}
-            alt=""
-            className={cn(layer, 'dark:hidden')}
-          />
-          <img
-            src={bannerUrl(cover.preset, 'dunkel', part, true)}
-            alt=""
-            className={cn(layer, 'hidden dark:block')}
-          />
-        </>
-      ) : (
-        <img src={cover.url} alt="" className={layer} />
-      )}
-    </span>
-  );
-}
-
-/**
- * A mailbox in „Postfächer“ as a mail in the list: its picture, its name and under it its
- * address and how it does – two of the page's rows high (32px each, 4px apart: level with them;
- * the user, 2026-12-20), its own picture behind it; its menu at the pointer too.
+ * A mailbox in „Postfächer“ as an area in „Gemeinschaft“'s list (the user, 2026-12-21): two of the
+ * page's rows high, its picture in them as over its head (`CoverPicture`), running out downwards;
+ * in the second row its mark, its name, after it muted its address and how it does, its menu.
  */
 function MailboxRow({
   account,
@@ -801,47 +766,53 @@ function MailboxRow({
       {...menu.props}
       className={cn(
         pageRowClass,
-        'isolate flex h-17 cursor-pointer gap-3',
+        'isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
         ROW_MENU_CLASS,
         isOpen && openRowClass,
       )}
     >
-      {cover && <RowCover cover={cover} />}
-      {/* At the top, as far in as from the left (the row's 4px, `PAGE_ROW_INSET`). */}
-      <Avatar size="lg" className={cn(SQUARE_AVATAR, 'mt-1 self-start')}>
-        <AvatarFallback>{initialsOf(label)}</AvatarFallback>
-      </Avatar>
-      {/* Two lines, each a page row's (32px, 4px apart). */}
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex h-8 min-w-0 items-center gap-2 text-sm font-medium">
-          {renaming ? (
-            <MailboxNameInput
-              account={account}
-              shown={label}
-              onDone={onRenamed}
-              className="mx-0 w-full max-w-80 ring-inset"
-            />
-          ) : (
-            <span className="truncate">{label}</span>
-          )}
-          {account.state === 'error' ? (
-            <Badge variant="destructive">Fehler</Badge>
-          ) : account.state === 'signin' ? (
-            <Badge variant="outline">Nicht verbunden</Badge>
-          ) : null}
+      {cover && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <CoverPicture cover={cover} />
         </span>
-        <span
-          className={cn('flex h-8 items-center text-xs', !isOpen && 'text-muted-foreground')}
-          title={broken ? (account.error ?? undefined) : undefined}
-        >
-          <span className="truncate">{line}</span>
-        </span>
+      )}
+      <span className={rowMarkClass}>
+        <Avatar size="sm" className={SQUARE_AVATAR}>
+          <AvatarFallback>{initialsOf(label)}</AvatarFallback>
+        </Avatar>
       </span>
-      <ActionMenu
+      <span className="flex h-8 min-w-0 flex-1 items-center gap-2 text-sm">
+        {renaming ? (
+          <MailboxNameInput
+            account={account}
+            shown={label}
+            onDone={onRenamed}
+            className="mx-0 w-full max-w-80 ring-inset"
+          />
+        ) : (
+          <span className="shrink-0 truncate">{label}</span>
+        )}
+        {account.state === 'error' ? (
+          <Badge variant="destructive">Fehler</Badge>
+        ) : account.state === 'signin' ? (
+          <Badge variant="outline">Nicht verbunden</Badge>
+        ) : null}
+        {!renaming && (
+          <span
+            className={cn('min-w-0 truncate', !isOpen && 'text-muted-foreground')}
+            title={broken ? (account.error ?? undefined) : undefined}
+          >
+            {line}
+          </span>
+        )}
+      </span>
+      <span className="flex h-8 shrink-0 items-center">
+        <ActionMenu
         label={`Aktionen für ${account.address}`}
         actions={actions}
-        triggerSize="icon-sm"
-      />
+          triggerSize="icon-sm"
+        />
+      </span>
       {menu.at && (
         <ActionContextMenu
           label={`Aktionen für ${account.address}`}
