@@ -50,7 +50,7 @@ export const sideBarNav = (folded: boolean, look: boolean = folded) =>
 export const sideBarEdge =
   '[clip-path:inset(0_max(0px,calc(100%_-_100cqw))_0_0_round_var(--radius-md))]';
 
-/** The bar's gliding time (`sideBarNav`): the app's movements' (`useMotionMs`). */
+/** The bar's gliding time (`sideBarNav`): one choice faster than the app's movements' (`oneFaster`). */
 export const sideBarGlide = (ms: number): CSSProperties => ({ transitionDuration: `${ms}ms` });
 
 /**

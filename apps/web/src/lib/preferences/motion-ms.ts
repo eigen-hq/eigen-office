@@ -21,6 +21,14 @@ export function useMotionMs(): MotionMs {
   return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }
 
+/**
+ * One choice faster than `ms`, the fastest staying itself – the side bar's glide (the user,
+ * 2026-12-21: „immer eins schneller als das, was eingestellt ist“).
+ */
+export function oneFaster(ms: MotionMs): MotionMs {
+  return MOTION_MS[Math.max(0, MOTION_MS.indexOf(ms) - 1)]!;
+}
+
 export function storeMotionMs(ms: MotionMs): void {
   store.set(ms);
 }

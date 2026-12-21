@@ -14,7 +14,7 @@ import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
 import { useMailInboxCount, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { useSideBarMoves } from '@/lib/page-give';
-import { useMotionMs } from '@/lib/preferences/motion-ms';
+import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 import { isSenderPath, routes } from '@/lib/routes';
 import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
@@ -501,8 +501,9 @@ export function CloudSidebar({
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
   useSideBarMoves(folded);
-  // Folding: open till the width has arrived (`useFoldLook`), as long as the movements take.
-  const motionMs = useMotionMs();
+  // Folding: open till the width has arrived (`useFoldLook`) – the bar glides one choice faster
+  // than the movements set (`oneFaster`).
+  const motionMs = oneFaster(useMotionMs());
   const look = useFoldLook(folded, motionMs);
   // One's own too („Mein Bereich“): opened from „Gemeinschaft“, it lights it as any area.
   const areas = withOwnArea(home) ?? [];
