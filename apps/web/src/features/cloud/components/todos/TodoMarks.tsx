@@ -1,48 +1,31 @@
 import type { TodoPriority, TodoStatus } from '@slider/shared';
+import {
+  CheckCircleIcon,
+  CircleDashedIcon,
+  CircleHalfIcon,
+  CircleIcon,
+  XCircleIcon,
+  type Icon,
+  type IconWeight,
+} from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 /**
- * A to-do's status as a box, as the calendars' boxes beside the calendar: empty (to do), a
- * dash in it (backlog: parked), filling from below (in progress), filled with a tick (done),
- * struck through (dropped).
+ * A to-do's status as Phosphor's circles (the user, 2026-12-21), as Linear marks them: dashed
+ * (backlog: parked), empty (to do), half (in progress), filled with a tick (done), crossed out
+ * (dropped).
  */
+const STATUS_ICONS: Record<TodoStatus, { Icon: Icon; tone: string; weight: IconWeight }> = {
+  backlog: { Icon: CircleDashedIcon, tone: 'text-muted-foreground', weight: 'bold' },
+  todo: { Icon: CircleIcon, tone: 'text-muted-foreground', weight: 'bold' },
+  in_progress: { Icon: CircleHalfIcon, tone: 'text-amber-600', weight: 'fill' },
+  done: { Icon: CheckCircleIcon, tone: 'text-green-600', weight: 'fill' },
+  canceled: { Icon: XCircleIcon, tone: 'text-muted-foreground', weight: 'bold' },
+};
+
 export function StatusMark({ status, size = 14 }: { status: TodoStatus; size?: number }) {
-  const tone = {
-    backlog: 'text-muted-foreground',
-    todo: 'text-muted-foreground',
-    in_progress: 'text-amber-600',
-    done: 'text-green-600',
-    canceled: 'text-muted-foreground',
-  }[status];
-  const filled = status === 'done';
-  return (
-    <svg
-      viewBox="0 0 14 14"
-      width={size}
-      height={size}
-      aria-hidden
-      className={cn('shrink-0', tone)}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {filled ? (
-        <rect x={1} y={1} width={12} height={12} rx={3.5} fill="currentColor" stroke="none" />
-      ) : (
-        <rect x={1.75} y={1.75} width={10.5} height={10.5} rx={3} />
-      )}
-      {status === 'backlog' && <path d="M5 7h4" />}
-      {status === 'in_progress' && (
-        <path d="M1.75 7.5h10.5v1.75a3 3 0 0 1-3 3h-4.5a3 3 0 0 1-3-3z" fill="currentColor" />
-      )}
-      {status === 'done' && (
-        <path d="M4.3 7.3l1.9 1.9 3.6-4" stroke="var(--background)" strokeWidth={1.6} />
-      )}
-      {status === 'canceled' && <path d="M4.5 9.5l5-5" />}
-    </svg>
-  );
+  const { Icon, tone, weight } = STATUS_ICONS[status];
+  return <Icon size={size} weight={weight} aria-hidden className={cn('shrink-0', tone)} />;
 }
 
 /**
