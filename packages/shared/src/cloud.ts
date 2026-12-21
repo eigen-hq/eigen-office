@@ -261,9 +261,11 @@ export const cloudAreaInputSchema = z.object({
   color: cloudAreaColorSchema,
   visibility: cloudAreaVisibilitySchema.default('workspace'),
 });
-/** Areas under areas, this deep at most (the top counts as one). */
-export const CLOUD_AREA_MAX_DEPTH = 4;
-/** One's own area's name, the same for everyone (the user, 2026-12-21) – not renamed. */
+/** A top area and those right under it – an Unterbereich has none under it (the user, 2026-12-21). */
+export const CLOUD_AREA_MAX_DEPTH = 2;
+/** How deep areas made before that are still listed – and a guard against a loop of parents. */
+export const CLOUD_AREA_LIST_DEPTH = 10;
+/** One's own area's first name (the user, 2026-12-21); it may be renamed (`ownAreaName`). */
 export const OWN_AREA_NAME = 'Mein Bereich';
 /** `POST /workspaces/:id/cloud/areas`: with `parentId` an area under that one. */
 export const cloudAreaCreateSchema = cloudAreaInputSchema.extend({

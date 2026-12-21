@@ -1,4 +1,5 @@
 import {
+  CLOUD_AREA_LIST_DEPTH,
   CLOUD_AREA_MAX_DEPTH,
   cloudAccessAtLeast,
   OWN_AREA_NAME,
@@ -16,7 +17,7 @@ export function areaTree<A extends Pick<CloudArea, 'id' | 'parentId'>>(
     for (const area of areas) {
       // Under one that is not in the list (filtered out) it stands at the top.
       const under = area.parentId !== null && known.has(area.parentId) ? area.parentId : null;
-      if (under !== parentId || depth >= CLOUD_AREA_MAX_DEPTH) continue;
+      if (under !== parentId || depth >= CLOUD_AREA_LIST_DEPTH) continue;
       listed.push({ area, depth });
       add(area.id, depth + 1);
     }
@@ -105,7 +106,7 @@ function areasAbove(areas: readonly CloudArea[], area: CloudArea): CloudArea[] {
   const above: CloudArea[] = [];
   for (
     let at = areas.find((each) => each.id === area.parentId);
-    at && above.length < CLOUD_AREA_MAX_DEPTH;
+    at && above.length < CLOUD_AREA_LIST_DEPTH;
     at = areas.find((each) => each.id === at?.parentId)
   ) {
     above.unshift(at);

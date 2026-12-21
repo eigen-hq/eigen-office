@@ -1,4 +1,4 @@
-import { useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { PageAlignHere } from '@/features/pages';
 import { useMailThreads } from '@/lib/api';
@@ -21,6 +21,8 @@ import { BarHandle } from '@/shell/BarHandle';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import {
+  CaretDownIcon,
+  CaretRightIcon,
   ChatsCircleIcon,
   PlusIcon,
   RowsPlusBottomIcon,
@@ -137,6 +139,51 @@ function withDraftRow(
   return [...rows.slice(0, end), { area: null, depth }, ...rows.slice(end)];
 }
 
+/** The areas opened to show those under them (the user, 2026-12-21), kept in this browser. */
+const OPEN_AREAS_KEY = 'slider.community.openAreas';
+
+function useOpenAreas() {
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => {
+    try {
+      const kept: unknown = JSON.parse(readString(OPEN_AREAS_KEY) ?? '[]');
+      return new Set(Array.isArray(kept) ? kept.filter((id) => typeof id === 'string') : []);
+    } catch {
+      return new Set();
+    }
+  });
+  const change = (id: string, to: boolean | null) =>
+    setOpen((was) => {
+      if (to !== null && was.has(id) === to) return was;
+      const next = new Set(was);
+      if (!next.delete(id)) next.add(id);
+      writeString(OPEN_AREAS_KEY, JSON.stringify([...next]));
+      return next;
+    });
+  return [open, change] as const;
+}
+
+/**
+ * The rows shown: an area's Unterbereiche only while it is open – or while one of them, or the new
+ * one being typed, is what is open there.
+ */
+function openRows(
+  rows: { area: CloudArea | null; depth: number }[],
+  open: ReadonlySet<string>,
+  shownAnyway: ReadonlySet<string>,
+): { area: CloudArea | null; depth: number }[] {
+  const shown: { area: CloudArea | null; depth: number }[] = [];
+  // The depth below which rows are hidden: under a closed area.
+  let hiddenBelow = Infinity;
+  for (const row of rows) {
+    if (row.depth <= hiddenBelow) hiddenBelow = Infinity;
+    if (row.depth > hiddenBelow) continue;
+    shown.push(row);
+    if (row.area && !open.has(row.area.id) && !shownAnyway.has(row.area.id))
+      hiddenBelow = row.depth;
+  }
+  return shown;
+}
+
 /** The column's width as one pulls it, kept in this browser. */
 const COLUMN_WIDTH_KEY = 'slider.community.columnWidth';
 /** Before it is pulled (or double-clicked back). */
@@ -206,7 +253,21 @@ function CommunityColumn({
   const setTab = (next: Tab) => setPicked({ tab: next, at });
   const areas = withOwnArea(ui.home) ?? [];
   const [sort, setSort] = useAreaSort();
-  const shownAreas = withDraftRow(listedAreaRows(sortedAreas(areas, sort)), ui.areaDraft);
+  const [openAreas, changeArea] = useOpenAreas();
+  // An Unterbereich opened beside: the area above it opens with it – and stays so, to close by hand.
+  const above = areas.find((each) => each.id === areaId)?.parentId ?? null;
+  useEffect(() => {
+    if (above) changeArea(above, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per area opened
+  }, [above]);
+  // Open anyway: the one a new Unterbereich is typed in.
+  const shownAnyway = new Set(ui.areaDraft?.parentId ? [ui.areaDraft.parentId] : []);
+  const hasUnder = new Set(areas.map((each) => each.parentId).filter((id): id is string => !!id));
+  const shownAreas = openRows(
+    withDraftRow(listedAreaRows(sortedAreas(areas, sort)), ui.areaDraft),
+    openAreas,
+    shownAnyway,
+  );
   // The chats with people and groups – what opens here (`chat/:id`); agents and mails have pages
   // of their own.
   const sender = useSenderOrNull();
@@ -289,15 +350,36 @@ function CommunityColumn({
                 <span className="min-w-0 flex-1 truncate text-sm">Neuer Bereich</span>
               </GridListItem>
             )}
-            {shownAreas.map(({ area }) =>
+            {shownAreas.map(({ area, depth }) =>
               area === null ? (
                 <GridListItem
                   key={DRAFT_AREA}
                   id={DRAFT_AREA}
                   textValue="Neuer Bereich"
-                  className={cn(pageRowClass, 'isolate flex h-17 items-end gap-3 overflow-hidden')}
+                  className={cn(
+                    pageRowClass,
+                    'isolate flex items-end gap-3 overflow-hidden',
+                    depth === 0 && 'h-17',
+                  )}
                 >
-                  <NewAreaRowContent />
+                  <NewAreaRowContent cover={depth === 0} />
+                </GridListItem>
+              ) : depth > 0 ? (
+                // An Unterbereich (the user, 2026-12-21): one row high, no picture, never a step in.
+                <GridListItem
+                  key={area.id}
+                  id={area.id}
+                  textValue={area.name}
+                  className={cn(
+                    pageRowClass,
+                    'flex cursor-pointer gap-3',
+                    area.id === areaId && openRowClass,
+                  )}
+                >
+                  <span className={rowMarkClass}>
+                    <AreaMark area={area} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm">{area.name}</span>
                 </GridListItem>
               ) : (
                 <GridListItem
@@ -336,6 +418,25 @@ function CommunityColumn({
                         )}
                       >
                         <PlusIcon />
+                      </Button>
+                    </span>
+                  )}
+                  {/* Its Unterbereiche shown or not (the user, 2026-12-21) – kept in this browser. */}
+                  {hasUnder.has(area.id) && (
+                    <span {...itemControlProps} className="flex h-8 shrink-0 items-center">
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Unterbereiche von „${area.name}“`}
+                        aria-expanded={openAreas.has(area.id) || shownAnyway.has(area.id)}
+                        title={openAreas.has(area.id) ? 'Zuklappen' : 'Aufklappen'}
+                        onPress={() => changeArea(area.id, null)}
+                      >
+                        {openAreas.has(area.id) || shownAnyway.has(area.id) ? (
+                          <CaretDownIcon />
+                        ) : (
+                          <CaretRightIcon />
+                        )}
                       </Button>
                     </span>
                   )}

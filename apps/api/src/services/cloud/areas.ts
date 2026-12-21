@@ -211,7 +211,7 @@ export async function createArea(
       at = at.parentId ? ctx.areas.get(at.parentId)?.row : undefined;
     }
     if (depth > CLOUD_AREA_MAX_DEPTH) {
-      throw badRequest('Tiefer lassen sich Bereiche nicht schachteln.');
+      throw badRequest('Ein Unterbereich hat keine Unterbereiche.');
     }
   }
   const now = deps.clock.now();
