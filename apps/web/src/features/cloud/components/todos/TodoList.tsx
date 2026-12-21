@@ -1771,7 +1771,7 @@ export function StatusPicker({
       icon={!labelled}
       trigger={
         <>
-          <StatusMark status={todo.status} muted={todo.triage} />
+          <StatusMark status={todo.status} triage={todo.triage} />
           {labelled && <span>{TODO_STATUS_LABELS[todo.status]}</span>}
         </>
       }

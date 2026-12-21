@@ -23,15 +23,15 @@ const STATUS_ICONS: Record<TodoStatus, { Icon: Icon; tone: string; weight: IconW
   canceled: { Icon: XCircleIcon, tone: 'text-accent-red', weight: 'bold' },
 };
 
-/** `muted`: grey whatever its status – a to-do still in the Eingang, not taken in yet. */
+/** `triage`: violet whatever its status, as the Eingang's mark – a to-do not taken in yet (the user, 2026-12-21). */
 export function StatusMark({
   status,
   size = 14,
-  muted = false,
+  triage = false,
 }: {
   status: TodoStatus;
   size?: number;
-  muted?: boolean;
+  triage?: boolean;
 }) {
   const { Icon, tone, weight } = STATUS_ICONS[status];
   return (
@@ -39,7 +39,7 @@ export function StatusMark({
       size={size}
       weight={weight}
       aria-hidden
-      className={cn('shrink-0', muted ? 'text-muted-foreground' : tone)}
+      className={cn('shrink-0', triage ? 'text-accent-violet' : tone)}
     />
   );
 }
