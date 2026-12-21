@@ -16,7 +16,7 @@ export const MAIL_DELAYS = [0, 10, 30, 60, 300] as const;
 export type MailDelay = (typeof MAIL_DELAYS)[number];
 
 /**
- * A conversation's mails as it opens (Filter › „Verlauf“, the user, 2026-12-20): every one open,
+ * A conversation's mails as it opens (Post's gear › „Verläufe aufgeklappt öffnen“, the user, 2026-12-21): every one open,
  * or only the one opened.
  */
 export const MAIL_THREADS = ['open', 'latest'] as const;

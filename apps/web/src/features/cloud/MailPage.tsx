@@ -5,13 +5,14 @@ import {
   MailToolbar,
   useMailboxCover,
   useMailboxCoverActions,
+  useMailListLook,
   useMailView,
 } from '@/features/sender';
 import { routes } from '@/lib/routes';
 import { CloudPage } from './components/CloudPage';
 import { useCloud } from './hooks/useCloud';
 import { ActionMenu } from '@/components/action-menu';
-import { GearSixIcon } from '@phosphor-icons/react';
+import { CaretUpDownIcon, GearSixIcon } from '@phosphor-icons/react';
 
 /**
  * Cloud's „Post“, as in Sender: the mailboxes as the title, the open one's folders, its mail
@@ -23,6 +24,7 @@ export function Component() {
   const cover = useMailboxCover(view);
   const coverActions = useMailboxCoverActions(view);
   const navigate = useNavigate();
+  const [look, setLook] = useMailListLook();
   if (view.threadId && !view.wide) return <Outlet />;
   return (
     <CloudPage
@@ -42,6 +44,15 @@ export function Component() {
                 label: 'Einstellungen',
                 icon: <GearSixIcon />,
                 onSelect: () => navigate(routes.cloudMailAccounts(ui.workspace.id)),
+              },
+              // How a conversation opens – all its mails open, else the one opened alone; kept in
+              // this browser (out of „Filter“ into here, the user, 2026-12-21).
+              {
+                label: 'Verläufe aufgeklappt öffnen',
+                icon: <CaretUpDownIcon />,
+                checked: look.threads === 'open',
+                divider: true,
+                onSelect: () => setLook({ threads: look.threads === 'open' ? 'latest' : 'open' }),
               },
               ...coverActions.actions.map((action, index) =>
                 index === 0 ? { ...action, divider: true } : action,

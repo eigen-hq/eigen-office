@@ -1,23 +1,20 @@
-import { CaretUpDownIcon, FunnelIcon } from '@phosphor-icons/react';
+import { FunnelIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { MAIL_LABELS } from '../../lib/mail-labels';
 import type { MailViewState } from '../../hooks/useMailView';
-import { useMailListLook } from '../../hooks/useMailListLook';
 
 /**
  * „Filter“ beside „Neue Mail“ (the user, 2026-12-20): only the mails of the labels picked – several
  * at once, picked again to let go (the user, 2026-12-20). Picked, the button stands out.
  */
 export function MailLabelFilter({ view }: { view: MailViewState }) {
-  const [look, setLook] = useMailListLook();
   const picked = view.kinds.map((kind) => MAIL_LABELS[kind]?.name ?? kind);
   // The first one's name, the rest counted („Persönlich +1“).
   const named =
@@ -34,22 +31,6 @@ export function MailLabelFilter({ view }: { view: MailViewState }) {
         {named && <span className="max-sm:sr-only">{named}</span>}
       </Button>
       <DropdownMenu placement="bottom end" className="w-auto">
-        {/* On top, one switch: a conversation opens with all its mails open, else the one opened
-            alone – kept in this browser (the user, 2026-12-20). */}
-        <DropdownMenuGroup
-          aria-label="Verlauf"
-          selectionMode="multiple"
-          selectedKeys={look.threads === 'open' ? ['open'] : []}
-          onSelectionChange={(keys) =>
-            setLook({ threads: keys === 'all' || keys.has('open') ? 'open' : 'latest' })
-          }
-        >
-          <DropdownMenuItem id="open" textValue="Verlauf aufgeklappt">
-            <CaretUpDownIcon />
-            <span>Verlauf aufgeklappt</span>
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
         {/* Each part under its heading (the user, 2026-12-20). */}
         <DropdownMenuGroup
           aria-label="Label"

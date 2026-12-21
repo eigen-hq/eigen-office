@@ -34,6 +34,7 @@ export {
 } from './components/mail/MailboxCover';
 export { MailCompose } from './components/mail/MailCompose';
 export { MailPreferences } from './components/mail/MailPreferences';
+export { useMailListLook } from './hooks/useMailListLook';
 export { isMailChat, mailGroupName, NEW_MAIL, unreadMailOf, withMailChats } from './lib/mail';
 export { handToNewMail } from './lib/mail-handoff';
 export { pinKindOf } from './lib/pins';

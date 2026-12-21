@@ -46,6 +46,11 @@ export interface MenuAction {
   heading?: string;
   /** Opens a menu of its own beside it (shadcn's sub menu) instead of acting; `onSelect` unused. */
   submenu?: readonly MenuAction[];
+  /**
+   * A switch: on or off, shown by shadcn's check, a pick turns it (`onSelect`). Its group (from
+   * its `divider`) holds switches only.
+   */
+  checked?: boolean;
   /** Gets and loses the focus – by the arrow keys or the pointer: a preview of what it picks. */
   onFocusChange?: (focused: boolean) => void;
 }
@@ -246,7 +251,15 @@ function useActionItems(
     return groups.map((group, index) => (
       <Fragment key={group[0]!.key ?? group[0]!.label}>
         {index > 0 && <Separator />}
-        <Group>
+        <Group
+          // Switches: React Aria's selection, so shadcn's item shows the check.
+          {...(group.some((action) => action.checked !== undefined) && {
+            selectionMode: 'multiple' as const,
+            selectedKeys: group
+              .filter((action) => action.checked)
+              .map((action) => action.key ?? action.label),
+          })}
+        >
           {group[0]!.heading && <Label>{group[0]!.heading}</Label>}
           {group.map((action) =>
             action.submenu ? (

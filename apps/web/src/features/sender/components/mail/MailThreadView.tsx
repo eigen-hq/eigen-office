@@ -358,7 +358,7 @@ function MailCards({
   // (`?mail=`, else the latest), the others closed (the user, 2026-12-20).
   const focus =
     focusId && thread.messages.some((message) => message.id === focusId) ? focusId : last?.id;
-  // Every one open, as set in „Filter“ (the user, 2026-12-20) – else the one opened alone.
+  // Every one open, as set at Post's gear (the user, 2026-12-20) – else the one opened alone.
   const first = () =>
     new Set(startOpen ? thread.messages.map((message) => message.id) : focus ? [focus] : []);
   const [opened, setOpened] = useState<ReadonlySet<string>>(first);
@@ -371,7 +371,7 @@ function MailCards({
     setOpened(first());
     setBefore(null);
   }
-  // The switch in „Filter“ turned while it stands open (the user, 2026-12-20): on, all of them
+  // The switch at Post's gear turned while it stands open (the user, 2026-12-20): on, all of them
   // open; off, back to what was open before it went on (else the one opened alone).
   if (startedOpen !== startOpen) {
     setStartedOpen(startOpen);
