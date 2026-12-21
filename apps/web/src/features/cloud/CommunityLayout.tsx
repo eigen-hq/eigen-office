@@ -54,7 +54,7 @@ export function Component() {
   const wide = useMediaQuery(COMMUNITY_QUERY);
   const beside = open.shown && wide;
   return (
-    <div className={cn(beside && 'flex gap-6')}>
+    <div className={cn(beside && 'flex gap-4')}>
       {beside && <CommunityColumn areaId={open.areaId} chatId={open.chatId} />}
       <div className={cn(beside && 'min-w-0 flex-1')}>
         <Outlet />

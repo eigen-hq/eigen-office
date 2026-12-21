@@ -616,6 +616,7 @@ export function CloudPage({
   // over the picture's top; a row of the picture alone; its title under it, on the tools – as
   // high with a picture or without (the user, 2026-12-20).
   const coverPage = cover !== undefined;
+  const tabsUnderTitle = subtitle != null && typeof subtitle !== 'string';
   const header = (
     <header
       className={cn(
@@ -730,48 +731,53 @@ export function CloudPage({
       >
         <title>{tabTitle(docTitle, ui.workspace.name, appName)}</title>
         {/* The head where it stands on every page. */}
-        <div className="relative isolate flex shrink-0 flex-col">
-          {/* Its picture (`cover`): one row more above the head's own, running out into the
+        <div className="flex shrink-0 flex-col">
+          <div className="relative isolate flex flex-col">
+            {/* Its picture (`cover`): one row more above the head's own, running out into the
               page's ground towards its tools – the head's words and buttons stand on the page's
               own colours, in light and dark alike (the user, 2026-12-20). */}
-          {cover && (
-            <>
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-t-lg"
-              >
-                {cover.preset ? (
-                  // One of the app's banners: its light and its dark picture, one over the other,
-                  // crossing with the theme (the user, 2026-12-20).
-                  <>
-                    <CoverLayers
-                      url={bannerUrl(cover.preset, 'hell', dayPart)}
-                      className="opacity-100 transition-opacity duration-700 dark:opacity-0"
-                    />
-                    <CoverLayers
-                      url={bannerUrl(cover.preset, 'dunkel', dayPart)}
-                      className="opacity-0 transition-opacity duration-700 dark:opacity-100"
-                    />
-                  </>
-                ) : (
-                  <CoverLayers url={cover.url} />
-                )}
-              </div>
-            </>
-          )}
-          {coverPage ? (
-            <>
-              {path}
-              <div aria-hidden className="mt-1 h-8 shrink-0" />
-              <div className="mt-1 flex flex-col">{header}</div>
-            </>
-          ) : (
-            <>
-              {header}
-              {path}
-            </>
-          )}
-          {tools}
+            {cover && (
+              <>
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-t-lg"
+                >
+                  {cover.preset ? (
+                    // One of the app's banners: its light and its dark picture, one over the other,
+                    // crossing with the theme (the user, 2026-12-20).
+                    <>
+                      <CoverLayers
+                        url={bannerUrl(cover.preset, 'hell', dayPart)}
+                        className="opacity-100 transition-opacity duration-700 dark:opacity-0"
+                      />
+                      <CoverLayers
+                        url={bannerUrl(cover.preset, 'dunkel', dayPart)}
+                        className="opacity-0 transition-opacity duration-700 dark:opacity-100"
+                      />
+                    </>
+                  ) : (
+                    <CoverLayers url={cover.url} />
+                  )}
+                </div>
+              </>
+            )}
+            {coverPage ? (
+              <>
+                {path}
+                <div aria-hidden className="mt-1 h-8 shrink-0" />
+                <div className="mt-1 flex flex-col">{header}</div>
+              </>
+            ) : (
+              <>
+                {header}
+                {path}
+              </>
+            )}
+            {!tabsUnderTitle && tools}
+          </div>
+          {/* Tabs under the title (an area's views): the picture ends under them, as under
+              Post's tabs – the page's own tools stand below it, on the page's ground. */}
+          {tabsUnderTitle && tools}
         </div>
         <div
           ref={scrollRef}
