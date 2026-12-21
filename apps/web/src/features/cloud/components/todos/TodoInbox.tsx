@@ -960,8 +960,12 @@ function BoardColumn({
   });
   return (
     // On the 36px row grid (the user, 2026-12-21): the head one row, its cards 4px below and apart,
-    // three rows each – every line level with a side bar row; no ground behind the cards.
-    <section aria-label={name} className="flex min-w-72 flex-1 flex-col gap-1">
+    // three rows each – every line level with a side bar row. A muted ground behind each column
+    // (the user, 2026-12-21), its cards 4px in at the sides and foot – the head stays on its row.
+    <section
+      aria-label={name}
+      className="flex min-w-72 flex-1 flex-col gap-1 rounded-2xl bg-muted px-1 pb-1"
+    >
       {/* One row high with or without its „+“: the columns' heads stand level. */}
       <div className="flex h-8 items-center gap-2 px-3">
         {column === 'triage' ? (
