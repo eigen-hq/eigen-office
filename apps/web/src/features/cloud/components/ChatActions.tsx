@@ -14,7 +14,7 @@ import {
 import type { MenuAction } from '@/components/action-menu';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import { UsersIcon } from '@phosphor-icons/react';
+import { UsersIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { useCloud } from '../hooks/useCloud';
 import { AgentAvatar } from './AgentAvatar';
 import { useDeleteAgentAction } from './AgentActions';
@@ -51,7 +51,7 @@ export function ChatSign({ chat, className }: { chat: Chat; className?: string }
   if ('title' in chat) return <AgentAvatar id={chat.id} />;
   if (chat.person)
     return <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />;
-  return <UsersIcon className={cn(className)} />;
+  return <UsersThreeIcon className={cn(className)} />;
 }
 
 /**

@@ -75,6 +75,7 @@ import {
   TextAlignLeftIcon,
   TrashIcon,
   UsersIcon,
+  UsersThreeIcon,
   XIcon,
 } from '@phosphor-icons/react';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
@@ -130,14 +131,22 @@ export function ChatMark({ channel }: { channel: SenderChannel }) {
       </ProfileButton>
     );
   if (channel.kind === 'area' && area) return <AreaMark area={area} size="head" />;
+  if (channel.kind === 'group') return <GroupMark />;
   return (
     <Avatar aria-hidden className={SQUARE_AVATAR}>
       <AvatarFallback>
-        {channel.kind === 'group' ? (
-          <UsersIcon className="size-4" />
-        ) : (
-          <ChatCircleIcon className="size-4" />
-        )}
+        <ChatCircleIcon className="size-4" />
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+/** A group's sign by default (the user, 2026-12-21): people three, in a person's square. */
+export function GroupMark() {
+  return (
+    <Avatar aria-hidden className={SQUARE_AVATAR}>
+      <AvatarFallback>
+        <UsersThreeIcon className="size-4" />
       </AvatarFallback>
     </Avatar>
   );

@@ -43,10 +43,12 @@ import { useKeptWidth } from './components/AgentAside';
 import { CoverPicture } from './components/CloudPage';
 import { NewAreaRowContent } from './components/NewAreaRow';
 import {
-  PeopleWithoutChat,
-  unwritten,
-  useChatWithPerson,
-} from './components/PeopleWithoutChat';
+  GroupDraftList,
+  GroupDraftProvider,
+  NewGroupPage,
+  useGroupDraft,
+} from './components/GroupDraft';
+import { PeopleWithoutChat, unwritten, useChatWithPerson } from './components/PeopleWithoutChat';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from './lib/areas';
 
@@ -200,37 +202,45 @@ export function Component() {
   // No dots behind the names: they start after the column (the user, 2026-12-21).
   useDotsStart(columnRef, beside);
   return (
-    <div className={cn(beside && 'flex')}>
-      {beside && (
-        <>
-          <CommunityColumn
-            ref={columnRef}
-            width={width ?? COLUMN_WIDTH}
-            areaId={open.areaId}
-            chatId={open.chatId}
-          />
-          {/* Between the names and the page, as between Post's list and a mail. */}
-          <BarHandle
-            axis="x"
-            before
-            even
-            label="Breite der Liste"
-            target={columnRef}
-            min={COLUMN_MIN}
-            max={() => COLUMN_MAX}
-            onSize={setWidth}
-            onReset={() => setWidth(null)}
-          />
-        </>
-      )}
-      <div className={cn(beside && 'min-w-0 flex-1')}>
-        {/* Beside the column a page's sheet stands on the title's edge, not in the window's middle. */}
-        <PageAlignHere.Provider value={beside ? 'left' : null}>
-          <Outlet />
-        </PageAlignHere.Provider>
+    <GroupDraftProvider>
+      <div className={cn(beside && 'flex')}>
+        {beside && (
+          <>
+            <CommunityColumn
+              ref={columnRef}
+              width={width ?? COLUMN_WIDTH}
+              areaId={open.areaId}
+              chatId={open.chatId}
+            />
+            {/* Between the names and the page, as between Post's list and a mail. */}
+            <BarHandle
+              axis="x"
+              before
+              even
+              label="Breite der Liste"
+              target={columnRef}
+              min={COLUMN_MIN}
+              max={() => COLUMN_MAX}
+              onSize={setWidth}
+              onReset={() => setWidth(null)}
+            />
+          </>
+        )}
+        <div className={cn(beside && 'min-w-0 flex-1')}>
+          {/* Beside the column a page's sheet stands on the title's edge, not in the window's middle. */}
+          <PageAlignHere.Provider value={beside ? 'left' : null}>
+            <CommunityPage beside={beside} />
+          </PageAlignHere.Provider>
+        </div>
       </div>
-    </div>
+    </GroupDraftProvider>
   );
+}
+
+/** The page beside the column – a new group's while one is drafted there (`GroupDraft`). */
+function CommunityPage({ beside }: { beside: boolean }) {
+  const { draft } = useGroupDraft();
+  return draft && beside ? <NewGroupPage draft={draft} /> : <Outlet />;
 }
 
 function CommunityColumn({
@@ -279,6 +289,7 @@ function CommunityColumn({
   // Everyone of the workspace (the user, 2026-12-21): those not written with yet under a line.
   const people = peopleWithoutChat(sender?.home, { written: true });
   const chatWith = useChatWithPerson();
+  const groupDraft = useGroupDraft();
   return (
     <aside
       ref={ref}
@@ -445,11 +456,13 @@ function CommunityColumn({
             )}
           </GridList>
         ) : null}
-        {tab === 'areas' || !sender ? null : (
+        {tab === 'areas' || !sender ? null : groupDraft.draft ? (
+          <GroupDraftList draft={groupDraft.draft} />
+        ) : (
           <GridList
             aria-label="Team"
             onAction={(id) => {
-              if (id === NEW_GROUP) return void navigate(sender.newPath('gruppe'));
+              if (id === NEW_GROUP) return groupDraft.start();
               if (chatWith(id)) return;
               const chat = chats.find((each) => each.id === String(id));
               if (chat) void navigate(chatPath(chat));

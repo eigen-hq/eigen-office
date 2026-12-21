@@ -1,5 +1,5 @@
 /** Public API of Sender (the workspace's conversations) – what Cloud shows of it. */
-export { ChatMark, Conversation } from './ChannelPage';
+export { ChatMark, Conversation, GroupMark } from './ChannelPage';
 export { Composer } from './components/Composer';
 export { TypingLine } from './components/TypingLine';
 export { MessageList } from './components/MessageList';
