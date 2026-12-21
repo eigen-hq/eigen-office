@@ -67,7 +67,10 @@ function RowMotion({ appear, leave }: { appear: boolean; leave: boolean }) {
     if (!row || still || !grow.current) return;
     grow.current = false;
     const height = row.offsetHeight;
+    // At no height before the first frame is drawn – never a flash at its full height first.
     row.style.overflow = 'hidden';
+    row.style.height = '0px';
+    row.style.opacity = '0';
     const run = animate(row, { height: [0, height], opacity: [0, 1] }, timing);
     let finished = false;
     const done = () => {
