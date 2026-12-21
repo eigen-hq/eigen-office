@@ -193,7 +193,10 @@ function usePlaced() {
   const placed = !all
     ? undefined
     : !scope
-      ? all
+      ? // „Alle“: every one – or the picked project's, wherever it stands.
+        projectId
+        ? all.filter((todo) => todo.project?.id === projectId)
+        : all
       : lost
         ? []
         : all.filter(
@@ -233,12 +236,16 @@ export function TodoTitle() {
     );
     return area ? <AreaMark area={area} size="md" /> : null;
   };
-  const { projectPlace, placeProjects, project, setProject, target, own, lost } =
+  const { everywhere, projectPlace, placeProjects, project, setProject, target, own, lost } =
     useTodoPlace(null);
   const [params, setParams] = useSearchParams();
   const [naming, setNaming] = useState(false);
   const tab = tabs.find((each) => each.key === current) ?? tabs[0];
-  const canMake = !lost && (own || target?.access === 'edit' || target?.access === 'manage');
+  // A new project needs its place: not on „Alle“.
+  const canMake =
+    !everywhere && !lost && (own || target?.access === 'edit' || target?.access === 'manage');
+  // On „Alle“ none picked is every project; in a place, its „Standard“.
+  const noProjectName = everywhere ? 'Alle Projekte' : DEFAULT_PROJECT_NAME;
   const pickPlace = (key: string) => {
     const next = new URLSearchParams(params);
     if (key === DEFAULT_SCOPE) next.delete(SCOPE_PARAM);
@@ -273,7 +280,7 @@ export function TodoTitle() {
           </DropdownMenuGroup>
         </DropdownMenu>
       </DropdownMenuTrigger>
-      {projectPlace &&
+      {(projectPlace || everywhere) &&
         (naming ? (
           <NewProjectField
             areaId={target?.id ?? null}
@@ -284,10 +291,10 @@ export function TodoTitle() {
         ) : (
           <DropdownMenuTrigger>
             <ButtonPrimitive
-              aria-label={`Projekt: ${project?.name ?? DEFAULT_PROJECT_NAME}`}
+              aria-label={`Projekt: ${project?.name ?? noProjectName}`}
               className={cn(TITLE_TRIGGER, 'text-muted-foreground hover:text-foreground')}
             >
-              <span className="truncate">{project?.name ?? DEFAULT_PROJECT_NAME}</span>
+              <span className="truncate">{project?.name ?? noProjectName}</span>
               <CaretDownIcon className="size-4 shrink-0 self-center" />
             </ButtonPrimitive>
             <DropdownMenu className="w-max">
@@ -316,12 +323,15 @@ export function TodoTitle() {
                   if (key !== undefined) setProject(String(key) || null);
                 }}
               >
-                <DropdownMenuItem id="" textValue={DEFAULT_PROJECT_NAME}>
-                  {DEFAULT_PROJECT_NAME}
+                <DropdownMenuItem id="" textValue={noProjectName}>
+                  {everywhere && markOf(ALL_SCOPE)}
+                  <span>{noProjectName}</span>
                 </DropdownMenuItem>
                 {placeProjects.map((each) => (
                   <DropdownMenuItem key={each.id} id={each.id} textValue={each.name}>
-                    {each.name}
+                    {/* On „Alle“ beside each its place's avatar, one's own one's face. */}
+                    {everywhere && markOf(each.areaId ?? OWN_SCOPE)}
+                    <span>{each.name}</span>
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuGroup>
