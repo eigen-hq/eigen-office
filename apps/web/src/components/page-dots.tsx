@@ -42,6 +42,30 @@ export function useDotsEnd(ref: RefObject<HTMLElement | null>, on: boolean) {
   }, [ref, on]);
 }
 
+/** Where the dots start after the page's left edge: a column of names before it (`useDotsStart`). */
+let dotsStart: HTMLElement | null = null;
+
+/**
+ * The dots start where this element ends, fading in after it as at the page's other edges – none
+ * behind it (the list of „Gemeinschaft“, the user, 2026-12-21). `on`: while it is there.
+ */
+export function useDotsStart(ref: RefObject<HTMLElement | null>, on: boolean) {
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!on || !element) return;
+    dotsStart = element;
+    redrawAll();
+    // Pulled by the handle, the column changes its width.
+    const resize = new ResizeObserver(redrawAll);
+    resize.observe(element);
+    return () => {
+      resize.disconnect();
+      if (dotsStart === element) dotsStart = null;
+      redrawAll();
+    };
+  }, [ref, on]);
+}
+
 /**
  * Dots behind the page beside the side bar (the user, 2026-12-19). Towards every edge – the bar,
  * the window, the page's end, its head – they grow smaller and fainter, none at the edge itself.
@@ -80,6 +104,11 @@ export function PageDots({
         ? dotsEnd.offsetParent.getBoundingClientRect().left + dotsEnd.offsetLeft
         : null;
       const end = at === null ? width : Math.max(0, Math.min(width, at - box.left));
+      // After a column of names (`useDotsStart`), else the page's left edge.
+      const start =
+        !field && dotsStart?.isConnected
+          ? Math.max(0, Math.min(end, dotsStart.getBoundingClientRect().right - box.left))
+          : 0;
       const height = Math.min(box.height, window.innerHeight);
       // How far down the layer the window's top stands: the part the canvas shows.
       const offset = Math.max(0, Math.min(-box.top, box.height - height));
@@ -100,7 +129,7 @@ export function PageDots({
         if (vertical <= 0) continue;
         for (let x = GAP / 2; x < end; x += GAP) {
           // 1 in full, smaller and fainter towards the nearest edge.
-          const share = Math.min(1, vertical, x / FADE, (end - x) / FADE);
+          const share = Math.min(1, vertical, (x - start) / FADE, (end - x) / FADE);
           if (share <= 0) continue;
           // Smaller and fainter by the share's root: by the share itself a dot at the edge was gone
           // (the user: „man sieht quasi gar nix“).

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { PageAlignHere } from '@/features/pages';
 import { useMailThreads } from '@/lib/api';
@@ -9,6 +9,8 @@ import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
+import { useDotsStart } from '@/components/page-dots';
+import { BarHandle } from '@/shell/BarHandle';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import {
@@ -19,6 +21,7 @@ import {
 } from '@phosphor-icons/react';
 import { AreaMark } from './components/AreaMark';
 import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
+import { useKeptWidth } from './components/AgentAside';
 import { NewAreaField } from './components/NewAreaField';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, listedAreaRows, withOwnArea } from './lib/areas';
@@ -54,13 +57,48 @@ function useCommunityOpen(): { areaId: string | null; chatId: string | null; sho
  * „Chats“ in the first row, the names under them – and the area or chat open beside it, each its
  * own page with its head. Every other page as it is.
  */
+/** The row „Neuer Bereich“ among the areas' (no area has this id). */
+const NEW_AREA = ':neu';
+
+/** The column's width as one pulls it, kept in this browser. */
+const COLUMN_WIDTH_KEY = 'slider.community.columnWidth';
+/** Before it is pulled (or double-clicked back). */
+const COLUMN_WIDTH = 256;
+const COLUMN_MIN = 192;
+const COLUMN_MAX = 480;
+
 export function Component() {
   const open = useCommunityOpen();
   const wide = useMediaQuery(COMMUNITY_QUERY);
   const beside = open.shown && wide;
+  const columnRef = useRef<HTMLElement>(null);
+  const [width, setWidth] = useKeptWidth(COLUMN_WIDTH_KEY);
+  // No dots behind the names: they start after the column (the user, 2026-12-21).
+  useDotsStart(columnRef, beside);
   return (
-    <div className={cn(beside && 'flex gap-4')}>
-      {beside && <CommunityColumn areaId={open.areaId} chatId={open.chatId} />}
+    <div className={cn(beside && 'flex')}>
+      {beside && (
+        <>
+          <CommunityColumn
+            ref={columnRef}
+            width={width ?? COLUMN_WIDTH}
+            areaId={open.areaId}
+            chatId={open.chatId}
+          />
+          {/* Between the names and the page, as between Post's list and a mail. */}
+          <BarHandle
+            axis="x"
+            before
+            even
+            label="Breite der Liste"
+            target={columnRef}
+            min={COLUMN_MIN}
+            max={() => COLUMN_MAX}
+            onSize={setWidth}
+            onReset={() => setWidth(null)}
+          />
+        </>
+      )}
       <div className={cn(beside && 'min-w-0 flex-1')}>
         {/* Beside the column a page's sheet stands on the title's edge, not in the window's middle. */}
         <PageAlignHere.Provider value={beside ? 'left' : null}>
@@ -71,7 +109,17 @@ export function Component() {
   );
 }
 
-function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: string | null }) {
+function CommunityColumn({
+  ref,
+  width,
+  areaId,
+  chatId,
+}: {
+  ref: Ref<HTMLElement>;
+  width: number;
+  areaId: string | null;
+  chatId: string | null;
+}) {
   const ui = useCloud();
   const navigate = useNavigate();
   // The tab with what is open (a chat: „Chats“); picked by hand, it stays until another opens.
@@ -94,8 +142,10 @@ function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: st
   );
   return (
     <aside
+      ref={ref}
       aria-label="Gemeinschaft"
-      className="flex h-[calc(100dvh-var(--app-header)-8px)] w-64 shrink-0 flex-col gap-3"
+      style={{ width }}
+      className="flex h-[calc(100dvh-var(--app-header)-8px)] shrink-0 flex-col gap-3"
     >
       <div className="flex min-h-8 items-center gap-2">
         <SegmentedControl
@@ -122,9 +172,25 @@ function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: st
         {tab === 'areas' ? (
           <GridList
             aria-label="Bereiche"
-            onAction={(id) => void navigate(routes.cloudArea(ui.workspace.id, String(id)))}
+            onAction={(id) => {
+              if (id === NEW_AREA) ui.newArea();
+              else void navigate(routes.cloudArea(ui.workspace.id, String(id)));
+            }}
             className={cn('w-full', pageRowsClass)}
           >
+            {/* A new one of its own: the list's first row, as an area's. */}
+            {ui.home?.canCreateAreas && (
+              <GridListItem
+                id={NEW_AREA}
+                textValue="Neuer Bereich"
+                className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
+              >
+                <span className={rowMarkClass}>
+                  <PlusIcon />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm">Neuer Bereich</span>
+              </GridListItem>
+            )}
             {shownAreas.map(({ area, depth }) => (
               <GridListItem
                 key={area.id}
@@ -146,12 +212,6 @@ function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: st
             ))}
           </GridList>
         ) : null}
-        {tab === 'areas' && ui.home?.canCreateAreas && (
-          <Button variant="ghost" onPress={() => ui.newArea()}>
-            <PlusIcon data-icon="inline-start" />
-            Neuer Bereich
-          </Button>
-        )}
         {tab === 'areas' ? null : chats.length === 0 ? (
           <p className="px-2.5 py-1.5 text-sm text-muted-foreground">Noch kein Chat</p>
         ) : (
