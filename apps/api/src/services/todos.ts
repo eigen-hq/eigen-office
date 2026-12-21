@@ -10,6 +10,8 @@ import {
   type Todo,
   type TodoChange,
   type TodoInput,
+  type TodoActivity,
+  type TodoEventField,
   type TodoMilestone,
   type TodoProject,
   type TodoStatus,
@@ -19,7 +21,9 @@ import {
   cloudAgents,
   mailAccounts,
   mailThreads,
+  todoComments,
   todoDependencies,
+  todoEvents,
   todoMilestones,
   todoProjects,
   todos,
@@ -75,23 +79,11 @@ async function toTodos(deps: AppDeps, ctx: CloudCtx, rows: TodoRow[]): Promise<T
     deps.db,
     rows.flatMap((row) => [row.assigneeId, row.createdBy]),
   );
-  const agentIds = [
-    ...new Set(rows.flatMap((row) => [row.createdByAgent, row.assigneeAgentId]).filter(Boolean)),
-  ] as string[];
-  const found = agentIds.length
-    ? await deps.db
-        .select({
-          id: cloudAgents.id,
-          title: cloudAgents.title,
-          userId: cloudAgents.userId,
-          shared: cloudAgents.shared,
-          areaId: cloudAgents.areaId,
-        })
-        .from(cloudAgents)
-        .where(inArray(cloudAgents.id, agentIds))
-    : [];
-  // A private agent's title comes from its private order: only who sees the agent reads it
-  // (as `seesAgent` in `cloud-agents.ts`); the others read that an agent does it.
+  const agents = await namedAgents(
+    deps,
+    ctx,
+    rows.flatMap((row) => [row.createdByAgent, row.assigneeAgentId]),
+  );
   const milestoneIds = [...new Set(rows.map((row) => row.milestoneId).filter(Boolean))] as string[];
   const milestones = milestoneIds.length
     ? await deps.db
@@ -119,16 +111,6 @@ async function toTodos(deps: AppDeps, ctx: CloudCtx, rows: TodoRow[]): Promise<T
         )
         .orderBy(todoDependencies.createdAt)
     : [];
-  const agents = found.map((one) => ({
-    id: one.id,
-    title:
-      ((one.userId === ctx.userId && !one.shared) ||
-        ((one.userId === ctx.userId || one.shared) &&
-          (!one.areaId || Boolean(ctx.areas.get(one.areaId)?.access)))) &&
-      one.title
-        ? one.title
-        : 'Agent',
-  }));
   return rows.map((row) => ({
     id: row.id,
     workspaceId: row.workspaceId,
@@ -151,9 +133,44 @@ async function toTodos(deps: AppDeps, ctx: CloudCtx, rows: TodoRow[]): Promise<T
     createdBy: (row.createdBy && people.get(row.createdBy)) || null,
     agent: agents.find((one) => one.id === row.createdByAgent) ?? null,
     canEdit: accessTo(ctx, row) === 'edit',
+    parentId: row.parentId,
+    triage: row.triage,
     completedAt: row.completedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  }));
+}
+
+/** Agents by id with the names the caller may read. */
+async function namedAgents(
+  deps: AppDeps,
+  ctx: CloudCtx,
+  ids: readonly (string | null)[],
+): Promise<{ id: string; title: string }[]> {
+  const agentIds = [...new Set(ids.filter(Boolean))] as string[];
+  const found = agentIds.length
+    ? await deps.db
+        .select({
+          id: cloudAgents.id,
+          title: cloudAgents.title,
+          userId: cloudAgents.userId,
+          shared: cloudAgents.shared,
+          areaId: cloudAgents.areaId,
+        })
+        .from(cloudAgents)
+        .where(inArray(cloudAgents.id, agentIds))
+    : [];
+  // A private agent's title comes from its private order: only who sees the agent reads it
+  // (as `seesAgent` in `cloud-agents.ts`); the others read that an agent does it.
+  return found.map((one) => ({
+    id: one.id,
+    title:
+      ((one.userId === ctx.userId && !one.shared) ||
+        ((one.userId === ctx.userId || one.shared) &&
+          (!one.areaId || Boolean(ctx.areas.get(one.areaId)?.access)))) &&
+      one.title
+        ? one.title
+        : 'Agent',
   }));
 }
 
@@ -310,6 +327,7 @@ export async function createTodo(
   await checkAssignee(deps, ctx, place.areaId, input.assigneeId);
   if (input.assigneeAgentId) await sendable(deps, ctx, place.areaId, input.assigneeAgentId);
   if (input.milestoneId) await milestoneHere(deps, ctx.workspaceId, place, input.milestoneId);
+  if (input.parentId) await checkParent(deps.db, null, place, input.parentId);
   // From a mail: one of the writer's own – nobody names another's thread as its source.
   if (input.source) {
     const [own] = await deps.db
@@ -349,6 +367,10 @@ export async function createTodo(
             attachments: files,
             createdBy: userId,
             createdByAgent: agentId,
+            parentId: input.parentId ?? null,
+            // From outside: an agent made it, or someone made it for another – it waits to be
+            // taken in.
+            triage: agentId !== null || (!!input.assigneeId && input.assigneeId !== userId),
             completedAt: isOpenTodo(status) ? null : now,
             createdAt: now,
             updatedAt: now,
@@ -415,8 +437,26 @@ export async function updateTodo(
   if (change.milestoneId) await milestoneHere(deps, ctx.workspaceId, place, change.milestoneId);
   else if (replaced && change.milestoneId === undefined) milestoneId = null;
   if (change.blockedBy !== undefined) await checkBlockers(deps.db, row, place, change.blockedBy);
+  // Moved elsewhere it leaves the one above it (sub-tasks stand where theirs does).
+  const parentId = change.parentId !== undefined ? change.parentId : moved ? null : row.parentId;
+  if (change.parentId) await checkParent(deps.db, row.id, place, change.parentId);
   const status = change.status ?? row.status;
+  const triage = change.triage === false ? false : row.triage;
   const now = deps.clock.now();
+  // What its history tells (`todo_events`): what changed, from what to what.
+  const events: { field: TodoEventField; from: string | null; to: string | null }[] = [];
+  const note = (field: TodoEventField, from: string | null, to: string | null) => {
+    if (from !== to) events.push({ field, from, to });
+  };
+  if (row.triage && !triage) note('triage', 'triage', status === 'canceled' ? 'declined' : 'taken');
+  note('status', row.status, status);
+  if (change.priority !== undefined)
+    note('priority', String(row.priority), String(change.priority));
+  note('assignee', row.assigneeId, assigneeId);
+  if (change.dueOn !== undefined) note('due', row.dueOn, change.dueOn);
+  if (moved) note('area', row.areaId, place.areaId);
+  else note('project', row.projectId, place.projectId);
+  note('parent', row.parentId, parentId);
   // Its files as asked: the ones left out deleted after, the new ones taken below.
   const wantedFiles = new Set(change.attachments ?? []);
   const gone =
@@ -468,11 +508,28 @@ export async function updateTodo(
         assigneeId,
         assigneeAgentId,
         status,
+        parentId,
+        triage,
         completedAt: isOpenTodo(status) ? null : (row.completedAt ?? now),
         updatedAt: now,
       })
       .where(eq(todos.id, row.id))
       .returning();
+    // Moved, its sub-tasks stay where they stand – on their own.
+    if (moved) await tx.update(todos).set({ parentId: null }).where(eq(todos.parentId, row.id));
+    if (events.length)
+      await tx.insert(todoEvents).values(
+        events.map((event) => ({
+          id: crypto.randomUUID(),
+          todoId: row.id,
+          actorId: userId,
+          actorAgentId: by.agentId ?? null,
+          field: event.field,
+          fromValue: event.from,
+          toValue: event.to,
+          createdAt: now,
+        })),
+      );
     // Another place: a place's to-dos wait on each other alone – its links go, both ways.
     if (replaced)
       await tx
@@ -493,6 +550,161 @@ export async function updateTodo(
   if (moved) await tellTodos(deps, updated!);
   const [todo] = await toTodos(deps, ctx, [updated!]);
   return todo!;
+}
+
+/**
+ * That the one above is a to-do of its very area (or the same owner's), not itself, and none's
+ * sub-task – one level deep; nor is the one becoming a sub-task one with sub-tasks of its own.
+ */
+async function checkParent(
+  db: Executor,
+  todoId: string | null,
+  place: { areaId: string | null; ownerId: string | null },
+  parentId: string,
+) {
+  if (parentId === todoId) throw badRequest('Eine Aufgabe ist nicht ihre eigene Unteraufgabe.');
+  const [parent] = await db
+    .select({ areaId: todos.areaId, ownerId: todos.ownerId, parentId: todos.parentId })
+    .from(todos)
+    .where(eq(todos.id, parentId));
+  if (
+    !parent ||
+    parent.areaId !== place.areaId ||
+    (!place.areaId && parent.ownerId !== place.ownerId)
+  )
+    throw badRequest('Eine Unteraufgabe steht dort, wo ihre Aufgabe steht.');
+  if (parent.parentId) throw badRequest('Eine Unteraufgabe hat keine eigenen Unteraufgaben.');
+  if (todoId) {
+    const [child] = await db
+      .select({ id: todos.id })
+      .from(todos)
+      .where(eq(todos.parentId, todoId))
+      .limit(1);
+    if (child) throw badRequest('Eine Aufgabe mit Unteraufgaben wird selbst keine.');
+  }
+}
+
+/**
+ * A to-do's thread, oldest first: its comments and its history. A change's people, projects,
+ * areas and to-dos named as they are now (gone: `null` stays for none, „gelöscht“ for gone).
+ */
+export async function listTodoActivity(
+  deps: AppDeps,
+  userId: string,
+  todoId: string,
+): Promise<TodoActivity[]> {
+  const { row, ctx } = await loadTodo(deps, userId, todoId);
+  const [comments, events] = await Promise.all([
+    deps.db
+      .select()
+      .from(todoComments)
+      .where(eq(todoComments.todoId, row.id))
+      .orderBy(todoComments.createdAt),
+    deps.db
+      .select()
+      .from(todoEvents)
+      .where(eq(todoEvents.todoId, row.id))
+      .orderBy(todoEvents.createdAt),
+  ]);
+  const valuesOf = (field: TodoEventField) =>
+    events
+      .filter((event) => event.field === field)
+      .flatMap((event) => [event.fromValue, event.toValue])
+      .filter((value): value is string => !!value);
+  const people = await authorsOf(deps.db, [
+    ...comments.map((one) => one.authorId),
+    ...events.map((one) => one.actorId),
+    ...valuesOf('assignee'),
+  ]);
+  const agents = await namedAgents(deps, ctx, [
+    ...comments.map((one) => one.authorAgentId),
+    ...events.map((one) => one.actorAgentId),
+  ]);
+  const projectIds = valuesOf('project');
+  const projects = projectIds.length
+    ? await deps.db
+        .select({ id: todoProjects.id, name: todoProjects.name })
+        .from(todoProjects)
+        .where(inArray(todoProjects.id, projectIds))
+    : [];
+  const parentIds = valuesOf('parent');
+  const parents = parentIds.length
+    ? await deps.db
+        .select({ id: todos.id, number: todos.number, title: todos.title })
+        .from(todos)
+        .where(inArray(todos.id, parentIds))
+    : [];
+  const GONE = 'gelöscht';
+  const named = (field: TodoEventField, value: string | null) => {
+    if (value === null) return null;
+    if (field === 'assignee') return people.get(value)?.name ?? GONE;
+    if (field === 'project') return projects.find((one) => one.id === value)?.name ?? GONE;
+    if (field === 'area') return ctx.areas.get(value)?.row.name ?? GONE;
+    if (field === 'parent') {
+      const parent = parents.find((one) => one.id === value);
+      return parent ? `#${parent.number} ${parent.title}` : GONE;
+    }
+    return value;
+  };
+  const items: TodoActivity[] = [
+    ...comments.map((one) => ({
+      kind: 'comment' as const,
+      id: one.id,
+      author: (one.authorId && people.get(one.authorId)) || null,
+      agent: agents.find((agent) => agent.id === one.authorAgentId) ?? null,
+      body: one.body,
+      mine: one.authorId === userId && !one.authorAgentId,
+      createdAt: one.createdAt.toISOString(),
+    })),
+    ...events.map((one) => ({
+      kind: 'event' as const,
+      id: one.id,
+      actor: (one.actorId && people.get(one.actorId)) || null,
+      agent: agents.find((agent) => agent.id === one.actorAgentId) ?? null,
+      field: one.field,
+      from: named(one.field, one.fromValue),
+      to: named(one.field, one.toValue),
+      createdAt: one.createdAt.toISOString(),
+    })),
+  ];
+  return items.toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** Says something on a to-do: whoever sees it may (an area one only views too). */
+export async function addTodoComment(
+  deps: AppDeps,
+  userId: string,
+  todoId: string,
+  body: string,
+  by: By = {},
+): Promise<void> {
+  const { row } = await loadTodo(deps, userId, todoId);
+  const now = deps.clock.now();
+  await deps.db.insert(todoComments).values({
+    id: crypto.randomUUID(),
+    todoId: row.id,
+    authorId: userId,
+    authorAgentId: by.agentId ?? null,
+    body: body.trim(),
+    createdAt: now,
+    updatedAt: now,
+  });
+  await tellTodos(deps, row);
+}
+
+/** Deletes one's own comment (not an agent's written for one: that stays as said). */
+export async function deleteTodoComment(
+  deps: AppDeps,
+  userId: string,
+  commentId: string,
+): Promise<void> {
+  const [comment] = await deps.db.select().from(todoComments).where(eq(todoComments.id, commentId));
+  if (!comment) throw notFound('Diesen Kommentar gibt es nicht (mehr).');
+  const { row } = await loadTodo(deps, userId, comment.todoId);
+  if (comment.authorId !== userId || comment.authorAgentId)
+    throw forbidden('Nur eigene Kommentare kannst du löschen.');
+  await deps.db.delete(todoComments).where(eq(todoComments.id, comment.id));
+  await tellTodos(deps, row);
 }
 
 /**
@@ -748,7 +960,7 @@ export function todoLine(
   const place = todo.areaId
     ? `area „${areaName(todo.areaId) ?? 'Bereich'}“ (${todo.areaId}), project „${todo.project?.name ?? DEFAULT_PROJECT_NAME}“`
     : `own${todo.project ? `, project „${todo.project.name}“` : ''}`;
-  return `${todo.id} #${todo.number} [${todo.status}${todo.priority ? `, priority ${todo.priority}` : ''}] ${todo.title} – ${place}${todo.assignee ? `, ${todo.assignee.name} (${todo.assignee.id})` : ''}${todo.assigneeAgent ? `, agent ${todo.assigneeAgent.title}` : ''}${todo.startOn ? `, starts ${todo.startOn}` : ''}${todo.dueOn ? `, due ${todo.dueOn}` : ''}${todo.milestone ? `, milestone „${todo.milestone.name}“${todo.milestone.dueOn ? ` (${todo.milestone.dueOn})` : ''}` : ''}${todo.blockedBy.length ? `, waits on ${todo.blockedBy.map((id) => numberIn(id, around)).join(', ')}` : ''}`;
+  return `${todo.id} #${todo.number} [${todo.status}${todo.priority ? `, priority ${todo.priority}` : ''}] ${todo.title} – ${place}${todo.assignee ? `, ${todo.assignee.name} (${todo.assignee.id})` : ''}${todo.assigneeAgent ? `, agent ${todo.assigneeAgent.title}` : ''}${todo.startOn ? `, starts ${todo.startOn}` : ''}${todo.dueOn ? `, due ${todo.dueOn}` : ''}${todo.milestone ? `, milestone „${todo.milestone.name}“${todo.milestone.dueOn ? ` (${todo.milestone.dueOn})` : ''}` : ''}${todo.blockedBy.length ? `, waits on ${todo.blockedBy.map((id) => numberIn(id, around)).join(', ')}` : ''}${todo.parentId ? `, sub-task of ${numberIn(todo.parentId, around)}` : ''}${todo.triage ? ', in triage (not taken in yet)' : ''}`;
 }
 
 /*

@@ -49,6 +49,7 @@ import {
   senderScheduled,
   senderMembers,
   senderMessages,
+  todoComments,
   todoDependencies,
   todoMilestones,
   todos,
@@ -742,10 +743,29 @@ async function buildExport(
         dueOn: row.dueOn,
         milestoneId: row.milestoneId,
         blockedBy: waits.filter((one) => one.todoId === row.id).map((one) => one.blockedById),
+        parentId: row.parentId,
         source: row.source,
         completedAt: row.completedAt?.toISOString() ?? null,
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
+      })),
+    ),
+  );
+
+  // What they said on to-dos – on any they saw.
+  const commentRows = await db
+    .select()
+    .from(todoComments)
+    .where(eq(todoComments.authorId, userId))
+    .orderBy(asc(todoComments.createdAt));
+  zip.file(
+    'aufgaben-kommentare.json',
+    json(
+      commentRows.map((row) => ({
+        id: row.id,
+        todoId: row.todoId,
+        body: row.body,
+        createdAt: row.createdAt.toISOString(),
       })),
     ),
   );
@@ -1325,6 +1345,7 @@ entwuerfe.json        Was du geschrieben und noch nicht abgeschickt hast – in 
 geplant.json          Nachrichten, die du (oder dein Agent) für später geplant hast und die noch nicht gesendet sind
 anrufe.json           Anrufe, in denen du warst: wann, mit wem, was du gesagt hast, und die Notizen danach
 todos.json            Deine eigenen Aufgaben und die, die du in Bereichen angelegt hast
+aufgaben-kommentare.json  Was du auf Aufgaben geschrieben hast
 meilensteine.json     Deine eigenen Meilensteine
 kalender.json         Deine eigenen Kalender (dein privater und die du angelegt hast, die Namen der Kalender deiner Postfächer) mit ihren Terminen und die Termine, die du in Kalendern von Bereichen angelegt hast; Termine aus Postfächern bleiben beim Anbieter
 mail.json             Deine Postfächer (Adresse, Server – ohne Anmeldedaten), die hier gelesenen und geschriebenen Mails (Text und gestaltete Fassung, Empfänger mit Bcc, was noch im Postausgang liegt) mit dem, was die KI dazu notiert hat; Anhänge und Bilder der Mails und Dateien, die an noch nicht gesendeten Mails hängen, in mail/

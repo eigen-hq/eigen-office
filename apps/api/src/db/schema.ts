@@ -101,6 +101,7 @@ import type {
   TodoPriority,
   TodoSource,
   TodoStatus,
+  TodoEventField,
   CompanionMode,
 } from '@slider/shared';
 import { encryptedJson, encryptedJsonList, encryptedText } from './encrypted-columns';
@@ -3248,11 +3249,22 @@ export const todos = pgTable(
       onDelete: 'set null',
     }),
     completedAt: timestamptz('completed_at'),
+    /**
+     * A sub-task of that one (Linear's sub-issues): of its very place, one level deep – a
+     * sub-task has none of its own. The one above deleted or moved away, it stands alone.
+     */
+    parentId: text('parent_id').references((): AnyPgColumn => todos.id, { onDelete: 'set null' }),
+    /**
+     * In the „Eingang“ until someone takes it in (Linear's triage): made by an agent, or by
+     * someone for another. Taken in or declined, it leaves it.
+     */
+    triage: boolean('triage').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('todos_number_idx').on(t.workspaceId, t.number),
+    index('todos_parent_idx').on(t.parentId),
     index('todos_area_idx').on(t.areaId),
     index('todos_owner_idx').on(t.ownerId),
     index('todos_assignee_idx').on(t.assigneeId),
@@ -3283,6 +3295,55 @@ export const todoDependencies = pgTable(
     index('todo_dependencies_blocked_by_idx').on(t.blockedById),
   ],
 );
+
+/**
+ * What is said on a to-do (Linear's comments): whoever sees it writes; one's own are deleted by
+ * oneself. Words sealed.
+ */
+export const todoComments = pgTable(
+  'todo_comments',
+  {
+    id: text('id').primaryKey(),
+    todoId: text('todo_id')
+      .notNull()
+      .references(() => todos.id, { onDelete: 'cascade' }),
+    authorId: text('author_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Written by an agent on the author's behalf. */
+    authorAgentId: text('author_agent_id').references(() => cloudAgents.id, {
+      onDelete: 'set null',
+    }),
+    body: encryptedText('todo_comments', 'body').notNull(),
+    createdAt: createdAt(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('todo_comments_todo_idx').on(t.todoId, t.createdAt)],
+);
+export type TodoCommentRow = typeof todoComments.$inferSelect;
+
+/**
+ * What was changed on a to-do, by whom („Anna hat den Status auf Erledigt gesetzt“): the field
+ * and its value before and after – a status, a priority, a day, or the id of a person, project or
+ * area (named when read). No words of the to-do itself.
+ */
+export const todoEvents = pgTable(
+  'todo_events',
+  {
+    id: text('id').primaryKey(),
+    todoId: text('todo_id')
+      .notNull()
+      .references(() => todos.id, { onDelete: 'cascade' }),
+    actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
+    actorAgentId: text('actor_agent_id').references(() => cloudAgents.id, {
+      onDelete: 'set null',
+    }),
+    field: text('field').$type<TodoEventField>().notNull(),
+    fromValue: text('from_value'),
+    toValue: text('to_value'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('todo_events_todo_idx').on(t.todoId, t.createdAt)],
+);
+export type TodoEventRow = typeof todoEvents.$inferSelect;
 
 /**
  * Calendars (`@slider/shared` calendar): an area's (each area has one, made when first looked at

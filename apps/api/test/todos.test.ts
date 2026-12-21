@@ -5,6 +5,7 @@ import type {
   CloudArea,
   SenderEvent,
   Todo,
+  TodoActivity,
   TodoMilestone,
   TodoProject,
   TodoWritten,
@@ -21,6 +22,7 @@ import JSZip from 'jszip';
 import {
   cloudAgentAsks,
   cloudAgents,
+  todoComments,
   todoMilestones,
   todoProjects,
   todos,
@@ -872,6 +874,57 @@ describe('To-dos', () => {
     expect((await app('list_mailboxes', {})).error).toBe(false);
     expect((await app('list_agents', {})).error).toBe(false);
     expect(await app('read_agent', { agent: 'nope' })).toMatchObject({ error: true });
+
+    // Made for another: in the „Eingang“ until taken in (one's own made for oneself is not).
+    expect(mine.triage).toBe(false);
+    const forAnna = await make({ title: 'Preisliste', areaId: sales.id, assigneeId: anna.user.id });
+    expect(forAnna.triage).toBe(true);
+    // Sub-tasks: of its very place, one level deep.
+    const step = await make({ title: 'Preise klären', areaId: sales.id, parentId: forAnna.id });
+    expect(step).toMatchObject({ parentId: forAnna.id, triage: false });
+    for (const parentId of [mine.id, step.id])
+      expect(
+        (
+          await send('POST', `/workspaces/${ctx.workspaceId}/todos`, {
+            title: 'Z',
+            areaId: sales.id,
+            parentId,
+          })
+        ).status,
+      ).toBe(400);
+    expect((await send('PATCH', `/todos/${forAnna.id}`, { parentId: step.id })).status).toBe(400);
+    // Taken in, it leaves the „Eingang“; its thread tells what changed and by whom, and what was
+    // said – a viewer says something too (sealed); only one's own is deleted, by oneself.
+    const taken = await ok<Todo>(
+      send('PATCH', `/todos/${forAnna.id}`, { triage: false, status: 'in_progress' }, anna.cookie),
+    );
+    expect(taken.triage).toBe(false);
+    const thread = await ok<TodoActivity[]>(
+      send('POST', `/todos/${forAnna.id}/comments`, { body: ' Passt so ' }, vera.cookie),
+      201,
+    );
+    const threadLines = thread.map((one) =>
+      one.kind === 'event'
+        ? `${one.actor?.name}: ${one.field} ${one.from} > ${one.to}`
+        : `${one.author?.name}: ${one.body}`,
+    );
+    expect(threadLines).toHaveLength(3);
+    expect(threadLines).toEqual(
+      expect.arrayContaining([
+        'Anna Lenz: triage triage > taken',
+        'Anna Lenz: status todo > in_progress',
+        'Vera Blum: Passt so',
+      ]),
+    );
+    const [sealedComment] = await ctx.deps.db
+      .select({ raw: sql<string>`${todoComments.body}` })
+      .from(todoComments);
+    expect(sealedComment?.raw.startsWith(SEALED_PREFIX)).toBe(true);
+    const said = thread.find((one) => one.kind === 'comment')!;
+    expect((await send('DELETE', `/todo-comments/${said.id}`, undefined, anna.cookie)).status).toBe(
+      403,
+    );
+    await ok(send('DELETE', `/todo-comments/${said.id}`, undefined, vera.cookie), 204);
 
     // Deleted: gone for everyone; the data export carries one's own.
     await ok(send('DELETE', `/todos/${plan2.id}`), 204);

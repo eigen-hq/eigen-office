@@ -6,6 +6,7 @@ import {
   projectChangeSchema,
   projectInputSchema,
   todoChangeSchema,
+  todoCommentInputSchema,
   todoInputSchema,
   todoWriteSchema,
   type AccountAuthor,
@@ -17,15 +18,18 @@ import { aiLimits } from '../http/ai-limits';
 import { assertWithinLimit } from '../http/rate-limit';
 import { readJson } from '../http/validate';
 import {
+  addTodoComment,
   createMilestone,
   createProject,
   createTodo,
   deleteMilestone,
   deleteProject,
   deleteTodo,
+  deleteTodoComment,
   getTodo,
   listMilestones,
   listProjects,
+  listTodoActivity,
   listTodos,
   newTodoAgent,
   sendTodoAgent,
@@ -105,6 +109,19 @@ export function todoRoutes(deps: AppDeps) {
     })
     .delete('/todos/:todoId', viewer, async (c) => {
       await deleteTodo(deps, me(c), c.req.param('todoId'));
+      return c.body(null, 204);
+    })
+    .get('/todos/:todoId/activity', viewer, async (c) =>
+      // Its thread: comments and history, oldest first; a comment said on it, one's own deleted.
+      c.json(await listTodoActivity(deps, me(c), c.req.param('todoId'))),
+    )
+    .post('/todos/:todoId/comments', viewer, async (c) => {
+      const { body } = await readJson(c, todoCommentInputSchema);
+      await addTodoComment(deps, me(c), c.req.param('todoId'), body);
+      return c.json(await listTodoActivity(deps, me(c), c.req.param('todoId')), 201);
+    })
+    .delete('/todo-comments/:commentId', viewer, async (c) => {
+      await deleteTodoComment(deps, me(c), c.req.param('commentId'));
       return c.body(null, 204);
     })
     .get('/workspaces/:workspaceId/todo-milestones', viewer, async (c) =>

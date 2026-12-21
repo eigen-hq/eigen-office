@@ -151,6 +151,13 @@ export interface Todo {
   agent: { id: string; title: string } | null;
   /** Whether the caller may change it (an area they only view: not). */
   canEdit: boolean;
+  /** A sub-task of that one (of its place); one level deep. */
+  parentId: string | null;
+  /**
+   * In the „Eingang“ (Linear's triage) until taken in or declined: made by an agent, or by
+   * someone for another.
+   */
+  triage: boolean;
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -171,6 +178,8 @@ const todoFields = {
   dueOn: day,
   /** One of its place's milestones; moved to another place, it leaves it. */
   milestoneId: z.string().min(1).max(100).nullable(),
+  /** A sub-task of that to-do (of its place, itself none's); `null`: stands alone. */
+  parentId: z.string().min(1).max(100).nullable(),
 };
 
 export const todoInputSchema = z.object({
@@ -185,6 +194,7 @@ export const todoInputSchema = z.object({
   startOn: todoFields.startOn.optional(),
   dueOn: todoFields.dueOn.optional(),
   milestoneId: todoFields.milestoneId.optional(),
+  parentId: todoFields.parentId.optional(),
   /** Files put up for it (ids, the writer's own uploads or Cloud files pointed to): taken with it. */
   attachments: z.array(z.string().min(1).max(100)).max(MAX_ATTACHMENTS).optional(),
   source: z
@@ -236,6 +246,54 @@ export const todoChangeSchema = z
     blockedBy: z.array(z.string().min(1).max(100)).max(MAX_BLOCKED_BY),
     /** Its files as they should stand (ids): new ones are taken (`attachments`), left out go. */
     attachments: z.array(z.string().min(1).max(100)).max(MAX_ATTACHMENTS),
+    /** Taken in from the „Eingang“ (declined: with `status: 'canceled'`). */
+    triage: z.literal(false),
   })
   .partial();
 export type TodoChange = z.infer<typeof todoChangeSchema>;
+
+/** What a to-do's history tells of („hat den Status auf Erledigt gesetzt“). */
+export const TODO_EVENT_FIELDS = [
+  'status',
+  'priority',
+  'assignee',
+  'due',
+  'project',
+  'area',
+  'parent',
+  'triage',
+] as const;
+export type TodoEventField = (typeof TODO_EVENT_FIELDS)[number];
+
+export const MAX_TODO_COMMENT = 10_000;
+export const todoCommentInputSchema = z.object({
+  body: z.string().trim().min(1).max(MAX_TODO_COMMENT),
+});
+
+/**
+ * A to-do's thread, oldest first: what was said on it and what was changed on it, by whom. Of a
+ * change the values before and after – a status, a priority (as a number), a day, or the name of
+ * the person, project or area (`null`: none – no one, „Standard“, one's own).
+ */
+export type TodoActivity =
+  | {
+      kind: 'comment';
+      id: string;
+      author: Author | null;
+      /** Written by an agent for its author. */
+      agent: { id: string; title: string } | null;
+      body: string;
+      /** One's own: one may delete it. */
+      mine: boolean;
+      createdAt: string;
+    }
+  | {
+      kind: 'event';
+      id: string;
+      actor: Author | null;
+      agent: { id: string; title: string } | null;
+      field: TodoEventField;
+      from: string | null;
+      to: string | null;
+      createdAt: string;
+    };
