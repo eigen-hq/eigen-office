@@ -108,6 +108,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET } from '@/lib/page-row';
 import { useCloud } from '../../hooks/useCloud';
 import {
+  ALL_PROJECTS,
   ALL_SCOPE,
   OWN_SCOPE,
   scopeTabs,
@@ -787,8 +788,10 @@ export function useTodoPlace(area: CloudArea | null) {
     : everywhere
       ? (projects.data ?? [])
       : [];
-  // The project open – the place's „Standard“ (on „Alle“ every project) unless one is picked.
+  // The project open – the place's „Standard“ (on „Alle“ every project) unless one is picked;
+  // in a place, „Alle Projekte“ its every one.
   const project = placeProjects.find((each) => each.id === projectParam) ?? null;
+  const allProjects = projectPlace && projectParam === ALL_PROJECTS;
   const projectId = project?.id ?? null;
   // Where a new one goes: the tab's place – on „Alle“ the picked project's or „Standard“'s,
   // else one's own.
@@ -806,7 +809,8 @@ export function useTodoPlace(area: CloudArea | null) {
     : (allMilestones.data ?? []).filter(
         (milestone) =>
           (everywhere && !project && !standard) ||
-          (milestone.areaId === placeIdOf(target) && milestone.projectId === projectId),
+          (milestone.areaId === placeIdOf(target) &&
+            (allProjects || milestone.projectId === projectId)),
       );
   // Filtered by one of them – or by none while there are some.
   const filter = {
@@ -827,6 +831,7 @@ export function useTodoPlace(area: CloudArea | null) {
     placeProjects,
     project,
     projectId,
+    allProjects,
     lost,
     milestones,
     filter,

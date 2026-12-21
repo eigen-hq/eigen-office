@@ -30,6 +30,8 @@ const PROJECT_PARAM = 'projekt';
 /** On „Alle“, a place's „Standard“ as `?projekt=`: `standard:` and the place's tab key. */
 const STANDARD_PREFIX = 'standard:';
 export const standardKeyOf = (tab: string) => `${STANDARD_PREFIX}${tab}`;
+/** In a place, every one of its projects at once (`?projekt=alle`; the user, 2026-12-21). */
+export const ALL_PROJECTS = 'alle';
 export const standardTabOf = (key: string | null) =>
   key?.startsWith(STANDARD_PREFIX) ? key.slice(STANDARD_PREFIX.length) : null;
 

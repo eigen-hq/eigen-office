@@ -59,6 +59,7 @@ import { dateTimeOf } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
 import {
+  ALL_PROJECTS,
   ALL_SCOPE,
   DEFAULT_SCOPE,
   OWN_SCOPE,
@@ -126,6 +127,7 @@ const COLUMNS = {
   title: 'w-80 min-w-0 overflow-hidden @max-5xl:flex-1',
   text: 'min-w-0 flex-1 overflow-hidden @max-5xl:hidden',
   place: 'w-36 min-w-0 overflow-hidden @max-2xl:hidden',
+  project: 'w-36 min-w-0 overflow-hidden @max-4xl:hidden',
   who: 'w-36 min-w-0 overflow-hidden @max-3xl:hidden',
   due: 'w-16 shrink-0 @max-lg:hidden',
 };
@@ -200,7 +202,8 @@ export type TodoInboxState = ReturnType<typeof useTodoInbox>;
 function usePlaced() {
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id, null);
-  const { scope, standard, target, lost, projectPlace, projectId, milestones } = useTodoPlace(null);
+  const { scope, standard, target, lost, projectPlace, projectId, allProjects, milestones } =
+    useTodoPlace(null);
   const [assignedOnly] = useAssignedOnly();
   const all = todos.data;
   const placed = !all
@@ -217,7 +220,7 @@ function usePlaced() {
         : all.filter(
             (todo) =>
               todo.areaId === (target?.id ?? null) &&
-              (!projectPlace || (todo.project?.id ?? null) === projectId),
+              (!projectPlace || allProjects || (todo.project?.id ?? null) === projectId),
           );
   const shown = assignedOnly ? placed?.filter((todo) => todo.assignee?.id === ui.userId) : placed;
   const canAdd = !lost && (!target || target.access === 'edit' || target.access === 'manage');
@@ -257,6 +260,7 @@ export function TodoTitle() {
     projectPlace,
     placeProjects,
     project,
+    allProjects,
     setProject,
     target,
     own,
@@ -279,7 +283,9 @@ export function TodoTitle() {
         })
         .sort((a, b) => a.name.localeCompare(b.name, 'de'))
     : placeProjects.map((each) => ({ id: each.id, name: each.name, place: null }));
-  const picked = project?.id ?? (standard ? standardKeyOf(standard) : '');
+  const picked = allProjects
+    ? ALL_PROJECTS
+    : (project?.id ?? (standard ? standardKeyOf(standard) : ''));
   const [params, setParams] = useSearchParams();
   const [naming, setNaming] = useState(false);
   const tab = tabs.find((each) => each.key === current) ?? tabs[0];
@@ -288,7 +294,9 @@ export function TodoTitle() {
     !everywhere && !lost && (own || target?.access === 'edit' || target?.access === 'manage');
   // On „Alle“ none picked is every project; in a place, its „Standard“.
   const noProjectName = everywhere ? 'Alle Projekte' : DEFAULT_PROJECT_NAME;
-  const projectName = project?.name ?? (standard ? DEFAULT_PROJECT_NAME : noProjectName);
+  const projectName = allProjects
+    ? 'Alle Projekte'
+    : (project?.name ?? (standard ? DEFAULT_PROJECT_NAME : noProjectName));
   // On „Alle“ the picked one's place, its avatar before its name (the user, 2026-12-21).
   const pickedPlace = !everywhere ? null : project ? (project.areaId ?? OWN_SCOPE) : standard;
   const pickPlace = (key: string) => {
@@ -371,6 +379,13 @@ export function TodoTitle() {
                   if (key !== undefined) setProject(String(key) || null);
                 }}
               >
+                {/* In a place its every project at once too – „Alle Projekte“ above its „Standard“. */}
+                {!everywhere && (
+                  <DropdownMenuItem id={ALL_PROJECTS} textValue="Alle Projekte">
+                    {markOf(ALL_SCOPE)}
+                    <span>Alle Projekte</span>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem id="" textValue={noProjectName}>
                   {everywhere && markOf(ALL_SCOPE)}
                   <span>{noProjectName}</span>
@@ -675,6 +690,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
       <ColumnLabel label="Titel" className={COLUMNS.title} />
       <ColumnLabel label="Beschreibung" className={COLUMNS.text} />
       <ColumnLabel label="Ort" className={COLUMNS.place} />
+      <ColumnLabel label="Projekt" className={COLUMNS.project} />
       <ColumnLabel label="Zuständig" className={COLUMNS.who} />
       <ColumnLabel label="Fällig" className={COLUMNS.due} />
       <span className={cn('ml-auto flex items-center justify-end gap-2', DATE_COLUMN)}>
@@ -995,13 +1011,10 @@ function TodoInboxRow({
         className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.place)}
       >
         {area ? <AreaMark area={area} /> : <MeAvatar />}
-        <span className="truncate">
-          {area
-            ? todo.project
-              ? `${area.name} | ${todo.project.name}`
-              : area.name
-            : ui.ownFiles.name}
-        </span>
+        <span className="truncate">{area ? area.name : ui.ownFiles.name}</span>
+      </span>
+      <span className={cn('truncate text-sm text-muted-foreground', COLUMNS.project)}>
+        {todo.project?.name ?? DEFAULT_PROJECT_NAME}
       </span>
       <span className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.who)}>
         {todo.assignee ? (
