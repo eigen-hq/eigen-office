@@ -1,10 +1,10 @@
 import { useEffect, useId, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { searchFold, type CloudArea, type CloudAreaColor } from '@slider/shared';
-import { useCreateCloudArea } from '@/lib/api';
+import { useCreateCloudArea, useMailThreads } from '@/lib/api';
 import { formatRelativeTime, pluralize } from '@/lib/format';
 import { routes } from '@/lib/routes';
-import { Composer } from '@/features/sender';
+import { chatsOf, Composer, Unread, useSenderOrNull, withMailChats } from '@/features/sender';
 import { ROW_MENU_CLASS, useRowMenu } from '@/hooks/use-row-menu';
 import { pageRowsClass } from '@/lib/page-row';
 import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
@@ -23,6 +23,14 @@ import { AREA_COLORS, AreaColorPicker, freeAreaColor } from './components/AreaCo
 import { AreaDot } from './components/AreaDot';
 import { AreaMark } from './components/AreaMark';
 import { AreaViews } from './components/AreaViews';
+import {
+  ChatSign,
+  chatName,
+  conversationOf,
+  useChatActions,
+  useChatPath,
+  type Chat,
+} from './components/ChatActions';
 import { CloudPage } from './components/CloudPage';
 import { Empty } from './components/Empty';
 import { PeopleGraph } from './components/PeopleGraph';
@@ -37,6 +45,7 @@ import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/act
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   CaretDownIcon,
+  ChatsCircleIcon,
   ListBulletsIcon,
   LockSimpleIcon,
   PencilSimpleIcon,
@@ -53,6 +62,13 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number]['value'];
 const VIEW_KEY = 'slider.cloud.areasView';
+
+/** The page's tabs, as Post's folders: the areas, beside them the chats outside them. */
+const TABS = [
+  { value: 'areas', label: 'Bereiche', icon: UsersFourIcon },
+  { value: 'chats', label: 'Chats', icon: ChatsCircleIcon },
+] as const;
+type Tab = (typeof TABS)[number]['value'];
 
 /** What can be done with an area, for whoever manages it – the same in both views. */
 function areaActions(
@@ -159,6 +175,66 @@ function AreaItem({ area, areas }: { area: CloudArea; areas: readonly CloudArea[
 }
 
 /**
+ * A chat in „Chats“, as an area's row: its sign and name, under them its topic or latest words;
+ * when it was last written and its menu at the end – the side bar's menu.
+ */
+function ChatItem({ chat, to }: { chat: Chat; to: string }) {
+  const menu = useRowMenu();
+  const { actions, dialog } = useChatActions(chat, to);
+  const name = chatName(chat);
+  const conversation = conversationOf(chat);
+  const label = `Aktionen für „${name}“`;
+  const about =
+    'snippet' in chat
+      ? chat.snippet
+      : 'title' in chat
+        ? chat.owner.name
+        : chat.topic ||
+          (chat.person
+            ? ''
+            : chat.members.map((member) => member.name.split(/\s+/)[0]).join(', '));
+  return (
+    <GridListItem
+      id={chat.id}
+      textValue={name}
+      {...menu.props}
+      className={cn('group/chat cursor-pointer data-focus-visible:ring-0', ROW_MENU_CLASS)}
+    >
+      <Item
+        size="sm"
+        className="flex-nowrap group-data-focus-visible/chat:bg-muted group-data-hovered/chat:bg-muted"
+      >
+        <ItemMedia>
+          <ChatSign chat={chat} className="size-4 shrink-0" />
+        </ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="max-w-full min-w-0">
+            <span className="truncate">{name}</span>
+          </ItemTitle>
+          {about && (
+            <ItemDescription className="line-clamp-none truncate">{about}</ItemDescription>
+          )}
+        </ItemContent>
+        <ItemActions {...itemControlProps}>
+          <Unread
+            count={conversation?.muted ? 0 : chat.unread}
+            mentioned={Boolean(conversation?.mentioned)}
+          />
+          <span className="text-xs whitespace-nowrap text-muted-foreground">
+            {formatRelativeTime(chat.updatedAt)}
+          </span>
+          <ActionMenu label={label} actions={actions} />
+        </ItemActions>
+      </Item>
+      {menu.at && (
+        <ActionContextMenu label={label} actions={actions} at={menu.at} onClose={menu.close} />
+      )}
+      {dialog}
+    </GridListItem>
+  );
+}
+
+/**
  * „Neuer Bereich“: the field on the page's picture a new area's name is typed into – as „Aufgaben“'s
  * and „Agenten“'s. Its colour is picked in front, as a to-do's status there; Enter makes it at the
  * top and opens it. Under another one it is made from that one's ⋯, where it then stands.
@@ -174,9 +250,6 @@ function NewAreaField() {
     freeAreaColor((ui.home?.areas ?? []).map((area) => area.color)),
   );
   const colorLabel = useId();
-  // Left, the draft goes: back here it is a new area at the top again.
-  const { endAreaDraft } = ui;
-  useEffect(() => endAreaDraft, [endAreaDraft]);
   // Its colours in `<body>` (as the side bar's new area): inside the field and the head's
   // layer they turned with the field and took no click.
   const { open, close, wrapperRef, triggerProps, triggerRef, popoverProps } = usePopover({
@@ -195,6 +268,8 @@ function NewAreaField() {
       people={[]}
       maxLength={60}
       focusOnOpen={!!ui.areaDraft}
+      // Esc: no new area – the field goes, as it came with „Neuer Bereich“.
+      onEscape={ui.endAreaDraft}
       busy={create.isPending}
       onSend={(text) => {
         const name = text.trim().split('\n')[0]?.trim() ?? '';
@@ -276,6 +351,10 @@ function areasNamed(areas: readonly CloudArea[], fold: string): CloudArea[] {
 export function Component() {
   const ui = useCloud();
   const navigate = useNavigate();
+  // Left, the draft goes: back here it is a new area at the top again. Here, not in its field –
+  // the field comes and goes with the draft (`Neuer Bereich`).
+  const { endAreaDraft } = ui;
+  useEffect(() => endAreaDraft, [endAreaDraft]);
   // The workspace's own area is the tree's top, not one of these.
   const root = ui.home?.areas.find((area) => area.root);
   const areas = (ui.home?.areas ?? []).filter((area) => !isWorkspaceOwn(area));
@@ -289,6 +368,20 @@ export function Component() {
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase();
   const fold = searchFold(query.trim());
+  // The tab in the address: back and a reload keep it (`?tab=chats`).
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get('tab') === 'chats' ? 'chats' : 'areas';
+  const setTab = (next: Tab) => {
+    setQuery('');
+    setParams(next === 'areas' ? {} : { tab: next }, { replace: true });
+  };
+  // The chats outside the areas, as the side bar lists them – the search keeps those named so.
+  const sender = useSenderOrNull();
+  const threads = useMailThreads(ui.workspace.id).data;
+  const chatPath = useChatPath();
+  const chats = withMailChats(chatsOf(sender?.home), threads).filter(
+    (chat) => !fold || searchFold(chatName(chat)).includes(fold),
+  );
   const named = view === 'list' && fold ? areasNamed(areas, fold) : areas;
   // Only the workspace's own: it alone, to open as any – „Noch kein Bereich“ only without it.
   const shows = Boolean(ui.home) && (areas.length > 0 || Boolean(root));
@@ -303,42 +396,93 @@ export function Component() {
       barRow={routes.cloudAreas(ui.workspace.id)}
       lead={root ? <AreaMark area={root} size="head" /> : null}
       nodes={[]}
-      // The net takes the room the page has and moves in itself; the tree scrolls with the page.
-      fill={view === 'people' && areas.length > 0}
-      // The page's toolbar, on its picture: „Neuer Bereich“'s field, under it the search and the
-      // views – Liste | Personen switch the view, as Liste | Kacheln do on the files' pages.
+      // The list scrolls in itself, as Post's (the user, 2026-12-21); the net takes the room too.
+      fill
+      // As Post's head (the user, 2026-12-21): the tabs – „Bereiche“, „Chats“ – on the left as its
+      // folders, the search and what is made here on the right; „Neuer Bereich“'s field over them
+      // while one is typed.
       toolbar={
-        shows || ui.areaDraft ? (
-          // Their own row at its end, right over the list they change (beside the tall field
-          // they stood askew).
-          <div className="flex flex-col gap-3">
-            {ui.home?.canCreateAreas && <NewAreaField />}
-            <div className="ml-auto flex items-center gap-3">
+        <div className="flex flex-col gap-3">
+          {tab === 'areas' && ui.areaDraft && ui.home?.canCreateAreas && <NewAreaField />}
+          <div className="flex min-w-0 shrink-0 items-center gap-2 max-sm:flex-wrap">
+            <SegmentedControl label="Bereiche oder Chats" segments={TABS} value={tab} onChange={setTab} />
+            <div className="flex flex-1 items-center justify-end gap-2 pl-8 max-sm:contents">
               {words !== '' && (
-                <span className="text-xs text-muted-foreground" role="status">
-                  {view === 'people'
-                    ? found === 0
-                      ? 'Niemand gefunden'
-                      : pluralize(found, 'Person', 'Personen')
-                    : named.length === 0
-                      ? 'Kein Bereich gefunden'
-                      : pluralize(named.length, 'Bereich', 'Bereiche')}
+                <span className="text-xs whitespace-nowrap text-muted-foreground" role="status">
+                  {tab === 'chats'
+                    ? chats.length === 0
+                      ? 'Kein Chat gefunden'
+                      : pluralize(chats.length, 'Chat', 'Chats')
+                    : view === 'people'
+                      ? found === 0
+                        ? 'Niemand gefunden'
+                        : pluralize(found, 'Person', 'Personen')
+                      : named.length === 0
+                        ? 'Kein Bereich gefunden'
+                        : pluralize(named.length, 'Bereich', 'Bereiche')}
                 </span>
               )}
               <ViewSearch
-                label={view === 'people' ? 'Person suchen' : 'Bereiche durchsuchen'}
+                label={
+                  tab === 'chats'
+                    ? 'Chats durchsuchen'
+                    : view === 'people'
+                      ? 'Person suchen'
+                      : 'Bereiche durchsuchen'
+                }
                 value={query}
                 onChange={setQuery}
+                fill
+                className="max-sm:order-last"
               />
-              <SegmentedControl label="Ansicht" segments={VIEWS} value={view} onChange={setView} />
+              {tab === 'areas' && shows && (
+                <SegmentedControl
+                  label="Ansicht"
+                  segments={VIEWS}
+                  value={view}
+                  onChange={setView}
+                  iconOnly
+                />
+              )}
+              {tab === 'areas' && ui.home?.canCreateAreas && (
+                <Button className="shrink-0" onPress={() => ui.newArea()}>
+                  <PlusIcon data-icon="inline-start" />
+                  <span className="max-sm:sr-only">Neuer Bereich</span>
+                </Button>
+              )}
             </div>
           </div>
-        ) : undefined
+        </div>
       }
     >
       {() => (
         <>
-          {!ui.home ? (
+          {tab === 'chats' ? (
+            chats.length === 0 ? (
+              <Empty
+                icon={ChatsCircleIcon}
+                title={fold ? 'Kein Chat gefunden' : 'Noch kein Chat'}
+                message={
+                  fold
+                    ? 'Kein Chat heißt so.'
+                    : 'Hier stehen die Chats mit Personen, Gruppen und Agenten außerhalb der Bereiche.'
+                }
+              />
+            ) : (
+              <GridList
+                aria-label="Chats"
+                onAction={(id) => {
+                  const chat = chats.find((each) => each.id === String(id));
+                  if (chat) void navigate(chatPath(chat));
+                }}
+                className={cn('w-full overflow-y-auto', pageRowsClass)}
+              >
+                {chats.map((chat) => (
+                  <ChatItem key={chat.id} chat={chat} to={chatPath(chat)} />
+                ))}
+              </GridList>
+            )
+          ) : !ui.home ? (
             <div aria-hidden className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
               {[0, 1, 2].map((card) => (
                 <Skeleton key={card} className="h-56" />
@@ -377,7 +521,7 @@ export function Component() {
                 <GridList
                   aria-label="Bereiche"
                   onAction={(id) => void navigate(routes.cloudArea(ui.workspace.id, String(id)))}
-                  className={cn('w-full', pageRowsClass)}
+                  className={cn('w-full overflow-y-auto', pageRowsClass)}
                 >
                   {[...(root && !fold ? [root] : []), ...areaTree(named).map(({ area }) => area)].map(
                     (area) => (

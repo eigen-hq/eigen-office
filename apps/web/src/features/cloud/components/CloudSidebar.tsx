@@ -29,13 +29,8 @@ import {
   mailGroupName,
   MutedMark,
   PinnedMark,
-  pinKindOf,
   ROW_MENU_CLASS,
   unreadMailOf,
-  useMuteAction,
-  usePinAction,
-  useUnreadAction,
-  PersonFace,
   useRowMenu,
   withMailChats,
   isNewKind,
@@ -44,7 +39,6 @@ import {
   useWorkspaceDrafts,
 } from '@/features/sender';
 import { SidebarGroupLabel } from '@/components/ui/sidebar';
-import { AgentAvatar } from './AgentAvatar';
 import {
   Tree,
   TreeCount,
@@ -58,7 +52,7 @@ import { useBarSearch } from '../hooks/useBarSearch';
 import { useCloudNewActions } from '../hooks/useNewActions';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
-import { useDeleteAgentAction } from './AgentActions';
+import { ChatSign, chatName, conversationOf, useChatActions, useChatPath, type Chat } from './ChatActions';
 import { StorageBar, StorageLegend, StorageMeter, StorageRing, usedText } from './StorageMeter';
 import { isMine } from './todos/order';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
@@ -75,7 +69,6 @@ import {
   PushPinIcon,
   UsersFourIcon,
   UserIcon,
-  UsersIcon,
 } from '@phosphor-icons/react';
 import type { BarIcon } from '@/shell/SideBarPlaces';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
@@ -373,39 +366,14 @@ function ChatItem({
   );
 }
 
-function ChatRow({
-  chat,
-  to,
-}: {
-  chat: SenderChannel | SenderAgent | MailThreadSummary;
-  to: string;
-}) {
+function ChatRow({ chat, to }: { chat: Chat; to: string }) {
   const ui = useCloud();
   const folded = use(Folded);
   const menu = useRowMenu();
-  const pinAction = usePinAction(ui.workspace.id, ui.notify);
-  const muteAction = useMuteAction(ui.workspace.id, ui.notify);
-  const unreadAction = useUnreadAction(ui.workspace.id, ui.notify);
-  const { pathname } = useLocation();
-  const remove = useDeleteAgentAction({
-    agent: !isMailChat(chat) && 'title' in chat ? chat : null,
-    to,
-    homePath: routes.cloud(ui.workspace.id),
-    workspaceId: ui.workspace.id,
-    notify: ui.notify,
-  });
-  // A mail a colleague is on: as a group.
-  const mark = isMailChat(chat) ? (
-    <UsersIcon className={sideBarIcon} />
-  ) : 'title' in chat ? (
-    <AgentAvatar id={chat.id} />
-  ) : chat.person ? (
-    <PersonFace person={chat.person} size="sm" workspaceId={ui.workspace.id} />
-  ) : (
-    <UsersIcon className={sideBarIcon} />
-  );
-  const name = isMailChat(chat) ? mailGroupName(chat) : 'title' in chat ? chat.title : chat.name;
-  const conversation = !isMailChat(chat) && !('title' in chat) ? chat : null;
+  const { actions, dialog } = useChatActions(chat, to);
+  const mark = <ChatSign chat={chat} className={sideBarIcon} />;
+  const name = chatName(chat);
+  const conversation = conversationOf(chat);
   const navigate = useNavigate();
   // Only where one may write: a viewer's agent (members and admins write, as the server's
   // `canWrite`) or a read-only conversation refuses the drop instead of holding it for nobody.
@@ -450,24 +418,12 @@ function ChatRow({
       {menu.at && (
         <ActionContextMenu
           label={`Aktionen für „${name}“`}
-          actions={[
-            pinAction(pinKindOf(chat), chat.id, chat.pinnedAt),
-            ...(conversation
-              ? [
-                  unreadAction(
-                    conversation,
-                    pathname.startsWith(to) ? routes.cloud(ui.workspace.id) : undefined,
-                  ),
-                  muteAction(conversation),
-                ]
-              : []),
-            ...remove.actions,
-          ]}
+          actions={actions}
           at={menu.at}
           onClose={menu.close}
         />
       )}
-      {remove.dialog}
+      {dialog}
     </>
   );
 }
@@ -563,14 +519,7 @@ export function CloudSidebar({
     (home?.pins ?? []).map((pin) => routes.cloudFolder(workspace.id, pin.id)),
     pathname,
   );
-  const chatPath = (chat: (typeof chats)[number]) =>
-    !sender
-      ? ''
-      : isMailChat(chat)
-        ? sender.mailThreadPath(chat.id)
-        : 'title' in chat
-          ? sender.agentPath(chat.id)
-          : sender.pathOf(chat);
+  const chatPath = useChatPath();
   const chatRoute = currentOf(chats.map(chatPath), pathname);
   // On narrow screens (the panel, never folded): the meter at the bar's foot.
   const storage = home && (
