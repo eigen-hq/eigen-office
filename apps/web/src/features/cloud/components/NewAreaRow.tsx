@@ -16,8 +16,7 @@ import { CoverPicture } from './CloudPage';
  * leaving it makes it and opens it; Esc, or nothing typed, and the row goes. No colour to pick.
  * Its row (a `GridListItem`) is the list's; this is what stands in it.
  */
-/** `cover`: with its picture – a top area's; an Unterbereich's row is one row high, without. */
-export function NewAreaRowContent({ cover = true }: { cover?: boolean }) {
+export function NewAreaRowContent() {
   const ui = useCloud();
   const navigate = useNavigate();
   const create = useCreateCloudArea(ui.workspace.id);
@@ -59,11 +58,9 @@ export function NewAreaRowContent({ cover = true }: { cover?: boolean }) {
   const shown = name.trim() || (parentId ? 'Neuer Unterbereich' : 'Neuer Bereich');
   return (
     <>
-      {cover && (
-        <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <CoverPicture cover={DEFAULT_COVER} />
-        </span>
-      )}
+      <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <CoverPicture cover={DEFAULT_COVER} />
+      </span>
       <span className={rowMarkClass}>
         <AreaMark area={{ name: shown, root: false, parentId }} />
       </span>

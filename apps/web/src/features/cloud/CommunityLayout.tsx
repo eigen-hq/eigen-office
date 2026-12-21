@@ -385,20 +385,24 @@ function CommunityColumn({
                     depth === 0 && 'h-17',
                   )}
                 >
-                  <NewAreaRowContent cover={depth === 0} />
+                  <NewAreaRowContent />
                 </GridListItem>
               ) : depth > 0 ? (
-                // An Unterbereich (the user, 2026-12-21): one row high, no picture, never a step in.
+                // An Unterbereich (the user, 2026-12-21): one row high, its picture behind it, never a
+                // step in.
                 <GridListItem
                   key={area.id}
                   id={area.id}
                   textValue={area.name}
                   className={cn(
                     pageRowClass,
-                    'flex cursor-pointer gap-3',
+                    'isolate flex cursor-pointer gap-3 overflow-hidden',
                     area.id === areaId && openRowClass,
                   )}
                 >
+                  <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+                    <CoverPicture cover={area.cover ?? DEFAULT_COVER} />
+                  </span>
                   <span className={rowMarkClass}>
                     <AreaMark area={area} />
                   </span>
