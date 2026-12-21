@@ -20,6 +20,14 @@ type AriaSet = new (
   currentKey: string,
 ) => ReadonlySet<string>;
 
+/*
+ * React Aria's own kind of set (its `Selection`, not exported): it holds where a ⇧ range starts
+ * (`anchorKey`) – from a plain set React Aria starts it at the row ⇧-clicked, picking that one
+ * alone. Known from the first it hands over (`select`), so one picked here (`pickOne`: opened by
+ * j/k) starts a range as a clicked one does.
+ */
+let ariaSet: AriaSet | null = null;
+
 /** What a list needs of the page's picks (`useGridSelection`). */
 export interface GridSelection {
   selected: ReadonlySet<string>;
@@ -47,23 +55,38 @@ export function useGridSelection(
     () => (selectedIds.length === picked.size ? picked : new Set(selectedIds)),
     [selectedIds, picked],
   );
+  // ⇧ held at the last click or key: a range is meant (`select`).
+  const shift = useRef(false);
   const clear = () => setPicked(NONE);
-  // React Aria's own kind of set (its `Selection`, not exported): it holds where a ⇧-click's range
-  // starts – a plain set makes such a click pick only its own row. Taken from the first it hands
-  // over (`select`), so one picked here (opened by j/k) starts a range as a clicked one does.
-  const ariaSet = useRef<AriaSet | null>(null);
   const pickOne = (id: string) =>
     setPicked((was) =>
       // Already that one alone (a click picked it, then it opened): React Aria's own kept.
-      was.size === 1 && was.has(id)
-        ? was
-        : ariaSet.current
-          ? new ariaSet.current([id], id, id)
-          : new Set([id]),
+      was.size === 1 && was.has(id) ? was : ariaSet ? new ariaSet([id], id, id) : new Set([id]),
     );
   const select: GridSelection['select'] = (keys, all) => {
-    if (keys !== 'all' && keys.constructor !== Set) ariaSet.current = keys.constructor as AriaSet;
-    setPicked(keys === 'all' ? new Set(all) : (keys as ReadonlySet<string>));
+    if (keys === 'all') return setPicked(new Set(all));
+    if (!ariaSet && keys.constructor !== Set) ariaSet = keys.constructor as AriaSet;
+    const next = keys as ReadonlySet<string>;
+    setPicked((was) => {
+      // ⇧ from one picked without a start (the top row on coming, before React Aria handed over
+      // its kind of set): the range from it, in the list's order – not that row alone.
+      const [only] = was;
+      const added = [...next].filter((key) => !was.has(key));
+      const start = (was as { anchorKey?: unknown }).anchorKey;
+      const from = only === undefined ? -1 : all.indexOf(only);
+      const to = added[0] === undefined ? -1 : all.indexOf(added[0]);
+      if (
+        !shift.current ||
+        start != null ||
+        was.size !== 1 ||
+        next.size !== 2 ||
+        from < 0 ||
+        to < 0
+      )
+        return next;
+      const range = all.slice(Math.min(from, to), Math.max(from, to) + 1);
+      return ariaSet ? new ariaSet(range, only!, added[0]!) : new Set(range);
+    });
   };
 
   const onKeyDown = useEffectEvent((event: globalThis.KeyboardEvent) => {
@@ -77,8 +100,17 @@ export function useGridSelection(
     }
   });
   useEffect(() => {
+    const noteShift = (event: PointerEvent | globalThis.KeyboardEvent) => {
+      shift.current = event.shiftKey;
+    };
+    window.addEventListener('pointerdown', noteShift, true);
+    window.addEventListener('keydown', noteShift, true);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', noteShift, true);
+      window.removeEventListener('keydown', noteShift, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   // The box: what it touches is picked, with what was picked before when ⌘/⇧ is held.

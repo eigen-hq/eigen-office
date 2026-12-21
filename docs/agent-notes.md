@@ -2039,6 +2039,11 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   DOM order is not their order on screen (views reused): sort by position in tests. „ResizeObserver loop completed
   with undelivered notifications“ while rows grow or shrink comes from React Aria's own observer on the list:
   harmless.
+- ⇧-click after one picked by us (`useGridSelection` › `pickOne`: the top row on coming, j/k) – React Aria
+  starts a range at its `Selection`'s `anchorKey`, a plain `Set` has none, so it picked the clicked row alone:
+  `pickOne` keeps React Aria's own set when it is that one already, makes one of its kind (its class taken from
+  the first it hands to `select`; not exported), and before that `select` makes the range itself (⇧ noted on
+  pointerdown/keydown).
 - Mail list rows (`MailInbox`, `useMailListLook` › `lines`, picked in the list's own row as the other pages' „Ansicht“ – `gridView` for two rows, `viewList` for one (`MailLinesPicker` in `MailToolbar`, not in Einstellungen), the
   user 2026-12-17): 1 or 2 of the page's 36px rows with 2px between (as a note's two in
   `FileBrowser`), 2 unless chosen; „Abstand“ und „Vorschau“ are gone. The first row: the picture
