@@ -236,6 +236,11 @@ export const cloudAreaSchema = z.object({
   personal: z.boolean().default(false),
   /** One's own or under it: the workspace's admins see it only as anyone does (named, or as above). */
   inOwn: z.boolean().default(false),
+  /** Its picture over its pages' heads, one for all who see it; `null`: the clouds of the hour. */
+  cover: z
+    .object({ url: z.string(), dark: z.boolean().nullable(), preset: z.string().nullish() })
+    .nullable()
+    .default(null),
   /** The area's people; with `workspace` visibility those named for it, everyone else sees it too. */
   members: z.array(cloudAreaMemberSchema),
   /** Files in it, folders not counted, deleted ones left out. */

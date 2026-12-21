@@ -40,6 +40,7 @@ import { viewerMiddleware, type ViewerEnv } from '../auth/viewer';
 import { type CloudNodeRow, type CloudVersionRow } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { aiLimits } from '../http/ai-limits';
+import { coverSized } from './mail';
 import { ApiError, badRequest, notFound } from '../http/errors';
 import { createNote } from '../services/notes';
 import { parseRange } from '../http/range';
@@ -54,9 +55,11 @@ import {
   cloudOverview,
   copyNodes,
   createArea,
+  setAreaCover,
   createFolder,
   createShare,
   deleteArea,
+  deleteAreaCover,
   deleteVersion,
   emptyTrash,
   labelVersion,
@@ -339,6 +342,29 @@ export function cloudRoutes(deps: AppDeps) {
       })
       .delete('/cloud/areas/:areaId', viewer, async (c) => {
         await deleteArea(deps, user(c), c.req.param('areaId'));
+        return c.body(null, 204);
+      })
+      // Its picture over its pages' heads, one for all who see it (as a mailbox's, `routes/mail`).
+      .put('/cloud/areas/:areaId/cover', viewer, coverSized, async (c) => {
+        const userId = user(c);
+        assertWithinLimit(
+          c,
+          aiLimits(deps).pictureUploads.hit(userId),
+          'Zu viele Bilder auf einmal. Bitte warte einen Moment.',
+        );
+        const body = await c.req.parseBody().catch(() => {
+          throw badRequest('Das Bild konnte nicht gelesen werden.');
+        });
+        const areaId = c.req.param('areaId');
+        if (typeof body['preset'] === 'string')
+          return c.json(await setAreaCover(deps, userId, areaId, { preset: body['preset'] }));
+        const file = body['file'];
+        if (!(file instanceof File)) throw badRequest('Bitte ein Bild im Feld „file“ mitsenden.');
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        return c.json(await setAreaCover(deps, userId, areaId, { bytes }));
+      })
+      .delete('/cloud/areas/:areaId/cover', viewer, async (c) => {
+        await deleteAreaCover(deps, user(c), c.req.param('areaId'));
         return c.body(null, 204);
       })
       .put('/cloud/areas/:areaId/members', viewer, async (c) => {

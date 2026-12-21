@@ -4,6 +4,7 @@ import {
   type CloudArea,
   type CloudAreaMember,
   type CloudAreaVisibility,
+  type MailboxCover,
 } from '@slider/shared';
 import {
   calendars,
@@ -31,6 +32,7 @@ import {
   type CloudDeps,
 } from './context';
 import { recordEvent } from './events';
+import { dropCover, drawCover, listCovers, presetCover, type CoverHead } from '../mailbox-covers';
 import { audienceShrank } from '../call-audience';
 import type { AppDeps } from '../../deps';
 
@@ -43,13 +45,13 @@ const sameName = (a: string, b: string) =>
   a.trim().toLocaleLowerCase('de-DE') === b.trim().toLocaleLowerCase('de-DE');
 
 export async function toAreaDtos(
-  deps: Pick<CloudDeps, 'db'>,
+  deps: Pick<CloudDeps, 'db' | 'storage'>,
   ctx: CloudCtx,
   rows: readonly CloudAreaRow[],
 ): Promise<CloudArea[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const [people, everyone, sizes, me] = await Promise.all([
+  const [people, everyone, sizes, me, covers] = await Promise.all([
     deps.db
       .select({ member: cloudAreaMembers, user: users, role: workspaceMembers.role })
       .from(cloudAreaMembers)
@@ -96,6 +98,8 @@ export async function toAreaDtos(
             ),
           )
       : [],
+    // Their pictures, one each for all who see it.
+    listCovers(deps, ctx.workspaceId, null, AREA_HEAD),
   ]);
   const owner = me[0] && { ...ownerAuthor(me[0].user), title: null, role: me[0].role };
   const members = new Map<string, CloudAreaMember[]>();
@@ -132,6 +136,7 @@ export async function toAreaDtos(
       root: row.root,
       personal: row.personal,
       inOwn: inOwnArea(all, row),
+      cover: covers[row.id] ?? null,
       // Whoever leads comes first, as on an organisation chart.
       members: (members.get(row.id) ?? []).sort((a, b) => RANK[b.role] - RANK[a.role]),
       fileCount: Number(used?.files ?? 0),
@@ -144,13 +149,16 @@ export async function toAreaDtos(
 }
 
 /** The caller's own area („Meine Dateien“); `null` for who only looks. */
-export async function ownArea(deps: Pick<CloudDeps, 'db'>, ctx: CloudCtx) {
+export async function ownArea(deps: Pick<CloudDeps, 'db' | 'storage'>, ctx: CloudCtx) {
   const own = ownAreaOf(ctx);
   return own ? ((await toAreaDtos(deps, ctx, [own.row]))[0] ?? null) : null;
 }
 
 /** The areas open to the caller, in the side bar's order – one's own aside (`ownArea`). */
-export async function listAreas(deps: Pick<CloudDeps, 'db'>, ctx: CloudCtx): Promise<CloudArea[]> {
+export async function listAreas(
+  deps: Pick<CloudDeps, 'db' | 'storage'>,
+  ctx: CloudCtx,
+): Promise<CloudArea[]> {
   const rows = [...ctx.areas.values()]
     .filter((area) => area.access && !area.row.personal)
     .map((area) => area.row)
@@ -238,6 +246,51 @@ export async function createArea(
   const [dto] = await toAreaDtos(deps, fresh, [row]);
   if (!dto) throw new Error('An area has no DTO');
   return dto;
+}
+
+/** An area's picture's row: one for all who see the area (`head_covers`, no `userId`). */
+const AREA_HEAD = 'area:';
+const areaHead = (row: { id: string; workspaceId: string }): CoverHead => ({
+  workspaceId: row.workspaceId,
+  userId: null,
+  head: `${AREA_HEAD}${row.id}`,
+});
+
+/**
+ * The area whose picture `userId` may change: who manages it – one's own area too, where nothing
+ * else of it changes; who does not see it is told it is not there.
+ */
+async function coveredArea(deps: CloudDeps, userId: string, areaId: string) {
+  const [row] = await deps.db.select().from(cloudAreas).where(eq(cloudAreas.id, areaId));
+  if (!row) throw areaNotFound();
+  const ctx = await cloudContext(deps.db, row.workspaceId, userId);
+  const access = ctx.areas.get(areaId)?.access;
+  if (!access) throw areaNotFound();
+  if (access !== 'manage') throw forbidden('Das Bild des Bereichs ändert, wer ihn verwaltet.');
+  return row;
+}
+
+/** `PUT /cloud/areas/:id/cover`: an upload of one's own or one of the app's banners. */
+export async function setAreaCover(
+  deps: AppDeps,
+  userId: string,
+  areaId: string,
+  input: { bytes: Uint8Array } | { preset: string },
+): Promise<MailboxCover> {
+  const row = await coveredArea(deps, userId, areaId);
+  return 'preset' in input
+    ? presetCover(deps, areaHead(row), input.preset)
+    : drawCover(
+        deps,
+        areaHead(row),
+        input.bytes,
+        `areas/${row.id}/cover-${crypto.randomUUID()}.jpg`,
+      );
+}
+
+/** `DELETE /cloud/areas/:id/cover`: the clouds of the hour again. */
+export async function deleteAreaCover(deps: AppDeps, userId: string, areaId: string) {
+  await dropCover(deps, areaHead(await coveredArea(deps, userId, areaId)));
 }
 
 async function loadArea(deps: CloudDeps, userId: string, areaId: string) {
@@ -357,6 +410,7 @@ export async function deleteArea(deps: AppDeps, userId: string, areaId: string):
       calendarIds: [...areaCalendars, ...subCalendars].map((each) => each.id),
     })),
   ];
+  await dropCover(deps, areaHead(row));
   await deps.db.delete(cloudAreas).where(eq(cloudAreas.id, areaId));
   await deleteBlobs(deps, blobs);
   await deleteAttachments(deps, attached);

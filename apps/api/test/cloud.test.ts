@@ -3018,6 +3018,25 @@ describe('Cloud – the workspace’s files', () => {
       400,
       404,
     ]);
+    // An area's picture: one for all who see it, picked by who manages it – one's own area
+    // too; an admin does not even find someone's own.
+    const coverOf = (areaId: string | undefined, cookie?: string) => {
+      const form = new FormData();
+      form.append('preset', 'berge-tag');
+      return ctx.request(`/api/cloud/areas/${areaId}/cover`, {
+        method: 'PUT',
+        body: form,
+        ...(cookie ? { cookie } : {}),
+      });
+    };
+    expect([
+      (await coverOf(annaOwn?.id, anna.cookie)).status,
+      (await homeOf(anna.cookie)).ownArea?.cover?.preset,
+      (await coverOf(annaOwn?.id)).status,
+      (await coverOf(rootArea?.id, vera.cookie)).status,
+      (await coverOf(rootArea?.id)).status,
+      (await homeOf(vera.cookie)).areas.find((each) => each.root)?.cover?.preset,
+    ]).toEqual([200, 'berge-tag', 404, 403, 200, 'berge-tag']);
     await ctx.request(`/api/cloud/areas/${plans.id}/members`, {
       method: 'PUT',
       cookie: anna.cookie,

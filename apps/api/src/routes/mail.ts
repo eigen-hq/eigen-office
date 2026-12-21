@@ -109,7 +109,7 @@ import { MAX_PICTURE_BYTES } from '../services/user-pictures';
  * conversation. Account members only, each their own mailboxes alone.
  */
 /** A mailbox's picture and the form around it, as one's own picture (`user-pictures`). */
-const coverSized = bodyLimit({
+export const coverSized = bodyLimit({
   maxSize: MAX_PICTURE_BYTES + 64 * 1024,
   onError: (c) => c.json(fileTooLarge(MAX_PICTURE_BYTES).toBody(), 413),
 });

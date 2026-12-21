@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas';
 import type { MailboxCover, MailboxCovers } from '@slider/shared';
-import { and, eq, like } from 'drizzle-orm';
+import { and, eq, isNull, like } from 'drizzle-orm';
 import { headCovers } from '../db/schema';
 import type { AppDeps } from '../deps';
 import { badRequest } from '../http/errors';
@@ -13,7 +13,8 @@ import { checkUpload, MAX_PICTURE_BYTES, MAX_PICTURE_PIXELS } from './user-pictu
 import { requireRole } from './workspaces/roles';
 
 /*
- * A mailbox's picture over its page's head – its name, its path, its buttons (the user,
+ * A head's picture: an area's for all who see it (`area:<id>`, no `userId`), and – the first –
+ * a mailbox's picture over its page's head – its name, its path, its buttons (the user,
  * 2026-12-19): one's own, for each of one's mailboxes, kept by its head (`mail:<id>`) in
  * `head_covers`. Only what we drew is kept – a JPEG at most `WIDE` wide, nothing of the upload
  * (its format, its EXIF and place) stays, as with one's own picture (`user-pictures.ts`).
@@ -90,8 +91,8 @@ function headIsDark(
  * blob is gone or unreadable.
  */
 async function measureKept(
-  deps: AppDeps,
-  row: { workspaceId: string; userId: string; head: string },
+  deps: Pick<AppDeps, 'db' | 'storage'>,
+  row: CoverHead,
   key: string,
 ): Promise<boolean | null> {
   const bytes = await deps.storage.get(key);
@@ -105,13 +106,7 @@ async function measureKept(
   await deps.db
     .update(headCovers)
     .set({ cover: { key, dark } satisfies Kept })
-    .where(
-      and(
-        eq(headCovers.workspaceId, row.workspaceId),
-        eq(headCovers.userId, row.userId),
-        eq(headCovers.head, row.head),
-      ),
-    );
+    .where(whereHead(row));
   return dark;
 }
 
@@ -175,31 +170,37 @@ async function wideJpeg(bytes: Uint8Array): Promise<{ jpeg: Uint8Array; dark: bo
   return { jpeg: new Uint8Array(await canvas.encode('jpeg', 85)), dark };
 }
 
-const mine = (userId: string, workspaceId: string, head: string) =>
+/** A head's picture's row: one's own (a mailbox's) or everyone's (`userId` null, an area's). */
+export interface CoverHead {
+  workspaceId: string;
+  userId: string | null;
+  head: string;
+}
+const whereHead = ({ workspaceId, userId, head }: CoverHead) =>
   and(
     eq(headCovers.workspaceId, workspaceId),
-    eq(headCovers.userId, userId),
+    userId ? eq(headCovers.userId, userId) : isNull(headCovers.userId),
     eq(headCovers.head, head),
   );
 
-/** `GET /workspaces/:id/mail/covers`: one's mailboxes' pictures there. */
-export async function listMailboxCovers(
-  deps: AppDeps,
-  userId: string,
+/** The pictures of heads starting with `prefix` (`mail:`, `area:`), by what follows it. */
+export async function listCovers(
+  deps: Pick<AppDeps, 'db' | 'storage'>,
   workspaceId: string,
-): Promise<MailboxCovers> {
-  await requireRole(deps.db, workspaceId, userId);
+  userId: string | null,
+  prefix: string,
+): Promise<Record<string, MailboxCover>> {
   const rows = await deps.db
     .select({ head: headCovers.head, cover: headCovers.cover })
     .from(headCovers)
     .where(
       and(
         eq(headCovers.workspaceId, workspaceId),
-        eq(headCovers.userId, userId),
-        like(headCovers.head, 'mail:%'),
+        userId ? eq(headCovers.userId, userId) : isNull(headCovers.userId),
+        like(headCovers.head, `${prefix}%`),
       ),
     );
-  const covers: MailboxCovers = {};
+  const covers: Record<string, MailboxCover> = {};
   for (const row of rows) {
     const shown = shownOf(row.cover);
     if (!shown) continue;
@@ -210,9 +211,71 @@ export async function listMailboxCovers(
         { workspaceId, userId, head: row.head },
         keyOf(row.cover)!,
       );
-    covers[row.head.slice('mail:'.length)] = shown;
+    covers[row.head.slice(prefix.length)] = shown;
   }
   return covers;
+}
+
+/** `kept` as the head's picture; the blob of the one before goes. */
+async function keepCover(deps: AppDeps, at: CoverHead, kept: Kept): Promise<void> {
+  const [before] = await deps.db
+    .select({ cover: headCovers.cover })
+    .from(headCovers)
+    .where(whereHead(at));
+  await deps.db
+    .insert(headCovers)
+    .values({ ...at, cover: kept })
+    .onConflictDoUpdate({
+      target: [headCovers.workspaceId, headCovers.userId, headCovers.head],
+      set: { cover: kept, updatedAt: new Date() },
+    });
+  const old = keyOf(before?.cover);
+  if (old) await deps.storage.delete(old).catch(() => undefined);
+}
+
+/** `bytes` drawn and kept as the head's picture, its blob at `key`; as it is shown. */
+export async function drawCover(
+  deps: AppDeps,
+  at: CoverHead,
+  bytes: Uint8Array,
+  key: string,
+): Promise<MailboxCover> {
+  const drawn = await wideJpeg(await fromHeif(bytes));
+  await deps.storage.put(key, drawn.jpeg);
+  await keepCover(deps, at, { key, dark: drawn.dark });
+  return { url: fileUrl(key), dark: drawn.dark };
+}
+
+/** One of the app's own banners as the head's picture: kept by its name. */
+export async function presetCover(
+  deps: AppDeps,
+  at: CoverHead,
+  preset: string,
+): Promise<MailboxCover> {
+  if (!PRESET.test(preset)) throw badRequest('Dieses Bild gibt es nicht.');
+  const kept: Kept = { preset };
+  await keepCover(deps, at, kept);
+  return shownOf(kept)!;
+}
+
+/** The head's picture gone, row and blob – none there is fine. */
+export async function dropCover(deps: AppDeps, at: CoverHead): Promise<void> {
+  const [before] = await deps.db
+    .delete(headCovers)
+    .where(whereHead(at))
+    .returning({ cover: headCovers.cover });
+  const old = keyOf(before?.cover);
+  if (old) await deps.storage.delete(old).catch(() => undefined);
+}
+
+/** `GET /workspaces/:id/mail/covers`: one's mailboxes' pictures there. */
+export async function listMailboxCovers(
+  deps: AppDeps,
+  userId: string,
+  workspaceId: string,
+): Promise<MailboxCovers> {
+  await requireRole(deps.db, workspaceId, userId);
+  return listCovers(deps, workspaceId, userId, 'mail:');
 }
 
 /** Keeps `bytes` as the picture of one's mailbox `accountId`; as it is shown. */
@@ -223,23 +286,8 @@ export async function setMailboxCover(
   bytes: Uint8Array,
 ): Promise<MailboxCover> {
   const account = await ownAccount(deps, userId, accountId);
-  const drawn = await wideJpeg(await fromHeif(bytes));
-  const key = coverKey(userId);
-  await deps.storage.put(key, drawn.jpeg);
-  const kept: Kept = { key, dark: drawn.dark };
-  const head = headOf(account.id);
-  const where = mine(userId, account.workspaceId, head);
-  const [before] = await deps.db.select({ cover: headCovers.cover }).from(headCovers).where(where);
-  await deps.db
-    .insert(headCovers)
-    .values({ workspaceId: account.workspaceId, userId, head, cover: kept })
-    .onConflictDoUpdate({
-      target: [headCovers.workspaceId, headCovers.userId, headCovers.head],
-      set: { cover: kept, updatedAt: new Date() },
-    });
-  const old = keyOf(before?.cover);
-  if (old) await deps.storage.delete(old).catch(() => undefined);
-  return { url: fileUrl(key), dark: drawn.dark };
+  const at = { workspaceId: account.workspaceId, userId, head: headOf(account.id) };
+  return drawCover(deps, at, bytes, coverKey(userId));
 }
 
 /**
@@ -254,20 +302,11 @@ export async function setMailboxPreset(
 ): Promise<MailboxCover> {
   if (!PRESET.test(preset)) throw badRequest('Dieses Bild gibt es nicht.');
   const account = await ownAccount(deps, userId, accountId);
-  const kept: Kept = { preset };
-  const head = headOf(account.id);
-  const where = mine(userId, account.workspaceId, head);
-  const [before] = await deps.db.select({ cover: headCovers.cover }).from(headCovers).where(where);
-  await deps.db
-    .insert(headCovers)
-    .values({ workspaceId: account.workspaceId, userId, head, cover: kept })
-    .onConflictDoUpdate({
-      target: [headCovers.workspaceId, headCovers.userId, headCovers.head],
-      set: { cover: kept, updatedAt: new Date() },
-    });
-  const old = keyOf(before?.cover);
-  if (old) await deps.storage.delete(old).catch(() => undefined);
-  return shownOf(kept)!;
+  return presetCover(
+    deps,
+    { workspaceId: account.workspaceId, userId, head: headOf(account.id) },
+    preset,
+  );
 }
 
 /** The picture of one's mailbox `accountId` gone – none there is fine. */
@@ -287,11 +326,5 @@ export async function dropMailboxCover(
   workspaceId: string,
   accountId: string,
 ): Promise<void> {
-  const where = mine(userId, workspaceId, headOf(accountId));
-  const [before] = await deps.db
-    .delete(headCovers)
-    .where(where)
-    .returning({ cover: headCovers.cover });
-  const old = keyOf(before?.cover);
-  if (old) await deps.storage.delete(old).catch(() => undefined);
+  await dropCover(deps, { workspaceId, userId, head: headOf(accountId) });
 }
