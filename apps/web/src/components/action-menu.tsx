@@ -192,6 +192,30 @@ export function ActionMenu({
   );
 }
 
+/**
+ * A button of its own whose press opens `actions` under it – an action with a `submenu` standing
+ * as a button (the selection bar's „Status“). `children`: the button, shadcn's as it is.
+ */
+export function ActionMenuButton({
+  label,
+  actions,
+  children,
+}: {
+  label: string;
+  actions: readonly MenuAction[];
+  children: ReactNode;
+}) {
+  const items = useActionItems(actions, false);
+  return (
+    <DropdownMenuTrigger>
+      {children}
+      <DropdownMenu aria-label={label} placement="bottom start" className="w-max">
+        {items}
+      </DropdownMenu>
+    </DropdownMenuTrigger>
+  );
+}
+
 interface ContextMenuProps {
   /** Accessible name, e.g. "Aktionen für „Q4 Strategie“". */
   label: string;

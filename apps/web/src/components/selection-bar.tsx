@@ -1,5 +1,5 @@
 import { cloneElement, Fragment, isValidElement, useLayoutEffect, useRef, useState } from 'react';
-import { ActionMenu, type MenuAction } from '@/components/action-menu';
+import { ActionMenu, ActionMenuButton, type MenuAction } from '@/components/action-menu';
 import { Toolbar, type ToolbarProps } from '@/components/ui/toolbar';
 import { Button } from '@/components/ui/button';
 import { DotsThreeVerticalIcon, XIcon } from '@phosphor-icons/react';
@@ -96,14 +96,14 @@ export function SelectionBar({
     return () => observer.disconnect();
   }, [keys]);
 
-  const button = (action: MenuAction) => (
+  const look = (action: MenuAction) => (
     <Button
       variant={action.tone === 'danger' ? 'destructive' : 'ghost'}
       size="xs"
       isDisabled={action.disabled}
       title={action.title ?? action.label}
       aria-label={action.label}
-      onPress={action.onSelect}
+      {...(!action.submenu && { onPress: action.onSelect })}
     >
       {isValidElement<{ 'data-icon'?: string }>(action.icon) &&
         cloneElement(action.icon, { 'data-icon': 'inline-start' })}
@@ -111,6 +111,15 @@ export function SelectionBar({
       <span className="max-sm:hidden">{action.label}</span>
     </Button>
   );
+  // One with choices of its own (a status to set) opens them under it.
+  const button = (action: MenuAction) =>
+    action.submenu ? (
+      <ActionMenuButton label={action.label} actions={action.submenu}>
+        {look(action)}
+      </ActionMenuButton>
+    ) : (
+      look(action)
+    );
   const rest = actions.slice(shown);
 
   return (
@@ -153,7 +162,7 @@ export function SelectionBar({
               className="flex shrink-0"
               data-measure={`action-${index}`}
             >
-              {button(action)}
+              {look(action)}
             </div>
           ))}
           <div className="flex shrink-0" data-measure="more">

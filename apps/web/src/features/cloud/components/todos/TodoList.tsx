@@ -1277,7 +1277,7 @@ const dueLabel = (dueOn: string) => dueFormat.format(new Date(`${dueOn}T12:00:00
  * What a row and a card share – an item of its group's list (GridList), picked as a file is: its
  * id for the box, its menu at a right click – on one of several picked their shared one.
  */
-function useTodoItem(todo: Todo, selection: CloudItems | undefined) {
+export function useTodoItem(todo: Todo, selection: CloudItems | undefined) {
   // A right click opens its menu at the pointer, as on an agent – where it has one.
   const { onContextMenu, ...contextMenu } = useContextMenuAt();
   const selected = selection?.selected.has(todo.id) ?? false;
@@ -1815,7 +1815,7 @@ function PriorityPicker({
 }
 
 /** Who may do it: oneself on one's own; on an area's, whoever sees the area. */
-function peopleFor(
+export function peopleFor(
   todo: Todo,
   people: readonly CloudPerson[],
   area: CloudArea | undefined,

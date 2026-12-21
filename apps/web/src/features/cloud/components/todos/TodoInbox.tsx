@@ -48,6 +48,12 @@ import { useViewChoice } from '@/lib/view-choice';
 import { pageRowClass, rowMarkClass } from '@/lib/page-row';
 import { SQUARE_AVATAR } from '@/lib/avatar-shape';
 import { cn } from '@/lib/utils';
+import { gridSelectionProps } from '@/hooks/use-grid-selection';
+import {
+  highlightedCardClass,
+  highlightedRowClass,
+  selectedRowClass,
+} from '@/lib/selection-classes';
 import { dateTimeOf } from '@/features/sender';
 import { ViewSearch } from '@/features/workspaces';
 import { useCloud } from '../../hooks/useCloud';
@@ -61,10 +67,11 @@ import {
   WORKSPACE_SCOPE,
 } from '../../lib/scopes';
 import { AreaMark } from '../AreaMark';
-import { LIST_AT_FOOT, LIST_FOOT_ROOM } from '../CloudPage';
+import type { CloudItems } from '../FileBrowser';
+import { LIST_AT_FOOT, LIST_FOOT_ROOM, usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
-import { TodoActions } from './TodoActions';
+import { TodoActions, useTodoPicks } from './TodoActions';
 import { StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
 import {
@@ -75,6 +82,8 @@ import {
   StatusPicker,
   todosSaying,
   useChange,
+  useShownTodo,
+  useTodoItem,
   useTodoPlace,
   useTodoScope,
   type TodosArrival,
@@ -108,13 +117,14 @@ const STATUS_PARAM = 'status';
 
 /** The date and the row's menu, as Post's (`MailInbox`): „17. Dez 26 08:25“. */
 const DATE_COLUMN = 'w-40 shrink-0';
+// Narrow (a to-do open beside it), the title keeps its room: the words, then where and who go.
 const COLUMNS = {
   number: 'w-10 shrink-0',
-  title: 'w-80 min-w-0 overflow-hidden',
-  text: 'min-w-0 flex-1 overflow-hidden',
-  place: 'w-36 min-w-0 overflow-hidden',
-  who: 'w-36 min-w-0 overflow-hidden',
-  due: 'w-16 shrink-0',
+  title: 'w-80 min-w-0 overflow-hidden @max-3xl:flex-1',
+  text: 'min-w-0 flex-1 overflow-hidden @max-3xl:hidden',
+  place: 'w-36 min-w-0 overflow-hidden @max-2xl:hidden',
+  who: 'w-36 min-w-0 overflow-hidden @max-xl:hidden',
+  due: 'w-16 shrink-0 @max-md:hidden',
 };
 
 const dueFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
@@ -478,16 +488,32 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
   const ui = useCloud();
   const { todos, target, assignedOnly, projectId, milestones, scope, canAdd } = usePlaced();
   const create = useCreateTodo(ui.workspace.id);
+  const panel = useShownTodo();
+  const shown = (todos ?? []).filter((todo) => inbox.statuses.includes(todo.status));
+  const list = todosSaying(shown, inbox.query).toSorted((a, b) =>
+    b.updatedAt.localeCompare(a.updatedAt),
+  );
+  // Picked as files are – a box, ⌘/⇧-click, ⌘A –, then changed or deleted together, in the list's
+  // order (by status, as its groups). Not on the board (its cards are dragged) nor the timeline.
+  const ordered =
+    inbox.view === 'list'
+      ? LIST_ORDER.filter((status) => inbox.statuses.includes(status)).flatMap((status) =>
+          list.filter((todo) => todo.status === status),
+        )
+      : [];
+  const { picks, dialog } = useTodoPicks(ordered);
+  const selection = usePagePicks(picks) ?? undefined;
+  const ids = ordered.map((todo) => todo.id);
+  // Opened beside the page, as a file's details: the panel stays until ✕ or Esc.
+  const openTodo = (id: string) => {
+    if (id !== panel.id) panel.close(id, !!panel.id);
+  };
   if (!todos)
     return (
       <UiEmpty aria-busy>
         <Spinner />
       </UiEmpty>
     );
-  const shown = todos.filter((todo) => inbox.statuses.includes(todo.status));
-  const list = todosSaying(shown, inbox.query).toSorted((a, b) =>
-    b.updatedAt.localeCompare(a.updatedAt),
-  );
   const addable = canAdd && !inbox.query.trim();
   // Made here: where the title points, given to oneself under „Mir zugeteilt“.
   const addTodo = (
@@ -555,6 +581,8 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
           <TodoBoard
             todos={list}
             statuses={inbox.statuses}
+            openId={panel.id}
+            onOpen={openTodo}
             add={addable ? (status, title) => addTodo(title, { status }) : undefined}
           />
         )}
@@ -570,9 +598,8 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
           <TodoTimeline
             todos={list}
             milestones={milestones}
-            // Opening one comes later: nothing opens beside the page yet.
-            openId={null}
-            onToggle={() => undefined}
+            openId={panel.id}
+            onToggle={panel.toggle}
             newIn={canAdd ? { areaId: target?.id ?? null, projectId } : undefined}
             addTo={
               addable
@@ -617,6 +644,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
   );
   return (
     <div className="relative flex min-h-0 flex-1 overflow-x-clip">
+      {dialog}
       <div className={cn('@container flex min-h-0 min-w-0 flex-1 flex-col', LIST_AT_FOOT)}>
         <div className="shrink-0">{columnNames}</div>
         <div
@@ -645,9 +673,34 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
                         : undefined
                     }
                     list={(className) => (
-                      <GridList aria-label={name} className={cn('@container w-full', className)}>
+                      // Each status's own list, one pick over all of them (`CloudPage`): a click
+                      // picks – one alone opens beside –, ⌘/⇧ pick more, Enter opens; ⌘A all.
+                      <GridList
+                        aria-label={name}
+                        className={cn('@container w-full', className)}
+                        {...(selection && {
+                          ...gridSelectionProps(selection, ids),
+                          onSelectionChange: (keys: Parameters<CloudItems['select']>[0]) => {
+                            selection.select(keys, ids);
+                            const picked = keys === 'all' ? ids : [...keys].map(String);
+                            if (picked.length === 1 && picked[0]) openTodo(picked[0]);
+                          },
+                        })}
+                        onAction={(key) => openTodo(String(key))}
+                      >
                         {here.map((todo) => (
-                          <TodoInboxRow key={todo.id} todo={todo} />
+                          <TodoInboxRow
+                            key={todo.id}
+                            todo={todo}
+                            open={panel.id === todo.id}
+                            selection={selection}
+                            onPress={() => {
+                              // The one picked alone, closed since: React Aria sees the same
+                              // pick and tells nothing – the press opens it (as in Post).
+                              if (selection?.selected.size === 1 && selection.selected.has(todo.id))
+                                openTodo(todo.id);
+                            }}
+                          />
                         ))}
                       </GridList>
                     )}
@@ -670,10 +723,15 @@ const TODO_DRAG = 'application/x-eigen-todo';
 function TodoBoard({
   todos,
   statuses,
+  openId,
+  onOpen,
   add,
 }: {
   todos: readonly Todo[];
   statuses: readonly TodoStatus[];
+  /** The one open beside the page; a card's press or Enter opens it. */
+  openId: string | null;
+  onOpen: (id: string) => void;
   add: ((status: TodoStatus, title: string) => void) | undefined;
 }) {
   const ui = useCloud();
@@ -694,6 +752,8 @@ function TodoBoard({
           status={status}
           todos={todos.filter((todo) => todo.status === status)}
           onMove={move}
+          openId={openId}
+          onOpen={onOpen}
           add={add && isOpenTodo(status) ? (title) => add(status, title) : undefined}
         />
       ))}
@@ -705,11 +765,15 @@ function BoardColumn({
   status,
   todos,
   onMove,
+  openId,
+  onOpen,
   add,
 }: {
   status: TodoStatus;
   todos: readonly Todo[];
   onMove: (id: string, status: TodoStatus) => void;
+  openId: string | null;
+  onOpen: (id: string) => void;
   add: ((title: string) => void) | undefined;
 }) {
   const [typing, setTyping] = useState(false);
@@ -761,16 +825,17 @@ function BoardColumn({
         items={todos}
         dragAndDropHooks={dragAndDropHooks}
         renderEmptyState={() => null}
+        onAction={(key) => onOpen(String(key))}
         className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto rounded-xl bg-muted/50 p-2 data-drop-target:ring-2 data-drop-target:ring-primary"
       >
-        {(todo) => <BoardCard todo={todo} />}
+        {(todo) => <BoardCard todo={todo} open={openId === todo.id} />}
       </GridList>
     </section>
   );
 }
 
 /** One to-do on the board: its status and number, its title, where it stands, who has it. */
-function BoardCard({ todo }: { todo: Todo }) {
+function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
   const ui = useCloud();
   const change = useChange(todo);
   const { onContextMenu, ...contextMenu } = useContextMenuAt();
@@ -785,7 +850,10 @@ function BoardCard({ todo }: { todo: Todo }) {
       onContextMenu={(event) => {
         if (todo.canEdit) onContextMenu(event);
       }}
-      className="flex flex-col gap-2 rounded-xl bg-card p-3 text-card-foreground ring-1 ring-foreground/10"
+      className={cn(
+        'flex flex-col gap-2 rounded-xl bg-card p-3 text-card-foreground ring-1 ring-foreground/10',
+        shownBeside && highlightedCardClass,
+      )}
     >
       <TodoActions todo={todo} {...contextMenu} />
       <div className="flex items-center gap-1">
@@ -832,22 +900,36 @@ function BoardCard({ todo }: { todo: Todo }) {
 }
 
 /** One to-do as Post's row: its state as the mark, then its columns – it opens nothing yet. */
-function TodoInboxRow({ todo }: { todo: Todo }) {
+function TodoInboxRow({
+  todo,
+  open: shownBeside,
+  selection,
+  onPress,
+}: {
+  todo: Todo;
+  /** Open beside the page. */
+  open: boolean;
+  /** Picked with the others, as a file is. */
+  selection: CloudItems | undefined;
+  onPress: () => void;
+}) {
   const ui = useCloud();
   const change = useChange(todo);
-  const { onContextMenu, ...contextMenu } = useContextMenuAt();
+  const { props, contextMenu, selected, alone } = useTodoItem(todo, selection);
   const area = ui.home?.areas.find((each) => each.id === todo.areaId);
   const open = isOpenTodo(todo.status);
   const overdue = todo.dueOn !== null && open && todo.dueOn < today();
   const tone = open ? 'text-foreground' : 'text-muted-foreground';
   return (
     <GridListItem
-      id={todo.id}
-      textValue={todo.title}
-      onContextMenu={(event) => {
-        if (todo.canEdit) onContextMenu(event);
-      }}
-      className={cn(pageRowClass, 'flex gap-3')}
+      {...props}
+      onPress={onPress}
+      className={cn(
+        pageRowClass,
+        'flex gap-3',
+        shownBeside && highlightedRowClass,
+        selected && (alone ? highlightedRowClass : selectedRowClass),
+      )}
     >
       <TodoActions todo={todo} {...contextMenu} />
       <span {...itemControlProps} className={rowMarkClass}>

@@ -1,12 +1,31 @@
 import { useState, type ReactNode } from 'react';
-import type { Todo } from '@slider/shared';
-import { useDeleteTodos } from '@/lib/api';
+import {
+  DEFAULT_PROJECT_NAME,
+  TODO_PRIORITIES,
+  TODO_PRIORITY_LABELS,
+  TODO_STATUS_LABELS,
+  TODO_STATUSES,
+  type Todo,
+  type TodoChange,
+} from '@slider/shared';
+import { useCloudPeople, useDeleteTodos, useProjects, useUpdateTodo } from '@/lib/api';
 import { withCount } from '@/lib/format';
 import { useCloud } from '../../hooks/useCloud';
 import type { CloudPicks } from '../CloudPage';
+import { iso, plus, todayNoon } from '../calendar/days';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
-import { TrashIcon } from '@phosphor-icons/react';
+import { UserAvatar } from '@/components/user-avatar';
+import {
+  CalendarBlankIcon,
+  ClockIcon,
+  LayoutIcon,
+  TrashIcon,
+  UserIcon,
+  XIcon,
+} from '@phosphor-icons/react';
+import { PriorityMark, StatusMark } from './TodoMarks';
+import { peopleFor } from './TodoList';
 
 /**
  * „Aufgabe löschen?“ – asked the same for one (its menu) and for several picked together. Their
@@ -90,12 +109,18 @@ export function TodoActions({
 
 /**
  * To-dos picked together on a list of them, as agents are (`useAgentPicks`): what the page picks
- * (`usePagePicks`) and what can be done with them – „Löschen“, for those one may change.
- * `todos`: those shown, in their order. Show `dialog` on the page.
+ * (`usePagePicks`) and what can be done with them – as Linear changes several at once: status,
+ * priority, who has it, when it is due, its project (all in one place), „Löschen“ – each for
+ * those one may change. `todos`: those shown, in their order. Show `dialog` on the page.
  */
 export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialog: ReactNode } {
+  const ui = useCloud();
+  const update = useUpdateTodo(ui.workspace.id);
+  const people = useCloudPeople(ui.workspace.id).data ?? [];
+  const projects = useProjects(ui.workspace.id).data ?? [];
   const [deleting, setDeleting] = useState<readonly Todo[] | null>(null);
   const pickedOf = (ids: readonly string[]) => todos.filter((todo) => ids.includes(todo.id));
+  const fail = (error: Error) => ui.notify(error.message, 'danger');
   return {
     picks: {
       ids: todos.map((todo) => todo.id),
@@ -104,14 +129,128 @@ export function useTodoPicks(todos: readonly Todo[]): { picks: CloudPicks; dialo
       beside: true,
       actions: (ids) => {
         const picked = pickedOf(ids);
-        const deletable = picked.filter((todo) => todo.canEdit);
+        const editable = picked.filter((todo) => todo.canEdit);
+        const label = (name: string) => withCount(name, editable.length, picked.length);
+        const none = editable.length === 0;
+        // Each one changed that is not so already – one request each, at once on the page.
+        const set = (change: TodoChange, already: (todo: Todo) => boolean) => () => {
+          for (const todo of editable)
+            if (!already(todo)) update.mutate({ id: todo.id, change }, { onError: fail });
+        };
+        const areas = ui.home?.areas ?? [];
+        // Who may do every one of them (on one's own only oneself).
+        const candidates = people.filter((person) =>
+          editable.every((todo) =>
+            peopleFor(
+              todo,
+              [person],
+              areas.find((area) => area.id === todo.areaId),
+              areas,
+              ui.userId,
+            ).includes(person),
+          ),
+        );
+        // A project only where all stand in one place: another place has other projects.
+        const places = new Set(editable.map((todo) => todo.areaId));
+        const [place] = places;
+        const placeProjects =
+          places.size === 1 ? projects.filter((each) => each.areaId === (place ?? null)) : null;
+        const today = todayNoon();
+        const days: [string, string | null][] = [
+          ['Heute', iso(today)],
+          ['Morgen', iso(plus(today, 1))],
+          ['Nächsten Montag', iso(plus(today, (8 - today.getDay()) % 7 || 7))],
+          ['In einer Woche', iso(plus(today, 7))],
+          ['Kein Datum', null],
+        ];
         return [
           {
-            label: withCount('Löschen', deletable.length, picked.length),
+            label: label('Status'),
+            icon: <StatusMark status="in_progress" />,
+            disabled: none,
+            onSelect: () => undefined,
+            submenu: TODO_STATUSES.map((status) => ({
+              label: TODO_STATUS_LABELS[status],
+              icon: <StatusMark status={status} />,
+              onSelect: set({ status }, (todo) => todo.status === status),
+            })),
+          },
+          {
+            label: label('Priorität'),
+            icon: <PriorityMark priority={3} />,
+            disabled: none,
+            onSelect: () => undefined,
+            submenu: TODO_PRIORITIES.map((priority) => ({
+              label: TODO_PRIORITY_LABELS[priority],
+              icon: <PriorityMark priority={priority} />,
+              onSelect: set({ priority }, (todo) => todo.priority === priority),
+            })),
+          },
+          {
+            label: label('Zuständig'),
+            icon: <UserIcon />,
+            disabled: none,
+            onSelect: () => undefined,
+            submenu: [
+              {
+                label: 'Niemand',
+                icon: <UserIcon />,
+                onSelect: set({ assigneeId: null }, (todo) => todo.assignee === null),
+              },
+              ...candidates.map((person, at) => ({
+                label: person.id === ui.userId ? `${person.name} (ich)` : person.name,
+                key: person.id,
+                icon: <UserAvatar author={person} size="sm" nativeTitle={false} />,
+                divider: at === 0,
+                onSelect: set({ assigneeId: person.id }, (todo) => todo.assignee?.id === person.id),
+              })),
+            ],
+          },
+          {
+            label: label('Fällig'),
+            icon: <ClockIcon />,
+            disabled: none,
+            onSelect: () => undefined,
+            submenu: days.map(([name, dueOn]) => ({
+              label: name,
+              icon: dueOn ? <CalendarBlankIcon /> : <XIcon />,
+              divider: dueOn === null,
+              onSelect: set({ dueOn }, (todo) => todo.dueOn === dueOn),
+            })),
+          },
+          ...(placeProjects
+            ? [
+                {
+                  label: label('Projekt'),
+                  icon: <LayoutIcon />,
+                  disabled: none,
+                  onSelect: () => undefined,
+                  submenu: [
+                    {
+                      label: DEFAULT_PROJECT_NAME,
+                      icon: <LayoutIcon />,
+                      onSelect: set({ projectId: null }, (todo) => todo.project === null),
+                    },
+                    ...placeProjects.map((project) => ({
+                      label: project.name,
+                      key: project.id,
+                      icon: <LayoutIcon />,
+                      onSelect: set(
+                        { projectId: project.id },
+                        (todo) => todo.project?.id === project.id,
+                      ),
+                    })),
+                  ],
+                },
+              ]
+            : []),
+          {
+            label: label('Löschen'),
             icon: <TrashIcon />,
             tone: 'danger',
-            disabled: deletable.length === 0,
-            onSelect: () => setDeleting(deletable),
+            divider: true,
+            disabled: none,
+            onSelect: () => setDeleting(editable),
           },
         ];
       },
