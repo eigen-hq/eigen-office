@@ -28,6 +28,7 @@ export { MailBody, MailboxTabs, MailToolbar } from './components/mail/MailView';
 export { useMailSplit, useMailView } from './hooks/useMailView';
 export { MailThreadView } from './components/mail/MailThreadView';
 export {
+  DEFAULT_COVER,
   useMailboxCover,
   useMailboxCoverActions,
   useOwnMailboxCover,
@@ -35,6 +36,7 @@ export {
 export { MailCompose } from './components/mail/MailCompose';
 export { MailPreferences } from './components/mail/MailPreferences';
 export { useMailListLook } from './hooks/useMailListLook';
+export { dateTimeOf } from './lib/time';
 export { isMailChat, mailGroupName, NEW_MAIL, unreadMailOf, withMailChats } from './lib/mail';
 export { handToNewMail } from './lib/mail-handoff';
 export { pinKindOf } from './lib/pins';

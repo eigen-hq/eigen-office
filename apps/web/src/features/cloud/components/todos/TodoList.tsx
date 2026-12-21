@@ -184,7 +184,7 @@ import {
 } from '@phosphor-icons/react';
 
 /** How one comes to „Aufgaben“ (`location.state`): „Neu › Neue Aufgabe“. */
-interface TodosArrival {
+export interface TodosArrival {
   newTodo?: boolean;
 }
 
@@ -534,7 +534,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
 }
 
 /** The to-dos a page's search finds: every word in the title, the description or whose it is. */
-function todosSaying(todos: readonly Todo[], query: string) {
+export function todosSaying(todos: readonly Todo[], query: string) {
   const words = searchFold(query.trim()).split(/\s+/).filter(Boolean);
   if (words.length === 0) return todos;
   return todos.filter((todo) => {
@@ -737,7 +737,7 @@ function MilestoneFilter({ area }: { area: CloudArea | null }) {
  * Where „Aufgaben“ stands: the area open – in the overview the open tab's place – its project
  * open, the milestones there and the one filtered by. The list and the filter above it share it.
  */
-function useTodoPlace(area: CloudArea | null) {
+export function useTodoPlace(area: CloudArea | null) {
   const ui = useCloud();
   const workspaceId = ui.workspace.id;
   const projects = useProjects(workspaceId, area?.id ?? null);
@@ -1203,7 +1203,7 @@ function QuickAdd({
  * A new to-do typed where it goes, as its group's first row: Enter puts it in and stays for the
  * next one; Esc, or leaving it empty, closes it.
  */
-function NewTodoRow({
+export function NewTodoRow({
   placeholder,
   onAdd,
   onClose,
@@ -1472,7 +1472,7 @@ function TodoCard({
 }
 
 /** A change, at once (`useUpdateTodo`); refused, a toast says why and the list is back. */
-function useChange(todo: Todo | null) {
+export function useChange(todo: Todo | null) {
   const ui = useCloud();
   const update = useUpdateTodo(ui.workspace.id);
   return (change: TodoChange, files?: Attachment[]) =>
@@ -1707,7 +1707,7 @@ const pickOne =
     if (id !== current) change(id);
   };
 
-function StatusPicker({
+export function StatusPicker({
   todo,
   onChange,
   labelled = false,
@@ -2613,12 +2613,7 @@ function ProjectPicker({ todo, onChange }: { todo: Todo; onChange: (change: Todo
           >
             <PickItem id={NONE} label={DEFAULT_PROJECT_NAME} icon={<LayoutIcon />} />
             {projects.map((each) => (
-              <PickItem
-                key={each.id}
-                id={each.id}
-                label={each.name}
-                icon={<LayoutIcon />}
-              />
+              <PickItem key={each.id} id={each.id} label={each.name} icon={<LayoutIcon />} />
             ))}
           </PickList>
           <Separator />
