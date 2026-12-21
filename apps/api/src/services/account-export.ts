@@ -1315,6 +1315,7 @@ async function buildExport(
           on: rule.on,
           startsAt: rule.startsAt?.toISOString() ?? null,
           endsAt: rule.endsAt?.toISOString() ?? null,
+          againDays: rule.againDays,
           createdAt: rule.createdAt.toISOString(),
         })),
       ),

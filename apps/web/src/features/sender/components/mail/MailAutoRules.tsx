@@ -6,8 +6,10 @@ import {
   AtIcon,
   CalendarBlankIcon,
   CaretDownIcon,
+  ClockCounterClockwiseIcon,
   FunnelSimpleIcon,
   GlobeIcon,
+  InfoIcon,
   MailboxIcon,
   PlusIcon,
   TextAlignLeftIcon,
@@ -17,6 +19,7 @@ import {
   type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import {
+  MAIL_AUTO_AGAIN_DAYS,
   mailAutoMatchLine,
   mailboxLabels,
   MAX_MAIL_AUTO_TEXT,
@@ -46,7 +49,13 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog } from 'react-aria-components';
 import { Calendar } from '@/components/ui/calendar';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
-import { Popover, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Popover,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -66,6 +75,18 @@ import { dayInput } from '../../lib/later';
 import { MAIL_SUBJECT, PAGE_HEADER } from '../../lib/title';
 import { SettingsSplit } from './SettingsSplit';
 import { RichField, type RichFieldHandle } from '../RichField';
+
+/** How soon the same sender is answered again (`againDays`), as segments. */
+const AGAIN_LABEL: Record<(typeof MAIL_AUTO_AGAIN_DAYS)[number], string> = {
+  0: 'Einmal',
+  1: '1 Tag',
+  4: '4 Tage',
+  7: '1 Woche',
+};
+const AGAIN_SEGMENTS = MAIL_AUTO_AGAIN_DAYS.map((days) => ({
+  value: String(days),
+  label: AGAIN_LABEL[days],
+}));
 
 /** Which rule stands open beside the list (`?offen=`), as a signature in its tab. */
 const OPEN_PARAM = 'offen';
@@ -314,6 +335,36 @@ function PeriodPicker({
   );
 }
 
+/** What „Wieder antworten“ means, behind an info button at its row's end. */
+function AgainInfo() {
+  return (
+    <PopoverTrigger>
+      <Button variant="ghost" size="icon" aria-label="Was heißt das?" className="ml-auto">
+        <InfoIcon />
+      </Button>
+      <Popover placement="bottom end">
+        <Dialog aria-label="Wieder antworten" className="flex flex-col gap-2.5 outline-hidden">
+          <PopoverHeader>
+            <PopoverTitle slot="title">Wie oft antworten?</PopoverTitle>
+            <PopoverDescription>
+              Schreibt dir dieselbe Person mehrmals, bekommt sie die automatische Antwort nicht auf
+              jede Mail, sondern einmal in der gewählten Zeit. Schreibt sie danach wieder, kommt die
+              Antwort noch einmal, als Erinnerung, dass du noch weg bist.
+            </PopoverDescription>
+          </PopoverHeader>
+          <PopoverDescription>
+            „Einmal“: Jede Person bekommt sie nur ein einziges Mal, bis du die Regel aus- und wieder
+            einschaltest oder den Text änderst.
+          </PopoverDescription>
+          <PopoverDescription>
+            Newsletter, Verteiler und andere automatische Antworten bekommen nie eine.
+          </PopoverDescription>
+        </Dialog>
+      </Popover>
+    </PopoverTrigger>
+  );
+}
+
 /**
  * One rule beside the list, in the look of a mail's reply (the user, 2026-12-21): a head with its
  * kind, on/off, delete and close; then a row each – its mailbox, which mails, when, its words or
@@ -344,6 +395,7 @@ function AutoRuleDetails({
   // The format bar's place: at the column's foot, as a reply's (`MailCompose`).
   const [formatBar, setFormatBar] = useState<HTMLElement | null>(null);
   const [to, setTo] = useState(rule.to);
+  const [againDays, setAgainDays] = useState(rule.againDays);
   const fail = (error: Error) => ui.notify(error.message, 'danger');
   const keep = (patch: Omit<Parameters<typeof update.mutate>[0], 'id'>) =>
     update.mutate({ id: rule.id, ...patch }, { onError: fail });
@@ -461,6 +513,21 @@ function AutoRuleDetails({
                   keep({ endsAt: day ? new Date(`${day}T23:59:59.999`).toISOString() : null })
                 }
               />
+            </div>
+            {/* How soon the same sender gets it again (the user, 2026-12-21), what it means
+                behind the info at its end. */}
+            <div className={ROW}>
+              <Mark label="Wieder antworten" icon={ClockCounterClockwiseIcon} />
+              <SegmentedControl
+                label="Wieder antworten nach"
+                value={String(againDays)}
+                onChange={(next) => {
+                  setAgainDays(Number(next));
+                  keep({ againDays: Number(next) });
+                }}
+                segments={AGAIN_SEGMENTS}
+              />
+              <AgainInfo />
             </div>
             {/* Its words in a reply's own field (the user, 2026-12-21): fonts, colours, places,
                 the format bar at the column's foot, the page's dots behind them – the rest of

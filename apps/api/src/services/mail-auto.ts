@@ -37,6 +37,7 @@ const dto = (row: MailAutoRuleRow): MailAutoRule => ({
   on: row.on,
   startsAt: row.startsAt?.toISOString() ?? null,
   endsAt: row.endsAt?.toISOString() ?? null,
+  againDays: row.againDays,
   createdAt: row.createdAt.toISOString(),
 });
 
@@ -123,7 +124,16 @@ export async function updateMailAutoRule(
   patch: Partial<
     Pick<
       MailAutoRule,
-      'accountId' | 'match' | 'value' | 'text' | 'html' | 'to' | 'on' | 'startsAt' | 'endsAt'
+      | 'accountId'
+      | 'match'
+      | 'value'
+      | 'text'
+      | 'html'
+      | 'to'
+      | 'on'
+      | 'startsAt'
+      | 'endsAt'
+      | 'againDays'
     >
   >,
 ): Promise<MailAutoRule> {
@@ -153,6 +163,7 @@ export async function updateMailAutoRule(
       ...(patch.endsAt !== undefined
         ? { endsAt: patch.endsAt ? new Date(patch.endsAt) : null }
         : {}),
+      ...(patch.againDays !== undefined ? { againDays: patch.againDays } : {}),
       // Switched on again: for what comes from now on; the answer new: everyone gets it once more.
       ...(patch.on && !row.on ? { onSince: now, replied: {} } : {}),
       ...((patch.text !== undefined && patch.text !== row.text) ||
@@ -188,8 +199,7 @@ export interface AutoIncoming {
   sentAt: Date;
 }
 
-/** Each sender one answer in this while (as Gmail's absence: four days). */
-const ANSWER_AGAIN_MS = 4 * 86_400_000;
+const DAY_MS = 86_400_000;
 /** A mail sent this long before its rule went on: from before it, not touched. */
 const BEFORE_SLACK_MS = 10 * 60_000;
 /** Older than this, a mail newly read is no news (a folder read anew, a late delivery). */
@@ -332,7 +342,10 @@ export async function runMailAutoRules(
   if (answer) {
     const hash = emailHash(from);
     const last = answer.replied[hash];
-    if (!last || now - new Date(last).getTime() >= ANSWER_AGAIN_MS) {
+    // The same sender again only after the rule's days (`againDays`); 0: once.
+    const againMs = answer.againDays * DAY_MS;
+    const answered = (at: string) => !againMs || now - new Date(at).getTime() < againMs;
+    if (!last || !answered(last)) {
       const subject = bareSubject(mail.subject);
       const went = await send('answer', {
         to: [mail.from.address],
@@ -350,11 +363,9 @@ export async function runMailAutoRules(
         },
       });
       if (went) {
-        // Those answered long ago go – the list stays short.
+        // Those answered long ago go – the list stays short (answered once: all stay).
         const kept = Object.fromEntries(
-          Object.entries(answer.replied).filter(
-            ([, at]) => now - new Date(at).getTime() < ANSWER_AGAIN_MS,
-          ),
+          Object.entries(answer.replied).filter(([, at]) => answered(at)),
         );
         await deps.db
           .update(mailAutoRules)

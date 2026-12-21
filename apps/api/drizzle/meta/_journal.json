@@ -1548,6 +1548,13 @@
       "when": 1803816000000,
       "tag": "0220_mail_auto_rule_html",
       "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1803902400000,
+      "tag": "0221_mail_auto_rule_again",
+      "breakpoints": true
     }
   ]
 }

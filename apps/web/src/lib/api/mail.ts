@@ -421,7 +421,16 @@ export const useUpdateMailAutoRule = (workspaceId: string) =>
     }: { id: string } & Partial<
       Pick<
         MailAutoRule,
-        'accountId' | 'match' | 'value' | 'text' | 'html' | 'to' | 'on' | 'startsAt' | 'endsAt'
+        | 'accountId'
+        | 'match'
+        | 'value'
+        | 'text'
+        | 'html'
+        | 'to'
+        | 'on'
+        | 'startsAt'
+        | 'endsAt'
+        | 'againDays'
       >
     >) => api.patch<MailAutoRule>(`/mail/auto-rules/${id}`, patch),
   );

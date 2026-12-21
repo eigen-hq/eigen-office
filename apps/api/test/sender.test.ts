@@ -4309,6 +4309,29 @@ describe('Sender – the workspace’s messages', () => {
       ],
       ['buchhaltung@firma.example', 'WG: Frage', 'forward', 'tom@andere.example'],
     ]);
+    // How soon the same sender is answered again is the rule's (`againDays`, 4 to start): two days
+    // on, the rule set to a day answers Eva again, Tom's (still four) does not.
+    const rulesNow = await ok<MailAutoRule[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/auto-rules`),
+    );
+    const domainRule = rulesNow.find((one) => one.match === 'domain')!;
+    expect([domainRule.againDays, rulesNow[0]!.againDays]).toEqual([4, 4]);
+    expect(
+      (await ok<MailAutoRule>(send('PATCH', `/mail/auto-rules/${domainRule.id}`, { againDays: 1 })))
+        .againDays,
+    ).toBe(1);
+    ctx.clock.advance(2 * 86_400_000);
+    expect(
+      (
+        await autoMails(['eva@kunde.example', 'Wieder da?'], ['tom@andere.example', 'Noch was'])
+      ).map((one) => one.slice(0, 2)),
+    ).toEqual([
+      ['eva@kunde.example', 'Automatische Antwort: Wieder da?'],
+      ['buchhaltung@firma.example', 'WG: Wieder da?'],
+      ['buchhaltung@firma.example', 'WG: Noch was'],
+    ]);
+    // Back to the test's time: the hour's sending budget further on counts from it.
+    ctx.clock.advance(-2 * 86_400_000);
     const autoThreads = await ok<MailThreadSummary[]>(
       send('GET', `/workspaces/${ctx.workspaceId}/mail/threads`),
     );

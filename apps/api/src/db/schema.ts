@@ -2790,6 +2790,8 @@ export const mailAutoRules = pgTable(
     on: boolean('on').notNull().default(true),
     startsAt: timestamptz('starts_at'),
     endsAt: timestamptz('ends_at'),
+    /** The same sender answered again after this many days – 0: once (`MailAutoRule.againDays`, 0221). */
+    againDays: integer('again_days').notNull().default(4),
     onSince: timestamptz('on_since').notNull().defaultNow(),
     replied: jsonb('replied').$type<Record<string, string>>().notNull().default({}),
     createdAt: createdAt(),

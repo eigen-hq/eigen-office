@@ -1,0 +1,1 @@
+ALTER TABLE "mail_auto_rules" ADD COLUMN "again_days" integer DEFAULT 4 NOT NULL;

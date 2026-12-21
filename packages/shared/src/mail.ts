@@ -697,8 +697,17 @@ export interface MailAutoRule {
   /** Only from or until then (ISO): an absence. */
   startsAt: string | null;
   endsAt: string | null;
+  /**
+   * An answer: the same sender gets it again only after this many days (one of
+   * `MAIL_AUTO_AGAIN_DAYS`); 0 – once, until the rule is switched on anew or its words change.
+   */
+  againDays: number;
   createdAt: string;
 }
+
+/** How soon the same sender is answered again (the user, 2026-12-21): once, a day, four (Gmail's), a week. */
+export const MAIL_AUTO_AGAIN_DAYS = [0, 1, 4, 7] as const;
+export const DEFAULT_MAIL_AUTO_AGAIN_DAYS = 4;
 
 export const MAX_MAIL_AUTO_TEXT = 5000;
 export const MAX_MAIL_AUTO_VALUE = 200;
@@ -721,6 +730,7 @@ export const mailAutoRulePatchSchema = z
     on: z.boolean(),
     startsAt: z.iso.datetime({ offset: true }).nullable(),
     endsAt: z.iso.datetime({ offset: true }).nullable(),
+    againDays: z.number().int().min(0).max(365),
   })
   .partial();
 
