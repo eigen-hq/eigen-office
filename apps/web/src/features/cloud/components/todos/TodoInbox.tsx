@@ -73,7 +73,7 @@ import { LIST_AT_FOOT, LIST_FOOT_ROOM, usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
 import { TodoActions, useTodoPicks } from './TodoActions';
-import { StatusMark, statusGround } from './TodoMarks';
+import { StatusMark } from './TodoMarks';
 import { TodoTimeline } from './TodoTimeline';
 import { SubtaskProgress } from './TodoSubtasks';
 import {
@@ -960,16 +960,8 @@ function BoardColumn({
   });
   return (
     // On the 36px row grid (the user, 2026-12-21): the head one row, its cards 4px below and apart,
-    // three rows each – every line level with a side bar row. A muted ground behind each column, as
-    // wide as its cards (the user, 2026-12-21).
-    // Its ground in its status's colour, see-through; the „Eingang“ grey as the backlog (the user, 2026-12-21).
-    <section
-      aria-label={name}
-      className={cn(
-        'flex min-w-72 flex-1 flex-col gap-1 rounded-xl',
-        statusGround(column === 'triage' ? 'backlog' : column),
-      )}
-    >
+    // three rows each – every line level with a side bar row; no ground behind the cards.
+    <section aria-label={name} className="flex min-w-72 flex-1 flex-col gap-1">
       {/* One row high with or without its „+“: the columns' heads stand level; its mark 8px in, as
           the cards' marks. */}
       <div className="flex h-8 items-center gap-2 pl-2">
@@ -1031,11 +1023,10 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
         if (todo.canEdit) onContextMenu(event);
       }}
       className={cn(
-        // No border (the user, 2026-12-21); the ring of the one open beside the page inside: the
-        // column scrolls without room round its cards, an outer one is cut.
-        // Square, its ground half see-through – the column's colour shows (the user, 2026-12-21).
-        // What sits in its corners 8px from both edges; the status's button 6px round its mark, so 2px in.
-        'flex h-26 shrink-0 flex-col gap-1 bg-card/50 text-card-foreground ring-inset',
+        // Its ring inside: the column scrolls without room round its cards, an outer one is cut.
+        // What sits in its corners 8px from both edges (the user, 2026-12-21): the 14px round less 8
+        // is the 6px round of its pictures; the status's button 6px round its mark, so 2px in.
+        'flex h-26 shrink-0 flex-col gap-1 rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 ring-inset',
         shownBeside && highlightedCardClass,
       )}
     >
