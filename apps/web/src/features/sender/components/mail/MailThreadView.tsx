@@ -1746,6 +1746,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
       <div className="mt-1 flex min-w-0 flex-col gap-0.5">{replyFields}</div>
       {/* The format bar's rows: under its field (`formatBar`). */}
       <div ref={setFormatBar} className="shrink-0" />
+      {/* Parted from the first mail below by a row with the line, as the mails from each other
+          (`MailCards`, the user, 2026-12-21). */}
+      <div className="flex h-8 items-center">
+        <Separator />
+      </div>
     </section>
   );
   const mailColumn = (
