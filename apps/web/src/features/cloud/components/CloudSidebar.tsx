@@ -14,14 +14,17 @@ import { handToChat } from '@/features/attachments';
 import { atLeast } from '@/features/workspaces';
 import { useMailInboxCount, useMailThreads, usePinCloudNode, useTodos } from '@/lib/api';
 import { useSideBarMoves } from '@/lib/page-give';
+import { useMotionMs } from '@/lib/preferences/motion-ms';
 import { isSenderPath, routes } from '@/lib/routes';
 import { SideBarFoot, SideBarHead, SideBarSearchRow } from '@/shell/SideBarHead';
 import { SideBarPlaces } from '@/shell/SideBarPlaces';
 import {
   SideBarFolded as Folded,
   SideBarMark,
+  sideBarGlide,
   sideBarHide as foldedHide,
   sideBarNav,
+  useFoldLook,
   sideBarRow as rowClass,
 } from '@/shell/SideBar';
 import {
@@ -53,7 +56,14 @@ import { useCloudNewActions } from '../hooks/useNewActions';
 import { withOwnArea } from '../lib/areas';
 import { DROP_FAILED, droppedFiles } from '../lib/upload';
 import { areaColor } from './AreaDot';
-import { ChatSign, chatName, conversationOf, useChatActions, useChatPath, type Chat } from './ChatActions';
+import {
+  ChatSign,
+  chatName,
+  conversationOf,
+  useChatActions,
+  useChatPath,
+  type Chat,
+} from './ChatActions';
 import { StorageBar, StorageLegend, StorageMeter, StorageRing, usedText } from './StorageMeter';
 import { isMine } from './todos/order';
 import { ActionContextMenu, ActionMenu } from '@/components/action-menu';
@@ -491,6 +501,9 @@ export function CloudSidebar({
   const filesInto = useFilesInto();
   const { workspace, home } = ui;
   useSideBarMoves(folded);
+  // Folding: open till the width has arrived (`useFoldLook`), as long as the movements take.
+  const motionMs = useMotionMs();
+  const look = useFoldLook(folded, motionMs);
   // One's own too („Mein Bereich“): opened from „Gemeinschaft“, it lights it as any area.
   const areas = withOwnArea(home) ?? [];
   // The row of the page one is on in each tree. An area's agent or folder lies under its area
@@ -526,8 +539,7 @@ export function CloudSidebar({
     ? null
     : currentOf(all.filter((chat) => conversationOf(chat) !== null).map(chatPath), pathname);
   // The areas are not in the bar, „Gemeinschaft“ alone (as Slack's): it stands for each of them.
-  const placeShown =
-    areaRoute || conversationRoute ? routes.cloudAreas(workspace.id) : placeRoute;
+  const placeShown = areaRoute || conversationRoute ? routes.cloudAreas(workspace.id) : placeRoute;
   const pinRoute = currentOf(
     (home?.pins ?? []).map((pin) => routes.cloudFolder(workspace.id, pin.id)),
     pathname,
@@ -580,8 +592,12 @@ export function CloudSidebar({
     </TooltipTrigger>
   );
   return (
-    <Folded value={folded}>
-      <nav aria-label={inSender ? 'Sender' : 'Cloud'} className={cn(sideBarNav(folded), className)}>
+    <Folded value={look}>
+      <nav
+        aria-label={inSender ? 'Sender' : 'Cloud'}
+        className={cn(sideBarNav(folded, look), className)}
+        style={sideBarGlide(motionMs)}
+      >
         {/* The app and the workspace level with the page's title, the fold button and the search
           with its path – the first place then with its toolbar. */}
         {search && (
@@ -734,10 +750,8 @@ export function CloudSidebar({
             />
             {home && home.pins.length > 0 && (
               <>
-                <SidebarGroupLabel className={cn(folded && foldedHide)}>
-                  Angepinnt
-                </SidebarGroupLabel>
-                {folded && (
+                <SidebarGroupLabel className={cn(look && foldedHide)}>Angepinnt</SidebarGroupLabel>
+                {look && (
                   <div className="mx-2 hidden h-8 items-center bar-beside:flex">
                     <div className="flex-1 border-t border-border" />
                   </div>
@@ -766,7 +780,7 @@ export function CloudSidebar({
         {/* At its foot: the storage, under it one's profile with the date and the workspace (`SideBarFoot`). */}
         {search ? (
           <SideBarFoot onSearch={openSearch} onFold={onFold}>
-            {folded ? footRing : footStorage}
+            {look ? footRing : footStorage}
           </SideBarFoot>
         ) : (
           <div className="mt-auto flex flex-col gap-1 pt-8">{storage}</div>

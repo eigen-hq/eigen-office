@@ -1,4 +1,4 @@
-import { createContext, use, type ReactNode } from 'react';
+import { createContext, use, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { sidebarMenuButtonVariants } from '@/components/ui/sidebar';
@@ -25,19 +25,42 @@ export const sideBarHide = 'bar-beside:hidden';
 export const sideBarFoldedRow = 'bar-beside:w-8';
 /**
  * The bar itself: its width, open and folded – gliding between them as shadcn's sidebar does
- * (its `transition-[width] duration-200 ease-linear`); it jumped at once before (the user,
- * 2026-12-19: „schneller als der Default“). What the open bar shows comes at once but is cut at
- * its edge (`overflow-x-clip`, shadcn's container cuts so too): it is uncovered as the bar widens,
- * nothing stands out past it for a moment. Clip, not hidden: up and down nothing is cut.
+ * (its `transition-[width] ease-linear`), as long as the app's movements take (`useMotionMs`,
+ * the user, 2026-12-21). What the open bar shows stays laid out at the open width (`*:min-w-57`)
+ * all the way and is cut at its edge (`overflow-x-clip`, shadcn's container cuts so too): opening,
+ * it is uncovered as the bar widens; folding, covered as it narrows, and only then the icons
+ * alone (`useFoldLook`) – nothing jumps on the way (the user, 2026-12-21: the bar „springt“,
+ * the page glides). Clip, not hidden: up and down nothing is cut.
  */
-export const sideBarNav = (folded: boolean) =>
+export const sideBarNav = (folded: boolean, look: boolean = folded) =>
   cn(
-    'relative flex w-57 shrink-0 flex-col gap-1 overflow-x-clip transition-[width] duration-200 ease-linear',
-    // Open, its parts are laid out at the open width at once (`*:min-w-57`), not at the width the
-    // bar has on its way: a row's count or chevron stands at its end from the start, not a moment
-    // over its icon (the user, 2026-12-19).
-    folded ? 'bar-beside:w-8' : '*:min-w-57',
+    'relative flex w-57 shrink-0 flex-col gap-1 overflow-x-clip transition-[width] ease-linear',
+    folded && 'bar-beside:w-8',
+    // Open, or still folding: its parts at the open width, a row's count or chevron at its end
+    // from the start, not a moment over its icon (the user, 2026-12-19).
+    !look && '*:min-w-57',
   );
+
+/** The bar's gliding time (`sideBarNav`): the app's movements' (`useMotionMs`). */
+export const sideBarGlide = (ms: number): CSSProperties => ({ transitionDuration: `${ms}ms` });
+
+/**
+ * How the bar looks while it glides (`sideBarNav`): opening, open at once – folding, open till its
+ * width has arrived, then its icons alone.
+ */
+export function useFoldLook(folded: boolean, ms: number): boolean {
+  const [look, setLook] = useState(folded);
+  useEffect(() => {
+    if (!folded || ms === 0) {
+      setLook(folded);
+      return;
+    }
+    const done = window.setTimeout(() => setLook(true), ms);
+    return () => window.clearTimeout(done);
+  }, [folded, ms]);
+  // Opening: open this very render, not one later.
+  return folded && look;
+}
 
 /**
  * The bar is rows of shadcn's sidebar (`components/ui/sidebar`): each row its menu button as it
