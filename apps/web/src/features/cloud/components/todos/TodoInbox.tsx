@@ -1023,10 +1023,11 @@ function BoardCard({ todo, open: shownBeside }: { todo: Todo; open: boolean }) {
         if (todo.canEdit) onContextMenu(event);
       }}
       className={cn(
-        // Its ring inside: the column scrolls without room round its cards, an outer one is cut.
+        // Flat and grey, no line, no shadow – shadcn's muted Item (the user, 2026-12-21). The ring of
+        // the one open beside the page inside: the column scrolls without room round its cards.
         // What sits in its corners 8px from both edges (the user, 2026-12-21): the 14px round less 8
         // is the 6px round of its pictures; the status's button 6px round its mark, so 2px in.
-        'flex h-26 shrink-0 flex-col gap-1 rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 ring-inset',
+        'flex h-26 shrink-0 flex-col gap-1 rounded-xl bg-muted/50 text-foreground ring-inset',
         shownBeside && highlightedCardClass,
       )}
     >
