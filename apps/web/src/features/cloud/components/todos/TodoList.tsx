@@ -464,8 +464,8 @@ export function TodoList({ area }: { area: CloudArea | null }) {
       ) : view === 'timeline' ? (
         // On a timeline, under their milestones – the place's, area and project (on „Alle“ every
         // place's).
-        // Not a list: as tiles on „Dateien“, the first row left free (`TILES_HEAD_ROOM`).
-        <div className={TILES_HEAD_ROOM}>
+        // Its head stands where the rows' does.
+        <div>
           <TodoTimeline
             todos={list}
             milestones={

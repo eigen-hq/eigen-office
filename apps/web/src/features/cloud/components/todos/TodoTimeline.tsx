@@ -4,6 +4,7 @@ import {
   type Todo,
   type TodoChange,
   type TodoMilestone,
+  type TodoStatus,
 } from '@slider/shared';
 import {
   useEffect,
@@ -12,7 +13,10 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
+  type ComponentProps,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import {
@@ -22,13 +26,20 @@ import {
   useUpdateTodo,
 } from '@/lib/api';
 import { ROW_MENU_CLASS } from '@/features/sender';
+import { PLAIN_ROW_INSET, pageRowClass, rowMarkClass } from '@/lib/page-row';
+import { highlightedRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
+import { Fold, useMotionTiming } from '@/components/motion';
+import { ColumnLabel, ListHeader } from '@/components/list-header';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { roundedPath } from '@/lib/rounded-path';
 import { useCloud } from '../../hooks/useCloud';
 import { at, iso, plus, todayNoon } from '../calendar/days';
 import { TodoActions } from './TodoActions';
+import { LIST_FOOT_ROOM } from '../CloudPage';
+import { StatusPicker, useChange } from './TodoList';
 import { StatusMark } from './TodoMarks';
+import { SubtaskProgress } from './TodoSubtasks';
 import {
   between,
   chevronsAlong,
@@ -57,13 +68,17 @@ import {
   WarningIcon,
 } from '@phosphor-icons/react';
 
-/** One day's width, one line's height (px). */
+/** One day's width, one line's with the gap after it – the pages' 36px row grid (px). */
 const DAY = 28;
 const LINE = 36;
-/** The days' head over the lines (px, with its border). */
-const HEAD = 53;
+/** A line itself (a list row's `h-8`), and one empty line between groups, as the list's (px). */
+const ROW = 32;
+const GROUP_GAP = 40;
 /** A bar's gap to its line's edge, above and below (px): shadcn's xs button (24px) in the 36px line. */
 const BAR_INSET = 6;
+/** Room a bar's words need beside them in it: its padding, the avatar and its gap (px). */
+const BAR_PAD = 20;
+const BAR_AVATAR = 28;
 /**
  * A line from what one waits on to it: a band, chevrons cut out of it the way it runs – its width,
  * its corners' radius, a chevron's depth and stroke, the room between two (px). Its ends meet the
@@ -84,7 +99,29 @@ const HOLD_SLOP = 10;
 
 const dayLabel = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
 const monthLabel = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
-const weekdayLetter = new Intl.DateTimeFormat('de-DE', { weekday: 'narrow' });
+const fullDay = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
+
+/** A bar's colour: its status mark's (`StatusMark`), on the page's ground. */
+const BAR_TONES: Record<TodoStatus, string> = {
+  backlog: 'var(--muted-foreground)',
+  todo: 'var(--color-accent-blue)',
+  in_progress: 'var(--color-accent-yellow)',
+  done: 'var(--color-accent-green)',
+  canceled: 'var(--muted-foreground)',
+};
+
+/** How wide a bar's words stand (shadcn's xs button: 12px, medium) – in the bar, or beside it. */
+let measure: CanvasRenderingContext2D | null = null;
+function wordsWidth(text: string) {
+  measure ??= document.createElement('canvas').getContext('2d');
+  if (!measure) return 0;
+  measure.font = `500 12px ${getComputedStyle(document.body).fontFamily}`;
+  return measure.measureText(text).width;
+}
 
 /** A span kept: one day is a due day alone; longer, from start to due. */
 const asChange = ([start, end]: [string, string]): TodoChange =>
@@ -112,7 +149,7 @@ interface Lift {
   over: string | null;
   /** The line it would go before there; `null`: last. */
   before: string | null;
-  /** The timeline's left edge on the screen – where its name follows the pointer. */
+  /** The names' left edge on the screen – where its name follows the pointer. */
   left: number;
 }
 
@@ -123,6 +160,10 @@ interface Lift {
  * no dates is drawn on. The diamond is dragged to another day. A click opens the to-do. A line
  * runs from what one waits on to it (`linkRoute`): a band with round corners as the comments' lines
  * (`roundedPath`), chevrons cut out of it the way it runs (`chevronsAlong`).
+ *
+ * Laid out as the list and the board: straight on the page, no frame, its head standing still, its
+ * lines the list's rows on the 36px grid. Two panes side by side – the names, and the days, which
+ * alone scroll sideways –, so neither needs a ground of its own over the page's dots.
  */
 export function TodoTimeline({
   todos,
@@ -148,15 +189,27 @@ export function TodoTimeline({
   const update = useUpdateTodo(ui.workspace.id);
   const moveMilestone = useUpdateMilestone(ui.workspace.id);
   const narrow = useMediaQuery('(max-width: 639px)');
-  const names = narrow ? 168 : 288;
+  const names = narrow ? 168 : 336;
   const today = todayNoon();
   const { from, count } = rangeOf(todos, milestones, today);
   const xOf = (day: string) => between(from, at(day)) * DAY;
   const dayAt = (x: number) => iso(plus(from, Math.floor(x / DAY)));
   const scroller = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLElement>(null);
+  const daysHead = useRef<HTMLDivElement>(null);
+  // The line under the pointer: lit in both panes.
+  const [hovered, setHovered] = useState<string | null>(null);
+  // Folding: the lines between bars step out until the rows stand again.
+  const { ms, still } = useMotionTiming();
+  const [folding, setFolding] = useState(false);
+  const [shut, setShut] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!folding) return;
+    const timer = setTimeout(() => setFolding(false), ms);
+    return () => clearTimeout(timer);
+  }, [folding, shut, ms]);
   const linkId = `todo-link-${useId().replace(/[^\w-]/g, '')}`;
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [shut, setShut] = useState<Set<string>>(new Set());
   const [lift, setLift] = useState<Lift | null>(null);
   // A name pressed (not yet moved); a line let go after a lift is no click.
   const pressed = useRef<{ id: string; x: number; y: number } | null>(null);
@@ -254,12 +307,12 @@ export function TodoTimeline({
   // Kept from scrolling while a line is carried by touch – listening from the start, not once
   // lifted, as Safari heeds only a listener there before the finger came down.
   useEffect(() => {
-    const box = scroller.current;
-    const still = (event: TouchEvent) => {
+    const section = box.current;
+    const hold = (event: TouchEvent) => {
       if (byTouch.current) event.preventDefault();
     };
-    box?.addEventListener('touchmove', still, { passive: false });
-    return () => box?.removeEventListener('touchmove', still);
+    section?.addEventListener('touchmove', hold, { passive: false });
+    return () => section?.removeEventListener('touchmove', hold);
   }, []);
   const preview = (key: string, span: [string, string] | null) =>
     drag?.key === key ? drag.span : span;
@@ -321,7 +374,7 @@ export function TodoTimeline({
     return (lines[lines.findIndex((line) => line.id === todo.id) + 1]?.id ?? null) === place.before;
   };
   const startLift = (todo: Todo, from: number, y: number) => {
-    const left = scroller.current?.getBoundingClientRect().left ?? 0;
+    const left = box.current?.getBoundingClientRect().left ?? 0;
     setLift({ id: todo.id, y: from, dy: y - from, left, ...placeAt(y, todo) });
   };
   const moveLift = (event: PointerEvent) => {
@@ -440,16 +493,17 @@ export function TodoTimeline({
 
   // What waits on what, drawn: a line from the blocker's end to the start of each that waits on
   // it – both planned and shown (not in a folded milestone). Where each line's middle stands, by
-  // the order drawn: the days' head, then each milestone's line and its lines.
+  // the order drawn: each milestone's line and its lines, an empty one between.
   const middles = new Map<string, number>();
-  let top = HEAD;
+  let top = 0;
   for (const group of groups) {
-    top += LINE;
-    if (shut.has(group.key)) continue;
-    for (const todo of group.todos) {
-      middles.set(todo.id, top + LINE / 2);
-      top += LINE;
-    }
+    top += ROW;
+    if (!shut.has(group.key))
+      for (const todo of group.todos) {
+        middles.set(todo.id, top + LINE - ROW / 2);
+        top += LINE;
+      }
+    top += GROUP_GAP;
   }
   const barOf = (todo: Todo): BarBox | null => {
     const y = middles.get(todo.id);
@@ -475,537 +529,548 @@ export function TodoTimeline({
       const route = linkRoute(from, to, LINE, LINE / 2 - BAR_INSET);
       const chevrons = chevronsAlong(route, LINK.radius, LINK.spacing, LINK.depth + 6);
       const d = roundedPath(route, LINK.radius);
-      return [{ key: `${id}>${todo.id}`, tone, d, chevrons }];
+      return [{ key: `${id}>${todo.id}`, from: id, tone, d, chevrons }];
     });
   });
 
-  const width = names + count * DAY;
+  // Those a line runs out of: their words beside the bar stand clear of it.
+  const leading = new Set(links.map((link) => link.from));
+  const width = count * DAY;
   const days = Array.from({ length: count }, (_, index) => plus(from, index));
-  const nameCell = 'sticky left-0 z-10 flex shrink-0 items-center bg-background';
+  // The months shown, each from its first day here to its last: its name stays while it is in sight.
+  const months = days.reduce<{ start: number; length: number }[]>((found, day, index) => {
+    const last = found.at(-1);
+    if (!last || day.getDate() === 1) found.push({ start: index, length: 1 });
+    else last.length += 1;
+    return found;
+  }, []);
+  const fold = (key: string) => {
+    if (!still) setFolding(true);
+    setShut((now) => {
+      const next = new Set(now);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+  const lifting = lift ? byId.get(lift.id) : undefined;
+  /** Another group the line lifted would go to. */
+  const isTarget = (key: string) => !!lifting && lift?.over === key && groupOf(lifting) !== key;
+  /** Where it would go there: before which line, `null` last – `undefined`, not there. */
+  const slotIn = (key: string) =>
+    lift && lifting && lift.over === key && !staysAt(lifting, lift) ? lift.before : undefined;
+  const slotLine = (edge: string) => (
+    <span
+      aria-hidden
+      className={cn('pointer-events-none absolute inset-x-0 z-30 h-0.5 bg-foreground', edge)}
+    />
+  );
+  /** Both panes' part of a line: lit together, faint while lifted, its menu on a right click. */
+  const lineProps = (todo: Todo) => ({
+    onPointerEnter: () => setHovered(todo.id),
+    onPointerLeave: () => setHovered((now) => (now === todo.id ? null : now)),
+    onContextMenu: todo.canEdit
+      ? (event: MouseEvent) => {
+          if (event.shiftKey) return;
+          event.preventDefault();
+          // A long press on its name: lifted, its menu once let go unmoved.
+          if (byTouch.current || hold.current !== null) return;
+          setMenu({ todo, at: { x: event.clientX, y: event.clientY } });
+        }
+      : undefined,
+  });
+  const lineClass = (todo: Todo) =>
+    cn(
+      hovered === todo.id && !drag && !lift && 'bg-muted',
+      openId === todo.id && highlightedRowClass,
+      lift?.id === todo.id && 'opacity-40',
+    );
 
   return (
     <section
+      ref={box}
       aria-label="Zeitplan"
       // Its drags are its own (bars, diamonds, lines drawn on): never the page's selection box.
       data-own-drag
-      className="overflow-hidden rounded-xl border border-border bg-background"
+      className="flex min-h-0 flex-1 flex-col"
     >
       {/* The line lifted: its name under the pointer, over the place it would go. */}
-      {lift && byId.get(lift.id) && (
+      {lift && lifting && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-50 flex items-center gap-1.5 rounded-lg bg-muted px-2.5 text-sm"
-          style={{
-            top: lift.y + lift.dy - LINE / 2,
-            left: lift.left,
-            width: names,
-            height: LINE,
-          }}
+          className={cn(pageRowClass, 'pointer-events-none fixed z-50 flex gap-3 bg-muted')}
+          style={{ top: lift.y + lift.dy - ROW / 2, left: lift.left, width: names }}
         >
-          <StatusMark status={byId.get(lift.id)!.status} />
-          <span className="min-w-0 flex-1 truncate text-foreground">
-            {byId.get(lift.id)!.title}
+          <span className={rowMarkClass}>
+            <StatusMark status={lifting.status} triage={lifting.triage} />
           </span>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            #{byId.get(lift.id)!.number}
+          <span className="w-10 shrink-0 text-xs text-muted-foreground tabular-nums max-sm:hidden">
+            #{lifting.number}
           </span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{lifting.title}</span>
         </div>
       )}
-      <div ref={scroller} className="overflow-x-auto overscroll-x-contain">
-        <div className="relative" style={{ width }}>
-          {/* Weekends in shadcn's muted: over the lines, but blended – lines and bars, already
-              stronger, stay as they are. Under the sticky names. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 z-1 mix-blend-darken [--weekend:var(--muted)] dark:mix-blend-lighten"
-            style={{
-              left: names,
-              width: count * DAY,
-              backgroundImage: `linear-gradient(to right, transparent ${5 * DAY}px, var(--weekend) ${5 * DAY}px)`,
-              backgroundSize: `${7 * DAY}px 100%`,
-            }}
-          />
-          {/* Behind every line: today, each milestone's day. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0"
-            style={{ left: names, width: count * DAY }}
-          >
-            {milestones.map(
-              (milestone) =>
-                milestone.dueOn && (
-                  <span
-                    key={milestone.id}
-                    className="absolute inset-y-0 border-l border-dashed border-muted-foreground"
-                    style={{
-                      left:
-                        xOf(preview(milestone.id, [milestone.dueOn, milestone.dueOn])![0]) +
-                        DAY / 2,
-                    }}
-                  />
-                ),
-            )}
-            <span
-              className="absolute top-0 bottom-0 w-px bg-destructive"
-              style={{ left: todayX + DAY / 2 }}
-            />
-          </div>
-
-          {/* What waits on what: under the bars and names, over weekends and today. */}
-          {links.length > 0 && (
-            <svg
-              aria-hidden
-              className="pointer-events-none absolute inset-y-0 overflow-visible"
-              style={{ left: names, width: count * DAY }}
+      {/* One row, as the list's column names: it stands still while the lines scroll under it. */}
+      <div className="flex shrink-0">
+        <div className="shrink-0" style={{ width: names }}>
+          <ListHeader className="flex gap-3">
+            <ColumnLabel label="Nr." afterMark className="w-19 shrink-0 max-sm:hidden" />
+            <ColumnLabel label="Titel" className="min-w-0 flex-1" />
+            <Button
+              variant="ghost"
+              size="xs"
+              onPress={() =>
+                scroller.current?.scrollTo({
+                  left: Math.max(0, todayX - 3 * DAY),
+                  behavior: still ? 'auto' : 'smooth',
+                })
+              }
             >
-              {/* The chevrons cut out of every band: what lies under shows through. */}
-              <defs>
-                <mask
-                  id={linkId}
-                  maskUnits="userSpaceOnUse"
-                  x={-1e5}
-                  y={-1e5}
-                  width={2e5}
-                  height={2e5}
-                >
-                  <rect x={-1e5} y={-1e5} width={2e5} height={2e5} fill="white" />
-                  {links.flatMap((link) =>
-                    link.chevrons.map((at) => (
-                      <path
-                        key={`${link.key}@${at.x},${at.y}`}
-                        d={`M${-LINK.depth / 2} ${-LINK.width / 2 - 1}L${LINK.depth / 2} 0L${-LINK.depth / 2} ${LINK.width / 2 + 1}`}
-                        transform={`translate(${at.x} ${at.y}) rotate(${at.angle})`}
-                        fill="none"
-                        stroke="black"
-                        strokeWidth={LINK.stroke}
-                        strokeLinejoin="miter"
-                      />
-                    )),
+              Heute
+            </Button>
+          </ListHeader>
+        </div>
+        {/* The months over their days; moved along by the days under it. */}
+        <div ref={daysHead} className="mb-1 h-8 min-w-0 flex-1 overflow-hidden select-none">
+          <div className="relative h-full" style={{ width }}>
+            {months.map(({ start, length }) => (
+              <div
+                key={start}
+                className="absolute top-0 flex overflow-x-clip"
+                style={{ left: start * DAY, width: length * DAY }}
+              >
+                <span className="sticky left-0 truncate px-2 text-xs font-medium text-foreground">
+                  {monthLabel.format(days[start]!)}
+                </span>
+              </div>
+            ))}
+            {days.map((day, index) => {
+              const isToday = index === between(from, today);
+              return (
+                <span
+                  key={index}
+                  title={fullDay.format(day)}
+                  aria-current={isToday ? 'date' : undefined}
+                  className={cn(
+                    'absolute bottom-0 text-center text-xs tabular-nums',
+                    isToday ? 'font-semibold text-destructive' : 'text-muted-foreground',
                   )}
-                </mask>
-              </defs>
-              {/* One group per tone, the marked and red over the quiet: where lines of a tone run
-                  together they stay as one, never darker. One open or dragged: the others step
-                  back. */}
-              {(['plain', 'marked', 'late'] as const).map((tone) => (
-                <g
-                  key={tone}
-                  mask={`url(#${linkId})`}
-
-                  style={{
-                    stroke: LINK_TONES[tone],
-                    opacity: tone === 'plain' ? (focus ? 0.12 : 0.28) : 1,
+                  style={{ left: index * DAY, width: DAY }}
+                >
+                  {day.getDate()}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain">
+        <div className="flex min-h-full">
+          {/* The names: the list's rows, their status picked where it stands. */}
+          <div
+            className={cn('flex shrink-0 flex-col gap-10', LIST_FOOT_ROOM)}
+            style={{ width: names }}
+          >
+            {groups.map((group) => {
+              const folded = shut.has(group.key);
+              const done = group.todos.filter((todo) => !isOpenTodo(todo.status)).length;
+              const slot = slotIn(group.key);
+              return (
+                <div
+                  key={group.key}
+                  role="group"
+                  aria-label={group.milestone?.name ?? 'Ohne Meilenstein'}
+                  className={cn(
+                    'relative flex flex-col gap-1 rounded-l-md',
+                    isTarget(group.key) && 'bg-accent',
+                  )}
+                  ref={(part) => {
+                    if (part) groupBoxes.current.set(group.key, part);
+                    else groupBoxes.current.delete(group.key);
                   }}
                 >
-                  {links
-                    .filter((link) => link.tone === tone)
-                    .map((link) => (
-                      <path
-                        key={link.key}
-                        d={link.d}
-                        fill="none"
-                        strokeWidth={LINK.width}
-                        strokeLinejoin="round"
-                      />
-                    ))}
-                </g>
-              ))}
-            </svg>
-          )}
-
-          {/* The days: months above, each day's letter and number under them. */}
-          <div className="relative flex border-b border-border">
-            <div
-              className={cn(nameCell, 'z-40 gap-2 border-r border-border px-3')}
-              style={{ width: names, height: 52 }}
-            >
-              <span className="flex-1 truncate text-xs font-medium text-muted-foreground">
-                {todos.length} {todos.length === 1 ? 'Aufgabe' : 'Aufgaben'}
-              </span>
-              <Button
-                variant="ghost"
-                size="xs"
-                onPress={() =>
-                  scroller.current?.scrollTo({
-                    left: Math.max(0, todayX - 3 * DAY),
-                  })
-                }
-              >
-                Heute
-              </Button>
-            </div>
-            <div className="relative" style={{ width: count * DAY, height: 52 }}>
-              {days.map(
-                (day, index) =>
-                  (index === 0 || day.getDate() === 1) && (
-                    <span
-                      key={`m${index}`}
-                      className="absolute top-1.5 truncate pl-1.5 text-xs font-medium text-foreground"
-                      style={{ left: index * DAY }}
-                    >
-                      {monthLabel.format(day)}
-                    </span>
-                  ),
-              )}
-              {days.map((day, index) => {
-                const isToday = index === between(from, today);
-                return (
-                  <span
-                    key={index}
-                    className={cn(
-                      'absolute bottom-1 flex flex-col items-center text-xs leading-tight tabular-nums',
-                      isToday ? 'font-semibold text-destructive' : 'text-muted-foreground',
-                    )}
-                    style={{ left: index * DAY, width: DAY }}
-                  >
-                    <span>{weekdayLetter.format(day)}</span>
-                    <span>{day.getDate()}</span>
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-
-          {groups.map((group) => {
-            const folded = shut.has(group.key);
-            const done = group.todos.filter((todo) => !isOpenTodo(todo.status)).length;
-            const lifting = lift ? byId.get(lift.id) : undefined;
-            const target = !!lifting && lift?.over === group.key && groupOf(lifting) !== group.key;
-            // Where it would go: a line there (not where it stands already).
-            const slot =
-              lifting && lift?.over === group.key && !staysAt(lifting, lift)
-                ? lift.before
-                : undefined;
-            const slotLine = (edge: string) => (
-              <span
-                aria-hidden
-                className={cn(
-                  'pointer-events-none absolute inset-x-0 z-30 h-0.5 bg-foreground',
-                  edge,
-                )}
-              />
-            );
-            return (
-              <div
-                key={group.key}
-                role="group"
-                aria-label={group.milestone?.name ?? 'Ohne Meilenstein'}
-                className="relative"
-                ref={(box) => {
-                  if (box) groupBoxes.current.set(group.key, box);
-                  else groupBoxes.current.delete(group.key);
-                }}
-              >
-                {/* Where the line dragged would go. */}
-                {target && (
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 z-20 bg-accent"
+                  {slot === null && slotLine('-bottom-0.5')}
+                  <MilestoneLine
+                    milestone={group.milestone}
+                    onAdd={addTo?.(group.milestone)}
+                    folded={folded}
+                    onFold={() => fold(group.key)}
+                    count={`${done}/${group.todos.length}`}
+                    lead={lead && group.milestone ? lead(group.milestone.areaId) : undefined}
                   />
-                )}
-                {slot === null && slotLine('bottom-0')}
-                <MilestoneLine
-                  milestone={group.milestone}
-                  onAdd={addTo?.(group.milestone)}
-                  names={names}
-                  width={count * DAY}
-                  folded={folded}
-                  onFold={() =>
-                    setShut((now) => {
-                      const next = new Set(now);
-                      if (next.has(group.key)) next.delete(group.key);
-                      else next.add(group.key);
-                      return next;
-                    })
-                  }
-                  count={`${done}/${group.todos.length}`}
-                  lead={lead && group.milestone ? lead(group.milestone.areaId) : undefined}
-                  marker={(() => {
-                    const milestone = group.milestone;
-                    if (!milestone) return null;
-                    const span = preview(
-                      milestone.id,
-                      milestone.dueOn ? [milestone.dueOn, milestone.dueOn] : null,
-                    );
-                    const keep = (next: [string, string]) => dateMilestone(milestone, next[1]);
-                    const dueOn = milestone.dueOn;
-                    // No date yet: a click on its line gives it one (the line stays under the
-                    // pointer while it is dragged, its diamond only shown).
-                    if (!dueOn)
-                      return (
-                        milestone.canEdit && (
-                          <div
-                            className="absolute inset-0 cursor-crosshair"
-                            title="Klicken, um ein Datum zu setzen"
-                            onPointerDown={(event) => {
-                              const box = event.currentTarget.getBoundingClientRect();
-                              const day = dayAt(event.clientX - box.left);
-                              grab(milestone.id, 'new', [day, day])(event);
-                            }}
-                            onPointerMove={follow}
-                            onPointerUp={(event) => drop(event, null, keep)}
-                            onPointerCancel={cancel}
-                          >
-                            {span && (
-                              <span
-                                className="absolute inset-y-0 my-auto size-3.5 rotate-45 rounded-xs bg-foreground"
-                                style={{ left: xOf(span[1]) + DAY / 2 - 7 }}
-                              />
-                            )}
-                          </div>
-                        )
-                      );
-                    if (!span) return null;
-                    return (
-                      <InlineButton
-                        aria-label={`${milestone.name}: ${dayLabel.format(at(span[1]))}`}
-                        title={`${milestone.name} | ${dayLabel.format(at(span[1]))}${milestone.canEdit ? ' – ziehen, um es zu verschieben' : ''}`}
-                        isDisabled={!milestone.canEdit}
-                        style={{ left: xOf(span[1]) + DAY / 2 - 7 }}
-                        onPointerDown={
-                          milestone.canEdit ? grab(milestone.id, 'move', span) : undefined
-                        }
-                        onPointerMove={follow}
-                        onPointerUp={(event) => drop(event, [dueOn, dueOn], keep)}
-                        onPointerCancel={cancel}
-                        onKeyDown={(event) => {
-                          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-                          event.preventDefault();
-                          const day = iso(plus(at(span[1]), event.key === 'ArrowLeft' ? -1 : 1));
-                          dateMilestone(milestone, day);
-                        }}
-                        className={cn(
-                          'absolute inset-y-0 flex items-center gap-2',
-                          milestone.canEdit ? 'cursor-ew-resize touch-none' : 'cursor-default',
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'size-3.5 rotate-45 rounded-xs',
-                            group.todos.length > 0 && done === group.todos.length
-                              ? 'bg-green-600'
-                              : 'bg-foreground',
-                          )}
-                        />
-                        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                          {dayLabel.format(at(span[1]))}
-                        </span>
-                      </InlineButton>
-                    );
-                  })()}
-                />
-                {!folded &&
-                  group.todos.map((todo) => {
-                    const own = spanOf(todo);
-                    const span = preview(todo.id, own);
-                    const open = openId === todo.id;
-                    const overdue =
-                      isOpenTodo(todo.status) && !!todo.dueOn && todo.dueOn < iso(today);
-                    const keep = (next: [string, string]) => changeTodo(todo, asChange(next));
-                    const tooEarly = late.get(todo.id);
-                    const marked = linked.has(todo.id);
-                    const waitWords = tooEarly
-                      ? ` | beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`
-                      : '';
-                    return (
-                      <div
-                        key={todo.id}
-                        data-line={todo.id}
-                        className={cn('group/line relative flex')}
-                        style={{ height: LINE }}
-                        onContextMenu={
-                          todo.canEdit
-                            ? (event) => {
-                                if (event.shiftKey) return;
-                                event.preventDefault();
-                                // A long press on its name: lifted, its menu once let go unmoved.
-                                if (byTouch.current || hold.current !== null) return;
-                                setMenu({ todo, at: { x: event.clientX, y: event.clientY } });
-                              }
-                            : undefined
-                        }
-                      >
-                        {slot === todo.id && slotLine('-top-px')}
-                        {/* Lifted: it stays faint where it stands, its name follows the pointer. */}
-                        {lift?.id === todo.id && (
-                          <span
-                            aria-hidden
-                            className="pointer-events-none absolute inset-0 z-20 bg-background/60"
-                          />
-                        )}
-                        {/* The names' column: a cell with its edge, in it shadcn's ghost button
-                            (lg, the line's 36px). */}
-                        <div
-                          className={cn(nameCell, 'border-r border-border')}
-                          style={{ width: names }}
+                  {group.todos.length > 0 && (
+                    <Fold open={!folded} className="flex flex-col gap-1">
+                      {group.todos.map((todo) => (
+                        <NameLine
+                          key={todo.id}
+                          todo={todo}
+                          open={openId === todo.id}
+                          marked={linked.has(todo.id)}
+                          tooEarly={late.get(todo.id)?.map((one) => byId.get(one.id)?.number ?? 0)}
+                          press={press(todo)}
+                          className={lineClass(todo)}
+                          {...lineProps(todo)}
                         >
-                          <Button
-                            variant="ghost"
-                            aria-pressed={open}
-                            {...press(todo)}
-                            title={
-                              todo.canEdit
-                                ? 'Ziehen, um sie zu verschieben – auch in einen anderen Meilenstein'
-                                : undefined
-                            }
-                            size="lg"
-                            className={cn(
-                              ROW_MENU_CLASS,
-                              'w-full min-w-0 justify-start text-left',
-                              !open && lift?.id === todo.id && 'cursor-grabbing',
-                            )}
-                          >
-                            {/* Picked: over its canvas, so the line scrolled under it never shows through. */}
-                            {open && (
+                          {slot === todo.id && slotLine('-top-[3px]')}
+                        </NameLine>
+                      ))}
+                    </Fold>
+                  )}
+                </div>
+              );
+            })}
+            {newIn && <NewMilestone areaId={newIn.areaId} projectId={newIn.projectId} />}
+          </div>
+          {/* The days, down to the window's foot. */}
+          <div
+            ref={scroller}
+            onScroll={(event) => {
+              if (daysHead.current) daysHead.current.scrollLeft = event.currentTarget.scrollLeft;
+            }}
+            className="flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain"
+          >
+            <div className="relative isolate shrink-0 overflow-x-clip" style={{ width }}>
+              {/* Weekends, as quiet as the board's cards: the page's dots show through. */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 -z-1 opacity-60 dark:opacity-35"
+                style={{
+                  backgroundImage: `linear-gradient(to right, transparent ${5 * DAY}px, var(--muted) ${5 * DAY}px)`,
+                  backgroundSize: `${7 * DAY}px 100%`,
+                }}
+              />
+              {/* Over a lit line, under the bars: today, each milestone's day. */}
+              <div aria-hidden className="pointer-events-none absolute inset-0 z-1">
+                {milestones.map(
+                  (milestone) =>
+                    milestone.dueOn && (
+                      <span
+                        key={milestone.id}
+                        className="absolute inset-y-0 border-l border-dashed border-muted-foreground"
+                        style={{
+                          left:
+                            xOf(preview(milestone.id, [milestone.dueOn, milestone.dueOn])![0]) +
+                            DAY / 2,
+                        }}
+                      />
+                    ),
+                )}
+                <span
+                  className="absolute inset-y-0 w-px bg-destructive"
+                  style={{ left: todayX + DAY / 2 }}
+                />
+              </div>
+
+              {/* What waits on what: under the bars, over weekends and today. */}
+              {links.length > 0 && !folding && (
+                <svg
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-0 left-0 z-2 overflow-visible"
+                  style={{ width }}
+                >
+                  {/* The chevrons cut out of every band: what lies under shows through. */}
+                  <defs>
+                    <mask
+                      id={linkId}
+                      maskUnits="userSpaceOnUse"
+                      x={-1e5}
+                      y={-1e5}
+                      width={2e5}
+                      height={2e5}
+                    >
+                      <rect x={-1e5} y={-1e5} width={2e5} height={2e5} fill="white" />
+                      {links.flatMap((link) =>
+                        link.chevrons.map((at) => (
+                          <path
+                            key={`${link.key}@${at.x},${at.y}`}
+                            d={`M${-LINK.depth / 2} ${-LINK.width / 2 - 1}L${LINK.depth / 2} 0L${-LINK.depth / 2} ${LINK.width / 2 + 1}`}
+                            transform={`translate(${at.x} ${at.y}) rotate(${at.angle})`}
+                            fill="none"
+                            stroke="black"
+                            strokeWidth={LINK.stroke}
+                            strokeLinejoin="miter"
+                          />
+                        )),
+                      )}
+                    </mask>
+                  </defs>
+                  {/* One group per tone, the marked and red over the quiet: where lines of a tone run
+                  together they stay as one, never darker. One open or dragged: the others step
+                  back. */}
+                  {(['plain', 'marked', 'late'] as const).map((tone) => (
+                    <g
+                      key={tone}
+                      mask={`url(#${linkId})`}
+
+                      style={{
+                        stroke: LINK_TONES[tone],
+                        opacity: tone === 'plain' ? (focus ? 0.12 : 0.28) : 1,
+                      }}
+                    >
+                      {links
+                        .filter((link) => link.tone === tone)
+                        .map((link) => (
+                          <path
+                            key={link.key}
+                            d={link.d}
+                            fill="none"
+                            strokeWidth={LINK.width}
+                            strokeLinejoin="round"
+                          />
+                        ))}
+                    </g>
+                  ))}
+                </svg>
+              )}
+              <div className={cn('flex flex-col gap-10', LIST_FOOT_ROOM)}>
+                {groups.map((group) => {
+                  const done = group.todos.filter((todo) => !isOpenTodo(todo.status)).length;
+                  const slot = slotIn(group.key);
+                  return (
+                    <div
+                      key={group.key}
+                      className={cn(
+                        'relative flex flex-col gap-1',
+                        isTarget(group.key) && 'bg-accent',
+                      )}
+                    >
+                      {slot === null && slotLine('-bottom-0.5')}
+                      <div className="relative h-8">
+                        {(() => {
+                          const milestone = group.milestone;
+                          if (!milestone) return null;
+                          const span = preview(
+                            milestone.id,
+                            milestone.dueOn ? [milestone.dueOn, milestone.dueOn] : null,
+                          );
+                          const keep = (next: [string, string]) =>
+                            dateMilestone(milestone, next[1]);
+                          const dueOn = milestone.dueOn;
+                          // No date yet: a click on its line gives it one (the line stays under the
+                          // pointer while it is dragged, its diamond only shown).
+                          if (!dueOn)
+                            return (
+                              milestone.canEdit && (
+                                <div
+                                  className="absolute inset-0 cursor-crosshair"
+                                  title="Klicken, um ein Datum zu setzen"
+                                  onPointerDown={(event) => {
+                                    const box = event.currentTarget.getBoundingClientRect();
+                                    const day = dayAt(event.clientX - box.left);
+                                    grab(milestone.id, 'new', [day, day])(event);
+                                  }}
+                                  onPointerMove={follow}
+                                  onPointerUp={(event) => drop(event, null, keep)}
+                                  onPointerCancel={cancel}
+                                >
+                                  {span && (
+                                    <span
+                                      className="absolute inset-y-0 my-auto size-3.5 rotate-45 rounded-xs bg-foreground"
+                                      style={{ left: xOf(span[1]) + DAY / 2 - 7 }}
+                                    />
+                                  )}
+                                </div>
+                              )
+                            );
+                          if (!span) return null;
+                          return (
+                            <InlineButton
+                              aria-label={`${milestone.name}: ${dayLabel.format(at(span[1]))}`}
+                              title={`${milestone.name} | ${dayLabel.format(at(span[1]))}${milestone.canEdit ? ' – ziehen, um es zu verschieben' : ''}`}
+                              isDisabled={!milestone.canEdit}
+                              style={{ left: xOf(span[1]) + DAY / 2 - 7 }}
+                              onPointerDown={
+                                milestone.canEdit ? grab(milestone.id, 'move', span) : undefined
+                              }
+                              onPointerMove={follow}
+                              onPointerUp={(event) => drop(event, [dueOn, dueOn], keep)}
+                              onPointerCancel={cancel}
+                              onKeyDown={(event) => {
+                                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                                event.preventDefault();
+                                const day = iso(
+                                  plus(at(span[1]), event.key === 'ArrowLeft' ? -1 : 1),
+                                );
+                                dateMilestone(milestone, day);
+                              }}
+                              className={cn(
+                                'absolute inset-y-0 z-10 flex items-center gap-2',
+                                milestone.canEdit
+                                  ? 'cursor-ew-resize touch-none'
+                                  : 'cursor-default',
+                              )}
+                            >
                               <span
-                                aria-hidden
-                                className="pointer-events-none absolute inset-0 bg-accent"
-                              />
-                            )}
-                            {/* Its mark where the bar may be scrolled away: red, or held up. */}
-                            {(tooEarly || (marked && !open)) && (
-                              <span
-                                aria-hidden
                                 className={cn(
-                                  'pointer-events-none absolute inset-0',
-                                  tooEarly ? 'bg-destructive/15' : 'bg-accent-blue/10',
+                                  'size-3.5 rotate-45 rounded-xs',
+                                  group.todos.length > 0 && done === group.todos.length
+                                    ? 'bg-green-600'
+                                    : 'bg-foreground',
                                 )}
                               />
-                            )}
-                            <StatusMark status={todo.status} triage={todo.triage} />
-                            <span
-                              className={cn(
-                                'min-w-0 flex-1 truncate',
-                                isOpenTodo(todo.status)
-                                  ? 'text-foreground'
-                                  : 'text-muted-foreground line-through',
-                              )}
-                            >
-                              {todo.title}
-                            </span>
-                            {/* In the „Eingang“: not taken in yet (a plan's line stays put). */}
-                            {todo.triage && (
-                              <TicketIcon
-                                className="shrink-0 text-accent-violet"
-                                aria-label="Im Eingang, noch nicht angenommen"
-                                role="img"
-                              />
-                            )}
-                            {tooEarly && (
-                              <WarningIcon
-                                className="shrink-0 text-destructive"
-                                aria-label={`Beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`}
-                                role="img"
-                              />
-                            )}
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                              #{todo.number}
-                            </span>
-                          </Button>
-                        </div>
-                        <div
-                          className={cn(
-                            'relative',
-                            !span && todo.canEdit && 'cursor-crosshair',
-                            open && 'bg-accent/40',
-                          )}
-                          style={{ width: count * DAY }}
-                          // Not planned yet: drawn on its line.
-                          onPointerDown={
-                            !span && todo.canEdit
-                              ? (event) => {
-                                  const box = event.currentTarget.getBoundingClientRect();
-                                  const day = dayAt(event.clientX - box.left);
-                                  grab(todo.id, 'new', [day, day])(event);
-                                }
-                              : undefined
-                          }
-                          onPointerMove={follow}
-                          onPointerUp={!own ? (event) => drop(event, null, keep) : undefined}
-                          onPointerCancel={cancel}
-                        >
-                          {!span && todo.canEdit && (
-                            <span
-                              className="pointer-events-none absolute inset-y-0 hidden items-center text-xs text-muted-foreground group-hover/line:flex"
-                              style={{ left: Math.max(12, todayX - 3 * DAY + 12) }}
-                            >
-                              Ziehen, um sie zu planen
-                            </span>
-                          )}
-                          {span && (
-                            <Button
-                              variant="ghost"
-                              aria-label={`${todo.title}: ${dayLabel.format(at(span[0]))} bis ${dayLabel.format(at(span[1]))}`}
-                              title={`${todo.title} | ${span[0] === span[1] ? dayLabel.format(at(span[1])) : `${dayLabel.format(at(span[0]))} – ${dayLabel.format(at(span[1]))}`}${waitWords}`}
-                              style={{
-                                left: xOf(span[0]) + 2,
-                                width: (between(at(span[0]), at(span[1])) + 1) * DAY - 4,
-                              }}
-                              onPointerDown={todo.canEdit ? grab(todo.id, 'move', span) : undefined}
-                              onPointerUp={(event) =>
-                                drop(event, own, keep, () => onToggle(todo.id))
-                              }
-                              // Not to be moved: a plain click (to be moved, `drop` tells it).
-                              onPress={todo.canEdit ? undefined : () => onToggle(todo.id)}
-                              onKeyDown={(event) => {
-                                if (event.key === 'Enter' || event.key === ' ') {
-                                  event.preventDefault();
-                                  onToggle(todo.id);
-                                } else nudge(todo, own)(event);
-                              }}
-                              size="xs"
-                              className={cn(
-                                // shadcn's xs button, in the middle of its line (`BAR_INSET`).
-                                'absolute inset-y-0 my-auto justify-start overflow-hidden select-none',
-                                // Starts before what it waits on is done: red all over. Under the
-                                // pointer the ghost button's own hover shows (shadcn's default).
-                                tooEarly
-                                  ? 'bg-destructive/25 text-foreground ring-2 ring-destructive'
-                                  : todo.status === 'done'
-                                    ? 'bg-green-600/20 text-muted-foreground'
-                                    : todo.status === 'canceled'
-                                      ? 'bg-muted text-muted-foreground line-through'
-                                      : todo.status === 'in_progress'
-                                        ? 'bg-amber-600/25 text-foreground'
-                                        : 'bg-muted text-foreground',
-                                overdue && !tooEarly && 'inset-ring inset-ring-destructive/60',
-                                !tooEarly && marked && 'ring-2 ring-accent-blue',
-                                !tooEarly && open && 'ring-2 ring-foreground',
-                                todo.canEdit
-                                  ? 'cursor-grab touch-none active:cursor-grabbing'
-                                  : 'cursor-pointer',
-                              )}
-                            >
-                              {todo.assignee && (
-                                <UserAvatar author={todo.assignee} size="sm" nativeTitle={false} />
-                              )}
-                              <span className="truncate">{todo.title}</span>
-                              {todo.canEdit && (
-                                <>
-                                  <span
-                                    aria-hidden
-                                    className="absolute inset-y-0 left-0 w-2 cursor-ew-resize"
-                                    onPointerDown={grab(todo.id, 'start', span)}
-                                  />
-                                  <span
-                                    aria-hidden
-                                    className="absolute inset-y-0 right-0 w-2 cursor-ew-resize"
-                                    onPointerDown={grab(todo.id, 'end', span)}
-                                  />
-                                </>
-                              )}
-                            </Button>
-                          )}
-                        </div>
+                              <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                                {dayLabel.format(at(span[1]))}
+                              </span>
+                            </InlineButton>
+                          );
+                        })()}
                       </div>
-                    );
-                  })}
+                      {group.todos.length > 0 && (
+                        <Fold open={!shut.has(group.key)} className="flex flex-col gap-1">
+                          {group.todos.map((todo) => {
+                            const own = spanOf(todo);
+                            const span = preview(todo.id, own);
+                            const open = openId === todo.id;
+                            const overdue =
+                              isOpenTodo(todo.status) && !!todo.dueOn && todo.dueOn < iso(today);
+                            const keep = (next: [string, string]) =>
+                              changeTodo(todo, asChange(next));
+                            const tooEarly = late.get(todo.id);
+                            const marked = linked.has(todo.id);
+                            const waitWords = tooEarly
+                              ? ` | beginnt, bevor ${tooEarly.map((one) => `#${byId.get(one.id)?.number ?? ''}`).join(', ')} fertig ist`
+                              : '';
+                            const barWidth = span
+                              ? (between(at(span[0]), at(span[1])) + 1) * DAY - 4
+                              : 0;
+                            const fits =
+                              wordsWidth(todo.title) + BAR_PAD + (todo.assignee ? BAR_AVATAR : 0) <=
+                              barWidth;
+                            return (
+                              <div
+                                key={todo.id}
+                                className={cn(
+                                  'relative h-8',
+                                  !span && todo.canEdit && 'cursor-crosshair',
+                                  lineClass(todo),
+                                )}
+                                {...lineProps(todo)}
+                                // Not planned yet: drawn on its line.
+                                onPointerDown={
+                                  !span && todo.canEdit
+                                    ? (event) => {
+                                        const line = event.currentTarget.getBoundingClientRect();
+                                        const day = dayAt(event.clientX - line.left);
+                                        grab(todo.id, 'new', [day, day])(event);
+                                      }
+                                    : undefined
+                                }
+                                onPointerMove={follow}
+                                onPointerUp={!own ? (event) => drop(event, null, keep) : undefined}
+                                onPointerCancel={cancel}
+                              >
+                                {slot === todo.id && slotLine('-top-[3px]')}
+                                {!span && todo.canEdit && hovered === todo.id && !lift && (
+                                  <span
+                                    className="pointer-events-none absolute inset-y-0 z-10 flex items-center text-xs text-muted-foreground"
+                                    style={{ left: todayX + DAY }}
+                                  >
+                                    Ziehen, um sie zu planen
+                                  </span>
+                                )}
+                                {span && (
+                                  <Button
+                                    variant="ghost"
+                                    aria-label={`${todo.title}: ${dayLabel.format(at(span[0]))} bis ${dayLabel.format(at(span[1]))}`}
+                                    title={`${todo.title} | ${span[0] === span[1] ? dayLabel.format(at(span[1])) : `${dayLabel.format(at(span[0]))} – ${dayLabel.format(at(span[1]))}`}${waitWords}`}
+                                    style={
+                                      {
+                                        left: xOf(span[0]) + 2,
+                                        width: barWidth,
+                                        backgroundColor:
+                                          'color-mix(in oklab, var(--tone) var(--mix), var(--background))',
+                                        '--tone': tooEarly
+                                          ? 'var(--destructive)'
+                                          : todo.triage
+                                            ? 'var(--color-accent-violet)'
+                                            : BAR_TONES[todo.status],
+                                      } as CSSProperties
+                                    }
+                                    onPointerDown={
+                                      todo.canEdit ? grab(todo.id, 'move', span) : undefined
+                                    }
+                                    onPointerUp={(event) =>
+                                      drop(event, own, keep, () => onToggle(todo.id))
+                                    }
+                                    // Not to be moved: a plain click (to be moved, `drop` tells it).
+                                    onPress={todo.canEdit ? undefined : () => onToggle(todo.id)}
+                                    onKeyDown={(event) => {
+                                      if (event.key === 'Enter' || event.key === ' ') {
+                                        event.preventDefault();
+                                        onToggle(todo.id);
+                                      } else nudge(todo, own)(event);
+                                    }}
+                                    size="xs"
+                                    className={cn(
+                                      // shadcn's xs button, in the middle of its line (`BAR_INSET`).
+                                      'absolute inset-y-0 z-10 my-auto justify-start select-none',
+                                      // Starts before what it waits on is done: red all over.
+                                      // Its line under the pointer: a step stronger.
+                                      hovered === todo.id
+                                        ? '[--mix:42%] dark:[--mix:60%]'
+                                        : '[--mix:28%] dark:[--mix:45%]',
+                                      tooEarly && 'ring-2 ring-destructive',
+                                      overdue &&
+                                        !tooEarly &&
+                                        'inset-ring inset-ring-destructive/60',
+                                      !tooEarly && marked && 'ring-2 ring-accent-blue',
+                                      !tooEarly && open && 'ring-2 ring-foreground',
+                                      todo.canEdit
+                                        ? 'cursor-grab touch-none active:cursor-grabbing'
+                                        : 'cursor-pointer',
+                                    )}
+                                  >
+                                    {/* Whose it is and its title: whole in the bar, or whole beside it. */}
+                                    <span
+                                      className={cn(
+                                        'flex items-center gap-1.5',
+                                        isOpenTodo(todo.status)
+                                          ? 'text-foreground'
+                                          : 'text-muted-foreground',
+                                        !fits && 'absolute left-full',
+                                        !fits && (leading.has(todo.id) ? 'pl-5' : 'pl-1.5'),
+                                      )}
+                                    >
+                                      {todo.assignee && (
+                                        <UserAvatar
+                                          author={todo.assignee}
+                                          size="sm"
+                                          nativeTitle={false}
+                                        />
+                                      )}
+                                      <span
+                                        className={cn(todo.status === 'canceled' && 'line-through')}
+                                      >
+                                        {todo.title}
+                                      </span>
+                                    </span>
+                                    {todo.canEdit && (
+                                      <>
+                                        <span
+                                          aria-hidden
+                                          className="absolute inset-y-0 left-0 w-2 cursor-ew-resize"
+                                          onPointerDown={grab(todo.id, 'start', span)}
+                                        />
+                                        <span
+                                          aria-hidden
+                                          className="absolute inset-y-0 right-0 w-2 cursor-ew-resize"
+                                          onPointerDown={grab(todo.id, 'end', span)}
+                                        />
+                                      </>
+                                    )}
+                                  </Button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </Fold>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
-          {newIn && (
-            <NewMilestone names={names} areaId={newIn.areaId} projectId={newIn.projectId} />
-          )}
+            </div>
+          </div>
         </div>
       </div>
       {menu && (
@@ -1020,28 +1085,108 @@ export function TodoTimeline({
   );
 }
 
+/** A line's name: the list's row (`TodoInboxRow`) – status, number, title –, dragged by its title. */
+function NameLine({
+  todo,
+  open,
+  marked,
+  tooEarly,
+  press,
+  className,
+  children,
+  ...line
+}: {
+  todo: Todo;
+  open: boolean;
+  /** Held up by the one open or dragged, or waited on by it. */
+  marked: boolean;
+  /** Starts before these (their numbers) are done. */
+  tooEarly: readonly number[] | undefined;
+  press: Partial<ComponentProps<typeof Button>>;
+  className: string;
+  children: ReactNode;
+} & Pick<ComponentProps<'div'>, 'onPointerEnter' | 'onPointerLeave' | 'onContextMenu'>) {
+  const change = useChange(todo);
+  const early = tooEarly?.map((number) => `#${number}`).join(', ');
+  return (
+    <div
+      {...line}
+      data-line={todo.id}
+      className={cn(
+        pageRowClass,
+        'flex shrink-0 gap-0.5 rounded-r-none',
+        // Its mark where the bar may be scrolled away: red, or held up.
+        early ? 'bg-destructive/15' : marked && !open && 'bg-accent-blue/10',
+        className,
+      )}
+    >
+      {children}
+      <span className={rowMarkClass}>
+        <StatusPicker todo={todo} onChange={change} />
+      </span>
+      <Button
+        variant="ghost"
+        aria-pressed={open}
+        {...press}
+        // The row lights, in both panes – not the button in it again.
+        style={{ backgroundColor: 'transparent' }}
+        title={
+          todo.canEdit
+            ? 'Ziehen, um sie zu verschieben – auch in einen anderen Meilenstein'
+            : undefined
+        }
+        className={cn(ROW_MENU_CLASS, 'min-w-0 flex-1 justify-start gap-3 text-left')}
+      >
+        <span className="w-10 shrink-0 text-xs font-normal text-muted-foreground tabular-nums max-sm:hidden">
+          #{todo.number}
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            className={cn(
+              'truncate font-semibold',
+              isOpenTodo(todo.status) ? 'text-foreground' : 'text-muted-foreground',
+            )}
+          >
+            {todo.title}
+          </span>
+          <SubtaskProgress todo={todo} />
+        </span>
+        {/* In the „Eingang“: not taken in yet (a plan's line stays put). */}
+        {todo.triage && (
+          <TicketIcon
+            className="size-3.5 text-accent-violet"
+            aria-label="Im Eingang, noch nicht angenommen"
+            role="img"
+          />
+        )}
+        {early && (
+          <WarningIcon
+            className="text-destructive"
+            aria-label={`Beginnt, bevor ${early} fertig ist`}
+            role="img"
+          />
+        )}
+      </Button>
+    </div>
+  );
+}
+
 /** A milestone's line: fold, its flag and name (renamed where it stands), done of all, its menu. */
 function MilestoneLine({
   milestone,
   onAdd,
-  names,
-  width,
   folded,
   onFold,
   count,
   lead,
-  marker,
 }: {
   milestone: TodoMilestone | null;
   /** Its „+“: a new to-do typed in its name's place, put into it with Enter. */
   onAdd?: ((title: string) => void) | undefined;
-  names: number;
-  width: number;
   folded: boolean;
   onFold: () => void;
   count: string;
   lead?: ReactNode;
-  marker: ReactNode;
 }) {
   const ui = useCloud();
   const rename = useUpdateMilestone(ui.workspace.id);
@@ -1071,127 +1216,119 @@ function MilestoneLine({
     );
   };
   return (
-    <div className="group/milestone flex border-t border-border" style={{ height: LINE }}>
-      <div
-        className="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 border-r border-border bg-background pr-1.5 pl-2"
-        style={{ width: names }}
-      >
-        <Button
-          aria-label={folded ? 'Aufklappen' : 'Zuklappen'}
-          size="icon-xs"
-          onPress={onFold}
-          variant="ghost"
-          title={folded ? 'Aufklappen' : 'Zuklappen'}
-        >
-          <CaretRightIcon className={cn(!folded && 'rotate-90')} />
-        </Button>
-        {lead}
-        <FlagIcon
-          className={cn(
-            'size-3.5 shrink-0',
-            'shrink-0',
-            milestone ? 'text-muted-foreground' : 'text-muted-foreground',
-            lead && 'max-sm:hidden',
-          )}
-        />
-        {adding && onAdd ? (
-          <Input
-            autoFocus
-            value={title}
-            maxLength={300}
-            placeholder="Neue Aufgabe …"
-            aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
-            onChange={(event) => setTitle(event.target.value)}
-            onBlur={() => {
-              if (!title.trim()) setAdding(false);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.preventDefault();
-                setTitle('');
-                setAdding(false);
-              }
-              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-              const text = title.trim();
-              if (!text) return;
+    <div className={cn(pageRowClass, PLAIN_ROW_INSET, 'flex shrink-0 gap-2')}>
+      {lead}
+      <FlagIcon
+        className={cn('size-3.5 shrink-0 text-muted-foreground', lead && 'max-sm:hidden')}
+      />
+      {adding && onAdd ? (
+        <Input
+          autoFocus
+          value={title}
+          maxLength={300}
+          placeholder="Neue Aufgabe …"
+          aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
+          onChange={(event) => setTitle(event.target.value)}
+          onBlur={() => {
+            if (!title.trim()) setAdding(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
               setTitle('');
-              onAdd(text);
-            }}
-            className="min-w-0 flex-1"
-          />
-        ) : naming && milestone ? (
-          <Input
-            autoFocus
-            value={name}
-            maxLength={MAX_MILESTONE_NAME}
-            aria-label="Name des Meilensteins"
-            onChange={(event) => setName(event.target.value)}
-            onBlur={save}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') event.currentTarget.blur();
-              if (event.key === 'Escape') {
-                setName(milestone.name);
-                setNaming(false);
-              }
-            }}
-            className="min-w-0 flex-1"
-          />
-        ) : (
-          <InlineButton
-            onDoubleClick={milestone?.canEdit ? startNaming : undefined}
-            onPress={onFold}
-            title={milestone?.canEdit ? 'Doppelklick: umbenennen' : undefined}
-            className="relative min-w-0 flex-1 truncate text-left text-sm font-medium text-foreground"
-          >
-            {milestone?.name ?? 'Ohne Meilenstein'}
-          </InlineButton>
-        )}
-        <span className="font-mono text-xs text-muted-foreground tabular-nums">{count}</span>
-        {onAdd && !adding && (
-          <Button
-            aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
-            size="icon-xs"
-            onPress={startAdding}
-            variant="ghost"
-            title={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
-            className="shrink-0"
-          >
-            <PlusIcon />
-          </Button>
-        )}
-        {milestone?.canEdit && (
-          <ActionMenu
-            label="Mehr zum Meilenstein"
-            triggerSize="icon-xs"
-            triggerClassName="opacity-0 group-hover/milestone:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
-            actions={[
-              { label: 'Umbenennen', icon: <NotePencilIcon />, onSelect: startNaming },
-              ...(milestone.dueOn
-                ? [
-                    {
-                      label: 'Datum entfernen',
-                      icon: <CalendarBlankIcon />,
-                      onSelect: () =>
-                        rename.mutate(
-                          { id: milestone.id, change: { dueOn: null } },
-                          { onError: (error) => ui.notify(error.message, 'danger') },
-                        ),
-                    },
-                  ]
-                : []),
-              {
-                label: 'Löschen',
-                icon: <TrashIcon />,
-                tone: 'danger' as const,
-                onSelect: () => setDeleting(true),
-              },
-            ]}
-          />
-        )}
-      </div>
-      <div className="relative" style={{ width }}>
-        {marker}
-      </div>
+              setAdding(false);
+            }
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+            const text = title.trim();
+            if (!text) return;
+            setTitle('');
+            onAdd(text);
+          }}
+          className="min-w-0 flex-1"
+        />
+      ) : naming && milestone ? (
+        <Input
+          autoFocus
+          value={name}
+          maxLength={MAX_MILESTONE_NAME}
+          aria-label="Name des Meilensteins"
+          onChange={(event) => setName(event.target.value)}
+          onBlur={save}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') event.currentTarget.blur();
+            if (event.key === 'Escape') {
+              setName(milestone.name);
+              setNaming(false);
+            }
+          }}
+          className="min-w-0 flex-1"
+        />
+      ) : (
+        <InlineButton
+          onDoubleClick={milestone?.canEdit ? startNaming : undefined}
+          onPress={onFold}
+          title={milestone?.canEdit ? 'Doppelklick: umbenennen' : undefined}
+          className="flex h-full min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium text-foreground"
+          style={{ textDecoration: 'none' }}
+        >
+          <span className="truncate">{milestone?.name ?? 'Ohne Meilenstein'}</span>
+          <span className="font-mono text-muted-foreground tabular-nums max-sm:hidden">
+            {count}
+          </span>
+        </InlineButton>
+      )}
+      {milestone?.canEdit && (
+        <ActionMenu
+          label="Mehr zum Meilenstein"
+          triggerSize="icon-xs"
+          triggerClassName="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+          actions={[
+            { label: 'Umbenennen', icon: <NotePencilIcon />, onSelect: startNaming },
+            ...(milestone.dueOn
+              ? [
+                  {
+                    label: 'Datum entfernen',
+                    icon: <CalendarBlankIcon />,
+                    onSelect: () =>
+                      rename.mutate(
+                        { id: milestone.id, change: { dueOn: null } },
+                        { onError: (error) => ui.notify(error.message, 'danger') },
+                      ),
+                  },
+                ]
+              : []),
+            {
+              label: 'Löschen',
+              icon: <TrashIcon />,
+              tone: 'danger' as const,
+              onSelect: () => setDeleting(true),
+            },
+          ]}
+        />
+      )}
+      <Button
+        aria-label={folded ? 'Aufklappen' : 'Zuklappen'}
+        // Narrow, the name keeps the room: a press on it folds too.
+        className="max-sm:hidden"
+        size="icon-xs"
+        onPress={onFold}
+        variant="ghost"
+        title={folded ? 'Aufklappen' : 'Zuklappen'}
+      >
+        <CaretRightIcon className={cn('text-muted-foreground', !folded && 'rotate-90')} />
+      </Button>
+      {onAdd && !adding && (
+        <Button
+          aria-label={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
+          size="icon-xs"
+          onPress={startAdding}
+          variant="ghost"
+          title={`Neue Aufgabe in „${milestone?.name ?? 'Ohne Meilenstein'}“`}
+          className="shrink-0"
+        >
+          <PlusIcon />
+        </Button>
+      )}
       {deleting && milestone && (
         <ConfirmDialog
           onClose={() => setDeleting(false)}
@@ -1213,47 +1350,34 @@ function MilestoneLine({
 }
 
 /** Typed where it stands, under the last line: Enter makes it – the place's, without a date yet. */
-function NewMilestone({
-  names,
-  areaId,
-  projectId,
-}: {
-  names: number;
-  areaId: string | null;
-  projectId: string | null;
-}) {
+function NewMilestone({ areaId, projectId }: { areaId: string | null; projectId: string | null }) {
   const ui = useCloud();
   const create = useCreateMilestone(ui.workspace.id);
   const [name, setName] = useState('');
   return (
-    <div className="flex border-t border-border" style={{ height: LINE }}>
-      <div
-        className="sticky left-0 z-10 flex shrink-0 items-center border-r border-border bg-background px-2"
-        style={{ width: names }}
-      >
-        <InputGroup className="min-w-0 flex-1">
-          <InputGroupAddon>
-            <PlusIcon />
-          </InputGroupAddon>
-          <InputGroupInput
-            value={name}
-            maxLength={MAX_MILESTONE_NAME}
-            placeholder="Neuer Meilenstein …"
-            aria-label="Neuer Meilenstein"
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setName('');
-              if (event.key !== 'Enter' || !name.trim()) return;
-              const text = name.trim();
-              setName('');
-              create.mutate(
-                { name: text, areaId, projectId },
-                { onError: (error) => ui.notify(error.message, 'danger') },
-              );
-            }}
-          />
-        </InputGroup>
-      </div>
+    <div className="shrink-0 pr-3">
+      <InputGroup>
+        <InputGroupAddon>
+          <PlusIcon />
+        </InputGroupAddon>
+        <InputGroupInput
+          value={name}
+          maxLength={MAX_MILESTONE_NAME}
+          placeholder="Neuer Meilenstein …"
+          aria-label="Neuer Meilenstein"
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setName('');
+            if (event.key !== 'Enter' || !name.trim()) return;
+            const text = name.trim();
+            setName('');
+            create.mutate(
+              { name: text, areaId, projectId },
+              { onError: (error) => ui.notify(error.message, 'danger') },
+            );
+          }}
+        />
+      </InputGroup>
     </div>
   );
 }
