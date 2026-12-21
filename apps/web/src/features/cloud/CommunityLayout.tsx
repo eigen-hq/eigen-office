@@ -182,7 +182,7 @@ function CommunityColumn({
       ref={ref}
       aria-label="Gemeinschaft"
       style={{ width }}
-      className="flex h-[calc(100dvh-var(--app-header)-8px)] shrink-0 flex-col gap-3"
+      className="flex h-[calc(100dvh-var(--app-header)-8px)] shrink-0 flex-col gap-1"
     >
       <div className="flex min-h-8 items-center gap-2">
         <SegmentedControl
