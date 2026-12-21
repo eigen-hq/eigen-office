@@ -15,6 +15,21 @@ from the top, the side bar's. A column beside the page (Gemeinschaft's list) or 
 (tabs, its buttons) is one row of it, its first row 4px under it (`gap-1`), so each row is level with one
 of the side bar's. A head with more room under it than between the rows breaks the grid.
 
+**Movements are four kinds, one part each** (the user, 2026-12-21: „die ganzen Animationen müssten
+doch alle gleich funktionieren“) – `components/motion.tsx`, nothing built anew at a place. A place says
+only what moves and when; duration (`/einstellungen` → Animationsdauer), curve (`MOTION_EASE`), the gap
+and „Bewegung reduzieren“ are settled there:
+- **Aufklappen** – from no height to its own and back, its gap growing and going with it: `Fold` around
+  a block (a reply's draft, a group's rows), `FoldMark` in a list's row or header (`of="row"|"parent"`).
+- **Gleiten** – a row to its new place in the list's order: `MovingGridListItem` (`appear`, `leave`,
+  `slide`), `useSlide` for a line among such rows, `useCameIn` for the rows that came.
+- **Seite wechseln** – Post's list sliding to another folder: `useMotionTiming().pageSlide`.
+- **Seitenleiste** – its width by CSS, one step faster (`oneFaster`, `sideBarGlide`).
+
+Post's rows stand in a virtualizer whose layout places them: they fold and slide through Motion's own
+props (`MailInbox`) – with the same timing, the same look. Every other list uses the parts above.
+shadcn's own motion (menus, dialogs, popovers) stays as it ships.
+
 **Fields have no focus ring** (the user, 2026-12-19): `input`, `textarea`, `input-group`,
 `date-field` (and `lib/links/WebTextarea`) show focus only by their border (`border-ring`) –
 browsers set `:focus-visible` on a text field after a mouse click too, and the ring's halo looked

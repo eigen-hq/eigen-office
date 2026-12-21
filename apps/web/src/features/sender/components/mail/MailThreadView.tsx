@@ -2,8 +2,7 @@ import { Separator } from '@/components/ui/separator';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useMotionMs } from '@/lib/preferences/motion-ms';
+import { Fold } from '@/components/motion';
 import {
   API_PREFIX,
   mailThreadKind,
@@ -981,9 +980,6 @@ export function MailThreadView({ threadId }: { threadId: string }) {
   const [replyingHere, setReplyingHere] = useState(false);
   const replying = pane ? pane.replying : replyingHere;
   const setReplying = pane ? pane.setReplying : setReplyingHere;
-  // How long its opening and closing take, as set (`/einstellungen`); none: the device's wish.
-  const motionMs = useMotionMs();
-  const still = useReducedMotion();
   // Opened by R or „Antworten“: its field takes the focus as it comes (one opened by a kept
   // draft leaves it in the list).
   const [focusDraft, setFocusDraft] = useState(false);
@@ -1922,27 +1918,11 @@ export function MailThreadView({ threadId }: { threadId: string }) {
             </>
           ) : (
             <>
-              {/* Opening and closing: from no height to its own and back, the mails below moving
-                  down and up as the inbox's rows do (`MailInbox`, the user, 2026-12-21). Its gap
-                  to the mails (`gap-3`) grows and goes with it. */}
-              <AnimatePresence initial={false}>
-                {replying && (
-                  <motion.div
-                    key="reply"
-                    initial={{ height: 0, opacity: 0, marginBottom: -12 }}
-                    animate={{ height: 'auto', opacity: 1, marginBottom: 0 }}
-                    exit={{ height: 0, opacity: 0, marginBottom: -12 }}
-                    transition={
-                      still
-                        ? { duration: 0 }
-                        : { duration: motionMs / 1000, ease: [0.32, 0.72, 0, 1] }
-                    }
-                    className="shrink-0 overflow-hidden"
-                  >
-                    {draft}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {/* Opening and closing: Aufklappen as everywhere (`Fold`, the user, 2026-12-21) – the
+                  mails below moving down and up, its gap to them growing and going with it. */}
+              <Fold open={replying} className="shrink-0">
+                {draft}
+              </Fold>
               <MailCards
                 // Each conversation its own: what was opened in one is not carried to the next.
                 key={thread.id}

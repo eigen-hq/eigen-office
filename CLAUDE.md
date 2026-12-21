@@ -82,6 +82,10 @@ branch `new-product` – never edit, rebase or delete it, and don't bring their 
   have one always picked with its panel shown.
 - Rows of choices (filters, tabs, segments, grid/list) are always `SegmentedControl` – one look
   everywhere, nothing special – shadcn's tabs as they come, no variant of their own.
+- Movements (folding open/closed, rows sliding, the list changing folder) come only from
+  `components/motion.tsx` – `Fold`, `FoldMark`, `MovingGridListItem`, `useMotionTiming`; never an own
+  `motion.div`, `animate()`, duration or curve at a place. Missing a kind: add it there
+  ([`apps/web/design-system.md`](apps/web/design-system.md)).
 - No spinners for one's own edits: instant/optimistic, refusals toast, panels close on pick.
   Spinners only for downloads and the AI.
 - Every shortcut works wherever the focus is (typing, a menu, a picked row) – use `isTextTarget`.

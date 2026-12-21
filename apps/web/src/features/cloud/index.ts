@@ -43,4 +43,3 @@ export {
   usePagePicks,
 } from './components/CloudPage';
 export { useStoredChoice } from './hooks/useStoredChoice';
-export { MovingFold } from './components/MovingRow';

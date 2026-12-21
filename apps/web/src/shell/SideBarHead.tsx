@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useMotionMs } from '@/lib/preferences/motion-ms';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
-import { DateButton, MovingFold, SuiteLogo } from '@/features/cloud';
+import { DateButton, SuiteLogo } from '@/features/cloud';
+import { FoldMark } from '@/components/motion';
 import { desktopApp, useCurrentApp } from '@/lib/apps';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import {
@@ -148,23 +149,22 @@ export function SideBarFoot({
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
       {/* As the bar's icons, over the arrow: the profile, the workspace, the settings – growing
-          in and shrinking away as the arrow says (`MovingFold`, the user, 2026-12-21). */}
+          in and shrinking away as the arrow says (Aufklappen, `FoldMark`, the user, 2026-12-21). */}
       <div inert={!shown} className="flex flex-col gap-1">
-        <MovingFold open={shown}>
-          {/* Wiping in from the side and out to the other, as the bar turns to the apps
+        <FoldMark of="parent" open={shown} />
+        {/* Wiping in from the side and out to the other, as the bar turns to the apps
               (`CloudSidebar`, the user, 2026-12-21) – while their room grows and shrinks. */}
-          <div style={turnStyle} className={cn('flex flex-col gap-1', turn)}>
-            <AccountMenu row="folded" />
-            <WorkspaceMenu row="foot" footAlign="left" />
-            <Button
-              aria-label="Einstellungen"
-              {...FOOT_ICON}
-              onPress={() => void navigate(routes.preferences())}
-            >
-              <GearSixIcon />
-            </Button>
-          </div>
-        </MovingFold>
+        <div style={turnStyle} className={cn('flex flex-col gap-1', turn)}>
+          <AccountMenu row="folded" />
+          <WorkspaceMenu row="foot" footAlign="left" />
+          <Button
+            aria-label="Einstellungen"
+            {...FOOT_ICON}
+            onPress={() => void navigate(routes.preferences())}
+          >
+            <GearSixIcon />
+          </Button>
+        </div>
       </div>
       {/* The arrow first, open and folded – it never moves as the bar folds; open one's own
           picture (the profile) and the workspace's (its menu) together at the right end. */}

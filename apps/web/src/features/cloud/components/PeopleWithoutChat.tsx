@@ -9,7 +9,8 @@ import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
-import { MovingGridListItem, MovingLine, useMovingLine } from './MovingRow';
+import { motion } from 'motion/react';
+import { MovingGridListItem, useSlide } from '@/components/motion';
 import { conversationOf, type Chat } from './ChatActions';
 
 /** A person's row among the chats' (no chat has such an id). */
@@ -42,16 +43,16 @@ export function PeopleWithoutChat({
   came?: ReadonlySet<string>;
 }) {
   const ui = useCloud();
-  const line = useMovingLine();
+  const line = useSlide();
   const sender = useSenderOrNull();
   const open = sender?.home?.direct.find((each) => each.id === openChatId)?.person?.id;
   if (people.length === 0) return null;
   return (
     <GridListSection aria-label="Weitere Personen" className={pageRowsClass}>
       <GridListHeader className="flex h-8 items-center">
-        <MovingLine {...line} className="w-full">
+        <motion.div {...line} className="w-full">
           <FieldSeparator className="w-full">Weitere Personen</FieldSeparator>
-        </MovingLine>
+        </motion.div>
       </GridListHeader>
       {people.map((person) => (
         <MovingGridListItem

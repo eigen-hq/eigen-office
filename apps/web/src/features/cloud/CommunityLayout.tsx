@@ -61,9 +61,7 @@ import {
   unwritten,
   useChatWithPerson,
 } from './components/PeopleWithoutChat';
-import { MovingFold, MovingGridListItem, useCameIn } from './components/MovingRow';
-import { useReducedMotion } from 'motion/react';
-import { useMotionMs } from '@/lib/preferences/motion-ms';
+import { FoldMark, MovingGridListItem, useCameIn, useMotionTiming } from '@/components/motion';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from './lib/areas';
 
@@ -312,8 +310,7 @@ function CommunityColumn({
     ...people.map((person) => personRowId(person.id)),
   ]);
   // Closed, its Unterbereiche shrink away first, as Post's rows (the user, 2026-12-21).
-  const motionMs = useMotionMs();
-  const still = useReducedMotion();
+  const { ms: motionMs, still } = useMotionTiming();
   const [closing, setClosing] = useState<ReadonlySet<string>>(() => new Set());
   const toggleArea = (id: string) => {
     if (!openAreas.has(id) || still) return changeArea(id, null);
@@ -541,11 +538,10 @@ function CommunityColumn({
                 className={pageRowsClass}
               >
                 <GridListHeader>
-                  <MovingFold open={lineOpen(index)}>
-                    <div className="flex h-8 items-center">
-                      <FieldSeparator className="w-full" />
-                    </div>
-                  </MovingFold>
+                  <FoldMark of="parent" open={lineOpen(index)} />
+                  <div className="flex h-8 items-center">
+                    <FieldSeparator className="w-full" />
+                  </div>
                 </GridListHeader>
                 {group.map(areaRow)}
               </GridListSection>

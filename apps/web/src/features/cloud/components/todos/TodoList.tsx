@@ -31,6 +31,7 @@ import {
   type TodoProject,
   type TodoStatus,
 } from '@slider/shared';
+import { Fold } from '@/components/motion';
 import {
   createContext,
   useContext,
@@ -1103,12 +1104,14 @@ export function Group({
           onClose={() => setTyping(false)}
         />
       )}
-      {!shut &&
-        (list ? (
+      {/* Folded and unfolded: Aufklappen as everywhere (`Fold`, the user, 2026-12-21). */}
+      <Fold open={!shut}>
+        {list ? (
           list(tiles ? GRID : pageRowsClass)
         ) : (
           <ul className={tiles ? GRID : pageRowsClass}>{children}</ul>
-        ))}
+        )}
+      </Fold>
     </section>
   );
 }

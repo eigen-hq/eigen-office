@@ -39,12 +39,8 @@ import {
 } from './components/ChatActions';
 import { CloudPage } from './components/CloudPage';
 import { Empty } from './components/Empty';
-import { MovingGridListItem } from './components/MovingRow';
-import {
-  PeopleWithoutChat,
-  unwritten,
-  useChatWithPerson,
-} from './components/PeopleWithoutChat';
+import { MovingGridListItem } from '@/components/motion';
+import { PeopleWithoutChat, unwritten, useChatWithPerson } from './components/PeopleWithoutChat';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, isWorkspaceOwn, listedAreas, openToWorkspace } from './lib/areas';
 import { Button } from '@/components/ui/button';

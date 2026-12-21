@@ -7,13 +7,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import {
-  ListLayout,
-  Size,
-  Virtualizer,
-  type Key,
-  type PressEvent,
-} from 'react-aria-components';
+import { ListLayout, Size, Virtualizer, type Key, type PressEvent } from 'react-aria-components';
 import { MAIL_ROW_GAP_PX, MAIL_ROW_PX, setMailRows } from '../../lib/mail-rows';
 
 /**
@@ -102,6 +96,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/action-menu';
 import { MailPersonChip } from './MailPeople';
 import { useMotionMs } from '@/lib/preferences/motion-ms';
+import { MOTION_EASE, MOVING_AT_MOST, useMotionTiming } from '@/components/motion';
 import { ColumnLabel, ListHeader } from '@/components/list-header';
 import {
   ArrowsInLineVerticalIcon,
@@ -187,9 +182,6 @@ function withThreadMails(
   };
 }
 
-/** More rows than this coming or going at once (a page fetched): they just stand there. */
-const MOVING_AT_MOST = 20;
-
 /** shadcn's grid list row as a motion part, for a row that grows into its place (`appear`). */
 const MotionGridListItem = motion.create(GridListItem) as typeof GridListItem;
 
@@ -271,7 +263,7 @@ function MailItem({
         // Its room below too (`MailRowsLayout`), so nothing else moves at once.
         initial: appear ? { height: 0, opacity: 0 } : false,
         animate: leave ? { height: 0, opacity: 0 } : { height: 'auto', opacity: 1 },
-        transition: { duration: ms / 1000, ease: [0.32, 0.72, 0, 1] },
+        transition: { duration: ms / 1000, ease: MOTION_EASE },
         style: { overflow: 'hidden' },
       })}
       id={id}
@@ -501,6 +493,7 @@ export function MailInbox({
   }
   const still = useReducedMotion();
   const motionMs = useMotionMs();
+  const { pageSlide } = useMotionTiming();
   const [longer, setLonger] = useState({ key: listKey, limit: MAIL_LISTED });
   const limit = longer.key === listKey ? longer.limit : MAIL_LISTED;
   // „Datum“ clicked (one line, `ListHeader`): the oldest first – the server's, over the folder.
@@ -917,11 +910,7 @@ export function MailInbox({
           variants={SLIDE}
           initial={came.slide === 0 ? false : 'enter'}
           animate="center"
-          transition={
-            still
-              ? { duration: 0 }
-              : { duration: motionMs / 2000, ease: 'easeOut' }
-          }
+          transition={pageSlide}
           className="m-auto in-data-empty-frame:my-0"
         >
           <Empty
@@ -1015,11 +1004,7 @@ export function MailInbox({
           animate={came.slide === 0 || slideReady ? 'center' : 'enter'}
           exit="exit"
           // Half the movements' time set (`useMotionMs`): 200 ms as it was.
-          transition={
-            still
-              ? { duration: 0 }
-              : { duration: motionMs / 2000, ease: 'easeOut' }
-          }
+          transition={pageSlide}
           className="w-full"
         >
           <Virtualizer layout={MailRowsLayout} layoutOptions={ROWS_LAYOUT} shouldObserveItemSize>
