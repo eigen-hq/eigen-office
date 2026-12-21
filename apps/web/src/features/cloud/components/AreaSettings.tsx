@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { CloudArea, MailboxCover } from '@slider/shared';
 import {
   GearSixIcon,
+  LockSimpleIcon,
   PencilSimpleIcon,
   TrashIcon,
   UsersFourIcon,
@@ -11,6 +12,7 @@ import { ActionContextMenu, ActionMenu, type MenuAction } from '@/components/act
 import { useCoverActions } from '@/components/cover-actions';
 import { useSetCloudAreaCover } from '@/lib/api';
 import { useCloud } from '../hooks/useCloud';
+import { hasAreaAccess } from './AreaDialog';
 import { canHaveAreasUnder, isWorkspaceOwn, withOwnArea } from '../lib/areas';
 
 /**
@@ -52,12 +54,9 @@ export function useAreaSettings(area: CloudArea | null): {
       : [{ label: 'Personen …', icon: <UsersIcon />, onSelect: () => ui.areaPeople(area) }]),
     // Its name typed in its own row in the column, as a new one's (the user, 2026-12-21).
     { label: 'Umbenennen', icon: <PencilSimpleIcon />, onSelect: () => ui.renameArea(area) },
-    // One's own too: its name, words and colour are one's own (the user, 2026-12-21).
-    {
-      label: 'Bereich bearbeiten',
-      icon: <PencilSimpleIcon />,
-      onSelect: () => ui.editArea(area),
-    },
+    ...(hasAreaAccess(area)
+      ? [{ label: 'Zugriff …', icon: <LockSimpleIcon />, onSelect: () => ui.editArea(area) }]
+      : []),
     ...cover.actions.map((action, index) => (index === 0 ? { ...action, divider: true } : action)),
     ...(isWorkspaceOwn(area) || area.personal
       ? []
