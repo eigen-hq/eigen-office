@@ -11,12 +11,17 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
 import { openRowClass } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
-import { ChatsCircleIcon, PlusIcon, UsersFourIcon } from '@phosphor-icons/react';
+import {
+  ChatsCircleIcon,
+  PlusIcon,
+  RowsPlusBottomIcon,
+  UsersFourIcon,
+} from '@phosphor-icons/react';
 import { AreaMark } from './components/AreaMark';
 import { ChatSign, chatName, conversationOf, useChatPath } from './components/ChatActions';
 import { NewAreaField } from './components/NewAreaField';
 import { useCloud } from './hooks/useCloud';
-import { listedAreaRows, withOwnArea } from './lib/areas';
+import { canHaveAreasUnder, listedAreaRows, withOwnArea } from './lib/areas';
 
 /** The column's tabs (the user, 2026-12-21): the areas, beside them the chats with people. */
 const TABS = [
@@ -76,6 +81,9 @@ function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: st
   const setTab = (next: Tab) => setPicked({ tab: next, at });
   const areas = withOwnArea(ui.home) ?? [];
   const shownAreas = listedAreaRows(areas);
+  // The „+“ at the top makes one under the area open; a new one of its own is the list's last row.
+  const openArea = areas.find((area) => area.id === areaId);
+  const underOpen = openArea && canHaveAreasUnder(areas, openArea) ? openArea : null;
   // The chats with people and groups – what opens here (`chat/:id`); agents and mails have pages
   // of their own.
   const sender = useSenderOrNull();
@@ -96,16 +104,16 @@ function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: st
           value={tab}
           onChange={setTab}
         />
-        {tab === 'areas' && ui.home?.canCreateAreas && (
+        {tab === 'areas' && underOpen && (
           <Button
             variant="ghost"
             size="icon"
             className="ml-auto"
-            aria-label="Neuer Bereich"
-            title="Neuer Bereich"
-            onPress={() => ui.newArea()}
+            aria-label={`Neuer Unterbereich in „${underOpen.name}“`}
+            title={`Neuer Unterbereich in „${underOpen.name}“`}
+            onPress={() => ui.newArea(underOpen)}
           >
-            <PlusIcon />
+            <RowsPlusBottomIcon />
           </Button>
         )}
       </div>
@@ -137,7 +145,14 @@ function CommunityColumn({ areaId, chatId }: { areaId: string | null; chatId: st
               </GridListItem>
             ))}
           </GridList>
-        ) : chats.length === 0 ? (
+        ) : null}
+        {tab === 'areas' && ui.home?.canCreateAreas && (
+          <Button variant="ghost" onPress={() => ui.newArea()}>
+            <PlusIcon data-icon="inline-start" />
+            Neuer Bereich
+          </Button>
+        )}
+        {tab === 'areas' ? null : chats.length === 0 ? (
           <p className="px-2.5 py-1.5 text-sm text-muted-foreground">Noch kein Chat</p>
         ) : (
           <GridList
