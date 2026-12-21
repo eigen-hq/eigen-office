@@ -143,6 +143,10 @@ export interface OutgoingMail {
   inReplyTo: string | null;
   references: string[];
   attachments?: { name: string; type: string; content: Uint8Array }[];
+  /** Where answers go instead of the mailbox (a mail passed on by a rule: its sender). */
+  replyTo?: string;
+  /** Header fields of its own (a rule's: `Auto-Submitted`, so no mailbox answers it again). */
+  headers?: Record<string, string>;
 }
 
 export interface MailServers {
@@ -1243,6 +1247,8 @@ export const realMailServers: MailServers = {
       ...(mail.html ? { html: mail.html } : {}),
       inReplyTo: mail.inReplyTo ?? undefined,
       references: mail.references.length > 0 ? mail.references : undefined,
+      ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
+      ...(mail.headers ? { headers: mail.headers } : {}),
     });
     let messageId: string;
     try {

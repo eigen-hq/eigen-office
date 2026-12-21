@@ -92,6 +92,7 @@ import { requireRole } from './workspaces/roles';
 import { mailboxSignature, signaturesOf, takeOverOldSignatures } from './mail-signatures';
 import { filterCheck, filterLearn } from './mail-filter';
 import { headerPairs, keptLabelOf, labelOf } from './mail-label';
+import { runMailAutoRules } from './mail-auto';
 import { senderLabelOf, senderLabels } from './mail-sender-labels';
 import { ruleDomain } from './mail-domains';
 import { senderRule } from './mail-rules';
@@ -1897,6 +1898,30 @@ export async function ingestMail(
             sql`(${mailMessages.snoozedUntil} is not null or ${mailMessages.wokeAt} is not null)`,
           ),
         );
+    // New in the inbox, not on the mailbox's first read: its rules answer it, pass it on
+    // (`mail-auto`) – in the background, the round goes on.
+    if (added && !older && !outgoing && !spam && mail.folder === 'inbox' && account.lastSyncAt)
+      later(deps, () =>
+        runMailAutoRules(deps, account, {
+          headers: new Map(
+            headerPairs(parsed.headerLines)
+              .toReversed()
+              .map(([name, value]) => [name.toLowerCase(), value]),
+          ),
+          messageId,
+          references,
+          from,
+          to,
+          cc,
+          subject,
+          text,
+          html,
+          attachments,
+          sentAt,
+        }).catch((error: unknown) =>
+          deps.log.warn('Mail: its rules could not run', { accountId: account.id, error }),
+        ),
+      );
     return threadId;
   } catch (error) {
     await unkeep();

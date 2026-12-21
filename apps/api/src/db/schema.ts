@@ -93,6 +93,8 @@ import type {
   MailSummary,
   MailContextState,
   MailSpamBy,
+  MailAutoAction,
+  MailAutoMatch,
   MailRuleKind,
   MailRuleMatch,
   MailPerson,
@@ -2763,6 +2765,35 @@ export const mailRules = pgTable(
   (t) => [uniqueIndex('mail_rules_value_idx').on(t.workspaceId, t.userId, t.match, t.valueHash)],
 );
 export type MailRuleRow = typeof mailRules.$inferSelect;
+
+/**
+ * What a mailbox does by itself with a mail that comes in (`MailAutoRule`, 0218): answer it or
+ * pass it on (`mail-auto`). `value`, `text`, `to` sealed. `on_since`: when it was last switched
+ * on – mails from before stay untouched. `replied`: whom it answered when (`emailHash` → ISO),
+ * so each sender gets one answer in a while.
+ */
+export const mailAutoRules = pgTable(
+  'mail_auto_rules',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => mailAccounts.id, { onDelete: 'cascade' }),
+    action: text('action').$type<MailAutoAction>().notNull(),
+    match: text('match').$type<MailAutoMatch>().notNull(),
+    value: encryptedText('mail_auto_rules', 'value').notNull(),
+    text: encryptedText('mail_auto_rules', 'text').notNull(),
+    to: encryptedText('mail_auto_rules', 'to').notNull(),
+    on: boolean('on').notNull().default(true),
+    startsAt: timestamptz('starts_at'),
+    endsAt: timestamptz('ends_at'),
+    onSince: timestamptz('on_since').notNull().defaultNow(),
+    replied: jsonb('replied').$type<Record<string, string>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index('mail_auto_rules_account_idx').on(t.accountId)],
+);
+export type MailAutoRuleRow = typeof mailAutoRules.$inferSelect;
 
 /**
  * A person's own contact: someone outside the workspace, kept by their address (`MailContact`).

@@ -19,6 +19,8 @@ import {
   mailContactInputSchema,
   mailContactPatchSchema,
   mailSignaturePatchSchema,
+  mailAutoRuleInputSchema,
+  mailAutoRulePatchSchema,
   MAX_MAIL_UPLOAD_BYTES,
   type AccountAuthor,
   type MailboxCover,
@@ -43,6 +45,12 @@ import {
   listMailSignatures,
   updateMailSignature,
 } from '../services/mail-signatures';
+import {
+  createMailAutoRule,
+  deleteMailAutoRule,
+  listMailAutoRules,
+  updateMailAutoRule,
+} from '../services/mail-auto';
 import {
   addMailAccount,
   addMailboxToCalendars,
@@ -173,6 +181,25 @@ export function mailRoutes(deps: AppDeps) {
       })
       .delete('/mail/signatures/:signatureId', viewer, async (c) => {
         await deleteMailSignature(deps, me(c), c.req.param('signatureId'));
+        return c.body(null, 204);
+      })
+      // One's mailboxes' rules (Einstellungen › Automatisch): answer a mail, pass it on.
+      .get('/workspaces/:workspaceId/mail/auto-rules', viewer, async (c) =>
+        c.json(await listMailAutoRules(deps, me(c), c.req.param('workspaceId'))),
+      )
+      .post('/workspaces/:workspaceId/mail/auto-rules', viewer, async (c) => {
+        const input = await readJson(c, mailAutoRuleInputSchema);
+        return c.json(
+          await createMailAutoRule(deps, me(c), c.req.param('workspaceId'), input),
+          201,
+        );
+      })
+      .patch('/mail/auto-rules/:ruleId', viewer, async (c) => {
+        const patch = await readJson(c, mailAutoRulePatchSchema);
+        return c.json(await updateMailAutoRule(deps, me(c), c.req.param('ruleId'), patch));
+      })
+      .delete('/mail/auto-rules/:ruleId', viewer, async (c) => {
+        await deleteMailAutoRule(deps, me(c), c.req.param('ruleId'));
         return c.body(null, 204);
       })
       // One's own contacts: people outside, kept by their address („Als Kontakt speichern“).

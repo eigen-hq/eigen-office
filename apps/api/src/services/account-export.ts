@@ -32,6 +32,7 @@ import {
   mailMessages,
   mailInsights,
   mailRules,
+  mailAutoRules,
   mailContacts,
   mailThreads,
   mailUploads,
@@ -1272,6 +1273,31 @@ async function buildExport(
       })),
     ),
   );
+  // What their mailboxes do by themselves (Einstellungen › Automatisch): answer, pass on.
+  const autoRows = await db
+    .select({ rule: mailAutoRules, address: mailAccounts.address })
+    .from(mailAutoRules)
+    .innerJoin(mailAccounts, eq(mailAccounts.id, mailAutoRules.accountId))
+    .where(eq(mailAccounts.userId, userId))
+    .orderBy(asc(mailAutoRules.createdAt));
+  if (autoRows.length > 0)
+    zip.file(
+      'mail-automatisch.json',
+      json(
+        autoRows.map(({ rule, address }) => ({
+          mailbox: address,
+          action: rule.action === 'reply' ? 'antworten' : 'weiterleiten',
+          match: rule.match,
+          value: rule.value,
+          text: rule.text,
+          to: rule.to,
+          on: rule.on,
+          startsAt: rule.startsAt?.toISOString() ?? null,
+          endsAt: rule.endsAt?.toISOString() ?? null,
+          createdAt: rule.createdAt.toISOString(),
+        })),
+      ),
+    );
 
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
   return { fileName: `eigen-office-daten-${now.toISOString().slice(0, 10)}.zip`, bytes };
@@ -1303,6 +1329,7 @@ meilensteine.json     Deine eigenen Meilensteine
 kalender.json         Deine eigenen Kalender (dein privater und die du angelegt hast, die Namen der Kalender deiner Postfächer) mit ihren Terminen und die Termine, die du in Kalendern von Bereichen angelegt hast; Termine aus Postfächern bleiben beim Anbieter
 mail.json             Deine Postfächer (Adresse, Server – ohne Anmeldedaten), die hier gelesenen und geschriebenen Mails (Text und gestaltete Fassung, Empfänger mit Bcc, was noch im Postausgang liegt) mit dem, was die KI dazu notiert hat; Anhänge und Bilder der Mails und Dateien, die an noch nicht gesendeten Mails hängen, in mail/
 mail-regeln.json      Deine Regeln für Absender: blockiert (landet in Spam) oder vertraut (nie in Spam)
+mail-automatisch.json Was deine Postfächer von selbst tun: automatisch antworten, weiterleiten
 
 Aus Präsentationen, Textdokumenten und PDFs früherer Versionen (leer, wenn du dort nichts hattest):
 

@@ -663,6 +663,71 @@ export const mailSignatureInputSchema = z.object({
 export const mailSignaturePatchSchema = mailSignatureInputSchema.partial();
 
 /**
+ * What a mailbox does by itself with a mail that comes in (Einstellungen › Automatisch, the user,
+ * 2026-12-21): answer it or pass it on.
+ */
+export type MailAutoAction = 'reply' | 'forward';
+/** Which mails: all, from one address, from a domain, or with words in the subject. */
+export type MailAutoMatch = 'all' | 'from' | 'domain' | 'subject';
+export const MAIL_AUTO_MATCHES: readonly MailAutoMatch[] = ['all', 'from', 'domain', 'subject'];
+
+/**
+ * One of a mailbox's rules. Of the answers, one per mail – the most fitting (`from` before
+ * `domain` before `subject` before `all`, the older first); every fitting forward goes.
+ */
+export interface MailAutoRule {
+  id: string;
+  /** The mailbox it is of. */
+  accountId: string;
+  action: MailAutoAction;
+  match: MailAutoMatch;
+  /** The address, the domain or the words – empty with `all`. */
+  value: string;
+  /** An answer's words. */
+  text: string;
+  /** Where a forward goes. */
+  to: string;
+  /** Off: kept, does nothing. */
+  on: boolean;
+  /** Only from or until then (ISO): an absence. */
+  startsAt: string | null;
+  endsAt: string | null;
+  createdAt: string;
+}
+
+export const MAX_MAIL_AUTO_TEXT = 5000;
+export const MAX_MAIL_AUTO_VALUE = 200;
+export const mailAutoRuleInputSchema = z.object({
+  accountId: z.string().min(1).max(100),
+  action: z.enum(['reply', 'forward']),
+});
+export const mailAutoRulePatchSchema = z
+  .object({
+    /** Another of one's mailboxes in the workspace. */
+    accountId: z.string().min(1).max(100),
+    match: z.enum(['all', 'from', 'domain', 'subject']),
+    value: z.string().trim().max(MAX_MAIL_AUTO_VALUE),
+    text: z.string().trim().max(MAX_MAIL_AUTO_TEXT),
+    to: z.union([
+      z.literal(''),
+      z.string().trim().toLowerCase().email('Das ist keine E-Mail-Adresse.').max(320),
+    ]),
+    on: z.boolean(),
+    startsAt: z.iso.datetime({ offset: true }).nullable(),
+    endsAt: z.iso.datetime({ offset: true }).nullable(),
+  })
+  .partial();
+
+/** How a rule names the mails it is for, in a row and over its form. */
+export function mailAutoMatchLine(rule: Pick<MailAutoRule, 'match' | 'value'>): string {
+  const value = rule.value.trim();
+  if (rule.match === 'all' || !value) return 'Alle Mails';
+  if (rule.match === 'from') return `Von ${value}`;
+  if (rule.match === 'domain') return `Von @${value.replace(/^@/, '')}`;
+  return `Betreff enthält „${value}“`;
+}
+
+/**
  * One of a person's own contacts – someone outside the workspace kept by their address (the
  * user, 2026-12-20: „Als Kontakt speichern“ on a person of a mail). Each person keeps their own.
  */

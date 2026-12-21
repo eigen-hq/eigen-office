@@ -33,6 +33,7 @@ import type {
   MailSignIn,
   MailInsights,
   MailRule,
+  MailAutoRule,
   MailRuleAdded,
   MailThread,
   MailUnsubscribed,
@@ -4223,6 +4224,103 @@ describe('Sender – the workspace’s messages', () => {
       spam: true,
       spamBy: null,
     });
+    // Einstellungen › Automatisch: the mailbox's rules answer what comes in and pass it on – one
+    // answer a mail (the most fitting rule), one a sender in a while, none to a list or another
+    // automatic answer; every fitting forward goes, answered to its sender; the mail stays unread.
+    const autoRule = async (action: 'reply' | 'forward', patch: Record<string, unknown>) => {
+      const made = await ok<MailAutoRule>(
+        send('POST', `/workspaces/${ctx.workspaceId}/mail/auto-rules`, {
+          accountId: account.id,
+          action,
+        }),
+        201,
+      );
+      return ok<MailAutoRule>(send('PATCH', `/mail/auto-rules/${made.id}`, patch));
+    };
+    await autoRule('reply', { text: 'Bin im Urlaub.' });
+    await autoRule('reply', { match: 'domain', value: 'kunde.example', text: 'Dringend an Anna.' });
+    await autoRule('forward', { to: 'buchhaltung@firma.example' });
+    const offRule = await autoRule('forward', {
+      match: 'subject',
+      value: 'rechnung',
+      to: 'chef@firma.example',
+    });
+    sent.splice(0);
+    let autoUid = 7000;
+    const autoMails = async (...mails: [string, string, string[]?][]) => {
+      for (const [from, subject, extra = []] of mails)
+        inbox.push({
+          folder: 'inbox' as const,
+          uid: autoUid++,
+          raw: new TextEncoder().encode(
+            [
+              `From: ${from}`,
+              'To: robert@firma.de',
+              `Subject: ${subject}`,
+              `Date: ${ctx.deps.clock.now().toUTCString()}`,
+              `Message-ID: <auto-${autoUid}@test>`,
+              ...extra,
+              '',
+              'Hallo',
+            ].join('\r\n'),
+          ),
+        });
+      await syncMailAccount(ctx.deps, account.id);
+      await ctx.deps.background?.idle();
+      return sent.splice(0).map((one) => [
+        one.to[0],
+        one.subject,
+        // An answer by its words, so one sees which rule gave it.
+        one.headers?.['X-Eigen-Auto'] === 'reply'
+          ? one.text.split('\n')[0]
+          : one.headers?.['X-Eigen-Auto'],
+        one.headers?.['Auto-Submitted'] ?? one.replyTo ?? null,
+      ]);
+    };
+    expect(await autoMails(['Eva <eva@kunde.example>', 'Rechnung 12'])).toEqual([
+      [
+        'eva@kunde.example',
+        'Automatische Antwort: Rechnung 12',
+        'Dringend an Anna.',
+        'auto-replied',
+      ],
+      ['buchhaltung@firma.example', 'WG: Rechnung 12', 'forward', 'eva@kunde.example'],
+      ['chef@firma.example', 'WG: Rechnung 12', 'forward', 'eva@kunde.example'],
+    ]);
+    await ok(send('PATCH', `/mail/auto-rules/${offRule.id}`, { on: false }));
+    expect(
+      await autoMails(
+        ['eva@kunde.example', 'Noch eine Rechnung'],
+        ['news@shop.example', 'Angebote', ['List-Id: <news.shop.example>']],
+        ['tom@andere.example', 'Abwesend', ['Auto-Submitted: auto-replied']],
+        ['tom@andere.example', 'Hallo', ['X-Eigen-Auto: forward']],
+        ['tom@andere.example', 'Frage'],
+      ),
+    ).toEqual([
+      ['buchhaltung@firma.example', 'WG: Noch eine Rechnung', 'forward', 'eva@kunde.example'],
+      ['buchhaltung@firma.example', 'WG: Angebote', 'forward', 'news@shop.example'],
+      ['buchhaltung@firma.example', 'WG: Abwesend', 'forward', 'tom@andere.example'],
+      ['tom@andere.example', 'Automatische Antwort: Frage', 'Bin im Urlaub.', 'auto-replied'],
+      ['buchhaltung@firma.example', 'WG: Frage', 'forward', 'tom@andere.example'],
+    ]);
+    const autoThreads = await ok<MailThreadSummary[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/threads`),
+    );
+    expect(autoThreads.find((one) => one.subject === 'Rechnung 12')?.unread).toBe(1);
+    expect(
+      (await ok<MailAutoRule[]>(send('GET', `/workspaces/${ctx.workspaceId}/mail/auto-rules`))).map(
+        (one) => [one.action, one.match, one.on],
+      ),
+    ).toEqual([
+      ['reply', 'all', true],
+      ['reply', 'domain', true],
+      ['forward', 'all', true],
+      ['forward', 'subject', false],
+    ]);
+    for (const one of await ok<MailAutoRule[]>(
+      send('GET', `/workspaces/${ctx.workspaceId}/mail/auto-rules`),
+    ))
+      await ok(send('DELETE', `/mail/auto-rules/${one.id}`), 204);
     // The instance's filter (Rspamd): told where a mail came from only by the fields the
     // mailbox's provider wrote on top (hops below anyone can write); a mail it calls spam goes
     // there with its strongest reasons, a reply in a conversation one never answered too; what

@@ -1527,6 +1527,13 @@
       "when": 1803556800000,
       "tag": "0217_own_area_name",
       "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1803643200000,
+      "tag": "0218_mail_auto_rules",
+      "breakpoints": true
     }
   ]
 }
