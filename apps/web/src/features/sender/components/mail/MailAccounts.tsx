@@ -30,6 +30,7 @@ import {
   useCalendars,
   useDeleteMailAccount,
   useMailAccounts,
+  useMailAutoRules,
   useMailPrepared,
   useMailboxCovers,
   useMailSignatures,
@@ -58,6 +59,7 @@ import { GridList, GridListItem } from '@/components/ui/grid-list';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Button, LinkButton } from '@/components/ui/button';
+import { Link } from '@/components/ui/link';
 import { Spinner } from '@/components/ui/spinner';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
@@ -882,6 +884,9 @@ function MailboxBody({
 }) {
   const ui = useSender();
   const signatures = useMailSignatures(ui.workspace.id).data ?? [];
+  const rules = (useMailAutoRules(ui.workspace.id).data ?? []).filter(
+    (rule) => rule.accountId === account.id,
+  );
   const byPassword = account.signIn === 'password';
   const switchId = useId();
   // Taken anew each time it opens for changing (`key` in `MailboxDetails`).
@@ -1086,6 +1091,24 @@ function MailboxBody({
         <DetailRow label="Unter jeder Mail">
           <DetailValue muted={!signature}>
             <span className="whitespace-pre-wrap">{signature ?? 'Keine Signatur'}</span>
+          </DetailValue>
+        </DetailRow>
+        {/* Its rules live in Einstellungen › Automatisch, one place for all mailboxes; here how
+            many, a click there – one alone opened (the user, 2026-12-21). */}
+        <DetailRow label="Automatisch">
+          <DetailValue>
+            <Link
+              href={`${routes.cloudMailAccounts(ui.workspace.id)}?${new URLSearchParams({
+                tab: 'automatisch',
+                ...(rules.length === 1 && rules[0] && { offen: rules[0].id }),
+              })}`}
+            >
+              {rules.length === 0
+                ? 'Keine Regel'
+                : rules.length === 1
+                  ? '1 Regel'
+                  : `${rules.length} Regeln`}
+            </Link>
           </DetailValue>
         </DetailRow>
       </dl>
