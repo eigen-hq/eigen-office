@@ -75,7 +75,7 @@ export function AppLogo({
         logoSwitches ? undefined : app === 'cloud' && workspace ? (
           <Link
             to={routes.cloud(workspace.id)}
-            aria-label="Cloud | Dateien"
+            aria-label="Workspace | Dateien"
             className="flex h-9 shrink-0 items-center"
           >
             <AppWordMark app="cloud" className={word} />

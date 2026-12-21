@@ -7,7 +7,7 @@ export type AppId = 'cloud' | 'sender';
 
 /** Each app's name – the end of its pages' tab titles („Anmelden | Cloud“). */
 export const APP_NAMES: Record<AppId, string> = {
-  cloud: 'Cloud',
+  cloud: 'Workspace',
   sender: 'Sender',
 };
 

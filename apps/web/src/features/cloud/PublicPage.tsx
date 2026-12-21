@@ -131,7 +131,7 @@ export function Component() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <title>{data ? `${data.root.name} | Cloud` : 'Cloud'}</title>
+      <title>{data ? `${data.root.name} | Workspace` : 'Workspace'}</title>
       <header className="flex h-15 shrink-0 items-center justify-between px-4">
         <AppLogo app="cloud" />
         {data && (
