@@ -61,7 +61,6 @@ import {
   WORKSPACE_SCOPE,
 } from '../../lib/scopes';
 import { AreaMark } from '../AreaMark';
-import { AreaDot } from '../AreaDot';
 import { LIST_AT_FOOT, LIST_FOOT_ROOM } from '../CloudPage';
 import { Empty } from '../Empty';
 import { useContextMenuAt } from '../../hooks/useContextMenuAt';
@@ -188,8 +187,7 @@ export type TodoInboxState = ReturnType<typeof useTodoInbox>;
 function usePlaced() {
   const ui = useCloud();
   const todos = useTodos(ui.workspace.id, null);
-  const { scope, standard, target, lost, projectPlace, projectId, milestones } =
-    useTodoPlace(null);
+  const { scope, standard, target, lost, projectPlace, projectId, milestones } = useTodoPlace(null);
   const [assignedOnly] = useAssignedOnly();
   const all = todos.data;
   const placed = !all
@@ -279,11 +277,7 @@ export function TodoTitle() {
   const noProjectName = everywhere ? 'Alle Projekte' : DEFAULT_PROJECT_NAME;
   const projectName = project?.name ?? (standard ? DEFAULT_PROJECT_NAME : noProjectName);
   // On „Alle“ the picked one's place, its avatar before its name (the user, 2026-12-21).
-  const pickedPlace = !everywhere
-    ? null
-    : project
-      ? (project.areaId ?? OWN_SCOPE)
-      : standard;
+  const pickedPlace = !everywhere ? null : project ? (project.areaId ?? OWN_SCOPE) : standard;
   const pickPlace = (key: string) => {
     const next = new URLSearchParams(params);
     if (key === DEFAULT_SCOPE) next.delete(SCOPE_PARAM);
@@ -600,7 +594,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
                 ? undefined
                 : (areaId) => {
                     const place = ui.home?.areas.find((each) => each.id === areaId);
-                    return place ? <AreaDot color={place.color} /> : <MeAvatar />;
+                    return place ? <AreaMark area={place} /> : <MeAvatar />;
                   }
             }
           />
@@ -819,9 +813,13 @@ function BoardCard({ todo }: { todo: Todo }) {
         {todo.title}
       </span>
       <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-        {area ? <AreaDot color={area.color} /> : <MeAvatar />}
+        {area ? <AreaMark area={area} /> : <MeAvatar />}
         <span className="truncate">
-          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : ui.ownFiles.name}
+          {area
+            ? todo.project
+              ? `${area.name} | ${todo.project.name}`
+              : area.name
+            : ui.ownFiles.name}
         </span>
         {todo.assignee ? (
           <UserAvatar author={todo.assignee} size="sm" className="ml-auto shrink-0" />
@@ -870,9 +868,13 @@ function TodoInboxRow({ todo }: { todo: Todo }) {
       <span
         className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.place)}
       >
-        {area ? <AreaDot color={area.color} /> : <MeAvatar />}
+        {area ? <AreaMark area={area} /> : <MeAvatar />}
         <span className="truncate">
-          {area ? (todo.project ? `${area.name} | ${todo.project.name}` : area.name) : ui.ownFiles.name}
+          {area
+            ? todo.project
+              ? `${area.name} | ${todo.project.name}`
+              : area.name
+            : ui.ownFiles.name}
         </span>
       </span>
       <span className={cn('flex items-center gap-1.5 text-sm text-muted-foreground', COLUMNS.who)}>

@@ -1,5 +1,5 @@
 import type { SenderAgent, SenderChannel } from '@slider/shared';
-import { AgentAvatar, AreaAvatar, AreaDot } from '@/features/cloud';
+import { AgentAvatar, AreaMark } from '@/features/cloud';
 import { WorkspaceMark } from '@/features/workspaces';
 import { useSender } from '../hooks/useSender';
 import { UserAvatar } from '@/components/user-avatar';
@@ -29,10 +29,5 @@ export function ConversationMark({ conversation }: { conversation: SenderChannel
   if (conversation.kind === 'group') return <UsersIcon className="size-4 shrink-0" />;
   if (conversation.kind === 'channel') return <ChatCircleIcon className="size-4 shrink-0" />;
   const area = ui.home?.areas.find((each) => each.id === conversation.areaId);
-  if (!area) return <AreaDot color="blue" />;
-  return area.root ? (
-    <WorkspaceMark name={ui.workspace.name} logoUrl={ui.workspace.logoUrl} />
-  ) : (
-    <AreaAvatar area={area} />
-  );
+  return <AreaMark area={area ?? { name: '', id: conversation.areaId ?? undefined }} />;
 }

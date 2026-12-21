@@ -1,5 +1,5 @@
 import type { WorkspacePerson } from '@slider/shared';
-import { AreaDot } from '@/features/cloud';
+import { AreaMark } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import {
@@ -147,7 +147,11 @@ export function PeopleList({
               <TableRow id={person.userId} className="relative">
                 <TableCell className={cn(COLUMN.name, 'whitespace-normal')}>
                   <span className="flex min-w-0 items-center gap-3">
-                    <PersonFace person={authorOf(person)} size="default" workspaceId={workspaceId} />
+                    <PersonFace
+                      person={authorOf(person)}
+                      size="default"
+                      workspaceId={workspaceId}
+                    />
                     <span className="flex min-w-0 flex-col">
                       <OpenName
                         person={person}
@@ -159,9 +163,7 @@ export function PeopleList({
                         {person.email.includes('…') ? (
                           <span className="text-muted-foreground">{person.email}</span>
                         ) : (
-                          <Link href={`mailto:${person.email}`}>
-                            {person.email}
-                          </Link>
+                          <Link href={`mailto:${person.email}`}>{person.email}</Link>
                         )}
                       </span>
                     </span>
@@ -175,18 +177,14 @@ export function PeopleList({
                         title={area.title ?? undefined}
                         className="flex min-w-0 items-center gap-1.5"
                       >
-                        <AreaDot color={area.color} size="sm" />
+                        <AreaMark area={area} />
                         <span className="truncate text-foreground">{area.name}</span>
                       </span>
                     ))}
                   </span>
                 </TableCell>
                 <TableCell className={cn(COLUMN.phone, 'relative z-10 truncate')}>
-                  {person.phone && (
-                    <Link href={telHref(person.phone)}>
-                      {person.phone}
-                    </Link>
-                  )}
+                  {person.phone && <Link href={telHref(person.phone)}>{person.phone}</Link>}
                 </TableCell>
                 <TableCell className={cn(COLUMN.birthday, 'truncate')}>
                   {person.birthday && <BirthdayText birthday={person.birthday} />}

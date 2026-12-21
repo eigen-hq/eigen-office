@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useShareCloudAgent } from '@/lib/api';
 import { useCloud } from '../hooks/useCloud';
 import { areaTree, isWorkspaceOwn } from '../lib/areas';
-import { AreaDot } from './AreaDot';
+import { AreaMark } from './AreaMark';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import { LockSimpleIcon, UsersFourIcon, UsersIcon } from '@phosphor-icons/react';
@@ -23,7 +23,7 @@ export function useAgentShare(agent: CloudAgentSummary) {
   const whose = !agent.shared ? 'Nur ich' : agent.areaId ? (area?.name ?? 'Bereich') : 'Workspace';
   const mark =
     agent.shared && area ? (
-      <AreaDot color={area.color} size="md" />
+      <AreaMark area={area} />
     ) : !agent.shared ? (
       <LockSimpleIcon className="size-4 shrink-0" />
     ) : agent.areaId ? (
@@ -79,7 +79,7 @@ export function useAgentShare(agent: CloudAgentSummary) {
       // As wide as the icons above it, so the names stand in one line.
       icon: (
         <span className="flex size-4.5 items-center justify-center">
-          <AreaDot color={each.color} size="md" />
+          <AreaMark area={each} />
         </span>
       ),
       onSelect: () => pick(true, each.id, `Alle im Bereich „${each.name}“ sehen den Agenten`),

@@ -1187,7 +1187,6 @@ export function CloudProvider({
       {dialog?.kind === 'color' && (
         <FolderColorDialog
           node={dialog.node}
-          areas={home?.areas}
           onClose={close}
           onPick={(color) => {
             close();

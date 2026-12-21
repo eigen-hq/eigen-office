@@ -33,7 +33,7 @@ export { Empty, LoadFailed } from './components/Empty';
 export { NamedIcon } from './components/Named';
 export { namedHref, type Named } from './lib/named';
 export { AgentAsks } from './components/AgentAsks';
-export { AreaAvatar, AreaDot } from './components/AreaDot';
+export { AreaMark } from './components/AreaMark';
 /** What Sender's side bar shares with Cloud's: the areas as a tree, their marks. */
 export {
   CoverPicture,

@@ -33,7 +33,7 @@ import { pageRowClass, pageRowsClass, PLAIN_ROW_INSET, rowMarkClass } from '@/li
 import { useCloud, type CloudTarget } from '../hooks/useCloud';
 import { usePictureRetry } from '../hooks/usePictureRetry';
 import { shownName, useShowExtensions } from '../hooks/useShowExtensions';
-import { folderColor, openToWorkspace } from '../lib/areas';
+import { openToWorkspace } from '../lib/areas';
 import { useOnThisComputer } from '../lib/computer';
 import { NODES_DRAG, nodesCarried } from '../lib/drag';
 import { FILE_KINDS } from '../lib/kinds';
@@ -437,10 +437,9 @@ const MINI_SHEETS = [
   'left-[22%] right-[10%] top-[18%]',
 ] as const;
 
-/** The folder's colour as drawn (`folderColor`): its own, else its area's; `null` plain. */
+/** The folder's colour as drawn: its own – areas have none (the user, 2026-12-21); `null` plain. */
 function useFolderTint(node: CloudNode): string | null {
-  const color = folderColor(node, useCloud().home?.areas);
-  return color ? areaColor(color) : null;
+  return node.color ? areaColor(node.color) : null;
 }
 
 /**
@@ -714,7 +713,10 @@ function Where({ node }: { node: CloudNode }) {
   return (
     <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
       {location.areaName && location.areaColor ? (
-        <AreaMark area={{ name: location.areaName, color: location.areaColor, root }} size="md" />
+        <AreaMark
+          area={{ name: location.areaName, id: location.areaId ?? undefined, root }}
+          size="md"
+        />
       ) : (
         own && <UserAvatar author={node.owner} size="sm" nativeTitle={false} />
       )}
@@ -1163,7 +1165,8 @@ function AreaFolder({
 }) {
   const navigate = useNavigate();
   const ui = useCloud();
-  const tint = areaColor(area.color);
+  // Areas have no colour (the user, 2026-12-21): a plain folder.
+  const tint = null;
   const files = pluralize(area.fileCount, 'Datei', 'Dateien');
   const lock = !openToWorkspace(ui.home?.areas ?? [], area) && (
     <LockSimpleIcon

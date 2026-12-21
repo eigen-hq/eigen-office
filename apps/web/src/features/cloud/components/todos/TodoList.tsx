@@ -121,7 +121,7 @@ import {
 } from '../../lib/scopes';
 import { AgentAvatar } from '../AgentAvatar';
 import { GRID } from '../AgentList';
-import { AreaDot } from '../AreaDot';
+import { AreaMark } from '../AreaMark';
 import { usePagePicks } from '../CloudPage';
 import { Empty } from '../Empty';
 import { DueCalendar } from './DueCalendar';
@@ -494,7 +494,7 @@ export function TodoList({ area }: { area: CloudArea | null }) {
                 ? undefined
                 : (areaId) => {
                     const place = areas.find((each) => each.id === areaId);
-                    return place ? <AreaDot color={place.color} /> : <MeAvatar />;
+                    return place ? <AreaMark area={place} /> : <MeAvatar />;
                   }
             }
           />
@@ -1350,7 +1350,7 @@ function TodoRow({
       </div>
       {area && (
         <span className="flex max-w-40 shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-          <AreaDot color={area.color} />
+          <AreaMark area={area} />
           <span className="truncate">
             {todo.project ? `${area.name} | ${todo.project.name}` : area.name}
           </span>
@@ -2744,7 +2744,7 @@ function PlacePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoCh
       trigger={
         <>
           <span className="flex size-5 shrink-0 items-center justify-center">
-            {here ? <AreaDot color={here.color} /> : <MeAvatar />}
+            {here ? <AreaMark area={here} /> : <MeAvatar />}
           </span>
           <span className="truncate">{here ? here.name : MINE}</span>
         </>
@@ -2764,7 +2764,7 @@ function PlacePicker({ todo, onChange }: { todo: Todo; onChange: (change: TodoCh
               key={area.id}
               id={area.id}
               label={area.name}
-              icon={<AreaDot color={area.color} />}
+              icon={<AreaMark area={area} />}
             />
           ))}
         </PickList>

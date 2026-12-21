@@ -26,7 +26,7 @@ import { useCloud } from '../hooks/useCloud';
 import { agentState, autoWords } from '../lib/kinds';
 import { AgentAvatar } from './AgentAvatar';
 import { AgentActions, AgentTitleInput, hasAgentActions } from './AgentActions';
-import { AreaDot } from './AreaDot';
+import { AreaMark as AreaSign } from './AreaMark';
 import { DeskSheet } from './DeskPicture';
 import { Empty } from './Empty';
 import { TILE_CARD_HEIGHT, TILE_GRID, TILES_HEAD_ROOM, type CloudItems } from './FileBrowser';
@@ -281,7 +281,7 @@ function AreaMark({ agent, bar = false }: { agent: CloudAgentSummary; bar?: bool
   return (
     <span title={`Im Bereich „${area.name}“`} className="flex min-w-0 items-center gap-1.5">
       {bar && <span aria-hidden>|</span>}
-      <AreaDot color={area.color} />
+      <AreaSign area={area} />
       <span className="truncate">{area.name}</span>
     </span>
   );

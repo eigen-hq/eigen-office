@@ -12,7 +12,7 @@ import { CoverPicture } from './CloudPage';
 
 /**
  * „Neuer Bereich“ / „Neuer Unterbereich“ in the column's list (the user, 2026-12-21): a row where
- * the new area will stand – under its area, a step in – its name typed right there. Enter or
+ * the new area will stand – under its area, never a step in – its name typed right there. Enter or
  * leaving it makes it and opens it; Esc, or nothing typed, and the row goes. No colour to pick.
  * Its row (a `GridListItem`) is the list's; this is what stands in it.
  */
@@ -22,7 +22,7 @@ export function NewAreaRowContent() {
   const create = useCreateCloudArea(ui.workspace.id);
   const parentId = ui.areaDraft?.parentId ?? null;
   const [name, setName] = useState('');
-  // The colour the API still asks for: one no area has yet, picked by none – its mark here as there.
+  // The colour the API still asks for: one no area has yet, unseen.
   const [color] = useState(() => freeAreaColor((ui.home?.areas ?? []).map((area) => area.color)));
   const ref = useRef<HTMLInputElement>(null);
   // Enter and the blur that follows must not make it twice.
@@ -62,7 +62,7 @@ export function NewAreaRowContent() {
         <CoverPicture cover={DEFAULT_COVER} />
       </span>
       <span className={rowMarkClass}>
-        <AreaMark area={{ name: shown, color, root: false, parentId }} />
+        <AreaMark area={{ name: shown, root: false, parentId }} />
       </span>
       <Input
         ref={ref}

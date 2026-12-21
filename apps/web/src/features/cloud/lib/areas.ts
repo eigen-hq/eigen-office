@@ -3,8 +3,6 @@ import {
   cloudAccessAtLeast,
   OWN_AREA_NAME,
   type CloudArea,
-  type CloudAreaColor,
-  type CloudNode,
 } from '@slider/shared';
 import { routes } from '@/lib/routes';
 
@@ -179,19 +177,6 @@ export const canHaveAreasUnder = (areas: readonly CloudArea[], area: CloudArea) 
   // Under the workspace's own, anyone who edits there; else whoever manages it.
   (area.root ? cloudAccessAtLeast(area.access, 'edit') : area.access === 'manage') &&
   areasAbove(areas, area).length + 1 < CLOUD_AREA_MAX_DEPTH;
-
-/**
- * A folder's colour as drawn: its own, else its area's – not the workspace's own area's, which
- * shows a picture, no colour. `null`: the plain folder.
- */
-export function folderColor(
-  node: Pick<CloudNode, 'color' | 'areaId'>,
-  areas: readonly Pick<CloudArea, 'id' | 'color' | 'root'>[] | undefined,
-): CloudAreaColor | null {
-  if (node.color) return node.color;
-  const area = node.areaId ? areas?.find((each) => each.id === node.areaId) : undefined;
-  return area && !isWorkspaceOwn(area) ? area.color : null;
-}
 
 /** Wide enough for „Gemeinschaft“'s column beside the page; narrower, it is the list alone. */
 export const COMMUNITY_QUERY = '(min-width: 1024px)';

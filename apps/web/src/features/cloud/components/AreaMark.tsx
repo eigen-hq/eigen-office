@@ -2,7 +2,6 @@ import type { CloudArea } from '@slider/shared';
 import { WorkspaceMark } from '@/features/workspaces';
 import { useCloud } from '../hooks/useCloud';
 import { withOwnArea } from '../lib/areas';
-import { AreaAvatar, AreaDot } from './AreaDot';
 import { UserAvatar } from '@/components/user-avatar';
 
 /**
@@ -11,11 +10,11 @@ import { UserAvatar } from '@/components/user-avatar';
  * (the user, 2026-12-21): the mark of the area it lies under – one's face under one's own area,
  * else the workspace's mark.
  */
-export function AreaMark(props: {
-  area: Pick<CloudArea, 'name' | 'color' | 'root'> &
-    Partial<Pick<CloudArea, 'id' | 'personal' | 'members' | 'parentId'>>;
-  size?: 'sm' | 'bar' | 'md' | 'head' | 'lg';
-}) {
+/** What `AreaMark` needs of an area: its name, and its id or what is known of its place. */
+export type MarkedArea = Pick<CloudArea, 'name'> &
+  Partial<Pick<CloudArea, 'id' | 'root' | 'personal' | 'members' | 'parentId'>>;
+
+export function AreaMark(props: { area: MarkedArea; size?: 'sm' | 'bar' | 'md' | 'head' | 'lg' }) {
   const { workspace, home } = useCloud();
   return (
     <AreaMarkOf
@@ -30,14 +29,11 @@ export function AreaMark(props: {
  * No colour of its own (the user, 2026-12-21): an area under another shows that one's mark, by
  * default – under one's own area one's face, else the workspace's mark.
  */
-function markedBy<A extends Parameters<typeof AreaMark>[0]['area']>(
-  area: A,
-  areas: readonly CloudArea[],
-): A | CloudArea | (A & { root: true }) {
-  if (area.root || area.personal) return area;
+function markedBy(area: MarkedArea, areas: readonly CloudArea[]): MarkedArea {
+  const known = area.id ? areas.find((each) => each.id === area.id) : undefined;
+  if (area.root || area.personal || known?.root || known?.personal) return known ?? area;
   const seen = new Set<string>();
-  let parentId =
-    area.parentId ?? (area.id ? areas.find((each) => each.id === area.id)?.parentId : null);
+  let parentId = area.parentId ?? known?.parentId ?? null;
   while (parentId && !seen.has(parentId)) {
     seen.add(parentId);
     const parent = areas.find((each) => each.id === parentId);
@@ -50,25 +46,18 @@ function markedBy<A extends Parameters<typeof AreaMark>[0]['area']>(
 
 const MARK_SIZE = { sm: 'sm', bar: 'sm', md: 'sm', head: 'default', lg: 'default' } as const;
 
-/** `AreaMark` with the workspace given – outside Cloud (Sender's side bar). */
+/** `AreaMark` with the workspace given. */
 function AreaMarkOf({
   area,
   size = 'sm',
   workspace,
 }: {
-  area: Pick<CloudArea, 'name' | 'color' | 'root'> &
-    Partial<Pick<CloudArea, 'personal' | 'members'>>;
+  area: MarkedArea;
   size?: 'sm' | 'bar' | 'md' | 'head' | 'lg';
   workspace: { name: string; logoUrl?: string | null };
 }) {
   // One's own: one's own face, as one's account shows it.
   const owner = area.personal ? area.members?.[0] : undefined;
   if (owner) return <UserAvatar author={owner} size={MARK_SIZE[size]} nativeTitle={false} />;
-  if (!area.root)
-    return size === 'sm' ? (
-      <AreaDot color={area.color} />
-    ) : (
-      <AreaAvatar area={area} size={MARK_SIZE[size]} />
-    );
   return <WorkspaceMark name={workspace.name} logoUrl={workspace.logoUrl} size={MARK_SIZE[size]} />;
 }

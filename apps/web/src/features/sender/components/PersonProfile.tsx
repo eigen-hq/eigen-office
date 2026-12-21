@@ -4,7 +4,7 @@ import { usePerson } from '@/lib/api';
 import { generatedAvatar } from '@/lib/generated-avatar';
 import { usePersonPicture } from '@/lib/people-pictures';
 import { routes } from '@/lib/routes';
-import { AreaDot, AsidePart } from '@/features/cloud';
+import { AreaMark, AsidePart } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { UserAvatar } from '@/components/user-avatar';
@@ -68,7 +68,7 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
                   <li key={area.id}>
                     <Item size="xs" {...(channel ? { href: ui.pathOf(channel) } : {})}>
                       <ItemMedia>
-                        <AreaDot color={area.color} size="md" />
+                        <AreaMark area={area} />
                       </ItemMedia>
                       <ItemContent className="min-w-0">
                         <ItemTitle className="max-w-full truncate">{area.name}</ItemTitle>

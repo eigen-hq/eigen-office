@@ -1,8 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
-import type { CloudArea, CloudAreaColor, CloudAreaVisibility } from '@slider/shared';
+import type { CloudArea, CloudAreaVisibility } from '@slider/shared';
 import { useUpdateCloudArea } from '@/lib/api';
 import { isWorkspaceOwn } from '../lib/areas';
-import { AreaColorPicker } from './AreaColorPicker';
 import { TextField } from '@/components/ui/text-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,20 +28,24 @@ export function AreaDialog({
 }) {
   const switchId = useId();
   const formId = useId();
-  const colorLabel = useId();
   // The workspace's own two keep their names and who sees them.
   const fixed = isWorkspaceOwn(area);
   const update = useUpdateCloudArea(workspaceId);
   const [name, setName] = useState(area.name);
   const [description, setDescription] = useState(area.description);
-  const [color, setColor] = useState<CloudAreaColor>(area.color);
   const [visibility, setVisibility] = useState<CloudAreaVisibility>(area.visibility);
   const pending = update.isPending;
   const error = update.error?.message;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const input = { name: name.trim(), description: description.trim(), color, visibility };
+    // No colour to pick (the user, 2026-12-21): it keeps the one it has.
+    const input = {
+      name: name.trim(),
+      description: description.trim(),
+      color: area.color,
+      visibility,
+    };
     if (!input.name || pending) return;
     update.mutate({ id: area.id, ...input }, { onSuccess: onSaved });
   };
@@ -75,19 +78,6 @@ export function AreaDialog({
             autoComplete="off"
           />
         </TextField>
-        {/* The workspace's own shows the workspace's mark, not a colour. */}
-        {!area.root && (
-          <div className="flex flex-col gap-2">
-            <span id={colorLabel} className="text-xs text-muted-foreground">
-              Farbe
-            </span>
-            <AreaColorPicker
-              value={color}
-              onChange={(next) => next && setColor(next)}
-              labelledBy={colorLabel}
-            />
-          </div>
-        )}
         {/* An Unterbereich: as the area above, for all, or for its people only. */}
         {!fixed && !area.personal && area.parentId && (
           <Field>

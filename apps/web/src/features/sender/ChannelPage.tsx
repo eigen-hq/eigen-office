@@ -40,7 +40,7 @@ import { draftOf, setDraft, useDraftText } from '@/lib/drafts';
 import { InHead } from '@/lib/head-row';
 import { hereQuote, useCallHere } from '@/lib/call-here';
 import { CallButtons } from '@/features/calls';
-import { AgentAvatar, AreaAvatar } from '@/features/cloud';
+import { AgentAvatar, AreaMark } from '@/features/cloud';
 import { Avatar, AvatarFallback, AvatarGroup } from '@/components/ui/avatar';
 import { ViewSearch, WorkspaceMark } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
@@ -129,12 +129,7 @@ export function ChatMark({ channel }: { channel: SenderChannel }) {
         <PersonFace person={channel.person} size="default" workspaceId={ui.workspace.id} />
       </ProfileButton>
     );
-  if (channel.kind === 'area' && area)
-    return area.root ? (
-      <WorkspaceMark name={ui.workspace.name} logoUrl={ui.workspace.logoUrl} size="default" />
-    ) : (
-      <AreaAvatar area={area} size="default" />
-    );
+  if (channel.kind === 'area' && area) return <AreaMark area={area} size="head" />;
   return (
     <Avatar aria-hidden className={SQUARE_AVATAR}>
       <AvatarFallback>

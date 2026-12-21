@@ -26,7 +26,7 @@ import {
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { FILE_KINDS } from '../lib/kinds';
 import { ownAreaName } from '../lib/areas';
-import { AreaAvatar } from './AreaDot';
+import { AreaMark } from './AreaMark';
 import { Button } from '@/components/ui/button';
 import { InlineButton } from '@/components/ui/link';
 import { Input } from '@/components/ui/input';
@@ -307,7 +307,7 @@ export function ShareDialog({
           />
           {area && audience && (
             <Row
-              leading={<AreaAvatar area={area} size="default" />}
+              leading={<AreaMark area={area} size="head" />}
               title={`Bereich ${area.name}`}
               subtitle={
                 audience.kind === 'workspace'

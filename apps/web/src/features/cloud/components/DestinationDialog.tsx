@@ -4,17 +4,12 @@ import { cloudAccessAtLeast } from '@slider/shared';
 import { useCloudHome, useCloudList, type CloudPlace } from '@/lib/api';
 import { ListBox, ListBoxItem } from '@/components/ui/list-box';
 import { areaTree, ownAreaName } from '../lib/areas';
-import { AreaDot } from './AreaDot';
+import { AreaMark } from './AreaMark';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  ArrowLeftIcon,
-  CaretRightIcon,
-  FolderIcon,
-  HouseIcon,
-} from '@phosphor-icons/react';
+import { ArrowLeftIcon, CaretRightIcon, FolderIcon, HouseIcon } from '@phosphor-icons/react';
 
 /** A folder, an area's top, or one's own files' top. */
 export interface Destination {
@@ -123,7 +118,7 @@ export function DestinationDialog({
             depth,
             icon: (
               <span className="flex size-5 items-center justify-center">
-                <AreaDot color={area.color} />
+                <AreaMark area={area} />
               </span>
             ),
             go: () => setStep({ at: 'area', areaId: area.id, name: area.name }),
