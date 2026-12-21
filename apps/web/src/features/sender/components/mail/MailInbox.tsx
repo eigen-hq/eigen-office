@@ -146,6 +146,9 @@ function withThreadMails(
   };
 }
 
+/** How long a row takes to grow into its place or shrink away. */
+const LEAVE_MS = 200;
+
 /** shadcn's grid list row as a motion part, for a row that grows into its place (`appear`). */
 const MotionGridListItem = motion.create(GridListItem) as typeof GridListItem;
 
@@ -159,6 +162,7 @@ function MailItem({
   onFetch,
   justClosed,
   appear = false,
+  leave = false,
   isOpen,
   conversation,
   message,
@@ -184,6 +188,8 @@ function MailItem({
   justClosed?: boolean;
   /** Come in just now (a mail of the open conversation from elsewhere): it grows into its place. */
   appear?: boolean;
+  /** Going (its conversation closed): it shrinks away, the rows below closing up. */
+  leave?: boolean;
   className: string;
   children: ReactNode;
 }) {
@@ -196,8 +202,8 @@ function MailItem({
     <Item
       {...(Item === MotionGridListItem && {
         initial: { height: 0, opacity: 0 },
-        animate: { height: 'auto', opacity: 1 },
-        transition: { duration: 0.2, ease: 'easeOut' },
+        animate: leave ? { height: 0, opacity: 0 } : { height: 'auto', opacity: 1 },
+        transition: { duration: LEAVE_MS / 1000, ease: 'easeOut' },
         style: { overflow: 'hidden' },
       })}
       id={id}
@@ -613,6 +619,35 @@ export function MailInbox({
     () => withThreadMails(listedShown, openThread, oldestFirst, ui.me.name),
     [listedShown, openThread, oldestFirst, ui.me.name],
   );
+  // Its conversation closed: those mails go as they came – kept a moment where they stood,
+  // shrinking away, the rows below closing up (the user, 2026-12-21).
+  const [was, setWas] = useState({ shown, mirrors });
+  const [leaving, setLeaving] = useState<{
+    rows: MailThreadSummary[];
+    keys: ReadonlySet<string>;
+  } | null>(null);
+  if (was.shown !== shown) {
+    const now = new Set(shown.map(rowKey));
+    const gone = new Set([...was.mirrors].filter((key) => !now.has(key)));
+    const before = new Set(was.shown.map(rowKey));
+    setWas({ shown, mirrors });
+    // Only where nothing else changed order: no row new to the list.
+    setLeaving(
+      gone.size > 0 && shown.every((each) => before.has(rowKey(each)))
+        ? {
+            rows: was.shown.filter((each) => now.has(rowKey(each)) || gone.has(rowKey(each))),
+            keys: gone,
+          }
+        : null,
+    );
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const done = window.setTimeout(() => setLeaving(null), LEAVE_MS);
+    return () => window.clearTimeout(done);
+  }, [leaving]);
+  const rendered = leaving?.rows ?? shown;
+  const isMirror = (key: string) => mirrors.has(key) || !!leaving?.keys.has(key);
   const pickedOf = (ids: readonly string[]) => shown.filter((each) => ids.includes(rowKey(each)));
   // A row per mail: the conversations of those picked, each once (read, deleted as a whole).
   const threadsOf = (rows: readonly MailThreadSummary[]) => [
@@ -844,7 +879,7 @@ export function MailInbox({
             aria-label={query ? 'Treffer' : folderName}
             data-mail-list
           >
-            {shown.map((thread) => {
+            {rendered.map((thread) => {
               const group = mailThreadKind(thread.people) === 'group';
               const unread = thread.unread > 0;
               const name = group ? mailGroupName(thread) : mailName(thread.person);
@@ -902,7 +937,7 @@ export function MailInbox({
                 // Out of the inbox (inbox zero): the conversation by its entry – that mail has its
                 // tick in the row, so not again here (the user, 2026-12-20).
                 // Lying elsewhere (`withThreadMails`): not this folder's to tick off or put off.
-                ...(mirrors.has(key) ? NO_MOVES : archiving)
+                ...(isMirror(key) ? NO_MOVES : archiving)
                   .actions(
                     {
                       threadId: thread.id,
@@ -913,7 +948,7 @@ export function MailInbox({
                   )
                   .filter((action) => folder !== INBOX || action.label !== 'Erledigt'),
                 // „Später“: until a time back in the Posteingang; open, the next mail opens.
-                ...(mirrors.has(key) ? NO_MOVES : snoozing).actions(
+                ...(isMirror(key) ? NO_MOVES : snoozing).actions(
                   {
                     threadId: thread.id,
                     messageId: thread.messageId,
@@ -987,7 +1022,8 @@ export function MailInbox({
                   several={picked && (selection?.selected.size ?? 0) > 1}
                   onSelectionMenu={selection?.onSelectionMenu}
                   justClosed={!view.threadId && closed?.id === key}
-                  appear={mirrors.has(key)}
+                  appear={isMirror(key)}
+                  leave={!!leaving?.keys.has(key)}
                   onFetch={() => {
                     prefetchMailThread(queryClient, ui.workspace.id, thread.id);
                   }}
@@ -1138,7 +1174,7 @@ export function MailInbox({
                     </span>
                     {/* Ticked off (inbox zero, the user, 2026-12-20): to the archive; open, the
                     next mail opens in its place. */}
-                    {folder === INBOX && !mirrors.has(key) && (
+                    {folder === INBOX && !isMirror(key) && (
                       <Button
                         variant="ghost"
                         size="icon-sm"
