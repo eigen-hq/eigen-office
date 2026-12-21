@@ -621,16 +621,18 @@ export function MailInbox({
   );
   // Its conversation closed: those mails go as they came – kept a moment where they stood,
   // shrinking away, the rows below closing up (the user, 2026-12-21).
-  const [was, setWas] = useState({ shown, mirrors });
+  // By its rows' keys: the list is made anew each render.
+  const order = shown.map(rowKey).join('\n');
+  const [was, setWas] = useState({ order, shown, mirrors });
   const [leaving, setLeaving] = useState<{
     rows: MailThreadSummary[];
     keys: ReadonlySet<string>;
   } | null>(null);
-  if (was.shown !== shown) {
+  if (was.order !== order) {
     const now = new Set(shown.map(rowKey));
     const gone = new Set([...was.mirrors].filter((key) => !now.has(key)));
     const before = new Set(was.shown.map(rowKey));
-    setWas({ shown, mirrors });
+    setWas({ order, shown, mirrors });
     // Only where nothing else changed order: no row new to the list.
     setLeaving(
       gone.size > 0 && shown.every((each) => before.has(rowKey(each)))
