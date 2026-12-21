@@ -23,6 +23,7 @@ import {
 } from '@/lib/selection-classes';
 import { cn } from '@/lib/utils';
 import { useCloud } from '../hooks/useCloud';
+import { CARD_GRID, CARD_HEIGHT, CARD_ITEM } from '../lib/cards';
 import type { SortTurn } from '../lib/kinds';
 import { AreaMark } from './AreaMark';
 import { Marks, NodeName, useFileList, useItem, type CloudItems } from './FileBrowser';
@@ -150,13 +151,6 @@ function NoteRow({ note, selection }: { note: CloudNode; selection: CloudItems }
   );
 }
 
-/** The cards' columns: at least `NOTE_CARD_MIN` px wide, `NOTE_CARD_GAP` px apart. */
-export const NOTE_CARD_MIN = 256;
-export const NOTE_CARD_GAP = 16;
-const CARD_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(256px,100%),1fr))] gap-x-4 gap-y-1';
-/** Four rows of the page's grid and the 4px between them: level with the side bar's. */
-const CARD_HEIGHT = 'h-35';
-
 /**
  * The notes as cards, as the to-dos on their board (`BoardCard`): the title, the top of its
  * words, where it lies and when it changed. `column`: one under the other, beside an open note.
@@ -206,8 +200,7 @@ function NoteCard({ note, selection }: { note: CloudNode; selection: CloudItems 
         variant="muted"
         size="xs"
         className={cn(
-          // Its rows level with the side bar's, as the board's cards: a head, two of words, a foot.
-          'h-full content-start gap-y-1 border-0 py-0 text-foreground',
+          CARD_ITEM,
           selected && (alone ? highlightedCardClass : 'ring-2 ring-(--selection)'),
         )}
       >

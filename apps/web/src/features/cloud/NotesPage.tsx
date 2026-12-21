@@ -23,18 +23,12 @@ import { CloudPage } from './components/CloudPage';
 import { Empty, LoadFailed } from './components/Empty';
 import { FileBrowserSkeleton, type CloudItems } from './components/FileBrowser';
 import { PageScreen } from './components/PageScreen';
-import {
-  NOTE_CARD_GAP,
-  NOTE_CARD_MIN,
-  NoteCards,
-  NoteCardsSkeleton,
-  NoteList,
-  type NoteSort,
-} from './components/NoteList';
+import { NoteCards, NoteCardsSkeleton, NoteList, type NoteSort } from './components/NoteList';
 import { PlaceTitle } from './components/PlaceTitle';
 import { OpensHere, useCloud } from './hooks/useCloud';
 import { useScopeCover } from './hooks/useScopeCover';
 import { useStoredChoice } from './hooks/useStoredChoice';
+import { CARD_GAP, CARD_MIN } from './lib/cards';
 import { SORT_TURNS, sortNodes } from './lib/kinds';
 import { isWorkspaceOwn } from './lib/areas';
 import {
@@ -83,8 +77,8 @@ const useNoteView = () => useViewChoice('slider.cloud.view:notes', NOTE_VIEWS, '
 
 /** How wide a card of the overview is in `width`: the column beside an open note is one of them. */
 function cardWidth(width: number) {
-  const tracks = Math.max(1, Math.floor((width + NOTE_CARD_GAP) / (NOTE_CARD_MIN + NOTE_CARD_GAP)));
-  return (width - NOTE_CARD_GAP * (tracks - 1)) / tracks;
+  const tracks = Math.max(1, Math.floor((width + CARD_GAP) / (CARD_MIN + CARD_GAP)));
+  return (width - CARD_GAP * (tracks - 1)) / tracks;
 }
 
 /**
@@ -478,7 +472,7 @@ function OpenNote({
     <div
       ref={frame}
       className="flex gap-4"
-      style={{ '--note-column': `${cardWidth(width || NOTE_CARD_MIN)}px` } as CSSProperties}
+      style={{ '--note-column': `${cardWidth(width || CARD_MIN)}px` } as CSSProperties}
       // Back to the notes by the path: to the notes as they were (`notesHome`).
       onClickCapture={(event) => {
         const link = (event.target as Element).closest('a');
