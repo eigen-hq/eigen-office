@@ -673,22 +673,26 @@ export function MailInbox({
   // By its rows' keys: the list is made anew each render.
   const order = shown.map(rowKey).join('\n');
   const listScope = [scope, folder, query, view.kinds.join(','), onlyOpen].join('|');
-  const [was, setWas] = useState({ order, shown, listScope });
+  const fetched = !!listed;
+  const [was, setWas] = useState({ order, shown, listScope, fetched });
   const [moving, setMoving] = useState<{
     rows: MailThreadSummary[];
     leaving: ReadonlySet<string>;
     entering: ReadonlySet<string>;
   } | null>(null);
-  if (was.order !== order || was.listScope !== listScope) {
+  if (was.order !== order || was.listScope !== listScope || was.fetched !== fetched) {
     const now = new Set(shown.map(rowKey));
     const before = new Set(was.shown.map(rowKey));
-    const same = was.listScope === listScope;
+    // The list's first rows (Post opened, its mails fetched only now) stand as on every later
+    // opening: a list anew, not each row growing in one by one – that juddered (the user,
+    // 2026-12-21).
+    const same = was.listScope === listScope && was.fetched;
     // A whole page more (older mails fetched) or less: no rows growing one by one.
     const few = (keys: Set<string>) =>
       same && keys.size <= MOVING_AT_MOST ? keys : new Set<string>();
     const gone = few(new Set([...before].filter((key) => !now.has(key))));
     const entering = few(new Set([...now].filter((key) => !before.has(key))));
-    setWas({ order, shown, listScope });
+    setWas({ order, shown, listScope, fetched });
     // Each going one where it stood: after the row it followed that stays, or at the top – so
     // another conversation opened, its mails come in while the last one's go.
     const rows = [...shown];
