@@ -1095,12 +1095,13 @@ function MailboxBody({
           </DetailValue>
         </DetailRow>
         {/* Its rules live in Einstellungen › Automatisch, one place for all mailboxes; here how
-            many, a click there – one alone opened (the user, 2026-12-21). */}
+            many, a click there on this mailbox's alone – one alone opened (the user, 2026-12-21). */}
         <DetailRow label="Automatisch">
           <DetailValue>
             <Link
               href={`${routes.cloudMailAccounts(ui.workspace.id)}?${new URLSearchParams({
                 tab: 'automatisch',
+                postfach: account.id,
                 ...(rules.length === 1 && rules[0] && { offen: rules[0].id }),
               })}`}
             >

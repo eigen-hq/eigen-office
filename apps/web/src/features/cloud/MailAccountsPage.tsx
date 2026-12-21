@@ -1,4 +1,5 @@
 import { useNavigate, useSearchParams } from 'react-router';
+import { ALL_MAILBOXES } from '@slider/shared';
 import {
   EnvelopeSimpleIcon,
   GearSixIcon,
@@ -88,7 +89,29 @@ export function Component() {
               { value: 'automatisch', label: 'Automatisch', icon: LightningIcon },
             ]}
           />
-          <div className="flex flex-1 items-center justify-end">
+          <div className="flex flex-1 items-center justify-end gap-2">
+            {/* Automatisch on one mailbox or all (`?postfach=`, as Post's head): from two on. */}
+            {tab === 'automatisch' && (view.accounts?.length ?? 0) > 1 && (
+              <SegmentedControl
+                label="Postfach"
+                value={view.all ? ALL_MAILBOXES : (view.account?.id ?? ALL_MAILBOXES)}
+                onChange={(id) =>
+                  setParams(
+                    id === ALL_MAILBOXES
+                      ? { [TAB_PARAM]: tab }
+                      : { [TAB_PARAM]: tab, postfach: id },
+                    { replace: true },
+                  )
+                }
+                segments={[
+                  { value: ALL_MAILBOXES, label: 'Alle' },
+                  ...(view.accounts ?? []).map((account) => ({
+                    value: account.id,
+                    label: view.labels.get(account.id) ?? account.address,
+                  })),
+                ]}
+              />
+            )}
             {tab === 'signaturen' ? (
               <NewSignatureButton />
             ) : tab === 'automatisch' ? (
@@ -107,7 +130,7 @@ export function Component() {
         tab === 'signaturen' ? (
           <MailSignatures />
         ) : tab === 'automatisch' ? (
-          <MailAutoRules accountId={view.account?.id} />
+          <MailAutoRules accountId={view.all ? undefined : view.account?.id} />
         ) : (
           <MailAccounts />
         )

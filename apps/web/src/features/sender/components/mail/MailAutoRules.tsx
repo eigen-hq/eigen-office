@@ -542,7 +542,8 @@ export function MailAutoRules({ accountId }: { accountId: string | undefined }) 
   const [openId, setOpen] = useOpenRule();
   const [deleting, setDeleting] = useState<MailAutoRule | null>(null);
   if (!rules.data) return null;
-  const list = rules.data;
+  // On one mailbox (`?postfach=`, the head's „Postfach“ or its details' „Automatisch“): its own.
+  const list = accountId ? rules.data.filter((rule) => rule.accountId === accountId) : rules.data;
   const labels = mailboxLabels(mailboxes);
   const open = list.find((each) => each.id === openId) ?? null;
   const actionsFor = (rule: MailAutoRule): MenuAction[] => [
