@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMotionMs } from '@/lib/preferences/motion-ms';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { DateButton, MovingFold, SuiteLogo } from '@/features/cloud';
@@ -132,6 +133,14 @@ export function SideBarFoot({
   // Folded: the buttons over the arrow, shown on the page they were opened on.
   const [shownOn, setShownOn] = useState<string | null>(null);
   const shown = folded && shownOn === pathname;
+  // Wiped only once the arrow was pressed: at first they just are not there.
+  const [turned, setTurned] = useState(false);
+  const turn = !turned
+    ? ''
+    : shown
+      ? 'animate-in slide-in-from-right'
+      : 'animate-out fill-mode-forwards slide-out-to-left';
+  const turnStyle = { '--tw-animation-duration': `${useMotionMs()}ms` } as CSSProperties;
   if (!workspace) return null;
   const expanded = folded ? shown : open;
   const caret = expanded ? <CaretDownIcon /> : <CaretUpIcon />;
@@ -142,15 +151,19 @@ export function SideBarFoot({
           in and shrinking away as the arrow says (`MovingFold`, the user, 2026-12-21). */}
       <div inert={!shown} className="flex flex-col gap-1">
         <MovingFold open={shown}>
-          <AccountMenu row="folded" />
-          <WorkspaceMenu row="foot" footAlign="left" />
-          <Button
-            aria-label="Einstellungen"
-            {...FOOT_ICON}
-            onPress={() => void navigate(routes.preferences())}
-          >
-            <GearSixIcon />
-          </Button>
+          {/* Wiping in from the side and out to the other, as the bar turns to the apps
+              (`CloudSidebar`, the user, 2026-12-21) – while their room grows and shrinks. */}
+          <div style={turnStyle} className={cn('flex flex-col gap-1', turn)}>
+            <AccountMenu row="folded" />
+            <WorkspaceMenu row="foot" footAlign="left" />
+            <Button
+              aria-label="Einstellungen"
+              {...FOOT_ICON}
+              onPress={() => void navigate(routes.preferences())}
+            >
+              <GearSixIcon />
+            </Button>
+          </div>
         </MovingFold>
       </div>
       {/* The arrow first, open and folded – it never moves as the bar folds; open one's own
@@ -162,7 +175,10 @@ export function SideBarFoot({
             aria-expanded={shown}
             variant="ghost"
             size="icon"
-            onPress={() => setShownOn(shown ? null : pathname)}
+            onPress={() => {
+              setTurned(true);
+              setShownOn(shown ? null : pathname);
+            }}
           >
             {caret}
           </Button>
