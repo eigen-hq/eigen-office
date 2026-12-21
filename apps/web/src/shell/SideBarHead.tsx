@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { routes } from '@/lib/routes';
 import { DateButton, SuiteLogo } from '@/features/cloud';
-import { FoldMark, useWipe } from '@/components/motion';
+import { useWipe } from '@/components/motion';
 import { desktopApp, useCurrentApp } from '@/lib/apps';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import {
@@ -136,19 +136,28 @@ export function SideBarFoot({
   // Wiped only once the arrow was pressed: at first they just are not there.
   const [turned, setTurned] = useState(false);
   const { className: turn, style: turnStyle } = useWipe()(!turned ? 'rest' : shown ? 'in' : 'out');
+  // Their room: there at once as they wipe in, gone once they have wiped out – no growing from
+  // below, only from the side (the user, 2026-12-21: „kein richtiges Aufklappen“).
+  const [gone, setGone] = useState(true);
+  if (shown && gone) setGone(false);
   if (!workspace) return null;
   const expanded = folded ? shown : open;
   const caret = expanded ? <CaretDownIcon /> : <CaretUpIcon />;
   const label = expanded ? 'Weniger zeigen' : 'Mehr zeigen';
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
-      {/* As the bar's icons, over the arrow: the profile, the workspace, the settings – growing
-          in and shrinking away as the arrow says (Aufklappen, `FoldMark`, the user, 2026-12-21). */}
-      <div inert={!shown} className="flex flex-col gap-1">
-        <FoldMark of="parent" open={shown} />
+      {/* As the bar's icons, over the arrow: the profile, the workspace, the settings – as the
+          arrow says. */}
+      <div inert={!shown} className={cn('flex flex-col gap-1', gone && 'hidden')}>
         {/* Wiping in from the side and out to the other, as the bar turns to the apps
-              (`CloudSidebar`, the user, 2026-12-21) – while their room grows and shrinks. */}
-        <div style={turnStyle} className={cn('flex flex-col gap-1', turn)}>
+              (`CloudSidebar`, the user, 2026-12-21). */}
+        <div
+          style={turnStyle}
+          className={cn('flex flex-col gap-1', turn)}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget && !shown) setGone(true);
+          }}
+        >
           <AccountMenu row="folded" />
           <WorkspaceMenu row="foot" footAlign="left" />
           <Button
