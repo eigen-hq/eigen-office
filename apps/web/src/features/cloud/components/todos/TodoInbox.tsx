@@ -89,7 +89,7 @@ const FLOW = ['backlog', 'todo', 'in_progress', 'done', 'canceled'] as const;
 /** The list's groups: what is under way first, the finished last. */
 const LIST_ORDER = ['in_progress', 'todo', 'backlog', 'done', 'canceled'] as const;
 /** Shown until the filter says otherwise: the open ones. */
-const OPEN = FLOW.filter((status) => isOpenTodo(status));
+const OPEN: readonly TodoStatus[] = FLOW.filter((status) => isOpenTodo(status));
 /** Where „Neue Aufgabe“ puts one. */
 const FIRST: TodoStatus = 'todo';
 const STATUS_PARAM = 'status';
@@ -305,17 +305,21 @@ export function TodoTitle() {
 /**
  * „Filter“ as Post's (`MailLabelFilter`, the user, 2026-12-21): its icon, a menu with the statuses
  * shown (the open ones unless picked otherwise) and „Mir zugeteilt“ – set, the button stands out
- * with what is picked, as in every view.
+ * with what differs from that, as in every view.
  */
 function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
   const [mine, setMine] = useAssignedOnly();
+  // Only what differs from the open ones (the user, 2026-12-21): „+ Erledigt“, „ohne Backlog“.
+  const added = inbox.statuses.filter((status) => !OPEN.includes(status));
+  const dropped = OPEN.filter((status) => !inbox.statuses.includes(status));
+  const names = (statuses: readonly TodoStatus[]) =>
+    statuses.map((status) => TODO_STATUS_LABELS[status]).join(', ');
   const picked = [
-    ...(inbox.statusesChanged ? inbox.statuses.map((status) => TODO_STATUS_LABELS[status]) : []),
+    ...(added.length > 0 ? [`+ ${names(added)}`] : []),
+    ...(dropped.length > 0 ? [`ohne ${names(dropped)}`] : []),
     ...(mine ? ['Mir zugeteilt'] : []),
   ];
-  // The first one's name, the rest counted („Erledigt +1“) – as Post's.
-  const named =
-    picked.length > 0 ? `${picked[0]}${picked.length > 1 ? ` +${picked.length - 1}` : ''}` : null;
+  const named = picked.length > 0 ? picked.join(' | ') : null;
   return (
     <DropdownMenuTrigger>
       <Button
