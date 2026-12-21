@@ -315,7 +315,7 @@ export function TodoTriage({
     <Card size="sm" role="region" aria-label="Eingang">
       <CardContent className="flex flex-col gap-(--card-spacing)">
         <p className="flex items-center gap-2 text-sm">
-          <TrayIcon className="size-4 shrink-0 text-muted-foreground" />
+          <TrayIcon className="size-4 shrink-0 text-accent-violet" />
           <span>Neu im Eingang{maker ? `, angelegt von ${maker}` : ''}.</span>
         </p>
         <div className="flex gap-2">

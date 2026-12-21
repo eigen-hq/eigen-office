@@ -886,7 +886,7 @@ export function TodoTimeline({
                             {/* In the „Eingang“: not taken in yet (a plan's line stays put). */}
                             {todo.triage && (
                               <TrayIcon
-                                className="shrink-0 text-muted-foreground"
+                                className="shrink-0 text-accent-violet"
                                 aria-label="Im Eingang, noch nicht angenommen"
                                 role="img"
                               />
