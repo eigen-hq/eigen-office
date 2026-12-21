@@ -1760,7 +1760,7 @@ export function StatusPicker({
       disabled={!todo.canEdit}
       trigger={
         <>
-          <StatusMark status={todo.status} />
+          <StatusMark status={todo.status} muted={todo.triage} />
           {labelled && <span>{TODO_STATUS_LABELS[todo.status]}</span>}
         </>
       }

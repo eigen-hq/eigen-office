@@ -872,7 +872,7 @@ export function TodoTimeline({
                                 )}
                               />
                             )}
-                            <StatusMark status={todo.status} />
+                            <StatusMark status={todo.status} muted={todo.triage} />
                             <span
                               className={cn(
                                 'min-w-0 flex-1 truncate',

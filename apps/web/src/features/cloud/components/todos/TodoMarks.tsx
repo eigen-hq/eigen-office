@@ -23,9 +23,25 @@ const STATUS_ICONS: Record<TodoStatus, { Icon: Icon; tone: string; weight: IconW
   canceled: { Icon: XCircleIcon, tone: 'text-accent-red', weight: 'bold' },
 };
 
-export function StatusMark({ status, size = 14 }: { status: TodoStatus; size?: number }) {
+/** `muted`: grey whatever its status – a to-do still in the Eingang, not taken in yet. */
+export function StatusMark({
+  status,
+  size = 14,
+  muted = false,
+}: {
+  status: TodoStatus;
+  size?: number;
+  muted?: boolean;
+}) {
   const { Icon, tone, weight } = STATUS_ICONS[status];
-  return <Icon size={size} weight={weight} aria-hidden className={cn('shrink-0', tone)} />;
+  return (
+    <Icon
+      size={size}
+      weight={weight}
+      aria-hidden
+      className={cn('shrink-0', muted ? 'text-muted-foreground' : tone)}
+    />
+  );
 }
 
 /**
