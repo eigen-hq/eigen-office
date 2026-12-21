@@ -52,6 +52,11 @@ interface PageScreenProps {
   subtitle?: ReactNode;
   /** A picture over the head (an area's Startseite). */
   cover?: { url: string; dark: boolean | null; preset?: string | null } | null;
+  /**
+   * In the page's own menu's place (an area's Startseite: its „Einstellungen“) – no „Herunterladen“
+   * there for now (the user, 2026-12-21).
+   */
+  actions?: ReactNode;
   docTitle?: string;
   /** Just made: the caret in it at once. */
   fresh?: boolean;
@@ -70,6 +75,7 @@ export function PageScreen({
   title,
   subtitle,
   cover,
+  actions: placeActions,
   docTitle,
   fresh = false,
   toolKey,
@@ -193,7 +199,11 @@ export function PageScreen({
   const actions = (
     <div className="flex items-center gap-3">
       {canEdit && label && <span className="text-sm text-muted-foreground">{label}</span>}
-      {menu.length > 0 && <ActionMenu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />}
+      {placeActions !== undefined
+        ? placeActions
+        : menu.length > 0 && (
+            <ActionMenu label={`Aktionen für „${name || 'Seite'}“`} actions={menu} />
+          )}
     </div>
   );
 

@@ -33,6 +33,8 @@ interface PlaceChrome {
   subtitle?: ReactNode;
   /** A picture over the head (an area's, `useAreaHead`). */
   cover?: ReturnType<typeof useAreaHead>['cover'];
+  /** At the head's end in the page's own menu's place: an area's „Einstellungen“. */
+  actions?: ReactNode;
   lead?: ReactNode;
   barRow?: string;
   crumbs: Crumb[];
@@ -185,6 +187,8 @@ export function AreaHome({
       ? {
           docTitle: area.name,
           ...head,
+          // Its „Einstellungen“ only – nothing of the page's own menu there (the user, 2026-12-21).
+          actions: head.actions ?? null,
           lead: <AreaMark area={area} size="head" />,
           barRow: routes.cloudArea(workspace.id, area.id),
           crumbs: [

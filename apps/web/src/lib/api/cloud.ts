@@ -26,7 +26,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import { api } from '../api-client';
+import { api, apiRequest } from '../api-client';
 
 /**
  * Cloud – the workspace's files. Everything of one workspace lives under `['cloud', id]`, so a
@@ -356,6 +356,49 @@ export function useDeleteCloudArea(workspaceId: string) {
   return useMutation({
     mutationFn: (id: string) => api.delete(`/cloud/areas/${id}`),
     onSuccess: refresh,
+  });
+}
+
+/**
+ * An area's picture (`CloudArea.cover`): one of the app's banners, an upload, or none (`file`
+ * null) – shown at once in the area's head, as a mailbox's (`useSetMailboxCover`).
+ */
+export function useSetCloudAreaCover(workspaceId: string) {
+  const queryClient = useQueryClient();
+  const key = cloudKeys.home(workspaceId);
+  const put = (home: CloudHome, id: string, cover: CloudArea['cover']): CloudHome => ({
+    ...home,
+    areas: home.areas.map((area) => (area.id === id ? { ...area, cover } : area)),
+    ownArea: home.ownArea?.id === id ? { ...home.ownArea, cover } : home.ownArea,
+  });
+  return useMutation({
+    mutationFn: ({ id, file, preset }: { id: string; file: File | null; preset?: string }) => {
+      const path = `/cloud/areas/${id}/cover`;
+      if (!preset && !file) return apiRequest<void>(path, { method: 'DELETE' }).then(() => null);
+      const form = new FormData();
+      if (preset) form.append('preset', preset);
+      else if (file) form.append('file', file);
+      return apiRequest<NonNullable<CloudArea['cover']>>(path, { method: 'PUT', body: form });
+    },
+    onMutate: async ({ id, file, preset }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<CloudHome>(key);
+      // A banner of ours or none: shown at once; an upload once it is drawn.
+      if (preset || !file)
+        queryClient.setQueryData<CloudHome>(key, (home) =>
+          home
+            ? put(
+                home,
+                id,
+                preset ? { url: `/covers/${preset}-hell.webp`, dark: null, preset } : null,
+              )
+            : home,
+        );
+      return { before };
+    },
+    onSuccess: (cover, { id }) =>
+      queryClient.setQueryData<CloudHome>(key, (home) => (home ? put(home, id, cover) : home)),
+    onError: (_error, _input, context) => queryClient.setQueryData(key, context?.before),
   });
 }
 

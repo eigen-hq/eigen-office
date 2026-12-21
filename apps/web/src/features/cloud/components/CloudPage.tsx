@@ -617,6 +617,12 @@ export function CloudPage({
   // high with a picture or without (the user, 2026-12-20).
   const coverPage = cover !== undefined;
   const tabsUnderTitle = subtitle != null && typeof subtitle !== 'string';
+  // A picture's page with tabs under its title (an area's): its search at the tabs' end, as Post's
+  // in its folders' row (the user, 2026-12-21) – the path row keeps the actions alone.
+  const searchInTabs = coverPage && tabsUnderTitle;
+  const searchSlot = (
+    <div ref={setPathEnd} className="flex min-w-0 flex-1 items-center justify-end pl-8" />
+  );
   const header = (
     <header
       className={cn(
@@ -630,7 +636,7 @@ export function CloudPage({
         'pl-2.5',
       )}
     >
-      <div className="flex min-w-0 flex-col gap-1 max-sm:flex-1">
+      <div className={cn('flex min-w-0 flex-col gap-1 max-sm:flex-1', searchInTabs && 'flex-1')}>
         {/* As high as a button (`Hochladen`): the actions beside never push the title down. */}
         <div className="flex min-h-8 min-w-0 items-center gap-3">
           {/* Below lg: the side bar's places, as at the start of Sender's heads. */}
@@ -649,7 +655,14 @@ export function CloudPage({
           </hgroup>
         </div>
         {/* Anything but words (an agent's chat tabs) stands under the title, as it is. */}
-        {typeof subtitle === 'string' ? null : subtitle}
+        {typeof subtitle === 'string' ? null : searchInTabs ? (
+          <div className="flex min-w-0 items-center">
+            {subtitle}
+            {searchSlot}
+          </div>
+        ) : (
+          subtitle
+        )}
       </div>
       {/* Pushed to the right also where a long title wraps them onto a line of their own. */}
       {actions && !coverPage && (
@@ -690,7 +703,7 @@ export function CloudPage({
       ) : null}
       {/* The page's search, at the row's end (`ViewSearch`, `usePathEnd`): open, it grows into
           all the room the breadcrumbs leave, a row's height (32px) apart from them. */}
-      <div ref={setPathEnd} className="flex min-w-0 flex-1 items-center justify-end pl-8" />
+      {searchInTabs ? <div className="flex-1" /> : searchSlot}
       {coverPage && actions && (
         <div className="ml-2 flex shrink-0 items-center gap-2">{actions}</div>
       )}

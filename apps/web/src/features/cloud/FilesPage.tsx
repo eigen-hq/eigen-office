@@ -21,7 +21,6 @@ import { OWN_FILES, useCloud, type CloudTarget } from './hooks/useCloud';
 import {
   areaTrail,
   areasUnder,
-  canHaveAreasUnder,
   isWorkspaceOwn,
   openToWorkspace,
   withOwnArea,
@@ -41,7 +40,6 @@ import {
 import { ALL_SCOPE, OWN_SCOPE, scopeTabs, useScope, WORKSPACE_SCOPE } from './lib/scopes';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
-import { ActionMenu, type MenuAction } from '@/components/action-menu';
 import {
   CloudIcon,
   FolderIcon,
@@ -49,12 +47,8 @@ import {
   FunnelIcon,
   LockSimpleIcon,
   MagnifyingGlassIcon,
-  PencilSimpleIcon,
-  UsersFourIcon,
-  TrashIcon,
   UploadSimpleIcon,
   UserPlusIcon,
-  UsersIcon,
 } from '@phosphor-icons/react';
 
 /**
@@ -298,51 +292,6 @@ function Place({
         ? `Geteilt von ${data.sharedBy.name}`
         : null;
 
-  const areaActions: MenuAction[] =
-    area && atAreaTop && area.access === 'manage'
-      ? [
-          ...(canHaveAreasUnder(areas, area)
-            ? [
-                {
-                  label: 'Neuer Unterbereich',
-                  icon: <UsersFourIcon />,
-                  onSelect: () => ui.newArea(area),
-                } satisfies MenuAction,
-              ]
-            : []),
-          // The workspace's own: its people are the workspace's, and it stays; one's own is one's
-          // alone, as it is.
-          ...(area.root || area.personal
-            ? []
-            : [
-                {
-                  label: 'Personen …',
-                  icon: <UsersIcon />,
-                  onSelect: () => ui.areaPeople(area),
-                } satisfies MenuAction,
-              ]),
-          ...(area.personal
-            ? []
-            : [
-                {
-                  label: 'Bereich bearbeiten',
-                  icon: <PencilSimpleIcon />,
-                  onSelect: () => ui.editArea(area),
-                } satisfies MenuAction,
-              ]),
-          ...(isWorkspaceOwn(area) || area.personal
-            ? []
-            : [
-                {
-                  label: 'Löschen',
-                  icon: <TrashIcon />,
-                  tone: 'danger',
-                  onSelect: () => ui.deleteArea(area),
-                } satisfies MenuAction,
-              ]),
-        ]
-      : [];
-
   return (
     <CloudPage
       // Columns take the room the window leaves and scroll in themselves, as Finder's.
@@ -371,12 +320,8 @@ function Place({
               Teilen
             </Button>
           )}
-          {areaActions.length > 0 && (
-            <ActionMenu
-              label={`Aktionen für den Bereich ${area?.name ?? ''}`}
-              actions={areaActions}
-            />
-          )}
+          {/* An area's top: its „Einstellungen“, as on its other tabs. */}
+          {atAreaTop && head.actions}
         </>
       }
       toolbar={

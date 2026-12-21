@@ -5,6 +5,7 @@ import { isSenderPath, routes } from '@/lib/routes';
 import { DEFAULT_COVER, useChatView } from '@/features/sender';
 import { ViewTitles } from '@/features/workspaces';
 import { SegmentedControl } from '@/components/segmented-control';
+import { useAreaSettings } from './AreaSettings';
 import {
   ChatCircleIcon,
   FoldersIcon,
@@ -56,14 +57,23 @@ export function AreaTabs({ area, current }: { area: CloudArea; current: AreaView
 export function useAreaHead(
   area: CloudArea | null,
   current: AreaView,
-): { title: ReactNode; subtitle?: ReactNode; cover?: typeof DEFAULT_COVER } {
+): {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  cover?: typeof DEFAULT_COVER;
+  /** Its „Einstellungen“ at the head's end (`useAreaSettings`). */
+  actions?: ReactNode;
+} {
   const inSender = isSenderPath(useLocation().pathname);
+  const settings = useAreaSettings(area);
   if (!area) return { title: ' ' };
   if (inSender) return { title: <AreaViews area={area} current={current} /> };
   return {
     title: area.name,
     subtitle: <AreaTabs area={area} current={current} />,
-    cover: DEFAULT_COVER,
+    // Its own picture, else the clouds of the hour – the one the menu's focus is on meanwhile.
+    cover: settings.preview ?? area.cover ?? DEFAULT_COVER,
+    ...(settings.menu && { actions: settings.menu }),
   };
 }
 
