@@ -20,7 +20,7 @@ import {
   PlusIcon,
   RobotIcon,
   SquaresFourIcon,
-  TrayIcon,
+  TicketIcon,
   UserIcon,
 } from '@phosphor-icons/react';
 import { Button as ButtonPrimitive, useDragAndDrop, type DropItem } from 'react-aria-components';
@@ -469,7 +469,7 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
         >
           <DropdownMenuLabel>Status</DropdownMenuLabel>
           <DropdownMenuItem id={TRIAGE_PARAM} textValue="Eingang">
-            <TrayIcon className="text-accent-violet" />
+            <TicketIcon className="text-accent-violet" />
             <span>Eingang</span>
           </DropdownMenuItem>
           {FLOW.map((status) => (
@@ -847,7 +847,7 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
                 waiting.length > 0 && (
                   <Group
                     key="eingang"
-                    lead={<TrayIcon className="size-3.5 shrink-0 text-accent-violet" />}
+                    lead={<TicketIcon className="size-3.5 shrink-0 text-accent-violet" />}
                     title="Eingang"
                     count={waiting.length}
                     list={rows('Eingang', waiting)}
@@ -985,7 +985,7 @@ function BoardColumn({
           the cards' marks. */}
       <div className="flex h-8 items-center gap-2 pl-2">
         {column === 'triage' ? (
-          <TrayIcon className="size-3.5 shrink-0 text-accent-violet" />
+          <TicketIcon className="size-3.5 shrink-0 text-accent-violet" />
         ) : (
           <StatusMark status={column} />
         )}
