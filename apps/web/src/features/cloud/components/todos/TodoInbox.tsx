@@ -277,6 +277,12 @@ export function TodoTitle() {
   // On „Alle“ none picked is every project; in a place, its „Standard“.
   const noProjectName = everywhere ? 'Alle Projekte' : DEFAULT_PROJECT_NAME;
   const projectName = project?.name ?? (standard ? DEFAULT_PROJECT_NAME : noProjectName);
+  // On „Alle“ the picked one's place, its avatar before its name (the user, 2026-12-21).
+  const pickedPlace = !everywhere
+    ? null
+    : project
+      ? (project.areaId ?? OWN_SCOPE)
+      : standard;
   const pickPlace = (key: string) => {
     const next = new URLSearchParams(params);
     if (key === DEFAULT_SCOPE) next.delete(SCOPE_PARAM);
@@ -325,6 +331,9 @@ export function TodoTitle() {
               aria-label={`Projekt: ${projectName}`}
               className={cn(TITLE_TRIGGER, 'text-muted-foreground hover:text-foreground')}
             >
+              {pickedPlace && (
+                <span className="mr-1 flex shrink-0 self-center">{markOf(pickedPlace)}</span>
+              )}
               <span className="truncate">{projectName}</span>
               <CaretDownIcon className="size-4 shrink-0 self-center" />
             </ButtonPrimitive>
