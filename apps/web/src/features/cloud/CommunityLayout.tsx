@@ -12,7 +12,14 @@ import {
   useSenderOrNull,
   withMailChats,
 } from '@/features/sender';
-import { GridList, GridListItem, itemControlProps } from '@/components/ui/grid-list';
+import {
+  GridList,
+  GridListHeader,
+  GridListItem,
+  GridListSection,
+  itemControlProps,
+} from '@/components/ui/grid-list';
+import { FieldSeparator } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { pageRowClass, pageRowsClass, rowMarkClass } from '@/lib/page-row';
@@ -54,7 +61,9 @@ import {
   unwritten,
   useChatWithPerson,
 } from './components/PeopleWithoutChat';
-import { MovingGridListItem, useCameIn } from './components/MovingRow';
+import { MovingFold, MovingGridListItem, useCameIn } from './components/MovingRow';
+import { useReducedMotion } from 'motion/react';
+import { useMotionMs } from '@/lib/preferences/motion-ms';
 import { useCloud } from './hooks/useCloud';
 import { canHaveAreasUnder, COMMUNITY_QUERY, listedAreaRows, withOwnArea } from './lib/areas';
 
@@ -302,6 +311,154 @@ function CommunityColumn({
     ...chats.map((chat) => chat.id),
     ...people.map((person) => personRowId(person.id)),
   ]);
+  // Closed, its Unterbereiche shrink away first, as Post's rows (the user, 2026-12-21).
+  const motionMs = useMotionMs();
+  const still = useReducedMotion();
+  const [closing, setClosing] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleArea = (id: string) => {
+    if (!openAreas.has(id) || still) return changeArea(id, null);
+    setClosing((was) => new Set(was).add(id));
+    window.setTimeout(() => {
+      changeArea(id, false);
+      setClosing((was) => {
+        const next = new Set(was);
+        next.delete(id);
+        return next;
+      });
+    }, motionMs);
+  };
+  const isOpenArea = (id: string) => (openAreas.has(id) && !closing.has(id)) || shownAnyway.has(id);
+  /** Each row's top area: its own, or the one it stands under. */
+  const topOf = new Map<string, string>();
+  let top = '';
+  for (const { area, depth } of shownAreas) {
+    if (area && depth === 0) top = area.id;
+    topOf.set(area?.id ?? DRAFT_AREA, top);
+  }
+  const keyOf = (area: CloudArea | null) => area?.id ?? DRAFT_AREA;
+  const lineKey = (above: string) => `line:${above}`;
+  // The rows in runs: a new run where an area follows the Unterbereiche of one opened.
+  const areaChunks = shownAreas.reduce<(typeof shownAreas)[]>((runs, row, at) => {
+    const after = shownAreas[at - 1];
+    if (runs.length === 0 || (row.depth === 0 && after && after.depth > 0)) runs.push([row]);
+    else runs[runs.length - 1]!.push(row);
+    return runs;
+  }, []);
+  /** The area whose Unterbereiche the line before run `at` follows. */
+  const lineAbove = (at: number) => topOf.get(keyOf(areaChunks[at - 1]!.at(-1)!.area)) ?? '';
+  // What newly stands there grows in: Unterbereiche opened, the line after them.
+  const areasCame = useCameIn([
+    ...shownAreas.map(({ area }) => keyOf(area)),
+    ...areaChunks.slice(1).map((_, at) => lineKey(lineAbove(at + 1))),
+  ]);
+  /** A row's motion: grown in when it came, shrinking away under an area closing. */
+  const moving = (area: CloudArea | null) => ({
+    appear: areasCame.has(keyOf(area)),
+    leave: closing.has(topOf.get(keyOf(area)) ?? '') && area?.id !== topOf.get(keyOf(area)),
+  });
+  const areaRow = ({ area, depth }: { area: CloudArea | null; depth: number }) =>
+    area === null ? (
+      depth > 0 ? (
+        // An Unterbereich's: one row, growing in as the others under its area.
+        <MovingGridListItem
+          {...moving(null)}
+          key={DRAFT_AREA}
+          id={DRAFT_AREA}
+          textValue="Neuer Bereich"
+          className={cn(pageRowClass, 'isolate flex items-end gap-3 overflow-hidden')}
+        >
+          <NewAreaRowContent />
+        </MovingGridListItem>
+      ) : (
+        // A top area's: two rows high – no motion's height on it.
+        <GridListItem
+          key={DRAFT_AREA}
+          id={DRAFT_AREA}
+          textValue="Neuer Bereich"
+          className={cn(pageRowClass, 'isolate flex h-17 items-end gap-3 overflow-hidden')}
+        >
+          <NewAreaRowContent />
+        </GridListItem>
+      )
+    ) : depth > 0 ? (
+      // An Unterbereich (the user, 2026-12-21): one row high, its picture behind it, never a
+      // step in.
+      <MovingGridListItem
+        {...moving(area)}
+        key={area.id}
+        id={area.id}
+        textValue={area.name}
+        className={cn(
+          pageRowClass,
+          'isolate flex cursor-pointer gap-3 overflow-hidden',
+          area.id === areaId && openRowClass,
+        )}
+      >
+        <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <CoverPicture cover={area.cover ?? DEFAULT_COVER} />
+        </span>
+        <span className={rowMarkClass}>
+          <AreaMark area={area} />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-sm">{area.name}</span>
+      </MovingGridListItem>
+    ) : (
+      <GridListItem
+        key={area.id}
+        id={area.id}
+        textValue={area.name}
+        // Under its area, never a step in (the user, 2026-12-21): its place says it.
+        // Two rows high (the user, 2026-12-21): its picture above, as over its page's head,
+        // its mark and name in the second row, on the grid's rows.
+        className={cn(
+          pageRowClass,
+          'group/area isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
+          area.id === areaId && openRowClass,
+        )}
+      >
+        <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <CoverPicture cover={area.cover ?? DEFAULT_COVER} />
+        </span>
+        <span className={rowMarkClass}>
+          <AreaMark area={area} />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-sm leading-8">{area.name}</span>
+        {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
+                  with the keys on it, and on the open one. */}
+        {canHaveAreasUnder(areas, area) && (
+          <span {...itemControlProps} className="flex h-8 shrink-0 items-center">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Neuer Unterbereich in „${area.name}“`}
+              title={`Neuer Unterbereich in „${area.name}“`}
+              onPress={() => ui.newArea(area)}
+              className={cn(
+                area.id !== areaId &&
+                  'opacity-0 group-hover/area:opacity-100 group-data-focus-visible/area:opacity-100 focus-visible:opacity-100',
+              )}
+            >
+              <PlusIcon />
+            </Button>
+          </span>
+        )}
+        {/* Its Unterbereiche shown or not (the user, 2026-12-21) – kept in this browser. */}
+        {hasUnder.has(area.id) && (
+          <span {...itemControlProps} className="flex h-8 shrink-0 items-center">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Unterbereiche von „${area.name}“`}
+              aria-expanded={isOpenArea(area.id)}
+              title={isOpenArea(area.id) ? 'Zuklappen' : 'Aufklappen'}
+              onPress={() => toggleArea(area.id)}
+            >
+              {isOpenArea(area.id) ? <CaretUpIcon /> : <CaretDownIcon />}
+            </Button>
+          </span>
+        )}
+      </GridListItem>
+    );
   return (
     <aside
       ref={ref}
@@ -367,107 +524,35 @@ function CommunityColumn({
                 textValue="Neuer Bereich"
                 className={cn(pageRowClass, 'flex cursor-pointer gap-3')}
               >
+                {/* Its icon at the row's end (the user, 2026-12-21). */}
+                <span className="min-w-0 flex-1 truncate text-sm">Neuer Bereich</span>
                 <span className={rowMarkClass}>
                   <RowsPlusBottomIcon />
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm">Neuer Bereich</span>
               </GridListItem>
             )}
-            {shownAreas.map(({ area, depth }) =>
-              area === null ? (
-                <GridListItem
-                  key={DRAFT_AREA}
-                  id={DRAFT_AREA}
-                  textValue="Neuer Bereich"
-                  className={cn(
-                    pageRowClass,
-                    'isolate flex items-end gap-3 overflow-hidden',
-                    depth === 0 && 'h-17',
-                  )}
-                >
-                  <NewAreaRowContent />
-                </GridListItem>
-              ) : depth > 0 ? (
-                // An Unterbereich (the user, 2026-12-21): one row high, its picture behind it, never a
-                // step in.
-                <GridListItem
-                  key={area.id}
-                  id={area.id}
-                  textValue={area.name}
-                  className={cn(
-                    pageRowClass,
-                    'isolate flex cursor-pointer gap-3 overflow-hidden',
-                    area.id === areaId && openRowClass,
-                  )}
-                >
-                  <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-                    <CoverPicture cover={area.cover ?? DEFAULT_COVER} />
-                  </span>
-                  <span className={rowMarkClass}>
-                    <AreaMark area={area} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm">{area.name}</span>
-                </GridListItem>
+            {areaChunks.map((chunk, index) =>
+              index === 0 ? (
+                chunk.map(areaRow)
               ) : (
-                <GridListItem
-                  key={area.id}
-                  id={area.id}
-                  textValue={area.name}
-                  // Under its area, never a step in (the user, 2026-12-21): its place says it.
-                  // Two rows high (the user, 2026-12-21): its picture above, as over its page's head,
-                  // its mark and name in the second row, on the grid's rows.
-                  className={cn(
-                    pageRowClass,
-                    'group/area isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
-                    area.id === areaId && openRowClass,
-                  )}
+                // After an opened area's Unterbereiche, before the next area: a line, one row
+                // high (the user, 2026-12-21) – as above „Weitere Personen“.
+                <GridListSection
+                  key={chunk[0]?.area?.id ?? DRAFT_AREA}
+                  aria-label={chunk[0]?.area?.name ?? 'Neuer Bereich'}
+                  className={pageRowsClass}
                 >
-                  <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-                    <CoverPicture cover={area.cover ?? DEFAULT_COVER} />
-                  </span>
-                  <span className={rowMarkClass}>
-                    <AreaMark area={area} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm leading-8">{area.name}</span>
-                  {/* One under it, from its own row (the user, 2026-12-21): shown under the pointer,
-                    with the keys on it, and on the open one. */}
-                  {canHaveAreasUnder(areas, area) && (
-                    <span {...itemControlProps} className="flex h-8 shrink-0 items-center">
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={`Neuer Unterbereich in „${area.name}“`}
-                        title={`Neuer Unterbereich in „${area.name}“`}
-                        onPress={() => ui.newArea(area)}
-                        className={cn(
-                          area.id !== areaId &&
-                            'opacity-0 group-hover/area:opacity-100 group-data-focus-visible/area:opacity-100 focus-visible:opacity-100',
-                        )}
-                      >
-                        <PlusIcon />
-                      </Button>
-                    </span>
-                  )}
-                  {/* Its Unterbereiche shown or not (the user, 2026-12-21) – kept in this browser. */}
-                  {hasUnder.has(area.id) && (
-                    <span {...itemControlProps} className="flex h-8 shrink-0 items-center">
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={`Unterbereiche von „${area.name}“`}
-                        aria-expanded={openAreas.has(area.id) || shownAnyway.has(area.id)}
-                        title={openAreas.has(area.id) ? 'Zuklappen' : 'Aufklappen'}
-                        onPress={() => changeArea(area.id, null)}
-                      >
-                        {openAreas.has(area.id) || shownAnyway.has(area.id) ? (
-                          <CaretUpIcon />
-                        ) : (
-                          <CaretDownIcon />
-                        )}
-                      </Button>
-                    </span>
-                  )}
-                </GridListItem>
+                  <GridListHeader>
+                    <MovingFold
+                      appear={areasCame.has(lineKey(lineAbove(index)))}
+                      leave={closing.has(lineAbove(index))}
+                      className="flex h-8 items-center"
+                    >
+                      <FieldSeparator className="w-full" />
+                    </MovingFold>
+                  </GridListHeader>
+                  {chunk.map(areaRow)}
+                </GridListSection>
               ),
             )}
           </GridList>

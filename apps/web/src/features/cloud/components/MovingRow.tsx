@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentProps } from 'react';
+import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { GridListItem } from '@/components/ui/grid-list';
 import { useMotionMs } from '@/lib/preferences/motion-ms';
@@ -20,8 +20,13 @@ const COMING_AT_MOST = 20;
  */
 export function MovingGridListItem<T extends object>({
   appear = false,
+  leave = false,
   ...props
-}: ComponentProps<typeof GridListItem<T>> & { appear?: boolean }) {
+}: ComponentProps<typeof GridListItem<T>> & {
+  appear?: boolean;
+  /** Going: it shrinks away – the list keeps it until then (an area closed, `CommunityLayout`). */
+  leave?: boolean;
+}) {
   const ms = useMotionMs();
   const still = useReducedMotion();
   if (still) return <GridListItem {...props} />;
@@ -31,11 +36,42 @@ export function MovingGridListItem<T extends object>({
       {...{
         layout: 'position',
         initial: appear ? { height: 0, opacity: 0 } : false,
-        animate: { height: 'auto', opacity: 1 },
+        animate: leave ? { height: 0, opacity: 0 } : { height: 'auto', opacity: 1 },
         transition: { duration: ms / 1000, ease: EASE },
         style: { overflow: 'hidden' },
       }}
     />
+  );
+}
+
+/**
+ * What stands in a list's row that is not one of its rows (a header's line): grows in (`appear`)
+ * and shrinks away (`leave`) as the rows beside it (`MovingGridListItem`).
+ */
+export function MovingFold({
+  appear = false,
+  leave = false,
+  className,
+  children,
+}: {
+  appear?: boolean;
+  leave?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const ms = useMotionMs();
+  const still = useReducedMotion();
+  if (still) return <div className={className}>{children}</div>;
+  return (
+    <motion.div
+      initial={appear ? { height: 0, opacity: 0 } : false}
+      animate={leave ? { height: 0, opacity: 0 } : { height: 'auto', opacity: 1 }}
+      transition={{ duration: ms / 1000, ease: EASE }}
+      style={{ overflow: 'hidden' }}
+      className={className}
+    >
+      {children}
+    </motion.div>
   );
 }
 
