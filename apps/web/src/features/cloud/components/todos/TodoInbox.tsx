@@ -43,6 +43,7 @@ import {
   itemControlProps,
 } from '@/components/ui/grid-list';
 import { Spinner } from '@/components/ui/spinner';
+import { Toggle } from '@/components/ui/toggle';
 import { Empty as UiEmpty } from '@/components/ui/empty';
 import { UserAvatar } from '@/components/user-avatar';
 import { useCloudPeople, useCreateTodo, useProjects, useTodos, useUpdateTodo } from '@/lib/api';
@@ -97,8 +98,8 @@ import {
 
 /**
  * „Aufgaben“ laid out as Post (the user, 2026-12-21): in the row under the title the views as
- * tabs – „Liste“, „Board“, „Zeitleiste“ –, on its right the search, the filter (the statuses shown,
- * „Mir zugeteilt“) and „Neue Aufgabe“. The list under it by status, its column names standing
+ * tabs – „Liste“, „Board“, „Zeitleiste“ –, on its right the search, „Mir zugeteilt“, the filter (the
+ * „Eingang“ and the statuses shown) and „Neue Aufgabe“. The list under it by status, its column names standing
  * still; the board a column per status, dragged between them. Opening one comes later.
  */
 
@@ -154,6 +155,8 @@ const OPEN: readonly TodoStatus[] = FLOW.filter((status) => isOpenTodo(status));
 /** Where „Neue Aufgabe“ puts one. */
 const FIRST: TodoStatus = 'todo';
 const STATUS_PARAM = 'status';
+/** The „Eingang“ hidden by the filter: `eingang=aus` (shown unless said). */
+const TRIAGE_PARAM = 'eingang';
 
 /** The date and the row's menu, as Post's (`MailInbox`): „17. Dez 26 08:25“. */
 // Narrow, only its menu stays.
@@ -182,15 +185,17 @@ export function useTodoInbox() {
   const said = params.get(STATUS_PARAM);
   const statuses: readonly TodoStatus[] =
     said === null ? OPEN : FLOW.filter((status) => said.split(',').includes(status));
-  const statusesChanged =
-    statuses.length !== OPEN.length || OPEN.some((status) => !statuses.includes(status));
-  const setStatuses = (next: readonly TodoStatus[]) =>
+  // The „Eingang“ in the filter beside the statuses (the user, 2026-12-21): its column shown or not.
+  const triage = params.get(TRIAGE_PARAM) === null;
+  const setStatuses = (next: readonly TodoStatus[], nextTriage = triage) =>
     setParams(
       (current) => {
         const after = new URLSearchParams(current);
         const same = next.length === OPEN.length && OPEN.every((status) => next.includes(status));
         if (same) after.delete(STATUS_PARAM);
         else after.set(STATUS_PARAM, FLOW.filter((status) => next.includes(status)).join(','));
+        if (nextTriage) after.delete(TRIAGE_PARAM);
+        else after.set(TRIAGE_PARAM, 'aus');
         return after;
       },
       { replace: true },
@@ -224,7 +229,7 @@ export function useTodoInbox() {
     view,
     setView,
     statuses,
-    statusesChanged,
+    triage,
     setStatuses,
     query,
     setQuery,
@@ -417,21 +422,24 @@ export function TodoTitle() {
 }
 
 /**
- * „Filter“ as Post's (`MailLabelFilter`, the user, 2026-12-21): its icon, a menu with the statuses
- * shown (the open ones unless picked otherwise) and „Mir zugeteilt“ – set, the button stands out
- * with what differs from that, as in every view.
+ * „Filter“ as Post's (`MailLabelFilter`, the user, 2026-12-21): its icon, a menu with the „Eingang“
+ * and the statuses shown (all open ones unless picked otherwise) – set, the button stands out with
+ * what differs from that, as in every view.
  */
 function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
-  const [mine, setMine] = useAssignedOnly();
   // Only what differs from the open ones (the user, 2026-12-21): „+ Erledigt“, „ohne Backlog“.
   const added = inbox.statuses.filter((status) => !OPEN.includes(status));
-  const dropped = OPEN.filter((status) => !inbox.statuses.includes(status));
-  const names = (statuses: readonly TodoStatus[]) =>
-    statuses.map((status) => TODO_STATUS_LABELS[status]).join(', ');
+  const dropped = [
+    ...(inbox.triage ? [] : ['Eingang']),
+    ...OPEN.filter((status) => !inbox.statuses.includes(status)).map(
+      (status) => TODO_STATUS_LABELS[status],
+    ),
+  ];
   const picked = [
-    ...(added.length > 0 ? [`+ ${names(added)}`] : []),
-    ...(dropped.length > 0 ? [`ohne ${names(dropped)}`] : []),
-    ...(mine ? ['Mir zugeteilt'] : []),
+    ...(added.length > 0
+      ? [`+ ${added.map((status) => TODO_STATUS_LABELS[status]).join(', ')}`]
+      : []),
+    ...(dropped.length > 0 ? [`ohne ${dropped.join(', ')}`] : []),
   ];
   const named = picked.length > 0 ? picked.join(' | ') : null;
   return (
@@ -449,12 +457,21 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
         <DropdownMenuGroup
           aria-label="Status"
           selectionMode="multiple"
-          selectedKeys={inbox.statuses}
+          selectedKeys={[...(inbox.triage ? [TRIAGE_PARAM] : []), ...inbox.statuses]}
           onSelectionChange={(keys) =>
-            inbox.setStatuses(keys === 'all' ? FLOW : FLOW.filter((status) => keys.has(status)))
+            keys === 'all'
+              ? inbox.setStatuses(FLOW, true)
+              : inbox.setStatuses(
+                  FLOW.filter((status) => keys.has(status)),
+                  keys.has(TRIAGE_PARAM),
+                )
           }
         >
           <DropdownMenuLabel>Status</DropdownMenuLabel>
+          <DropdownMenuItem id={TRIAGE_PARAM} textValue="Eingang">
+            <TrayIcon className="text-accent-violet" />
+            <span>Eingang</span>
+          </DropdownMenuItem>
           {FLOW.map((status) => (
             <DropdownMenuItem key={status} id={status} textValue={TODO_STATUS_LABELS[status]}>
               <StatusMark status={status} />
@@ -462,21 +479,18 @@ function TodoFilter({ inbox }: { inbox: TodoInboxState }) {
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup
-          aria-label="Zuständig"
-          selectionMode="multiple"
-          selectedKeys={mine ? ['mine'] : []}
-          onSelectionChange={(keys) => setMine(keys === 'all' || keys.has('mine'))}
-        >
-          <DropdownMenuLabel>Zuständig</DropdownMenuLabel>
-          <DropdownMenuItem id="mine" textValue="Mir zugeteilt">
-            <UserIcon />
-            <span>Mir zugeteilt</span>
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
       </DropdownMenu>
     </DropdownMenuTrigger>
+  );
+}
+
+/** „Mir zugeteilt“ on its own between the search and the filter (the user, 2026-12-21): pressed, only one's own. */
+function MineToggle() {
+  const [mine, setMine] = useAssignedOnly();
+  return (
+    <Toggle aria-label="Mir zugeteilt" isSelected={mine} onChange={setMine} className="shrink-0">
+      <UserIcon />
+    </Toggle>
   );
 }
 
@@ -501,6 +515,7 @@ export function TodoToolbar({ inbox }: { inbox: TodoInboxState }) {
           fill
           className="max-sm:order-last"
         />
+        <MineToggle />
         <TodoFilter inbox={inbox} />
         {canAdd && (
           <Button className="shrink-0" onPress={inbox.add}>
@@ -603,7 +618,10 @@ export function TodoInbox({ inbox }: { inbox: TodoInboxState }) {
   const { todos, target, assignedOnly, projectId, milestones, scope, canAdd } = usePlaced();
   const create = useCreateTodo(ui.workspace.id);
   const panel = useShownTodo();
-  const shown = (todos ?? []).filter((todo) => inbox.statuses.includes(todo.status));
+  // The „Eingang“ shown by its own choice in the filter, the others by their status.
+  const shown = (todos ?? []).filter((todo) =>
+    todo.triage ? inbox.triage : inbox.statuses.includes(todo.status),
+  );
   // Its columns' heads searched in, as Post's (the user, 2026-12-21): what each holds narrows it.
   const [typed, setTyped] = useState(NO_TODO_COLUMNS);
   const typeColumn = (name: keyof TodoColumns) => ({
