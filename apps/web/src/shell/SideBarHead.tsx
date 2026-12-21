@@ -11,7 +11,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { AppLogo } from './AppHeader';
-import { SideBarFoldButton, useSideBarFolded } from './SideBar';
+import { SideBarFoldButton, sideBarEdge, useSideBarFolded } from './SideBar';
 import { Button } from '@/components/ui/button';
 import { Popover } from '@/components/ui/popover';
 import { usePopover } from '@/hooks/use-popover';
@@ -59,7 +59,7 @@ export function useHeadInBar() {
 export function SideBarHead() {
   const folded = useSideBarFolded();
   return (
-    <div className={cn('flex h-8 shrink-0 items-center', folded && 'bar-beside:w-8')}>
+    <div className={cn('flex h-8 shrink-0 items-center', folded && 'bar-beside:w-8', sideBarEdge)}>
       <AppLogo folded={folded} row />
     </div>
   );
@@ -79,7 +79,7 @@ export function SideBarSearchRow({
 }) {
   const folded = useSideBarFolded();
   return (
-    <div className="flex h-8 shrink-0 items-center gap-1">
+    <div className={cn('flex h-8 shrink-0 items-center gap-1', sideBarEdge)}>
       {!folded && <div className="flex min-w-0 flex-1">{search}</div>}
       {!folded && after}
     </div>

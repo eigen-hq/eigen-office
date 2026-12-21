@@ -34,12 +34,21 @@ export const sideBarFoldedRow = 'bar-beside:w-8';
  */
 export const sideBarNav = (folded: boolean, look: boolean = folded) =>
   cn(
-    'relative flex w-57 shrink-0 flex-col gap-1 overflow-x-clip transition-[width] ease-linear',
+    // A container (`@container`): its rows are cut at its width as it glides (`sideBarEdge`).
+    'relative @container flex w-57 shrink-0 flex-col gap-1 overflow-x-clip transition-[width] ease-linear',
     folded && 'bar-beside:w-8',
     // Open, or still folding: its parts at the open width, a row's count or chevron at its end
     // from the start, not a moment over its icon (the user, 2026-12-19).
     !look && '*:min-w-57',
   );
+
+/**
+ * A row's edge while the bar glides (the user, 2026-12-21: no hard edge): laid out at the open width,
+ * it is cut where the bar ends now (`100cqw`, the bar is the container) with its own radius
+ * (shadcn's `rounded-md`) – not straight by the bar's clip. At rest it is as wide as the bar: no cut.
+ */
+export const sideBarEdge =
+  '[clip-path:inset(0_max(0px,calc(100%_-_100cqw))_0_0_round_var(--radius-md))]';
 
 /** The bar's gliding time (`sideBarNav`): the app's movements' (`useMotionMs`). */
 export const sideBarGlide = (ms: number): CSSProperties => ({ transitionDuration: `${ms}ms` });
@@ -77,6 +86,8 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
     // Its width jumps with the bar's (`sideBarNav`): eased, the row was still 32px wide a moment
     // after unfolding and its count, chevron or plus (at its end) stood over its icon.
     'transition-none',
+    // Cut round where the gliding bar ends (`sideBarEdge`).
+    sideBarEdge,
     // Picked: primary – black ground, white icon and name in the light theme (the user,
     // 2026-12-19), under the pointer too.
     isActive
