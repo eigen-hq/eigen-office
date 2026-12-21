@@ -114,21 +114,20 @@ function useFold(
       from.marginTop = -gapOf(part);
     }
     part.style.overflow = 'hidden';
-    let to = { height: 0, opacity: 0, marginTop: -gapOf(part) };
-    if (open) {
-      part.style.height = '';
-      to = { height: part.scrollHeight, opacity: 1, marginTop: 0 };
-      part.style.height = `${from.height}px`;
-    }
-    const run = animate(
-      part,
-      {
-        height: [from.height, to.height],
-        opacity: [from.opacity, to.opacity],
-        marginTop: [from.marginTop, to.marginTop],
+    const to = { height: 0, opacity: open ? 1 : 0, marginTop: open ? 0 : -gapOf(part) };
+    // Opening: towards its height as it is at each frame, not as measured at the start – what is
+    // in it may still come (a reply's format bar and buttons a render later) and it jumped by that
+    // at the end (the user, 2026-12-21). With a height set and cut off, `scrollHeight` is what it
+    // holds.
+    const run = animate(0, 1, {
+      ...timing,
+      onUpdate: (done) => {
+        const height = open ? part.scrollHeight : to.height;
+        part.style.height = `${from.height + (height - from.height) * done}px`;
+        part.style.opacity = String(from.opacity + (to.opacity - from.opacity) * done);
+        part.style.marginTop = `${from.marginTop + (to.marginTop - from.marginTop) * done}px`;
       },
-      timing,
-    );
+    });
     let finished = false;
     void run.then(() => {
       finished = true;
