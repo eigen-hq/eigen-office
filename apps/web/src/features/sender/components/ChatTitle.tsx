@@ -59,7 +59,7 @@ export function ChatViews({
       ? [
           {
             key: 'areas' as const,
-            label: 'Leute',
+            label: 'Gemeinschaft',
             grow: false,
             to: areas,
           },

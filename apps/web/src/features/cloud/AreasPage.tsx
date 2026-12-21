@@ -369,10 +369,10 @@ export function Component() {
   const shows = Boolean(ui.home) && (areas.length > 0 || Boolean(root));
   return (
     <CloudPage
-      docTitle="Leute"
+      docTitle="Gemeinschaft"
       // Its own name as the title, as Post's – the tabs under it say what (the user, 2026-12-21).
-      title="Leute"
-      crumbs={[{ label: 'Leute' }]}
+      title="Gemeinschaft"
+      crumbs={[{ label: 'Gemeinschaft' }]}
       barRow={routes.cloudAreas(ui.workspace.id)}
       nodes={[]}
       // The list scrolls in itself, as Post's (the user, 2026-12-21); the net takes the room too.
