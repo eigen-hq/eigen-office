@@ -97,7 +97,7 @@ export function SideBarSearchRow({
 export function SideBarFoot({
   onFold,
 }: {
-  /** The fold button, over the arrow (the user, 2026-12-20): open and folded in the same place. */
+  /** The fold button, under the arrow (the user, 2026-12-21): open and folded in the same place. */
   onFold?: ((folded: boolean) => void) | undefined;
 }) {
   const folded = useSideBarFolded();
@@ -107,7 +107,7 @@ export function SideBarFoot({
   // A row picked in it (the day, the settings) goes to its page: the rows close behind it.
   const { pathname } = useLocation();
   useEffect(close, [pathname, close]);
-  // Folded: the buttons over the fold button, shown on the page they were opened on.
+  // Folded: the buttons over the arrow, shown on the page they were opened on.
   const [shownOn, setShownOn] = useState<string | null>(null);
   const shown = folded && shownOn === pathname;
   if (!workspace) return null;
@@ -117,7 +117,7 @@ export function SideBarFoot({
   return (
     <div className="mt-auto flex shrink-0 flex-col gap-1 pt-8">
       {folded && shown && (
-        // As the bar's icons, over the fold button: the profile, the workspace, the settings.
+        // As the bar's icons, over the arrow: the profile, the workspace, the settings.
         <div className="flex flex-col gap-1">
           <AccountMenu row="folded" />
           <WorkspaceMenu row="foot" footAlign="left" />
@@ -131,11 +131,6 @@ export function SideBarFoot({
             </Button>
             <Tooltip placement="right">Einstellungen</Tooltip>
           </TooltipTrigger>
-        </div>
-      )}
-      {onFold && (
-        <div className="flex">
-          <SideBarFoldButton folded={folded} onFold={onFold} />
         </div>
       )}
       {/* The arrow first, open and folded – it never moves as the bar folds; open one's own
@@ -174,6 +169,12 @@ export function SideBarFoot({
           </Popover>
         )}
       </div>
+      {/* The fold button at the very bottom, the arrow over it (the user, 2026-12-21). */}
+      {onFold && (
+        <div className="flex">
+          <SideBarFoldButton folded={folded} onFold={onFold} />
+        </div>
+      )}
     </div>
   );
 }

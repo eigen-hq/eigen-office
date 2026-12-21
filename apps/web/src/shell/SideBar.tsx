@@ -98,7 +98,7 @@ export const sideBarRow = ({ isActive }: { isActive: boolean }, unread = false) 
   );
 
 /**
- * Folds the bar to its icons and back – at its foot over the arrow (`SideBarFoot`), on the rows' icons' axis open or folded (32px square, as a folded row).
+ * Folds the bar to its icons and back – at its foot under the arrow (`SideBarFoot`), on the rows' icons' axis open or folded (32px square, as a folded row).
  * The icon tells the state: its left part filled while the bar is open; no
  * background.
  */
