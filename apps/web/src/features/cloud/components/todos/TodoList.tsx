@@ -32,6 +32,7 @@ import {
   type TodoStatus,
 } from '@slider/shared';
 import { Fold } from '@/components/motion';
+import { dotsGaps } from '@/components/page-dots';
 import {
   createContext,
   useContext,
@@ -509,7 +510,8 @@ export function TodoList({ area }: { area: CloudArea | null }) {
         // By status everywhere – an area, a tab of the overview, „Alle“: who has it stands on the
         // right of each row (on „Alle“ where it stands too). The open ones' „+“ types a new one in.
         // As tiles under a free row (as on „Dateien“), the groups' heads under it.
-        <div className={cn('flex flex-col gap-10', tiles && TILES_HEAD_ROOM)}>
+        // No dots in the empty row between groups (the user, 2026-12-21).
+        <div ref={dotsGaps} className={cn('flex flex-col gap-10', tiles && TILES_HEAD_ROOM)}>
           {/* New from outside waits on top until taken in or declined, as in the overview. */}
           {waiting.length > 0 && (
             <Group

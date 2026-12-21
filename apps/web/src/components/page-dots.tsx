@@ -66,6 +66,50 @@ export function useDotsStart(ref: RefObject<HTMLElement | null>, on: boolean) {
   }, [ref, on]);
 }
 
+/** The lists whose parts stand an empty row apart (`dotsGaps`). */
+const gapLists = new Set<HTMLElement>();
+
+/**
+ * A list whose parts stand an empty row apart (the to-dos' groups): no dots in those rows – each
+ * a clean line between them, the dots growing smaller towards it as towards the page's edges (the
+ * user, 2026-12-21). Its `ref`; drawn again as its parts come, go, fold or grow.
+ */
+export function dotsGaps(list: HTMLElement | null) {
+  if (!list) return;
+  gapLists.add(list);
+  const resize = new ResizeObserver(redrawAll);
+  const watch = () => {
+    resize.disconnect();
+    resize.observe(list);
+    for (const part of list.children) resize.observe(part);
+    redrawAll();
+  };
+  const parts = new MutationObserver(watch);
+  parts.observe(list, { childList: true });
+  watch();
+  return () => {
+    parts.disconnect();
+    resize.disconnect();
+    gapLists.delete(list);
+    redrawAll();
+  };
+}
+
+/** The empty rows between the parts of each list (`dotsGaps`), from `top` down: [from, to]. */
+function gapsIn(top: number): [number, number][] {
+  const gaps: [number, number][] = [];
+  for (const list of gapLists) {
+    let above: number | null = null;
+    for (const part of list.children) {
+      const box = part.getBoundingClientRect();
+      if (box.height === 0) continue;
+      if (above !== null && box.top > above) gaps.push([above - top, box.top - top]);
+      above = box.bottom;
+    }
+  }
+  return gaps;
+}
+
 /**
  * Dots behind the page beside the side bar (the user, 2026-12-19). Towards every edge – the bar,
  * the window, the page's end, its head – they grow smaller and fainter, none at the edge itself.
@@ -100,9 +144,10 @@ export function PageDots({
       const width = box.width;
       // Up to an open mail's start (`useDotsEnd`), else the page's right edge.
       // Where it stands, not where it slides in from (its `transform`).
-      const at = !field && dotsEnd?.offsetParent
-        ? dotsEnd.offsetParent.getBoundingClientRect().left + dotsEnd.offsetLeft
-        : null;
+      const at =
+        !field && dotsEnd?.offsetParent
+          ? dotsEnd.offsetParent.getBoundingClientRect().left + dotsEnd.offsetLeft
+          : null;
       const end = at === null ? width : Math.max(0, Math.min(width, at - box.left));
       // After a column of names (`useDotsStart`), else the page's left edge.
       const start =
@@ -124,8 +169,19 @@ export function PageDots({
       context.clearRect(0, 0, width, height);
       context.fillStyle = getComputedStyle(canvas).color;
 
+      // Not in the empty rows between a list's parts (`dotsGaps`).
+      const gaps = field ? [] : gapsIn(box.top);
+      const outside = (y: number) =>
+        Math.min(
+          Infinity,
+          ...gaps.map(([from, to]) => (y <= from ? from - y : y >= to ? y - to : -1)),
+        ) / FADE;
       for (let y = Math.floor(offset / GAP) * GAP + GAP / 2; y < offset + height + GAP; y += GAP) {
-        const vertical = Math.min((y - (field ? 0 : TOP)) / FADE, (box.height - y) / FADE);
+        const vertical = Math.min(
+          (y - (field ? 0 : TOP)) / FADE,
+          (box.height - y) / FADE,
+          outside(y),
+        );
         if (vertical <= 0) continue;
         for (let x = GAP / 2; x < end; x += GAP) {
           // 1 in full, smaller and fainter towards the nearest edge.
