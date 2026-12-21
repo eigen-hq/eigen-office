@@ -7,7 +7,13 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { ListLayout, Size, Virtualizer, type Key } from 'react-aria-components';
+import {
+  ListLayout,
+  Size,
+  Virtualizer,
+  type Key,
+  type PressEvent,
+} from 'react-aria-components';
 import { MAIL_ROW_GAP_PX, MAIL_ROW_PX, setMailRows } from '../../lib/mail-rows';
 
 /**
@@ -222,6 +228,7 @@ function MailItem({
   isOpen,
   conversation,
   message,
+  onPress,
   className,
   children,
 }: {
@@ -246,6 +253,8 @@ function MailItem({
   appear?: boolean;
   /** Going (done, put off, its conversation closed): it shrinks away, the rows below closing up. */
   leave?: boolean;
+  /** Pressed: what React Aria's pick leaves out (`MailInbox`'s `pressRow`). */
+  onPress: (event: PressEvent) => void;
   className: string;
   children: ReactNode;
 }) {
@@ -285,6 +294,7 @@ function MailItem({
       }}
       onMouseEnter={onFetch}
       onFocus={onFetch}
+      onPress={onPress}
       className={cn(className, ROW_MENU_CLASS)}
     >
       {children}
@@ -803,6 +813,11 @@ export function MailInbox({
       shown.find((each) => each.id === view.threadId))
     : undefined;
   const openId = view.threadId ? (openRow ? rowKey(openRow) : view.threadId) : undefined;
+  // The open one as of the last commit, for a press that comes after its pick opened it.
+  const openNow = useRef(openId);
+  useLayoutEffect(() => {
+    openNow.current = openId;
+  });
   const pickOne = selection?.pickOne;
   const pickedCount = selection?.selected.size ?? 0;
   useEffect(() => {
@@ -953,6 +968,15 @@ export function MailInbox({
       replace: !!view.threadId,
       flushSync: true,
     });
+  };
+  // A click on the mail picked alone but not open (the top one as Post comes): React Aria sees
+  // the same pick, tells nothing and opens only on a double click – it opens here. Not with ⌘/⇧
+  // (they pick), nor by the keys (Enter opens by `onAction`).
+  const pressRow = (key: string, event: PressEvent) => {
+    if (event.pointerType === 'keyboard' || event.shiftKey || event.metaKey || event.ctrlKey)
+      return;
+    if (key === openNow.current) return;
+    if (selection?.selected.size === 1 && selection.selected.has(key)) open(key);
   };
   const ids = shown.map(rowKey);
   // As the Finder and Mail: a click picks – one alone opens beside –, ⌘/⇧ pick more, a double
@@ -1158,6 +1182,7 @@ export function MailInbox({
                     justClosed={!view.threadId && closed?.id === key}
                     appear={!!moving?.entering.has(key)}
                     leave={!!moving?.leaving.has(key)}
+                    onPress={(event) => pressRow(key, event)}
                     onFetch={() => {
                       prefetchMailThread(queryClient, ui.workspace.id, thread.id);
                     }}
