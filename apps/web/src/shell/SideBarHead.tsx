@@ -28,12 +28,6 @@ import { GearSixIcon } from '@phosphor-icons/react';
  * fold button's, its toolbar with „Aktuell“ (`CloudPage`).
  */
 
-/** A folded foot's row: as the bar's folded rows – 32px, its column's width, no ground. */
-const FOOT_ICON = {
-  variant: 'ghost',
-  size: 'icon',
-} as const;
-
 /**
  * Where the side bar is a panel over the page and the header stays (`CloudLayout`): below md, as
  * shadcn's sidebar (`useIsMobile`, 768px), on a touch screen – a computer keeps the bar beside
@@ -104,7 +98,8 @@ export function SideBarNewRow({ children }: { children: ReactNode }) {
  * Open, they stand in the fold button's row, the settings beside it, the two pictures at the right
  * end – no arrow, no calendar. Folded, they always stand over the fold button as the bar's other
  * icons, no arrow either (the user, 2026-12-22). Each opens the side panel at the right
- * (`MenuPanel`), pressed again it closes. The panels stand apart from the buttons: folding the bar
+ * (`MenuPanel`), pressed again it closes; while it is open its button has the primary ground, as the
+ * row of the page one is on (the user, 2026-12-22). The panels stand apart from the buttons: folding the bar
  * places those anew, the panel open stays.
  */
 export function SideBarFoot({
@@ -129,9 +124,10 @@ export function SideBarFoot({
   const settings = (
     <Button
       aria-label="Einstellungen"
-      {...FOOT_ICON}
-      // Open, beside the fold button: grey as it.
-      className={cn(!folded && 'text-muted-foreground')}
+      size="icon"
+      variant={at('preferences').open ? 'default' : 'ghost'}
+      // The bar open, beside the fold button: grey as it.
+      className={cn(!folded && !at('preferences').open && 'text-muted-foreground')}
       aria-expanded={at('preferences').open}
       onPress={at('preferences').onPress}
     >

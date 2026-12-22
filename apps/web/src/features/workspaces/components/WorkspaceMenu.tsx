@@ -52,7 +52,7 @@ export function WorkspaceButton({
   if (!current) return null;
   return (
     <Button
-      variant="ghost"
+      variant={row && open ? 'default' : 'ghost'}
       size={row ? 'icon' : 'lg'}
       aria-label={`Workspace: ${current.name}`}
       aria-expanded={open}
