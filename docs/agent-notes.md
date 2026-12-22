@@ -54,7 +54,7 @@ Rules: [`CLAUDE.md`](../CLAUDE.md); invariants: [`do-not-break.md`](do-not-break
   there too (`devOwnerCompany`). `instance-gate.ts` refuses deleting it and leaving or removing
   members (`managed_login`). `withoutWorkspace` (`test/helpers.ts`) has no caller left.
 - Gone in the web app: the header's workspace switcher, „Neuer Workspace“, „Workspace
-  wechseln“ in the command panel, workspace selects (Nutzung, KI-Apps), the dashboard's workspace figures. The data
+  wechseln“ in the command panel, workspace selects (Nutzung), the dashboard's workspace figures. The data
   model stays keyed by `workspaceId` (`/w/:id`, desktop cloud-sync, the macOS drive) – an older
   install's extra workspaces stay readable.
 - No plans, limits or payment (2026-12-15, the user's call): the hosted demo's free/paid plans,
@@ -207,7 +207,8 @@ a scratch clone) plus Office's tests.
   `MCP_TOKEN_CLIENT` pins `azp` to the gateway's client; unset, any other client's token for us
   passes – asked of #413 to be the gateway's client.
   A token with an unknown `kid` reads the provider's keys again at most once a minute, one fetch
-  for a burst (`forgetSigningKeys`) – anyone can send one. `mcp` stays out of `cell.yaml` until eigen-platform#413 passes one.
+  for a burst (`forgetSigningKeys`) – anyone can send one. It is the only way in (the user,
+  2026-12-22): Office's own OAuth, tokens, `/verbinden` and „KI-Apps“ on /konto are gone.
 - **After the issues** (eigen-platform):
   - #410 optional needs → nothing in Office; mail and TURN stop blocking installs.
   - #411 several models → done (PR #425): three names in `cell.yaml`, one per role (above).
@@ -219,8 +220,8 @@ a scratch clone) plus Office's tests.
   - #683 realtime transcription, streaming speech, image and video generation → a `live` key from
     the gateway (voice mode and call agents on the cell), an `images` key instead of
     `BFL_API_KEY`; video the first feature on it.
-  - #413 MCP identity → add `mcp: {path: /api/mcp}` and `MCP_TOKEN_CLIENT` (the gateway's
-    client) to `cell.yaml`.
+  - #413 MCP identity → done: `mcp: {path: /api/mcp}` and `MCP_TOKEN_CLIENT` (the gateway's
+    client) are in `cell.yaml`.
   - #414 mailboxes → done: `needs.mailboxes` in `cell.yaml`, `CELL_MAIL_*` → `config.cellMailboxes`.
     `ensureCellMailbox` (on listing mailboxes) adds `<preferred_username>@<domain>` with `auth: 'cell'`
     once the person's access token (`personAccessToken`, no exchange) carries the scope
@@ -289,7 +290,7 @@ a scratch clone) plus Office's tests.
   one, in code, compose, Caddy, scripts, workflows or GitHub variables. The names up to 0.1.3
   (`SLIDER_X`) still count as `OFFICE_X`: `apps/api/src/env-names.ts` (server and supervisor,
   first thing). „Slider“ stays only in old code names and stored ids (`SLIDER_TEMPLATE_PREFIX`,
-  `slider:` ids, `slider_at_` tokens, `slider.*` browser keys).
+  `slider:` ids, `slider.*` browser keys).
 - Names people read come from `packages/shared/src/brand.ts` (2026-12-15, the user's call):
   `BRAND_NAME` „Eigen“, `PRODUCT_NAME` „Eigen Office“, `PRODUCT_COMPOUND` for compounds
   („Eigen-Office-Server“), `PLATFORM_NAME` „Eigen-Plattform“ – where keys, models, logins and
@@ -465,7 +466,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
 - Outboxes (`lib/outbox.ts`): a 503 is tried again at most `BUSY_TRIES` (8) times with the usual
   back-off, then taken as a refusal (toasts why).
 
-## KI-Apps over MCP (`services/mcp.ts`, `services/app-connections.ts`)
+## MCP (`routes/mcp.ts`, `services/mcp.ts`, `services/mcp-cloud.ts`)
 
 - One catalogue for agents and apps – keep them level when a feature comes: apps get
   `APP_TOOLS` (`mcp-cloud.ts`: Cloud's, pages, to-dos, and `PERSON_TOOLS` – Sender's
@@ -565,23 +566,15 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   of those may be read while the module loads.
 - `/api/mcp`: `@modelcontextprotocol/sdk` 1.32.1 (apps/api), low-level `Server` +
   `WebStandardStreamableHTTPServerTransport`, stateless with JSON answers, a new server per request
-  (no `initialize` needed before `tools/call`). A bearer token only – the session cookie is never
-  read there; open CORS for it, `/api/oauth/token|register` and `/.well-known/*` (`OPEN_PATHS`),
-  `sameOriginWrites` skips them; on the desktop `desktopGuard` lets a bearer through on that path.
-- OAuth 2.1, PKCE S256 only, dynamic registration and https client ids (metadata document,
-  fetched via `safeFetch`); loopback redirects match on any port. Codes 5 min, single use – a
-  wrong verifier spends the code too. Access `slider_at_` 1 h, refresh `slider_rt_` rotates (old
-  one dead) and dies after 180 days unused, tokens from /konto `slider_pat_` never expire. Only
-  SHA-256 hashes are stored; „Entfernen“ ends access at once.
-- The connector's icon: before connecting, the app only has the site (`/api/mcp` is 401 without a
-  token) – `/favicon.ico` (16/32/48 px PNGs inside, Eigen's mark on the black tile,
-  `scripts/logo-png.ts`; no page links it) is what
-  such fetchers find; once connected, `serverInfo.icons` (`favicon.svg`,
-  `icon-192.png`, absolute on `webOrigin`). `index.html` names the same icons.
-- Discovery lives at the origin's root (`/.well-known/oauth-protected-resource/api/mcp`,
-  `oauth-authorization-server`, `openid-configuration`); issuer = `webOrigin`. Vite proxies
-  `/.well-known` in dev; a reverse proxy in front of the API must pass it too. Desktop: no OAuth
-  (404) – nothing outside can sign in to the local server; tokens only.
+  (no `initialize` needed before `tools/call`). The platform's token only (`personOfAccessToken`,
+  above) – the session cookie is never read there, `sameOriginWrites` skips it; no open CORS, no
+  discovery (`/.well-known/*`). Off the platform (dev, desktop) every call is a 401;
+  `mcp.test.ts` signs a token of its own.
+- The tables `app_connections`, `app_clients` and `app_codes` are left from Office's own sign-in
+  for apps; nothing reads or writes them.
+- The connector's icon: `serverInfo.icons` (`favicon.svg`, `icon-192.png`, absolute on
+  `webOrigin`); `index.html` names the same icons. `/favicon.ico` (`scripts/logo-png.ts`) is for
+  fetchers that only have the site.
 - Files over MCP (`mcp-cloud.ts`, what the route serves: `APP_TOOLS`/`runAppTool`): the Cloud
   chat's own tools (`cloud-chat.ts` `runTool`, same refusals) under app names (`move_files` =
   `move`, `rename_file`, `delete_files`) plus `write_file` (text only, `keepBoth`); `workspace`
@@ -594,7 +587,7 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   come from the app: every tool checks the thing's workspace against the connection's (`within`)
   before it acts. `edit_document` goes the AI's way (`planChanges` → `editDocument` `apart`) and
   needs the one `DocumentLive` of `app.ts`, handed to both `documentsRoutes` and
-  `appConnectionsRoutes` – a second instance writes, but open editors hear nothing.
+  `mcpRoutes` – a second instance writes, but open editors hear nothing.
 
 ## Voice (`services/speech.ts`, `features/calls/lib/live-transcript.ts`)
 

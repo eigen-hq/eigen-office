@@ -7,7 +7,6 @@ export * from './cloud-agents';
 export * from './desktop';
 export * from './keys';
 export * from './kept';
-export * from './app-connections';
 export * from './me';
 export * from './session';
 export * from './pictures';

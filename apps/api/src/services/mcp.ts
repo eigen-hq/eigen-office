@@ -5,7 +5,7 @@ import { ApiError } from '../http/errors';
 import { listWorkspaces } from './workspaces';
 
 /*
- * The MCP server's base (`routes/app-connections.ts`): who calls, the tools' shape, the
+ * The MCP server's base (`routes/mcp.ts`): who calls, the tools' shape, the
  * instructions an AI app reads, and the workspaces of the person. Cloud's and Sender's tools
  * are `mcp-cloud.ts`.
  */

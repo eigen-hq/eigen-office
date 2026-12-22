@@ -122,8 +122,6 @@ export const router = createBrowserRouter([
             path: 'desktop-anmelden',
             lazy: () => import('@/features/auth/DesktopSignInPage'),
           },
-          // An AI app asks to be let in (OAuth, „KI-Apps“).
-          { path: 'verbinden', lazy: () => import('@/features/account/ConnectAppPage') },
           { path: 'einstellungen', lazy: () => import('@/features/account/PreferencesPage') },
           // Cloud – the one web app, with every app in it – starts here (`cloud.webmanifest`).
           { path: 'cloud', lazy: () => import('@/features/cloud/CloudStart') },

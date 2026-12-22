@@ -23,7 +23,7 @@ export const routes = {
   workspace: (workspaceId: string) => `/w/${workspaceId}`,
   workspaceSettings: (workspaceId: string) => `/w/${workspaceId}/einstellungen`,
   login: (returnTo?: string | null) => loginPath(returnTo),
-  /** "Konto & Anmeldung": who one is, how one signs in, linked accounts, KI-Apps, one's data. */
+  /** "Konto & Anmeldung": who one is, how one signs in, linked accounts, one's data. */
   account: () => '/konto',
   /** "Einstellungen": your colour and the like – kept apart from the account. */
   preferences: () => '/einstellungen',

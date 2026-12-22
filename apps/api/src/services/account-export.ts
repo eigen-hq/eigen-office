@@ -9,7 +9,6 @@ import {
 import {
   aiProposalReactions,
   aiProposals,
-  appConnections,
   cloudAreaMembers,
   cloudAreas,
   cloudConnections,
@@ -76,7 +75,7 @@ import { agentMessagesWhere, type AgentMessageRow } from './agent-chats';
 
 /**
  * Everything Slider stores about an account, as a ZIP (BER-145: DSGVO Art. 15 copy and Art. 20
- * portability): `konto.json` (profile, logins, passkeys, KI-Apps, sessions, workspaces, Cloud
+ * portability): `konto.json` (profile, logins, passkeys, sessions, workspaces, Cloud
  * connections, areas, pins, stars, recents, Sender conversations, words taught a
  * workspace), `praesentationen.json` + the original file of each deck they own in a
  * workspace they are still in,
@@ -164,7 +163,6 @@ async function buildExport(
     invites,
     asked,
     edited,
-    apps,
   ] = await Promise.all([
     db.select().from(userIdentities).where(eq(userIdentities.userId, userId)),
     db.select().from(passkeys).where(eq(passkeys.userId, userId)),
@@ -210,12 +208,6 @@ async function buildExport(
       .innerJoin(decks, eq(decks.id, deckEdits.deckId))
       .where(eq(deckEdits.authorId, userId))
       .orderBy(asc(deckEdits.createdAt)),
-    db
-      .select({ connection: appConnections, workspace: workspaces.name })
-      .from(appConnections)
-      .leftJoin(workspaces, eq(workspaces.id, appConnections.workspaceId))
-      .where(eq(appConnections.userId, userId))
-      .orderBy(asc(appConnections.createdAt)),
   ]);
 
   // In Cloud and Sender: their connections to services outside (never the sign-in), what they
@@ -334,14 +326,6 @@ async function buildExport(
           lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
         })),
       }),
-      // „KI-Apps“: which app, for which workspace – never the tokens' hashes.
-      aiApps: apps.map(({ connection, workspace }) => ({
-        name: connection.name,
-        kind: connection.kind,
-        workspace: connection.workspaceId ? { id: connection.workspaceId, name: workspace } : null,
-        createdAt: connection.createdAt.toISOString(),
-        lastUsedAt: connection.lastUsedAt?.toISOString() ?? null,
-      })),
       sessions: sessionRows.map((row) => ({
         createdAt: row.createdAt.toISOString(),
         lastSeenAt: row.lastSeenAt.toISOString(),
@@ -1336,7 +1320,7 @@ const safeName = (name: string) =>
 
 const README = `Deine Daten aus ${PRODUCT_NAME}
 
-konto.json            Profil (dein Bild in profilbild.jpg), Anmeldewege, Passkeys, KI-Apps, Sitzungen, Workspaces, Verbindungen, Bereiche, Angepinntes (in Workspace und im Sender), Favoriten, zuletzt Geöffnetes, Unterhaltungen im Sender, Wörter für Workspaces
+konto.json            Profil (dein Bild in profilbild.jpg), Anmeldewege, Passkeys, Sitzungen, Workspaces, Verbindungen, Bereiche, Angepinntes (in Workspace und im Sender), Favoriten, zuletzt Geöffnetes, Unterhaltungen im Sender, Wörter für Workspaces
 einladungen.json      Einladungen in Workspaces an deine Adresse
 agenten.json          Deine Agenten: ihre Chats und was sie geschrieben haben; was du Agenten anderer geschrieben hast
 woerterbuch.json      Wörter, die du der Rechtschreibprüfung beigebracht hast

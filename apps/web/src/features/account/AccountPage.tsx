@@ -7,11 +7,11 @@ import { AccountRows } from './components/AccountRows';
 
 /**
  * `/konto` – "Konto & Anmeldung": who you are, how you sign in (the platform's login – name,
- * address and the account itself are its business, shown here, not changed), what each account at
- * a mail provider is linked for („Verknüpfte Konten“), AI apps let in over MCP („KI-Apps“), and a
- * copy of your data (BER-145). `?linkError=` after a failed "Verbinden". Your colour, how files
- * open and the rest of your own settings live on `/einstellungen`. The same opens as a side panel
- * behind one's picture (`AccountPanel`).
+ * address and the account itself are its business, shown here, not changed), what each account at a
+ * mail provider is linked for („Verknüpfte Konten“), and a copy of your data (BER-145). AI apps are
+ * the platform's (its MCP gateway), not Office's. `?linkError=` after a failed "Verbinden". Your
+ * colour, how files open and the rest of your own settings live on `/einstellungen`. The same opens
+ * as a side panel behind one's picture (`AccountPanel`).
  */
 export function Component() {
   const { viewer } = useAccount();

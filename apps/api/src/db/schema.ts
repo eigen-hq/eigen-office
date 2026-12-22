@@ -40,7 +40,6 @@ import type {
   CloudNodeKind,
   CloudShareRole,
   ShowRun,
-  AppConnectionKind,
   ChatAnswerState,
   AccentColor,
   AiFeature,
@@ -347,6 +346,8 @@ export const sessions = pgTable(
 );
 
 /**
+ * Unused, as `app_connections` and `app_codes` below: AI apps come through the platform's MCP
+ * gateway (2026-12-22), Office signs none in and makes no tokens.
  * AI apps that registered themselves to sign in over OAuth (RFC 7591 – Claude, ChatGPT …): a
  * public client (PKCE, no secret) with the addresses it may be sent back to. Its name is what it
  * calls itself – shown to the person it asks, beside where it goes back to.
@@ -359,7 +360,7 @@ export const appClients = pgTable('app_clients', {
 });
 
 /**
- * An AI app let into an account over MCP („KI-Apps“ on `/konto`): over OAuth (`client_id`, a
+ * Unused. An AI app once let into an account over MCP: over OAuth (`client_id`, a
  * short-lived access token renewed with its refresh token) or a token made by its person (no
  * expiry, until removed). Only the tokens' SHA-256 is kept, like `sessions`. `workspace_id`:
  * only that workspace; `null`: all of the account's.
@@ -371,7 +372,7 @@ export const appConnections = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    kind: text('kind').$type<AppConnectionKind>().notNull(),
+    kind: text('kind').$type<'oauth' | 'token'>().notNull(),
     clientId: text('client_id'),
     name: text('name').notNull(),
     workspaceId: text('workspace_id').references(() => workspaces.id, { onDelete: 'cascade' }),
@@ -385,7 +386,7 @@ export const appConnections = pgTable(
   (t) => [index('app_connections_user_idx').on(t.userId)],
 );
 
-/** An OAuth code handed back to an app, swapped for its tokens once, within minutes. */
+/** Unused. An OAuth code handed back to an app, swapped for its tokens once, within minutes. */
 export const appCodes = pgTable('app_codes', {
   codeHash: text('code_hash').primaryKey(),
   clientId: text('client_id').notNull(),

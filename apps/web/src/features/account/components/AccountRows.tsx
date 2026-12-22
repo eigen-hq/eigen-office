@@ -3,7 +3,6 @@ import { useAuthProviders } from '@/lib/api';
 import { showToast } from '@/lib/toast';
 import { SETTING_GROUPS, SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { CloudLoginRows } from './AccountSections';
-import { AppConnectionsSection } from './AppConnectionsSection';
 import { ContactFields } from './ContactFields';
 import { ExportDataSection } from './DataSections';
 import { LinkedAccountsSection } from './LinkedAccountsSection';
@@ -46,7 +45,6 @@ export function AccountRows() {
         )}
       </SettingGroup>
       <LinkedAccountsSection />
-      <AppConnectionsSection onNotify={showToast} />
       <ExportDataSection />
     </div>
   );

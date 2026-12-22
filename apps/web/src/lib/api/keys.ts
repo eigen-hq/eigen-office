@@ -20,6 +20,4 @@ export const workspaceKeys = {
   online: (workspaceId: string) => ['workspaces', workspaceId, 'online'] as const,
   /** What its AI is called, whether an agent writes along in calls. */
   ai: (workspaceId: string) => ['workspaces', workspaceId, 'ai'] as const,
-  /** „KI-Apps“: AI apps let into the account over MCP. */
-  appConnections: ['account', 'app-connections'] as const,
 };

@@ -2,8 +2,11 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { workspaceMembers, workspaces } from '../src/db/schema';
+import { userViewer } from '../src/auth/viewer';
+import { userIdentities, users, workspaceMembers, workspaces } from '../src/db/schema';
+import { runAppTool } from '../src/services/mcp-cloud';
 import { createTestContext, signedInUser, type TestContext } from './helpers';
 
 /** The AI is never reached here: a request that would ask it fails loudly. */
@@ -26,12 +29,66 @@ const fakeAnthropic = () =>
     },
   }) as unknown as Anthropic;
 
+const ISSUER = 'https://sso.example.com/realms/cell';
+const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+
 let ctx: TestContext;
+/** What the platform's MCP gateway sends for the dev owner: the login provider's token for us. */
+let gatewayToken: () => Promise<string>;
 beforeEach(async () => {
+  const keys = await crypto.subtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify'],
+  );
+  const jwk = { ...(await crypto.subtle.exportKey('jwk', keys.publicKey)), kid: 'k1', use: 'sig' };
   ctx = await createTestContext({
     anthropic: fakeAnthropic,
-    config: { dataDir: await mkdtemp(path.join(tmpdir(), 'slider-mcp-')) },
+    config: {
+      dataDir: await mkdtemp(path.join(tmpdir(), 'slider-mcp-')),
+      platform: true,
+      mcpTokenClient: 'cell-mcp',
+      auth: {
+        devLogin: true,
+        oidc: {
+          issuer: ISSUER,
+          clientId: 'office',
+          clientSecret: 'geheim',
+          label: 'SSO',
+          scopes: 'openid',
+          redirectUri: 'http://localhost:5173/api/auth/oidc/callback',
+        },
+        sessionTtlDays: 30,
+      },
+    },
+    fetch: async (input) =>
+      String(input).endsWith('/jwks')
+        ? Response.json({ keys: [jwk] })
+        : Response.json({
+            issuer: ISSUER,
+            authorization_endpoint: `${ISSUER}/auth`,
+            token_endpoint: `${ISSUER}/token`,
+            jwks_uri: `${ISSUER}/jwks`,
+          }),
   });
+  await ctx.deps.db
+    .insert(userIdentities)
+    .values({ userId: ctx.ownerId, provider: 'oidc', subject: 'robert' });
+  gatewayToken = async () => {
+    const exp = Math.floor(ctx.clock.now().getTime() / 1000) + 300;
+    const signed = `${base64url({ alg: 'RS256', kid: 'k1' })}.${base64url({ iss: ISSUER, aud: 'office', azp: 'cell-mcp', typ: 'Bearer', sub: 'robert', exp })}`;
+    const signature = await crypto.subtle.sign(
+      'RSASSA-PKCS1-v1_5',
+      keys.privateKey,
+      new TextEncoder().encode(signed),
+    );
+    return `${signed}.${Buffer.from(signature).toString('base64url')}`;
+  };
 });
 afterEach(() => ctx.cleanup());
 
@@ -43,8 +100,8 @@ async function member(name: string, role: 'reviewer' | 'viewer') {
   return person.cookie;
 }
 
-describe('KI-Apps over MCP', () => {
-  it('lets AI apps in over MCP – OAuth with PKCE or a token, held to a workspace, never the cookie', async () => {
+describe('MCP behind the platform', () => {
+  it('serves its tools to the platform’s MCP gateway alone – no sign-in or tokens of its own, never the cookie', async () => {
     const origin = ctx.deps.config.webOrigin;
     const rpc = async (token: string | null, method: string, params: object = {}) => {
       const res = await ctx.request('/api/mcp', {
@@ -80,13 +137,19 @@ describe('KI-Apps over MCP', () => {
       };
     };
 
-    // Without a token (the session cookie goes along, as from a page): 401 with where to sign in.
+    // Without a token (the session cookie goes along, as from a page): refused.
     const bare = await rpc(null, 'tools/list');
-    expect(bare.status).toBe(401);
-    expect(bare.res.headers.get('www-authenticate')).toBe(
-      `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/api/mcp"`,
-    );
-    expect((await rpc('slider_at_nope', 'tools/list')).status).toBe(401);
+    expect([bare.status, bare.res.headers.get('www-authenticate')]).toEqual([401, 'Bearer']);
+    // Office's own tokens are gone, and its sign-in for apps with them.
+    for (const old of ['slider_at_nope', 'slider_pat_nope'])
+      expect((await rpc(old, 'tools/list')).status).toBe(401);
+    for (const gone of [
+      '/.well-known/oauth-protected-resource/api/mcp',
+      '/.well-known/oauth-authorization-server',
+      '/api/oauth/authorize',
+      '/api/connections',
+    ])
+      expect((await ctx.request(gone)).status, gone).toBe(404);
     // … answered before a byte of the body is read: nothing is held for a stranger.
     let pulled = 0;
     const endless = new ReadableStream<Uint8Array>({
@@ -103,92 +166,9 @@ describe('KI-Apps over MCP', () => {
     } as RequestInit);
     expect(unread.status).toBe(401);
     expect(pulled).toBeLessThan(5);
-    const resource = await (
-      await ctx.request('/.well-known/oauth-protected-resource/api/mcp')
-    ).json();
-    expect(resource).toMatchObject({
-      resource: `${origin}/api/mcp`,
-      authorization_servers: [origin],
-    });
-    const server = await (await ctx.request('/.well-known/oauth-authorization-server')).json();
-    expect(server).toMatchObject({
-      token_endpoint: `${origin}/api/oauth/token`,
-      code_challenge_methods_supported: ['S256'],
-    });
-
-    // OAuth: registration, consent on /verbinden (for one workspace), code with PKCE, tokens.
-    const redirect = 'https://claude.ai/api/mcp/auth_callback';
-    const registered = await ctx.request('/api/oauth/register', {
-      method: 'POST',
-      json: { client_name: 'Claude', redirect_uris: [redirect] },
-    });
-    expect(registered.status).toBe(201);
-    // These need no session: a body is not read further than they need.
-    expect(
-      (
-        await ctx.request('/api/oauth/register', {
-          method: 'POST',
-          json: { client_name: 'x'.repeat(70_000), redirect_uris: [redirect] },
-        })
-      ).status,
-    ).toBe(413);
-    const { client_id } = (await registered.json()) as { client_id: string };
-    const verifier = 'v'.repeat(64);
-    const challenge = Buffer.from(
-      await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)),
-    ).toString('base64url');
-    const authorize = await ctx.request(
-      `/api/oauth/authorize?${new URLSearchParams({ response_type: 'code', client_id, redirect_uri: redirect, code_challenge: challenge, code_challenge_method: 'S256', state: 's1' })}`,
-      { redirect: 'manual' },
-    );
-    expect(authorize.status).toBe(302);
-    const request = new URL(authorize.headers.get('location')!, origin).searchParams.get(
-      'anfrage',
-    )!;
-    expect(
-      (
-        await ctx.request(
-          `/api/oauth/authorize?${new URLSearchParams({ response_type: 'code', client_id, redirect_uri: 'https://evil.example/cb', code_challenge: challenge, code_challenge_method: 'S256' })}`,
-          { redirect: 'manual' },
-        )
-      ).status,
-    ).toBe(400);
-    // A wrong request of a registered client is shown, not sent to its address: anyone may
-    // register any address, so that would be an open redirect without sign-in.
-    const wrong = await ctx.request(
-      `/api/oauth/authorize?${new URLSearchParams({ response_type: 'token', client_id, redirect_uri: redirect })}`,
-      { redirect: 'manual' },
-    );
-    expect([wrong.status, wrong.headers.get('location')]).toEqual([400, null]);
-    expect(
-      await (
-        await ctx.request('/api/connections/request', { method: 'POST', json: { request } })
-      ).json(),
-    ).toMatchObject({ clientName: 'Claude' });
-    const approved = await ctx.request('/api/connections/approve', {
-      method: 'POST',
-      json: { request, workspaceId: ctx.workspaceId },
-    });
-    const back = new URL(((await approved.json()) as { redirectUrl: string }).redirectUrl);
-    expect([back.origin + back.pathname, back.searchParams.get('state')]).toEqual([redirect, 's1']);
-    const token = (fields: Record<string, string>) =>
-      ctx.request('/api/oauth/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams(fields),
-      });
-    const code = back.searchParams.get('code')!;
-    const exchange = { grant_type: 'authorization_code', code, redirect_uri: redirect, client_id };
-    // The request named its redirect, so must the swap (RFC 6749 4.1.3) – the code stays good.
-    const { redirect_uri: _named, ...unnamed } = exchange;
-    expect((await token({ ...unnamed, code_verifier: verifier })).status).toBe(400);
-    const granted = await token({ ...exchange, code_verifier: verifier });
-    expect(granted.status).toBe(200);
-    const tokens = (await granted.json()) as { access_token: string; refresh_token: string };
-    expect(tokens.access_token).toMatch(/^slider_at_/);
-    expect((await token({ ...exchange, code_verifier: verifier })).status).toBe(400);
+    const token = await gatewayToken();
     // The app shows Eigen Office as the connector, with Cloud's mark (MCP `icons`, absolute, on the site).
-    const hello = await rpc(tokens.access_token, 'initialize', {
+    const hello = await rpc(token, 'initialize', {
       protocolVersion: '2025-11-25',
       capabilities: {},
       clientInfo: { name: 'test', version: '1' },
@@ -204,7 +184,7 @@ describe('KI-Apps over MCP', () => {
     });
 
     // The tools: Cloud's and Sender's – none for presentations, Writer or diagrams any more.
-    const { body: listed } = await rpc(tokens.access_token, 'tools/list');
+    const { body: listed } = await rpc(token, 'tools/list');
     const names = (listed?.result.tools ?? []).map((tool) => tool.name);
     expect(names).toEqual(expect.arrayContaining(['list_workspaces', 'list_folder', 'write_file']));
     for (const gone of [
@@ -220,22 +200,22 @@ describe('KI-Apps over MCP', () => {
     // The files (Cloud), with the same tools as the AI there: looked around, a text file
     // written, a folder made.
     expect(names).toEqual(expect.arrayContaining(['list_folder', 'move_files', 'write_file']));
-    const top = (await call(tokens.access_token, 'list_folder')).text;
+    const top = (await call(token, 'list_folder')).text;
     expect(top).toMatch(/^Mein Bereich:/);
     expect(top).toContain('Areas:');
-    const wrote = await call(tokens.access_token, 'write_file', {
+    const wrote = await call(token, 'write_file', {
       name: 'Notiz.md',
       content: '# Notiz',
       own: true,
     });
     expect(wrote.text).toMatch(/^Wrote „Notiz\.md“ \(file id \S+\): http/);
     expect(
-      await call(tokens.access_token, 'write_file', { name: 'a.exe', content: 'x', own: true }),
+      await call(token, 'write_file', { name: 'a.exe', content: 'x', own: true }),
     ).toMatchObject({ error: true, text: expect.stringMatching(/^Only text files/) });
     const folderId = /folder id (\S+)|folder (\S+) /.exec(
-      (await call(tokens.access_token, 'create_folder', { name: 'Ablage', own: true })).text,
+      (await call(token, 'create_folder', { name: 'Ablage', own: true })).text,
     );
-    const ablage = (await call(tokens.access_token, 'list_folder')).text;
+    const ablage = (await call(token, 'list_folder')).text;
     expect(ablage).toContain('Notiz.md');
     const ablageId = /folder (\S+) „Ablage“/.exec(ablage)?.[1] ?? folderId?.[1] ?? '';
     // A whole new order in one call: folders in each other by their keys, moves into them, a
@@ -243,11 +223,11 @@ describe('KI-Apps over MCP', () => {
     expect(names).toEqual(expect.arrayContaining(['list_tree', 'reorganize_files']));
     const noteId = /file id (\S+)\)/.exec(wrote.text)?.[1] ?? '';
     expect(
-      await call(tokens.access_token, 'reorganize_files', {
+      await call(token, 'reorganize_files', {
         folders: [{ key: 'n', name: 'Notizen', new: 'y' }],
       }),
     ).toMatchObject({ error: true, text: expect.stringMatching(/"y".*Nothing was done\.$/) });
-    const plan = await call(tokens.access_token, 'reorganize_files', {
+    const plan = await call(token, 'reorganize_files', {
       folders: [
         { key: 'y', name: '2026', own: true },
         { key: 'n', name: 'Notizen', new: 'y' },
@@ -262,16 +242,16 @@ describe('KI-Apps over MCP', () => {
     expect(plan.text).toMatch(
       /^Plan carried out: 2 folders made, 1 moved, 1 renamed\.\nNew folder "y": id \S+\nNew folder "n": id \S+\nLeft out – everything else is done:\nNot done – the move of 1 into /,
     );
-    const tree = (await call(tokens.access_token, 'list_tree')).text;
+    const tree = (await call(token, 'list_tree')).text;
     expect(tree).toMatch(/^Mein Bereich, everything below \(4 folders and files\):\n/);
     expect(tree).toMatch(
       /\nfolder \S+ „2026“\n {2}folder \S+ „Notizen“\n {4}file \S+ „Notiz\.md“\n/,
     );
     expect(tree).toContain('„Archiv“');
-    expect((await call(tokens.access_token, 'list_tree', { files: false })).text).toMatch(
+    expect((await call(token, 'list_tree', { files: false })).text).toMatch(
       /everything below \(3 folders, 0 files at its top\):\nfolder \S+ „2026“ \(0 files\)\n {2}folder \S+ „Notizen“ \(1 files\)\n/,
     );
-    expect(await call(tokens.access_token, 'list_folder', { workspace: 'nope' })).toMatchObject({
+    expect(await call(token, 'list_folder', { workspace: 'nope' })).toMatchObject({
       error: true,
       text: expect.stringMatching(/^No workspace "nope"/),
     });
@@ -281,41 +261,40 @@ describe('KI-Apps over MCP', () => {
     );
     await member('Mona', 'reviewer');
     // The workspace's own area, no „Entwürfe“ besides it.
-    expect((await call(tokens.access_token, 'list_areas')).text).toMatch(
+    expect((await call(token, 'list_areas')).text).toMatch(
       /^(?![\s\S]*Entwürfe)area \S+ „[^“]+“ – /,
     );
     const team = { name: 'Vertrieb', people_only: true };
-    expect(
-      await call(tokens.access_token, 'create_area', { ...team, members: ['Niemand'] }),
-    ).toMatchObject({ error: true, text: expect.stringMatching(/^Nobody "Niemand" in the/) });
-    const areaMade = await call(tokens.access_token, 'create_area', { ...team, members: ['Mona'] });
+    expect(await call(token, 'create_area', { ...team, members: ['Niemand'] })).toMatchObject({
+      error: true,
+      text: expect.stringMatching(/^Nobody "Niemand" in the/),
+    });
+    const areaMade = await call(token, 'create_area', { ...team, members: ['Mona'] });
     expect(areaMade.text).toMatch(
       /^Made: area \S+ „Vertrieb“ – only its people see it; people: [^;]*Mona[^;]*; 0 files; /,
     );
     const teamId = /^Made: area (\S+) /.exec(areaMade.text)?.[1] ?? '';
     expect(
       (
-        await call(tokens.access_token, 'update_area', {
+        await call(token, 'update_area', {
           area: teamId,
           name: 'Sales',
           people_only: false,
         })
       ).text,
     ).toMatch(/^Now: area \S+ „Sales“ – everyone in the workspace sees it; people: [^;]*Mona/);
-    expect(await call(tokens.access_token, 'update_area', { area: teamId })).toMatchObject({
+    expect(await call(token, 'update_area', { area: teamId })).toMatchObject({
       error: true,
       text: expect.stringMatching(/^Say what to change/),
     });
     // A sub-area under it, and the area's pages: its Startseite made with the first, a sub-page
     // linked at the end of its page, written anew; one's own pages in „Notizen“.
-    expect(
-      (await call(tokens.access_token, 'create_area', { name: 'Doku', parent: teamId })).text,
-    ).toMatch(/^Made: area \S+ „Doku“ – /);
-    expect((await call(tokens.access_token, 'list_pages', { area: teamId })).text).toMatch(
-      /^No pages here yet/,
+    expect((await call(token, 'create_area', { name: 'Doku', parent: teamId })).text).toMatch(
+      /^Made: area \S+ „Doku“ – /,
     );
+    expect((await call(token, 'list_pages', { area: teamId })).text).toMatch(/^No pages here yet/);
     const pageMade = (
-      await call(tokens.access_token, 'create_page', {
+      await call(token, 'create_page', {
         title: 'Office',
         content: '# Office\n\nLorem ipsum\n\n> [!NOTE]\n> Hinweis',
         area: teamId,
@@ -325,54 +304,54 @@ describe('KI-Apps over MCP', () => {
       /^Created „Office“ \(page id \S+\): http\S+\/dateien\/seite\/\S+\nLinked at the end of „Startseite“ \(page id \S+\)\.$/,
     );
     const officePage = /page id (\S+)\)/.exec(pageMade)?.[1] ?? '';
-    const subMade = (
-      await call(tokens.access_token, 'create_page', { title: 'Unterseite', under: officePage })
-    ).text;
+    const subMade = (await call(token, 'create_page', { title: 'Unterseite', under: officePage }))
+      .text;
     expect(subMade).toMatch(/\nLinked at the end of „Office“ \(page id /);
     const subPage = /page id (\S+)\)/.exec(subMade)?.[1] ?? '';
-    expect((await call(tokens.access_token, 'list_pages', { area: teamId })).text).toMatch(
+    expect((await call(token, 'list_pages', { area: teamId })).text).toMatch(
       /^page \S+ „Startseite“ \(Startseite\): http\S+(\npage \S+ „(Office|Unterseite)“: http\S+){2}$/,
     );
     // The link a line of its own in the file, as the editor writes it – not escaped.
-    expect((await call(tokens.access_token, 'read_file', { file: officePage })).text).toMatch(
+    expect((await call(token, 'read_file', { file: officePage })).text).toMatch(
       new RegExp(`Lorem ipsum[\\s\\S]*\\n\\[\\[file:${subPage}\\|Unterseite\\.md\\]\\]\\s*$`),
     );
-    expect(
-      await call(tokens.access_token, 'create_page', { title: 'Startseite', area: teamId }),
-    ).toMatchObject({ error: true, text: expect.stringMatching(/has its Startseite already/) });
+    expect(await call(token, 'create_page', { title: 'Startseite', area: teamId })).toMatchObject({
+      error: true,
+      text: expect.stringMatching(/has its Startseite already/),
+    });
     expect(
       (
-        await call(tokens.access_token, 'write_page', {
+        await call(token, 'write_page', {
           page: officePage,
           content: `# Office neu\n\n[[file:${subPage}|Unterseite.md]]\n`,
         })
       ).text,
     ).toMatch(/^Written: „Office“/);
-    expect(
-      (await call(tokens.access_token, 'read_document', { document: officePage })).text,
-    ).toContain('Office neu');
-    expect(
-      (await call(tokens.access_token, 'create_page', { title: 'Notiz', own: true })).text,
-    ).toMatch(/\nLinked at the end of „Startseite“/);
-    expect((await call(tokens.access_token, 'list_pages', {})).text).toMatch(
+    expect((await call(token, 'read_document', { document: officePage })).text).toContain(
+      'Office neu',
+    );
+    expect((await call(token, 'create_page', { title: 'Notiz', own: true })).text).toMatch(
+      /\nLinked at the end of „Startseite“/,
+    );
+    expect((await call(token, 'list_pages', {})).text).toMatch(
       /^page \S+ „Startseite“ \(Startseite\): \S+\npage \S+ „Notiz“: /,
     );
     // A page changed by paragraph: read with its ids, one replaced and one put after it.
     const docId = officePage;
-    const docText = (await call(tokens.access_token, 'read_document', { document: docId })).text;
+    const docText = (await call(token, 'read_document', { document: docId })).text;
     expect(docText).toMatch(
       /^„Office“ \(document id \S+\) in Sales: http\S+\/dateien\/seite\/\S+\n\n<p id="L1"># Office neu<\/p>\n/,
     );
     const paragraphId = /<p id="([^"]+)"># Office neu/.exec(docText)?.[1] ?? '';
     expect(
-      await call(tokens.access_token, 'edit_document', {
+      await call(token, 'edit_document', {
         document: docId,
         changes: [{ action: 'replace', id: 'nope', text: 'x' }],
       }),
     ).toEqual({ text: 'There is no paragraph "nope".', error: true });
     expect(
       (
-        await call(tokens.access_token, 'edit_document', {
+        await call(token, 'edit_document', {
           document: docId,
           changes: [
             { action: 'replace', id: paragraphId, text: '# Zweiter **Anlauf**' },
@@ -381,100 +360,83 @@ describe('KI-Apps over MCP', () => {
         })
       ).text,
     ).toMatch(/^Written into „/);
-    expect((await call(tokens.access_token, 'read_document', { document: docId })).text).toMatch(
+    expect((await call(token, 'read_document', { document: docId })).text).toMatch(
       /<p id="L1"># Zweiter Anlauf<\/p>\n<p id="\S+">Danach<\/p>\n/,
     );
     // Its versions, and the one before brought back; shared with one person, and no longer.
-    const details = (await call(tokens.access_token, 'file_details', { item: docId })).text;
+    const details = (await call(token, 'file_details', { item: docId })).text;
     expect(details).toMatch(
       /^file \S+ „[^“]+“ in area „Sales“ – [^\n]+\nReached there by everyone in the workspace \(\d+\)\.\nShared with: nobody besides\.\nVersions:\n- version \S+: no\. \d+, [^\n]+ \(current\)\n- version /,
     );
     const docName = /^file \S+ „([^“]+)“/.exec(details)?.[1] ?? '';
     const before = /\(current\)\n- version (\S+): /.exec(details)?.[1];
-    expect(
-      await call(tokens.access_token, 'restore_version', { item: ablageId, version: before }),
-    ).toMatchObject({ error: true });
-    expect(
-      (await call(tokens.access_token, 'restore_version', { item: docId, version: before })).text,
-    ).toBe(`„${docName}“: that version is its newest again.`);
+    expect(await call(token, 'restore_version', { item: ablageId, version: before })).toMatchObject(
+      { error: true },
+    );
+    expect((await call(token, 'restore_version', { item: docId, version: before })).text).toBe(
+      `„${docName}“: that version is its newest again.`,
+    );
     const shareWith = { item: docId, person: 'Mona' };
-    expect(await call(tokens.access_token, 'share_file', { ...shareWith, role: 'edit' })).toEqual({
+    expect(await call(token, 'share_file', { ...shareWith, role: 'edit' })).toEqual({
       text: `Shared „${docName}“ with Mona (edit).`,
       error: false,
     });
-    expect((await call(tokens.access_token, 'file_details', { item: docId })).text).toContain(
+    expect((await call(token, 'file_details', { item: docId })).text).toContain(
       'Shared with: Mona (edit).',
     );
-    expect((await call(tokens.access_token, 'unshare_file', shareWith)).text).toBe(
+    expect((await call(token, 'unshare_file', shareWith)).text).toBe(
       `„${docName}“ is no longer shared with Mona.`,
     );
-    expect((await call(tokens.access_token, 'unshare_file', shareWith)).text).toBe(
+    expect((await call(token, 'unshare_file', shareWith)).text).toBe(
       `„${docName}“ is not shared with Mona.`,
     );
     // Copied, coloured, pinned; a version named and one deleted; no link where links are off.
-    expect(
-      (await call(tokens.access_token, 'copy_files', { items: [docId], own: true })).text,
-    ).toMatch(/^Copied: 1 \(\S+ „[^“]+“\)\.$/);
-    expect(
-      (await call(tokens.access_token, 'set_color', { item: ablageId, color: 'green' })).text,
-    ).toMatch(/ is green now\.$/);
-    expect(
-      (await call(tokens.access_token, 'pin_folder', { item: ablageId, pinned: true })).text,
-    ).toMatch(/ is pinned\.$/);
+    expect((await call(token, 'copy_files', { items: [docId], own: true })).text).toMatch(
+      /^Copied: 1 \(\S+ „[^“]+“\)\.$/,
+    );
+    expect((await call(token, 'set_color', { item: ablageId, color: 'green' })).text).toMatch(
+      / is green now\.$/,
+    );
+    expect((await call(token, 'pin_folder', { item: ablageId, pinned: true })).text).toMatch(
+      / is pinned\.$/,
+    );
     expect(
       (
-        await call(tokens.access_token, 'label_version', {
+        await call(token, 'label_version', {
           item: docId,
           version: before,
           label: 'Für Kunde',
         })
       ).text,
     ).toMatch(/^Version \d+ is „Für Kunde“ now\.$/);
-    expect(
-      (await call(tokens.access_token, 'delete_version', { item: docId, version: before })).text,
-    ).toBe('That version is deleted.');
-    expect(await call(tokens.access_token, 'share_link', { item: docId })).toEqual({
+    expect((await call(token, 'delete_version', { item: docId, version: before })).text).toBe(
+      'That version is deleted.',
+    );
+    expect(await call(token, 'share_link', { item: docId })).toEqual({
       text: expect.stringContaining('Links nach außen gibt es hier nicht'),
       error: true,
     });
-    expect(await call(tokens.access_token, 'delete_area', { area: 'nope' })).toMatchObject({
+    expect(await call(token, 'delete_area', { area: 'nope' })).toMatchObject({
       error: true,
     });
     // Deleted is not gone: it lies in „Gelöscht“ and comes back from there.
-    await call(tokens.access_token, 'delete_files', { items: [docId] });
-    expect((await call(tokens.access_token, 'list_deleted')).text).toMatch(
+    await call(token, 'delete_files', { items: [docId] });
+    expect((await call(token, 'list_deleted')).text).toMatch(
       new RegExp(`file ${docId} „[^“]+“ – deleted \\S+ by [^,]+, \\d+ days left`),
     );
-    expect(await call(tokens.access_token, 'restore_files', { items: [docId] })).toEqual({
+    expect(await call(token, 'restore_files', { items: [docId] })).toEqual({
       text: `Back: 1 („${docName}“).`,
       error: false,
     });
 
-    // Refresh tokens rotate, for their own app only.
-    const refresh = (refresh_token: string, fields: Record<string, string> = { client_id }) =>
-      token({ grant_type: 'refresh_token', refresh_token, ...fields });
-    expect((await refresh(tokens.refresh_token, {})).status).toBe(400);
-    expect((await refresh(tokens.refresh_token, { client_id: 'slider_client_x' })).status).toBe(
-      400,
-    );
-    const refreshed = await refresh(tokens.refresh_token);
-    expect(refreshed.status).toBe(200);
-    const fresh = (await refreshed.json()) as { access_token: string; refresh_token: string };
-    expect((await rpc(fresh.access_token, 'tools/list')).status).toBe(200);
-
-    // A token held to another workspace sees nothing of this one.
+    // A caller held to another workspace (an agent there) sees nothing of this one.
     const other = { id: crypto.randomUUID() };
     await ctx.deps.db.insert(workspaces).values({ id: other.id, name: 'Andere', slug: 'andere' });
     await ctx.deps.db
       .insert(workspaceMembers)
       .values({ workspaceId: other.id, userId: ctx.ownerId, role: 'admin' });
-    const made = await ctx.request('/api/connections/tokens', {
-      method: 'POST',
-      json: { name: 'Claude Code', workspaceId: other.id },
-    });
-    expect(made.status).toBe(201);
-    const held = ((await made.json()) as { token: string }).token;
-    expect(held).toMatch(/^slider_pat_/);
+    const [robert] = await ctx.deps.db.select().from(users).where(eq(users.id, ctx.ownerId));
+    const held = { viewer: userViewer(robert!), workspaceId: other.id };
     for (const [tool, args] of [
       ['read_document', { document: docId }],
       ['file_details', { item: docId }],
@@ -482,32 +444,9 @@ describe('KI-Apps over MCP', () => {
       ['restore_files', { items: [docId] }],
       ['update_area', { area: teamId, name: 'Fremd' }],
     ] as const)
-      expect(await call(held, tool, args), tool).toMatchObject({ error: true });
-
-    // „Entfernen“ on /konto ends an app's access at once.
-    const connections = (await (await ctx.request('/api/connections')).json()) as {
-      connections: { id: string; name: string; kind: string }[];
-    };
-    expect(connections.connections.map((each) => [each.name, each.kind]).sort()).toEqual([
-      ['Claude Code', 'token'],
-      ['Claude', 'oauth'],
-    ]);
-    const byHand = connections.connections.find((each) => each.kind === 'token')!;
-    expect((await ctx.request(`/api/connections/${byHand.id}`, { method: 'DELETE' })).status).toBe(
-      204,
-    );
-    expect((await rpc(held, 'tools/list')).status).toBe(401);
-    // A replaced refresh token given again right after its renewal – the app asking twice:
-    // refused, the connection stays.
-    expect((await refresh(tokens.refresh_token)).status).toBe(400);
-    expect((await rpc(fresh.access_token, 'tools/list')).status).toBe(200);
-    // Later – someone else has it: the connection ends.
-    ctx.clock.advance(2 * 60_000);
-    expect((await refresh(tokens.refresh_token)).status).toBe(400);
-    expect((await rpc(fresh.access_token, 'tools/list')).status).toBe(401);
-    expect((await refresh(fresh.refresh_token)).status).toBe(400);
-    expect(
-      ((await (await ctx.request('/api/connections')).json()) as { connections: [] }).connections,
-    ).toEqual([]);
+      expect(
+        await runAppTool(ctx.deps, held, tool, args, ctx.deps.documentLive!),
+        tool,
+      ).toMatchObject({ isError: true });
   });
 });

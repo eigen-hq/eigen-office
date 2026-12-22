@@ -46,8 +46,6 @@ export default defineConfig({
     proxy: {
       '/api': apiProxy,
       '/files': apiProxy,
-      // AI apps find how to sign in at the origin's root (MCP, OAuth).
-      '/.well-known': apiProxy,
     },
   },
 });

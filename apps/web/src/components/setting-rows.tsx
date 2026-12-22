@@ -54,7 +54,6 @@ export const SETTING_ICONS = {
   profil: UserIcon,
   anmeldung: SignInIcon,
   konten: EnvelopeSimpleIcon,
-  'ki-apps': SparkleIcon,
   daten: DownloadSimpleIcon,
   // The workspace's
   nutzung: ChartBarIcon,

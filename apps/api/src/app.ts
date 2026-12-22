@@ -12,12 +12,7 @@ import { healthCheck, trustProxy } from './http/hosting';
 import { WorkspacePresence } from './realtime/workspace-presence';
 import { sameOriginWrites } from './http/same-origin';
 import { desktopGuard } from './http/desktop-guard';
-import {
-  appConnectionsRoutes,
-  isOpenPath,
-  OPEN_PATHS,
-  wellKnownRoutes,
-} from './routes/app-connections';
+import { mcpRoutes } from './routes/mcp';
 import { serveWebApp } from './http/static';
 import { authRoutes } from './routes/auth';
 import { scimRoutes } from './routes/scim';
@@ -86,7 +81,7 @@ export function createApp(appDeps: AppDeps) {
   app.use(compress());
   // The desktop's local server: this machine and the app only (DNS rebinding, other browsers).
   if (deps.config.desktop) {
-    app.use(desktopGuard(deps.config.secret, [`${API_PREFIX}/health`], [MCP_PATH]));
+    app.use(desktopGuard(deps.config.secret, [`${API_PREFIX}/health`]));
   }
   // `same-site`: the web dev server (another port on localhost) may embed slide images.
   // `same-origin-allow-popups`: a window the page opens keeps the page's handle on it.
@@ -96,31 +91,15 @@ export function createApp(appDeps: AppDeps) {
       crossOriginOpenerPolicy: 'same-origin-allow-popups',
     }),
   );
-  // AI apps (MCP, OAuth, discovery) are read from any origin, without cookies; the rest is the
-  // web app's own.
-  const appCors = cors({ origin: deps.config.webOrigin, credentials: true });
-  const openCors = cors({
-    origin: '*',
-    allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-    allowHeaders: [
-      'Authorization',
-      'Content-Type',
-      'Accept',
-      'Mcp-Session-Id',
-      'Mcp-Protocol-Version',
-      'Last-Event-ID',
-    ],
-    exposeHeaders: ['Mcp-Session-Id', 'WWW-Authenticate'],
-  });
-  app.use((c, next) => (isOpenPath(c.req.path) ? openCors(c, next) : appCors(c, next)));
+  app.use(cors({ origin: deps.config.webOrigin, credentials: true }));
   // Browsers post CSP reports on their own (Origin missing or `null`); a report changes nothing.
-  // AI apps call with a bearer token, never the session cookie: no CSRF there.
+  // The platform's MCP gateway calls with a bearer token, never the session cookie: no CSRF there.
   // The login provider's back-channel logout comes from its server (`routes/auth`), signed.
   app.use(
     sameOriginWrites(deps.config.webOrigin, [
       CSP_REPORT_PATH,
       `${API_PREFIX}/auth/oidc/backchannel-logout`,
-      ...OPEN_PATHS,
+      MCP_PATH,
     ]),
   );
   if (deps.config.hosting?.trustProxy) app.use(trustProxy());
@@ -137,7 +116,7 @@ export function createApp(appDeps: AppDeps) {
     .route('/', contactRoutes(deps))
     .route('/', instanceAdminRoutes(deps))
     .route('/', scimRoutes(deps))
-    .route('/', appConnectionsRoutes(deps, documentLive))
+    .route('/', mcpRoutes(deps, documentLive))
     .route('/', workspacesRoutes(deps, presence))
     .route('/', foldersRoutes(deps))
     .route('/', cloudTusRoutes(deps))
@@ -160,7 +139,6 @@ export function createApp(appDeps: AppDeps) {
   // Self-hosting: health check for Docker and uptime monitors, before any auth middleware.
   app.get(`${API_PREFIX}/health`, healthCheck(deps));
   app.route(API_PREFIX, api);
-  app.route('/', wellKnownRoutes(deps));
   app.route('/files', filesRoutes(deps));
 
   // Self-hosting: the built web app from the same origin as the API.

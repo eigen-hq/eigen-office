@@ -13,7 +13,6 @@ import {
   type WorkspaceRole,
 } from '@slider/shared';
 import {
-  appConnections,
   callRecords,
   cloudAreas,
   cloudConnections,
@@ -50,7 +49,6 @@ import {
   workspaceWords,
 } from '../src/db/schema';
 import { keepAgentMessage, openAgentChat } from '../src/services/agent-chats';
-import { hashToken } from '../src/auth/session';
 import { deleteDeck, restoreDeck, trashDeck } from '../src/services/decks';
 import { blobKeys } from '../src/storage/blob-storage';
 import { loadImage } from '../src/import/load-image';
@@ -339,7 +337,6 @@ describe('data export (BER-145)', () => {
       expiresAt: new Date(Date.now() + 86_400_000),
     });
 
-    // A KI-App let in for the workspace.
     const box = await mailbox(person.user.id, ctx.workspaceId, 'microsoft');
     // Sender: her message and Robert's answer in their direct conversation.
     const direct = (await (
@@ -487,15 +484,6 @@ describe('data export (BER-145)', () => {
       image: png,
       width: 10,
       height: 5,
-    });
-    const appHash = hashToken('slider_pat_anna');
-    await ctx.deps.db.insert(appConnections).values({
-      id: crypto.randomUUID(),
-      userId: person.user.id,
-      kind: 'token',
-      name: 'Claude Code',
-      workspaceId: ctx.workspaceId,
-      accessHash: appHash,
     });
     const agentId = crypto.randomUUID();
     await ctx.deps.db.insert(cloudAgents).values({
@@ -690,14 +678,6 @@ describe('data export (BER-145)', () => {
       { conversationId: direct.id, agentId: null, mailThreadId: null, at: expect.any(String) },
     ]);
     expect(account.workspaceWords).toEqual([expect.objectContaining({ word: 'Umsatzziel' })]);
-    expect(account.aiApps).toEqual([
-      expect.objectContaining({
-        name: 'Claude Code',
-        kind: 'token',
-        workspace: { id: ctx.workspaceId, name: expect.any(String) },
-        lastUsedAt: null,
-      }),
-    ]);
     // Material went (2026-11-30): no files of it in the export.
     for (const gone of ['fragen.json', 'material.json', 'ki-chats.json'])
       expect(zip.file(gone)).toBeNull();
@@ -833,7 +813,6 @@ describe('data export (BER-145)', () => {
     expect(everything.join('\n')).not.toMatch(
       /token_hash|refreshToken|publicKey|geheim|anna-login/,
     );
-    expect(everything.join('\n')).not.toContain(appHash);
 
     // Removed from the workspace: the upload is the workspace's now (BER-165); her mailbox
     // there stops syncing and goes, attachments and all – the one elsewhere stays. Her

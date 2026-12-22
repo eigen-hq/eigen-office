@@ -4,14 +4,13 @@ The user judges Eigen Office (Cloud and Sender) by these; each one regressed bef
 area → run its check and say so in your report. Fixing a regression → add the case to an existing
 test. Made something new perfect the user cares about → add a line here.
 
-## KI-Apps (MCP)
+## MCP (behind the platform)
 
-- **AI apps act only with their bearer token, never the cookie** – `/api/mcp` reads no session;
-  OAuth (PKCE, rotating refresh) or a token from „KI-Apps“ on /konto, each held to its workspace if
-  chosen, „Entfernen“ ends it at once; the OAuth routes stay public, everything else needs a
-  session. Where: `routes/app-connections.ts`, `services/app-connections.ts`, `services/mcp.ts`,
-  `app.ts` (CORS, `sameOriginWrites`), `http/desktop-guard.ts`. Check: api `mcp.test.ts`,
-  `auth.test.ts`.
+- **Only the platform's MCP gateway gets in** – Office signs in no AI apps and makes no tokens of
+  its own (the user, 2026-12-22): `/api/mcp` takes the login provider's token for the person, with
+  `EIGEN_PLATFORM` only, never the session cookie or a username header. Where: `routes/mcp.ts`,
+  `services/mcp.ts`, `auth/managed-session.ts` (`personOfAccessToken`), `app.ts`
+  (`sameOriginWrites`). Check: api `mcp.test.ts`, `auth.test.ts`.
 
 ## Cloud (the workspace's files)
 

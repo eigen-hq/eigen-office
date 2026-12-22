@@ -1,7 +1,6 @@
 import { and, asc, eq, ne } from 'drizzle-orm';
 import { advisoryXactLock, type Executor, type Transaction } from '../db/client';
 import {
-  appConnections,
   calendarFeeds,
   instanceSettings,
   sessions,
@@ -27,7 +26,7 @@ import { createWorkspace, ensurePersonalWorkspace } from './workspaces/workspace
  *   the `groups` claim;
  * - name and address follow the provider;
  * - a person the provider retires (SCIM `active: false`, or removed) signs in nowhere and loses
- *   every way in at once – sessions, the desktop app, calendar links, AI apps. Their data stays.
+ *   every way in at once – sessions, the desktop app, calendar links. Their data stays.
  */
 
 const COMPANY_WORKSPACE_KEY = 'managed_workspace_id';
@@ -322,7 +321,6 @@ export async function setRetired(deps: AppDeps, userId: string, retired: boolean
     if (!retired) return;
     await tx.delete(sessions).where(eq(sessions.userId, userId));
     await tx.delete(calendarFeeds).where(eq(calendarFeeds.userId, userId));
-    await tx.delete(appConnections).where(eq(appConnections.userId, userId));
   });
   deps.log.info(`Managed accounts: ${userId} ${retired ? 'retired' : 'active again'}`);
 }

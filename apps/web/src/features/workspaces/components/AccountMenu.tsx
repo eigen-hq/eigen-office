@@ -4,7 +4,7 @@ import type { CloudSync } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { takeAccountNotice } from '@/lib/api-client';
 import { routes } from '@/lib/routes';
-import { useAppConnections, useLinkedMailAccounts, useMe, useMePicture } from '@/lib/api';
+import { useLinkedMailAccounts, useMe, useMePicture } from '@/lib/api';
 import { useSignOut } from '../hooks/useSignOut';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -87,12 +87,7 @@ export function AccountPanel({
   } = useSignOut();
   const picture = useMePicture(open);
   const linked = useLinkedMailAccounts(open);
-  const apps = useAppConnections(open);
-  const { Content, panel } = usePanelContent(
-    open,
-    load,
-    !awaited(picture) && !awaited(linked) && !awaited(apps),
-  );
+  const { Content, panel } = usePanelContent(open, load, !awaited(picture) && !awaited(linked));
   const navigate = useNavigate();
   // On another account than this browser was on before: said once, whoever changed it.
   const email = me?.user?.email;
