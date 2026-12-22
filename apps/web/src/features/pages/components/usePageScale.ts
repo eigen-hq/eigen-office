@@ -5,6 +5,9 @@ import { penState } from '../lib/pen';
 /** The sheet is fitted to the room up to its own size (16 px text), never larger. */
 const MAX_FIT = 1;
 
+/** The sheet's room over its first line (`page.css`); `PageScreen` pulls the page up by as much. */
+const SHEET_HEAD = 20;
+
 /** Two fingers bring the page up to this many times its fitted size (a phone: 16 px text). */
 const MAX_ZOOM = 2.5;
 /** Two taps this close in time (ms) and place (px) are a double tap. */
@@ -93,6 +96,8 @@ export function usePageScale(frame: RefObject<HTMLDivElement | null>) {
       const wide = across + PAGE_MARGIN * fitted;
       area.style.marginLeft = `${-PAGE_MARGIN * fitted}px`;
       area.style.width = `${wide}px`;
+      // That room shrinks with the sheet, the pull does not: a phone's first line lay under the search.
+      area.style.marginTop = `${SHEET_HEAD * (1 - fitted)}px`;
       // Only when it changes: the page's own style is watched for ink (below).
       const transform = `scale(${scale})`;
       if (page.style.transform !== transform) page.style.transform = transform;
