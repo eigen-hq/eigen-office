@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CloudArea } from '@slider/shared';
+import { randomCoverBanner, type CloudArea, type CoverBanner } from '@slider/shared';
 import { useNavigate } from 'react-router';
 import { useCreateCloudArea, useUpdateCloudArea } from '@/lib/api';
+import { bannerUrl } from '@/lib/cover-banner';
 import { routes } from '@/lib/routes';
 import { DEFAULT_COVER } from '@/features/sender';
 import { Input } from 'react-aria-components';
@@ -22,19 +23,27 @@ export function NewAreaRowContent() {
   const ui = useCloud();
   const parentId = ui.areaDraft?.parentId ?? null;
   const [name, setName] = useState('');
+  // At the top a random picture, shown from the start as it will have it (the user, 2026-12-22).
+  const [banner] = useState(() =>
+    randomCoverBanner((withOwnArea(ui.home) ?? []).map((each) => each.cover?.preset)),
+  );
   const shown = name.trim() || (parentId ? 'Neuer Unterbereich' : 'Neuer Bereich');
   return (
     <>
       <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         {/* An Unterbereich's: its area's picture, as it will have (`areaCover`). */}
         <CoverPicture
-          cover={areaCover({ cover: null, parentId }, withOwnArea(ui.home) ?? []) ?? DEFAULT_COVER}
+          cover={
+            parentId
+              ? (areaCover({ cover: null, parentId }, withOwnArea(ui.home) ?? []) ?? DEFAULT_COVER)
+              : { url: bannerUrl(banner, 'hell', 'mittag'), dark: null, preset: banner }
+          }
         />
       </span>
       <span className={rowMarkClass}>
         <AreaMark area={{ name: shown, root: false, parentId }} />
       </span>
-      <AreaNameInput onName={setName} />
+      <AreaNameInput onName={setName} {...(!parentId && { cover: banner })} />
     </>
   );
 }
@@ -47,9 +56,12 @@ export function NewAreaRowContent() {
  */
 export function AreaNameInput({
   area,
+  cover,
   onName,
 }: {
   area?: CloudArea;
+  /** The picture a new one gets. */
+  cover?: CoverBanner;
   onName?: (name: string) => void;
 }) {
   const ui = useCloud();
@@ -90,7 +102,7 @@ export function AreaNameInput({
         { onSuccess: () => ui.endAreaNaming(), onError: refused },
       );
     create.mutate(
-      { name: trimmed, description: '', color, parentId },
+      { name: trimmed, description: '', color, parentId, ...(cover && { cover }) },
       {
         onSuccess: (made) => {
           ui.endAreaDraft();

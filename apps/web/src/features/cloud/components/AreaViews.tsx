@@ -75,7 +75,7 @@ export function useAreaHead(
   return {
     title: area.name,
     subtitle: <AreaTabs area={area} current={current} />,
-    // Its own picture, else the clouds of the hour – the one the menu's focus is on meanwhile.
+    // Its own picture, else the pencil – the one the menu's focus is on meanwhile.
     cover: settings.preview ?? areaCover(area, areas) ?? DEFAULT_COVER,
     ...(settings.menu && { actions: settings.menu }),
   };

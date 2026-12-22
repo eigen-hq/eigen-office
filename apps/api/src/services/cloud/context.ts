@@ -1,8 +1,9 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, like, sql } from 'drizzle-orm';
 import {
   strongerCloudAccess,
   cloudAccessAtLeast,
   OWN_AREA_NAME,
+  randomCoverBanner,
   type Author,
   type CloudAccess,
   type WorkspaceRole,
@@ -13,6 +14,7 @@ import {
   cloudAreas,
   cloudNodes,
   cloudShares,
+  headCovers,
   users,
   workspaces,
   type CloudAreaRow,
@@ -163,6 +165,38 @@ export async function areasWithPeople(db: Executor, workspaceId: string) {
   };
 }
 
+/** An area's picture's row in `head_covers`: `area:<id>`, no `userId` – one for all who see it. */
+export const AREA_HEAD = 'area:';
+
+/** The picture an area is made with: `preset`, else a random banner (the user, 2026-12-22). */
+export async function giveFirstCover(
+  db: Executor,
+  area: { id: string; workspaceId: string },
+  preset?: string,
+): Promise<void> {
+  const worn = preset
+    ? []
+    : await db
+        .select({ preset: sql<string | null>`${headCovers.cover}->>'preset'` })
+        .from(headCovers)
+        .where(
+          and(
+            eq(headCovers.workspaceId, area.workspaceId),
+            isNull(headCovers.userId),
+            like(headCovers.head, `${AREA_HEAD}%`),
+          ),
+        );
+  await db
+    .insert(headCovers)
+    .values({
+      workspaceId: area.workspaceId,
+      userId: null,
+      head: `${AREA_HEAD}${area.id}`,
+      cover: { preset: preset ?? randomCoverBanner(worn.map((each) => each.preset)) },
+    })
+    .onConflictDoNothing();
+}
+
 /**
  * The workspace itself as an area, made the first time its files are looked at: every workspace
  * has one. Two asking at once make one – the second finds the first's.
@@ -173,7 +207,7 @@ async function makeRootArea(db: Executor, workspaceId: string): Promise<CloudAre
     .select({ name: workspaces.name })
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId));
-  await db
+  const [made] = await db
     .insert(cloudAreas)
     .values({
       id: crypto.randomUUID(),
@@ -185,7 +219,9 @@ async function makeRootArea(db: Executor, workspaceId: string): Promise<CloudAre
       position: -2,
       root: true,
     })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ id: cloudAreas.id });
+  if (made) await giveFirstCover(db, { id: made.id, workspaceId });
   const [row] = await db
     .select()
     .from(cloudAreas)
@@ -199,7 +235,7 @@ async function makeRootArea(db: Executor, workspaceId: string): Promise<CloudAre
  * and admin has one. Two asking at once make one – the second finds the first's.
  */
 async function makeOwnArea(db: Executor, workspaceId: string, userId: string) {
-  await db
+  const [made] = await db
     .insert(cloudAreas)
     .values({
       id: crypto.randomUUID(),
@@ -214,7 +250,9 @@ async function makeOwnArea(db: Executor, workspaceId: string, userId: string) {
       ownerId: userId,
       createdBy: userId,
     })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ id: cloudAreas.id });
+  if (made) await giveFirstCover(db, { id: made.id, workspaceId });
   const [row] = await db
     .select()
     .from(cloudAreas)

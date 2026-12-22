@@ -374,7 +374,7 @@ export async function setOwnCover(
     : drawCover(deps, at, input.bytes, `users/${userId}/covers/${crypto.randomUUID()}.jpg`);
 }
 
-/** `DELETE /workspaces/:id/me/cover`: the clouds of the hour again. */
+/** `DELETE /workspaces/:id/me/cover`: the app's default again. */
 export async function deleteOwnCover(
   deps: AppDeps,
   userId: string,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_ATTACHMENTS } from './attachments';
+import { COVER_BANNER_PRESETS } from './cover-banners';
 import { accentColorSchema, accountAuthorSchema, authorSchema, workspaceRoleSchema } from './model';
 
 /**
@@ -236,7 +237,7 @@ export const cloudAreaSchema = z.object({
   personal: z.boolean().default(false),
   /** One's own or under it: the workspace's admins see it only as anyone does (named, or as above). */
   inOwn: z.boolean().default(false),
-  /** Its picture over its pages' heads, one for all who see it; `null`: the clouds of the hour. */
+  /** Its picture over its pages' heads, one for all who see it; `null`: the app's default. */
   cover: z
     .object({ url: z.string(), dark: z.boolean().nullable(), preset: z.string().nullish() })
     .nullable()
@@ -272,6 +273,8 @@ export const cloudAreaCreateSchema = cloudAreaInputSchema.extend({
   parentId: z.string().min(1).nullable().default(null),
   // Not said: at the top for the workspace, under an area as it (`parent`).
   visibility: cloudAreaVisibilitySchema.optional(),
+  /** Its picture, one of the app's banners. Not said: a random one, under an area that one's. */
+  cover: z.enum(COVER_BANNER_PRESETS).optional(),
 });
 export type CloudAreaCreate = z.input<typeof cloudAreaCreateSchema>;
 export const cloudAreaUpdateSchema = cloudAreaInputSchema.partial();

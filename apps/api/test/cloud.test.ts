@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import JSZip from 'jszip';
 import {
+  COVER_BANNER_PRESETS,
   CHAT_FILES_FOLDER,
   CLOUD_TRASH_DAYS,
   CLOUD_TUS_PATH,
@@ -3059,6 +3060,17 @@ describe('Cloud – the workspace’s files', () => {
       400,
       404,
     ]);
+    // Made with a picture: a random banner or the one said – an Unterbereich follows its area's.
+    const banners: readonly string[] = COVER_BANNER_PRESETS;
+    const poster = await area('Plakat', { cover: 'stift-tag' });
+    expect([
+      banners.includes(board.cover?.preset ?? ''),
+      banners.includes(annaOwn?.cover?.preset ?? ''),
+      banners.includes(rootArea?.cover?.preset ?? ''),
+      poster.cover?.preset,
+      plans.cover,
+    ]).toEqual([true, true, true, 'stift-tag', null]);
+    await ctx.request(`/api/cloud/areas/${poster.id}`, { method: 'DELETE' });
     // An area's picture: one for all who see it, picked by who manages it – one's own area
     // too; an admin does not even find someone's own.
     const coverOf = (areaId: string | undefined, cookie?: string) => {

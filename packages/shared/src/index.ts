@@ -38,6 +38,7 @@ export * from './deck-creation';
 export * from './show-runs';
 export * from './desktop';
 export * from './cloud';
+export * from './cover-banners';
 export * from './writer';
 export * from './writer-ai';
 export * from './reader';

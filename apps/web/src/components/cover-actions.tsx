@@ -1,47 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ImageIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
-import type { MailboxCover } from '@slider/shared';
+import { COVER_BANNERS, type MailboxCover } from '@slider/shared';
 import type { MenuAction } from '@/components/action-menu';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { useDayPart } from '@/hooks/use-day-part';
 import { bannerUrl } from '@/lib/cover-banner';
-
-/**
- * Banners of our own to pick (`scripts/cover-images.ts`, `cover-art.ts`): drawn from seeded code,
- * long as the head, in the light of the hour – morning to night, light and dark (`bannerUrl`).
- * First the posters – one colour, its grain, one long thing in the middle –, then the art styles;
- * none looks like a photograph (the user, 2026-12-22). Those no longer offered (Wolken, Berge,
- * Meer, Gräser, Aquarell, Regen, Seide, Holzschnitt, Papierschnitt, the fixed colourings) still
- * show where one picked them.
- * Kept by name (`MailboxCover.preset`), not as an upload.
- */
-const BANNERS: { preset: string; label: string }[] = [
-  { preset: 'concorde-tag', label: 'Concorde' },
-  { preset: 'zeppelin-tag', label: 'Zeppelin' },
-  { preset: 'rakete-tag', label: 'Rakete' },
-  { preset: 'saturn-tag', label: 'Saturn' },
-  { preset: 'zug-tag', label: 'Schnellzug' },
-  { preset: 'renner-tag', label: 'Rennwagen' },
-  { preset: 'kreuzer-tag', label: 'Straßenkreuzer' },
-  { preset: 'achter-tag', label: 'Ruderachter' },
-  { preset: 'wal-tag', label: 'Blauwal' },
-  { preset: 'dackel-tag', label: 'Dackel' },
-  { preset: 'stift-tag', label: 'Bleistift' },
-  { preset: 'bruecke-tag', label: 'Hängebrücke' },
-  { preset: 'stern-tag', label: 'Sternenhimmel' },
-  { preset: 'mohn-tag', label: 'Mohnfeld' },
-  { preset: 'seerosen-tag', label: 'Seerosen' },
-  { preset: 'tusche-tag', label: 'Tusche' },
-  { preset: 'blatt-tag', label: 'Scherenschnitt' },
-  { preset: 'glas-tag', label: 'Buntglas' },
-  { preset: 'riso-tag', label: 'Risografie' },
-  { preset: 'pixel-tag', label: 'Pixel' },
-  { preset: 'bauhaus-tag', label: 'Bauhaus' },
-  { preset: 'deco-tag', label: 'Art déco' },
-  { preset: 'opart-tag', label: 'Op-Art' },
-  { preset: 'marmor-tag', label: 'Marmor' },
-  { preset: 'strom-tag', label: 'Strömung' },
-];
 
 /** A banner's small picture for the menu: the light one, the dark one by night. */
 function BannerPreview({ preset }: { preset: string }) {
@@ -89,7 +52,7 @@ export function useCoverActions(
         icon: <ImageIcon />,
         onSelect: () => undefined,
         submenu: [
-          ...BANNERS.map((banner) => ({
+          ...COVER_BANNERS.map((banner) => ({
             label: banner.label,
             key: banner.preset,
             icon: <BannerPreview preset={banner.preset} />,

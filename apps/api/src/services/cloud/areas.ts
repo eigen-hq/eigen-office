@@ -4,6 +4,7 @@ import {
   type CloudArea,
   type CloudAreaMember,
   type CloudAreaVisibility,
+  type CoverBanner,
   type MailboxCover,
 } from '@slider/shared';
 import {
@@ -23,8 +24,10 @@ import { fileBlobs } from './blobs';
 import { deleteBlobs } from '../blob-deletions';
 import { RANK, atLeast } from '../workspaces/roles';
 import {
+  AREA_HEAD,
   areaNotFound,
   cloudContext,
+  giveFirstCover,
   inOwnArea,
   ownAreaOf,
   requireArea,
@@ -185,13 +188,15 @@ export async function createArea(
   workspaceId: string,
   given: Pick<CloudAreaRow, 'name' | 'description' | 'color' | 'parentId'> & {
     visibility?: CloudAreaVisibility | undefined;
+    cover?: CoverBanner | undefined;
   },
 ): Promise<CloudArea> {
+  const { cover, ...said } = given;
   // A new area is seen by the whole workspace, a new Unterbereich by who sees its area (the user,
   // 2026-12-21); its people may be more.
   const input = {
-    ...given,
-    visibility: given.visibility ?? (given.parentId ? 'parent' : 'workspace'),
+    ...said,
+    visibility: said.visibility ?? (said.parentId ? 'parent' : 'workspace'),
   };
   if (input.visibility === 'parent' && !input.parentId) throw noAreaAbove();
   const ctx = await cloudContext(deps.db, workspaceId, userId);
@@ -228,6 +233,8 @@ export async function createArea(
     })
     .returning();
   if (!row) throw new Error('Area insert returned nothing');
+  // An Unterbereich follows its area's picture (the user, 2026-12-21) unless one was said.
+  if (cover || !row.parentId) await giveFirstCover(deps.db, row, cover);
   // Whoever founds it is its first person.
   await deps.db.insert(cloudAreaMembers).values({ areaId: row.id, userId, createdAt: now });
   await recordEvent(
@@ -248,8 +255,7 @@ export async function createArea(
   return dto;
 }
 
-/** An area's picture's row: one for all who see the area (`head_covers`, no `userId`). */
-const AREA_HEAD = 'area:';
+/** An area's picture's row: one for all who see the area. */
 const areaHead = (row: { id: string; workspaceId: string }): CoverHead => ({
   workspaceId: row.workspaceId,
   userId: null,
@@ -288,7 +294,7 @@ export async function setAreaCover(
       );
 }
 
-/** `DELETE /cloud/areas/:id/cover`: the clouds of the hour again. */
+/** `DELETE /cloud/areas/:id/cover`: the app's default again. */
 export async function deleteAreaCover(deps: AppDeps, userId: string, areaId: string) {
   await dropCover(deps, areaHead(await coveredArea(deps, userId, areaId)));
 }
