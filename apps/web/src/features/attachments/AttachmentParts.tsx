@@ -264,7 +264,8 @@ export function SentAttachments({
         </ul>
       )}
       {videos.map((one) => (
-        <div key={one.id} className="group/thumb relative w-full max-w-md">
+        // Its own width, not the bubble's: that one fits its content and would grow once it loads.
+        <div key={one.id} className="group/thumb relative w-md max-w-full">
           {/* Safari draws a video on its own layer, past the radius: a clipping wrapper rounds it. */}
           <div className="relative isolate overflow-hidden rounded-lg bg-background ring-1 ring-foreground/10 [transform:translateZ(0)]">
             <video
