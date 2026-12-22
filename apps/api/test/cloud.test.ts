@@ -2892,10 +2892,48 @@ describe('Cloud – the workspace’s files', () => {
       const shut = await orderLaunch(anna.cookie, ...intoVault);
       expect(shut).toHaveLength(intoVault.length);
       for (const each of shut) expect(each).not.toMatch(/Tresor/);
+      // Called in the group itself it reads files as well, by the same rule – and changes none.
+      let offeredThere: string[] = [];
+      const callThere = async (cookie: string, ...calls: ReturnType<typeof call>[]) => {
+        answers = [
+          (body) => {
+            offeredThere = (body.tools ?? []).map((tool) => tool.name);
+            return { stop_reason: 'tool_use', content: calls };
+          },
+          (body) => {
+            seen = results(body);
+            return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Ok.' }] };
+          },
+        ];
+        seen = [];
+        expect((await say(launch.id, '@Agent, schau nach', cookie)).status).toBeLessThan(300);
+        await vi.waitFor(() => expect(seen).toHaveLength(calls.length));
+        await ctx.deps.background?.idle();
+        return seen;
+      };
+      const changing = [
+        call('change_file', { file: kept.node.id, content: 'x' }),
+        call('delete', { items: [kept.node.id] }),
+        call('write_file', { name: 'Neu.md', content: 'x', own: true }),
+        call('edit_document', { document: kept.node.id }),
+        call('memory', { command: 'view', path: '/memories' }),
+        call('list_todos', {}),
+        call('post_message', { conversation: benAnna.id, text: 'x' }),
+      ];
+      for (const each of await callThere(anna.cookie, ...intoVault, ...snooping.slice(0, 3)))
+        expect(each).not.toMatch(/Tresor|Planung|Ablage/);
+      expect(offeredThere).toEqual(expect.arrayContaining(['read_file', 'search_files']));
+      expect(offeredThere).not.toEqual(expect.arrayContaining(['write_file']));
       expect((await inVault([anna.user.id, ben.user.id])).status).toBe(200);
       const both = await orderLaunch(anna.cookie, ...intoVault);
       for (const each of both.slice(0, 9)) expect(each).toMatch(/Tresor/);
       expect(both.filter((each) => each.startsWith('ERROR'))).toEqual([]);
+      const looked = await callThere(ben.cookie, intoVault[0]!, intoVault[1]!, ...changing);
+      expect(looked[0]).toContain('Tresorinhalt');
+      expect(looked[1]).toContain('Tresorplan.md');
+      expect(looked.slice(2).map((each) => /^ERROR Not here/.test(each))).toEqual(
+        changing.map(() => true),
+      );
       await ctx.request(`/api/cloud/areas/${vault.id}`, { method: 'DELETE', cookie: anna.cookie });
       const [wrote] = await orderLaunch(
         anna.cookie,

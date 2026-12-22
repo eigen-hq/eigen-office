@@ -177,7 +177,7 @@ function Intro({ channel }: { channel: SenderChannel }) {
       ? ' Mit @Agent rufst du den Agenten des Bereichs, mit @ und seinem Namen jeden Agenten des Bereichs oder einen eigenen – er liest dann mit, was zuvor hier stand.'
       : channel.kind === 'direct' && channel.person?.id === ui.me.id
         ? ' Mit @ und seinem Namen verlinkst du einen Agenten. Ist er hier dabei, rufst du ihn damit – er liest dann mit, was zuvor hier stand.'
-        : ' Mit @Agent rufst du euren gemeinsamen Agenten: Er liest mit, was zuvor hier stand. In seinem Chat unter „Agenten“ macht ihr alle gemeinsam weiter – dort kennt er nur Dateien, die ihr alle sehen dürft.';
+        : ' Mit @Agent rufst du euren gemeinsamen Agenten: Er liest mit, was zuvor hier stand, und kennt nur Dateien, die ihr alle sehen dürft. Ändern kann er sie in seinem Chat unter „Agenten“ – dort macht ihr alle gemeinsam weiter.';
   return (
     <div className="flex flex-col items-start gap-3 px-3 pt-6 pb-4">
       <ChatMark channel={channel} />

@@ -307,6 +307,13 @@ const READING = CLOUD_TOOLS.filter((tool) =>
   ['list_folder', 'list_tree', 'search_files', 'read_file'].includes(tool.name),
 );
 
+/** What only reads the workspace's files and pages: a conversation's own agent may, called there. */
+const FILES_READ = new Set<string>([
+  ...READING.map((tool) => tool.name),
+  'read_document',
+  'list_pages',
+]);
+
 /** Sheets are written as CSV and become the real file when taken over. */
 const SHEET_EXTENSIONS = new Set(['ods']);
 const MAX_BATCH = 200;
@@ -2870,20 +2877,34 @@ const personalRun = (run: ToolRun) =>
 /** Mailboxes, sharing and the person's settings: on their own message there, too. */
 const mailRun = (run: ToolRun) => personalRun(run) && !run.unattended && !run.foreign;
 /** What a run kept to a conversation does there. */
-const thereOnly = (run: ToolRun, name: string) =>
-  name === 'post_message' || (run.tag !== undefined && name === 'read_conversation');
+const thereOnly = (tag: string | undefined, name: string) =>
+  name === 'post_message' || (tag !== undefined && name === 'read_conversation');
+/**
+ * Called in a group or a direct conversation, its own agent reads files too (the user,
+ * 2026-12-22): only what everyone there sees (`working`), so whatever others wrote leads it to
+ * nothing they could not open themselves. It changes nothing from there. Any other agent called
+ * reads none.
+ */
+const readsFilesThere = (
+  agent: Pick<PlacedAgent, 'conversation'>,
+  tag: string | undefined,
+  name: string,
+) => tag !== undefined && agent.conversation?.id === tag && FILES_READ.has(name);
 
 /** What the run does not allow, refused before anything is done or asked. */
 function refuse(run: ToolRun, name: string, input: unknown) {
   const { confined } = run;
   if (
     confined &&
-    (!thereOnly(run, name) ||
+    !readsFilesThere(run.agent, run.tag, name) &&
+    (!thereOnly(run.tag, name) ||
       (input as { conversation?: unknown } | null)?.conversation !== confined)
   )
     throw new ToolChatError(
       run.tag
-        ? `Not here: you were called in the conversation ${confined} – you only read it and answer there, nothing else.`
+        ? run.agent.conversation?.id === run.tag
+          ? `Not here: you were called in the conversation ${confined} – you read it and the files everyone there sees, and answer there; nothing is changed from here. That goes in your own chat, under „Agenten“.`
+          : `Not here: you were called in the conversation ${confined} – you only read it and answer there, nothing else.`
         : `Not now: this message only asks you to post into the conversation ${confined}, nothing else.`,
     );
   // Services outside: the connections of who wrote, never the agent's owner's.
@@ -3253,11 +3274,12 @@ async function begin(
   const mailHere = () => personal && !unattended && !foreign;
   // Others' words to work on (a call's notes): nothing but posting where they belong. Tagged in
   // a conversation (others' words go along): reading it and answering there, as hard – what
-  // others wrote must not make it read, write or send anything elsewhere with the writer's rights.
+  // others wrote must not make it read, write or send anything elsewhere with the writer's rights
+  // (the conversation's own reads the files all there see: `readsFilesThere`).
   let confined = first.tag ?? batch.find((each) => each.confined)?.confined ?? null;
   /** What a run kept to a conversation does there. */
   const there = (name: string) =>
-    name === 'post_message' || (first.tag !== undefined && name === 'read_conversation');
+    thereOnly(first.tag, name) || readsFilesThere(agent, first.tag, name);
   let history: HistoryEntry[];
   // What it did with its tools for its answers, and the earlier part summed up – not tagged in a
   // conversation (`Waiting.tag`): there it reads none of its chat.

@@ -1741,9 +1741,10 @@ async function callAgents(
   // only linked – it learns nothing of what is said there.
   const inIt = new Set(here.map((agent) => agent.id));
   const ids = tagged.filter((agent) => inArea(row) || inIt.has(agent.id)).map((agent) => agent.id);
+  let own = ownId;
   if (bare) {
     if (hasOwnAgent(row)) {
-      const own = await conversationOwnAgent(deps, viewer, row);
+      own = (await conversationOwnAgent(deps, viewer, row)) ?? undefined;
       if (own) ids.push(own);
     } else {
       const callable = new Set(seen.map((agent) => agent.id));
@@ -1759,7 +1760,9 @@ async function callAgents(
   const titles = new Map([...here, ...seen].map((agent) => [agent.id, agent.title]));
   for (const agentId of called) {
     const others = called.filter((id) => id !== agentId).map((id) => titles.get(id) ?? 'Agent');
-    await callAgent(deps, viewer, row, message, agentId, where, page, others).catch(
+    // A group's or a direct conversation's own reads the files all there see (`readsFilesThere`).
+    const files = !inArea(row) && agentId === own;
+    await callAgent(deps, viewer, row, message, agentId, where, page, others, files).catch(
       (error: unknown) => deps.log.warn(`Agent ${agentId} tagged in ${row.id}: ${String(error)}`),
     );
   }
@@ -1887,6 +1890,8 @@ async function callAgent(
   page: SenderMessagePage,
   /** The other agents the message called. */
   others: readonly string[],
+  /** It may read files from there. */
+  readsFiles: boolean,
 ): Promise<void> {
   const place =
     row.kind === 'area'
@@ -1928,7 +1933,11 @@ async function callAgent(
           ]
         : []),
       '',
-      `Antworte dort mit post_message (conversation ${row.id}) – kurz, wie im Chat. Von hier aus liest du nur diese Unterhaltung (read_conversation) und antwortest dort – an Dateien, andere Unterhaltungen und Dienste kommst du so nicht.`,
+      `Antworte dort mit post_message (conversation ${row.id}) – kurz, wie im Chat. ${
+        readsFiles
+          ? 'Von hier aus liest du diese Unterhaltung (read_conversation) und Dateien, die alle hier sehen (search_files, list_folder, list_tree, read_file, read_document, list_pages) – was nicht alle sehen, gibt es für dich nicht, auch nicht für die Person, die fragt: sag das offen. Du änderst von hier aus nichts; das geht in deinem eigenen Chat unter „Agenten“. An andere Unterhaltungen und Dienste kommst du nicht.'
+          : 'Von hier aus liest du nur diese Unterhaltung (read_conversation) und antwortest dort – an Dateien, andere Unterhaltungen und Dienste kommst du so nicht.'
+      }`,
       ...(before.length > 0
         ? [
             '',

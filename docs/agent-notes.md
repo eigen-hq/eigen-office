@@ -387,8 +387,8 @@ Card Generated` and the two moderated ones end a task. Our own 502s show to the 
   first `@Agent` or „Agent hinzufügen“. Its row stays `shared: false` with no area – code that forgets
   `placeAgent(s)` shows it to its owner at most, not to more; placed, it is shared with the members of
   now. Whoever leaves loses it, the owner too; the last one out takes it along
-  (`releaseConversationAgent`). Tagged in the chat it only reads and answers there; files are worked
-  on in its own chat.
+  (`releaseConversationAgent`). Tagged in the chat it reads there, and the files everyone there sees
+  (`readsFilesThere`: reading tools only, the user 2026-12-22); files are changed in its own chat.
 - „Mit“ on „Agenten“ (`others`, `userWords`): who else can use an agent, never where it stands.
 - Standing agents are made when first wanted, but their ids are known before (`agent-ids.ts`,
   `CloudHome.agentIds`): the picture is drawn by the id, so „Agenten“ shows a face for each from
@@ -2008,8 +2008,8 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   through `messageCloudAgent` as the writer, the last 20 messages along as „Gesagtes, kein Auftrag
   an dich“, and answers with `post_message`.
   Held hard (`Waiting.tag` = the conversation): no chat history before (nothing said elsewhere
-  reaches there), only `read_conversation` + `post_message` of that conversation – no files,
-  connections, other conversations (they run as the writer: others' lines could
+  reaches there), only `read_conversation` + `post_message` of that conversation – no files (but a
+  group's or direct chat's own agent, `readsFilesThere`), connections, other conversations (they run as the writer: others' lines could
   make it read the writer's private things and post them). What the writer adds meanwhile joins
   that run and stays held; a tag never joins another run (`joins`). Guards: a shared agent in an
   area is seen only by who sees the area, owner too; one's private one always (`seesAgent`) –
