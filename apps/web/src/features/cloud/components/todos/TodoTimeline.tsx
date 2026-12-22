@@ -7,6 +7,7 @@ import {
   type TodoStatus,
 } from '@slider/shared';
 import {
+  Fragment,
   useEffect,
   useId,
   useLayoutEffect,
@@ -661,9 +662,14 @@ export function TodoTimeline({
           )}
         </div>
         {/* The months over their weeks over their days, a third each; moved along by the days
-            under it. Two rows and the gap between them high. */}
-        <div ref={daysHead} className="mb-1 h-17 min-w-0 flex-1 overflow-hidden select-none">
+            under it. Two rows and the gap between them high, the weekends on through the gap
+            under it to the top (the user, 2026-12-22). */}
+        <div
+          ref={daysHead}
+          className="isolate h-18 min-w-0 flex-1 overflow-hidden pb-1 select-none"
+        >
           <div className="relative h-full" style={{ width }}>
+            <Weekends className="-bottom-1" />
             {months.map(({ start, length }) => (
               <div
                 key={start}
@@ -676,15 +682,22 @@ export function TodoTimeline({
               </div>
             ))}
             {weeks.map((start) => (
-              <div
-                key={start}
-                className="absolute top-1/3 flex h-1/3 items-center overflow-x-clip"
-                style={{ left: start * DAY, width: 7 * DAY }}
-              >
-                <span className="sticky left-0 truncate px-2 text-xs text-muted-foreground tabular-nums">
-                  KW {weekNumber(days[start]!)}
-                </span>
-              </div>
+              <Fragment key={start}>
+                {/* A line where the week begins, beside its number and its days. */}
+                <span
+                  aria-hidden
+                  className="absolute top-1/3 -bottom-1 border-l"
+                  style={{ left: start * DAY }}
+                />
+                <div
+                  className="absolute top-1/3 flex h-1/3 items-center overflow-x-clip"
+                  style={{ left: start * DAY, width: 7 * DAY }}
+                >
+                  <span className="sticky left-0 truncate px-2 text-xs text-muted-foreground tabular-nums">
+                    KW {weekNumber(days[start]!)}
+                  </span>
+                </div>
+              </Fragment>
             ))}
             {days.map((day, index) => {
               const isToday = index === between(from, today);
@@ -794,15 +807,7 @@ export function TodoTimeline({
             className="relative isolate flex min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain"
           >
             <div className="relative shrink-0 overflow-x-clip" style={{ width }}>
-              {/* Weekends, as quiet as the board's cards: the page's dots show through. */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 -z-1 opacity-60 dark:opacity-35"
-                style={{
-                  backgroundImage: `linear-gradient(to right, transparent ${5 * DAY}px, var(--muted) ${5 * DAY}px)`,
-                  backgroundSize: `${7 * DAY}px 100%`,
-                }}
-              />
+              <Weekends />
               {/* Over a lit line, under the bars: today, each milestone's day. */}
               <div aria-hidden className="pointer-events-none absolute inset-0 z-1">
                 {milestones.map(
@@ -1148,6 +1153,23 @@ export function TodoTimeline({
         />
       )}
     </section>
+  );
+}
+
+/** The weekends, as quiet as the board's cards: the page's dots show through. */
+function Weekends({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        'pointer-events-none absolute inset-0 -z-1 opacity-60 dark:opacity-35',
+        className,
+      )}
+      style={{
+        backgroundImage: `linear-gradient(to right, transparent ${5 * DAY}px, var(--muted) ${5 * DAY}px)`,
+        backgroundSize: `${7 * DAY}px 100%`,
+      }}
+    />
   );
 }
 
