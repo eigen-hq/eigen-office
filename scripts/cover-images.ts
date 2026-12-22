@@ -1,6 +1,8 @@
 /**
- * Draws the banners a mailbox's head can wear (`MailboxCover`): ten motifs, two colourings each,
- * every one as a light and a dark picture of the same composition (same seed) – the head crosses
+ * Draws the banners a mailbox's or an area's head can wear (`MailboxCover`), each in the light of
+ * the hour (`<motif>-tag`): the ones in their own art styles from `cover-art.ts`, and ten motifs
+ * drawn here, two fixed colourings each – of these the menu still offers `strom` and `seide`, the
+ * others stay for whoever picked them (their `-tag` drawn anew where `ART` has the motif). Every one as a light and a dark picture of the same composition (same seed) – the head crosses
  * from one to the other with the theme. Wide, calm at the top right (the head's button), and run
  * out at the bottom by the app itself: to white in the light, to the dark ground in the dark.
  *
@@ -11,13 +13,15 @@
  * (Playwright); from the repository root:
  *
  *   bun scripts/cover-images.ts                 # all into apps/web/public/covers/
+ *   MOTIFS=stern,welle bun scripts/cover-images.ts
  *   SEED=7 MOTIFS=meer,berge bun scripts/cover-images.ts
  *
  * Writes `<motif>-<colouring>-hell.webp` / `-dunkel.webp`, their previews in `klein/`, and
  * brand/covers/index.html to compare them all (light on white, dark on the dark ground).
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
+import { ART, ART_SIZE, SKIES, drawArt, type ArtPalette, type Mode } from './cover-art';
 
 const OUT = 'apps/web/public/covers';
 const SHEET = 'brand/covers';
@@ -167,7 +171,13 @@ const PART_LIGHT: Record<
 };
 const rgbOf = (c: string) => [1, 3, 5].map((at) => parseInt(c.slice(at, at + 2), 16));
 const hexOf = (c: number[]) =>
-  `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
+  `#${c
+    .map((v) =>
+      Math.round(Math.max(0, Math.min(255, v)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
 const towards = (a: string, b: string, t: number) => {
   const [x, y] = [rgbOf(a), rgbOf(b)];
   return hexOf(x.map((v, i) => v + (y[i]! - v) * t));
@@ -182,6 +192,27 @@ function inLight(base: Palette, part: string, mode: 'hell' | 'dunkel'): Palette 
     ),
   };
 }
+/**
+ * An art motif's own colours at a part of the day: a touch of the hour's light, no more – its inks
+ * stay its own, its lights (paper white, gold) clear, never greyed.
+ */
+function artInLight(base: ArtPalette, part: string, mode: Mode): ArtPalette {
+  const at = PART_LIGHT[part]!;
+  const lit = Object.fromEntries(
+    Object.entries(base).map(([role, c]) => {
+      const clear = role === 'pale' || role === 'sun';
+      return [
+        role,
+        hexOf(
+          rgbOf(towards(c, at.tint, at.amount * (clear ? 0.12 : 0.42))).map(
+            (v) => v * (clear ? 1 : 1 + (at.light - 1) * 0.5),
+          ),
+        ),
+      ];
+    }),
+  ) as unknown as ArtPalette;
+  return { ...lit, ground: towards(base.ground, at[mode], 0.7) };
+}
 /** Each motif's banner of the hour (`<motif>-tag`): its parts of the day, light and dark. */
 const timedParts = (motif: Motif) =>
   motif === 'wolken'
@@ -194,7 +225,10 @@ const timedParts = (motif: Motif) =>
           const base = COLOURINGS[name]!;
           return [
             part,
-            { hell: inLight(base.hell, part, 'hell'), dunkel: inLight(base.dunkel, part, 'dunkel') },
+            {
+              hell: inLight(base.hell, part, 'hell'),
+              dunkel: inLight(base.dunkel, part, 'dunkel'),
+            },
           ];
         }),
       );
@@ -821,7 +855,7 @@ for (const [motif, colourings] of Object.entries(MOTIFS) as [Motif, [string, str
   motifSeed += colourings.length;
 }
 for (const motif of Object.keys(MOTIFS) as Motif[]) {
-  if (ONLY && !ONLY.includes(motif)) continue;
+  if ((ONLY && !ONLY.includes(motif)) || ART[motif]) continue;
   for (const [part, pair] of Object.entries(timedParts(motif))) {
     const name = `${motif}-tag-${part}`;
     for (const mode of ['hell', 'dunkel'] as const) {
@@ -842,9 +876,28 @@ for (const motif of Object.keys(MOTIFS) as Motif[]) {
     console.log(name);
   }
 }
+for (const [motif, { seed: artSeed, colors }] of Object.entries(ART)) {
+  if (ONLY && !ONLY.includes(motif)) continue;
+  for (const part of Object.keys(PART_LIGHT))
+    for (const mode of ['hell', 'dunkel'] as const) {
+      const [full, small] = await page.evaluate(drawArt, {
+        style: motif,
+        colors: colors ? artInLight(colors[mode], part, mode) : SKIES[part]![mode],
+        dark: mode === 'dunkel',
+        part,
+        seed: artSeed,
+        ...ART_SIZE,
+      });
+      const file = `${motif}-tag-${part}-${mode}.webp`;
+      await writeFile(`${OUT}/${file}`, Buffer.from(full.split(',')[1]!, 'base64'));
+      await writeFile(`${OUT}/klein/${file}`, Buffer.from(small.split(',')[1]!, 'base64'));
+    }
+  made.push(`${motif}-tag`);
+  console.log(`${motif}-tag`);
+}
 await browser.close();
 
-// The sheet: each banner light on white and dark on the dark ground, run out as in the head
+// The sheet: all there are, also those not drawn this time; each banner light on white and dark on the dark ground, run out as in the head
 // (the picture fades early onto its own blurred, lighter – darker by night – glow).
 const eased = (from: number, to: number) =>
   `linear-gradient(to bottom, ${[
@@ -862,13 +915,17 @@ const eased = (from: number, to: number) =>
 const head = (src: string, night: boolean) =>
   `<div class="c"><img src="${src}" style="transform:scale(1.1);filter:blur(40px) brightness(${night ? 0.75 : 1.25}) saturate(1.5);mask-image:${eased(45, 100)}"><img src="${src}" style="mask-image:${eased(20, 80)}"></div>`;
 const rel = '../../apps/web/public/covers';
+const all = (await readdir(OUT))
+  .filter((file) => file.endsWith('-hell.webp'))
+  .map((file) => file.replace('-hell.webp', ''))
+  .sort();
 await writeFile(
   `${SHEET}/index.html`,
   `<!doctype html><meta charset="utf-8"><title>Banner</title>
 <style>body{margin:0;font:13px system-ui;display:grid;grid-template-columns:1fr 1fr}
 .d{background:#0a0a0a;color:#999}.l{background:#fff;color:#666}section{padding:14px 18px}
-.c{position:relative;aspect-ratio:${WIDTH}/${HEIGHT};overflow:hidden;border-radius:10px 10px 0 0}
+.c{position:relative;aspect-ratio:10;overflow:hidden;border-radius:10px 10px 0 0}
 .c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}p{margin:4px 0 0}</style>
-${made.map((n) => `<section class="l">${head(`${rel}/${n}-hell.webp`, false)}<p>${n} hell</p></section><section class="d">${head(`${rel}/${n}-dunkel.webp`, true)}<p>${n} dunkel</p></section>`).join('\n')}`,
+${all.map((n) => `<section class="l">${head(`${rel}/${n}-hell.webp`, false)}<p>${n} hell</p></section><section class="d">${head(`${rel}/${n}-dunkel.webp`, true)}<p>${n} dunkel</p></section>`).join('\n')}`,
 );
 console.log(`${made.length} banners, light and dark, in ${OUT}/`);
