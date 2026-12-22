@@ -32,6 +32,8 @@ export const routes = {
   cloud: place,
   /** Cloud itself, from wherever one is (the app menu, „In Cloud öffnen“). */
   cloudApp: (workspaceId: string) => `/w/${workspaceId}/dateien`,
+  /** Cloud's „Gemeinschaft“, from wherever one is: where the app menu opens Cloud. */
+  cloudAppAreas: (workspaceId: string) => `/w/${workspaceId}/dateien/bereiche`,
   /** A page's address in Cloud, made where one is – Sender's turned into Cloud's („In Cloud öffnen“). */
   inCloud: (path: string) => path.replace(/^\/w\/([^/]+)\/nachrichten(?=\/|\?|$)/, '/w/$1/dateien'),
   /**
