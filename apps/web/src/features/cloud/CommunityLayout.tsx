@@ -551,7 +551,7 @@ function CommunityColumn({
         className={cn(
           pageRowClass,
           'isolate flex cursor-pointer items-start gap-3 overflow-hidden',
-          floating && 'bg-background',
+          floating && 'bg-background shadow-md',
           ROW_MENU_CLASS,
           area.id === areaId && openRowClass,
         )}
@@ -584,8 +584,9 @@ function CommunityColumn({
         className={cn(
           pageRowClass,
           'group/area isolate flex h-17 cursor-pointer items-end gap-3 overflow-hidden',
-          // Its picture runs out clear at its foot: over the page on a ground of its own.
-          floating && 'bg-background',
+          // Its picture runs out clear at its foot: over the page on a ground of its own, lifted
+          // off it by a popover's shadow (the user, 2026-12-22).
+          floating && 'bg-background shadow-md',
           ROW_MENU_CLASS,
           area.id === areaId && openRowClass,
         )}

@@ -144,7 +144,7 @@ export function CommunityFloatCard({ children }: { children: ReactNode }) {
           <Fold {...fold}>
             <div
               ref={float?.setSlot}
-              className="max-h-[calc(100dvh-var(--spacing)*20)] overflow-y-auto px-2 pb-2"
+              className="max-h-[calc(100dvh-var(--spacing)*20)] overflow-y-auto px-2 pb-4"
             />
           </Fold>
         </HoverCard>
