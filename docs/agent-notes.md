@@ -1174,8 +1174,9 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   first, facts and numbers last, each said once (name and address only in the head); a text is kept as its field is
   left (`SettingTextField`, no „Speichern“); one's picture and the logo stand two rows high with their buttons
   beside them (`SettingPicture`); what a role may do is read where it is picked, no group of its own; the storage's
-  rows are `CloudOverview.storage` (its parts add up), every bar a share of the whole – `totals.bytes` counts the
-  files only and disagrees with it.
+  rows are `CloudOverview.storage` (its parts add up), every bar a share of the whole. The overview's other sums
+  count something else (dev data, 2026-12-22: `totals.bytes` 2.4 MB = `cloud_versions`, `byArea` 24 MB = the nodes' own
+  `size_bytes`, `storage.usedBytes` 3.3 GB = all blobs, former presentations included): never beside each other as one.
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
   the thing leaves the place of the click (`AgentShare`: the agent goes to another list).

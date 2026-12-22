@@ -1,6 +1,7 @@
 import type { Author } from '@slider/shared';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { makeProfessionalPicture, useDeletePicture, useMePicture, useSetPicture } from '@/lib/api';
+import { authorPicture } from '@/lib/author-picture';
 import { drawCrop, loadPicture } from '@/lib/image-crop';
 import { CropPanel } from '@/components/crop-panel';
 import { Button } from '@/components/ui/button';
@@ -11,8 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { SETTING_PICTURE_SIZE, SettingPicture, SettingRow } from '@/components/setting-rows';
-import { UserAvatar } from '@/components/user-avatar';
+import { SettingPicture, SettingRow } from '@/components/setting-rows';
 import {
   ArrowClockwiseIcon,
   CameraIcon,
@@ -151,16 +151,7 @@ export function ProfilePicture({ author, onNotify }: { author: Author; onNotify:
   return (
     <>
       <SettingRow label="Bild" hint="Die anderen sehen es an deinen Kommentaren und Nachrichten.">
-        <SettingPicture
-          picture={
-            <UserAvatar
-              author={author}
-              size="default"
-              picture={url}
-              className={SETTING_PICTURE_SIZE}
-            />
-          }
-        >
+        <SettingPicture src={url ?? authorPicture(author)}>
           <FileTrigger
             accept={['image/*']}
             onFiles={([file]) => void picked(file, (square) => keep(square))}

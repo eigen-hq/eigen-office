@@ -1,3 +1,4 @@
+import { Text } from 'react-aria-components';
 import type { Workspace, WorkspaceMember, WorkspaceRole } from '@slider/shared';
 import { WORKSPACE_ROLES } from '@slider/shared';
 import { useMembers, useUpdateMemberRole } from '@/lib/api';
@@ -123,8 +124,10 @@ function MemberRow({
                 {WORKSPACE_ROLES.filter((role) => roles.includes(role)).map((role) => (
                   <SelectItem key={role} id={role} textValue={ROLE_LABELS[role]}>
                     <span className="flex flex-col whitespace-normal">
-                      {ROLE_LABELS[role]}
-                      <span className="text-muted-foreground">{ROLE_HINTS[role]}</span>
+                      <Text slot="label">{ROLE_LABELS[role]}</Text>
+                      <Text slot="description" className="text-muted-foreground">
+                        {ROLE_HINTS[role]}
+                      </Text>
                     </span>
                   </SelectItem>
                 ))}

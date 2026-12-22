@@ -5,6 +5,7 @@ import {
   workspaceNameSchema,
   type Workspace,
 } from '@slider/shared';
+import { generatedLandscape } from '@slider/shared/avatars';
 import { coversFrame, drawCrop, loadPicture, type Crop } from '@/lib/image-crop';
 import { useRenameWorkspace, useWorkspaceLogo } from '@/lib/api';
 import { CropPanel } from '@/components/crop-panel';
@@ -15,13 +16,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { FileTrigger } from '@/components/ui/file-trigger';
 import { type ShowToast } from '@/lib/toast';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import {
-  SETTING_PICTURE_SIZE,
-  SettingGroup,
-  SettingPicture,
-  SettingRow,
-  SettingValue,
-} from '@/components/setting-rows';
+import { SettingGroup, SettingPicture, SettingRow, SettingValue } from '@/components/setting-rows';
 import { SettingTextField } from '@/components/setting-text-field';
 import { CropIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 
@@ -124,17 +119,11 @@ function Logo({
 
   const uploading = logo.isPending && logo.variables !== null;
   const removing = logo.isPending && logo.variables === null;
-  const mark = (
-    <WorkspaceMark
-      name={workspace.name}
-      logoUrl={workspace.logoUrl}
-      size="default"
-      className={SETTING_PICTURE_SIZE}
-    />
-  );
-  if (!editable) return <SettingPicture picture={mark} />;
+  // As `WorkspaceMark`: the logo, else the picture that goes with the name.
+  const src = workspace.logoUrl || generatedLandscape(workspace.name);
+  if (!editable) return <SettingPicture src={src} />;
   return (
-    <SettingPicture picture={mark}>
+    <SettingPicture src={src}>
       <FileTrigger
         accept={WORKSPACE_LOGO_TYPES}
         onFiles={([file]) => {

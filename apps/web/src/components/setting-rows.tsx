@@ -219,23 +219,21 @@ function SettingInfo({ id, children }: { id?: string | undefined; children: stri
 
 /**
  * A picture one sets (one's own, the workspace's logo) at the row's end, two rows high – to be seen
- * as what it is –, what is done with it (`children`) left of it, in both rows where one is too short.
+ * as what it is, square as every mark –, what is done with it (`children`) left of it, in both rows
+ * where one is too short.
  */
-export function SettingPicture({
-  picture,
-  children,
-}: {
-  picture: ReactNode;
-  children?: ReactNode;
-}) {
+export function SettingPicture({ src, children }: { src: string; children?: ReactNode }) {
   return (
     <div data-setting-picture="" className="ml-auto flex min-w-0 items-start gap-2">
       {children && (
         <div className="flex min-w-0 flex-wrap justify-end gap-x-2 gap-y-1">{children}</div>
       )}
-      {picture}
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        className="size-17 shrink-0 rounded-[25%] object-cover"
+      />
     </div>
   );
 }
-/** The picture's size in it: two rows and the 4px between them. */
-export const SETTING_PICTURE_SIZE = 'size-17';
