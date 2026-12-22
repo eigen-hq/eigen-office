@@ -11,7 +11,6 @@ import { CallVoiceSection } from './CallVoiceSection';
 import {
   AppsSection,
   ColorPicker,
-  KeyHintsChoice,
   MotionChoice,
   PageAlignChoice,
   SidebarChoice,
@@ -36,7 +35,6 @@ export function PreferenceRows() {
         <ViewDefaultChoice />
         <PageAlignChoice />
         <MotionChoice />
-        <KeyHintsChoice />
       </SettingGroup>
       <CallVoiceSection onNotify={showToast} />
       <NotifyPreferences />

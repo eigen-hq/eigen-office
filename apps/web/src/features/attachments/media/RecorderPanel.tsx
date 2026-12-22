@@ -18,7 +18,6 @@ import { VideoEditor, type SuggestedCut } from './VideoEditor';
 import { isModKey } from '@/lib/keyboard';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
-import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
 import {
   ArrowCounterClockwiseIcon,
@@ -222,7 +221,6 @@ function RecorderBody({
     >
       {state.status === 'requesting' ? <Spinner /> : <IdleIcon className="text-destructive" />}
       {state.status === 'requesting' ? requestingLabel(kind, source) : 'Aufnahme starten'}
-      {state.status !== 'requesting' && <Kbd>Leertaste</Kbd>}
     </Button>
   );
 

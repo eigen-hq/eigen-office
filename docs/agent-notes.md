@@ -1989,7 +1989,7 @@ in it away – the panel was invisible. Arranging, Sender's scrollers get 20 px 
   `isSearchKey` / `searchKeyLabel` in `lib/keyboard.ts`, `lib/platform.ts`): ⌘F is the page's own
   search (its field); a page without one leaves ⌘F to the browser. ⇧⌘F is always the header's search, the whole app's
   (`HeaderSearch`: the field, or the magnifier's field over the row where it is narrow). A page's
-  own field is one component, `ViewSearch`, on ⌘F (its `Kbd` says so), always on the right in the
+  own field is one component, `ViewSearch`, on ⌘F (its tooltip says so), always on the right in the
   page's own row (the user's call). It is folded to its magnifier until wanted (the user's call
   2026-12-14): click, Tab or ⌘F open it to 352px (`--view-search-width`, set only by the toolbars
   when they narrow it – callers give no width), a query or the focus keeps it open, Esc clears,

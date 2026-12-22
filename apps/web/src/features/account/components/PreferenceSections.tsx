@@ -13,13 +13,11 @@ import {
   type PlacedApp,
 } from '@/features/cloud';
 import { APP_NAMES } from '@/lib/apps';
-import { storeKeyHints, useKeyHints } from '@/lib/preferences/key-hints';
 import { storeMotionMs, useMotionMs, type MotionMs } from '@/lib/preferences/motion-ms';
 import { readPageAlign, storePageAlign, type PageAlign } from '@/lib/preferences/page-align';
 import { writeString } from '@/lib/storage';
 import { readViewDefault, VIEW_DEFAULT_KEY, type ViewDefault } from '@/lib/view-choice';
-import { SegmentedControl } from '@/components/segmented-control';
-import { Switch } from '@/components/ui/switch';
+import { ValueChoice } from '@/components/value-choice';
 import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-rows';
 import { ColorSwatches } from '@/components/color-swatches';
 import { type ShowToast } from '@/lib/toast';
@@ -74,7 +72,7 @@ export function ViewDefaultChoice() {
   };
   return (
     <SettingRow label="Liste oder Kacheln">
-      <SegmentedControl
+      <ValueChoice
         label="Liste oder Kacheln"
         segments={VIEW_DEFAULT_SEGMENTS}
         value={choice}
@@ -103,23 +101,12 @@ export function PageAlignChoice() {
   };
   return (
     <SettingRow label="Seiten ausrichten">
-      <SegmentedControl
+      <ValueChoice
         label="Seiten ausrichten"
         segments={PAGE_ALIGN_SEGMENTS}
         value={choice}
         onChange={pick}
       />
-    </SettingRow>
-  );
-}
-
-/** „⇧⌘F“ and the like in a field or a button while hovered (`Kbd`): shown unless turned off here. */
-export function KeyHintsChoice() {
-  const switchId = useId();
-  const on = useKeyHints();
-  return (
-    <SettingRow label="Tastaturkürzel anzeigen" controlId={switchId}>
-      <Switch id={switchId} isSelected={on} onChange={storeKeyHints} />
     </SettingRow>
   );
 }
@@ -136,7 +123,7 @@ export function MotionChoice() {
   const ms = useMotionMs();
   return (
     <SettingRow label="Animationsdauer">
-      <SegmentedControl
+      <ValueChoice
         label="Animationsdauer"
         segments={MOTION_SEGMENTS}
         value={`${ms}`}
@@ -156,7 +143,7 @@ export function SidebarChoice() {
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
   return (
     <SettingRow label="Seitenleiste">
-      <SegmentedControl
+      <ValueChoice
         label="Seitenleiste"
         segments={SIDEBAR_SEGMENTS}
         value={sidebar}
@@ -219,7 +206,7 @@ export function AppsSection() {
             }
           >
             {placed.installed ? (
-              <SegmentedControl<AppWhere>
+              <ValueChoice<AppWhere>
                 label={label}
                 segments={[
                   { value: 'tab', label: `In ${APP_NAMES.cloud}` },
