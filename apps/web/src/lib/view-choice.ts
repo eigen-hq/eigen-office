@@ -3,7 +3,7 @@ import { readString, writeString } from './storage';
 
 /**
  * How a page with „Liste“ / „Kacheln“ opens, the same for every such page and kept in this browser
- * (`/einstellungen` → Darstellung): `auto` as one had it there last, else always as rows or tiles –
+ * („Einstellungen“ → Darstellung): `auto` as one had it there last, else always as rows or tiles –
  * switched on the page, it stays so until one leaves it.
  */
 export const VIEW_DEFAULT_KEY = 'slider.view.default';

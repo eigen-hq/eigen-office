@@ -9,8 +9,8 @@ import { LinkedAccountsSection } from './LinkedAccountsSection';
 import { ProfilePicture } from './ProfilePicture';
 
 /**
- * All of „Konto & Anmeldung“, group by group in rows as „Einstellungen“ (the user, 2026-12-22): on
- * its own page (`/konto`) and in the side panel behind one's picture (`AccountPanel`).
+ * All of „Konto & Anmeldung“, group by group in rows as „Einstellungen“ (the user, 2026-12-22), in
+ * the side panel behind one's picture (`AccountPanel`).
  */
 export function AccountRows() {
   const { user, viewer } = useAccount();

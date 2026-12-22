@@ -118,7 +118,7 @@ import {
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 /** A mailbox whose last round failed is tried again only this long after. */
 const RETRY_FAILED_MS = 10 * 60_000;
-/** The words of a list row: enough for its longest „Vorschau“ (3 lines, `/einstellungen` › Mail). */
+/** The words of a list row: enough for its longest „Vorschau“ (3 lines, „Einstellungen“ › Post). */
 const SNIPPET = 400;
 /** The pictures a mail's HTML shows from itself, at most. */
 const MAX_INLINE_IMAGES = 30;

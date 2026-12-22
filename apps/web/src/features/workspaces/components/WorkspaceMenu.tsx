@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { useLocation } from 'react-router';
 import { useAuthProviders, useCloudOverview, useMe, useMembers, useWorkspaceAi } from '@/lib/api';
 import { routes } from '@/lib/routes';
+import { useSettingsPanel } from '@/lib/settings-panel';
 import { installationHost } from '../hooks/useInstallations';
 import { useActiveWorkspace } from '../hooks/useWorkspace';
 import { InstallationRows } from './InstallationRows';
@@ -23,21 +23,13 @@ const load = () => import('./WorkspaceTabs').then((module) => module.WorkspaceTa
  * one is a new installation (the user, 2026-12-15).
  */
 export function WorkspaceMenu() {
-  const [open, setOpen] = useState(false);
+  const { button, panel } = useSettingsPanel('workspace');
   return (
     <div className="flex">
-      <WorkspaceButton open={open} onPress={() => setOpen(!open)} />
-      <WorkspacePanel open={open} onClose={() => setOpen(false)} />
+      <WorkspaceButton {...button} />
+      <WorkspacePanel {...panel} />
     </div>
   );
-}
-
-/** The workspace the menu is for – none on the desktop app's own pages: this computer's, no installation. */
-function useMenuWorkspace() {
-  const { data: me } = useMe();
-  const current = useActiveWorkspace();
-  const desktop = useAuthProviders().data?.desktop ?? false;
-  return me?.user && !desktop ? current : null;
 }
 
 /** Its button; apart from its panel where the bar moves it and the panel stays (`SideBarFoot`). */
@@ -51,8 +43,11 @@ export function WorkspaceButton({
   open: boolean;
   onPress: () => void;
 }) {
-  const current = useMenuWorkspace();
-  if (!current) return null;
+  const current = useActiveWorkspace();
+  // None on the desktop app's own pages: this computer's, no installation. Its panel opens there
+  // from where one adds an emoji.
+  const desktop = useAuthProviders().data?.desktop ?? false;
+  if (!current || desktop) return null;
   return (
     <Button
       variant={row && open ? 'default' : 'ghost'}
@@ -77,7 +72,8 @@ export function WorkspacePanel({
   onClose: () => void;
 }) {
   const { pathname } = useLocation();
-  const current = useMenuWorkspace();
+  const current = useActiveWorkspace();
+  const desktop = useAuthProviders().data?.desktop ?? false;
   const platform = useMe().data?.limits?.platform ?? false;
   // What its rows show, asked for as it opens – only what this person sees.
   const id = current?.id ?? '';
@@ -94,8 +90,8 @@ export function WorkspacePanel({
   );
   if (!current) return null;
   // Cloud and Sender name the workspace alone – in their side bar and in their header on a phone
-  // or tablet (the user, 2026-12-16: „Adresse weg“). The pages between them (Konto,
-  // Einstellungen) keep it.
+  // or tablet (the user, 2026-12-16: „Adresse weg“). A blocked one's page
+  // keeps it.
   const showHost =
     !row &&
     !pathname.startsWith(routes.cloudApp(current.id)) &&
@@ -111,10 +107,12 @@ export function WorkspacePanel({
     >
       {/* Blocked by the instance's admin: nothing of it to see, only the ways to others. */}
       {Content && !current.blocked && <Content workspace={current} />}
-      <div className="flex shrink-0 flex-col gap-1 px-2 pb-2">
-        {!current.blocked && <DropdownMenuSeparator />}
-        <InstallationRows close={onClose} />
-      </div>
+      {!desktop && (
+        <div className="flex shrink-0 flex-col gap-1 px-2 pb-2">
+          {!current.blocked && <DropdownMenuSeparator />}
+          <InstallationRows close={onClose} />
+        </div>
+      )}
     </MenuPanel>
   );
 }

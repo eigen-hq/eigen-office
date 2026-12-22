@@ -233,12 +233,12 @@ const isOwn = (url) => {
 /** Sender's pages: its start, the conversations with what is below them. */
 const SENDER_PAGE = /^\/(sender|w\/[^/]+\/nachrichten(\/.*)?)\/?$/;
 /**
- * The pages between the apps – `NEUTRAL` in apps/web/src/lib/apps.ts (settings, account, usage,
- * the instance, this sign-in) and the ones before an account (login, sign-up, joining, legal):
+ * The pages between the apps – `NEUTRAL` in apps/web/src/lib/apps.ts (usage, the instance, this
+ * sign-in) and the ones before an account (login, sign-up, joining, legal):
  * they keep the app one came from.
  */
 const BETWEEN_PAGE =
-  /^\/(w\/[^/]+\/einstellungen(\/.*)?|nutzung|instanz|konto|einstellungen|woerterbuch|verbinden|desktop-anmelden|login|datenschutz|impressum)?\/?$/;
+  /^\/(nutzung|instanz|woerterbuch|verbinden|desktop-anmelden|login|datenschutz|impressum)?\/?$/;
 /**
  * The app is Sender only: a page of another app reached in it (an agent in Cloud, a file a
  * message names) opens in the browser, where one moves between the apps.

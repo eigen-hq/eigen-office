@@ -24,8 +24,7 @@ import {
 } from './PreferenceSections';
 
 /**
- * All of „Einstellungen“, group by group in rows (`SettingRow`): on its own page (`/einstellungen`)
- * and in the side panel the side bar's settings button opens (`PreferencesPanel`, the user, 2026-12-22).
+ * All of „Einstellungen“, group by group in rows (`SettingRow`), in the side panel the side bar's settings button opens (`PreferencesPanel`, the user, 2026-12-22).
  */
 export function PreferenceRows() {
   const { user, version } = useAccount();

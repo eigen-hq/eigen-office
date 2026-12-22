@@ -121,13 +121,11 @@ export const router = createBrowserRouter([
         lazy: () => import('@/features/auth/AccountGate'),
         children: [
           { index: true, lazy: () => import('@/features/workspaces/HomePage') },
-          { path: 'konto', lazy: () => import('@/features/account/AccountPage') },
           // The desktop app signs in here, in the browser (BER-201).
           {
             path: 'desktop-anmelden',
             lazy: () => import('@/features/auth/DesktopSignInPage'),
           },
-          { path: 'einstellungen', lazy: () => import('@/features/account/PreferencesPage') },
           // Cloud – the one web app, with every app in it – starts here (`cloud.webmanifest`).
           { path: 'cloud', lazy: () => import('@/features/cloud/CloudStart') },
           // Its address before it was called Cloud: installed apps and old links still start there.
@@ -179,11 +177,6 @@ export const router = createBrowserRouter([
                     ],
                   },
                 ],
-              },
-              {
-                // `:tab`: tabs there were once (`office`, `integrationen`, …) – sent to the page.
-                path: 'einstellungen/:tab?',
-                lazy: () => import('@/features/workspaces/SettingsPage'),
               },
             ],
           },

@@ -6,7 +6,7 @@ import {
   EmojiPickerFooter,
   EmojiPickerSearch,
 } from '@/components/ui/emoji-picker';
-import { LinkButton } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { useOwnEmoji } from '@/lib/workspace-emoji';
 import { PlusIcon } from '@phosphor-icons/react';
 
@@ -20,11 +20,14 @@ const OWN = -1;
 export default function EmojiPanel({
   own,
   onPick,
+  onAdd,
 }: {
   own: boolean;
   onPick: (emoji: string) => void;
+  /** To where the workspace's own are added. */
+  onAdd: () => void;
 }) {
-  const { urls, addAt } = useOwnEmoji();
+  const { urls, canAdd } = useOwnEmoji();
   const names = own ? [...urls.keys()].join(' ') : '';
   const resolve = useMemo<EmojiDataResolver>(
     () => async (locale, options) => {
@@ -57,9 +60,9 @@ export default function EmojiPanel({
       <EmojiPickerSearch autoFocus aria-label="Emoji suchen" placeholder="Emoji suchen …" />
       <EmojiPickerContent />
       <EmojiPickerFooter>
-        {own && addAt && (
-          <LinkButton
-            href={addAt}
+        {own && canAdd && (
+          <Button
+            onPress={onAdd}
             variant="ghost"
             size="icon-sm"
             className="ml-auto"
@@ -67,7 +70,7 @@ export default function EmojiPanel({
             title="Eigenes Emoji hinzufügen"
           >
             <PlusIcon />
-          </LinkButton>
+          </Button>
         )}
       </EmojiPickerFooter>
     </EmojiPicker>

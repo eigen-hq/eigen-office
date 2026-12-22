@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Menu } from 'react-aria-components';
 import type { CloudSync } from '@slider/shared';
-import { useNavigate } from 'react-router';
 import { takeAccountNotice } from '@/lib/api-client';
-import { routes } from '@/lib/routes';
+import { openSettings, useSettingsPanel } from '@/lib/settings-panel';
 import { useLinkedMailAccounts, useMe, useMePicture } from '@/lib/api';
 import { useSignOut } from '../hooks/useSignOut';
 import { Button } from '@/components/ui/button';
@@ -22,18 +21,18 @@ const load = () =>
 /**
  * The account's panel behind one's picture: who is signed in and all of „Konto & Anmeldung“ in it, as
  * „Einstellungen“ in theirs (the user, 2026-12-22), at the foot signing out – the theme and the
- * notifications are the settings'. In the header (phones, the settings' own pages), where no settings
- * button stands beside it, also „Einstellungen“. No „Papierkorb“: it stands where the deleted things
+ * notifications are the settings'. In the header (phones), where no settings button stands beside it,
+ * also „Einstellungen“. No page of its own (the user, 2026-12-22). No „Papierkorb“: it stands where the deleted things
  * lay (the user, 2026-12-22), the files' as a tab of „Dateien“. The other Eigen Offices are
  * the workspace menu's (`WorkspaceMenu`). Signing out waits a moment for edits still on their way;
  * any left unsent would go with it, so it asks first.
  */
 export function AccountMenu() {
-  const [open, setOpen] = useState(false);
+  const { button, panel } = useSettingsPanel('account');
   return (
     <div className="flex">
-      <AccountButton open={open} onPress={() => setOpen(!open)} />
-      <AccountPanel open={open} onClose={() => setOpen(false)} />
+      <AccountButton {...button} />
+      <AccountPanel {...panel} />
     </div>
   );
 }
@@ -88,7 +87,6 @@ export function AccountPanel({
   const picture = useMePicture(open);
   const linked = useLinkedMailAccounts(open);
   const { Content, panel } = usePanelContent(open, load, !awaited(picture) && !awaited(linked));
-  const navigate = useNavigate();
   // On another account than this browser was on before: said once, whoever changed it.
   const email = me?.user?.email;
   useEffect(() => {
@@ -126,10 +124,9 @@ export function AccountPanel({
               className="outline-hidden"
               aria-label="Konto"
               onAction={(key) => {
-                if (key === 'preferences') {
-                  close();
-                  void navigate(routes.preferences());
-                } else if (desktop) {
+                // It takes this one's place.
+                if (key === 'preferences') openSettings('preferences');
+                else if (desktop) {
                   close();
                   askCloudSignOut();
                 } else signOutAll(close);

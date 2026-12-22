@@ -8,7 +8,7 @@ import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-row
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 
 /**
- * „Verknüpfte Konten“ on `/konto`: each address at a mail server once, with
+ * „Verknüpfte Konten“ in „Konto & Anmeldung“: each address at a mail server once, with
  * what it is linked for here – „Post“, „Kalender“ (in which workspace, where there are several).
  * Both are kept at the mailbox, in Post › Postfächer – the menu leads there.
  */

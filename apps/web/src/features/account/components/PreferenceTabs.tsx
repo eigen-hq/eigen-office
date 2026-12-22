@@ -6,8 +6,8 @@ import { PreferenceRows } from './PreferenceRows';
 import { PreferenceSearch } from './PreferenceSearch';
 
 /**
- * „Einstellungen“ in the side panel: the search in its first row, under it the rows of
- * `/einstellungen` under tabs to their groups.
+ * „Einstellungen“ in the side panel: the search in its first row, under it its
+ * rows under tabs to their groups.
  */
 export function PreferenceTabs() {
   const [query, setQuery] = useState('');

@@ -18,7 +18,7 @@ const yes = (value: unknown) => value === true || value === 1 || value === '1';
 export const NOTIFY_ABOUT =
   'Sender meldet sich, wenn dir jemand schreibt, dich erwähnt oder anruft.';
 
-/** Allowed in the browser, but silenced here (`/einstellungen` › Benachrichtigungen). */
+/** Allowed in the browser, but silenced here („Einstellungen“ › Benachrichtigungen). */
 const mutedStore = createStoredStore({
   key: 'sender:notify-muted',
   parse: yes,

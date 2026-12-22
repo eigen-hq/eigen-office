@@ -47,7 +47,7 @@ const lookStore = createStoredStore<MailListLook>({
 
 /**
  * Whether a mail's pictures from outside load at once and how long a written one waits: set in
- * `/einstellungen` › Mail, kept in this browser.
+ * „Einstellungen“ › Mail, kept in this browser.
  */
 export function useMailListLook() {
   const look = useSyncExternalStore(lookStore.subscribe, lookStore.getSnapshot);

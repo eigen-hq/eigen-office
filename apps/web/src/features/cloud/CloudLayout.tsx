@@ -70,7 +70,7 @@ export function Component() {
     window.addEventListener('keydown', leave);
     return () => window.removeEventListener('keydown', leave);
   }, [open]);
-  // Beside the page it folds in to its icons; how it opens is one's own setting (`/einstellungen`).
+  // Beside the page it folds in to its icons; how it opens is one's own setting („Einstellungen“).
   const [sidebar, setSidebar] = useStoredChoice(SIDEBAR_KEY, SIDEBAR_STATES, 'open');
   // A tablet held across folds it while a page is open (`FoldForPage`), not as one's setting.
   const touch = useMediaQuery('(any-pointer: coarse)');

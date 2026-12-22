@@ -9,7 +9,7 @@ import { loginPath } from './return-to';
 const SENDER_PLACE = 'nachrichten';
 /** Whether an address is one of Sender's (Cloud's pages under `/nachrichten`). */
 export const isSenderPath = (pathname: string) => /^\/w\/[^/]+\/nachrichten(\/|$)/.test(pathname);
-// The Sender desktop app is Sender on every page – those between the apps too (settings, account):
+// The Sender desktop app is Sender on every page – those between the apps too (the start page):
 // a link to Cloud there would open in the browser.
 const inSender = () =>
   typeof window !== 'undefined' &&
@@ -21,12 +21,7 @@ export const routes = {
   /** `/`: Cloud of the workspace last open. */
   home: () => '/',
   workspace: (workspaceId: string) => `/w/${workspaceId}`,
-  workspaceSettings: (workspaceId: string) => `/w/${workspaceId}/einstellungen`,
   login: (returnTo?: string | null) => loginPath(returnTo),
-  /** "Konto & Anmeldung": who one is, how one signs in, linked accounts, one's data. */
-  account: () => '/konto',
-  /** "Einstellungen": your colour and the like – kept apart from the account. */
-  preferences: () => '/einstellungen',
   /** Ask for a copy or deletion of one's data without login (BER-146). */
   /** Cloud – the workspace's files; its start is „Aktuell“. */
   cloud: place,

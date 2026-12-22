@@ -18,7 +18,7 @@ import { type ShowToast } from '@/lib/toast';
 const SORT_OPTIONS = CLOUD_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
 
 /**
- * „Dateien“ in `/einstellungen`: the order the files open in (the same choice as over every list,
+ * „Dateien“ in „Einstellungen“: the order the files open in (the same choice as over every list,
  * kept in this browser) and whether their names show the ending (the account's). Rows or tiles and
  * the side bar are every page's („Darstellung“).
  */

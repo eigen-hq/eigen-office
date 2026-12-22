@@ -5,7 +5,7 @@ import { Switch } from '@/components/ui/switch';
 import { SettingGroup, SettingRow } from '@/components/setting-rows';
 
 /**
- * Sender's notifications in `/einstellungen`: allow them (browsers ask only at a click) or silence
+ * Sender's notifications in „Einstellungen“: allow them (browsers ask only at a click) or silence
  * them here once allowed. A block in the browser is the browser's to lift – it says where.
  */
 export function NotifyPreferences() {

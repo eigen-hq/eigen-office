@@ -1,4 +1,3 @@
 /** Public API of the auth feature. Route pages stay out, so they keep their own lazy chunks. */
-export { LoginErrorBanner } from './components/LoginBits';
 export { useAccount } from './hooks/useAccount';
-export { isLoginError, providerLoginUrl } from './lib/return-to';
+export { providerLoginUrl } from './lib/return-to';

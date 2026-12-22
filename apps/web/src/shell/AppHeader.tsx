@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
 import { Logo } from '@/components/logo';
 import { ToolbarSeparator } from '@/components/ui/toolbar';
 import { headerCenterRef } from './HeaderCenter';
+import { PreferencesPanel } from './PreferencesPanel';
+import { useSettingsPanel } from '@/lib/settings-panel';
 
 interface AppHeaderProps {
   /** Next to the workspace switcher, e.g. the page's primary action. */
@@ -44,7 +46,7 @@ export function AppLogo({
   // The same header for every app of the account: in Cloud the logo is Eigen's mark and „Cloud“
   // and leads to its start; the chevron beside it switches between the apps.
   const app = useCurrentApp();
-  // Settings, usage and the like keep the app one came from: remembered while in one.
+  // Pages between the apps keep the app one came from: remembered while in one.
   const pageApp = usePageApp();
   useEffect(() => {
     if (pageApp) rememberApp(pageApp);
@@ -110,6 +112,7 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
   const location = useLocation();
   const app = useCurrentApp();
   const workspace = useActiveWorkspace();
+  const preferences = useSettingsPanel('preferences');
   // Sender's side bar is always beside its conversations: the logo has nowhere else to lead.
   const inSender = app === 'sender' && !!workspace;
   // ✨ where the files are (`CloudLayout` holds the chat) – Sender's pages are Cloud's.
@@ -151,7 +154,7 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
       <div ref={startRef} className="flex min-w-0 items-center gap-2 justify-self-start sm:gap-3">
         {/* The mark stands on the axis of Cloud's and Sender's side bar icons (16px in, the
           header's padding as the bar's and its row's), open or folded: the logo never moves
-          between the apps and their settings. */}
+          between the apps. */}
         <div className="flex shrink-0 items-center gap-0.5">
           <AppLogo logoLink={logoLink} />
         </div>
@@ -170,6 +173,8 @@ export function AppHeader({ leading, actions, logoLink = HOME_LINK }: AppHeaderP
         {/* The phone beside the computer: offered here, on a phone, every app. */}
         {(inCloud || inSender) && workspace && <DateButton workspaceId={workspace.id} />}
         <AccountMenu />
+        {/* Its button is in the account's panel: no room for one here. */}
+        <PreferencesPanel {...preferences.panel} />
       </div>
     </header>
   );

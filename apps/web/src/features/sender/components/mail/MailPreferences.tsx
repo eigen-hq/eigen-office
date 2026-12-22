@@ -26,7 +26,7 @@ const SYNC_SEGMENTS = [
 ] as const satisfies readonly { value: `${MailSyncMinutes}`; label: string }[];
 
 /**
- * „Post“ in `/einstellungen`: whether an open mail's pictures from outside load at once, how
+ * „Post“ in „Einstellungen“: whether an open mail's pictures from outside load at once, how
  * long a mail waits before it goes, how often mail is fetched (the account's; the
  * other two are kept in this browser).
  */

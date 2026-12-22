@@ -6,7 +6,7 @@ const load = () =>
   import('@/features/account/components/PreferenceTabs').then((module) => module.PreferenceTabs);
 
 /**
- * „Einstellungen“ beside the page one is on – what `/einstellungen` shows, in the side panel. Its
+ * „Einstellungen“ beside the page one is on – there is no page of them (the user, 2026-12-22). Its
  * code and answers are fetched as the side bar comes (`usePanelContent`).
  */
 export function PreferencesPanel({ open, onClose }: { open: boolean; onClose: () => void }) {

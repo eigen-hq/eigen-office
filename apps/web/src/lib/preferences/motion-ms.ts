@@ -7,7 +7,7 @@ export type MotionMs = (typeof MOTION_MS)[number];
 
 /**
  * How long the app's own movements take – rows growing in and shrinking away, a list sliding to
- * another folder – kept in this browser (`/einstellungen` → Darstellung, the user, 2026-12-21).
+ * another folder – kept in this browser („Einstellungen“ → Darstellung, the user, 2026-12-21).
  * 300 ms unless changed; the device's „Bewegung reduzieren“ stops them either way.
  */
 const store = createStoredStore<MotionMs>({

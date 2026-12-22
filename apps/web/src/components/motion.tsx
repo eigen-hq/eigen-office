@@ -27,7 +27,7 @@ import { oneFaster, useMotionMs } from '@/lib/preferences/motion-ms';
 /*
  * The app's own movements – one place for each kind, the same everywhere (the user, 2026-12-21:
  * „die ganzen Animationen müssten doch alle gleich funktionieren“). A place says only what moves
- * and when; how long (`/einstellungen` → Animationsdauer), its curve, its gap and the device's
+ * and when; how long („Einstellungen“ → Animationsdauer), its curve, its gap and the device's
  * „Bewegung reduzieren“ are settled here.
  *
  * - Aufklappen (fold): something grows from no height to its own and back, its gap to the one

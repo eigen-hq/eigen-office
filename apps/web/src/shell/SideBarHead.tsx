@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useLocation } from 'react-router';
 import { routes } from '@/lib/routes';
 import { SuiteLogo } from '@/features/cloud';
@@ -11,6 +10,7 @@ import {
   WorkspaceButton,
   WorkspacePanel,
 } from '@/features/workspaces';
+import { useSettingsPanel } from '@/lib/settings-panel';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { AppLogo } from './AppHeader';
@@ -99,26 +99,19 @@ export function SideBarFoot({
 }) {
   const folded = useSideBarFolded();
   const workspace = useActiveWorkspace();
-  const [panel, setPanel] = useState<'account' | 'workspace' | 'preferences' | null>(null);
-  const at = (each: typeof panel) => ({
-    open: panel === each,
-    onPress: () => setPanel(panel === each ? null : each),
-  });
-  // Its own only: closed because another took its place, that one stays.
-  const shown = (each: typeof panel) => ({
-    open: panel === each,
-    onClose: () => setPanel((now) => (now === each ? null : now)),
-  });
+  const preferences = useSettingsPanel('preferences');
+  const workspaces = useSettingsPanel('workspace');
+  const account = useSettingsPanel('account');
   if (!workspace) return null;
   const settings = (
     <Button
       aria-label="Einstellungen"
       size="icon"
-      variant={at('preferences').open ? 'default' : 'ghost'}
+      variant={preferences.button.open ? 'default' : 'ghost'}
       // The bar open, beside the fold button: grey as it.
-      className={cn(!folded && !at('preferences').open && 'text-muted-foreground')}
-      aria-expanded={at('preferences').open}
-      onPress={at('preferences').onPress}
+      className={cn(!folded && !preferences.button.open && 'text-muted-foreground')}
+      aria-expanded={preferences.button.open}
+      onPress={preferences.button.onPress}
     >
       <GearSixIcon />
     </Button>
@@ -128,8 +121,8 @@ export function SideBarFoot({
       {folded && (
         <>
           {settings}
-          <WorkspaceButton row="foot" {...at('workspace')} />
-          <AccountButton row="folded" {...at('account')} />
+          <WorkspaceButton row="foot" {...workspaces.button} />
+          <AccountButton row="folded" {...account.button} />
         </>
       )}
       <div className="flex items-center gap-1">
@@ -137,14 +130,14 @@ export function SideBarFoot({
         {!folded && settings}
         {!folded && (
           <span className="ml-auto flex shrink-0 items-center gap-1">
-            <WorkspaceButton row="foot" {...at('workspace')} />
-            <AccountButton row="folded" {...at('account')} />
+            <WorkspaceButton row="foot" {...workspaces.button} />
+            <AccountButton row="folded" {...account.button} />
           </span>
         )}
       </div>
-      <AccountPanel row="folded" {...shown('account')} />
-      <WorkspacePanel row="foot" {...shown('workspace')} />
-      <PreferencesPanel {...shown('preferences')} />
+      <AccountPanel row="folded" {...account.panel} />
+      <WorkspacePanel row="foot" {...workspaces.panel} />
+      <PreferencesPanel {...preferences.panel} />
     </div>
   );
 }

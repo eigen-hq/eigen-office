@@ -1,12 +1,12 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useOpenSettings } from '@/lib/settings-panel';
 import { SegmentedControl } from '@/components/segmented-control';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useActiveSection } from './useActiveSection';
 import { useShownSections } from './useShownSections';
 
 /**
- * A side panel's groups with a table of contents over them (the user, 2026-12-22), as `SectionNav`
- * at a page's side: the tabs stay in a row over the groups, which scroll
+ * A side panel's groups with a table of contents over them (the user, 2026-12-22): the tabs stay in a row over the groups, which scroll
  * under them. The one being read is picked as one scrolls, a pick scrolls to its group. Every
  * tab shows its name (the user, 2026-12-22); with no room for all of them the row scrolls sideways.
  */
@@ -24,6 +24,12 @@ export function SectionTabs({
     shown.map((section) => section.id),
     box,
   );
+  // Asked for at one of its groups (`openSettings`): there, also as groups before it come.
+  const asked = useOpenSettings();
+  const ids = shown.map((section) => section.id).join(' ');
+  useEffect(() => {
+    if (asked?.section && ids.split(' ').includes(asked.section)) go(asked.section);
+  }, [asked, ids, go]);
   // Its group gone: the first.
   const current = shown.find((section) => section.id === active) ?? shown[0];
 

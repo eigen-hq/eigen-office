@@ -16,7 +16,7 @@ const KEY_FIELDS = ['key', 'code', 'metaKey', 'ctrlKey', 'altKey', 'shiftKey', '
  * CSP) in a frame that runs nothing (`sandbox` without scripts; same origin only so its height can
  * be fitted and the pictures come with the session), on a white sheet as mail is designed for –
  * also in dark mode. Pictures from outside only on „Bilder laden“ – or at once where that is set
- * (`/einstellungen` › Mail) – through Slider's server.
+ * („Einstellungen“ › Mail) – through Slider's server.
  */
 export function MailHtml({ threadId, message }: { threadId: string; message: MailMessage }) {
   const frameRef = useRef<HTMLIFrameElement>(null);

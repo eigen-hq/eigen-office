@@ -24,7 +24,7 @@ import { type ShowToast } from '@/lib/toast';
 import { InfoIcon, PlayIcon, SquareIcon } from '@phosphor-icons/react';
 
 /**
- * „Anrufe“ in `/einstellungen`: the voice agents speak with where you call them or bring them into
+ * „Anrufe“ in „Einstellungen“: the voice agents speak with where you call them or bring them into
  * a call – everyone in that call hears it. A speaker, and a mood only where that speaker has
  * several; none picked, the automatic one shows. Each change keeps the voice at once and reads its
  * sample (the one before stops); „Anhören“ reads it again.

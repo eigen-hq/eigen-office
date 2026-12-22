@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { searchFold, type WorkspacePerson } from '@slider/shared';
 import { useMailContacts, useOpenSenderDirect, useWorkspacePeople } from '@/lib/api';
-import { CLOUD_PROFILE_PARAM, routes } from '@/lib/routes';
+import { CLOUD_PROFILE_PARAM } from '@/lib/routes';
+import { openSettings } from '@/lib/settings-panel';
 import { useViewChoice } from '@/lib/view-choice';
 import { Empty, TILE_GRID, TILES_HEAD_ROOM } from '@/features/cloud';
 import { ROLE_LABELS, ViewSearch, ViewToolbar } from '@/features/workspaces';
@@ -144,7 +145,7 @@ export function usePeopleDirectory(workspaceId: string, myId: string) {
   ];
 
   const open = (person: WorkspacePerson) => {
-    if (person.userId === myId) return void navigate(routes.account());
+    if (person.userId === myId) return openSettings('account');
     if (!sender) return;
     // Their chat, their profile beside it (`ProfilePanel`).
     const go = (path: string) =>

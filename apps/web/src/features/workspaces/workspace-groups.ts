@@ -16,6 +16,6 @@ const GROUPS = [
  */
 const NOT_ON_PLATFORM: readonly string[] = ['nutzung', 'mitglieder'];
 
-/** The groups of a workspace's settings (`WorkspaceRows`), in order: the page's side nav, the panel's tabs. */
+/** The groups of a workspace's settings (`WorkspaceRows`), in order: the panel's tabs. */
 export const workspaceGroups = (platform: boolean) =>
   GROUPS.filter((group) => !(platform && NOT_ON_PLATFORM.includes(group.id)));

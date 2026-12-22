@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentProps } from 'react';
 import { Dialog } from 'react-aria-components';
 import { Popover } from '@/components/ui/popover';
+import { openSettings } from '@/lib/settings-panel';
 
 const EmojiPanel = lazy(() => import('./EmojiPanel'));
 
@@ -28,6 +29,10 @@ export function EmojiPopover({
               onPick={(emoji) => {
                 close();
                 onPick(emoji);
+              }}
+              onAdd={() => {
+                close();
+                openSettings('workspace', 'emoji');
               }}
             />
           </Suspense>

@@ -1,7 +1,7 @@
 import { SETTING_ICONS } from '@/components/setting-rows';
 import { canPlaceApps } from '@/features/cloud';
 
-/** The groups of „Einstellungen“ (`PreferenceRows`), in order: the page's side nav, the panel's tabs. */
+/** The groups of „Einstellungen“ (`PreferenceRows`), in order: the panel's tabs. */
 export const PREFERENCE_GROUPS = [
   { id: 'darstellung', title: 'Darstellung', icon: SETTING_ICONS.darstellung },
   { id: 'anrufe', title: 'Anrufe', icon: SETTING_ICONS.anrufe },

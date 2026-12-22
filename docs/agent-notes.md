@@ -208,7 +208,7 @@ a scratch clone) plus Office's tests.
   passes – asked of #413 to be the gateway's client.
   A token with an unknown `kid` reads the provider's keys again at most once a minute, one fetch
   for a burst (`forgetSigningKeys`) – anyone can send one. It is the only way in (the user,
-  2026-12-22): Office's own OAuth, tokens, `/verbinden` and „KI-Apps“ on /konto are gone.
+  2026-12-22): Office's own OAuth, tokens, `/verbinden` and „KI-Apps“ in the account are gone.
 - **After the issues** (eigen-platform):
   - #410 optional needs → nothing in Office; mail and TURN stop blocking installs.
   - #411 several models → done (PR #425): three names in `cell.yaml`, one per role (above).
@@ -724,7 +724,7 @@ account – user 2026-11-26: each device its own) through `useViewChoice(key, op
 inherit?)`: Cloud's files (one
 `slider.cloud.view` for every folder, area, „Alle“, „Geteilt“, „Gelöscht“ – user 2026-12-16:
 stepping through folders keeps the view, no flip to what a folder had last), Entwürfe,
-Aufgaben, Agenten. `/einstellungen` → Darstellung „Liste oder Kacheln“
+Aufgaben, Agenten. „Einstellungen“ → Darstellung „Liste oder Kacheln“
 (`slider.view.default`, also per browser): „Automatisch“ (default) opens each page as it was
 there last; „Liste“/„Kacheln“ open every page so, and a switch holds only until the page is left
 (it is still written, so „Automatisch“ finds it again). „Kacheln“ maps to the page's own word
@@ -1114,15 +1114,18 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   (`ConfirmDialog`), and so do „verlassen?“, „entfernen?“, „abmelden?“: in a popover right where it was
   asked for – the menu's item, the button, the row of a ⌫ (`lib/asked-at.ts`) –, never at the window's
   edge. A mail's „Löschen“ asks: Post's „Papierkorb“ is the mail server's folder, ours is gone for good.
-  „Einstellungen“ is one content (`PreferenceRows`) in
-  two places: `/einstellungen` and, lazily, `shell/PreferencesPanel.tsx` – there under tabs that follow the scrolling
-  (`shell/layouts/SectionTabs.tsx`, as `SectionNav` beside a page). Over both a search (`PreferenceSearch`, 2026-12-22):
+  Settings are side panels only (the user, 2026-12-22: „Einstellungen Fullscreen … komplett gelöscht“): the general
+  ones (`shell/PreferencesPanel.tsx`, lazily `PreferenceRows`), one's account (`AccountPanel`), the workspace's
+  (`WorkspacePanel`). `/einstellungen`, `/konto`, `/w/:id/einstellungen` are gone; the one page of settings is Post's
+  (`/mail/postfaecher`). From anywhere: `openSettings(panel, section?)` (`lib/settings-panel.ts`), never an address.
+  A new setting goes into one of the panels, in a group of its own where needed. Their tabs follow the scrolling
+  (`shell/layouts/SectionTabs.tsx`). Over the general ones a search (`PreferenceSearch`, 2026-12-22):
   `SettingSearch` hands the words down, a `SettingRow` shows where its name, hint or group's name match (`words` where
   the name is not plain text), a group without a hit goes, with its tab. Its settings are rows
   (`components/setting-rows.tsx`, 2026-12-22): 32px, 4px apart, no cards or lines (tried, the user did not like them),
   a group's name flush with its rows, folded by a press on it (caret at its end, open at first, not remembered); its
-  icon (`SETTING_ICONS`) only in the tabs and the side nav; no descriptions – a hint row
-  only where name and choices do not say what follows. The workspace's settings (`features/workspaces/SettingsPage.tsx`)
+  icon (`SETTING_ICONS`) only in the tabs; no descriptions – a hint row
+  only where name and choices do not say what follows. The workspace's settings (`WorkspaceRows`)
   are the same rows. The side bar's state is both apps' („Darstellung“).
   `ListToolbar` drops the filter's labels before the row wraps (measured like `ViewToolbar`).
 - What a click did is said at the click where there is room, not in a toast elsewhere – unless
@@ -1265,9 +1268,7 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   „Details“ panel beside the list (facts, activity, versions). An area's colour is an accent or
   any `#rrggbb` (`cloudAreaColorSchema`) – paint it with `areaColor()`, never a class per colour.
 - Which app a page belongs to: `lib/apps.ts` (`AppId` is `cloud` or `sender`; `/sender`,
-  `/w/:id/nachrichten…` = Sender, every other page of a workspace Cloud's; settings, usage,
-  instance pages keep the app one came from – `back="app"` on `SettingsLayout`). Pages between the apps (`NEUTRAL`: `/`, login,
-  mail links, legal, account…) wear the app they lead to – the login `returnTo`'s (`appOfTarget`),
+  `/w/:id/nachrichten…` = Sender, every other page of a workspace Cloud's). Pages between the apps (`NEUTRAL`: `/`, login …) wear the app they lead to – the login `returnTo`'s (`appOfTarget`),
   else the one last open, else Cloud (`appBetween`): logo (`AppLogo` in `LogoHeader`), tab title
   (`appTitle`). One web app (the user's call 2026-11-29: the office is one
   hostable service, its apps come one by one only as desktop apps, Cloud is all in one): the
@@ -2749,7 +2750,7 @@ agenda`, `?tag=` anchor, keys D W M J A, T, ← →): `entries.ts` turns events 
   its menu. Calendars without their mailbox (`calendar_only`) stand dimmed under the mailboxes,
   open the same way (`ConnectionDetails`), „Verbinden“ adds the mailbox (password ones only).
   „Entfernen“ everywhere here: the link goes, the account at the provider stays.
-  `/konto` „Verknüpfte Konten“ (`LinkedAccountsSection.tsx`, only once a mail account exists):
+  „Konto & Anmeldung“ › „Verknüpfte Konten“ (`LinkedAccountsSection.tsx`, only once a mail account exists):
   one row per address with its uses, the menu leads to the mailbox in Post of each workspace.
   `CalendarList` and the filter only group (`useCalendarGroups`): an account's
   calendars under its `label` or address (`useCalendarAccounts` – no group until mail accounts and
@@ -3056,7 +3057,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   click that joins – `wakeVoice`); a part resolves 150 ms before its end so the next follows
   without a gap (measured: 0 gaps over 3 parts). Audio failed before its first byte → 502 → the
   tab reads the part with `speechSynthesis`.
-- Which voice: each person's own (`users.call_voice`, `/einstellungen` „Anrufe“,
+- Which voice: each person's own (`users.call_voice`, „Einstellungen“ › „Anrufe“,
   `CallVoiceSection`, `/me/call-voice`) – the agent speaks in the voice of `call.agentBy`, who
   called it or brought it into a group's call (user's call; reset with `call.voice`/`call.ack`
   when another brings it). Picked from the live key's `GET /v1/audio/voices` of the first of the
@@ -3213,7 +3214,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   every 3 min against burn-in; a tap or a new desk page wakes it – on `click`, not `pointerdown`
   (gone on the touch, its click would hit ✕ below); never during
   the AI chat or an open to-do/event panel. A web page cannot dim the screen itself.
-- Setting `users.companion` (`auto` default | `ask` | `never`), on `/einstellungen` in its own
+- Setting `users.companion` (`auto` default | `ask` | `never`), under „Einstellungen“ in its own
   section „Begleiter“ and by the agents' `change_settings`. `auto` opens it on the phone only when it lies there (seen, untouched
   20 s, no field focused, no call) and the computer is in use, not again after ✕ until the computer
   was left (`lib/auto.ts` `opensByItself`) – left = not heard in use for 2 min (`deskLeft`, timed
@@ -3307,7 +3308,7 @@ id>` publishes a moving picture as that tab. Measured 2026-11-22: 2 Chromium + 1
   `/desktop/cloud/finish` trades it at `<server>/api/auth/desktop/token` for a session token, kept
   sealed in `<dataDir>/cloud.json`. Server like Bitwarden: „Anmelden“ goes to the one signed in to
   last (kept in `cloud.json` after signing out, too), else `OFFICE_CLOUD_URL` (default
-  `HOSTED_URL`); „Server ändern“ on /konto sends `{ server }` – origin only, https unless
+  `HOSTED_URL`); „Server ändern“ in the account's panel sends `{ server }` – origin only, https unless
   loopback, `/api/health` must answer `ok` – and it counts once the sign-in finished. Another
   server starts the links (`cloud-sync.json`) afresh. Dev: `OFFICE_CLOUD_URL=http://localhost:5173
 bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
@@ -3481,7 +3482,7 @@ bun run desktop`, or type `http://localhost:5173` there. `eigen-office://`
   and drops what was typed; an error keeps it open. The `start.html`/`start.js` are copies –
   change all (`diff` them: only title, mark size, name, line, bridge name differ). Look at it
   without Electron: Playwright on the `file://` page with `window.cloud` (etc.) stubbed by
-  `addInitScript` (`onState`, `ready`, `signIn`). Slider itself has no such screen: /konto's
+  `addInitScript` (`onState`, `ready`, `signIn`). Slider itself has no such screen: the account panel's
   „Server ändern“.
 
 ## Tablet app (`mobile/ios`)

@@ -9,11 +9,11 @@ import { useSyncExternalStore } from 'react';
 export interface OwnEmoji {
   /** Its picture by its name (without the colons), in the list's order. */
   urls: ReadonlyMap<string, string>;
-  /** Where one adds another; `null`: one may not. */
-  addAt: string | null;
+  /** Whether one may add another (the workspace's settings › „Emoji“). */
+  canAdd: boolean;
 }
 
-const NONE: OwnEmoji = { urls: new Map(), addAt: null };
+const NONE: OwnEmoji = { urls: new Map(), canAdd: false };
 let current = NONE;
 const listeners = new Set<() => void>();
 

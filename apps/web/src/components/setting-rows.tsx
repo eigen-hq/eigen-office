@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils';
  */
 
 /**
- * Each group's icon at its name and where the groups are listed (`SectionNav`, `SectionTabs`).
+ * Each group's icon at its name and where the groups are listed (`SectionTabs`).
  * A place of the side bar has its icon there (`CloudSidebar`: „Dateien“, „Post“, „Agenten“ …).
  */
 export const SETTING_ICONS = {
@@ -84,7 +84,7 @@ const SettingGroupContext = createContext('');
  * middle of a line (the user, 2026-12-22) – and one row free to the next
  * group. A press on the name folds them, the free row too, the caret at its end
  * (the user, 2026-12-22): folded, the names follow as rows do. Open at first. `id` is what the
- * page's side nav and `#…` go to.
+ * tabs (`SectionTabs`) go to.
  */
 export function SettingGroup({
   id,

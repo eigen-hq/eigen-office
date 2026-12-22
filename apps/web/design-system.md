@@ -17,7 +17,7 @@ of the side bar's. A head with more room under it than between the rows breaks t
 
 **Movements are four kinds, one part each** (the user, 2026-12-21: „die ganzen Animationen müssten
 doch alle gleich funktionieren“) – `components/motion.tsx`, nothing built anew at a place. A place says
-only what moves and when; duration (`/einstellungen` → Animationsdauer), curve (`MOTION_EASE`), the gap
+only what moves and when; duration („Einstellungen“ → Animationsdauer), curve (`MOTION_EASE`), the gap
 and „Bewegung reduzieren“ are settled there:
 
 - **Aufklappen** – from no height to its own and back, its gap growing and going with it: `Fold` around
@@ -93,7 +93,7 @@ is a node (`<TrashIcon />`). No own icon component, no name table, no own drawin
 
 ```
 app/            router, App, RouteError, NotFoundPage — only wiring; nothing imports app/
-shell/          AppHeader, CenteredMessage, layouts/ (SettingsLayout, CenteredLayout,
+shell/          AppHeader, CenteredMessage, layouts/ (SectionTabs, CenteredLayout,
                 LogoHeader) – app chrome shared by several features
 components/     app pieces built from ui/ (SegmentedControl, ValueChoice, ConfirmDialog …);
                 never imports features or shell/

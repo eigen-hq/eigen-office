@@ -1,7 +1,7 @@
 import type { CallVoice } from '@slider/shared';
 
 /**
- * The call voices as they are picked in `/einstellungen`: a speaker and – where the service offers
+ * The call voices as they are picked in „Einstellungen“: a speaker and – where the service offers
  * one in several moods („Paul - Sad“, „Paul - Neutral“ …) – a mood.
  */
 

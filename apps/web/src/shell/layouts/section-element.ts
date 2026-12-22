@@ -1,8 +1,7 @@
 import type { RefObject } from 'react';
 
 /**
- * A group by its `id` – in a panel (`box`) its own only: the page beside it may show one of the same
- * name (`/konto` beside the account's panel).
+ * A group by its `id` – in a panel (`box`) its own only: what stands beside it may have the same `id`.
  */
 export function sectionElement(
   id: string,

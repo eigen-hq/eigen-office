@@ -11,8 +11,8 @@ import { UsageSection } from './UsageSection';
 import { GeneralSection } from './WorkspaceSections';
 
 /**
- * All of a workspace's settings, group by group in rows: on their own page
- * (`/w/:workspaceId/einstellungen`) and in the side panel behind its logo (`WorkspacePanel`).
+ * All of a workspace's settings, group by group in rows, in the side panel behind its
+ * logo (`WorkspacePanel`).
  */
 export function WorkspaceRows({ workspace }: { workspace: Workspace }) {
   // Usage and members: not on eigen-platform (`workspaceGroups`).

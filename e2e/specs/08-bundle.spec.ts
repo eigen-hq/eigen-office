@@ -6,7 +6,7 @@ test.skip(!process.env.E2E_BUNDLE, 'needs the production build served by the API
 
 test('the API serves the built app with its document headers', async ({ page }) => {
   // A deep link: only the SPA fallback answers it with index.html.
-  const response = await page.goto('/einstellungen');
+  const response = await page.goto('/cloud');
   expect(response?.status()).toBe(200);
   const headers = response?.headers() ?? {};
   // A window the page opens (the audience view of a presentation) keeps the page's handle on it.

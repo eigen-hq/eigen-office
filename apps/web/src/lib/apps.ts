@@ -13,19 +13,10 @@ export const APP_NAMES: Record<AppId, string> = {
 
 const KEY = 'slider.app';
 /**
- * Pages that belong to no app – the start page, signing in, the account, its settings, usage, the
- * instance: they keep the app one came from (or wear
- * the one they lead to, `appOfTarget`).
+ * Pages that belong to no app – the start page, signing in: they keep the app one came from (or
+ * wear the one they lead to, `appOfTarget`).
  */
-const NEUTRAL = [
-  '/',
-  '/login',
-  '/w/:workspaceId/einstellungen/*',
-  '/konto',
-  '/einstellungen',
-  '/verbinden',
-  '/desktop-anmelden',
-];
+const NEUTRAL = ['/', '/login', '/verbinden', '/desktop-anmelden'];
 
 /**
  * Where Cloud starts – the one web app, installed or not (`cloud.webmanifest`): on to the files of
@@ -145,7 +136,7 @@ export const usePageApp = (): AppId | null => appOfPath(useLocation().pathname);
 /** On a page between the apps (or one that does not exist): the app last open, else Cloud. */
 export const appBetween = (): AppId => desktopApp ?? lastApp();
 
-/** The app one is in: the page's, or – on settings, usage and the like – the one last open. */
+/** The app one is in: the page's, or – on a page between the apps – the one last open. */
 export const useCurrentApp = (): AppId => usePageApp() ?? appBetween();
 
 /**
@@ -164,18 +155,3 @@ export const appStart = (app: AppId | null): { to: string; label: string } =>
     : app === 'sender'
       ? { to: SENDER_START, label: 'Zu den Nachrichten' }
       : { to: routes.home(), label: 'Zur Startseite' };
-
-/** An app's start in a workspace, and what the way back to it is called; `null`: the start page. */
-export const appHome = (app: AppId | null, workspaceId: string | null | undefined) =>
-  app === 'cloud'
-    ? // Without a workspace Cloud's start page.
-      {
-        to: workspaceId ? routes.cloudApp(workspaceId) : routes.home(),
-        label: 'Zurück zu den Dateien',
-      }
-    : app === 'sender'
-      ? {
-          to: workspaceId ? routes.messages(workspaceId) : routes.senderStart(),
-          label: 'Zurück zu den Nachrichten',
-        }
-      : { to: routes.home(), label: 'Zurück zur Startseite' };

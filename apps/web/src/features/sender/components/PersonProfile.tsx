@@ -3,14 +3,14 @@ import type { AccountAuthor } from '@slider/shared';
 import { usePerson } from '@/lib/api';
 import { generatedAvatar } from '@slider/shared/avatars';
 import { usePersonPicture } from '@/lib/people-pictures';
-import { routes } from '@/lib/routes';
+import { openSettings } from '@/lib/settings-panel';
 import { AreaMark, AsidePart } from '@/features/cloud';
 import { ROLE_LABELS } from '@/features/workspaces';
 import { cn } from '@/lib/utils';
 import { UserAvatar } from '@/components/user-avatar';
 import { useSender } from '../hooks/useSender';
 import { birthdayText, longDay, telHref, todayMonthDay } from '../lib/person';
-import { Link as TextLink } from '@/components/ui/link';
+import { InlineButton, Link as TextLink } from '@/components/ui/link';
 import { Badge } from '@/components/ui/badge';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import {
@@ -112,7 +112,8 @@ export function PersonProfile({ person }: { person: AccountAuthor }) {
           {own && (!profile.phone || !profile.birthday) && (
             <p className="mt-3 text-xs text-muted-foreground">
               Telefon und Geburtstag trägst du unter{' '}
-              <TextLink href={routes.account()}>Konto & Anmeldung</TextLink> ein.
+              <InlineButton onPress={() => openSettings('account')}>Konto & Anmeldung</InlineButton>{' '}
+              ein.
             </p>
           )}
         </AsidePart>

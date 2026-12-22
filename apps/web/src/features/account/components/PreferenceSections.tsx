@@ -21,7 +21,7 @@ import { SettingGroup, SettingRow, SettingValue } from '@/components/setting-row
 import { ColorSwatches } from '@/components/color-swatches';
 import { type ShowToast } from '@/lib/toast';
 
-/** Sections of `/einstellungen`: your colour, how lists and pages show, where apps open. */
+/** Sections of „Einstellungen“: your colour, how lists and pages show, where apps open. */
 
 // ── Colour ──────────────────────────────────────────────────────────────────
 

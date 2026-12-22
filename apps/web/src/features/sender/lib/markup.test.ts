@@ -75,7 +75,7 @@ describe('Sender markup', () => {
     ]);
     expect(markupLines('- a\r\n> b').map((line) => line.kind)).toEqual(['bullet', 'quote']);
     // The workspace's own emoji by name; an unknown one stays as written.
-    setOwnEmoji({ urls: new Map([['party', '/files/p.png']]), addAt: null });
+    setOwnEmoji({ urls: new Map([['party', '/files/p.png']]), canAdd: false });
     expect(
       renderToStaticMarkup(createElement(OwnEmojiText, { text: 'Ja:party: :weg: 10:30:15' })),
     ).toMatch(/Ja<img src="\/files\/p\.png" alt=":party:"[^>]*\/> :weg: 10:30:15$/);
