@@ -1137,7 +1137,8 @@ Cloud's own „Darstellung“ row is gone – one setting for all.
   a shadow); only the head's rows give way by a margin (`useGiveWayToPanel`, from `lg`), as long as
   the panel slides (`useStepAside`). Its width is `w-panel`: 30% of the window, 32–64rem. No opacity
   transition on `Sheet`'s overlay: under a fading parent `backdrop-filter` only shows at the end. Its
-  corners are `rounded-lg` as the page's picture's – it lies right over that one's corner.
+  corners are `rounded-xl` (as cards and dialogs) and so are the page's picture's – it lies right over
+  that one's corner: change both together.
   A panel mounts only once all it shows is loaded (`Preview` as `TodoPanel`): no skeleton swapped in.
 - A `SidePanel` slides in and out as `Sheet` (`usePanelSlide`, components/motion.tsx): from out of the
   window, no fade, as far and in the same frames as the head's buttons (`beside-panel:`, index.css) – 8px
